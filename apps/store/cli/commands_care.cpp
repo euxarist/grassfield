@@ -289,7 +289,7 @@ QList<Fault> faults(const Invocation &in, QStringList *notes)
             foreign.append(p.name);
     }
     if (!foreign.isEmpty())
-        notes->append(Grassland::tr("From no source of this system, so updated by none (%1): %2. That is right for packages of the AUR.").arg(foreign.size()).arg(some(foreign)));
+        notes->append(Grassland::tr("From no source of this system (%1): %2. That is right for packages of the AUR: Omarchy’s update takes their new versions there, and so does grassland upgrade while the AUR is on.").arg(foreign.size()).arg(some(foreign)));
     const Pending pending = pendingRestart();
     if (pending.what == QLatin1String("restart"))
         notes->append(Grassland::tr("Restart your computer to finish updating."));
@@ -567,7 +567,7 @@ int undo(const Invocation &in, const Change &c)
 {
     if (!c.upgraded.isEmpty() || !c.downgraded.isEmpty()) {
         out().error(Grassland::tr("Change %1 was an update. On Arch, packages are never brought back one by one: what goes with them would break.").arg(c.number));
-        out().line(Grassland::tr("To go back whole, restart and choose, in the list of the start-up menu, the snapshot saved before %1.").arg(dayOf(c.at)));
+        out().line(Grassland::tr("To go back whole, start the computer from the snapshot saved before %1: in Settings › Updates, System Snapshots…, or in the list of the start-up menu.").arg(dayOf(c.at)));
         return exits::Failed;
     }
     QStringList back, away;
@@ -656,7 +656,7 @@ int runHistory(const Invocation &in)
     }
     static const QStringList words{QStringLiteral("info"), QStringLiteral("undo")};
     if (what == QLatin1String("redo") || what == QLatin1String("rollback") || what == QLatin1String("store")) {
-        out().error(Grassland::tr("grassland does not have “history %1”. To take one change back: grassland history undo <number>. To go back whole, the computer’s start-up menu lists the snapshots.").arg(what));
+        out().error(Grassland::tr("grassland does not have “history %1”. To take one change back: grassland history undo <number>. To go back whole: Settings › Updates, System Snapshots…, or the computer’s start-up menu, which lists them.").arg(what));
         return exits::Usage;
     }
     if (!words.contains(what)) {

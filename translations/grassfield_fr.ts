@@ -16530,8 +16530,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Il n’a pas pu être lu. Il est sur cette page&#xa0;: %1</translation>
     </message>
     <message>
-        <source>Anyone may publish on the AUR, and nobody checks it for you. What builds this runs with your account, then your password installs it.</source>
-        <translation>N’importe qui peut publier sur l’AUR, et personne ne vérifie pour vous. Ce qui le construit s’exécute avec votre compte, puis votre mot de passe l’installe.</translation>
+        <source>Anyone may publish on the AUR, and nobody checks it for you. What builds this runs with your account; then your password installs it, and the package’s own install script runs as root. The build script you can read here is the PKGBUILD alone, not the files beside it.</source>
+        <translation>N’importe qui peut publier sur l’AUR, et personne ne vérifie pour vous. Ce qui le construit s’exécute avec votre compte&#xa0;; ensuite votre mot de passe l’installe, et le script d’installation du paquet s’exécute en root. Le script de construction que vous pouvez lire ici est le PKGBUILD seul, sans les fichiers qui l’accompagnent.</translation>
     </message>
     <message>
         <source>Read the build script first?</source>
@@ -16674,8 +16674,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>L’AUR est désactivé.</translation>
     </message>
     <message>
-        <source>These stay installed, and are not updated any more (%1): %2. To remove one: grassland remove &lt;name&gt;</source>
-        <translation>Ces paquets restent installés, et ne sont plus mis à jour (%1)&#xa0;: %2. Pour en supprimer un&#xa0;: grassland remove &lt;nom&gt;</translation>
+        <source>These come from no repository and stay installed (%1): %2. grassland upgrade leaves them as they are; Omarchy’s own update still takes their new versions from the AUR. To remove one: grassland remove &lt;name&gt;</source>
+        <translation>Ces paquets ne viennent d’aucun dépôt et restent installés (%1)&#xa0;: %2. grassland upgrade les laisse tels quels&#xa0;; la mise à jour d’Omarchy, elle, prend encore leurs nouvelles versions sur l’AUR. Pour en supprimer un&#xa0;: grassland remove &lt;nom&gt;</translation>
     </message>
     <message>
         <source>Omarchy’s command that updates the AUR’s packages is not on this computer.</source>
@@ -16684,6 +16684,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>From the AUR, updated together (%1)</source>
         <translation>Depuis l’AUR, mis à jour ensemble (%1)</translation>
+    </message>
+    <message>
+        <source>Built with them</source>
+        <translation>Construits avec</translation>
+    </message>
+    <message>
+        <source>One of the things they need could not be read: they may bring more than this.</source>
+        <translation>Une des choses dont ils ont besoin n’a pas pu être lue&#xa0;: ils peuvent en apporter d’autres.</translation>
     </message>
     <message>
         <source>Build and update them?</source>
@@ -16842,8 +16850,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Cet ordinateur est hors ligne&#xa0;: les sources n’ont pas été consultées.</translation>
     </message>
     <message>
-        <source>From no source of this system, so updated by none (%1): %2. That is right for packages of the AUR.</source>
-        <translation>D’aucune source de ce système, donc mis à jour par personne (%1)&#xa0;: %2. C’est normal pour les paquets de l’AUR.</translation>
+        <source>From no source of this system (%1): %2. That is right for packages of the AUR: Omarchy’s update takes their new versions there, and so does grassland upgrade while the AUR is on.</source>
+        <translation>D’aucune source de ce système (%1)&#xa0;: %2. C’est normal pour les paquets de l’AUR&#xa0;: la mise à jour d’Omarchy y prend leurs nouvelles versions, et grassland upgrade aussi tant que l’AUR est activé.</translation>
+    </message>
+    <message>
+        <source>To go back whole, start the computer from the snapshot saved before %1: in Settings › Updates, System Snapshots…, or in the list of the start-up menu.</source>
+        <translation>Pour revenir en arrière en entier, démarrez l’ordinateur sur l’instantané enregistré avant le %1&#xa0;: dans Réglages › Mises à jour, Instantanés du système…, ou dans la liste du menu de démarrage.</translation>
     </message>
     <message>
         <source>Restart your computer to finish updating.</source>
@@ -16970,14 +16982,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le changement %1 était une mise à jour. Sur Arch, on ne remet jamais les paquets un par un&#xa0;: ce qui va avec ne marcherait plus.</translation>
     </message>
     <message>
-        <source>To go back whole, restart and choose, in the list of the start-up menu, the snapshot saved before %1.</source>
-        <translation>Pour revenir en arrière en entier, redémarrez et choisissez, dans la liste du menu de démarrage, l’instantané enregistré avant le %1.</translation>
-    </message>
-    <message>
-        <source>grassland does not have “history %1”. To take one change back: grassland history undo &lt;number&gt;. To go back whole, the computer’s start-up menu lists the snapshots.</source>
-        <translation>grassland n’a pas de «&#xa0;history %1&#xa0;». Pour annuler un changement&#xa0;: grassland history undo &lt;numéro&gt;. Pour revenir en arrière en entier, le menu de démarrage de l’ordinateur liste les instantanés.</translation>
-    </message>
-    <message>
         <source>There is nothing to take back: change %1 is undone already.</source>
         <translation>Il n’y a rien à annuler&#xa0;: le changement %1 l’est déjà.</translation>
     </message>
@@ -17016,6 +17020,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>App</source>
         <translation>App</translation>
+    </message>
+    <message>
+        <source>grassland does not have “history %1”. To take one change back: grassland history undo &lt;number&gt;. To go back whole: Settings › Updates, System Snapshots…, or the computer’s start-up menu, which lists them.</source>
+        <translation>grassland n’a pas de «&#xa0;history %1&#xa0;». Pour annuler un changement&#xa0;: grassland history undo &lt;numéro&gt;. Pour revenir en arrière en entier&#xa0;: Réglages › Mises à jour, Instantanés du système…, ou le menu de démarrage de l’ordinateur, qui les liste.</translation>
     </message>
     <message>
         <source>history %1 takes a number of grassland history, or “last”.</source>
@@ -17618,6 +17626,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 fait partie de Grassfield.</translation>
     </message>
     <message>
+        <source>The packages are no longer what was shown: something changed them, or their lists, meanwhile. To see it as it is now, type the command again.</source>
+        <translation>Les paquets ne sont plus ceux qui ont été montrés&#xa0;: quelque chose les a changés, ou leurs listes, entre-temps. Pour voir ce qu’il en est maintenant, tapez de nouveau la commande.</translation>
+    </message>
+    <message>
         <source>Also installed, because they are needed (%1):</source>
         <translation>Installés aussi, parce qu’ils sont nécessaires (%1)&#xa0;:</translation>
     </message>
@@ -18142,6 +18154,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>le paquet pacman-contrib n’est pas installé</translation>
     </message>
     <message>
+        <source>The AUR has a newer %1, and it is not Grassfield’s: somebody took the name. Nothing is updated from there. Turn Grassfield’s own updates on first: grassland channel stable</source>
+        <translation>L’AUR a un %1 plus récent, et ce n’est pas celui de Grassfield&#xa0;: quelqu’un a pris ce nom. Rien n’est mis à jour depuis l’AUR. Activez d’abord les mises à jour de Grassfield&#xa0;: grassland channel stable</translation>
+    </message>
+    <message>
+        <source>The AUR has a newer %1, and it is not Omarchy’s: somebody took the name. Nothing is updated from there. Put Omarchy’s own source back in /etc/pacman.conf first, or remove the package: sudo pacman -Rs %1</source>
+        <translation>L’AUR a un %1 plus récent, et ce n’est pas celui d’Omarchy&#xa0;: quelqu’un a pris ce nom. Rien n’est mis à jour depuis l’AUR. Remettez d’abord la source d’Omarchy dans /etc/pacman.conf, ou supprimez le paquet&#xa0;: sudo pacman -Rs %1</translation>
+    </message>
+    <message>
         <source>Available</source>
         <translation>Disponible</translation>
     </message>
@@ -18164,6 +18184,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The system’s updates could not be read: %1</source>
         <translation>Les mises à jour du système n’ont pas pu être lues&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The AUR did not answer: its updates are not in this list.</source>
+        <translation>L’AUR n’a pas répondu&#xa0;: ses mises à jour ne sont pas dans cette liste.</translation>
     </message>
     <message>
         <source>Waiting for your password, in the window that opened</source>
@@ -18248,6 +18272,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Omarchy’s update is not on this computer: nothing was changed.</source>
         <translation>La mise à jour d’Omarchy n’est pas sur cet ordinateur&#xa0;: rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update would build it, so it does not start.</source>
+        <translation>La mise à jour d’Omarchy le construirait&#xa0;: elle ne démarre donc pas.</translation>
+    </message>
+    <message>
+        <source>Omarchy’s update also takes the new versions the AUR has of what comes from no repository (%1): %2. Anyone may publish on the AUR, and nobody checks it for you: they are built with your account, and their install scripts run as root.</source>
+        <translation>La mise à jour d’Omarchy prend aussi sur l’AUR les nouvelles versions de ce qui ne vient d’aucun dépôt (%1)&#xa0;: %2. N’importe qui peut publier sur l’AUR, et personne ne vérifie pour vous&#xa0;: elles sont construites avec votre compte, et leurs scripts d’installation s’exécutent en root.</translation>
+    </message>
+    <message>
+        <source>Start it with them?</source>
+        <translation>La démarrer avec eux&#xa0;?</translation>
     </message>
     <message>
         <source>Omarchy’s update did not go to its end. To see where things are: grassland doctor</source>
@@ -18412,6 +18448,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>On Arch the whole system is updated together: --exclude is for Flathub’s apps only.</source>
         <translation>Sur Arch, tout le système est mis à jour ensemble&#xa0;: --exclude est réservé aux apps de Flathub.</translation>
+    </message>
+    <message>
+        <source>The AUR did not answer: its packages are not updated. Try again later.</source>
+        <translation>L’AUR n’a pas répondu&#xa0;: ses paquets ne sont pas mis à jour. Réessayez plus tard.</translation>
     </message>
     <message>
         <source>%1 is not installed. To install it: grassland install %1</source>

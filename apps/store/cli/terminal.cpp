@@ -12,6 +12,7 @@
 #include <langinfo.h>
 #include <optional>
 #include <sys/ioctl.h>
+#include <termios.h>
 #include <unistd.h>
 
 namespace grassfield::land {
@@ -292,6 +293,12 @@ std::optional<QString> typedLine()
             bytes.append(c);
     }
 }
+
+// What was typed before the question was there is no answer to it. A pipe is never asked (canAsk).
+void forgetTyped()
+{
+    ::tcflush(STDIN_FILENO, TCIFLUSH);
+}
 } // namespace
 
 Answer Terminal::ask(const QString &question, bool yes)
@@ -302,6 +309,7 @@ Answer Terminal::ask(const QString &question, bool yes)
     fflush(stdout);
     const QString letters = yes ? Grassland::tr("[Y/n]") : Grassland::tr("[y/N]");
     for (int tries = 0; tries < 3; ++tries) {
+        forgetTyped();
         write(stderr, Grassland::tr("%1 %2: ").arg(question, letters));
         fflush(stderr);
         const std::optional<QString> typed = typedLine();
@@ -325,6 +333,7 @@ int Terminal::choose(const QString &question, int count, int suggested)
         return 0;
     fflush(stdout);
     for (int tries = 0; tries < 3; ++tries) {
+        forgetTyped();
         write(stderr, suggested > 0 ? Grassland::tr("%1 [%2]: ").arg(question).arg(suggested) : Grassland::tr("%1: ").arg(question));
         fflush(stderr);
         const std::optional<QString> typed = typedLine();

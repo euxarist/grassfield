@@ -15,9 +15,9 @@ bad=0
 case "$1" in
   -Si) shift; [ "${1:-}" = -- ] && shift; if [ $# -eq 0 ]; then cat "$here/sync.txt"; else records "$here/sync.txt" "$@"; fi ;;
   -Qi) shift; [ "${1:-}" = -- ] && shift; if [ $# -eq 0 ]; then cat "$here/local.txt"; else records "$here/local.txt" "$@"; fi ;;
-  -S | -Sw | -Rs | -R) # with --print: a plan; the changes are the fixture's sudo's
+  -S | -Sw | -Sdd | -Rs | -R) # with --print: a plan; the changes are the fixture's sudo's
     case "$*" in *" --print "*) ;; *) echo "fixture pacman: $*" >&2; exit 1 ;; esac
-    case $1 in -S) plan=install ;; -Sw) plan=download ;; -R) plan=remove-alone ;; *) plan=remove ;; esac
+    case $1 in -S) plan=install ;; -Sw) plan=download ;; -Sdd) plan=alone ;; -R) plan=remove-alone ;; *) plan=remove ;; esac
     while [ "$1" != -- ]; do shift; done
     shift
     exec "$here/bin/transaction" "plan-$plan" "$@" ;;

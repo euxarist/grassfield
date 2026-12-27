@@ -66,7 +66,7 @@ Grassfield computer; Omarchy's repository could not be reached.
      Grassfield's), the same lock, a transient system unit so that closing the terminal cannot cut pacman.
    - The list of packages never removed stays code, in each program; the shared vectors `tests/fixtures/store/removal-vectors.json` keep the copies equal.
 5. **Updates use the runs that exist.** In a Grassfield session `grassland upgrade` starts `grassfield-update-run` and shows its state. Elsewhere (SSH, a text console)
-   it runs `omarchy update` in the same terminal: the update helper finds the person through pkexec, so it cannot be started by `sudo` as it is. No new root code for updates.
+   it runs `omarchy update` in the same terminal, after a question of its own when that would also build from the AUR: the update helper finds the person through pkexec, so it cannot be started by `sudo` as it is. No new root code for updates.
    One package of a repository is never updated alone; a Flatpak is.
 6. **Fedora's names.** A table in the package gives Arch's name for Fedora's, and rules cover the families (`-devel`, `python3-`). The command always says the name it understood.
    `-y` follows the table and the rules, never a guess by likeness.
@@ -117,8 +117,7 @@ Each step brings its English and French texts, its part of the spec and its test
 - `grassland` follows Omarchy's commands (`omarchy update`, `omarchy-webapp-install`, `omarchy-pkg-aur-add`): the drift check of each Omarchy release covers them.
 - The table of Fedora's names ages. A check run with the upstream drift says which names left Arch's repositories.
 - "Update, then install" asks for two passwords in the session, polkit's then `sudo`'s. The command says so before the first.
-- Open work this meets: ADR-0107 (the Store by its categories, pull request 238) changes the Store's sources that step 1 moves, so it goes first; the snapshots of
-  ADR-0105 (pull request 237), once merged, are where `history undo` sends for an update.
+- For an update, `history undo` sends to the snapshots of ADR-0105, in Settings or in the start-up menu. A snapshot is not made while either root program installs or removes.
 
 ## Checked while it was built (2026-12-27)
 

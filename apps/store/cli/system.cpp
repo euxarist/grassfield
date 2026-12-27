@@ -275,6 +275,15 @@ store::PlanTools System::planTools()
     return tools;
 }
 
+store::PlanTools System::planToolsAgain()
+{
+    store::PlanTools tools = planTools();
+    tools.heads = {};
+    tools.behind.clear();
+    tools.room = {};
+    return tools;
+}
+
 QString System::language()
 {
     return i18n::uiLocale().language() == QLocale::French ? QStringLiteral("fr") : QStringLiteral("en");

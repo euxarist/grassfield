@@ -123,9 +123,10 @@ QString reasonText(const QString &reason)
     return Grassland::tr("Its messages are in Settings › Updates, Show Details.");
 }
 
-int omarchyUpdate(const Invocation &in)
+// Omarchy's update in this terminal. It asks its own question, warns about the battery and takes its lock: nothing is asked twice. `question`:
+// one that comes before, when Omarchy's own is not enough.
+int omarchyUpdate(const Invocation &in, const QString &question = QString())
 {
-    // Omarchy asks its own question, warns about the battery and takes its lock: nothing is asked twice.
     const QStringList argv = omarchy(QStringLiteral("omarchy-update"), in.yes ? QStringList{QStringLiteral("-y")} : QStringList());
     if (argv.isEmpty()) {
         out().error(apps::runmode::dev() ? Grassland::tr("dev: not applied") : Grassland::tr("Omarchy’s update is not on this computer: nothing was changed."));
@@ -135,10 +136,30 @@ int omarchyUpdate(const Invocation &in)
         out().error(Grassland::tr("Nobody can answer here, so nothing was changed. To agree beforehand, add -y."));
         return exits::Failed;
     }
+    // One of its steps updates every package that no repository has from the AUR, without a question, whether the AUR is on here or not.
+    const QStringList outside = outsideRepositories();
+    if (!outside.isEmpty()) {
+        QStringList names = outside;
+        names.removeIf([](const QString &n) { return !n.startsWith(QLatin1String("grassfield")) && !n.startsWith(QLatin1String("omarchy")); });
+        const QString why = names.isEmpty() ? QString() : foreignName(aurUpdates(names).value_or(QList<Update>()));
+        if (!why.isEmpty()) {
+            out().error(why);
+            out().error(Grassland::tr("Omarchy’s update would build it, so it does not start."));
+            return exits::Failed;
+        }
+        out().paragraph(Grassland::tr("Omarchy’s update also takes the new versions the AUR has of what comes from no repository (%1): %2. Anyone may publish on the AUR, and nobody checks it for you: "
+                                      "they are built with your account, and their install scripts run as root.").arg(outside.size()).arg(outside.join(QStringLiteral(", "))));
+        if (!agreed(in, Grassland::tr("Start it with them?"), true, QStringLiteral("grassland upgrade")))
+            return exits::Failed;
+    } else if (!question.isEmpty() && !agreed(in, question)) {
+        return exits::Failed;
+    }
     const int code = [&] {
         const Interrupts interrupts;
         return runHere(argv.constFirst(), argv.mid(1));
     }();
+    if (!outside.isEmpty())
+        forgetSudo(); // what comes next in this terminal does not get the password given now
     sys().changed();
     if (code != exits::Stopped) // stopped, it may have changed nothing: `doctor` is what tells
         noteChange();
@@ -152,9 +173,7 @@ int omarchyUpdate(const Invocation &in)
 int inTerminal(const Invocation &in, const QString &why)
 {
     out().line(why + QLatin1Char(' ') + Grassland::tr("Omarchy’s update does it here."));
-    if (!agreed(in, Grassland::tr("Start it?")))
-        return exits::Failed;
-    return omarchyUpdate(in);
+    return omarchyUpdate(in, Grassland::tr("Start it?"));
 }
 
 // Grassfield's runner, followed to its end.
@@ -423,8 +442,10 @@ int runUpgrade(const Invocation &in)
         const int apps = system != exits::Done && !in.yes && !in.no ? exits::Done : upgradeFlatpaks(in, {});
         int aur = exits::Done;
         if (system == exits::Done && apps != exits::Stopped && sys().aurOn()) {
-            if (const QList<Update> updates = aurUpdates(); !updates.isEmpty())
-                aur = upgradeAur(in, updates);
+            const std::optional<QList<Update>> updates = aurUpdates(outsideRepositories());
+            if (!updates)
+                out().error(Grassland::tr("The AUR did not answer: its packages are not updated. Try again later."));
+            aur = !updates ? exits::Failed : updates->isEmpty() ? exits::Done : upgradeAur(in, *updates);
         }
         sayPending();
         return apps == exits::Stopped || system == exits::Done ? (apps != exits::Done ? apps : aur) : system;
@@ -454,17 +475,16 @@ int runUpgrade(const Invocation &in)
     if (code == exits::Done && !flatpaks.isEmpty())
         code = upgradeFlatpaks(in, flatpaks);
     if (code == exits::Done && !aur.isEmpty()) {
-        QList<Update> updates;
-        if (sys().aurOn())
-            updates = aurUpdates();
-        else
+        std::optional<QList<Update>> updates;
+        if (!sys().aurOn())
             out().error(Grassland::tr("The AUR is off, so this is not updated: %1. To turn it on: grassland repo enable aur").arg(aur.join(QStringLiteral(", "))));
+        else if (updates = aurUpdates(outsideRepositories()); !updates)
+            out().error(Grassland::tr("The AUR did not answer: its packages are not updated. Try again later."));
         // One of them has an update: they come together, by Omarchy's command.
-        if (std::none_of(updates.cbegin(), updates.cend(), [&aur](const Update &u) { return aur.contains(u.name); }))
-            updates.clear();
-        code = !sys().aurOn() ? exits::Failed : updates.isEmpty() ? exits::Done : upgradeAur(in, updates);
-        if (sys().aurOn() && updates.isEmpty())
+        const bool some = updates && std::any_of(updates->cbegin(), updates->cend(), [&aur](const Update &u) { return aur.contains(u.name); });
+        if (updates && !some)
             out().line(Grassland::tr("Already up to date: %1").arg(aur.join(QStringLiteral(", "))));
+        code = !updates ? exits::Failed : some ? upgradeAur(in, *updates) : exits::Done;
     }
     sayPending();
     return code;

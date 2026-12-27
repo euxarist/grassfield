@@ -96,6 +96,61 @@ TEST_F(Change, NeverThePartsOfTheSystem)
     EXPECT_EQ(go("remove -y no-such-thing"), exits::Failed);
 }
 
+TEST_F(Change, WhatWasShownIsWhatIsDone)
+{
+    settings(R"({"version":1,"store":{"sources":{"flathub":false}}})"); // decided: the first question is the plan's
+    ASSERT_EQ(go("install -y mariadb"), exits::Done) << qPrintable(said + wrong);
+    // Another terminal renews the lists, or changes what is installed, while the question waits.
+    const struct {
+        const char *line, *file, *former, *text;
+    } cases[] = {{"install openssl", "sync.txt", "3.6.0-1", "3.6.1-1"},
+                 {"install --downloadonly gimp", "sync.txt", "Name            : gimp\nVersion         : ", "Name            : gimp\nVersion         : 9"},
+                 {"install pcre2", "local.txt", "Name            : pcre2", "Name            : pcre3"}, // there as a dependency, and gone
+                 {"remove ripgrep", "local.txt", "15.1.0-1", "15.1.1-1"},
+                 {"swap mariadb mariadb-lts", "sync.txt", "Name            : mariadb-lts\nVersion         : ", "Name            : mariadb-lts\nVersion         : 9"},
+                 {"reinstall mariadb", "sync.txt", "Name            : mariadb\nVersion         : ", "Name            : mariadb\nVersion         : 9"}};
+    for (const auto &c : cases) {
+        EXPECT_EQ(answer(c.line, "y\n", {}, [&] { replace(c.file, c.former, c.text); }), exits::Failed) << c.line << qPrintable(said + wrong);
+        EXPECT_TRUE(wrong.contains(QStringLiteral("no longer what was shown"))) << c.line << qPrintable(said + wrong);
+        EXPECT_EQ(asked, QString()) << c.line;
+    }
+    // As it is now, and nothing changes meanwhile.
+    EXPECT_EQ(answer("remove ripgrep", "y\n"), exits::Done) << qPrintable(said + wrong);
+}
+
+TEST_F(Change, WhatWasTypedBeforeTheQuestionIsNoAnswer)
+{
+    EXPECT_EQ(answer("remove ripgrep", "", "y\n"), exits::Failed) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QString());
+    EXPECT_EQ(answer("install mariadb-server", "", "1\ny\n"), exits::Failed) << qPrintable(said + wrong); // a choice, then a question
+    EXPECT_EQ(asked, QString());
+    EXPECT_EQ(answer("remove ripgrep", "what\ny\n", "n\n"), exits::Done) << qPrintable(said + wrong);
+}
+
+TEST_F(Change, NothingOfADatabaseIsATerminalsCommand)
+{
+    // The databases carry no signature: a version is letters, digits and :._+~- or the plan is refused.
+    replace("sync.txt", "3.6.0-1", "3.6.0\x1b[2J-1");
+    ASSERT_TRUE(QDir(fixture + QStringLiteral("/mirror")).rename(QStringLiteral("openssl-3.6.0-1-any.pkg.tar.zst"), QStringLiteral("openssl-3.6.0\x1b[2J-1-any.pkg.tar.zst")));
+    for (const char *line : {"install -y openssl", "swap -y ripgrep openssl", "download openssl"}) {
+        EXPECT_EQ(go(line), exits::Failed) << line;
+        EXPECT_FALSE((said + wrong).contains(QLatin1Char('\x1b'))) << line << qPrintable(said + wrong);
+        EXPECT_EQ(asked, QString()) << line;
+    }
+    // Nor is the name of a file, written in this folder and on the screen.
+    replace("sync.txt", "3.6.0\x1b[2J-1", "3.6.0-1");
+    replace("sync.txt", "Name            : openssl\n", "Name            : openssl\nFile            : openssl%1B[2J.pkg.tar.zst\n");
+    EXPECT_EQ(go("download openssl"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("The plan could not be read"))) << qPrintable(said + wrong);
+    EXPECT_EQ(go("download gimp"), exits::Failed); // no signature here: an ordinary name goes as far as that
+    EXPECT_FALSE(wrong.contains(QStringLiteral("The plan could not be read"))) << qPrintable(said + wrong);
+    replace("local.txt", "15.1.0-1", "15.1\x1b[2J-1");
+    touch("pacman-says", "warning: /etc/ripgrep.conf saved as /etc/rip\x1b]0;x\x07grep.conf.pacsave\n");
+    EXPECT_EQ(go("remove -y ripgrep"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_TRUE(said.contains(QStringLiteral("are kept in: /etc/rip"))) << qPrintable(said);
+    EXPECT_FALSE((said + wrong).contains(QLatin1Char('\x1b')) || said.contains(QLatin1Char('\x07'))) << qPrintable(said + wrong);
+}
+
 TEST_F(Change, Autoremove)
 {
     EXPECT_EQ(go("autoremove -y"), exits::Done) << qPrintable(said + wrong);

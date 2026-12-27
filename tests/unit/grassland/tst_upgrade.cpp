@@ -78,6 +78,7 @@ TEST_F(Upgrade, EveryEndHasItsWords)
 
 TEST_F(Upgrade, WhatNeedsATerminalIsOmarchys)
 {
+    nothingFromOutside();
     ends("\"result\":\"terminal\",\"need\":\"conflict\"");
     EXPECT_EQ(go("upgrade -y"), exits::Done) << qPrintable(wrong);
     EXPECT_EQ(asked, QStringLiteral("grassfield-update-run\nomarchy-update -y"));
@@ -91,6 +92,40 @@ TEST_F(Upgrade, WhatNeedsATerminalIsOmarchys)
     touch("omarchy-fails");
     EXPECT_EQ(go("upgrade -y"), exits::Failed);
     EXPECT_TRUE(wrong.contains(QStringLiteral("grassland doctor"))) << qPrintable(wrong);
+}
+
+TEST_F(Upgrade, WhatOmarchysUpdateTakesFromTheAurIsAgreedTo)
+{
+    // Three packages come from no repository, and the AUR is off: Omarchy's update builds their new versions all the same, so they are named and
+    // -y is no answer.
+    ends("\"result\":\"terminal\",\"need\":\"conflict\"");
+    EXPECT_EQ(go("upgrade -y"), exits::Failed);
+    EXPECT_EQ(asked, QStringLiteral("grassfield-update-run"));
+    EXPECT_TRUE(said.contains(QStringLiteral("(3): grassfield-desktop, kio-extras, some-aur-tool"))) << qPrintable(said);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("Only a person answers this question, in a terminal: grassland upgrade"))) << qPrintable(wrong);
+    ASSERT_TRUE(QFile::remove(fixture + QStringLiteral("/bin/grassfield-update-run")));
+    updates();
+    EXPECT_EQ(go("upgrade -y"), exits::Failed);
+    EXPECT_EQ(asked, QString());
+    EXPECT_EQ(answer("upgrade", "n\n"), exits::Failed);
+    EXPECT_EQ(asked, QString()) << qPrintable(said + wrong);
+    EXPECT_EQ(answer("upgrade", "y\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QStringLiteral("omarchy-update\nsudo -k")); // the password given to it is not left to what comes next
+    // One question, not two, when Grassfield's runner sends there.
+    ASSERT_TRUE(QFile::copy(QStringLiteral(GRASSLAND_FIXTURES "/bin/grassfield-update-run"), fixture + QStringLiteral("/bin/grassfield-update-run")));
+    updates();
+    EXPECT_EQ(answer("upgrade", "y\ny\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QStringLiteral("grassfield-update-run\nomarchy-update\nsudo -k"));
+}
+
+TEST_F(Upgrade, TheVersionsOfCheckupdatesAreText)
+{
+    ASSERT_TRUE(QFile::remove(fixture + QStringLiteral("/bin/grassfield-update-check")));
+    touch("bin/checkupdates", "#!/bin/sh\nprintf 'ripgrep 15.1.0-1 -> 16.0\\033[2J-1\\n'\n");
+    QFile::setPermissions(fixture + QStringLiteral("/bin/checkupdates"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    EXPECT_EQ(go("check-upgrade"), exits::Updates) << qPrintable(said + wrong);
+    EXPECT_TRUE(said.contains(QStringLiteral("16.0"))) << qPrintable(said);
+    EXPECT_FALSE(said.contains(QLatin1Char('\x1b'))) << qPrintable(said);
 }
 
 TEST_F(Upgrade, NeverOnePackageAlone)

@@ -43,11 +43,6 @@ QString dayOf(const QDateTime &at)
     return QLocale(sys().locale()).toString(at.toLocalTime().date(), QLocale::LongFormat);
 }
 
-store::AurAnswer info(const QStringList &names)
-{
-    return store::aurInfo(store::aurConfig(env::cacheDir()), names);
-}
-
 // One of Omarchy's commands with the pins it runs under; `why`: why it is not run.
 store::SetupCheck checkOf(const QString &recipe, QString *why)
 {
@@ -125,7 +120,7 @@ QStringList warningsOf(const store::AurPackage &p)
 // The build scripts, whole, as text.
 void showScripts(const QStringList &bases)
 {
-    const store::AurConfig config = store::aurConfig(env::cacheDir());
+    const store::AurConfig config = store::aurConfig({});
     for (const QString &base : bases) {
         const std::optional<QString> text = store::aurPkgbuild(config, base);
         out().line();
@@ -143,7 +138,8 @@ void showScripts(const QStringList &bases)
 // The question the AUR always asks: the scripts offered first, No by default, and never answered by -y.
 bool agreedToBuild(const Invocation &in, const QStringList &bases, const QString &question, const QString &command)
 {
-    out().paragraph(Grassland::tr("Anyone may publish on the AUR, and nobody checks it for you. What builds this runs with your account, then your password installs it."));
+    out().paragraph(Grassland::tr("Anyone may publish on the AUR, and nobody checks it for you. What builds this runs with your account; then your password installs it, and the package’s own install script runs as root. "
+                                  "The build script you can read here is the PKGBUILD alone, not the files beside it."));
     if (!in.yes && !in.no && out().canAsk() && out().ask(Grassland::tr("Read the build script first?")) == Answer::Yes)
         showScripts(bases);
     return agreed(in, question, true, command);
@@ -155,6 +151,17 @@ QStringList namesOf(const QList<store::PlannedPackage> &list)
     for (const store::PlannedPackage &p : list)
         names.append(p.name);
     return names;
+}
+
+// The recipes of these packages: several packages may come from one.
+QStringList basesOf(const QList<store::AurPackage> &packages)
+{
+    QStringList bases;
+    for (const store::AurPackage &p : packages) {
+        if (!bases.contains(p.base))
+            bases.append(p.base);
+    }
+    return bases;
 }
 
 int installFromAur(const Invocation &in, const QString &name)
@@ -170,13 +177,13 @@ int installFromAur(const Invocation &in, const QString &name)
         return exits::Failed;
     }
     out().progress(Grassland::tr("Reading the AUR"), -1, QString());
-    const store::AurAnswer answer = info({name});
+    const store::AurAnswer answer = aurNow({name});
     const auto one = std::find_if(answer.packages.cbegin(), answer.packages.cend(), [&name](const store::AurPackage &p) { return p.name == name; });
     store::InstallPlan plan;
     if (answer.ok && one == answer.packages.cend())
         plan.refusal = store::Refusal::NotOnAur;
     else if (answer.ok)
-        plan = store::checkAurInstall(name, check, info, sys().deny(), sys().planTools(), sys().online(), false);
+        plan = store::checkAurInstall(name, check, aurNow, sys().deny(), sys().planTools(), sys().online(), false);
     out().endProgress();
     if (!answer.ok) {
         out().error(Grassland::tr("The AUR did not answer. Try again later."));
@@ -192,7 +199,7 @@ int installFromAur(const Invocation &in, const QString &name)
     if (plan.built.size() > 1) { // what it needs is somebody's too
         QStringList others = namesOf(plan.built);
         others.removeAll(name);
-        built += info(others).packages;
+        built += aurNow(others).packages;
     }
     out().line(Grassland::tr("%1: %2").arg(out().bold(p.name), p.description));
     for (const store::AurPackage &b : std::as_const(built)) {
@@ -211,17 +218,21 @@ int installFromAur(const Invocation &in, const QString &name)
     if (plan.incomplete)
         out().paragraph(Grassland::tr("One of the things it needs could not be read: it may bring more than this."));
     out().line();
-    QStringList bases;
-    for (const store::AurPackage &b : std::as_const(built)) {
-        if (!bases.contains(b.base))
-            bases.append(b.base);
-    }
-    if (!agreedToBuild(in, bases, Grassland::tr("Build and install it?"), QStringLiteral("grassland install --from-repo=aur ") + name))
+    if (!agreedToBuild(in, basesOf(built), Grassland::tr("Build and install it?"), QStringLiteral("grassland install --from-repo=aur ") + name))
         return exits::Failed;
     if (!waitForOthers())
         return exits::Failed;
+    sys().changed();
+    const store::InstallPlan now = store::checkAurInstall(name, check, aurNow, sys().deny(), sys().planToolsAgain(), sys().online(), false);
+    if (now.refusal != store::Refusal::None) {
+        out().error(refusalText(now));
+        return exits::Failed;
+    }
+    if (versionsOf(now.built + now.packages) != versionsOf(plan.built + plan.packages))
+        return changedMeanwhile();
     forgetSudo(); // packages of the same command may have asked for the password just before: the recipe does not get to use it
     const int code = runScript(QStringLiteral("aur"), check, {name});
+    forgetSudo(); // nor does what comes next in this terminal get the one given now
     if (code != exits::Done)
         return code;
     if (!sys().packages().installedPackage(name)) {
@@ -233,6 +244,20 @@ int installFromAur(const Invocation &in, const QString &name)
 }
 
 } // namespace
+
+store::AurAnswer aurNow(const QStringList &names)
+{
+    constexpr qsizetype kAtOnce = 100; // store::aurInfo leaves out what is past its 150th name
+    store::AurAnswer all;
+    all.ok = true;
+    for (qsizetype i = 0; i < names.size() && all.ok; i += kAtOnce) {
+        const store::AurAnswer some = store::aurInfo(store::aurConfig({}), names.mid(i, kAtOnce));
+        all.ok = some.ok;
+        all.error = some.error;
+        all.packages += some.packages;
+    }
+    return all;
+}
 
 int installSetup(const Invocation &in, const store::CatalogApp &app)
 {
@@ -257,6 +282,14 @@ int installSetup(const Invocation &in, const store::CatalogApp &app)
         return exits::Failed;
     if (!waitForOthers())
         return exits::Failed;
+    sys().changed();
+    const store::InstallPlan now = store::checkSetupInstall(app.source.packages, check, sys().planToolsAgain(), sys().online(), false);
+    if (now.refusal != store::Refusal::None) {
+        out().error(refusalText(now));
+        return exits::Failed;
+    }
+    if (versionsOf(now.packages) != versionsOf(plan.packages))
+        return changedMeanwhile();
     const int code = runScript(QStringLiteral("setup"), check, app.source.args);
     if (code != exits::Done)
         return code;
@@ -313,13 +346,8 @@ int disableAur()
         return exits::Failed;
     }
     out().line(Grassland::tr("The AUR is off."));
-    QStringList left;
-    for (const Package &p : sys().packages().installed()) {
-        if (p.explicitly && !sys().packages().inRepositories(p.name) && store::protection(p.name, sys().deny()) == store::Protection::None)
-            left.append(p.name);
-    }
-    if (!left.isEmpty())
-        out().paragraph(Grassland::tr("These stay installed, and are not updated any more (%1): %2. To remove one: grassland remove <name>").arg(left.size()).arg(left.join(QStringLiteral(", "))));
+    if (const QStringList left = outsideRepositories(); !left.isEmpty())
+        out().paragraph(Grassland::tr("These come from no repository and stay installed (%1): %2. grassland upgrade leaves them as they are; Omarchy’s own update still takes their new versions from the AUR. To remove one: grassland remove <name>").arg(left.size()).arg(left.join(QStringLiteral(", "))));
     return exits::Done;
 }
 
@@ -333,25 +361,54 @@ int upgradeAur(const Invocation &in, const QList<Update> &updates)
     out().line();
     out().line(out().bold(Grassland::tr("From the AUR, updated together (%1)").arg(updates.size())));
     showUpdates(updates);
-    QStringList names, bases;
+    if (const QString why = foreignName(updates); !why.isEmpty()) {
+        out().error(why);
+        return exits::Failed;
+    }
+    QStringList names;
     for (const Update &u : updates)
         names.append(u.name);
-    for (const store::AurPackage &p : info(names).packages) {
+    // What their new versions need besides, read as an install's.
+    const auto read = [&names] { return store::checkAurBuild(names, aurNow, sys().deny(), sys().planToolsAgain(), sys().online()); };
+    out().progress(Grassland::tr("Reading the AUR"), -1, QString());
+    const store::InstallPlan plan = read();
+    out().endProgress();
+    if (plan.refusal == store::Refusal::Protected) {
+        out().error(refusalText(plan));
+        return exits::Failed;
+    }
+    QStringList all = namesOf(plan.built);
+    all.removeIf([&names](const QString &n) { return names.contains(n); });
+    if (!all.isEmpty())
+        out().fact(Grassland::tr("Built with them"), all.join(QStringLiteral(", ")));
+    if (!plan.packages.isEmpty())
+        out().fact(Grassland::tr("From Arch"), Grassland::tr("%1 (to download: %2)").arg(namesOf(plan.packages).join(QStringLiteral(", ")), sizeText(plan.downloadSize)));
+    if (plan.refusal != store::Refusal::None || plan.incomplete)
+        out().paragraph(Grassland::tr("One of the things they need could not be read: they may bring more than this."));
+    const QList<store::AurPackage> built = aurNow(names + all).packages;
+    for (const store::AurPackage &p : built) {
         for (const QString &w : warningsOf(p))
             out().paragraph(QStringLiteral("! ") + w);
-        if (!bases.contains(p.base))
-            bases.append(p.base);
     }
-    if (!agreedToBuild(in, bases, Grassland::tr("Build and update them?"), QStringLiteral("grassland upgrade")))
+    if (!agreedToBuild(in, basesOf(built), Grassland::tr("Build and update them?"), QStringLiteral("grassland upgrade")))
         return exits::Failed;
     int code = 0;
     {
         UpdateLock lock; // an update of the system does not start in the middle
         if (!lock.take())
             return exits::Failed;
+        // Omarchy's command takes every package from outside the repositories: they are still these.
+        sys().changed();
+        const std::optional<QList<Update>> now = aurUpdates(outsideRepositories());
+        const store::InstallPlan again = read();
+        if (!now || *now != updates || again.refusal != plan.refusal || versionsOf(again.built + again.packages) != versionsOf(plan.built + plan.packages))
+            return changedMeanwhile();
         forgetSudo(); // the system's update may have asked for the password just before
-        const Interrupts interrupts;
-        code = runHere(argv.constFirst(), argv.mid(1));
+        {
+            const Interrupts interrupts;
+            code = runHere(argv.constFirst(), argv.mid(1));
+        }
+        forgetSudo(); // what comes next in this terminal does not get the one given now
     }
     sys().changed();
     if (code != exits::Stopped)

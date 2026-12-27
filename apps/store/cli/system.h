@@ -52,6 +52,8 @@ public:
 
     bool online();
     store::PlanTools planTools();
+    // Without a question to the mirror nor a look at the room: for a plan read a second time, or one that Omarchy's command makes itself.
+    store::PlanTools planToolsAgain();
     QString language();  // "fr", "en": the person's
     QString locale();    // "fr_FR"
     QString text(const store::LocalizedText &t);

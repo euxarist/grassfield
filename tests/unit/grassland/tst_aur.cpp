@@ -18,7 +18,6 @@ protected:
     {
         CommandTest::SetUp();
         ASSERT_TRUE(QDir().mkpath(fixture + QStringLiteral("/aur/pkgbuild")) && QDir().mkpath(fixture + QStringLiteral("/omarchy/bin")));
-        qputenv("GRASSFIELD_STORE_AUR_URL", "file://" + fixture.toUtf8() + "/aur");
         touch("aur/pkgbuild/some-editor-bin", "pkgname=some-editor-bin\npackage() {\n  install x\n}\n");
         packages({{QStringLiteral("some-editor-bin"), one(400, "alice", "alice")}});
         // Omarchy's commands, and what Grassfield read of them.
@@ -35,16 +34,17 @@ protected:
         const QJsonObject release{{QStringLiteral("omarchy"), QStringLiteral("4.6.0-1")}, {QStringLiteral("commands"), commands}, {QStringLiteral("files"), files}};
         touch("omarchy-setups.json", QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("releases"), QJsonArray{release}}}).toJson());
     }
-    void TearDown() override
-    {
-        qunsetenv("GRASSFIELD_STORE_AUR_URL");
-        CommandTest::TearDown();
-    }
     static QJsonObject one(int daysAgo, const char *maintainer, const char *submitter)
     {
         return {{QStringLiteral("Version"), QStringLiteral("2.0-1")}, {QStringLiteral("Description"), QStringLiteral("An editor")}, {QStringLiteral("URL"), QStringLiteral("https://example.org/")},
                 {QStringLiteral("NumVotes"), 42}, {QStringLiteral("Maintainer"), maintainer ? QJsonValue(QLatin1String(maintainer)) : QJsonValue()}, {QStringLiteral("Submitter"), QLatin1String(submitter)},
                 {QStringLiteral("FirstSubmitted"), 1600000000}, {QStringLiteral("LastModified"), QDateTime::currentSecsSinceEpoch() - daysAgo * 86400ll}};
+    }
+    static QJsonObject at(const char *version)
+    {
+        QJsonObject o = one(400, "alice", "alice");
+        o.insert(QStringLiteral("Version"), QLatin1String(version));
+        return o;
     }
     void packages(const QList<std::pair<QString, QJsonObject>> &list)
     {
@@ -55,7 +55,6 @@ protected:
             results.append(o);
         }
         touch("aur/info.json", QJsonDocument(QJsonObject{{QStringLiteral("version"), 5}, {QStringLiteral("type"), QStringLiteral("multiinfo")}, {QStringLiteral("resultcount"), results.size()}, {QStringLiteral("results"), results}}).toJson());
-        QDir(grassfield::store::env::cacheDir() + QStringLiteral("/aur")).removeRecursively(); // an hour's answers
     }
     void aurOn()
     {
@@ -81,7 +80,9 @@ TEST_F(Aur, TurningItOnIsAPersonsYes)
     aurOn();
     EXPECT_EQ(go("repo enable aur"), exits::Done);
     EXPECT_EQ(go("repo disable aur"), exits::Done) << qPrintable(wrong);
-    EXPECT_TRUE(said.contains(QStringLiteral("some-aur-tool"))) << qPrintable(said); // stays, and is no longer updated
+    // They stay, all of them, and it says what still updates them.
+    EXPECT_TRUE(said.contains(QStringLiteral("(3): grassfield-desktop, kio-extras, some-aur-tool"))) << qPrintable(said);
+    EXPECT_TRUE(said.contains(QStringLiteral("Omarchy’s own update still takes their new versions"))) << qPrintable(said);
     EXPECT_FALSE(System::get().aurOn());
 }
 
@@ -89,7 +90,7 @@ TEST_F(Aur, ExplainedAndNeverAnsweredByY)
 {
     aurOn();
     EXPECT_EQ(go("install -y some-editor-bin"), exits::Failed);
-    for (const char *fact : {"alice, who created it", "42", "2.0-1", "nobody checks it for you", "some-editor-bin"})
+    for (const char *fact : {"alice, who created it", "42", "2.0-1", "nobody checks it for you", "install script runs as root", "PKGBUILD alone", "some-editor-bin"})
         EXPECT_TRUE(said.contains(QLatin1String(fact))) << fact << qPrintable(said);
     EXPECT_FALSE(said.contains(QStringLiteral("! "))) << qPrintable(said); // nothing to be careful about
     EXPECT_TRUE(wrong.contains(QStringLiteral("grassland install --from-repo=aur some-editor-bin"))) << qPrintable(wrong);
@@ -125,7 +126,8 @@ TEST_F(Aur, BuiltByTheStoresScriptUnderItsPins)
     aurOn();
     EXPECT_EQ(answer("install some-editor-bin", "y\ny\n"), exits::Done) << qPrintable(said + wrong);
     EXPECT_TRUE(said.contains(QStringLiteral("  package() {\n    install x\n"))) << qPrintable(said); // the script, read first
-    EXPECT_EQ(asked, QStringLiteral("sudo -k\nstore-run aur omarchy-pkg-aur-add some-editor-bin")); // no password given before is left to the recipe
+    // No password given before is left to the recipe, nor the one it asked for to what comes next.
+    EXPECT_EQ(asked, QStringLiteral("sudo -k\nstore-run aur omarchy-pkg-aur-add some-editor-bin\nsudo -k"));
     QFile pins(fixture + QStringLiteral("/pins.txt"));
     ASSERT_TRUE(pins.open(QIODevice::ReadOnly));
     const QByteArray text = pins.readAll();
@@ -166,7 +168,7 @@ TEST_F(Aur, UpdateThenInstallKeepsAllThatWasAsked)
     // The update, then the package and what comes from the AUR, which asks for itself.
     EXPECT_EQ(answer("install openssl some-editor-bin", "y\nn\ny\n"), exits::Done) << qPrintable(said + wrong);
     EXPECT_TRUE(said.contains(QStringLiteral("the update, then openssl, some-editor-bin."))) << qPrintable(said);
-    EXPECT_EQ(asked, QStringLiteral("grassfield-update-run\ninstall openssl\nsudo -k\nstore-run aur omarchy-pkg-aur-add some-editor-bin"));
+    EXPECT_EQ(asked, QStringLiteral("grassfield-update-run\ninstall openssl\nsudo -k\nstore-run aur omarchy-pkg-aur-add some-editor-bin\nsudo -k"));
 }
 
 TEST_F(Aur, ACommandOfOmarchysThatChangedIsNotRun)
@@ -181,10 +183,11 @@ TEST_F(Aur, ACommandOfOmarchysThatChangedIsNotRun)
 TEST_F(Aur, NamesTheAurMayNotTake)
 {
     aurOn();
-    for (const char *name : {"grassfield-extra", "omarchy-extra", "systemd-extra"}) {
+    for (const char *name : {"grassfield-extra", "omarchy-extra", "systemd-extra", "cmake"}) { // cmake: what Grassfield uses as an option comes from Arch
         packages({{QString::fromLatin1(name), one(400, "mallory", "mallory")}});
         EXPECT_EQ(answer(QByteArray("install ") + name, "n\ny\n"), exits::Failed) << name;
         EXPECT_EQ(asked, QString()) << name << qPrintable(said + wrong);
+        EXPECT_TRUE(wrong.contains(QStringLiteral("part of"))) << name << qPrintable(wrong);
     }
     EXPECT_EQ(go("install --from-repo=aur not-on-the-aur"), exits::Failed);
 }
@@ -197,7 +200,99 @@ TEST_F(Aur, UpdatedTogetherAfterAPersonsYes)
     EXPECT_TRUE(said.contains(QStringLiteral("changed hands"))) << qPrintable(said + wrong);
     EXPECT_EQ(asked, QString());
     EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Done) << qPrintable(said + wrong);
-    EXPECT_EQ(asked, QStringLiteral("sudo -k\nomarchy-update-aur-pkgs"));
+    EXPECT_EQ(asked, QStringLiteral("sudo -k\nomarchy-update-aur-pkgs\nsudo -k"));
+}
+
+TEST_F(Aur, EveryPackageThatWillBeBuiltIsShown)
+{
+    aurOn();
+    // One that is refused for removal or for an installation is updated by Omarchy's command like the others.
+    append("local.txt", "\nName            : linux-tuned\nVersion         : 6.1-1\nInstall Reason  : Explicitly installed\n");
+    packages({{QStringLiteral("some-aur-tool"), one(400, "alice", "alice")}, {QStringLiteral("kio-extras"), at("99-1")}, {QStringLiteral("linux-tuned"), at("6.2-1")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\nn\n"), exits::Failed);
+    for (const char *name : {"(3)", "kio-extras", "linux-tuned", "some-aur-tool"})
+        EXPECT_TRUE(said.contains(QLatin1String(name))) << name << qPrintable(said + wrong);
+    packages({{QStringLiteral("linux-tuned"), at("6.2-1")}});
+    EXPECT_EQ(go("upgrade linux-tuned"), exits::Failed);
+    EXPECT_FALSE(said.contains(QStringLiteral("Already up to date"))) << qPrintable(said);
+    EXPECT_EQ(go("check-upgrade"), exits::Updates);
+    EXPECT_TRUE(said.contains(QStringLiteral("linux-tuned"))) << qPrintable(said);
+}
+
+TEST_F(Aur, ANameOfGrassfieldsOrOmarchysIsNeverUpdatedFromThere)
+{
+    aurOn();
+    append("local.txt", "\nName            : omarchy-thing\nVersion         : 1-1\nInstall Reason  : Explicitly installed\n");
+    for (const char *name : {"grassfield-desktop", "omarchy-thing"}) {
+        packages({{QStringLiteral("some-aur-tool"), one(400, "alice", "alice")}, {QString::fromLatin1(name), at("99-1")}});
+        EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed) << name;
+        EXPECT_TRUE(wrong.simplified().contains(QStringLiteral("somebody took the name"))) << name << qPrintable(wrong);
+        EXPECT_EQ(asked, QString()) << name;
+        // Nor by Omarchy's update, which asks the AUR itself, whether it is on here or not.
+        QFile::remove(fixture + QStringLiteral("/bin/grassfield-update-run"));
+        touch("updates.json", R"({"state":"available","otherPackages":[{"name":"ripgrep","installed":"15.1.0-1","available":"16.0.0-1"}]})");
+        EXPECT_EQ(System::get().setSource(QStringLiteral("aur"), false), QString());
+        EXPECT_EQ(answer("upgrade", "y\ny\n"), exits::Failed) << name;
+        EXPECT_TRUE(wrong.simplified().contains(QStringLiteral("somebody took the name"))) << name << qPrintable(wrong);
+        EXPECT_EQ(asked, QString()) << name;
+        aurOn();
+    }
+}
+
+TEST_F(Aur, WhatAnUpdateNeedsIsShownToo)
+{
+    aurOn();
+    QJsonObject tool = one(400, "alice", "alice");
+    tool.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("some-lib>=2"), QStringLiteral("pcre2"), QStringLiteral("openssl")});
+    touch("aur/pkgbuild/some-aur-tool", "pkgname=some-aur-tool\n");
+    touch("aur/pkgbuild/some-lib", "pkgname=some-lib\n");
+    packages({{QStringLiteral("some-aur-tool"), tool}, {QStringLiteral("some-lib"), one(3, "bob", "bob")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "y\ny\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_TRUE(said.contains(QStringLiteral("Built with them    some-lib"))) << qPrintable(said);
+    EXPECT_TRUE(said.contains(QStringLiteral("some-lib changed on")) && said.contains(QStringLiteral("PKGBUILD · some-lib"))) << qPrintable(said);
+    EXPECT_TRUE(said.contains(QStringLiteral("openssl (to download"))) << qPrintable(said); // from the repositories
+    EXPECT_FALSE(said.contains(QStringLiteral("may bring more"))) << qPrintable(said);
+    // What cannot be read whole is said; what may not come from there is refused.
+    tool.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("not-anywhere")});
+    packages({{QStringLiteral("some-aur-tool"), tool}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\nn\n"), exits::Failed);
+    EXPECT_TRUE(said.contains(QStringLiteral("may bring more"))) << qPrintable(said + wrong);
+    tool.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("grassfield-extra")});
+    packages({{QStringLiteral("some-aur-tool"), tool}, {QStringLiteral("grassfield-extra"), one(400, "mallory", "mallory")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("grassfield-extra is part of Grassfield"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+}
+
+TEST_F(Aur, WhatWasShownIsWhatIsBuilt)
+{
+    aurOn();
+    packages({{QStringLiteral("some-aur-tool"), at("2.0-1")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n", {}, [&] { packages({{QStringLiteral("some-aur-tool"), at("2.1-1")}}); }), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("no longer what was shown"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+    // One more came from outside the repositories meanwhile: Omarchy's command would take it too.
+    packages({{QStringLiteral("some-aur-tool"), at("2.0-1")}, {QStringLiteral("linux-tuned"), at("6.2-1")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n", {}, [&] { append("local.txt", "\nName            : linux-tuned\nVersion         : 6.1-1\nInstall Reason  : Explicitly installed\n"); }), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("no longer what was shown"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+    packages({{QStringLiteral("some-editor-bin"), at("2.0-1")}});
+    EXPECT_EQ(answer("install some-editor-bin", "n\ny\n", {}, [&] { packages({{QStringLiteral("some-editor-bin"), at("2.1-1")}}); }), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("no longer what was shown"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+}
+
+TEST_F(Aur, WhenItDoesNotAnswer)
+{
+    aurOn();
+    ASSERT_TRUE(QFile::remove(fixture + QStringLiteral("/aur/info.json")));
+    EXPECT_EQ(go("upgrade some-aur-tool"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("The AUR did not answer"))) << qPrintable(wrong);
+    EXPECT_FALSE(said.contains(QStringLiteral("Already up to date"))) << qPrintable(said);
+    QFile::remove(fixture + QStringLiteral("/updates.json"));
+    EXPECT_EQ(go("check-upgrade"), exits::Failed);
+    EXPECT_FALSE(said.contains(QStringLiteral("Everything is up to date"))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
 }
 
 TEST_F(Aur, AnOmarchySetup)

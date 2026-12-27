@@ -15,8 +15,12 @@ Non-goals: any third-party repository; `.rpm` and `.deb` files; a full-screen in
   `--version`. An option of `dnf` with no meaning here is named and refused, never ignored in silence.
 - **GL2.** [1] Texts are English in the source and complete in French, in the person's language. A question takes `y`, `yes`, `o` and `oui` in both. The capital letter is the default: No whenever something changes.
 - **GL3.** [1] Without a terminal to answer in, a question is a no: nothing changes, exit 1. `-y` answers yes to "Continue?" and takes the recommended source. It never answers for the AUR, for a name found by
-  likeness (an app's title), whether it comes or goes, for one of several installed packages that a name means, for a Flatpak that asks for more access, nor for an update of the whole system that was not asked for (GL29, GL30, GL34): those stop, exit 1, and say which command to type.
-- **GL4.** [1] No information by colour alone; `NO_COLOR` and a pipe give plain text. Third-party text loses its control and bidirectional characters. A table fits 80 columns, in French too.
+  likeness (an app's title), whether it comes or goes, for one of several installed packages that a name means, for a Flatpak that asks for more access, nor for an update of the whole system that was not asked for (GL29, GL30, GL34) or that also builds from the AUR (GL28): those stop, exit 1, and say which command to type.
+  A question reads what is typed after it: keys typed ahead are dropped.
+- **GL3b.** [2] What was shown is what is done. Once nothing waits for a person and Omarchy's update lock is held, the plan is read again (the packages to install, remove, swap or build, their names and versions; for a removal, nothing more than was shown).
+  When it is another one, because another terminal renewed the lists or changed a package meanwhile, nothing is done, and the command says to type it again. `mark` asks nothing, and `clean` has no list of packages to compare.
+- **GL4.** [1] No information by colour alone; `NO_COLOR` and a pipe give plain text. Third-party text loses its control and bidirectional characters. pacman's databases carry no signature, so a plan is refused when a version in it is not
+  1 to 128 letters, digits and `:._+~-`, the update helper's rule. A table fits 80 columns, in French too.
 - **GL5.** [2] Progress is one line that fills, the horizon line, always with a number. In a pipe it is one line of text per stage.
 - **GL6.** [1] Exit codes: 0 done; 1 refused, failed or answered no, or something found that needs the person (`doctor`, `needs-restarting`); 2 a command that is not understood; 100 `check-upgrade` when there are updates (as `dnf` documents it); 130 stopped by Ctrl+C before anything changed.
   Once a command has changed something, nothing it says afterwards claims that nothing was changed, and a stop is 1.
@@ -80,7 +84,8 @@ Continue? [y/N]:
 ## Updates
 
 - **GL27.** [4] `upgrade`: the system, then Flathub's apps, then the AUR's when it is on. `update` and `up` are the same command.
-- **GL28.** [4] In a Grassfield session it starts `/usr/lib/grassfield/grassfield-update-run` and follows its state; the password sheet is the desktop's. When that run needs a terminal, and everywhere else, it asks, then runs `omarchy-update` here. The first Ctrl+C asks the run to stop, which it does only before pacman changes packages; the second leaves it running and says so.
+- **GL28.** [4] In a Grassfield session it starts `/usr/lib/grassfield/grassfield-update-run` and follows its state; the password sheet is the desktop's. When that run needs a terminal, and everywhere else, it asks, then runs `omarchy-update` here. That update has a step that builds the AUR's new versions of
+  every package no repository has, without a question and whether the AUR is on in Grassfield or not: when there are such packages, they are named and the question is one `-y` does not answer; when one of them has a name of Grassfield's or Omarchy's and the AUR has a newer one, it does not start (GL45b; when the AUR does not answer, the person's yes decides). The first Ctrl+C asks the run to stop, which it does only before pacman changes packages; the second leaves it running and says so.
   Flathub's apps are listed, then asked for in one question; an app that asks for more access has its own, and a yes to it is no yes to the others.
 - **GL29.** [4] `upgrade <names>`: Flatpaks are updated alone. For a package of a repository it says that Arch updates the whole system together, and offers that.
 - **GL30.** [4] An install the system is too old for offers "Update, then install" (ADR-0080), and says that two passwords will be asked for. After the update everything that was asked for follows, the apps of Flathub, the AUR's and the setups too, with the same options. Not offered to `--downloadonly`.
@@ -108,7 +113,7 @@ Continue? [y/N]:
 
 - **GL35.** [5] `audit` runs `arch-audit` when installed and gives, per package: the flaw's number, how serious it is, and whether an update repairs it. Not installed: offers to install it. The gravest first; `audit <names>` for some packages only. It says that it covers Arch's packages, not Flathub's or the AUR's.
 - **GL36.** [5] `history` reads pacman's log and Flatpak's history: number, day, what, how many. `history info N` lists the names. `history undo N` takes back an install or a removal through the ordinary plan, with today's versions, and says so. For an update it
-  sends to the system's snapshots: packages are never brought back one by one. A change is a transaction of pacman's that changed something; its number counts from the start of the log.
+  sends to the system's snapshots (ADR-0105), in Settings › Updates, System Snapshots…, or in the start-up menu: packages are never brought back one by one. A change is a transaction of pacman's that changed something; its number counts from the start of the log.
 - **GL37.** [2] `clean` removes downloaded packages that are not installed any more. `clean all` empties the cache, after a question that says it is also what a repair reads.
 
 ## Fedora's habits
@@ -127,12 +132,15 @@ Continue? [y/N]:
 ## The AUR and Omarchy's setups
 
 - **GL43.** [7] `repo enable aur` explains in three sentences what the AUR is, and asks. Off: nothing is asked of its site and no result mentions it.
-- **GL44.** [7] Every AUR install shows who maintains the package, whether that is still who created it, its last change, its votes, whether it is out of date or orphaned, what will be built, and offers the build script. The question's default is No and `-y` does not answer it.
+- **GL44.** [7] Every AUR install shows who maintains the package, whether that is still who created it, its last change, its votes, whether it is out of date or orphaned, what will be built, and offers the build script. It says that the package's install script runs as root, and that the build script shown is the PKGBUILD alone. What it shows is asked of
+  the AUR at that moment, never read from the answers kept for an hour. The question's default is No and `-y` does not answer it.
   An orphaned package, or one that changed hands or changed in the last 14 days, says so first; so does each package of the AUR that it needs. Anyone may publish there, so a name of the system's, Omarchy's
   or Grassfield's is refused.
 - **GL45.** [7] It runs `grassfield-store-run` in this terminal, with the Store's pins, refusals and codes (ADR-0037 b.2). The same path runs Omarchy's setups (`--from-repo=setup`), which the signed catalogue names; `-y` answers for those.
-  Before a recipe of the AUR runs, for an install or an update, `sudo -k` drops the ticket of this terminal: a password given a moment ago for Arch's packages is not the recipe's to use. yay asks again.
-- **GL45b.** [7] The AUR's updates come together, by `omarchy-update-aur-pkgs`, after the same warnings and a question that `-y` does not answer. `repo disable aur` removes nothing and names what is no longer updated.
+  Before a recipe of the AUR runs, for an install or an update, `sudo -k` drops the ticket of this terminal: a password given a moment ago for Arch's packages is not the recipe's to use. yay asks again. `sudo -k` runs again when it is over, so what comes next in the terminal does not get that one. Between the two, see "Known limits".
+- **GL45b.** [7] The AUR's updates come together, by `omarchy-update-aur-pkgs`, after the same warnings and a question that `-y` does not answer. That command updates every package no repository has, so the list has all of them, whatever their name, with what their new
+  versions need besides (from the AUR and from Arch, read as for an install); it says when that could not be read whole. When one has a name of Grassfield's or Omarchy's (their repository is off or missing), it is somebody else's package: nothing is updated from
+  the AUR, and it says how to put the source back. When the AUR does not answer, nothing is updated and nothing is called up to date. `repo disable aur` removes nothing, names what comes from no repository, and says that Omarchy's own update still updates it.
 
 ## Every command of `dnf`
 
@@ -182,6 +190,7 @@ Grassfield's own: `why`, `doctor`, `audit`, `switch`, `permissions`, `webapp`, `
 | Whole commands: words, exit codes, what is asked of the root program | the command in the test's process, on `tests/fixtures/grassland/` | 2 to 5 |
 | The root program: arguments, refusals, the list never removed, a cut terminal | `tests/shell/grassland_helper.sh` on the whole script, and `tests/integration/grassland.sh`, an Arch container with the real pacman and `sudo` | 2, 5 |
 | Flatpak, `switch`, web apps, updates, `doctor`, the AUR, setups | the fixture's flatpak, runner, AUR and Omarchy, one fault at a time; a person's answers through a pseudo-terminal | 3 to 7 |
+| What another terminal changes while a question waits, or during the download | one change at a time: the lists, a version, a package that is gone; nothing may be done | 2, 7 |
 | Partial upgrades | a system whose lists are newer than its packages: every command refuses | 2, 4 |
 | The files of the shells: a name that is code stays a name, a handler that is there stays, `dnf` | `tests/shell/grassland_shells.sh`, in bash, fish and zsh | 6 |
 | French, no colour, no terminal, `--json` | the outputs compared with the files of `tests/unit/grassland/kept/`; `GRASSLAND_KEEP=1` writes them again | each |
@@ -198,5 +207,7 @@ to Flathub. Passed when four of the five do all eight, and nobody has typed `pac
 - Data does not follow an app from one source to another.
 - The lists of the repositories are as old as the last system update: a very recent package appears after `upgrade`.
 - `sudo dnf …` answers "command not found": `sudo` looks for commands itself. So does `dnf` in a script, on purpose (GL41), and where a handler of the person's own is in place.
-- When yay builds several packages in one run, one's recipe may use the password given for the one before: it is yay's own way, the Store's too.
+- A recipe of the AUR runs in the terminal where yay asks for the password, so it can use a password given there while it runs: the one given for the package built before it, or for its own. It is yay's own way, the Store's too. A package of the AUR that was agreed to also runs its install
+  script as root in any case: the yes is what protects, not the ticket.
+- Between the plan read again (GL3b) and the root program's own reading, `sudo` may wait for the password: a list renewed then is seen by the root program's checks (no package changed, no update unfinished), not compared with what was shown.
 - The missing-command help needs `bash-completion` in bash; zsh takes one line in the person's own file, which `grassland help zsh` gives.

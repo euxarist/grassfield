@@ -2,6 +2,7 @@
 // the choice of a source, the packages of the repositories installed or removed through the root program.
 #pragma once
 
+#include "aur.h"
 #include "cli.h"
 #include "run.h"
 #include "sources.h"
@@ -21,6 +22,10 @@ bool agreed(const Invocation &in, const QString &question, bool everyTime = fals
 // Why a plan cannot be, in the person's language, with what to do.
 QString refusalText(const store::InstallPlan &plan);
 QString protectionText(const QString &name); // "" when the package may be removed
+// A plan's packages with their versions, in order: what was agreed to is read again once the lock is held and nothing waits for a person any
+// more, and compared. changedMeanwhile() says that it is no longer the same, and is the exit code.
+QStringList versionsOf(const QList<store::PlannedPackage> &plan);
+int changedMeanwhile();
 
 // The packages of the repositories.
 struct Repositories {
@@ -85,11 +90,16 @@ PageFacts pageFacts(const QByteArray &html, const QUrl &page);
 // The updates (commands_update.cpp, commands_upgrade.cpp).
 struct Update {
     QString name, installed, available, source;
+    bool operator==(const Update &o) const { return name == o.name && installed == o.installed && available == o.available && source == o.source; }
 };
 // The system's, by Grassfield's own checker or by checkupdates: both read a fresh copy of the lists. "" or why they could not be read.
 QString systemUpdates(QList<Update> &updates);
-// The person's AUR packages with a newer version there.
-QList<Update> aurUpdates();
+// The installed packages no repository has, as `pacman -Qm`: all of them are updated when the AUR is (yay -Sua), whatever their name.
+QStringList outsideRepositories();
+// Those of `names` with a newer version on the AUR; nullopt when it did not answer for all.
+std::optional<QList<Update>> aurUpdates(const QStringList &names);
+// Why these are not built, or "": a package of the AUR that has a name of Grassfield's or Omarchy's is somebody else's.
+QString foreignName(const QList<Update> &updates);
 void showUpdates(const QList<Update> &updates);
 // The whole system (GL28): Grassfield's own runner in its session, else Omarchy's update in this terminal. Done when it is up to date.
 int upgradeSystem(const Invocation &in, bool asked);
@@ -104,6 +114,8 @@ Pending pendingRestart();
 int installOther(const Invocation &in, const Candidate &c);
 int installSetup(const Invocation &in, const store::CatalogApp &app); // one of the signed catalogue's
 int upgradeAur(const Invocation &in, const QList<Update> &updates);
+// What the AUR says of these packages now, as yay will read it: never the answers kept for an hour.
+store::AurAnswer aurNow(const QStringList &names);
 int enableAur(const Invocation &in);
 int disableAur();
 

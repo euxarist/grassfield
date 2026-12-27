@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The plans and the changes of the fixture's pacman (make.sh), on sync.txt and local.txt:
   transaction plan-install NAME…   what -S --needed --print writes, "%n %v %r %s %l"; plan-download: -Sw. As
-                                   the real one, neither says that an installed package is in the way
+                                   the real one, neither says that an installed package is in the way. plan-alone: -Sdd
   transaction plan-remove NAME…    what -Rs --print writes, "%n %v"; the dependents' message and 1 when something needs them;
                                    plan-remove-alone: -R
   transaction build NAME…          what a build from the AUR or a setup leaves: the packages, installed
@@ -128,19 +128,20 @@ def apply(verb, op, names):
         log.writelines("[2026-12-27T08:00:00+0000] [ALPM] %s (1-1)\n" % l for l in logged)
     with open(HERE / "asked.txt", "a") as asked:
         asked.write(" ".join([verb] + names) + "\n")
-    base.with_suffix(".log").write_text("grassland-helper: done\n")
+    says = HERE / "pacman-says" # what a test has pacman write in the log
+    base.with_suffix(".log").write_text((says.read_text() if says.exists() else "") + "grassland-helper: done\n")
     base.with_suffix(".exit").write_text("0\n")
     return 0
 
 
 what, rest = sys.argv[1], sys.argv[2:]
-if what in ("plan-install", "plan-download"):
+if what in ("plan-install", "plan-download", "plan-alone"):
     sync = records("sync.txt")
-    for n in closure(rest, sync, records("local.txt"), False):
+    for n in rest if what == "plan-alone" else closure(rest, sync, records("local.txt"), False):
         f = sync[n][0]
         block = sync[n][1]
         size = float(re.search(r"(?m)^Download Size\s*: ([\d.]+) MiB", block)[1])
-        print(n, f["Version"], f.get("Repository", "extra"), int(size * 1048576), "file://%s/mirror/%s-%s-any.pkg.tar.zst" % (HERE, n, f["Version"]))
+        print(n, f["Version"], f.get("Repository", "extra"), int(size * 1048576), "file://%s/mirror/%s" % (HERE, f.get("File", "%s-%s-any.pkg.tar.zst" % (n, f["Version"]))))
 elif what in ("plan-remove", "plan-remove-alone"):
     local = records("local.txt")
     for n in rest:

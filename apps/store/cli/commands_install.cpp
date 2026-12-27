@@ -263,6 +263,21 @@ QString protectionText(const QString &name)
     return {};
 }
 
+QStringList versionsOf(const QList<store::PlannedPackage> &plan)
+{
+    QStringList list;
+    for (const store::PlannedPackage &p : plan)
+        list.append(p.name + QLatin1Char(' ') + p.version);
+    list.sort();
+    return list;
+}
+
+int changedMeanwhile()
+{
+    out().error(Grassland::tr("The packages are no longer what was shown: something changed them, or their lists, meanwhile. To see it as it is now, type the command again.") + QLatin1Char(' ') + stateText());
+    return exits::Failed;
+}
+
 void planRepositories(Repositories &r, bool translations)
 {
     if (r.names.isEmpty())
@@ -332,6 +347,17 @@ int installRepositories(const Repositories &r, bool downloadOnly)
     UpdateLock lock;
     if (!lock.take())
         return exits::Failed;
+    sys().changed();
+    store::InstallPlan now;
+    if (!r.names.isEmpty())
+        now = store::checkInstall(r.names + r.translations, sys().planToolsAgain(), sys().online(), true);
+    if (now.refusal != store::Refusal::None) {
+        out().error(refusalText(now));
+        return exits::Failed;
+    }
+    // One of `owned` that is gone would be installed, and nobody read that.
+    if (versionsOf(now.packages) != versionsOf(r.plan.packages) || !std::all_of(r.owned.cbegin(), r.owned.cend(), [](const QString &n) { return sys().packages().installedPackage(n); }))
+        return changedMeanwhile();
     const QStringList all = r.names + r.translations + (downloadOnly ? QStringList() : r.owned);
     QStringList counted;
     for (const store::PlannedPackage &p : r.plan.packages)
@@ -466,10 +492,16 @@ int removeRepositories(const Removal &r)
     UpdateLock lock;
     if (!lock.take())
         return exits::Failed;
+    sys().changed();
+    const store::RemovePlan now = store::checkRemove(r.names, sys().deny(), sys().planToolsAgain(), true);
+    // Fewer may leave than was shown (`switch` installs the new copy first, and it may need some of them); never one more, nor another version.
+    const QStringList shown = versionsOf(r.plan.packages), leaving = versionsOf(now.packages);
+    if (now.refusal != store::Refusal::None || !std::all_of(leaving.cbegin(), leaving.cend(), [&shown](const QString &p) { return shown.contains(p); }))
+        return changedMeanwhile();
     HelperWork work;
     work.verb = QStringLiteral("remove");
     work.names = r.names;
-    for (const store::PlannedPackage &p : r.plan.packages)
+    for (const store::PlannedPackage &p : now.packages)
         work.counted.append(p.name);
     const HelperEnd end = runHelper(work);
     if (!end.ok())
@@ -480,7 +512,7 @@ int removeRepositories(const Removal &r)
     static const QRegularExpression saved(QStringLiteral("saved as (/\\S+\\.pacsave)"));
     QStringList kept;
     for (auto it = saved.globalMatch(end.log); it.hasNext();)
-        kept.append(it.next().captured(1));
+        kept.append(clean(it.next().captured(1), 300));
     if (!kept.isEmpty())
         out().paragraph(Grassland::tr("Settings you had changed are kept in: %1").arg(kept.join(QStringLiteral(", "))));
     return exits::Done;
@@ -810,6 +842,14 @@ int runReinstall(const Invocation &in)
         return exits::Failed;
     Table table({{Grassland::tr("To install again")}, {Grassland::tr("Version")}, {Grassland::tr("Source")}, {Grassland::tr("Download"), true}});
     qint64 size = 0;
+    const auto versions = [&names] { // here and in the repositories
+        QStringList list;
+        for (const QString &n : names) {
+            const Package *own = sys().packages().installedPackage(n), *from = sys().packages().inRepositories(n);
+            list += {own ? own->version : QString(), from ? from->version : QString()};
+        }
+        return list;
+    };
     for (const QString &n : names) {
         const Package *own = sys().packages().installedPackage(n), *from = sys().packages().inRepositories(n);
         if (!from) {
@@ -827,11 +867,15 @@ int runReinstall(const Invocation &in)
         out().note(Grassland::tr("This computer is offline: it works only if the packages were kept after their first download."));
     out().table(table);
     out().line(Grassland::tr("Their files are put back as they were. Your own files and settings do not change."));
+    const QStringList shown = versions();
     if (!agreed(in, Grassland::tr("Continue?")))
         return exits::Failed;
     UpdateLock lock;
     if (!lock.take())
         return exits::Failed;
+    sys().changed();
+    if (versions() != shown)
+        return changedMeanwhile();
     HelperWork work;
     work.verb = QStringLiteral("reinstall");
     work.names = names;
@@ -989,6 +1033,52 @@ std::optional<QStringList> leavingWith(const QString &old, const QList<store::Pl
     return names;
 }
 
+struct Swap {
+    QList<store::PlannedPackage> plan;
+    QStringList unneeded; // what leaves with the old one
+};
+// What takes the place of `old` with `name`; nullopt when it cannot (said).
+std::optional<Swap> planSwap(const QString &old, const QString &name)
+{
+    // -w leaves the conflict of the two out of the plan: it is what the swap is about.
+    const store::ChildResult r = store::runChild(env::pacman(), {QStringLiteral("-Sw"), QStringLiteral("--needed"), QStringLiteral("--print"), QStringLiteral("--print-format"),
+                                                                 QStringLiteral("%n %v %r %s %l"), QStringLiteral("--"), name});
+    Swap swap;
+    swap.plan = r.ok() ? store::parsePlan(r.out) : QList<store::PlannedPackage>();
+    if (swap.plan.isEmpty()) {
+        store::InstallPlan refused;
+        refused.refusal = store::Refusal::Outdated;
+        refused.detail = QString::fromUtf8(r.err);
+        out().error(refusalText(refused));
+        return std::nullopt;
+    }
+    bool conflict = false;
+    for (const store::PlannedPackage &p : std::as_const(swap.plan)) {
+        if (sys().packages().installedPackage(p.name)) {
+            store::InstallPlan refused;
+            refused.refusal = store::Refusal::Outdated;
+            refused.upgrades = {p.name};
+            out().error(refusalText(refused));
+            return std::nullopt;
+        }
+        const Package *record = sys().packages().inRepositories(p.name);
+        for (const Package &here : sys().packages().installed()) {
+            if (!record || !inConflict(*record, here))
+                continue;
+            if (here.name != old) {
+                out().error(Grassland::tr("%1 and %2 cannot both be installed: nothing was changed. To remove that one too: grassland remove %2").arg(p.name, here.name));
+                return std::nullopt;
+            }
+            conflict = true;
+        }
+    }
+    const std::optional<QStringList> unneeded = leavingWith(old, swap.plan, conflict);
+    if (!unneeded)
+        return std::nullopt;
+    swap.unneeded = *unneeded;
+    return swap;
+}
+
 } // namespace
 
 int runSwap(const Invocation &in)
@@ -1027,59 +1117,34 @@ int runSwap(const Invocation &in)
         out().error(Grassland::tr("This computer is offline: nothing can be installed now."));
         return exits::Failed;
     }
-    // -w leaves the conflict of the two out of the plan: it is what the swap is about.
-    const store::ChildResult r = store::runChild(env::pacman(), {QStringLiteral("-Sw"), QStringLiteral("--needed"), QStringLiteral("--print"), QStringLiteral("--print-format"),
-                                                                 QStringLiteral("%n %v %r %s %l"), QStringLiteral("--"), next->name});
-    const QList<store::PlannedPackage> plan = r.ok() ? store::parsePlan(r.out) : QList<store::PlannedPackage>();
-    if (plan.isEmpty()) {
-        store::InstallPlan refused;
-        refused.refusal = store::Refusal::Outdated;
-        refused.detail = QString::fromUtf8(r.err);
-        out().error(refusalText(refused));
+    const QString name = next->name; // `next` is gone once the packages are read again
+    const std::optional<Swap> shown = planSwap(old.constFirst(), name);
+    if (!shown)
         return exits::Failed;
-    }
     Table table({{QString()}, {Grassland::tr("Package")}, {Grassland::tr("Version")}, {Grassland::tr("Download"), true}});
     table.add({Grassland::tr("To remove"), old.constFirst(), sys().packages().installedPackage(old.constFirst())->version, QString()});
     HelperWork work;
-    bool conflict = false;
-    for (const store::PlannedPackage &p : plan) {
-        if (sys().packages().installedPackage(p.name)) {
-            store::InstallPlan refused;
-            refused.refusal = store::Refusal::Outdated;
-            refused.upgrades = {p.name};
-            out().error(refusalText(refused));
-            return exits::Failed;
-        }
-        const Package *record = sys().packages().inRepositories(p.name);
-        for (const Package &here : sys().packages().installed()) {
-            if (!record || !inConflict(*record, here))
-                continue;
-            if (here.name != old.constFirst()) {
-                out().error(Grassland::tr("%1 and %2 cannot both be installed: nothing was changed. To remove that one too: grassland remove %2").arg(p.name, here.name));
-                return exits::Failed;
-            }
-            conflict = true;
-        }
+    for (const store::PlannedPackage &p : shown->plan) {
         table.add({Grassland::tr("To install"), p.name, p.version, sizeText(p.downloadSize)});
         work.download += qMax<qint64>(0, p.downloadSize);
         work.counted.append(p.name);
     }
-    const std::optional<QStringList> unneeded = leavingWith(old.constFirst(), plan, conflict);
-    if (!unneeded)
-        return exits::Failed;
     out().table(table);
-    if (!unneeded->isEmpty()) {
-        out().line(Grassland::tr("Also removed, because nothing else needs them (%1):").arg(unneeded->size()));
-        out().names(*unneeded);
+    if (!shown->unneeded.isEmpty()) {
+        out().line(Grassland::tr("Also removed, because nothing else needs them (%1):").arg(shown->unneeded.size()));
+        out().names(shown->unneeded);
     }
     if (!agreed(in, Grassland::tr("Continue?")))
         return exits::Failed;
     UpdateLock lock;
     if (!lock.take())
         return exits::Failed;
+    sys().changed();
+    const std::optional<Swap> now = sys().packages().installedPackage(old.constFirst()) ? planSwap(old.constFirst(), name) : std::nullopt;
+    if (!now || versionsOf(now->plan) != versionsOf(shown->plan) || now->unneeded != shown->unneeded)
+        return changedMeanwhile();
     work.verb = QStringLiteral("swap");
-    work.names = {old.constFirst(), next->name};
-    const QString name = next->name;
+    work.names = {old.constFirst(), name};
     const HelperEnd end = runHelper(work);
     if (!end.ok())
         return sayHelperEnd(end);
@@ -1113,7 +1178,9 @@ int runDownload(const Invocation &in)
     // The packages alone, without what they need: nothing is installed (--print), so -dd only shortens the list.
     const store::ChildResult r = store::runChild(env::pacman(), QStringList{QStringLiteral("-Sdd"), QStringLiteral("--print"), QStringLiteral("--print-format"), QStringLiteral("%n %v %r %s %l"), QStringLiteral("--")} + names);
     const QList<store::PlannedPackage> plan = store::parsePlan(r.out);
-    if (!r.ok() || plan.size() != names.size()) {
+    // The databases are not signed: what they say is a file name here only when it is written as one.
+    static const QRegularExpression fileName(QStringLiteral(R"(\A[A-Za-z0-9@_+][A-Za-z0-9@._+:~-]{0,254}\z)"));
+    if (!r.ok() || plan.size() != names.size() || !std::all_of(plan.cbegin(), plan.cend(), [](const store::PlannedPackage &p) { return fileName.match(QUrl(p.url).fileName()).hasMatch(); })) {
         out().error(Grassland::tr("The plan could not be read: %1").arg(clean(QString::fromUtf8(r.err), 300)));
         return exits::Failed;
     }
