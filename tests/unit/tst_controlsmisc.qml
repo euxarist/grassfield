@@ -121,10 +121,12 @@ TestCase {
         const row = seg.contentItem;
         const seg0 = row.children[0];
         compare(seg0.Accessible.role, Accessible.RadioButton);
-        compare(seg0.Accessible.checked, false);
-        compare(row.children[1].Accessible.checked, true);
+        // What a button tells assistive technology is its own state, written once a screen reader listens (none does here).
+        verify(seg0.checkable && !seg0.checked);
+        compare(row.children[1].checked, true);
         seg0.Accessible.pressAction();
         compare(tc.picks, ["a"]);
+        compare(seg0.checked, false, "the host owns the value");
     }
 
     function test_accessibilityPressIsGuarded() {
@@ -251,6 +253,46 @@ TestCase {
             return false;
         }, 2000, "the whole text shows in a tooltip");
         mouseMove(stage, 1, stage.height - 1);
+    }
+
+    Component {
+        id: asyncPage
+        Loader {
+            asynchronous: true
+            sourceComponent: Component {
+                Item {
+                    // Heavy enough for the loader to build the segments in a later slice than the control itself.
+                    Repeater {
+                        model: 400
+                        Rectangle {}
+                    }
+
+                    SegmentedControl {
+                        objectName: "late"
+                        model: [{id: "a", text: "Opaque"}, {id: "b", text: "Mist"}, {id: "c", text: "Light Mist"}]
+                        value: "b"
+                        accessibleName: "Late"
+                    }
+                }
+            }
+        }
+    }
+
+    // A page built by an asynchronous Loader (Settings, back on Appearance): the choice shows its pill although the segments
+    // came after the control (audit of 2026-12-24, D2).
+    function test_segmentedShowsItsChoiceInALatePage() {
+        const loader = createTemporaryObject(asyncPage, stage);
+        tryVerify(() => loader.status === Loader.Ready);
+        const control = findChild(loader.item, "late");
+        const pill = control.background.children[0];
+        const second = control.contentItem.children[1];
+        tryVerify(() => pill.visible, 500, "the pill is drawn");
+        verify(second.width > 0);
+        compare(pill.x - pill.inset, second.x);
+        // Another list of choices with the same value: the pill follows its new segment.
+        control.model = [{id: "z", text: "A longer first choice"}, {id: "b", text: "Mist"}];
+        const chosen = () => Array.from(control.contentItem.children).find(c => c.selected === true) ?? null;
+        tryVerify(() => pill.visible && chosen() !== null && chosen().x > 0 && Math.abs(pill.x - pill.inset - chosen().x) < 1);
     }
 
     function test_segmentedClickPicks() {

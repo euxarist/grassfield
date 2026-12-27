@@ -205,11 +205,14 @@ if open_on_src gf-fit-5 "$big_w" "$big_h"; then
   gx=$((x + w / 2 - sox)) gy=$((y + h / 2 - soy))
   read -r dox doy < <(origin_of "$dst")
   tx=$((dox - sox + dx - dox + dw / 2)) ty=$((doy - soy + dy - doy + dh / 2))
-  keys -M logo -s 3200 -m logo &
+  hold=$(mktemp -d) # Super is held until the drag is over, however slow the computer
+  "$root/tests/tools/vkbd/vkbd.sh" down Super_L mark "$hold/on" until "$hold/off" up Super_L &
   k=$!
-  sleep 0.3
+  for _ in $(seq 1 200); do [[ -e $hold/on ]] && break; sleep 0.05; done
   pointer "$src" abs "$gx" $((gy + 3)) sleep 100 abs "$gx" "$gy" sleep 100 down sleep 150 drag $(((gx + tx) / 2)) "$gy" sleep 100 drag "$tx" "$ty" sleep 400 up sleep 300
+  touch "$hold/off"
   wait "$k" 2>/dev/null
+  rm -rf "$hold"
   sleep 1
   fits_target gf-fit-5 top
   check "F5 Hyprland's move (Super+drag) onto the target: the oversize window fits there" $? "see the line above"

@@ -78,8 +78,9 @@ TestCase {
         function placeShortcut(kind: string, target: url): string {
             return "";
         }
+        property var links: []
         function linkTarget(target: url): url {
-            return "";
+            return fakeApp.links.includes(String(target)) ? "file:///sandbox/original" : "";
         }
         // Applications that could open the files: always one, so that only the menu's own rule can empty the list.
         property bool archivesAsFolders: false
@@ -183,6 +184,33 @@ TestCase {
         compare(bar.customizeEnabled, true, "two folders");
         select([], {});
         compare(bar.customizeEnabled, false, "nothing again");
+    }
+
+    // Show Original follows the selection from one single item to the next (the number of selected items stays 1): on for a link,
+    // off for a file and for several items.
+    function test_showOriginalFollowsTheSelection() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        fakeApp.links = ["file:///sandbox/item1"];
+        const original = findItem(bar, "Show Original");
+        verify(original !== null, "the Show Original item");
+        const pick = rows => {
+            // The model's NOTIFY fires on every change of the selection, also from one item to another one.
+            folderItem.rows = rows;
+            folderItem.selectedCount = 0;
+            folderItem.selectedCount = rows.length;
+        };
+        pick([0]);
+        compare(original.enabled, false, "a file");
+        pick([1]);
+        compare(original.enabled, true, "then a link");
+        pick([0]);
+        compare(original.enabled, false, "then a file again");
+        pick([0, 1]);
+        compare(original.enabled, false, "two items");
+        pick([]);
+        compare(original.enabled, false, "nothing");
+        fakeApp.links = [];
     }
 
     // The Applications location: the items are applications, not files. Open With offers nothing (a desktop entry is not a file to
@@ -484,7 +512,7 @@ TestCase {
         let target = "";
         let opened = 0;
         fakeWin.tab = Object.assign({}, before, {terminalTarget: m => target, openTerminal: m => opened++});
-        const entry = test.item(bar.menus[0], "New Terminal at Folder");
+        const entry = test.item(bar.menus[0], "Open Terminal Here");
         verify(entry !== null, "File has New Terminal at Folder");
         compare(entry.shortcut.toString(), "Ctrl+Alt+T");
         compare(entry.enabled, false, "no folder on this computer to open");
@@ -545,7 +573,7 @@ TestCase {
         const view = bar.menus[2];
         const sidebar = test.item(view, "Hide Sidebar");
         verify(sidebar !== null);
-        compare(sidebar.shortcut.toString(), "Ctrl+Super+S");
+        compare(sidebar.shortcut.toString(), "Ctrl+Meta+S");
         sidebar.triggered();
         compare(fakeApp.sidebarShown, false);
         verify(test.item(view, "Show Sidebar") !== null);
@@ -574,7 +602,7 @@ TestCase {
         const view = bar.menus[2];
         const use = test.item(view, "Use Groups");
         verify(use !== null);
-        compare(use.shortcut.toString(), "Ctrl+Super+0");
+        compare(use.shortcut.toString(), "Ctrl+Meta+0");
         compare(use.checked, true, "the tab groups");
         const group = bar.groupMenu;
         const titles = [];
@@ -584,12 +612,12 @@ TestCase {
             if (group.items[i].checked)
                 checked = group.items[i].text;
         }
-        compare(titles, ["None", "Name", "Kind", "Application", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
+        compare(titles, ["None", "Name", "Kind", "App", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
         compare(checked, "Tags");
         const sorts = [];
         for (let i = 0; i < bar.sortMenu.items.length; i++)
             sorts.push(bar.sortMenu.items[i].text);
-        compare(sorts.slice(0, 8), ["Name", "Kind", "Application", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
+        compare(sorts.slice(0, 8), ["Name", "Kind", "App", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
     }
 
     // Sort By checks the tab's arrangement (the shown folder's own), not a global setting.

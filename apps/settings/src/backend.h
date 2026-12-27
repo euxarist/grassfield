@@ -17,6 +17,7 @@
 
 #include "chromecaps.h"
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -29,6 +30,8 @@ class Backend : public QObject
     Q_OBJECT
     Q_PROPERTY(QString configFile READ configFile CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+    // The language other programs' names are read in (translationloader.h entryLocale): one app, one name, as in the Dock.
+    Q_PROPERTY(QString entryLanguage READ entryLanguage CONSTANT)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     Q_PROPERTY(QString bindingsFile READ bindingsFile CONSTANT)
     // The shell's capabilities file (apps/chromecaps.h, ADR-0015 Q4b), read from QML through readText() and watch().
@@ -60,6 +63,9 @@ class Backend : public QObject
     Q_PROPERTY(QStringList currentDesktops READ currentDesktops CONSTANT)
     // Storage: the folders whose size the pane shows lie in the home.
     Q_PROPERTY(QString homeDir READ homeDir CONSTANT)
+    // The account's own folders by what they are for ({documents, downloads, desktop, pictures, music, videos}), as its
+    // user-dirs.dirs names them ("Téléchargements" for an account made in French), and its Trash.
+    Q_PROPERTY(QVariantMap userFolders READ userFolders CONSTANT)
     // XDG_STATE_HOME (else ~/.local/state): Battery reads Omarchy's remembered power profiles there (read-only).
     Q_PROPERTY(QString stateDir READ stateDir CONSTANT)
     // The account's login name ($USER, else the home folder's name): Sharing > Remote Login's "ssh <user>@<host>" (ADR-0045).
@@ -81,6 +87,7 @@ class Backend : public QObject
     // The diagnostic report (ADR-0053, /usr/lib/grassfield/grassfield-report) is installed (checked, not run): About shows
     // "Create Diagnostic Report…".
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
+    Q_PROPERTY(bool fingerprintSetup READ fingerprintSetup CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
     // one per tag, busjobs.h InFlight). A page shows its waiting state from it, also when it is opened again while the dialog
     // is up.
@@ -94,6 +101,7 @@ public:
 
     QString configFile() const { return m_configFile; }
     QString qtVersion() const;
+    QString entryLanguage() const;
     QString appVersion() const;
     QString bindingsFile() const { return m_bindingsFile; }
     QString capabilitiesFile() const { return grassfield::apps::capabilitiesFile(); }
@@ -112,6 +120,7 @@ public:
     QString xdgConfigDir() const;
     QString grassfieldStateDir() const;
     QStringList currentDesktops() const;
+    QVariantMap userFolders() const;
     QString homeDir() const { return QDir::cleanPath(QDir::homePath()); }
     QString stateDir() const
     {
@@ -140,6 +149,8 @@ public:
     // changes keep coming (an access point's strength changes at every scan). busSignals turns true once subscribed; until
     // then (no system bus, a test's backend) the pages keep their polls.
     Q_INVOKABLE void followBus(const QString &what);
+    // The Edit menu's Emoji & Characters… (apps/shellcall.h).
+    Q_INVOKABLE void openEmojiPanel();
 
     // {exists: bool, ok: bool, text: string}. Reads at most 4 MiB.
     Q_INVOKABLE QVariantMap readText(const QString &path) const;
@@ -185,6 +196,12 @@ public:
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
+    // Airplane Mode is the shell's (services/Connectivity.qml: it remembers which radios to bring back): it is asked to switch it,
+    // as Quick Settings' tile does. The answer ("ok", "unavailable") comes as finished(tag, ...).
+    Q_INVOKABLE void askShellAirplane(bool on, const QString &tag);
+    // Accessibility > Screen Reader > Install…: Orca, by Grassfield Store's own installer and polkit dialog (grassfield-store-helper,
+    // ADR-0037 b.1), one fixed package. False when nothing was started (a dev session, one already running).
+    Q_INVOKABLE bool installScreenReader(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
@@ -219,6 +236,27 @@ public:
     Q_INVOKABLE void busQuery(const QString &what, const QString &tag);
     Q_INVOKABLE bool busAct(const QString &what, const QVariantMap &op, const QString &tag);
     Q_INVOKABLE void stopEnroll();
+    // The first fingerprint set-up without a terminal (audit 2, A11-57): Omarchy's helper for a desktop, behind Omarchy's own polkit
+    // action, with one finger as fprintd names it. Each line it says comes as progress(tag, line), its end as finished(tag, ...);
+    // stopEnroll() ends it (the helper finishes the step it is in). fingerprintSetup: the helper and its action are installed.
+    Q_INVOKABLE bool setUpFingerprint(const QString &finger, const QString &tag);
+    bool fingerprintSetup() const;
+    // VPN > Add from File… (audit 2, A2a-09): `path`, a WireGuard or OpenVPN configuration file (systemguard.h vpnFileKind, at most
+    // 1 MiB), handed to NetworkManager's own import, `nmcli connection import type <kind> file <path>` (no password in the session);
+    // then finished(tag, ok, the new profile's uuid). A WireGuard file whose name cannot name a network interface is copied first
+    // to a private folder of $XDG_RUNTIME_DIR under a name that can, which goes with the import. Returns "" when it started, else
+    // the written reason. vpnFile: {kind, name} of a file without importing it ({} when it is neither). In a dev session nothing
+    // runs.
+    Q_INVOKABLE QString importVpn(const QString &path, const QString &tag);
+    // Network > Proxy (A2a-10), the session's, written where the apps look for it: GNOME's org.gnome.system.proxy settings (Firefox,
+    // the GTK apps, the desktop portal; at once) through `dconf load`, and, for the programs that read the environment (Chromium,
+    // curl, git), $XDG_CONFIG_HOME/uwsm/env.d/60-grassfield-proxy (from the next login; removed for "none"). `proxy`: {mode ("none",
+    // "auto", "manual"), host, port, script, exceptions}, each value held to systemguard.h's rules. Returns "" when it started, then
+    // finished(tag, ok), else the written reason. The page reads the settings with `gsettings list-recursively` (isReadOnlyQuery).
+    // In a dev session nothing is written.
+    Q_INVOKABLE QString setProxy(const QVariantMap &proxy, const QString &tag);
+    // What setProxy writes: dconf's text and the environment file's ("" for none), "" and "" for values it refuses.
+    static QPair<QString, QString> proxyTexts(const QVariantMap &proxy);
     // A program of that plain name is on PATH (QStandardPaths::findExecutable: nothing runs), asked when a pane needs it, so a
     // setup done meanwhile in Omarchy's terminal counts at once (ADR-0045 OC-0.3). false for anything but 1 to 64 of
     // [A-Za-z0-9._+-] starting with a letter or a digit.
@@ -234,8 +272,8 @@ public:
     // the start-up volume first. Read-only; never a network or FUSE mount, whose statfs could block this thread
     // (systemguard.h isLocalVolume).
     Q_INVOKABLE QVariantList volumes() const;
-    // Date & Time: a zone's names in the UI language {longName, shortName, offset, offsetSeconds, territory}; {} for a zone Qt
-    // does not know.
+    // Date & Time: a zone's names in the UI language {longName, shortName, offset, offsetSeconds, territory (the country's name by
+    // iso-codes, "Cameroun"; Qt's English one without it)}; {} for a zone Qt does not know.
     Q_INVOKABLE QVariantMap zoneInfo(const QString &zone) const;
     // The zone's offset east of UTC, in seconds, at an instant (milliseconds since the epoch): a date set by hand takes the
     // offset of that date. 0 for a zone Qt does not know.
@@ -243,6 +281,17 @@ public:
     // Language & Region: the regions of the UI language, as [{name: "fr_CH", territory: "Suisse"}] sorted by the territory's
     // name (Qt's locale data: what region.formats can hold for this language).
     Q_INVOKABLE QVariantList regionLocales() const;
+    // The dates and the numbers of Settings itself follow `region.formats` too, as every app's (translationloader.h applyRegion):
+    // Main.qml calls it with the stored value, at the start and at every change.
+    Q_INVOKABLE void applyRegion(const QString &formats) const;
+    // Language & Region: the languages Grassfield itself speaks, as catalogue names ("en", its source, and "fr" for
+    // grassfield_fr.qm); and the names of languages in the app's language, one for each of `english` ("German" -> "allemand"; "Chinese
+    // (Simplified)" -> its language alone; "" when iso-codes has none, and in English): iso-codes' own translations.
+    Q_INVOKABLE QStringList interfaceLanguages() const;
+    Q_INVOKABLE QStringList languageNames(const QStringList &english) const;
+    // Keyboard > Input Sources: xkeyboard-config's own translations of the layouts' names into the app's language, {English: translated}
+    // ({} in English, or without its catalogue for that language).
+    Q_INVOKABLE QVariantMap layoutNames() const;
     // Login Items (XDG autostart): the .desktop file names of a folder; the user's folder ($XDG_CONFIG_HOME/autostart) and the
     // system's ($XDG_CONFIG_DIRS/autostart). Writes go only to the user's folder, one plain <name>.desktop at a time, and in a dev
     // session only when that folder lies under the worktree's .dev (writeAutostart, removeAutostart: "" or a reason).
@@ -254,6 +303,15 @@ public:
     // only the names one of whose copies contains it come back (every copy of such a name, so a user's override still hides a
     // system entry): Desktop & Dock asks for "WebBrowser".
     Q_INVOKABLE void readDesktopEntries(const QStringList &dirs, const QString &tag, const QString &needle = QString());
+    // General > Fonts (fontfiles.h): the faces of the person's own fonts, or of one file (fc-scan reads them: "file<TAB>family<TAB>
+    // style" a line, finished(tag)); one added, one moved to the Trash ("" when done, else why).
+    Q_INVOKABLE void readFonts(const QString &path, const QString &tag);
+    Q_INVOKABLE QString installFont(const QString &path);
+    Q_INVOKABLE QString removeFont(const QString &path);
+    QString fontsDir() const;
+    // Sharing > Share the Connection: a password to offer, from the system's random source: three groups of four letters and figures, without
+    // those that look alike (l and 1, o and 0), said out loud and typed on a phone.
+    Q_INVOKABLE QString newPassword() const;
     Q_INVOKABLE QString writeAutostart(const QString &path, const QString &text) const;
     Q_INVOKABLE QString removeAutostart(const QString &path) const;
     // Default web browser (ADR-0055 D-6): writes the session's list or the record, and nothing else (isDefaultAppsWrite); "" or a
@@ -273,6 +331,8 @@ public:
     // lines systemguard.h::isDisplayLine accepts are read or written, at most 16 and one per display; in a dev session only
     // under GRASSFIELD_CONFIG_HOME and GRASSFIELD_STATE_HOME, never the owner's own files. The writes return "" or a reason.
     Q_INVOKABLE QStringList displaysConf() const;
+    // Displays > Colour profile (colorprofiles.h): the file copied among the person's profiles: {"path", "error"}.
+    Q_INVOKABLE QVariantMap installColorProfile(const QString &path);
     Q_INVOKABLE QString writeDisplaysConf(const QStringList &lines) const;
     // `until`: the trial's deadline in Unix seconds, at most a minute ahead.
     Q_INVOKABLE QString writeDisplayTrial(const QString &id, qint64 until, const QStringList &lines) const;
@@ -282,7 +342,8 @@ public:
     // (displaysStateFile) says it kept that trial: whatever page is shown then, also when the window closes meanwhile (~Backend
     // waits up to kKeepAtExitMs for the shell's answer). displayKeepSettled(id, state, error) follows once: "kept" (`error`: why
     // displays.conf could not be written, else ""), "reverted" (the shell took it back first: nothing is written) or "silent"
-    // (no answer within answerMs: nothing is written, and the shell's own countdown takes the trial back). Returns "" when Keep
+    // (no answer within answerMs: nothing is written yet). After "silent" a late answer is still taken and told the same way, once
+    // more: a trial the shell keeps in the end is written too (audit 2, A2a-16). Returns "" when Keep
     // was taken, else why not (another Keep waits, a malformed trial, the mark could not be written).
     Q_INVOKABLE QString keepDisplayTrial(const QString &id, const QStringList &lines, int answerMs);
 
@@ -326,6 +387,11 @@ private:
     QHash<QString, QString> m_loggedFailures;
     QHash<QString, QTimer *> m_changeTimers;
     QSet<QString> m_changedMeanwhile;
+    // The fingerprint set-up under way (setUpFingerprint), null otherwise.
+    QPointer<QProcess> m_fingerprintSetup;
+    // How the running shell is called (runmode.h shellIpcArgs), and the environment for it; empty when this session has none, which
+    // is then said for `tag`.
+    QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
     bool wallpaperAllowed(const QStringList &argv) const;
     void onPath(const QString &path);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).
@@ -355,6 +421,8 @@ private:
     std::shared_ptr<EntryReads> m_entryReads;
     QString m_keepId;
     QStringList m_keepLines;
+    // The page was told that the shell is silent; its answer is still taken, and another Keep takes the place of this one.
+    bool m_keepLate = false;
     QTimer *m_keepTimer = nullptr;
 
     QString m_configFile;

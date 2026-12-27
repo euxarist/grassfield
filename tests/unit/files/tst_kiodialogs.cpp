@@ -6,6 +6,7 @@
 // session bus or display: KIO's local file worker does the copies there.
 #include "phones.h"
 #include "picturecopy.h"
+#include "../../../ui/i18n/inputsecrets.h"
 #include "kioprompts.h"
 #include "workers.h"
 
@@ -15,6 +16,7 @@
 #include <QDirIterator>
 #include <QEventLoop>
 #include <QFile>
+#include <QLineEdit>
 #include <QMimeData>
 #include <QPointer>
 #include <QRegularExpression>
@@ -209,8 +211,9 @@ TEST_F(KioDialogsTest, SkippingAllNamesEachItemAndStillAsksAboutAFailure)
     QFile closed(path(QStringLiteral("from/closed.txt")));
     const bool fails = !closed.open(QIODevice::ReadOnly);
     QStringList skipped, reasons;
-    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&](KJob *, const QUrl &source, const QString &reason) {
-        skipped << source.fileName();
+    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&](KJob *, const QUrl &source, const QString &name, const QString &reason) {
+        EXPECT_EQ(source, url(QStringLiteral("from/") + name));
+        skipped << name;
         reasons << reason;
     });
     answer({{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}});
@@ -224,8 +227,11 @@ TEST_F(KioDialogsTest, SkippingAllNamesEachItemAndStillAsksAboutAFailure)
     ASSERT_EQ(skipped.size(), fails ? 4 : 3);
     EXPECT_EQ(skipped.mid(0, 3).join(QLatin1Char(' ')).toStdString(), "a.txt b.txt c.txt");
     if (fails) {
-        EXPECT_TRUE(skipped.at(3).isEmpty()) << "KIO says it in words";
-        EXPECT_TRUE(reasons.at(3).contains(QLatin1String("closed.txt"))) << reasons.at(3).toStdString();
+        EXPECT_EQ(skipped.at(3).toStdString(), "closed.txt");
+        EXPECT_EQ(reasons.at(3).toStdString(), "Can’t be read");
+        // z.txt may be there by then: the question says nothing of the others.
+        const QString said = m_asked.at(1).value(QStringLiteral("text")).toString();
+        EXPECT_TRUE(said.contains(QStringLiteral("closed.txt")) && !said.contains(QStringLiteral("Nothing was copied"))) << said.toStdString();
     }
     EXPECT_EQ(read(QStringLiteral("to/b.txt")), QByteArray("old"));
     EXPECT_EQ(read(QStringLiteral("to/z.txt")), QByteArray("z")) << "what follows is copied";
@@ -945,9 +951,11 @@ TEST(KioDialogsSources, FilesCreatesNoWidgetDialog)
             for (const QString &word : forbidden)
                 EXPECT_FALSE(code.contains(word)) << file.toStdString() << ":" << line << ": " << word.toStdString();
             // Every delegate Files sets is Grassfield's, or none at all (a one-shot operation without a window, main.cpp's
-            // --trash: nothing can be asked, a question is an error).
+            // --trash: nothing can be asked, a question is an error), or KCoreAddons' plain one, which asks nothing and without which KIO
+            // would not let a server ask for its password (the process that sends servers' documents back, serverdocuments.cpp).
             if (code.contains(QLatin1String("setUiDelegate("))) {
-                EXPECT_TRUE(code.contains(QLatin1String("KioDialogs::createDelegate(")) || code.contains(QLatin1String("setUiDelegate(nullptr)")))
+                EXPECT_TRUE(code.contains(QLatin1String("KioDialogs::createDelegate(")) || code.contains(QLatin1String("setUiDelegate(nullptr)"))
+                            || code.contains(QLatin1String("? new KJobUiDelegate(KJobUiDelegate::AutoHandlingDisabled) : nullptr)")))
                     << file.toStdString() << ":" << line;
             }
         }
@@ -1000,6 +1008,39 @@ pid_t startPrivateBus(const QString &dir)
     qputenv("DBUS_SESSION_BUS_ADDRESS", address);
     return pid;
 }
+
+// ui/i18n/inputsecrets.h with a widget (Files is a QApplication): whatever an input method asks, a line edit that hides what is typed
+// gives no text and no position, says it is a password, and stays open to it; an ordinary one answers as always.
+TEST(InputSecrets, AHiddenLineEditTellsAnInputMethodNothing)
+{
+    GrassfieldInput::keepSecrets();
+    QLineEdit field;
+    field.resize(300, 30);
+    field.setText(QStringLiteral("mot2passe"));
+    field.setSelection(1, 4);
+    const auto ask = [&field](Qt::InputMethodQuery what) {
+        QInputMethodQueryEvent all(Qt::ImQueryAll);
+        QCoreApplication::sendEvent(&field, &all);
+        return all.value(what);
+    };
+    EXPECT_EQ(ask(Qt::ImSurroundingText).toString(), QStringLiteral("mot2passe"));
+    EXPECT_EQ(ask(Qt::ImCursorPosition).toInt(), 5);
+    EXPECT_FALSE(ask(Qt::ImHints).toInt() & (Qt::ImhHiddenText | Qt::ImhSensitiveData));
+
+    for (const auto mode : {QLineEdit::Password, QLineEdit::NoEcho, QLineEdit::PasswordEchoOnEdit}) {
+        field.setEchoMode(mode);
+        field.setSelection(1, 4);
+        for (const auto text : {Qt::ImSurroundingText, Qt::ImCurrentSelection, Qt::ImTextBeforeCursor, Qt::ImTextAfterCursor})
+            EXPECT_EQ(ask(text).toString(), QString()) << mode << text;
+        for (const auto place : {Qt::ImCursorPosition, Qt::ImAnchorPosition, Qt::ImAbsolutePosition})
+            EXPECT_EQ(ask(place).toInt(), 0) << mode << place;
+        const QRectF caret = ask(Qt::ImCursorRectangle).toRectF();
+        field.setCursorPosition(9);
+        EXPECT_EQ(ask(Qt::ImCursorRectangle).toRectF(), caret);
+        EXPECT_TRUE(ask(Qt::ImHints).toInt() & Qt::ImhHiddenText) << mode;
+        EXPECT_TRUE(ask(Qt::ImEnabled).toBool()) << mode;
+    }
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -1048,7 +1089,7 @@ int main(int argc, char **argv)
 
     QApplication app(argc, argv); // Files is a QApplication (KIO's widget dialogs could exist here: none must)
     auto *prompts = new KioPrompts(&app);
-    KioDialogs::install(prompts, [](const QString &message) {
+    KioDialogs::install(prompts, [](const QString &message, const QString &) {
         s_reported << message;
     });
     s_prompts = prompts;

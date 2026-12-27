@@ -199,6 +199,66 @@ TEST(ProcessActions, QuitSendsTerminate)
 }
 
 // AM53: Force Quit is SIGKILL, for every process of the sheet.
+// AM52 (audit of 2026-12-26, A5-57): a process that ignores the request is said to be still there, and can be stopped then; one
+// that ended (a zombie its parent has not collected too) or that shows a window is left alone.
+TEST(ProcessActions, WhatDoesNotQuitIsSaid)
+{
+    const auto deafChild = [] {
+        int ready[2];
+        if (pipe(ready) != 0)
+            return pid_t(-1);
+        const pid_t pid = fork();
+        if (pid == 0) {
+            setsid();
+            std::signal(SIGTERM, SIG_IGN);
+            (void)!write(ready[1], "1", 1);
+            for (;;)
+                pause();
+        }
+        char c = 0;
+        (void)!read(ready[0], &c, 1);
+        close(ready[0]);
+        close(ready[1]);
+        return pid;
+    };
+    const pid_t deaf = deafChild();
+    const pid_t quick = idleChild();
+    ASSERT_GT(deaf, 0);
+    ASSERT_GT(quick, 0);
+    Actions a;
+    a.actions.setStillThereAfter(300);
+    QSignalSpy still(&a.actions, &ProcessActions::stillThere);
+    a.actions.setSelection({own(quick, "quick"), own(deaf, "deaf")});
+    ASSERT_TRUE(a.actions.prepare(QStringLiteral("quit")).value(QStringLiteral("ok")).toBool());
+    EXPECT_TRUE(a.actions.quit().value(QStringLiteral("done")).toBool());
+    a.actions.release(); // the sheet closed
+    ASSERT_TRUE(still.wait(5000));
+    const QVariantMap sheet = a.actions.prepareStillThere();
+    EXPECT_TRUE(sheet.value(QStringLiteral("ok")).toBool());
+    EXPECT_EQ(sheet.value(QStringLiteral("count")).toInt(), 1) << "the other one ended, though nobody has collected it yet";
+    EXPECT_EQ(sheet.value(QStringLiteral("name")).toString(), QStringLiteral("deaf"));
+    EXPECT_TRUE(a.actions.forceQuit().value(QStringLiteral("done")).toBool());
+    EXPECT_EQ(ending(deaf), SIGKILL);
+    EXPECT_EQ(ending(quick), SIGTERM);
+    // Nothing is left: nothing is said, and a sheet asked for has nothing.
+    const pid_t gone = idleChild();
+    a.actions.setSelection({own(gone, "gone")});
+    a.actions.prepare(QStringLiteral("quit"));
+    a.actions.quit();
+    EXPECT_FALSE(still.wait(800));
+    EXPECT_FALSE(a.actions.prepareStillThere().value(QStringLiteral("ok")).toBool());
+    EXPECT_EQ(ending(gone), SIGTERM);
+    // One that owns a window may be asking to save: it is left alone.
+    const pid_t asking = deafChild();
+    a.actions.setSelection({own(asking, "asking")});
+    a.actions.prepare(QStringLiteral("quit"));
+    a.actions.quit();
+    a.actions.setProjection(true, {int(asking)});
+    EXPECT_FALSE(still.wait(800));
+    kill(asking, SIGKILL);
+    EXPECT_EQ(ending(asking), SIGKILL);
+}
+
 TEST(ProcessActions, ForceQuitKills)
 {
     Actions t;
@@ -245,13 +305,13 @@ TEST(ProcessActions, TheAppItself)
     t.actions.setSelection({own(getpid(), "Activity Monitor")});
     QVariantMap sheet = t.actions.prepare(QStringLiteral("quit"));
     EXPECT_TRUE(sheet.value(QStringLiteral("self")).toBool());
-    EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(), "This app can't stop itself.");
+    EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(), "This app can’t stop itself.");
     EXPECT_EQ(close.count(), 0);
     EXPECT_TRUE(t.actions.quit().value(QStringLiteral("done")).toBool());
     EXPECT_EQ(close.count(), 1);
     sheet = t.actions.prepare(QStringLiteral("signal"));
     EXPECT_FALSE(titles(sheet.value(QStringLiteral("signals")).toList()).contains("Stop (SIGSTOP)"));
-    EXPECT_EQ(t.actions.send(SIGTERM).value(QStringLiteral("error")).toString(), "This app can't send a signal to itself.");
+    EXPECT_EQ(t.actions.send(SIGTERM).value(QStringLiteral("error")).toString(), "This app can’t send a signal to itself.");
     // With another process: Quit signals it and closes the window too.
     const pid_t child = idleChild();
     t.actions.setSelection({own(getpid(), "Activity Monitor"), own(child)});
@@ -274,9 +334,9 @@ TEST(ProcessActions, ASessionProcess)
     EXPECT_FALSE(offered.contains("Stop (SIGSTOP)"));
     EXPECT_EQ(offered.first(), "Hangup (SIGHUP)");
     EXPECT_EQ(offered.last(), "Continue (SIGCONT)");
-    EXPECT_EQ(t.actions.send(SIGSTOP).value(QStringLiteral("error")).toString(), "The signal couldn't be sent.");
+    EXPECT_EQ(t.actions.send(SIGSTOP).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent.");
     EXPECT_EQ(ending(child, false), -1);
-    EXPECT_EQ(t.actions.send(99).value(QStringLiteral("error")).toString(), "The signal couldn't be sent.");
+    EXPECT_EQ(t.actions.send(99).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent.");
     // A session process is quit by SIGTERM once the second sheet is passed (the window asks; AM54).
     sheet = t.actions.prepare(QStringLiteral("quit"));
     EXPECT_EQ(sheet.value(QStringLiteral("session")).toString(), "Hyprland");
@@ -319,14 +379,14 @@ TEST(ProcessActions, AnAppUnitProcessIsNotQuitByASignal)
     QVariantMap result = t.actions.quit();
     EXPECT_FALSE(result.value(QStringLiteral("done")).toBool());
     EXPECT_TRUE(result.value(QStringLiteral("unsafe")).toBool());
-    EXPECT_EQ(result.value(QStringLiteral("error")).toString(), "The process couldn't be quit safely.");
+    EXPECT_EQ(result.value(QStringLiteral("error")).toString(), "The process couldn’t be quit safely.");
     EXPECT_EQ(ending(child, false), -1);
     EXPECT_TRUE(t.actions.forceQuit().value(QStringLiteral("done")).toBool());
     EXPECT_EQ(ending(child), SIGKILL);
     const pid_t a = idleChild(), b = idleChild();
     t.actions.setSelection({own(a), own(b)});
     t.actions.prepare(QStringLiteral("quit"));
-    EXPECT_EQ(t.actions.quit().value(QStringLiteral("error")).toString(), "These processes couldn't all be quit safely.");
+    EXPECT_EQ(t.actions.quit().value(QStringLiteral("error")).toString(), "These processes couldn’t all be quit safely.");
     t.actions.forceQuit();
     EXPECT_EQ(ending(a), SIGKILL);
     EXPECT_EQ(ending(b), SIGKILL);
@@ -384,13 +444,13 @@ TEST(ProcessActions, TheDevGuard)
         t.actions.setSelection({own(child)});
         t.actions.prepare(QStringLiteral("quit"));
         EXPECT_EQ(t.actions.quit().value(QStringLiteral("error")).toString(),
-                  "Development session: only the nested session's processes can be quit.");
+                  "Development session: only the nested session’s processes can be quit.");
         EXPECT_EQ(t.actions.forceQuit().value(QStringLiteral("error")).toString(),
-                  "Development session: only the nested session's processes can be quit.");
+                  "Development session: only the nested session’s processes can be quit.");
         // Send Signal too (the review of 1153365: its guard was untested).
         t.actions.prepare(QStringLiteral("signal"));
         EXPECT_EQ(t.actions.send(SIGTERM).value(QStringLiteral("error")).toString(),
-                  "Development session: only the nested session's processes can be quit.");
+                  "Development session: only the nested session’s processes can be quit.");
         EXPECT_EQ(ending(child, false), -1);
     }
     {
@@ -410,12 +470,12 @@ TEST(ProcessActions, AFailedSignalIsShown)
     ProcessActions a(f.proc());
     a.setSelection({{4242, 777, QStringLiteral("fixture"), true, false}});
     ASSERT_TRUE(a.prepare(QStringLiteral("quit")).value(QStringLiteral("ok")).toBool());
-    EXPECT_EQ(a.quit().value(QStringLiteral("error")).toString(), "The process couldn't be quit.");
-    EXPECT_EQ(a.forceQuit().value(QStringLiteral("error")).toString(), "The process couldn't be quit.");
+    EXPECT_EQ(a.quit().value(QStringLiteral("error")).toString(), "The process couldn’t be quit.");
+    EXPECT_EQ(a.forceQuit().value(QStringLiteral("error")).toString(), "The process couldn’t be quit.");
     a.setSelection({{4242, 777, QStringLiteral("fixture"), true, false}});
     a.prepare(QStringLiteral("signal"));
-    EXPECT_EQ(a.send(SIGHUP).value(QStringLiteral("error")).toString(), "The signal couldn't be sent.");
-    EXPECT_EQ(a.send(SIGTERM).value(QStringLiteral("error")).toString(), "The signal couldn't be sent."); // the action's words
+    EXPECT_EQ(a.send(SIGHUP).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent.");
+    EXPECT_EQ(a.send(SIGTERM).value(QStringLiteral("error")).toString(), "The signal couldn’t be sent."); // the action's words
     // The unit is read through the descriptor: the fixture's session unit names the second sheet's process.
     f.write("proc/4242/cgroup", std::string("0::") + kSession + "\n");
     EXPECT_EQ(a.prepare(QStringLiteral("quit")).value(QStringLiteral("session")).toString(), "fixture");
@@ -466,7 +526,7 @@ TEST(ProcessActions, AWindowedProcessIsQuitByTheShell)
         ASSERT_TRUE(finished.wait(2000));
         const QVariantMap f = finished.at(0).at(0).toMap();
         EXPECT_TRUE(f.value(QStringLiteral("unsafe")).toBool()) << answer.toStdString();
-        EXPECT_EQ(f.value(QStringLiteral("error")).toString(), "The process couldn't be quit safely.");
+        EXPECT_EQ(f.value(QStringLiteral("error")).toString(), "The process couldn’t be quit safely.");
         EXPECT_EQ(ending(b, false), -1);
         EXPECT_TRUE(t.actions.forceQuit().value(QStringLiteral("done")).toBool());
         EXPECT_EQ(ending(b), SIGKILL);
