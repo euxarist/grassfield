@@ -3950,6 +3950,10 @@
         <translation>Omarchy ne crée pas d’instantanés sur cet ordinateur.</translation>
     </message>
     <message>
+        <source>Software is being installed or removed. Try again when it is over.</source>
+        <translation>Des logiciels sont en cours d’installation ou de suppression. Réessayez quand c’est fini.</translation>
+    </message>
+    <message>
         <source>This computer cannot start from this snapshot any more.</source>
         <translation>Cet ordinateur ne peut plus démarrer sur cet instantané.</translation>
     </message>
