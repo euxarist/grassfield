@@ -169,6 +169,9 @@ set_appearance() { # <dark|light>: rewrite the dev settings file, wait for the s
   done
   sleep 0.5
 }
+# The distribution's browser, not the session's stand-in (packaging/session-bin/chromium), which turns the browser's own frame back on in
+# every profile (owner decision Q-43): both settings are seen here.
+browser=$(PATH=/usr/local/bin:/usr/bin command -v chromium)
 cargs=(--no-first-run --no-default-browser-check --password-store=basic --disable-background-networking
   --disable-component-update --disable-sync --proxy-server="$dead_proxy" --ozone-platform=wayland --window-size=900,520)
 # K0, from the nested Hyprland's log as it is written (scripts/nestctl rollinglog -f, read only; the log file itself is
@@ -210,7 +213,7 @@ for look in ${looks:-session}; do
     : >"$prof/First Run"
     clog=$work/chromium-$mode-$look.wayland.log
     say "Chromium, custom_chrome_frame $mode ($([[ $mode == true ]] && echo "its own frame" || echo "system title bar"))"
-    p=$(client_run chromium "$clog" chromium --user-data-dir="$prof" "${cargs[@]}" about:blank); pids+=("$p")
+    p=$(client_run chromium "$clog" "$browser" --user-data-dir="$prof" "${cargs[@]}" about:blank); pids+=("$p")
     if ! wait_mapped '^chromium$' 80; then
       check "$mode: mapped as chromium" 1 "$(ctl clients -j | jq -c '[.[].class]')"
       stop_app "$p" '^chromium$'
@@ -272,7 +275,7 @@ for run in "false en-US" "true en-US" "false fr"; do
   mkdir -p "$prof/Default"; printf '{"browser":{"custom_chrome_frame":%s}}\n' "$mode" >"$prof/Default/Preferences"; : >"$prof/First Run"
   clog=$work/pip-$mode-$lang.wayland.log
   say "Picture in picture, custom_chrome_frame $mode, $lang"
-  p=$(client_run chromium "$clog" env LANGUAGE="$lang" chromium --lang="$lang" --user-data-dir="$prof" "${cargs[@]}" \
+  p=$(client_run chromium "$clog" env LANGUAGE="$lang" "$browser" --lang="$lang" --user-data-dir="$prof" "${cargs[@]}" \
     --autoplay-policy=no-user-gesture-required "file://$work/pip.html"); pids+=("$p")
   mode="$mode $lang" # the label of this run's checks
   if ! wait_mapped '^chromium$' 80; then

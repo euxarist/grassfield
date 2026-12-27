@@ -70,7 +70,7 @@ Item {
 
     // The drag of `model`'s selection. A drag that starts before its picture is ready goes with the item's own icon.
     function start(model: var): void {
-        root.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(model.selectedUrls())};
+        root.Drag.mimeData = root.tab.app.dragData(model.selectedUrls());
         // The picture is drawn at its size. The last one goes first: Qt asks for the next at the size of the one it holds, which a
         // grabbed image refuses (with a warning).
         root.Drag.imageSource = "";

@@ -32,6 +32,9 @@ Item {
         property bool stacked: false
         property real rowHeight: 0
         property bool busy: false
+        // The row is complete: laid out before, it read buttons whose own bindings were still to come, and a button the host
+        // shows or hides (Show All in What's New) was reported as a binding loop.
+        property bool ready: false
         property bool again: false
         property var watched: []
     }
@@ -40,6 +43,8 @@ Item {
     // binding would take for a loop. A change that comes while it runs (a button turned into a capsule changes its height) runs
     // it once more.
     function relayout(): void {
+        if (!priv.ready)
+            return;
         if (priv.busy) {
             priv.again = true;
             return;
@@ -139,5 +144,8 @@ Item {
     onWidthChanged: root.relayout()
     onVisibleChanged: root.relayout()
     onDefaultOnTopChanged: root.relayout()
-    Component.onCompleted: root.watch()
+    Component.onCompleted: {
+        priv.ready = true;
+        root.watch();
+    }
 }
