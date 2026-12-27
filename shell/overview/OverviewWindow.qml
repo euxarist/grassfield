@@ -11,6 +11,7 @@ import "ClientChrome.js" as ClientChrome
 import "Layout.js" as Layout
 import "V2.js" as V2
 import "Motion.js" as Motion
+import "../lib/PointerGate.js" as PointerGate
 import "DesktopRow.js" as DesktopRow
 import "../dock/Geometry.js" as DockGeometry
 import "../platform/WindowTiling.js" as WindowTiling
@@ -232,6 +233,28 @@ Variants {
         // The selection ring (the keyboard's place, a drop target, the chosen window) in the horizon line's colour where it holds
         // 3.5:1 on the Mist, else the text colour (docs/design-system.md sections 11 and 12.13; DesktopRow.ringColor).
         readonly property color ringColor: DesktopRow.ringColor(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
+        // Where the pointer was last seen over a window, in the surface; null until it is seen after the Overview opens (PointerGate.js).
+        property var pointerAt: null
+
+        function pointerMoved(item: Item, x: real, y: real): bool {
+            const at = item.mapToItem(win.contentItem, x, y);
+            const moved = PointerGate.moved(win.pointerAt, at.x, at.y);
+            win.pointerAt = {x: at.x, y: at.y};
+            return moved;
+        }
+
+        Connections {
+            target: root.controller
+
+            function onOpenChanged(): void {
+                win.pointerAt = null;
+            }
+        }
+
+        // The ring of a window, over the dimmed wallpaper (DesktopRow.windowRing): one line, or two where the picture is too varied for one.
+        readonly property var windowRing: DesktopRow.windowRing(Appearance.colors.accentLine,
+            Backdrop.wallpaperUnder(screenName, Qt.rect(0, Tokens.menubarHeight, modelData ? modelData.width : 0, modelData ? modelData.height - Tokens.menubarHeight : 0)),
+            Appearance.effectiveTransparency > 0 ? Tokens.overviewBackdropOpacity : Tokens.overviewBackdropOpacityOpaque, Tokens.colorBrand.surface, Tokens.colorBrand.forest, Tokens.controlFocusRingMinContrast)
         // Renaming in place (cahier des charges § 6.4): the desktop whose name field is open (its workspace id, 0 for none) and the
         // text it holds, kept here so that a refresh of the row never loses it.
         property int renamingId: 0
@@ -275,8 +298,11 @@ Variants {
             left: true
             right: true
         }
+        // Thumbnails over a full-screen window (the plugin refuses its live windows there): the menu bar is away, so the surface
+        // takes its strip too, or the top of the real window would show above the desktops row.
+        readonly property bool coversBar: !v2 && Compositor.fullscreenOn(screenName, Compositor.topologyRevision)
         // qmllint disable unqualified unresolved-type
-        margins.top: Tokens.menubarHeight
+        margins.top: win.coversBar ? 0 : Tokens.menubarHeight
         // qmllint enable unqualified unresolved-type
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -389,6 +415,18 @@ Variants {
                 root.controller.closeAnd(null);
         }
 
+        // The window's layouts (TL26): the Overview closes on the window, then the popover of its zoom button opens, for every window, also
+        // one that draws its own bar (audit of 2026-12-25, A11-17).
+        function arrangeWindow(key: string): void {
+            const info = byKey[key];
+            if (info && Compositor.canTileHover)
+                root.controller.closeAnd({
+                    kind: "window",
+                    address: info.address,
+                    layouts: true
+                });
+        }
+
         // Esc / backdrop: closes without a choice; the controller returns to the window that was active at open. An open name
         // field keeps its name first.
         function closeKeepingSpace(): void {
@@ -485,6 +523,16 @@ Variants {
                 addSpace();
             else
                 switchSpace(tile.id);
+        }
+
+        // Removes the empty named desktop of a tile (Desktops.removable); nothing for any other. The keyboard goes to its neighbour.
+        function removeDesktop(index: int): void {
+            const d = desktopAt(index);
+            if (!d || !Desktops.removable(d))
+                return;
+            if (win.spaceFocus === index && index > 0)
+                root.controller.spaceFocus = index - 1;
+            Desktops.remove(d);
         }
 
         // Tile index under a point in window coordinates, -1 for none.
@@ -643,6 +691,7 @@ Variants {
         Item {
             id: contentRoot
             anchors.fill: parent
+            anchors.topMargin: win.coversBar ? Tokens.menubarHeight : 0
             visible: win.active
             Accessible.role: Accessible.Pane
             Accessible.name: qsTr("Overview")
@@ -661,11 +710,35 @@ Variants {
                 acceptedButtons: Qt.AllButtons
             }
 
-            // Dimmed, blurred backdrop (v1; v2 draws it on its own Bottom-layer surface, this one is transparent but
-            // still takes the click). A click on it closes Overview.
+            // v1's backdrop: the output's wallpaper at its own place, as v2 shows it behind the live windows. The real windows are
+            // still on screen under this surface: with nothing over them they stood, sharp, between the thumbnails (audit of
+            // 2026-12-24, D6). Only while the thumbnails are the mode, made at the first such opening.
+            Loader {
+                anchors.fill: parent
+                anchors.topMargin: -Tokens.menubarHeight
+                active: win.active && !win.v2
+                opacity: win.progress
+
+                sourceComponent: MiniDesktop {
+                    wallpaper: win.wallpaper
+                    screenW: win.modelData ? win.modelData.width : 0
+                    screenH: win.modelData ? win.modelData.height : 0
+
+                    // Under a wallpaper this shell cannot draw (none recorded yet), the plain ground still covers the windows.
+                    Rectangle {
+                        anchors.fill: parent
+                        z: -1
+                        color: Appearance.colors.windowBackground
+                    }
+                }
+            }
+
+            // The dim (v1; v2 draws it on its own Bottom-layer surface, this one is transparent but still takes the click). A
+            // click on it closes Overview.
             Rectangle {
                 id: backdrop
                 anchors.fill: parent
+                anchors.topMargin: win.coversBar ? -Tokens.menubarHeight : 0
                 color: win.v2 ? "transparent" : Appearance.withAlpha(Appearance.colors.shadow, Appearance.effectiveTransparency > 0 ? Tokens.overviewBackdropOpacity : Tokens.overviewBackdropOpacityOpaque)
                 opacity: win.progress
 
@@ -719,6 +792,15 @@ Variants {
                         break;
                     case Qt.Key_Up:
                         c.arrow("up");
+                        break;
+                    case Qt.Key_Menu:
+                        // As the other button on the selected window.
+                        win.arrangeWindow(c.selected);
+                        break;
+                    case Qt.Key_Delete:
+                    case Qt.Key_Backspace:
+                        // Only on an empty named desktop (its miniature or its name): else the key does nothing.
+                        win.removeDesktop(win.spaceFocus);
                         break;
                     default:
                         event.accepted = false;
@@ -850,6 +932,7 @@ Variants {
                         Accessible.role: Accessible.Button  // button-ok: a desktop's tile in the strip
                         Accessible.name: isPlus ? qsTr("Add Desktop") : tileLabel
                         Accessible.description: !isPlus && desk.active ? qsTr("Current desktop") : ""
+                        Accessible.focused: tile.focused
                         Accessible.onPressAction: win.activateTile(index)
 
                         Rectangle {
@@ -931,6 +1014,43 @@ Variants {
                             }
                         }
 
+                        // An empty named desktop can be removed (any other empty one goes by itself): the round x on the miniature's
+                        // corner, under the pointer or with the keyboard on it, where Delete does the same (Desktops.removable).
+                        Item {
+                            id: removeDisc
+                            objectName: "desktopRemove"
+                            readonly property bool offered: !tile.isPlus && !tile.renaming && Desktops.removable(tile.desk)
+                            x: -width / 3
+                            y: -height / 3
+                            z: 2
+                            width: Tokens.notificationCloseSize
+                            height: width
+                            visible: offered && (tileMouse.containsMouse || removeHover.hovered || tile.focused)
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: width / 2
+                                color: Appearance.withAlpha(Appearance.mistTintOn(win.screenName, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
+                                border.width: win.hairline
+                                border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
+                            }
+
+                            HoverHandler {
+                                id: removeHover
+                            }
+
+                            ToolButton {
+                                anchors.fill: parent
+                                compact: true
+                                capsule: true
+                                dimsWithWindow: false
+                                focusPolicy: Qt.NoFocus
+                                iconName: "close-glyph"
+                                accessibleName: qsTr("Remove %1").arg(tile.tileLabel)
+                                onClicked: win.removeDesktop(tile.index)
+                            }
+                        }
+
                         // The name under the miniature (Inter 13; the current desktop's in the title weight, a second cue besides the
                         // line). Elided when too long, the full name in a tooltip (R-8.5).
                         Item {
@@ -1000,6 +1120,7 @@ Variants {
                             Accessible.role: Accessible.Button  // button-ok: a desktop's name under its tile (rename)
                             Accessible.name: qsTr("Rename %1").arg(tile.tileLabel)
                             Accessible.ignored: tile.isPlus || !Desktops.renamable(tile.desk)
+                            Accessible.focused: tile.nameFocused
                             Accessible.onPressAction: win.startRename(tile.index)
 
                             Tooltip {
@@ -1148,6 +1269,8 @@ Variants {
                     }
                     Accessible.role: Accessible.Button  // button-ok: a window's thumbnail
                     Accessible.name: info ? (info.title !== "" ? info.title : Apps.nameFor(info.appId)) : ""
+                    // The keyboard stays on the Overview: a screen reader says the window the arrows reach from this (R-8.2).
+                    Accessible.focused: isSelected
                     Accessible.onPressAction: win.activateWindow(key)
 
                     // The tiles re-lay out and settle back after a drag; under Reduce Motion they jump (ADR-0039 step 5).
@@ -1282,11 +1405,13 @@ Variants {
                     }
 
                     // Selection / hover outline: one ring outside the window, the desktops' gap clear of it (UI audit 2026-11-05, LOW:
-                    // one ring model for the windows and the desktops), in the horizon line's colour (win.ringColor).
+                    // one ring model for the windows and the desktops), in the horizon line's colour where it shows on the wallpaper
+                    // (win.windowRing), with a second line round it where no colour shows on the whole picture.
                     SelectionRing {
                         objectName: "windowRing"
                         shapeRadius: Tokens.overviewThumbRadius
-                        ringColor: win.ringColor
+                        ringColor: win.windowRing.ring
+                        edgeColor: win.windowRing.edge ?? "transparent"
                         visible: thumb.isSelected
                     }
 
@@ -1297,9 +1422,11 @@ Variants {
 
                         anchors.fill: parent
                         hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        // The pointer chooses when it moves, not a window that comes under it at rest: opened with the keyboard, the
+                        // Overview keeps the window in use (audit of 2026-12-25, A3-35; the Switcher's SW6).
                         onEntered: {
-                            if (win.dragKey === "")
+                            if (win.pointerMoved(thumbMouse, mouseX, mouseY) && win.dragKey === "")
                                 root.controller.hoverSelect(thumb.key);
                         }
                         onPressed: mouse => {
@@ -1307,7 +1434,12 @@ Variants {
                             moved = false;
                         }
                         onPositionChanged: mouse => {
-                            if (!pressed)
+                            if (!pressed) {
+                                if (win.pointerMoved(thumbMouse, mouse.x, mouse.y) && win.dragKey === "" && root.controller.selected !== thumb.key)
+                                    root.controller.hoverSelect(thumb.key);
+                                return;
+                            }
+                            if (!(mouse.buttons & Qt.LeftButton))
                                 return;
                             const p = mapToItem(contentRoot, mouse.x, mouse.y);
                             const dx = p.x - pressAt.x;
@@ -1324,6 +1456,10 @@ Variants {
                             }
                         }
                         onReleased: mouse => {
+                            if (!moved && mouse.button === Qt.RightButton) {
+                                win.arrangeWindow(thumb.key);
+                                return;
+                            }
                             if (!moved) {
                                 win.activateWindow(thumb.key);
                                 return;
@@ -1389,6 +1525,7 @@ Variants {
                     opacity: Appearance.reduceMotion ? win.progress : win.rowProgress
                     Accessible.role: Accessible.Button  // button-ok: a minimized window's thumbnail
                     Accessible.name: qsTr("%1, minimized").arg(name)
+                    Accessible.focused: focused
                     Accessible.onPressAction: win.activateMinimized(index)
 
                     Rectangle {

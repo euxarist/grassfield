@@ -34,6 +34,9 @@ PopupMenu {
         return {ref: t, title: t.title, minimized: w.minimized, stamp: w.stamp};
     }), Tokens.menuWindowTitleMax, Apps.nameFor(appId()), appId())
 
+    // The app's window the person used last, not a minimized one.
+    readonly property var frontWindow: (windowRows.find(w => !w.minimized) ?? {ref: null}).ref
+
     // Every desktop by its name, display after display in the Overview's order (cahier des charges § 6.4).
     readonly property var desktopLabels: {
         const out = [];
@@ -119,7 +122,7 @@ PopupMenu {
         const items = [];
         // An app that does not respond says so first, greyed out.
         if (notResponding.length > 0)
-            items.push({id: "notResponding", text: qsTr("Application Not Responding"), enabled: false}, {separator: true});
+            items.push({id: "notResponding", text: qsTr("App Not Responding"), enabled: false}, {separator: true});
         // The app's windows come first (a check on the front window, a mark on minimized ones), grouped under their desktops'
         // names when they are on several (R-4.2.5), then a separator.
         if (windowRows.length > 0) {
@@ -143,7 +146,7 @@ PopupMenu {
         if (desktopActions.length > 0) {
             items.push({separator: true});
             for (let i = 0; i < desktopActions.length; i++)
-                items.push({id: "action", index: i, text: desktopActions[i].name});
+                items.push({id: "action", index: i, text: Apps.actionName(desktopActions[i].name)});
         }
         items.push({separator: true});
         items.push({
@@ -156,13 +159,17 @@ PopupMenu {
             return items;
         items.push({separator: true});
         items.push({id: "showall", text: qsTr("Show All Windows")});
+        // The layouts of the app's front window, wherever its title bar comes from: the zoom button of an app that draws its own bar offers
+        // none (docs/specs/tiling.md TL26; audit of 2026-12-25, A11-17).
+        if (Compositor.canTileHover && root.frontWindow !== null)
+            items.push({id: "layouts", ref: root.frontWindow, text: qsTr("Window Layout…")});
         for (const g of tileGroupRows) {
             const ref = Compositor.toplevelByAddress(g.own);
             if (ref)
                 items.push({id: "tileGroup", ref: ref, members: g.members, text: root.tileGroupText(g)});
         }
         // Option (Alt) variants, live while the menu is open: Hide becomes Hide Others, Quit becomes Force Quit.
-        // An app that does not respond offers Force Quit without Option; End Task follows when Settings shows it (AM63).
+        // An app that does not respond offers Stop without Option; an app that responds has it under Quit when Settings says so (AM63).
         for (const id of Launch.quitRows({alt: altHeld, hung: notResponding.length > 0, endTask: Settings.dockEndTask, fixed: info.fixed === true})) {
             if (id === "hideOthers")
                 items.push({id: id, text: qsTr("Hide Others"), enabled: Compositor.othersCount(appId(), Compositor.topologyRevision) > 0});
@@ -171,7 +178,7 @@ PopupMenu {
             else if (id === "quit")
                 items.push({id: id, text: qsTr("Quit")});
             else if (id === "endtask")
-                items.push({id: id, text: qsTr("End Task")});
+                items.push({id: id, text: qsTr("Stop")});
             else
                 items.push({id: id, text: qsTr("Stop")});
         }
@@ -309,7 +316,7 @@ PopupMenu {
         const appId = root.appId();
         // A window chosen from the list (or a tile group) is the focus the user wants: nothing hands it back to the previous
         // window.
-        if (item.id === "window" || item.id === "tileGroup")
+        if (item.id === "window" || item.id === "tileGroup" || item.id === "layouts")
             FocusReturn.skip();
         // Force Quit asks first (the same confirmation and kill path as the Grassfield menu's Force Quit…): the confirmation
         // replaces this menu, nothing is killed before its button.
@@ -327,7 +334,7 @@ PopupMenu {
                 Popups.close();
                 return;
             }
-            Popups.confirm(qsTranslate("DockMenu", "Stop “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this application will be lost."), qsTranslate("DockMenu", "Stop"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
+            Popups.confirm(qsTranslate("DockMenu", "Stop “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this app will be lost."), qsTranslate("DockMenu", "Stop"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
             return;
         }
         Popups.close();
@@ -363,6 +370,9 @@ PopupMenu {
             // The group's minimized members come back and the group comes forward, the app's window in front (TL29).
             Compositor.showTileGroupAfterLayer(item.ref, "grassfield-overlay", item.members);
             break;
+        case "layouts":
+            Compositor.arrangeAfterLayer(item.ref, "grassfield-overlay");
+            break;
         case "open":
         case "new":
             if (data.entry)
@@ -395,7 +405,7 @@ PopupMenu {
             break;
         case "showall":
             if (appId !== "")
-                Compositor.bringAllToFront(appId);
+                Compositor.bringAllAfterLayer(appId, "grassfield-overlay");
             break;
         case "hide":
             if (appId !== "")

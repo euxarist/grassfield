@@ -26,7 +26,6 @@ TestCase {
 
     function open(over) {
         const s = {
-            enabled: true,
             locked: false,
             helperLocked: false,
             authorizing: false,
@@ -39,33 +38,38 @@ TestCase {
         return s;
     }
 
-    function test_recordOnlyWhenEverythingAllows() {
-        verify(Logic.mayRecord(open({})));
-        verify(!Logic.mayRecord(open({enabled: false})), "the history off");
-        verify(!Logic.mayRecord(open({locked: true})), "the shell's lock (or its locking phase)");
-        verify(!Logic.mayRecord(open({helperLocked: true})), "a lock by another program (the compositor's notifier)");
-        verify(!Logic.mayRecord(open({authorizing: true})), "an authorization request open");
-        verify(!Logic.mayRecord(open({authorizingGrace: true})), "an authorization request ended less than 2 s ago");
+    function test_readOnlyWhenEverythingAllows() {
+        verify(Logic.mayRead(open({})));
+        verify(!Logic.mayRead(open({locked: true})), "the shell's lock (or its locking phase)");
+        verify(!Logic.mayRead(open({helperLocked: true})), "a lock by another program (the compositor's notifier)");
+        verify(!Logic.mayRead(open({authorizing: true})), "an authorization request open");
+        verify(!Logic.mayRead(open({authorizingGrace: true})), "an authorization request ended less than 2 s ago");
         compare(Logic.AUTH_GRACE_MS, 2000);
-        verify(!Logic.mayRecord(open({activeClass: "1Password"})), "a protected password manager in front");
-        verify(!Logic.mayRecord(open({activeClass: "Bitwarden"})));
-        verify(!Logic.mayRecord(open({activeClass: "chrome-nngceckbapebfimnlniiiahkandclblb-Default"})));
-        verify(Logic.mayRecord(open({activeClass: ""})), "no window in front");
+        verify(!Logic.mayRead(open({activeClass: "1Password"})), "a protected password manager in front");
+        verify(!Logic.mayRead(open({activeClass: "Bitwarden"})));
+        verify(!Logic.mayRead(open({activeClass: "chrome-nngceckbapebfimnlniiiahkandclblb-Default"})));
+        verify(Logic.mayRead(open({activeClass: ""})), "no window in front");
         // Anything that is not exactly the open value is a refusal (fail closed).
-        verify(!Logic.mayRecord(open({locked: undefined})));
-        verify(!Logic.mayRecord(open({authorizingGrace: undefined})));
-        verify(!Logic.mayRecord(open({enabled: "true"})));
-        verify(!Logic.mayRecord(null));
+        verify(!Logic.mayRead(open({locked: undefined})));
+        verify(!Logic.mayRead(open({authorizingGrace: undefined})));
+        verify(!Logic.mayRead(null));
         // The list of password managers unknown (not read yet, unreadable, malformed): nothing is recorded.
-        verify(!Logic.mayRecord(open({protectedClasses: null})), "no list read yet");
-        verify(!Logic.mayRecord(open({protectedClasses: undefined})));
-        verify(!Logic.mayRecord(open({protectedClasses: "^(Bitwarden)$"})), "a string is not the list");
+        verify(!Logic.mayRead(open({protectedClasses: null})), "no list read yet");
+        verify(!Logic.mayRead(open({protectedClasses: undefined})));
+        verify(!Logic.mayRead(open({protectedClasses: "^(Bitwarden)$"})), "a string is not the list");
     }
 
     // R7-SEC-03, one source: the clipboard reads shell/services/protected-classes.txt (Clipboard.qml's FileView on
     // Logic.PROTECTED_FILE) and privacy.lua applies the same file; no copy of the list anywhere else.
     function test_protectedClassesAreOneFile() {
-        compare(protectedList, ["^(1[pP]assword|com\\.onepassword\\.OnePassword)$", "^([bB]itwarden)$", ".*nngceckbapebfimnlniiiahkandclblb.*"]);
+        compare(protectedList, ["^(1[pP]assword|com\\.onepassword\\.OnePassword)$", "^([bB]itwarden)$", ".*nngceckbapebfimnlniiiahkandclblb.*",
+            "^(org\\.keepassxc\\.KeePassXC|[kK]ee[pP]ass(XC|xc|X|2)?)$", "^org\\.gnome\\.World\\.Secrets(\\.Devel)?$", "^(me\\.proton\\.Pass|[pP]roton[ -]?[pP]ass)$", "^[eE]npass$", "^org\\.gnome\\.seahorse\\.Application$", "^(org\\.kde\\.)?kwalletmanager[56]?$"]);
+        // S2-22: the managers one installs from the Store, by the ids and classes they give their windows.
+        for (const cls of ["org.keepassxc.KeePassXC", "keepassxc", "KeePassXC", "KeePass2", "org.gnome.World.Secrets", "Proton Pass", "proton-pass", "me.proton.Pass", "Enpass",
+                           "org.gnome.seahorse.Application", "org.kde.kwalletmanager", "org.kde.kwalletmanager5"])
+            verify(Logic.isProtectedClass(cls, protectedList), cls);
+        for (const cls of ["org.gnome.World.SecretsKeeper", "keepass-notes", "proton-mail", "org.gnome.TextEditor", "kwalletmanagerx"])
+            verify(!Logic.isProtectedClass(cls, protectedList), cls);
         const lua = readRepo("config/hypr/grassfield/privacy.lua");
         verify(lua.indexOf('M.builtin_file = shell_dir .. "/services/protected-classes.txt"') >= 0, "privacy.lua reads the shell's file");
         // privacy.lua keeps a fallback for an unreadable file (rc7 security review): the same strings as the file, Lua-escaped.
@@ -105,7 +109,7 @@ TestCase {
                            "chrome-nngceckbapebfimnlniiiahkandclblb-Default", "chrome-nngceckbapebfimnlniiiahkandclblb-Profile_1",
                            "brave-nngceckbapebfimnlniiiahkandclblb-Default", "msedge-nngceckbapebfimnlniiiahkandclblb-Default"]) {
             verify(Logic.isProtectedClass(cls, protectedList), cls + " is a protected password manager");
-            verify(!Logic.mayRecord(open({activeClass: cls})), "no copy is recorded while " + cls + " is in front");
+            verify(!Logic.mayRead(open({activeClass: cls})), "no copy is recorded while " + cls + " is in front");
         }
         for (const cls of ["org.gnome.TextEditor", "com.onepassword.OnePasswordX", "xcom.onepassword.OnePassword", "1Passwords",
                            "Bitwardens", "firefox", "chromium"])
@@ -198,6 +202,12 @@ TestCase {
         verify(item.formatted);
         verify(!item.pinned);
         compare(Logic.parseItem(["I", "../../etc", "text"]), null);
+        // A picture's own size (audit A4-26); nothing for a text, or for what is not a size.
+        compare(item.pixels, null);
+        const picture = ["I", "00000000000000a2", "image", "image/png", "9", "1", "0", "0", "0", "", "", "", "org.example.App"];
+        compare(Logic.parseItem(picture.concat(["640x480"])).pixels, {w: 640, h: 480});
+        compare(Logic.parseItem(picture.concat(["0x480"])).pixels, null);
+        compare(Logic.parseItem(picture.concat(["640x480; rm"])).pixels, null);
         let items = [];
         items = Logic.upsert(items, {id: "a", pinned: false, pinnedAt: 0, copiedAt: 1});
         items = Logic.upsert(items, {id: "b", pinned: false, pinnedAt: 0, copiedAt: 3});
@@ -307,6 +317,9 @@ TestCase {
         compare(View.imageFormat({mimes: ["image/jpeg"]}), "JPEG");
         compare(View.imageFormat({mimes: ["image/webp"]}), "WebP");
         compare(View.imageFormat({mimes: []}), "");
+        compare(View.imageFacts({mimes: ["image/png"], pixels: {w: 640, h: 480}}), ["PNG", "640 × 480"]);
+        compare(View.imageFacts({mimes: ["image/png"], pixels: null}), ["PNG"]);
+        compare(View.imageFacts({mimes: []}), []);
         verify(View.hasPlainVariant({kind: "text", formatted: true}));
         verify(!View.hasPlainVariant({kind: "text", formatted: false}));
         verify(!View.hasPlainVariant({kind: "image", formatted: true}));

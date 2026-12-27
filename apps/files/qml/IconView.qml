@@ -156,6 +156,8 @@ FocusScope {
         height: Tokens.filesIconSize
         visible: false
         Drag.dragType: Drag.Automatic
+        // A thumbnail has its own size, up to twice the icon's: the picture dragged is the icon seen.
+        Drag.imageSourceSize: Qt.size(Tokens.filesIconSize, Tokens.filesIconSize)
         // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
         // for Option-Cmd (FilesApp.drop).
         Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
@@ -169,7 +171,7 @@ FocusScope {
     }
 
     function startDrag(iconName: string, thumbnail: string): void {
-        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
+        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
         dragProxy.Drag.imageSource = thumbnail !== "" ? thumbnail : IconSource.url(iconName);
         root.tab.dragStarted();
         dragProxy.Drag.active = true;
@@ -595,6 +597,7 @@ FocusScope {
         Accessible.name: DisplayName.text(cell.name)
         Accessible.selectable: true
         Accessible.selected: cell.selected
+        Accessible.description: dots.names
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)
 
         // The views reuse their cells (reuseItems). In the pool a cell is hidden but kept: it drops its row's thumbnail request
@@ -731,6 +734,7 @@ FocusScope {
             width: cell.width - Tokens.spacingXs
             sourceComponent: RenameField {
                 originalName: cell.name
+                draft: root.tab.renameDraft ?? ""
                 baseLength: root.tab.app.baseNameLength(cell.name, cell.isDir)
                 horizontalAlignment: TextInput.AlignHCenter
                 onCommitted: name => root.tab.commitRename(name)
@@ -788,8 +792,13 @@ FocusScope {
                     root.model.select(cell.row, 0, true);
                 collapseOnRelease = false;
             }
+            // Open with one click (Settings > Mouse): a plain click that was no drag opens; with Shift or Control it selects.
+            onClicked: event => {
+                if (root.tab.app.openWithOneClick && event.button === Qt.LeftButton && (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0)
+                    root.tab.activate(cell.row, root.model, event.modifiers);
+            }
             onDoubleClicked: event => {
-                if (event.button === Qt.LeftButton)
+                if (event.button === Qt.LeftButton && !root.tab.app.openWithOneClick)
                     root.tab.activate(cell.row, root.model, event.modifiers);
             }
             drag.onActiveChanged: {

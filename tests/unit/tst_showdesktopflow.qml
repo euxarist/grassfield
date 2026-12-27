@@ -132,7 +132,9 @@ TestCase {
                     continue;
                 if (m[1] === SD.PARKING) {
                     w.parked = true;
-                } else if (!stuck[w.address]) {
+                } else if (stuck[w.address]) {
+                    continue;   // it does not move: Hyprland says nothing
+                } else {
                     w.parked = false;
                     w.workspace = parseInt(m[1]);
                 }

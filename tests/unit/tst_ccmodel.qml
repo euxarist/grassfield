@@ -26,11 +26,22 @@ TestCase {
     }
 
     function test_networkActions() {
-        compare(Model.networkAction(net("a", 1, {connected: true})), "disconnect");
+        compare(Model.networkAction(net("a", 1, {connected: true})), "details", "a click never cuts a connection (U11)");
         compare(Model.networkAction(net("a", 1, {known: true})), "connect");
         compare(Model.networkAction(net("a", 1, {secured: false})), "connect");
         compare(Model.networkAction(net("a", 1)), "password");
-        compare(Model.networkAction(net("a", 1, {enterprise: true})), "editor");
+        compare(Model.networkAction(net("a", 1, {enterprise: true})), "signin", "Settings has the form");
+        compare(Model.networkAction(net("a", 1, {enterprise: true, known: true})), "connect");
+        compare([0, 0.33, 0.34, 0.66, 0.67, 1].map(Model.signalKey), ["weak", "weak", "fair", "fair", "strong", "strong"]);
+    }
+
+    // The sign-in notification: the network's name is an argument, never an option or markup.
+    function test_signInNotice() {
+        const argv = Model.signInNotice("“-x\n<b>” needs you to sign in", "a & <b>", "Open");
+        compare(argv.slice(0, 5), ["notify-send", "--app-name=Grassfield", "--icon=network-wireless", "--action=default=Open", "--"]);
+        compare(argv.length, 7);
+        verify(argv[5].indexOf("\n") < 0);
+        compare(argv[6], "a &amp; &lt;b&gt;");
     }
 
     function test_deviceListPairedOnly() {
@@ -86,9 +97,9 @@ TestCase {
         verify(held[1].connected);
     }
 
-    function test_batteryText() {
-        compare(Model.batteryText(-1), "");
-        compare(Model.batteryText(0.456), "46%");
+    function test_batteryPercent() {
+        compare(Model.batteryPercent(-1), -1);
+        compare(Model.batteryPercent(0.456), 46);
     }
 
     function test_audioRows() {
@@ -164,7 +175,7 @@ TestCase {
         const cc = source("shell/overlay/QuickSettings.qml");
         verify(/Behavior on height \{\s*enabled: root\.swapping && !Appearance\.reduceMotion/.test(cc), "the panel glides on a swap only");
         verify(cc.indexOf("Appearance.duration(Tokens.motionNormal)") >= 0, "on motion.normal");
-        verify(/WifiList \{\s*glide: !root\.swapping\s*\}/.test(cc) && /BluetoothList \{\s*glide: !root\.swapping\s*\}/.test(cc), "the lists glide between swaps");
+        verify(/WifiList \{\s*glide: !root\.swapping\s/.test(cc) && /BluetoothList \{\s*glide: !root\.swapping\s*\}/.test(cc), "the lists glide between swaps");
         for (const f of ["shell/overlay/controlcenter/WifiList.qml", "shell/overlay/controlcenter/BluetoothList.qml"]) {
             const src = source(f);
             verify(/Behavior on height \{\s*enabled: root\.glide && !Appearance\.reduceMotion/.test(src), f + ": its height glides");

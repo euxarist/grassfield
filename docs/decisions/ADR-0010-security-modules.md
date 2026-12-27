@@ -224,7 +224,28 @@ takeover only while the displays are on. While idle has turned them off for lack
 rate of any held lock; the first input lights them and the 100 ms rate comes back. A lock surface that lost the keyboard (a
 sign of a real takeover) keeps 100 ms whatever the displays. Cost of the change: a foreign locker that sat under an inherited
 lock and releases while the displays are dark is noticed within about 1 s instead of 0.1 s; no unlock path changes.
+Since ADR-0096 a session locks when another console is on the screen; no surface of it can have the keyboard there, so neither
+sign counts until it is back (every second meanwhile).
 
 Also recorded: the crash-recovery marker stays written BEFORE the lock request (moving it after, as the audit's fluidity note
 suggested, would lose the lock when the process crashes while the lock surfaces are created); its cost on that path drops
 from two reads and a write to one write.
+
+## Amendment (2026-12-24): a laptop on battery goes to sleep by itself
+
+Status: owner decision (Q-64, the usage audit of 24 December); R12 review required (shell/security/idle).
+
+The integrator's decision of 2026-11-04 kept every computer awake by default, on battery too. A laptop closed over nothing, or
+left on a table, then ran until it was empty: the audit found it, and the owner accepted its recommendation.
+
+- **On battery** the computer sleeps after `energy.batterySleepMinutes` without input: 15 by default, 1 to 240, 0 = never
+  (Settings > Battery > Options… > Sleep on battery).
+- **On the power adapter** nothing changes: `energy.preventSleep`, on by default, keeps it awake for long jobs; off, it sleeps a
+  minute after the displays went off. The switch's words now name the power adapter on a laptop.
+- The path is the one reviewed in November: only once this module turned the displays off for lack of input, no idle inhibitor
+  (a video, an app through `org.freedesktop.ScreenSaver`), only in LOCKED with the lock secure, an unlocked session locked first,
+  logind's own suspend (an app's sleep inhibitor refuses it, asked again every 5 minutes). Plugged in meanwhile, it is off at once.
+- What a person who works on battery without touching the computer (a build, an agent) does: Sleep on battery, Never; or
+  `systemd-inhibit` around the job.
+Tests: `tst_idlemodel` (`test_sleepPrevented`, `test_autoSleepDelay`, `test_idleDecisionsByPowerSource`), `tst_settingspower`. A
+real suspend on battery is NOT VERIFIED (no battery in the test machines).

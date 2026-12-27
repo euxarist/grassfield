@@ -27,20 +27,30 @@ TestCase {
             property bool devSession: false
             property string displaysStateFile: "/run/user/1000/grassfield-displays.json"
             property string stateText: ""
-            property var conf: []
+            // As the Backend gives it: a string list of C++, for which Array.isArray is false (A2a-17).
+            property list<string> conf: []
             property var calls: []
             property var actions: []
             property string trialError: ""
+            // The commands on PATH (none unless a test says so).
+            property var commands: []
+            function hasCommand(name: string): bool {
+                return commands.indexOf(name) >= 0;
+            }
             signal finished(string tag, bool ok, string output)
             signal failed(string tag, string reason)
             signal fileChanged(string path)
             function readText(path: string): var {
-                return {exists: stateText !== "", ok: path === displaysStateFile && stateText !== "", text: stateText};
+                return {exists: path === displaysStateFile && stateText !== "", ok: path === displaysStateFile && stateText !== "", text: path === displaysStateFile ? stateText : ""};
             }
             function watch(path: string): bool {
                 return true;
             }
-            function displaysConf(): var {
+            property var profile: ({path: "", error: ""})
+            function installColorProfile(path: string): var {
+                return profile;
+            }
+            function displaysConf(): list<string> {
                 return conf;
             }
             function writeDisplaysConf(lines: var): string {
@@ -83,10 +93,9 @@ TestCase {
             property Timer keepTimer: Timer {
                 onTriggered: fake.keepSilent()
             }
+            // Late, the answer is still taken (answerKeep), as the Backend does.
             function keepSilent(): void {
-                const id = keepId;
-                keepId = "";
-                displayKeepSettled(id, "silent", "");
+                displayKeepSettled(keepId, "silent", "");
             }
             function act(what: string, argv: var, tag: string): bool {
                 actions.push(argv);
@@ -153,6 +162,27 @@ TestCase {
     SignalSpy {
         id: endSpy
         signalName: "trialEnded"
+    }
+
+    // Night Light in Settings (usage audit of 2026-12-24): the shell's helper asked and told, no row without it.
+    function test_page_nightLight() {
+        const t = makePage(false, [panelIpc]);
+        const group = find(t.page.contentItem, i => i.objectName === "nightLight");
+        verify(group && !group.visible, "no helper, no row");
+        t.backend.commands = ["grassfield-nightshift", "hyprsunset"];
+        t.page.readNightLight();
+        compare(t.backend.queries[t.backend.queries.length - 1].argv, ["grassfield-nightshift", "status"]);
+        t.backend.finished("nightlight.state", true, "off\n");
+        verify(group.visible);
+        const toggle = find(group, i => i.accessibleName === "Night Light" && i.checked !== undefined);
+        verify(!toggle.checked);
+        toggle.toggled(true);
+        compare(t.backend.actions[t.backend.actions.length - 1], ["grassfield-nightshift", "on"]);
+        t.backend.finished("nightlight.act", true, "");
+        t.backend.finished("nightlight.state", true, "on");
+        verify(toggle.checked);
+        t.backend.finished("nightlight.state", true, "nonsense");
+        verify(!group.visible);
     }
 
     function test_page_aChoiceIsATrialThenKept() {
@@ -232,7 +262,97 @@ TestCase {
         t.page.keep();
         tryCompare(t.page, "trialId", "", 6000);
         compare(t.backend.calls.filter(c => c.call === "conf"), []);
-        verify(t.page.notice.indexOf("did not answer") >= 0, t.page.notice);
+        verify(t.page.notice.indexOf("has not answered yet") >= 0, t.page.notice);
+        // A2a-16: the answer comes after all: the display keeps the change, displays.conf has it, and the page no longer says otherwise.
+        publish(t, {id: id3, state: "kept"});
+        compare(t.backend.calls.filter(c => c.call === "conf").length, 1);
+        compare(t.page.notice, "");
+        // Or the shell took it back: said too.
+        t.page.tryChange({scale: 1.6});
+        const id4 = t.backend.calls[t.backend.calls.length - 1].id;
+        publish(t, {id: id4, state: "applied"});
+        t.page.keep();
+        tryCompare(t.page, "trialId", "", 6000);
+        publish(t, {id: id4, state: "reverted"});
+        verify(t.page.notice.indexOf("taken back") >= 0, t.page.notice);
+        compare(t.backend.calls.filter(c => c.call === "conf").length, 1);
+    }
+
+    // A2a-15: whatever changes on one display, the others keep their place: each has its line, where it is now, in the trial and so in
+    // displays.conf (a display without one is placed by Hyprland to the right of those that have one).
+    function test_page_theOtherDisplaysKeepTheirPlace() {
+        const laptop = Object.assign({}, panelIpc, {x: 0, y: 0, scale: 1.67});
+        const monitor = Object.assign({}, externalIpc, {x: 1728, y: 0, availableModes: ["2560x1440@60.00Hz", "2560x1440@30.00Hz"]});
+        const t = makePage(false, [laptop, monitor]);
+        t.page.selected = "DP-1";
+        // The scale as it is, not as Hyprland rounds it (1.67).
+        const still = "v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t1.666667\t0";
+        t.page.tryChange({scale: 1.25});
+        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\tpreferred\t1728x0\t1.25\t0", still]);
+        t.page.revert();
+        t.page.tryChange({transform: 1});
+        compare(t.page.trialLines[1], still);
+        t.page.revert();
+        t.page.tryChange({hz: 30});
+        compare(t.page.trialLines, ["v1\tdesc:GF Display 27 0001\t2560x1440@30.00\t1728x0\t1\t0", still]);
+        t.page.revert();
+        t.page.arrange([{name: "DP-1", x: -2560, y: 0}]);
+        compare(t.page.trialLines[1], still);
+        t.page.revert();
+        // The laptop's display gets larger: its neighbour follows its edge.
+        t.page.selected = "eDP-1";
+        t.page.tryChange({scale: 1.5});
+        compare(t.page.trialLines, ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t1.5\t0", "v1\tdesc:GF Display 27 0001\tpreferred\t1920x0\t1\t0"]);
+        t.page.revert();
+        // A neighbour that cannot be named has no line, and stops nothing.
+        const u = makePage(false, [Object.assign({}, laptop, {description: ""}), monitor]);
+        u.page.selected = "DP-1";
+        u.page.tryChange({scale: 1.25});
+        compare(u.page.trialLines.length, 1);
+    }
+
+    // A2a-19: two monitors of one model are told apart by their connector, everywhere on the page.
+    function test_page_twoOfOneModelAddTheirConnector() {
+        const twin = (name, x) => Object.assign({}, externalIpc, {name: name, model: "DELL P2422H", description: "Dell DELL P2422H " + name, x: x});
+        const t = makePage(false, [panelIpc, twin("DP-1", 1440), twin("HDMI-A-1", 4000)]);
+        compare(t.page.monitors.map(m => t.page.nameOf(m)), ["Built-in Display", "DELL P2422H (DP-1)", "DELL P2422H (HDMI-A-1)"]);
+        verify(find(t.page, x => x.text === "DELL P2422H (HDMI-A-1)") !== null, "under the pictures");
+        t.page.selected = "DP-1";
+        verify(t.page.useAsChoices.some(c => c.text === "Mirror of DELL P2422H (HDMI-A-1)"));
+        // One of its kind keeps its plain name.
+        compare(makePage(false, [panelIpc, twin("DP-1", 1440)]).page.nameOf(twin("DP-1", 1440)), "DELL P2422H");
+    }
+
+    // A cable pulled while the sheet is open: its display goes; with one left the sheet closes. One plugged in joins.
+    function test_arrangeFollowsTheDisplays() {
+        const m = (name, x) => ({name: name, model: "DELL", width: 1920, height: 1080, x: x, y: 0, scale: 1, transform: 0});
+        const c = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ArrangeSheet.qml"));
+        const sheet = createTemporaryObject(c, testCase, {width: 600, height: 500, mainName: "DP-1"});
+        const all = [m("DP-1", 0), m("DP-2", 1920), m("DP-3", 3840)];
+        sheet.live = all;
+        sheet.openFor(all);
+        sheet.dropMenuBar(3840 + 100, 100);
+        compare(sheet.barOn, "DP-3");
+        const moved = createTemporaryObject(spyComponent, testCase, {target: sheet, signalName: "arranged"});
+        // The same displays read again (every few seconds) change nothing given here.
+        sheet.placed = {"DP-1": {x: 0, y: 0}, "DP-2": {x: 1920, y: 200}, "DP-3": {x: 3840, y: 0}};
+        sheet.live = all.map(o => Object.assign({}, o));
+        compare(sheet.placed["DP-2"], {x: 1920, y: 200});
+        sheet.live = [all[0], all[1]];
+        verify(sheet.shown);
+        compare(sheet.monitors.map(o => o.name), ["DP-1", "DP-2"]);
+        compare(sheet.placed["DP-2"], {x: 1920, y: 200});
+        compare(sheet.barOn, "DP-1");
+        verify(find(sheet, x => x.text === "DELL (DP-2)") !== null);
+        sheet.live = all;
+        compare(sheet.monitors.length, 3);
+        sheet.live = [all[1]];
+        verify(!sheet.shown);
+        compare(moved.count, 0);
+        // Another page shown ([]): the sheet keeps what it has.
+        sheet.openFor(all);
+        sheet.live = [];
+        verify(sheet.shown);
     }
 
     // SP-14: Keep belongs to the Backend once taken: the page going (another pane, the window closing) before the shell's answer
@@ -323,7 +443,7 @@ TestCase {
     function test_page_arrangeAndUnnamedDisplays() {
         const t = makePage(false, [panelIpc, externalIpc]);
         t.page.arrange([{name: "DP-1", x: -2560, y: 0}]);
-        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\tpreferred\t-2560x0\t1\t0"]);
+        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\tpreferred\t-2560x0\t1\t0", "v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0"]);
         t.page.revert();
         // A display without a description: shown, never written.
         const u = makePage(false, [Object.assign({}, panelIpc, {description: ""})]);
@@ -335,6 +455,7 @@ TestCase {
 
     function test_page_brightness() {
         compare(System.setBrightness("intel_backlight", 0.456), ["brightnessctl", "-q", "-d", "intel_backlight", "set", "46%"]);
+        compare(System.setBrightness("intel_backlight", 0), ["brightnessctl", "-q", "-d", "intel_backlight", "set", "1%"], "never dark");
         compare(System.setBrightness("-d", 0.5), null);
         compare(System.setBrightness("a/b", 0.5), null);
         compare(System.setBrightness("intel_backlight", NaN), null);
@@ -342,6 +463,55 @@ TestCase {
         verify(dev.service.dev);
         compare(dev.service.act("brightness", System.setBrightness("intel_backlight", 0.3), "display.brightness"), false);
         compare(dev.backend.actions.length, 0);
+    }
+
+    // The picture turns with the computer (audit 2, A11-41): a row only where a sensor is; what reads the sensor is installed first; the
+    // rotation chosen by hand rests while the picture turns by itself.
+    function test_page_turnsWithTheComputer() {
+        const row = p => find(p.contentItem, i => i.accessibleName === "Turn the picture with the computer" && i.visible);
+        const none = makePage(false, [panelIpc]);
+        verify(row(none.page) === null, "no sensor, no row");
+        const t = makePage(false, [panelIpc]);
+        const asked = [];
+        t.page.setupRequested.connect(id => asked.push(id));
+        t.page.hasSensor = true;
+        const toggle = row(t.page);
+        verify(toggle);
+        toggle.toggled(true);
+        compare(asked, ["rotation-setup"]);
+        compare(t.store.sets.length, 0);
+        t.backend.commands = ["monitor-sensor"];
+        toggle.toggled(true);
+        compare(t.store.sets, [{key: "displays.autoRotate", value: true}]);
+        compare(find(t.page.contentItem, i => i.accessibleName === "Rotation").enabled, false);
+        const outside = makePage(false, [externalIpc]);
+        outside.page.hasSensor = true;
+        verify(row(outside.page) === null, "an external display does not turn");
+    }
+
+    // The colour profile (audit 2, A11-41): copied, tried as any change, kept beside the display's own line, and taken out alone.
+    function test_page_colourProfile() {
+        const t = makePage(false, [panelIpc]);
+        const own = "#icc\tdesc:BOE 0x0BCA\t/h/icc/panel.icc";
+        t.backend.profile = {path: "", error: "it is not the colour profile of a display"};
+        t.page.setProfile("/h/Downloads/printer.icc");
+        compare(t.backend.calls.length, 0);
+        verify(t.page.notice.indexOf("“printer.icc” was not used: it is not the colour profile") === 0);
+        t.backend.profile = {path: "/h/icc/panel.icc", error: ""};
+        t.page.setProfile("/h/Downloads/panel.icc");
+        compare(t.backend.calls[0].lines, ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0", own]);
+        compare(t.page.profile, "/h/icc/panel.icc");
+        t.page.revert();
+        compare(t.page.profile, "");
+        // Kept: another change carries it, Remove takes it out and nothing else.
+        t.backend.conf = ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0", own, "#icc\tdesc:Other\t/h/icc/other.icc"];
+        t.page.refresh();
+        compare(t.page.profile, "/h/icc/panel.icc");
+        t.page.tryChange({transform: 1});
+        verify(t.backend.calls[t.backend.calls.length - 1].lines.indexOf(own) >= 0);
+        t.page.revert();
+        t.page.removeProfile();
+        compare(t.backend.calls[t.backend.calls.length - 1].lines, ["#icc\tdesc:Other\t/h/icc/other.icc", "v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0"]);
     }
 
     // ADR-0044: with two displays the page knows the main one (the built-in panel by default), and making the other main writes
@@ -375,7 +545,7 @@ TestCase {
         // No built-in panel, no choice: the first display is main, and it is the one shown.
         compare(u.page.mainName, "DP-1");
         compare(u.page.monitor.name, "DP-1");
-        compare(u.page.useAsChoices.map(c => c.id), ["main", "extended"]);
+        compare(u.page.useAsChoices.map(c => c.id), ["main", "extended", "mirror:DP-2", "mirror:HDMI-A-1", "off"]);
         compare(u.page.useAsValue, "main");
         // Extended display on the main one: the next display takes the role.
         u.page.useAs("extended");
@@ -404,6 +574,63 @@ TestCase {
         // One display: no "Use as".
         const one = makePage(false, [monitors[0]]);
         compare(one.page.useAsChoices.length, 0);
+    }
+
+    // Off and a mirror (ADR-0081): lines of their own beside a display's settings, the built-in panel by its connector.
+    function test_useLines() {
+        const m = Displays.parseState(JSON.stringify({v: 1, monitors: [panelIpc, externalIpc]})).monitors;
+        compare(Displays.useLine(m[0], null, m), "#use\toff\toutput:eDP-1");
+        compare(Displays.useLine(m[1], null, m), "#use\toff\tdesc:GF Display 27 0001");
+        compare(Displays.useLine(m[1], m[0], m), "#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1");
+        compare(Displays.useLine(m[0], m[0], m), "", "never a mirror of itself");
+        compare(Displays.useLine(Object.assign({}, m[1], {description: ""}), null, m), "", "no name to keep it under");
+        const kept = ["v1\tdesc:GF Display 27 0001\tpreferred\t0x0\t1\t0", "#use\toff\tdesc:GF Display 27 0001", "#use\toff\toutput:eDP-1"];
+        compare(Displays.mergeLines(kept, ["#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1"], m),
+                [kept[0], kept[2], "#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1"], "one #use line of a display, its settings kept");
+        compare(Displays.unusedOf(kept).map(u => u.key + "|" + u.source), ["desc:GF Display 27 0001|", "output:eDP-1|"]);
+        // The Backend's own list is a string list of C++ (A2a-17), and none is no list.
+        const conf = createTemporaryObject(fakeBackend, testCase, {conf: kept}).displaysConf();
+        verify(!Array.isArray(conf));
+        compare(Displays.unusedOf(conf).length, 2);
+        compare(Displays.unusedOf(undefined), []);
+        compare(Displays.labelOfKey("output:eDP-1"), "", "the page says Built-in Display");
+        compare(Displays.labelOfKey("output:DP-3"), "DP-3");
+        compare(Displays.labelOfKey("desc:LG TV"), "LG TV");
+    }
+
+    // Use as › Off: a trial, as every change of the picture; kept, the display is listed with a way back, which is a trial too.
+    function test_page_offAndBack() {
+        const t = makePage(false, [panelIpc, externalIpc]);
+        t.page.selected = "DP-1";
+        t.page.useAs("off");
+        const line = "#use\toff\tdesc:GF Display 27 0001";
+        // With where both are now: the way back puts the display where it was (A2a-17).
+        const places = ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0", "v1\tdesc:GF Display 27 0001\tpreferred\t1440x0\t1\t0"];
+        const lines = places.concat([line]);
+        verify(t.page.trialId !== "");
+        compare(t.page.trialLines, lines);
+        const group = find(t.page, x => x.objectName === "unusedDisplays");
+        verify(group.visible, "shown while it is tried");
+        t.page.useAs("mirror:eDP-1");
+        compare(t.page.trialLines, lines, "one trial at a time");
+        publish(t, {id: t.page.trialId, state: "applied"});
+        verify(t.page.keep());
+        const id = t.page.trialId;
+        t.backend.stateText = JSON.stringify({v: 1, monitors: [panelIpc], backlight: null, trial: {id: id, state: "kept"}});
+        t.page.refresh();
+        t.backend.conf = lines; // as the Backend writes it once the shell kept the trial
+        t.backend.answerKeep({id: id, state: "kept"});
+        compare(t.page.trialId, "");
+        compare(t.page.unused.map(u => u.line), [line]);
+        compare(t.page.useAsChoices.length, 0, "the last lit display is not offered Off");
+        const row = find(group, x => x.modelData !== undefined && x.title !== undefined);
+        compare(row.title, "GF Display 27 0001");
+        compare(row.subtitle, "Off");
+        find(row, x => x.text === "Use as a Display").clicked();
+        compare(t.page.trialLines, places);
+        verify(!group.visible);
+        t.page.revert();
+        compare(t.page.unused.length, 1, "taken back: still off");
     }
 
     // Arrange: drag the menu bar to another display to make it the main display. The sheet hands the choice back on
@@ -795,10 +1022,6 @@ TestCase {
         compare(Displays.lineFor(twinB, {}, all), "v1\toutput:DP-2\tpreferred\t1920x0\t1\t0");
         compare(Displays.keyOfLine("v1\toutput:DP-2\tpreferred\t1920x0\t1\t0"), "output:DP-2");
         compare(Displays.descOfLine("v1\toutput:DP-2\tpreferred\t1920x0\t1\t0"), "");
-        // The other twin of a changed one, and nobody else.
-        compare(Displays.twinsOf(["DP-1"], all).map(m => m.name), ["DP-2"]);
-        compare(Displays.twinsOf(["DP-1", "DP-2"], all), []);
-        compare(Displays.twinsOf(["eDP-1"], all), []);
         // Two lines for the twins stay two (the bug: one rule for both), and the kept line that named both by their
         // description goes; the panel's kept line stays.
         const kept = ["v1\tdesc:GF Twin 24\t1920x1080@60.00\t0x0\t1\t0", "v1\tdesc:BOE 0x0BCA\tpreferred\t-1440x0\t2\t0"];
