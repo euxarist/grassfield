@@ -91,6 +91,9 @@ Singleton {
     function displayName(entry: var): string {
         if (!entry)
             return "";
+        const given = Model.sessionName(entry.id, entry.name);
+        if (given !== "")
+            return given;
         const v = root.localized[entry.id];
         return v ? v.name : String(entry.name);
     }
@@ -304,7 +307,7 @@ Singleton {
     }
 
     // Starts a desktop entry or one of its actions. The one launch path of the Dock, Apps, Search and the
-    // menus.
+    // menus (an app chosen in a list of apps goes through `open`, which brings an open one forward).
     function launch(target: var): void {
         if (!target)
             return;
@@ -312,6 +315,48 @@ Singleton {
         if (target.actions !== undefined && typeof target.id === "string")
             root.launched(target.id);
         whenScopeKnown(() => root.launchNow(target));
+    }
+
+    // The open windows of the app `entry` stands for (the lookup the Dock groups its tiles with: StartupWMClass and Flatpak ids
+    // included).
+    function windowsOf(entry: var): var {
+        const all = entry && Compositor.toplevels ? Compositor.toplevels.values : [];
+        return all.filter(t => {
+            const e = root.lookup(Compositor.appIdOf(t));
+            return !!e && e.id === entry.id;
+        });
+    }
+
+    // Opens an app from a list of apps (Search, Apps, the Grassfield menu; usage audit of 2026-12-24, T7): an app that is open
+    // comes forward with its most recent window, on that window's own Desktop, and is never started a second time; any other is
+    // started. `surface`: the namespace of the layer the choice was made on; Hyprland gives a window no focus while such a layer
+    // holds the keyboard, so the window waits for it to go (Compositor.activateAfterLayer). Returns "activated" or "launched".
+    function open(entry: var, surface: string): string {
+        const windows = root.windowsOf(entry);
+        const at = AppLaunch.windowToShow(windows.map(t => Compositor.windowInfo(t)));
+        if (at < 0) {
+            root.launch(entry);
+            return "launched";
+        }
+        root.showWindow(windows[at], surface);
+        return "activated";
+    }
+
+    // Windows that are about to come forward: shell.qml lifts their app's CPU and I/O limits first (AppEnergy, ADR-0048), as for a click
+    // on a Dock tile. A signal, not a call: the security process uses this service too, and must reach no PipeWire client.
+    signal comingForward(toplevels: var)
+
+    // Brings one window forward once `surface` is gone; the keyboard is not given back to the window that had it before.
+    function showWindow(toplevel: var, surface: string): void {
+        root.comingForward([toplevel]);
+        FocusReturn.skip();
+        Compositor.activateAfterLayer(toplevel, surface);
+    }
+
+    // Another window of an app that is open: the entry's own New Window action, else the app started again.
+    function newWindow(entry: var): void {
+        if (entry)
+            root.launch(AppLaunch.newWindowAction(entry.actions) ?? entry);
     }
 
     function launchNow(target: var): void {
@@ -336,16 +381,38 @@ Singleton {
         Quickshell.execDetached(context);
     }
 
+    // The MIME types a file's name says, its own first, then those it is a kind of (DockModel.mimeTypesOf); [] for none, or before the
+    // database is read.
+    function mimeTypes(path: string): var {
+        return mimeData && mimeData.ready ? DockModel.mimeTypesOf(path, mimeData) : [];
+    }
+
+    // The theme's icon for the type a file's name says: its own ("text-csv"), else that of its family in the shared database ("application/
+    // epub+zip": x-office-document), "" when the theme has neither or the database is not read yet. The rule of Files (QMimeType).
+    function typeIcon(path: string): string {
+        if (!mimeData || !mimeData.ready)
+            return "";
+        const types = DockModel.mimeTypesOf(path, mimeData);
+        if (types.length === 0)
+            return "";
+        return [types[0].replace("/", "-"), mimeData.icons[types[0]] ?? ""].find(name => name !== "" && Quickshell.hasThemeIcon(name)) ?? "";
+    }
+
     // MimeType keys of the desktop entries and the shared MIME database (dock/mime-data.sh), rebuilt with the entry list.
     // Until it has loaded nothing accepts a drop.
     property var mimeData: DockModel.parseMimeData("")
+    // The database was read once, with something in it or not: who needs it to draw waits for this, never for its content.
+    property bool mimeRead: false
 
     Process {
         id: mimeScan
         property bool again: false
         command: ["sh", Quickshell.shellPath("dock/mime-data.sh")]
         stdout: StdioCollector {
-            onStreamFinished: root.mimeData = DockModel.parseMimeData(text)
+            onStreamFinished: {
+                root.mimeData = DockModel.parseMimeData(text);
+                root.mimeRead = true;
+            }
         }
         onRunningChanged: {
             if (!running && again) {
@@ -547,7 +614,7 @@ Singleton {
         Quickshell.execDetached(["rm", "-f", "--", path]);
     }
 
-    // Opens the folder of an executable (`command -v`, `readlink -f`) in Files (through the dev open policy in a dev session).
+    // Shows an executable (`command -v`, `readlink -f`) in Files, selected in its folder.
     function revealExecutable(program: string): void {
         if (program === "" || reveal.running)
             return;
@@ -558,12 +625,12 @@ Singleton {
     Process {
         id: reveal
         property string program: ""
-        command: ["sh", "-c", 'p=$(command -v -- "$1") && dirname -- "$(readlink -f -- "$p")"', "sh", program]
+        command: ["sh", "-c", 'p=$(command -v -- "$1") && readlink -f -- "$p"', "sh", program]
         stdout: StdioCollector {
             onStreamFinished: {
-                const dir = text.trim();
-                if (dir !== "")
-                    root.openDetached(["gio", "open", dir]);
+                const file = text.trim();
+                if (file.startsWith("/"))
+                    root.showInFiles(file);
             }
         }
     }
@@ -586,20 +653,74 @@ Singleton {
     // environment. A real session runs the command unchanged, in a scope of its own (the application it opens lives there).
     function openDetached(argv: var): void {
         if (!devSession) {
-            const environment = launchEnvironment();
-            const open = folderAware(argv);
-            whenScopeKnown(() => {
-                if (Object.keys(environment).length === 0)
-                    Quickshell.execDetached(root.scoped(open));
-                else
-                    Quickshell.execDetached({
-                        "command": root.scoped(open),
-                        "environment": environment
-                    });
-            });
+            startDetached(folderAware(argv));
             return;
         }
         devOpen(argv);
+    }
+
+    // An argv that starts applications, in a scope of its own, with the environment every launch gets, in `folder` when there is one (else
+    // the shell's own working folder).
+    function startDetached(argv: var, folder): void {
+        const environment = launchEnvironment();
+        whenScopeKnown(() => {
+            const context = {"command": root.scoped(argv)};
+            if (Object.keys(environment).length > 0)
+                context.environment = environment;
+            if (folder)
+                context.workingDirectory = folder;
+            Quickshell.execDetached(context);
+        });
+    }
+
+    // Shows a file or a folder in Files, selected in its folder: the desktops' common request (org.freedesktop.FileManager1, ShowItems)
+    // when a program of Grassfield answers it, else Files itself (show-items.sh). A dev session opens the folder.
+    function showInFiles(path: string): void {
+        const folder = path.slice(0, Math.max(1, path.lastIndexOf("/")));
+        if (devSession)
+            openDetached(["gio", "open", folder]);
+        else
+            startDetached(["bash", Quickshell.shellPath("services/show-items.sh"), AppLaunch.fileUrl(path), folder]);
+    }
+
+    // Whether an app is kept in the Dock, and keeping it there or not (the Dock's own list and rules, DockModel).
+    function inDock(id: string): bool {
+        return Settings.dockPinned.some(kept => DockModel.sameApp(kept, id, app => root.lookup(app)));
+    }
+
+    function keepInDock(id: string, keep: bool): void {
+        const find = app => root.lookup(app);
+        Settings.setDockPinned(keep ? DockModel.pin(Settings.dockPinned, id, find) : DockModel.unpinKey(Settings.dockPinned, id, find));
+    }
+
+    // The Store (Apps' Remove, "Search the Store"): a dev session runs the tree's own build (apps/store/build-direct.sh), a real one the
+    // installed program.
+    readonly property string storeProgram: Mode.dev ? (Mode.devValue("STORE_CMD") || Quickshell.shellPath("../.dev/build/grassfield-store")) : "grassfield-store"
+
+    function hasStore(): bool {
+        return DesktopEntries.byId("org.grassfield.Store") !== null;
+    }
+
+    // One page of the Store (`--page=`), through the launch path of every app of Grassfield (ADR-0011): its own scope in a real session (a
+    // restart of the shell never closes it, and it never shares the shell's CPU quota), the pointer size and colour theme the person chose.
+    function openStore(args: var): void {
+        whenScopeKnown(() => Quickshell.execDetached({
+                "command": root.scoped([root.storeProgram].concat(args)),
+                "environment": root.ownAppEnvironment()
+            }));
+    }
+
+    // Search and Apps found nothing for these words: the Store's own search, or the person's browser with its own search engine
+    // (search-web.sh). A dev session starts no browser (its open policy refuses the address).
+    function searchStore(words: string): void {
+        openStore(["--page=search:" + words.slice(0, 200)]);
+    }
+
+    function searchWeb(words: string): void {
+        if (devSession)
+            openDetached(["xdg-open", "https://duckduckgo.com/?q=" + encodeURIComponent(words)]);
+        else
+            startDetached(["sh", Quickshell.shellPath("services/search-web.sh"), words]);
     }
 
     // A short helper that is not an application (gio trash): never in a scope of its own, only an application is. Same
@@ -678,6 +799,22 @@ Singleton {
             });
         }
         return out.sort((a, b) => (b.id === first) - (a.id === first) || a.name.localeCompare(b.name));
+    }
+
+    // An action of a desktop entry in the interface's language: the entry's own words, but for the few names nearly every app uses when
+    // it gives them in English only (audit of 2026-12-24: "New Terminal" between two French rows of a Dock menu).
+    readonly property var commonActions: ({
+            "New Window": qsTr("New Window"),
+            "New Tab": qsTr("New Tab"),
+            "New Terminal": qsTr("New Terminal"),
+            "New Private Window": qsTr("New Private Window"),
+            "New Incognito Window": qsTr("New Private Window"),
+            "Preferences": qsTr("Settings"),
+            "Settings": qsTr("Settings")
+        })
+
+    function actionName(name: string): string {
+        return Object.prototype.hasOwnProperty.call(root.commonActions, name) ? root.commonActions[name] : name;
     }
 
     function nameFor(appId: string): string {

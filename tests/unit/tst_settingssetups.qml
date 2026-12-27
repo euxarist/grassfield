@@ -278,6 +278,32 @@ TestCase {
         }
     }
 
+    // A2a-26: right after the switch systemd still says "activating": the row says that it starts, the state is read again until the
+    // server runs, and only a start that never comes reads as broken.
+    function test_sharingSaysItStarts() {
+        const t = service(false, {"/etc/ssh/sshd_config.d/10-omarchy-hardening.conf": "x"});
+        const page = createTemporaryObject(sharingComp, testCase, {backend: t.backend, system: t.system});
+        const state = (enabled, active) => JSON.stringify({installed: true, unitFileState: enabled ? "enabled" : "disabled", active: active});
+        t.backend.finished("sharing.state", true, state(false, false));
+        page.setRemoteLogin(true);
+        verify(page.starting);
+        t.backend.finished("sharing.act", true, "");
+        t.backend.finished("sharing.state", true, state(true, false));
+        const row = find(page, i => i.title === "Remote Login" && i.subtitle !== undefined);
+        compare(row.subtitle, "Starting…");
+        const reads = t.backend.busQueries.length;
+        tryVerify(() => t.backend.busQueries.length > reads, 3000, "read again");
+        t.backend.finished("sharing.state", true, state(true, true));
+        compare(row.subtitle, "");
+        verify(!page.starting);
+        // It never runs: said, after its tries.
+        page.setRemoteLogin(true);
+        t.backend.finished("sharing.act", true, "");
+        for (let i = 0; i < page.maxReads; i++)
+            t.backend.finished("sharing.state", true, state(true, false));
+        compare(row.subtitle, "On, but the SSH server is not running.");
+    }
+
     Component {
         id: terminalComp
         SettingsQml.TerminalSetupSheet {}
@@ -375,7 +401,7 @@ TestCase {
         const s = service(false, {});
         const page = createTemporaryObject(sharingComp, testCase, {backend: s.backend, system: s.system});
         verify(page);
-        compare(s.backend.busQueries.map(q => q.what), ["sharing.state", "host.state"]);
+        compare(s.backend.busQueries.map(q => q.what), ["hotspot.state", "sharing.state", "host.state"]);
         s.backend.finished("sharing.host", true, JSON.stringify({hostname: "alexs-laptop"}));
         s.backend.finished("sharing.state", true, JSON.stringify({installed: true, unitFileState: "disabled", active: false}));
         verify(!page.on);
@@ -676,7 +702,7 @@ TestCase {
         toggle.toggled(true);
         compare(store.writes, [{key: "keyboard.dictation", value: true}]);
         const shortcut = find(page, i => i.title === "Shortcut" && i.valueText !== undefined);
-        compare(shortcut.valueText, "Ctrl+Super+X");
+        compare(shortcut.valueText, "Super+Ctrl+X");
         find(page, i => i.text === "Speech Model…" && i.push !== undefined).clicked();
         find(page, i => i.text === "Remove…" && i.push !== undefined).clicked();
         compare(asked, ["dictation-setup", "dictation-model", "dictation-remove"]);

@@ -13,9 +13,14 @@ Sheet {
     required property var system
     required property var backend
     property string setupId: ""
+    // For the shared connection's way through the firewall: {away: the ways to take away, way: the one to open or null, source: the name of
+    // the connection that has the internet} (Setups.js sharedArgv).
+    property var shared: null
 
     // The setup started (the pane may say that it waits for the terminal).
     signal launched(string setupId)
+
+    readonly property string inputText: qsTr("Omarchy installs the input method in a Terminal window and asks for your password there. Then Ctrl+Space changes from your keyboard to it and back, and the menu bar shows which one is in use.")
 
     readonly property var texts: ({
             "fingerprint-setup": {title: qsTr("Set Up Fingerprint"),
@@ -39,7 +44,35 @@ Sheet {
             "dictation-model": {title: qsTr("Choose a Speech Model"),
                 message: qsTr("Voxtype lists its speech models in a Terminal window: larger ones recognise more and are slower. The one you choose is downloaded and used from then on.")},
             "dictation-remove": {title: qsTr("Remove Dictation"),
-                message: qsTr("Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.")}
+                message: qsTr("Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.")},
+            "openvpn-setup": {title: qsTr("Install OpenVPN"),
+                message: qsTr("OpenVPN files need one more piece of software. Omarchy installs it in a Terminal window and asks for your password there. Then add the file again here.")},
+            "input-mozc": {title: qsTr("Write in Japanese"), message: root.inputText},
+            "input-pinyin": {title: qsTr("Write in Chinese"), message: root.inputText},
+            "input-chewing": {title: qsTr("Write in Chinese"), message: root.inputText},
+            "input-cangjie5": {title: qsTr("Write in Chinese"), message: root.inputText},
+            "input-hangul": {title: qsTr("Write in Korean"), message: root.inputText},
+            "hotspot-setup": {title: qsTr("Share the Connection"),
+                message: qsTr("Sharing needs one more piece of software, the one that gives the other devices their addresses. Omarchy installs it in a Terminal window and asks for your password there. Then turn sharing on here.")},
+            "hotspot-firewall": {title: qsTr("Let the Devices Through the Firewall"),
+                message: qsTr("The firewall then lets through what comes in by the Wi-Fi card that shares (%1) and goes out by “%2” (%3): to the internet, and to the devices of that network. It also lets them ask this computer for an address and for names. Every other way stays refused. It stays so after you stop sharing, until you take it away here. A Terminal window opens and asks for your password.")
+                    .arg(root.shared?.way?.card ?? "").arg(root.shared?.source ?? "").arg(root.shared?.way?.out ?? "")},
+            "hotspot-firewall-off": {title: qsTr("Close the Way Through the Firewall"),
+                message: qsTr("The firewall then refuses again what the shared connection was let through. Sharing still works, but the devices that join have no internet while the firewall is on. A Terminal window opens and asks for your password.")},
+            "rotation-setup": {title: qsTr("Turn the Picture with the Computer"),
+                message: qsTr("One more piece of software reads the sensor that knows how the computer is held. Omarchy installs it in a Terminal window and asks for your password there. Then turn the setting on here.")},
+            "osk-setup": {title: qsTr("Install the On-Screen Keyboard"),
+                message: qsTr("Omarchy installs Squeekboard, a free keyboard for the screen, in a Terminal window and asks for your password there. Then turn it on here.")},
+            "firmware": {title: qsTr("Update the Firmware"),
+                message: qsTr("Omarchy looks for the updates that the makers of this computer’s parts offer, and asks before it installs them, in a Terminal window. Keep the computer plugged in and do not turn it off meanwhile. Some updates end with a restart.")},
+            "snapshot-create": {title: qsTr("Make a Snapshot"),
+                message: qsTr("Omarchy saves a picture of the system and its apps as they are now, in a Terminal window, and asks for your password there. The oldest one goes when there are more than five.")},
+            "snapshot-list": {title: qsTr("Show the Snapshots"),
+                message: qsTr("Only an administrator may read the snapshots, so a Terminal window opens, asks for your password and lists them with their dates.")},
+            "snapshot-restore": {title: qsTr("Restore a Snapshot"),
+                message: qsTr("The system and its apps go back to the snapshot you started from, and what was installed or updated since is lost. Your documents stay. It runs in a Terminal window, which asks for your password.")},
+            "firewall-on": {title: qsTr("Turn the Firewall On"),
+                message: qsTr("The firewall then refuses the connections that other devices start; yours still work. Only an administrator can turn it on, so a Terminal window opens and asks for your password.")}
         })
 
     // The Omarchy command (or Omarchy's launcher) that is not installed, "" when all are (ADR-0045 OC-0.3: looked for when the
@@ -52,8 +85,22 @@ Sheet {
     confirmText: qsTr("Open Terminal")
     confirmEnabled: root.missing === ""
 
+    function argvFor(id: string): var {
+        return root.shared !== null ? Setups.sharedArgv(root.shared.away, root.shared.way) : Setups.launchArgv(id, c => root.backend.hasCommand(c));
+    }
+
+    function openForShared(id: string, shared: var): void {
+        root.shared = shared;
+        root.present(id);
+    }
+
     function openFor(id: string): void {
-        const argv = Setups.launchArgv(id, c => root.backend.hasCommand(c));
+        root.shared = null;
+        root.present(id);
+    }
+
+    function present(id: string): void {
+        const argv = root.argvFor(id);
         if (argv === null || root.texts[id] === undefined)
             return;
         root.setupId = id;
@@ -63,7 +110,7 @@ Sheet {
     }
 
     onAccepted: {
-        const argv = Setups.launchArgv(root.setupId, c => root.backend.hasCommand(c));
+        const argv = root.argvFor(root.setupId);
         if (argv !== null && root.system.launch(root.setupId, argv))
             root.launched(root.setupId);
     }

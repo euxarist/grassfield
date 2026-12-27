@@ -9,20 +9,28 @@
 
 #include "translationloader.h"
 #include "applicationslogic.h"
+#include "filelogic.h"
 #include "filesapp.h"
 #include "globalmenu.h"
+#include "inputcolors.h"
+#include "inputsecrets.h"
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "appicons.h"
 #include "imageproviders.h"
 #include "navlogic.h"
+#include "serverdocuments.h"
+#include "serverdocumentsmain.h"
 #include "textrender.h"
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 
 #include <KIO/CopyJob>
+#include <KIO/ListJob>
+#include <KIO/RestoreJob>
 
+#include <algorithm>
 #include <cstdio>
 
 #ifndef GRASSFIELD_FILES_QML_DIR
@@ -91,6 +99,52 @@ int main(int argc, char *argv[])
         }
         return 0;
     }
+    // The undo of the desktop's Move to Trash: `--put-back -- PATH...`, the paths they were trashed from. The last item trashed from
+    // each path goes back there, all of them or none, and never over an item that took the name since (KIO's error). Same exit
+    // statuses as --trash.
+    if (argc >= 2 && qstrcmp(argv[1], "--put-back") == 0) {
+        QCoreApplication core(argc, argv);
+        QStringList paths = core.arguments().mid(2);
+        if (!paths.isEmpty() && paths.constFirst() == QLatin1String("--"))
+            paths.removeFirst();
+        if (paths.isEmpty() || std::any_of(paths.cbegin(), paths.cend(), [](const QString &path) { return !path.startsWith(QLatin1Char('/')); })) {
+            std::fprintf(stderr, "usage: grassfield-files --put-back -- PATH...   (absolute paths)\n");
+            return 2;
+        }
+        QList<FileLogic::TrashedItem> items;
+        KIO::ListJob *list = KIO::listDir(QUrl(QStringLiteral("trash:/")), KIO::HideProgressInfo);
+        list->setUiDelegate(nullptr);
+        // kio_trash gives an item's original path and its deletion date in the two extra fields of an entry.
+        QObject::connect(list, &KIO::ListJob::entries, list, [&items](KIO::Job *, const KIO::UDSEntryList &entries) {
+            for (const KIO::UDSEntry &entry : entries) {
+                const QString url = entry.stringValue(KIO::UDSEntry::UDS_URL);
+                items << FileLogic::TrashedItem{url.isEmpty() ? QUrl(QStringLiteral("trash:/") + entry.stringValue(KIO::UDSEntry::UDS_NAME)) : QUrl(url),
+                                                entry.stringValue(KIO::UDSEntry::UDS_EXTRA), entry.stringValue(KIO::UDSEntry::UDS_EXTRA + 1)};
+            }
+        });
+        if (!list->exec()) {
+            std::fprintf(stderr, "grassfield-files: %s\n", qUtf8Printable(list->errorString()));
+            return 1;
+        }
+        const QList<QUrl> back = FileLogic::lastTrashedFrom(items, paths);
+        if (back.isEmpty()) {
+            std::fprintf(stderr, "grassfield-files: not in the Trash any more\n");
+            return 1;
+        }
+        KIO::RestoreJob *job = KIO::restoreFromTrash(back, KIO::HideProgressInfo);
+        job->setUiDelegate(nullptr);
+        if (!job->exec()) {
+            std::fprintf(stderr, "grassfield-files: %s\n", qUtf8Printable(job->errorString()));
+            return 1;
+        }
+        return 0;
+    }
+    // The documents of servers opened in apps go back to their servers (ADR-0093): no window, until the session ends or nothing is left.
+    if (argc == 2 && qstrcmp(argv[1], "--server-documents") == 0) {
+        QCoreApplication core(argc, argv);
+        grassfield::i18n::installForApplication();
+        return ServerDocuments::keep(core);
+    }
     // QApplication (not QGuiApplication): KIO's widgets library (KDirLister, its job delegate class) expects one; its
     // dialogs are not used (Grassfield's sheets, ADR-0035 D-12 a, src/kioprompts.h).
     QApplication app(argc, argv);
@@ -117,6 +171,9 @@ int main(int argc, char *argv[])
     // --info: the Get Info window of each location instead of a browser window (the desktop's Get Info).
     const QCommandLineOption infoOption(QStringLiteral("info"), QObject::tr("Show the card of each location."));
     parser.addOption(infoOption);
+    // --select: each location's folder, the location selected in it ("show in folder").
+    const QCommandLineOption selectOption(QStringLiteral("select"), QObject::tr("Show each location selected in its folder."));
+    parser.addOption(selectOption);
     parser.process(app);
     // --info shows its window only once the folder listing ended: KIO jobs hold quit locks, and the last one released with
     // no window open yet would quit the app before the window appears. It quits when its last window closes instead.
@@ -145,10 +202,13 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // windows down still see it.
     FilesApp files(urls);
+    files.setSelectInitial(parser.isSet(selectOption));
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    GrassfieldInput::keepSecrets();
+    GrassfieldInput::followColors(&engine);
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own

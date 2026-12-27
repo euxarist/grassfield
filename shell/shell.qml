@@ -8,6 +8,10 @@
 // 58.7 % instead of 39.2 %. Gate P3 (`just gate-frames --real`) judges it on real hardware. The security process keeps Qt's
 // default (security.qml is its own root).
 pragma ComponentBehavior: Bound
+// The context of this file's strings. The package runs it as shell-core.qml (scripts/dev/migrate-qs-imports.py), and qsTr() takes the file's
+// name for its context: without this line every string below was English in an installed session, and only there. Qt 6.12 keeps the
+// line only in a file where a property is bound to a qsTr() (updateNotice.title below); in calls alone it is ignored.
+pragma Translator: "shell"
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -100,6 +104,12 @@ ShellRoot {
         property: "busInhibited"
         value: MenuBridge.screenSaverInhibited
     }
+    // A player that plays keeps the computer from going to sleep by itself (`idle playing`), nothing else.
+    Binding {
+        target: LockClient
+        property: "mediaPlaying"
+        value: Media.playing
+    }
     // Where the lock's clouds came to rest (published with the lock state): the desktop draws them there (ADR-0040 step 9).
     Connections {
         target: LockClient
@@ -150,6 +160,13 @@ ShellRoot {
         property: "awake"
         value: (root.overviewSurface ? root.overviewSurface.open : false) || switcher.active
     }
+    Connections {
+        target: Apps
+
+        function onComingForward(toplevels: var): void {
+            AppEnergy.wakeToplevels(toplevels);
+        }
+    }
 
     Connections {
         target: SessionState
@@ -194,6 +211,19 @@ ShellRoot {
         target: Appearance
         property: "textScale"
         value: Settings.textSize
+    }
+
+    // Every time of day, in the hours the menu bar's clock uses (menubar.clockHours).
+    Binding {
+        target: Appearance
+        property: "clockHours"
+        value: Settings.menubarClockHours
+    }
+
+    Binding {
+        target: Appearance
+        property: "effects"
+        value: Settings.materialProfile
     }
 
     Binding {
@@ -275,6 +305,47 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The colour filter (Settings > Accessibility > Display): the same.
+    Binding {
+        target: ColorFilter
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The picture that turns with the computer (Settings > Displays): the same.
+    Binding {
+        target: PanelRotation
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The apps of last time (Settings > General > Login Items): the same.
+    Binding {
+        target: ReopenApps
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The keyboard on the screen (Settings > Accessibility > Keyboard): the same.
+    Binding {
+        target: OnScreenKeyboard
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
+    Binding {
+        target: ScreenReader
+        property: "ready"
+        value: Settings.validRead
+    }
+    Connections {
+        target: ScreenReader
+        function onMissing(): void {
+            SettingsApp.openSection("accessibility-screen-reader");
+        }
+    }
+
     // Settings > Displays (ADR-0031): the backlight goes into the displays state the Settings app reads.
     Binding {
         target: Displays
@@ -338,6 +409,10 @@ ShellRoot {
 
     // One degraded-mode notice when the compositor extension is absent; withdrawn if it loads later.
     property string degradedNoticeKey: ""
+    // The plain notice was shown because the tool had not answered in time: its answer still replaces it (A3-33).
+    property bool degradedProvisional: false
+    // The Hyprland whose missing extension was said while this session goes on (ExtensionStatus.early).
+    property string extensionEarlyVersion: ""
     // Why it is absent (ADR-0009 "Amendment 2026-10-23", GF-033): the session loads no build that is not made for the
     // Hyprland that runs. The rebuild tool says whether none is (--status); with the opt-in setting
     // windows.rebuildExtension the shell builds it once in the background (--session) and says how it went.
@@ -362,6 +437,35 @@ ShellRoot {
         }
     }
 
+    function takeExtensionStatus(text: string): void {
+        if (Capabilities.absent)
+            postDegradedNotice(text);
+        else
+            postEarlyNotice(text);
+    }
+
+    // pacman's database changed while the session goes on: is there an extension for the Hyprland now installed?
+    function checkExtensionEarly(): void {
+        if (Capabilities.pluginPresent && !extensionStatus.running && !extensionSession.running)
+            extensionStatus.running = true;
+    }
+
+    function postEarlyNotice(text: string): void {
+        const status = ExtensionStatus.parse(text);
+        const step = ExtensionStatus.early(status, Settings.windowsRebuildExtension, extensionEarlyVersion);
+        if (step === "")
+            return;
+        extensionVersion = ExtensionStatus.version(status);
+        extensionEarlyVersion = extensionVersion;
+        extensionStale = ExtensionStatus.notice(status) === "stale";
+        extensionRebuildTried = false; // another Hyprland than the one an earlier build was for
+        console.info("grassfield: no compositor extension for the installed Hyprland (" + step + ")");
+        if (step === "rebuild")
+            startExtensionRebuild("the setting");
+        else
+            Notifications.postInternalAction(qsTr("Keep your window title bars"), qsTr("%1 was installed, and Grassfield’s extension is not built for it yet. Click to build it now: a few minutes, in the background. Otherwise windows have no title bar after you log out.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
+    }
+
     // "Hyprland 0.56.2", or a generic name when the tool gave no version.
     function hyprlandName(): string {
         return extensionVersion !== "" ? qsTr("Hyprland %1").arg(extensionVersion) : qsTr("this version of Hyprland");
@@ -369,10 +473,14 @@ ShellRoot {
 
     // The notice for the --status answer (`text`, "" when the tool is not there or did not answer in time).
     function postDegradedNotice(text: string): void {
+        const inTime = extensionStatusLate.running;
         extensionStatusLate.stop();
-        if (!Capabilities.absent || degradedNoticeKey !== "")
-            return;
         const status = ExtensionStatus.parse(text);
+        if (!Capabilities.absent || degradedNoticeKey !== "" && !ExtensionStatus.replaces(degradedProvisional, status))
+            return;
+        if (degradedNoticeKey !== "")
+            Notifications.clear(degradedNoticeKey);
+        degradedProvisional = !inTime;
         // The choice is ExtensionStatus.degradedNotice (unit tested: a stale build never gets a text naming Hyprland).
         const key = ExtensionStatus.degradedNotice(status, Settings.windowsRebuildExtension, extensionRebuildTried);
         console.info("grassfield: degraded notice posted (compositor extension absent: " + ExtensionStatus.notice(status) + ")");
@@ -382,20 +490,20 @@ ShellRoot {
         switch (key) {
         case "stale-rebuilding":
             // GF-083's wording: an update finishes at the next login.
-            degradedNoticeKey = Notifications.postInternal(qsTr("Updating the compositor extension"), qsTr("Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login."));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Updating the window extension"), qsTr("Grassfield was updated, and its window extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window."));
             break;
         case "stale-manual":
             // ADR-0041 step 2d (SP-6): no command to type; a click runs the rebuild the opt-in setting would have run.
-            degradedNoticeKey = Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Click to update its compositor extension, then log out and back in. Window titlebars and minimize are unavailable until then."), () => root.startExtensionRebuild("the notice"));
+            degradedNoticeKey = Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Click to update its window extension, then log out and back in. Until then windows have no title bar: Super+W closes one."), () => root.startExtensionRebuild("the notice"));
             break;
         case "mismatch-rebuilding":
-            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet. Window titlebars and minimize are unavailable while it is built in the background.").arg(hyprlandName()));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Window extension needs a rebuild"), qsTr("It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()));
             break;
         case "mismatch-manual":
-            degradedNoticeKey = Notifications.postInternalAction(qsTr("Compositor extension needs a rebuild"), qsTr("It is not built for %1 yet, so window titlebars and minimize are unavailable. Click to build it, then log out and back in.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
+            degradedNoticeKey = Notifications.postInternalAction(qsTr("Window extension needs a rebuild"), qsTr("It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.").arg(hyprlandName()), () => root.startExtensionRebuild("the notice"));
             break;
         default:
-            degradedNoticeKey = Notifications.postInternal(qsTr("Compositor extension not loaded"), qsTr("Window titlebars and minimize are unavailable (compositor extension not loaded)."));
+            degradedNoticeKey = Notifications.postInternal(qsTr("Window extension not loaded"), qsTr("Windows have no title bar. Super+W closes a window and Super+M minimizes it."));
             return;
         }
         if (rebuild)
@@ -419,24 +527,24 @@ ShellRoot {
         const outcome = ExtensionStatus.resultNotice(status, extensionStale);
         console.info("grassfield: compositor extension rebuild: " + ExtensionStatus.outcome(status));
         if (outcome === "updated-loaded")
-            Notifications.postInternal(qsTr("Compositor extension updated"), qsTr("It is up to date and active."));
+            Notifications.postInternal(qsTr("Window extension updated"), qsTr("It is up to date and active."));
         else if (outcome === "updated-built")
-            Notifications.postInternal(qsTr("Log out to finish updating"), qsTr("The compositor extension was updated. Log out and back in to use it."));
+            Notifications.postInternal(qsTr("Log out to finish updating"), qsTr("The window extension was updated. Log out and back in to use it."));
         else if (outcome === "rebuilt-loaded")
-            Notifications.postInternal(qsTr("Compositor extension rebuilt"), qsTr("It is built for %1 and loaded.").arg(hyprlandName()));
+            Notifications.postInternal(qsTr("Window extension rebuilt"), qsTr("It is built for %1 and loaded.").arg(hyprlandName()));
         else if (outcome === "rebuilt-built")
-            Notifications.postInternal(qsTr("Compositor extension rebuilt"), qsTr("It is built for %1. Log out and back in to use it.").arg(hyprlandName()));
+            Notifications.postInternal(qsTr("Window extension rebuilt"), qsTr("It is built for %1. Log out and back in to use it.").arg(hyprlandName()));
         else if (outcome === "cannot-build")
-            Notifications.postInternal(qsTr("Compositor extension not rebuilt"), qsTr("The build tools are missing or another build is running. Run grassfield-compositor-rebuild in a terminal to see why."));
+            Notifications.postInternalAction(qsTr("Window extension not rebuilt"), qsTr("Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again."), () => SettingsApp.openSection("windows"));
         else
-            Notifications.postInternal(qsTr("Compositor extension not rebuilt"), qsTr("The build failed. Run grassfield-compositor-rebuild in a terminal to see why."));
+            Notifications.postInternalAction(qsTr("Window extension not rebuilt"), qsTr("The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made."), () => SettingsApp.openSection("windows"));
     }
 
     Process {
         id: extensionStatus
         command: [root.extensionTool, "--status"]
         stdout: StdioCollector {
-            onStreamFinished: root.postDegradedNotice(text)
+            onStreamFinished: root.takeExtensionStatus(text)
         }
     }
 
@@ -461,6 +569,7 @@ ShellRoot {
     // onRunEnded below. A run still going on after an hour (its runner gone) no longer holds it.
     UpdateNotice {
         id: updateNotice
+        readonly property string title: qsTr("Log out to finish updating")
         property bool announced: false
         function announce(): void {
             if (!updatePending || announced)
@@ -470,7 +579,7 @@ ShellRoot {
                 return;
             }
             announced = true;
-            Notifications.postInternal(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Log out and back in to use the new version."));
+            Notifications.postInternal(updateNotice.title, qsTr("Grassfield was updated. Log out and back in to use the new version."));
         }
         onUpdatePendingChanged: announce()
     }
@@ -497,6 +606,10 @@ ShellRoot {
     Connections {
         target: SoftwareUpdate
 
+        function onPackagesChanged(): void {
+            root.checkExtensionEarly();
+        }
+
         function onAnnounce(kind: string, version: string, installed: string): void {
             const open = () => SettingsApp.openSection("software-update");
             const name = SoftwareUpdate.releaseName(version, installed);
@@ -508,6 +621,8 @@ ShellRoot {
                 Notifications.postInternalAction(qsTr("Important security update"), qsTr("Grassfield %1 includes important security fixes. Install it in Updates.").arg(name), open);
             else if (kind === "omarchy")
                 Notifications.postInternalAction(qsTr("Omarchy %1 is available").arg(name), qsTr("Update Now in Updates installs it."), open);
+            else if (kind === "clock")   // the date is before this version of Grassfield was made (A12-07)
+                Notifications.postInternalAction(qsTr("The date of this computer is wrong"), qsTr("It is set to %1. Websites and updates do not work without the right date. Open Date & Time to set it.").arg(Appearance.dateTimeText(new Date())), () => SettingsApp.openSection("datetime"));
             else if (kind === "toolkit")   // ADR-0041 step 2b (U31): no package name in the sentence (the service logs them)
                 Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Some updates finish when you log out. Log out and back in to use them."), open);
         }
@@ -530,7 +645,7 @@ ShellRoot {
                 "migrations": [qsTr("Some of Omarchy’s last steps need its terminal"), qsTr("The updates are installed. Open Updates to finish them.")],
                 "aur": [qsTr("Updates installed"), qsTr("Apps from the AUR are updated in Omarchy’s terminal. Open Updates to update them.")],
                 "installed": [qsTr("Updates installed"), qsTr("This computer is up to date.")],
-                "bootimage": [qsTr("Don’t restart this computer yet"), qsTr("The update could not prepare the computer’s startup files. Open Updates for details.")],
+                "bootimage": [qsTr("Don’t restart this computer yet"), qsTr("The update could not prepare the computer’s start-up files. Open Updates for details.")],
                 "incompatible": [qsTr("This update needs a newer version of Grassfield"), SoftwareUpdate.holdWaitOver()
                     ? qsTr("It’s taking longer than expected. Open Updates to allow system updates Grassfield hasn’t tested.")
                     : qsTr("A compatible Grassfield update is expected soon. You’ll be told when it’s ready.")],
@@ -583,8 +698,11 @@ ShellRoot {
     Connections {
         target: Failures
 
-        function onReported(title: string, body: string, section: string): void {
-            if (section !== "")
+        function onReported(title: string, body: string, section: string, repair: string): void {
+            // The lock's authentication, set up again by Omarchy's own command in its terminal (it asks for the password there).
+            if (repair === "lock")
+                Notifications.postInternalUrgent(title, body, () => Apps.openDetached(["omarchy-launch-floating-terminal-with-presentation", "omarchy-apply-lock"]));
+            else if (section !== "")
                 Notifications.postInternalAction(title, body, () => SettingsApp.openSection(section));
             else
                 Notifications.postInternal(title, body);
@@ -681,11 +799,19 @@ ShellRoot {
         EdgeFlashWindow {}
     }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
-    // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
-    // within a tick of the first frame, long before a person can end the session.
+    // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): nothing asks for it at login, and its
+    // IPC target "session" is there within a tick of the first frame, long before a person can end the session.
     LazyLoader {
-        activeAsync: true
+        activeAsync: root.desktopShown
         ExitCover {}
+    }
+    // The menu bar and the Dock are on the screen (Usable, gate P5): what nobody asks for at login is built from then on, so that it
+    // takes no time from them. A session that never says so (no Dock, no output yet) builds it all the same after a while.
+    property bool desktopShown: Usable.announced
+    Timer {
+        interval: 10000 // logic, not a design value: far past a slow login
+        running: !root.desktopShown
+        onTriggered: root.desktopShown = true
     }
     SurfaceDemand {
         id: searchDemand
@@ -776,11 +902,11 @@ ShellRoot {
         }
     }
     // The capture toolbar (Shift-Super-5, ADR-0045 OC-1) and the countdown of its timer.
-    // Built right after "started", not before (ADR-0056, R1): the toolbar is opened by a key press, never at login. A press in
-    // the first tick (the loader's item is null) does nothing, as a press before the shell has started does.
+    // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): the toolbar is opened by a key press,
+    // never at login. A press before that (the loader's item is null) does nothing, as a press before the shell has started does.
     LazyLoader {
         id: captureLoader
-        activeAsync: true
+        activeAsync: root.desktopShown
         Capture {
             id: captureSurface
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.
@@ -970,6 +1096,19 @@ ShellRoot {
                 early.opened();
         }
     }
+    // A keyboard launch key (packaging/bin/grassfield-launch-key): an app that is open comes forward, any other is started, as from
+    // Apps, Search and the Dock (Apps.open, audit of 2026-12-24, T7). `id`: an installed desktop entry's; "unknown" for anything else, and the
+    // key's own program then starts it.
+    IpcHandler {
+        target: "launcher"
+
+        function open(id: string): string {
+            const name = id.replace(/\.desktop$/, "");
+            const entry = Apps.lookup(name);
+            return entry && entry.id === name ? Apps.open(entry, "") : "unknown";
+        }
+    }
+
     // The IPC targets of the three surfaces answer from the start: until a surface is built, these take its place (same names and
     // gates as the surface's own handler, which takes over the moment its item exists).
     IpcHandler {
@@ -1083,6 +1222,40 @@ ShellRoot {
             return "not ready";
         }
     }
+    // The keyboard's media keys act on the player the bar shows.
+    IpcHandler {
+        target: "media"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function toggle(): void {
+            Media.togglePlaying();
+        }
+
+        function next(): void {
+            Media.next();
+        }
+
+        function previous(): void {
+            Media.previous();
+        }
+    }
+    // The computer's power button: the question (a second press takes it away), and Sleep under the lock, where no dialog
+    // opens (GF-116): nothing is lost and the session stays locked.
+    IpcHandler {
+        target: "power"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function button(): void {
+            if (SessionState.locked)
+                Power.sleepNow();
+            else if (Popups.kind === "power")
+                Popups.close();
+            else
+                Popups.openCentered("power", {});
+        }
+    }
     IpcHandler {
         target: "overview"
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
@@ -1142,9 +1315,9 @@ ShellRoot {
     // listen to the suggestions that follow a layout or an arrangement (TL28); referencing SoftwareUpdate starts its automatic
     // checks and registers its IPC target "update" (ADR-0033 d.7); referencing ActivityLink registers its IPC target "activity"
     // and writes Activity Monitor's projection while the app's window is open (ADR-0038 AM60, AM61); referencing KeyWindow
-    // writes the key window's file for the apps from the start (ADR-0039 step 17); referencing Emoji registers its IPC target
+    // writes the key window's file for the apps from the start (ADR-0039 step 17); referencing Countdowns reads the timers and reminders that wait, and rings what was due; referencing Emoji registers its IPC target
     // "emoji" for Ctrl+Super+Space and reads Recently Used (ADR-0045 OC-3; Omarchy's list waits for the first opening);
     // referencing Sounds makes it listen to the compositor's bell and the power adapter from the start, and Audio starts its
     // output routing (ADR-0047).
-    Component.onCompleted: console.info("grassfield-shell: started, version", SystemInfo.grassfieldVersion, "plugin protocol", Capabilities.protocol, "lock", LockClient.state || "no state yet", "recent items", RecentItems.max, "clipboard history", Clipboard.state, "not responding", NotResponding.marks.length, "share picker", SharePicker.current === null ? "idle" : "open", "tiling popover", TilingHover.address === "" ? "closed" : "open", "tiling suggestions", TilingSuggest.shown ? "shown" : "none", "software update", SoftwareUpdate.count, "activity link", ActivityLink.folder !== "" ? "ready" : "no runtime folder", "key window", KeyWindow.path !== "" ? "written" : "no runtime folder", "terminal theme", TerminalTheme.state, "emoji", Emoji.state, "sounds", Sounds.devSession ? "dev: silent" : "on", "audio routing", Audio.routingFile, "health", ShellHealth.recordPath !== "" ? "recorded" : "no runtime folder")
+    Component.onCompleted: console.info("grassfield-shell: started, version", SystemInfo.grassfieldVersion, "plugin protocol", Capabilities.protocol, "lock", LockClient.state || "no state yet", "recent items", RecentItems.max, "clipboard history", Clipboard.state, "not responding", NotResponding.marks.length, "share picker", SharePicker.current === null ? "idle" : "open", "tiling popover", TilingHover.address === "" ? "closed" : "open", "tiling suggestions", TilingSuggest.shown ? "shown" : "none", "software update", SoftwareUpdate.count, "activity link", ActivityLink.folder !== "" ? "ready" : "no runtime folder", "key window", KeyWindow.path !== "" ? "written" : "no runtime folder", "terminal theme", TerminalTheme.state, "graphics card", Drawing.state, "countdowns", Countdowns.path !== "" ? "ready" : "no state folder", "emoji", Emoji.state, "sounds", Sounds.devSession ? "dev: silent" : "on", "audio routing", Audio.routingFile, "health", ShellHealth.recordPath !== "" ? "recorded" : "no runtime folder")
 }
