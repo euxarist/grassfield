@@ -148,12 +148,13 @@ with the runner's defaults only (no container option, device or host mount: the 
    artifact `ci-summary-<run id>-<part>` and shown on the run's page.
 
 The job is a matrix of parallel containers, each doing steps 1 to 4 for its part (a serial run took 3 hours): `checks`;
-`headless` (`just test --layer headless`); `scripts` (`just test --layer data,logic --skip-gtest`); and `gtest-0` to
+`headless-0` and `headless-1` (`just test --layer headless --share I/2`: one program in two each, in turn; the layer alone came
+near the time limit); `scripts` (`just test --layer data,logic --skip-gtest`); and `gtest-0` to
 `gtest-3` (`just test --gtest-shard I/4`: the gtest suites of the logic layer, assigned to the shards by their measured time in
 the `gtest_shard4` table of `scripts/dev/test.sh`; a shard fails when it ran no suite or none passed). The nested layer is not
 in any part: it needs a compositor session (owner runs), and naming it would gate a layer whose scripts all skip. A last job,
-`check and test (Arch Linux)`, needs every part and is the run's one status. `tests/shell/ci_workflow.sh` fails when a layer
-or a shard is missing from the matrix or listed twice, or when a suite is missing from the table.
+`check and test (Arch Linux)`, needs every part and is the run's one status. `tests/shell/ci_workflow.sh` fails when a layer,
+a share of one or a shard is missing from the matrix or listed twice, or when a suite is missing from the table.
 
 To rebalance, read each part's duration on the run's page (the gtest shards print `gtest shard I/N: K suite(s) ran`) and move a
 suite from the slowest shard to the fastest one in `gtest_shard4`; the table's comment gives the first measure (minutes: files
@@ -194,7 +195,7 @@ General > About > Create Diagnostic Report…, ADR-0053); the report stays priva
 
 ```
 scripts/dev/test.sh                     data, logic, headless, and the tests/shell scripts of the nested layer (they SKIP themselves without a session)
-scripts/dev/test.sh --layer headless    one layer, or several: --layer data,logic
+scripts/dev/test.sh --layer headless    one layer, or several: --layer data,logic (--share I/N: one in N of its programs)
 ```
 
 **The bare layers** (`nested`, `visual`): `just scenarios` (`scripts/dev/scenarios.sh`) runs them one after the other in a nested session,
