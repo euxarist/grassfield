@@ -22,14 +22,14 @@ What must not be seen in a list of processes comes on its standard input.
 | Verb | For | Does |
 |---|---|---|
 | `state` | Settings, Files | what is set up, where each place is now, the last results, the next run, a run's progress; starts no restic |
-| `setup` (stdin) | Settings | a place: `{kind: folder \| s3 \| sftp, name, path \| endpoint, bucket, region, accessKey, secretKey \| host, port, user, folder, key?, sheet?, connect?}` |
+| `setup` (stdin) | Settings | a place: `{kind: folder \| s3 \| sftp, name, path \| endpoint, bucket, region, accessKey, secretKey, plain? \| host, port, user, folder, key?, sheet?, connect?}` |
 | `remove ID` | Settings | forgets a place; its backups stay there |
 | `sheet FILE` | Settings | writes the recovery sheet |
 | `set` (stdin) | Settings | `{automatic, pauseHours, excludes}` |
 | `now`, `stop` | Settings | starts, stops the unit |
-| `snapshots ID` | Settings | a place's backups, newest first |
+| `snapshots ID` | Settings | a place's backups, newest first; `own`: made by this account of this computer, else `host` says whose |
 | `restore` (stdin) | Settings | `{destination, snapshot, mode: new \| place, items}`: starts the restore's unit |
-| `versions PATH` | Files | the different versions of an item, each with the places that have it |
+| `versions PATH` | Files | the different versions of an item, each with the places that have it; `from`: the other computer, when no backup of this one has it |
 | `list ID SNAPSHOT PATH` | Files | what a folder held |
 | `fetch ID SNAPSHOT PATH` | Files | takes a version out to look at it (cache, one day) |
 | `put` (stdin) | Files | `{destination, snapshot, path, target, taken, mode: beside \| replace}` |
@@ -37,8 +37,9 @@ What must not be seen in a list of processes comes on its standard input.
 
 Reasons, which Settings and Files turn into sentences: `absent` (the disk is not connected), `missing` (the place is there, not the backups),
 `other` (another repository there), `none` (no backups there), `needsKey`, `key`, `vault` (locked, or without the key), `sheet`,
-`offline`, `login`, `hostkey`, `metered`, `full`, `readonly`, `busy`, `occupied`, `already`, `outside`, `trash`, `aside`, `stopped`, `program` (restic is not
-installed), `unit`, `state` (`backup.json` damaged or of a later version), `address`, `bucket`, `user`, `port`, `folder`, `request`, `failed`.
+`offline`, `login`, `hostkey`, `metered`, `full` (the place), `homefull` (this computer's disk), `readonly`, `busy`, `occupied`, `already`, `outside`, `trash`,
+`kept` (the Vault, the settings of the backups or a place would be replaced), `onplace` (a sheet with the backups), `plain` (no encryption, not accepted),
+`stopped`, `interrupted` (killed, or the computer stopped), `program` (restic is not installed), `unit`, `state` (`backup.json` damaged or of a later version), `address`, `bucket`, `user`, `port`, `folder`, `request`, `failed`.
 
 ## Requirements
 Setting up
@@ -51,6 +52,7 @@ Setting up
   no other file. The sheet is the one text of Grassfield that names restic and its commands (an exception to
   `docs/design-system.md` section 13): it must work without Grassfield. Settings names S3 and SSH once each, under the fields that need
   them: a provider's page uses these words, and there are no others.
+  The sheet is refused in a place, and on a disk that is one (`onplace`): another folder is asked for.
 - BK5. "Use Existing Backups…" takes the key typed (case, spaces and dashes do not matter; O reads as 0, I and L as 1) or the sheet
   itself.
 
@@ -59,39 +61,47 @@ Backing up
 - BK7. A scheduled run waits when the battery is under 25 % and discharging, while paused, and for servers on a metered connection.
   "Back Up Now" does not.
 - BK8. The first folder or disk present gets the backup, and the other places the backups they miss. Without one, each server is
-  backed up to.
+  backed up to. When the first one turns out damaged, the others are backed up to directly, and Settings says it is damaged until a whole
+  verification (at the next run) finds nothing. "Last backup" of a place is a backup that was read back in its list.
 - BK9. Left out: `~/.cache`, folders tagged as caches, the Trash, sandboxed apps' caches, the places themselves, other file
   systems, unfinished restores, and the folders the person adds.
-- BK10. Kept per place: everything of the last day, then 24 hourly, 7 daily, 5 weekly and 12 monthly.
+- BK10. Kept per place: everything of the last day, then 24 hourly, 7 daily, 5 weekly and 12 monthly, and the first one of all until there
+  are that many. Only this account's own backups are counted and removed: each has a tag with an identifier made once, kept in
+  `backup.json`. Two computers of one name can share a place. The backups of another one, of an earlier installation, or of this program
+  before it had the identifier are listed ("from “moss”"), restored like the others, and never removed here. A copy of the whole home on a second computer
+  brings the identifier with it: the two then count as one.
 - BK11. A full place is tidied (the remains of a failed backup, what is no longer kept) and tried once more. No kept backup is ever
-  removed to make room.
+  removed to make room. A file that a killed backup was writing goes a day later.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
-  of the data of a folder or a disk.
+  of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
 - BK13. After 10 seconds the backup shows in In Progress with Stop. A stop leaves what is saved valid and no lock.
-- BK14. No backup for 7 days: one notification, not another before a backup works again.
+- BK14. No backup in a place for 7 days: one notification that names it, not another before a backup works there again.
 
 Getting back
 - BK15. A file's versions are the ones that differ by date or size. A folder has one per backup.
 - BK16. "Restore Beside" names the version after its backup's date and never writes over anything. "Replace" moves the current one
   to the Trash first; when that fails nothing changes. The last step is a rename: whole or not at all.
-- BK17. A full restore goes into a new folder of the home by default. In place, missing files come back, and what differs goes first, with
-  its path, to a folder "Replaced by a restore (date)". A failure puts back what the restore had not yet replaced.
-- BK18. In place, the Vault's files and `backup.json` are left alone. A link that points elsewhere now is left as it is. Files that are not in the
-  backup stay.
+- BK17. A full restore goes into a new folder of the home by default. In place, missing files come back, and what differs goes, with
+  its path, to a folder "Replaced by a restore (date)". Everything is first read into a hidden folder of the home; then each item takes its
+  place with one rename. After a stop, a failure, a power cut or a full disk every file is whole, today's or the older one, and Settings names
+  the folder where the replaced ones are. A folder that exists keeps its rights. The hidden folder of an interrupted restore goes a day later.
+- BK18. In place, the Vault's files, `backup.json` and the places in the home are left alone, whatever holds them has become since. A folder
+  that is a link to a folder now is left as it is, and what is on another disk. Files that are not in the backup stay. The items that did
+  not come back are counted in a notification and named in Settings (the first 100); the others come back all the same.
 
 System snapshots (ADR-0105)
 - BK19. One sheet, opened from General > Updates (Go back after a bad update) and from General > Backups, only where snapper has a
-  configuration for the system. The list, a new one and "Start From It…" ask for an
-  administrator's password (one action, kept for a few minutes), each behind a button that ends in "…". A closed password dialog
+  configuration for the system. The list, a new one and "Cancel…" ask for an administrator's password, kept for a few minutes;
+  "Start From It…" asks for it each time. Each is behind a button that ends in "…". A closed password dialog
   says nothing. The sheet says that a snapshot holds none of the person's files and is not a backup.
 - BK20. The list is newest first: the date, and "Omarchy 4.5.0" (made before that version was replaced), "Made in Settings", or the
   description as it is. A new one counts among those Omarchy keeps (five): the oldest leaves, and the sheet says so.
 - BK21. "Start From It…" is only on a snapshot the computer can start from now: systemd-boot, an entry that Omarchy published, its file on
   the start-up partition. It is confirmed, then the next start is prepared, once, and the session ends as with Restart…; an application
-  that holds the restart back leaves the next start prepared. With Limine, the sheet says to choose the snapshot in the start-up menu.
+  that holds the restart back leaves the next start prepared: the list says "Used by the next start", with "Cancel…". With Limine, the sheet says to choose the snapshot in the start-up menu.
 - BK22. While the computer runs from a snapshot (`/proc/cmdline`), both panes say that changes to the system are not kept, and offer
   "Restore This System…" (`SnapshotNote.qml`): Omarchy's `omarchy-snapshot restore` in its terminal, behind the sheet that says why.
-- BK23. The root program is `packaging/pacman/grassfield-snapshot-helper`: `list`, `create`, `boot N`, nothing else. Its answer is JSON.
+- BK23. The root program is `packaging/pacman/grassfield-snapshot-helper`: `list`, `create`, `boot N`, `cancel`, nothing else. Its answer is JSON.
   A dev session runs none of them; `GRASSFIELD_SNAPSHOT_FIXTURE` is then the list's answer.
 
 ## Without a connection, without the disk
@@ -103,8 +113,11 @@ System snapshots (ADR-0105)
 
 ## Tests
 - `tests/unit/backup/tst_logic.cpp`: the key, the destinations and what they refuse, restic's words and lists, versions, names.
+  `tst_placing.cpp`: how a restored item takes its place (`placing.h`).
 - `tests/integration/backup.sh`: the program with the real restic on a scratch home: about 70 checks (set-up, copies, conditions, failures,
   versions, restores, another computer).
+- `tests/integration/backup_safety.sh`: what must never be lost, with the real restic: a restore killed after each rename, stopped or without room,
+  names that are not text, damaged items; the locks and the backups of another computer; a wrong clock; what restic and ssh are given.
 - `tests/unit/tst_settingsbackups.qml`: the Settings pane and its sheets over a fake program; `tests/unit/settings/`: the exact verbs, the
   request on the standard input, a dev session that changes nothing.
 - `tests/unit/tst_filesversions.qml`, `tests/unit/files/tst_itemversions.cpp`, `tests/unit/tst_filesbrowser.qml` (the menus): Files' Previous Versions….
@@ -128,6 +141,5 @@ session, In Progress, sleep during a backup, and everything of the system snapsh
 ## Known limits
 - A share is not mounted by Grassfield: one that the system mounts works as a folder.
 - An SFTP server needs an SSH key and must already be known to SSH: Settings says so, and does not add it.
-- A disk that stays away is told in Settings only, as long as another place receives the backups.
 - One home folder per account; each account sets up its own.
 - The rescue key and a restore during an installation belong to the Grassfield image (ADR-0045 OC-15), not to this repository.

@@ -17,27 +17,8 @@ t=$(mktemp -d)
 trap 'chmod -R u+rwx "$top" 2>/dev/null; rm -rf "$top"' EXIT
 top=$t
 pids=()
-fails=0
-pass() { printf '  PASS %s\n' "$1"; }
-fail() { printf '  FAIL %s\n' "$1"; fails=$((fails + 1)); }
-is() { if [[ $2 == "$3" ]]; then pass "$1"; else fail "$1: \"$2\", not \"$3\""; fi; }
-ok() { if "${@:2}"; then pass "$1"; else fail "$1"; fi; }
-
-# One computer: its home, its state, its runtime directory and its Vault.
-computer() {
-  c=$t/$1
-  home=$c/home
-  mkdir -p "$home" "$c/run"
-  chmod 700 "$c/run"
-}
-gb() {
-  env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$c/run" LANG=C.UTF-8 GRASSFIELD_DEV=1 GRASSFIELD_LANG=en \
-    GRASSFIELD_BACKUP_VAULT="$c/vault.json" GRASSFIELD_BACKUP_RESTIC="$restic" GRASSFIELD_POWER_SUPPLY="$c/power" \
-    GRASSFIELD_BACKUP_METERED="${metered:-}" "$bin" "$@"
-}
-state() { gb state | jq -r "$1"; }
-json() { cat "$home/.local/state/grassfield/backup.json" | jq -r "$1"; }
-mode() { stat -c %a "$1"; }
+# shellcheck source=tests/integration/backup-lib.sh
+. tests/integration/backup-lib.sh
 
 make_home() {
   mkdir -p "$home/Documents/Sub" "$home/.cache/big" "$home/.local/share/Trash/files" "$home/Videos" "$home/.local/share/keyrings" "$t/usb" "$t/usb2"
@@ -64,7 +45,7 @@ part_one() {
   a=$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb\",\"name\":\"USB\"}")
   is "a folder is set up" "$(jq -r .ok <<<"$a")" true
   id=$(jq -r .id <<<"$a")
-  key=$(jq -r --arg i "$id" '.[$i] | fromjson | .key' "$c/vault.json")
+  key=$(key "$id")
   ok "the key has 30 characters in six groups" grep -qE '^([0-9A-HJKMNP-TV-Z]{5}-){5}[0-9A-HJKMNP-TV-Z]{5}$' <<<"$key"
   ok "the key is not in backup.json" bash -c "! grep -qF '$key' '$home/.local/state/grassfield/backup.json'"
   is "backup.json is private" "$(mode "$home/.local/state/grassfield/backup.json")" 600
@@ -93,6 +74,7 @@ part_one() {
   is "the second place receives both backups" "$(snaps "$t/usb2" | jq length)" 2
   is "with their own dates" "$(snaps "$t/usb2" | jq -c 'map(.time)')" "$(snaps "$t/usb" | jq -c 'map(.time)')"
   is "no lock is left" "$(ls "$t/usb/Grassfield Backups/locks" "$t/usb2/Grassfield Backups/locks" | grep -c '^[0-9a-f]')" 0
+  ok "whose they are is in their tags" test "$(snaps "$t/usb" | jq -c 'map(.tags | sort) | unique')" = "[[\"grassfield\",\"grassfield-$(json .owner)\"]]"
 
   echo "conditions"
   last=$(json '.destinations[0].lastSuccess')
@@ -145,7 +127,7 @@ part_two() {
   make_home
   # Three different versions of one file in the first place, the last two in the second one as well.
   id=$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb\",\"name\":\"USB\"}" | jq -r .id)
-  key=$(jq -r --arg i "$id" '.[$i] | fromjson | .key' "$c/vault.json")
+  key=$(key "$id")
   gb sheet "$t/sheet.txt" >/dev/null
   gb set <<<"{\"excludes\":[\"$home/Videos\"]}" >/dev/null
   gb run --scheduled
@@ -190,7 +172,6 @@ part_two() {
   echo "restore"
   latest=$(gb snapshots "$id" | jq -r '.snapshots[0].id')
   first=$(gb snapshots "$id" | jq -r '.snapshots[-1].id')
-  want() { gb restore <<<"$(jq -nc --arg d "$1" --arg s "$2" --arg m "$3" --argjson i "$4" '{destination:$d,snapshot:$s,mode:$m,items:$i}')"; }
   want "$id" "$first" new '[]' >/dev/null; gb run-restore 2>/dev/null
   new=$(json .lastRestore.folder)
   is "everything, in a new folder" "$(cat "$new/Documents/report.txt") $(cat "$new/Documents/$odd") $(readlink "$new/Documents/link")" "one odd report.txt"
@@ -220,19 +201,19 @@ part_two() {
   want "$id" "$first" place '["Documents"]' >/dev/null; gb run-restore 2>/dev/null
   is "the same contents with another date are not replaced" "$(json .lastRestore.replaced)" 0
 
-  # A restore that fails halfway: one of the two files is back, the other one not.
+  # A restore that fails after it has read half of the files: nothing in the home has changed.
   echo "changed twice" >"$home/Documents/report.txt"
   echo "changed twice" >"$home/Documents/$odd"
   half=$t/half-restic
   {
     printf '#!/bin/bash\n%q "$@" || exit\n' "$restic"
-    printf 'case " $* " in *" --dry-run "*) ;; *" restore "*) rm -f %q; exit 1 ;; esac\n' "$home/Documents/report.txt"
+    printf 'case " $* " in *" --dry-run "*) ;; *" restore "*) exit 1 ;; esac\n'
   } >"$half"
   chmod 700 "$half"
   want "$id" "$first" place '["Documents"]' >/dev/null; restic=$half gb run-restore 2>/dev/null
-  ok "halfway: it says it failed" test "$(json .lastRestore.reason)" != ""
-  is "halfway: what was not brought back returns to its place" "$(cat "$home/Documents/report.txt")" "changed twice"
-  is "halfway: what was brought back leaves the former one aside" "$(json .lastRestore.replaced) $(cat "$home/Documents/$odd") $(cat "$(json .lastRestore.folder)/Documents/$odd")" "1 odd changed twice"
+  is "halfway: it says it failed, and names no folder" "$(json '.lastRestore | "\(.reason)\(.folder)"')" failed
+  is "halfway: every file is as it was" "$(cat "$home/Documents/report.txt") $(cat "$home/Documents/$odd")" "changed twice changed twice"
+  is "halfway: nothing unfinished is left" "$(find "$home" -name '.grassfield-restore-*' | wc -l) $(json '.unfinished | length')" "0 0"
 
   echo "another computer"
   computer two
@@ -245,7 +226,7 @@ part_two() {
   echo "here before" >"$home/other"
   want "$(jq -r .id <<<"$a")" "$latest" place '[]' >/dev/null; gb run-restore 2>/dev/null
   is "the whole home is back" "$(cat "$home/Documents/$odd") $(cat "$home/Documents/Sub/read-only") $(cat "$home/other")" "odd ro here before"
-  is "a file's versions of the other computer" "$(gb versions "$home/Documents/report.txt" | jq '.versions | length > 1')" true
+  is "a file's versions of the other computer, with its name" "$(gb versions "$home/Documents/report.txt" | jq -c '[.versions | length > 1, (map(.from != "") | all)]')" "[true,true]"
   gb remove "$(jq -r .id <<<"$a")" >/dev/null
   is "a place removed: its backups stay" "$(json '.destinations | length') $(snaps "$t/usb" | jq 'length > 1')" "1 true"
 }

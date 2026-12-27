@@ -18,10 +18,12 @@ struct State {
     qint64 pausedUntil = 0;
     QStringList excludes; // absolute, in the home
     QList<Destination> destinations;
-    qint64 warned = 0;       // when "no backup for a week" was last said
-    qint64 trouble = 0;      // since when no backup worked, 0 while they do
+    QString owner;           // this account of this computer in the tags of its backups (kOwnerTag); made once, at the first set-up
     QString waiting;         // why the last scheduled run waited: battery, metered, absent, vault, offline; "" otherwise
-    QJsonObject lastRestore; // {time, mode, folder, kept, replaced, reason}
+    // {time, mode, folder, replaced, missed, missedNames, reason}. "interrupted" is written before the first file moves: it is what stays
+    // when nothing could be written after that; `told` when that was said.
+    QJsonObject lastRestore;
+    QStringList unfinished;  // hidden folders where files of a backup are being written (kStagingPrefix)
 
     Destination *find(const QString &id);
     qint64 lastSuccess() const;

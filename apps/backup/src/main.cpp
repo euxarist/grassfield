@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <fcntl.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -47,7 +48,10 @@ int answer(const QJsonObject &o)
 int main(int argc, char **argv)
 {
     // Keys pass through this process: no core file, and no reading of its memory by the session's other programs.
+    // Neither of the programs it starts, which hold them too: Settings and Files run it without a unit.
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+    const rlimit none{0, 0};
+    ::setrlimit(RLIMIT_CORE, &none);
     qunsetenv("QDBUS_DEBUG");
     ::umask(0077);
     QCoreApplication app(argc, argv);

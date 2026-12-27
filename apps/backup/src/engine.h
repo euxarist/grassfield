@@ -8,6 +8,7 @@
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QObject>
+#include <QSet>
 
 #include <memory>
 
@@ -51,14 +52,38 @@ private:
     bool open(const Destination &d, Ask ask, Repository *repository, QString *reason);
     // Its repository answers with the key and is the one that was set up.
     QString verify(const Repository &repository, int limitMs);
-    QString backUp(const Repository &repository, const State &state, int *unread);
-    QString copyFrom(const Repository &source, const Repository &destination);
+    // `made`: the identifier of the backup.
+    QString backUp(const Repository &repository, const State &state, int *unread, QString *made);
+    // What `destination` misses of `source`, with `made` in any case.
+    QString copyFrom(const Repository &source, const Repository &destination, const QString &made);
+    // Removes the locks that programs left behind: only when none is of the last half hour, whoever wrote it. False: one is, or it failed.
+    bool clearOldLocks(const Repository &repository, bool *some = nullptr);
     bool makeRoom(const Repository &repository);
     bool prune(const Repository &repository);
     void tidy(const Repository &repository, Destination *result, qint64 now);
     QList<Snapshot> snapshotsOf(const Repository &repository, QString *reason);
-    QString restoreInto(const Repository &repository, const Snapshot &snapshot, const QString &target, const QStringList &items);
-    QString restoreInPlace(const Repository &repository, const Snapshot &snapshot, const QStringList &items, const QString &aside, int *replaced);
+    // What a restore did.
+    struct Restored {
+        QString reason;
+        QString folder;     // the new folder, or that of the replaced files
+        int replaced = 0;
+        QStringList missed; // what did not come back
+    };
+    Restored restoreInNewFolder(const Repository &repository, const Snapshot &snapshot, const QStringList &items);
+    Restored restoreInPlace(const Repository &repository, const Snapshot &snapshot, const QStringList &items);
+    // Into an empty hidden folder. An item that cannot be read whole is not left there: it is in `missed`.
+    QString restoreInto(const Repository &repository, const Snapshot &snapshot, const QString &target, const QByteArray &patterns, QStringList *missed);
+    // Which of these items are in `folder` now with the same contents as in the backup.
+    QSet<QString> unchangedIn(const QString &folder, const Repository &repository, const Snapshot &snapshot, const QStringList &items, QString *reason);
+    void recordRestore(const QString &mode, const Restored &restored);
+    // A hidden folder in `folder`, known to backup.json until it is dropped; "" when it cannot be made.
+    QString makeStaging(const QString &folder);
+    void dropStaging(const QString &staging);
+    // What a program that was ended left behind, and what was looked at yesterday.
+    void cleanUp(const State &state);
+    void cleanPreviews();
+    // What a restore never replaces, relative to the home: the Vault, the settings of the backups, and the backups themselves.
+    QStringList guarded(const State &state) const;
     // One item of a backup into a new folder beside `target`'s place; "" when it failed.
     QString stage(const Repository &repository, const QString &snapshot, const QString &path, const QString &folder, QString *reason);
     void progress(const QString &phase, const QString &name, double fraction);
@@ -70,6 +95,7 @@ private:
 
     QString m_home;
     QString m_host;
+    QString m_owner; // State::owner
     Restic m_restic;
     std::unique_ptr<apps::OngoingPublisher> m_ongoing;
     QElapsedTimer m_began, m_lastWrite;

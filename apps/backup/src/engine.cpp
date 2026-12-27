@@ -2,6 +2,7 @@
 
 #include "ongoing.h"
 #include "places.h"
+#include "placing.h"
 #include "runmode.h"
 
 #include <QCoreApplication>
@@ -9,6 +10,7 @@
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -16,6 +18,7 @@
 #include <QLocale>
 #include <QLockFile>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
 #include <QSysInfo>
@@ -30,6 +33,10 @@
 #include <unistd.h>
 
 namespace grassfield::backup {
+
+using placing::exists;
+using placing::moveNew;
+using placing::removeTree;
 
 namespace {
 
@@ -46,9 +53,14 @@ constexpr int kReadMs = 5 * 60 * 1000;      // listing and searching
 constexpr qint64 kLate = 7 * kDay;          // no backup for that long: said once
 constexpr int kCapsuleAfterMs = 10 * 1000;  // a short backup shows nothing in the menu bar
 
-QStringList forgetArguments()
+constexpr qint64 kOldLock = 30 * 60 * 1000LL; // restic renews the lock of a program at work every five minutes
+constexpr qint64 kNoSpace = 16 * 1024 * 1024; // less than that free on a disk that something could not be written to: it is that disk
+constexpr int kMostNames = 100;             // of what did not come back, in backup.json
+
+// Of the backups of `owner` only. In one group: a computer that got another name, or a home that moved, is still the same one.
+QStringList forgetArguments(const QString &owner)
 {
-    return QStringList{QStringLiteral("forget"), QStringLiteral("--tag"), QLatin1String(kTag), QStringLiteral("--group-by"), QStringLiteral("host,paths"),
+    return QStringList{QStringLiteral("forget"), QStringLiteral("--tag"), QLatin1String(kTag) + QLatin1Char(',') + QLatin1String(kOwnerTag) + owner, QStringLiteral("--group-by"), QString(),
                        QStringLiteral("--retry-lock"), QStringLiteral("5m")} + retention();
 }
 
@@ -132,35 +144,6 @@ bool isRunning(const char *unit)
     return state == QLatin1String("active") || state == QLatin1String("activating");
 }
 
-bool exists(const QString &path) // a broken link exists
-{
-    struct stat st;
-    return ::lstat(QFile::encodeName(path).constData(), &st) == 0;
-}
-
-// Never over something that is there.
-bool moveNew(const QString &from, const QString &to)
-{
-    return ::renameat2(AT_FDCWD, QFile::encodeName(from).constData(), AT_FDCWD, QFile::encodeName(to).constData(), RENAME_NOREPLACE) == 0;
-}
-
-// A folder that a restore left behind may hold folders without the right to write or to enter, which stop a plain removal.
-void openTree(const QString &path)
-{
-    ::chmod(QFile::encodeName(path).constData(), 0700);
-    const QFileInfoList folders = QDir(path).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks);
-    for (const QFileInfo &folder : folders)
-        openTree(folder.filePath());
-}
-
-void removeTree(const QString &path)
-{
-    if (!QFileInfo(path).isDir() || QFileInfo(path).isSymLink())
-        return;
-    openTree(path);
-    QDir(path).removeRecursively();
-}
-
 QString parentOf(const QString &path)
 {
     const qsizetype slash = path.lastIndexOf(QLatin1Char('/'));
@@ -172,16 +155,35 @@ QString nameOf(const QString &path)
     return path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
 }
 
-// Left alone by a restore in place (ADR-0104 section 6).
-QStringList guarded(const QString &home)
+// `path` with the links of the folders that exist followed.
+QString resolved(const QString &path)
 {
-    const QString data = qEnvironmentVariable("XDG_DATA_HOME", home + QStringLiteral("/.local/share"));
-    QStringList out;
-    for (const QString &path : {data + QStringLiteral("/keyrings"), statePath(), statePath() + QStringLiteral(".lock")}) {
-        if (isWithin(path, home))
-            out << path.mid(home.size() + 1);
+    QString at = path, rest;
+    while (at.size() > 1) {
+        const QString real = QFileInfo(at).canonicalFilePath();
+        if (!real.isEmpty())
+            return real == QLatin1String("/") ? rest : real + rest;
+        rest = QLatin1Char('/') + nameOf(at) + rest;
+        at = parentOf(at);
     }
-    return out;
+    return path;
+}
+
+// Where the versions that were only looked at are.
+QString previews(const QString &home)
+{
+    return qEnvironmentVariable("XDG_CACHE_HOME", home + QStringLiteral("/.cache")) + QStringLiteral("/grassfield/backup-preview");
+}
+
+// restic also writes in this computer's temporary folder and in its cache: when a place says that it is full, which disk is it?
+bool homeIsFull(const Repository &repository)
+{
+    const QString cache = qEnvironmentVariable("XDG_CACHE_HOME", QDir::homePath() + QStringLiteral("/.cache"));
+    for (const QString &path : {QDir::tempPath(), QFileInfo::exists(cache) ? cache : QDir::homePath()}) {
+        if (places::freeBytes(path) < kNoSpace && (repository.where.isEmpty() || places::deviceOf(path) != places::deviceOf(repository.where)))
+            return true;
+    }
+    return false;
 }
 
 } // namespace
@@ -191,6 +193,26 @@ Engine::Engine(QObject *parent)
     , m_home(QFileInfo(QDir::homePath()).canonicalFilePath())
     , m_host(QSysInfo::machineHostName())
 {
+}
+
+QStringList Engine::guarded(const State &state) const
+{
+    QStringList paths{qEnvironmentVariable("XDG_DATA_HOME", QDir::homePath() + QStringLiteral("/.local/share")) + QStringLiteral("/keyrings"), statePath(),
+                      statePath() + QStringLiteral(".lock")};
+    for (const Destination &d : state.destinations) {
+        if (d.local())
+            paths << d.path << places::find(d).path;
+    }
+    QStringList out;
+    for (const QString &path : std::as_const(paths)) {
+        // Where it is written, and where the links on the way lead.
+        const QString written = isWithin(path, QDir::homePath()) ? m_home + path.mid(QDir::homePath().size()) : path;
+        for (const QString &one : {written, resolved(path)}) {
+            if (one != m_home && isWithin(one, m_home) && !out.contains(one.mid(m_home.size() + 1)))
+                out << one.mid(m_home.size() + 1);
+        }
+    }
+    return out;
 }
 
 Engine::~Engine() = default;
@@ -264,14 +286,20 @@ QJsonObject Engine::state()
         }
         destinations << o;
     }
+    const bool restoring = isRunning(kRestoreUnit);
     QJsonObject out{{QStringLiteral("home"), m_home}, {QStringLiteral("destinations"), destinations}, {QStringLiteral("automatic"), state->automatic},
                     {QStringLiteral("pausedUntil"), double(state->pausedUntil > nowMs() ? state->pausedUntil : 0)}, {QStringLiteral("sheet"), sheets},
                     {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("waiting"), state->waiting},
-                    {QStringLiteral("lastSuccess"), double(state->lastSuccess())}, {QStringLiteral("lastRestore"), state->lastRestore},
-                    {QStringLiteral("running"), isRunning(kBackupUnit) || isRunning(kRestoreUnit)}};
+                    {QStringLiteral("lastSuccess"), double(state->lastSuccess())},
+                    {QStringLiteral("running"), restoring || isRunning(kBackupUnit)}};
     QFile f(runtimeDir() + QStringLiteral("/backup-progress.json"));
     if (f.open(QIODevice::ReadOnly))
         out.insert(QStringLiteral("progress"), QJsonDocument::fromJson(f.read(64 * 1024)).object());
+    // A folder that the person removed since, or that was never needed, is not named.
+    QJsonObject last = restoring ? QJsonObject() : state->lastRestore;
+    if (const QString folder = last.value(QLatin1String("folder")).toString(); !folder.isEmpty() && !exists(folder))
+        last.insert(QStringLiteral("folder"), QString());
+    out.insert(QStringLiteral("lastRestore"), last);
     if (!testing() && !state->destinations.isEmpty()) {
         // "@<seconds>"
         const qint64 next = systemctl({QStringLiteral("show"), QStringLiteral("--property=NextElapseUSecRealtime"), QStringLiteral("--value"),
@@ -330,6 +358,8 @@ QJsonObject Engine::setup(const QJsonObject &request)
         d.folder = field("folder");
         if (const QString wrong = checkServer(d); !wrong.isEmpty())
             return refuse(wrong);
+        if (isPlain(d) && !request.value(QLatin1String("plain")).toBool())
+            return refuse(QStringLiteral("plain")); // the person has to say so
         target.secret.accessKey = field("accessKey").trimmed();
         target.secret.secretKey = field("secretKey").trimmed();
         if (d.kind == QLatin1String("s3") && (target.secret.accessKey.isEmpty() || target.secret.secretKey.isEmpty()))
@@ -423,7 +453,12 @@ QJsonObject Engine::setup(const QJsonObject &request)
             }
         }
     }
-    if (!updateState([&d](State &s) { s.destinations << d; })) {
+    const QString owner = QString::fromLatin1(randomBytes(8).toHex());
+    if (!updateState([&](State &s) {
+            s.destinations << d;
+            if (s.owner.isEmpty())
+                s.owner = owner;
+        })) {
         vault::remove(d.id);
         return refuse(QStringLiteral("state"));
     }
@@ -481,6 +516,11 @@ QJsonObject Engine::sheet(const QString &file)
         return refuse(QStringLiteral("state"));
     if (state->destinations.isEmpty() || !file.startsWith(QLatin1Char('/')) || !QFileInfo(parentOf(file)).isDir())
         return refuse(QStringLiteral("request"));
+    const QString real = resolved(file);
+    for (const Destination &d : state->destinations) {
+        if (places::holds(d, parentOf(real)))
+            return refuse(QStringLiteral("onplace")); // lost with the backups, or found with them
+    }
     QList<QPair<Destination, QString>> keys;
     QStringList ids;
     for (const Destination &d : state->destinations) {
@@ -490,9 +530,9 @@ QJsonObject Engine::sheet(const QString &file)
         keys << qMakePair(d, secret.key);
         ids << d.id;
     }
-    if (!writePrivate(file, sheetText(keys).toUtf8())) {
+    if (!writePrivate(real, sheetText(keys).toUtf8())) {
         // A USB key's file system may not know permissions: written plainly there.
-        QFile f(file);
+        QFile f(real);
         const QByteArray bytes = sheetText(keys).toUtf8();
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size() || !f.flush() || ::fsync(f.handle()) != 0)
             return refuse(QStringLiteral("readonly"));
@@ -502,7 +542,7 @@ QJsonObject Engine::sheet(const QString &file)
                 d.sheet = d.sheet || ids.contains(d.id);
         }))
         return refuse(QStringLiteral("state"));
-    return done({{QStringLiteral("sameDisk"), places::sameDisk(parentOf(file), m_home)}});
+    return done({{QStringLiteral("sameDisk"), places::sameDisk(parentOf(real), m_home)}});
 }
 
 QJsonObject Engine::set(const QJsonObject &request)
@@ -563,7 +603,7 @@ QJsonObject Engine::snapshots(const QString &destination)
         const QList<Snapshot> list = snapshotsOf(repository, &reason);
         for (auto s = list.crbegin(); s != list.crend(); ++s)
             out << QJsonObject{{QStringLiteral("id"), s->id}, {QStringLiteral("time"), double(s->time)}, {QStringLiteral("host"), s->host},
-                               {QStringLiteral("files"), double(s->files)}, {QStringLiteral("bytes"), double(s->bytes)}};
+                               {QStringLiteral("own"), !state->owner.isEmpty() && s->owner == state->owner}, {QStringLiteral("files"), double(s->files)}, {QStringLiteral("bytes"), double(s->bytes)}};
     }
     return reason.isEmpty() ? done({{QStringLiteral("snapshots"), out}}) : refuse(reason);
 }
@@ -621,7 +661,7 @@ QJsonObject Engine::versions(const QString &wanted)
                 if (path == m_home) {
                     for (const Snapshot &s : all) {
                         if (s.root == root)
-                            found << Found{d.id, s.id, s.time, QStringLiteral("dir"), 0, {}, root};
+                            found << Found{d.id, s.id, s.time, QStringLiteral("dir"), 0, {}, root, s.owner, s.host};
                     }
                     continue;
                 }
@@ -634,14 +674,14 @@ QJsonObject Engine::versions(const QString &wanted)
         }
         places << QJsonObject{{QStringLiteral("id"), d.id}, {QStringLiteral("name"), d.name}, {QStringLiteral("kind"), d.kind}, {QStringLiteral("reason"), reason}};
     }
-    return done({{QStringLiteral("path"), path}, {QStringLiteral("versions"), mergeVersions(found)}, {QStringLiteral("destinations"), places}});
+    return done({{QStringLiteral("path"), path}, {QStringLiteral("versions"), mergeVersions(found, state->owner)}, {QStringLiteral("destinations"), places}});
 }
 
 QJsonObject Engine::list(const QString &destination, const QString &snapshot, const QString &path)
 {
     std::optional<State> state = readState();
     const Destination *d = state ? state->find(destination) : nullptr;
-    if (!d || !isSnapshotId(snapshot) || !path.startsWith(QLatin1Char('/')))
+    if (!d || !isSnapshotId(snapshot) || !isPlainPath(path))
         return refuse(QStringLiteral("request"));
     Repository repository;
     QString reason;
@@ -665,8 +705,8 @@ QString Engine::stage(const Repository &repository, const QString &snapshot, con
 {
     // The item with its rights, dates and attributes, alone in `folder`.
     const Restic::Result r = m_restic.run(repository, {QStringLiteral("restore"), snapshot + QLatin1Char(':') + parentOf(path), QStringLiteral("--no-lock"),
-                                                       QStringLiteral("--json"), QStringLiteral("--target"), folder, QStringLiteral("--include"),
-                                                       QLatin1Char('/') + escapePattern(nameOf(path))});
+                                                       QStringLiteral("--json"), QStringLiteral("--target"), folder, QStringLiteral("--include-file"),
+                                                       Restic::patternsPath()}, 0, {}, nullptr, patternFile({nameOf(path)}));
     *reason = r.reason;
     const QString item = folder + QLatin1Char('/') + nameOf(path);
     if (reason->isEmpty() && (!exists(item) || r.errors > 0))
@@ -678,17 +718,12 @@ QJsonObject Engine::fetch(const QString &destination, const QString &snapshot, c
 {
     std::optional<State> state = readState();
     const Destination *d = state ? state->find(destination) : nullptr;
-    if (!d || !isSnapshotId(snapshot) || !path.startsWith(QLatin1Char('/')) || nameOf(path).isEmpty())
+    if (!d || !isSnapshotId(snapshot) || !isPlainPath(path))
         return refuse(QStringLiteral("request"));
-    const QString cache = qEnvironmentVariable("XDG_CACHE_HOME", m_home + QStringLiteral("/.cache")) + QStringLiteral("/grassfield/backup-preview");
+    const QString cache = previews(m_home);
     QDir().mkpath(cache);
     QFile::setPermissions(cache, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-    // What was looked at yesterday goes.
-    const QFileInfoList old = QDir(cache).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
-    for (const QFileInfo &o : old) {
-        if (o.lastModified().msecsTo(QDateTime::currentDateTime()) > kDay)
-            removeTree(o.filePath());
-    }
+    cleanPreviews();
     // One folder per version: looking again costs nothing.
     const QString folder = cache + QLatin1Char('/') + snapshot.left(16) + QLatin1Char('-')
         + QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
@@ -713,12 +748,20 @@ QJsonObject Engine::put(const QJsonObject &request)
     const Destination *d = state ? state->find(request.value(QLatin1String("destination")).toString()) : nullptr;
     const QString snapshot = request.value(QLatin1String("snapshot")).toString();
     const QString path = request.value(QLatin1String("path")).toString(); // in the backup
-    const QString target = QDir::cleanPath(request.value(QLatin1String("target")).toString()); // here
+    const QString target = request.value(QLatin1String("target")).toString(); // here
     const QString mode = request.value(QLatin1String("mode")).toString();
-    if (!d || !isSnapshotId(snapshot) || !path.startsWith(QLatin1Char('/')) || target == m_home || !isWithin(target, m_home)
+    if (!d || !isSnapshotId(snapshot) || !isPlainPath(path) || !isPlainPath(target) || target == m_home || !isWithin(target, m_home)
         || (mode != QLatin1String("beside") && mode != QLatin1String("replace")))
         return refuse(QStringLiteral("request"));
     const QString folder = parentOf(target);
+    if (mode == QLatin1String("replace")) {
+        const QStringList kept = guarded(*state);
+        for (const QString &one : {target, resolved(folder) + QLatin1Char('/') + nameOf(target)}) {
+            const QString relative = isWithin(one, m_home) ? one.mid(m_home.size() + 1) : QString();
+            if (!relative.isEmpty() && (placing::isKept(relative, kept) || placing::holdsKept(relative, kept)))
+                return refuse(QStringLiteral("kept"));
+        }
+    }
     if (!QDir().mkpath(folder)) // its folder may be gone too
         return refuse(QStringLiteral("readonly"));
     Repository repository;
@@ -727,12 +770,13 @@ QJsonObject Engine::put(const QJsonObject &request)
         return refuse(reason);
 
     // In the same folder, so that the last step is a rename: whole or not at all.
-    const QString staging = folder + QLatin1Char('/') + QLatin1String(kStagingPrefix) + QString::fromLatin1(randomBytes(6).toHex());
-    if (!QDir().mkdir(staging, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner))
+    const QString staging = makeStaging(folder);
+    if (staging.isEmpty())
         return refuse(QStringLiteral("readonly"));
     const QString item = stage(repository, snapshot, path, staging, &reason);
     QString placed;
     bool trashed = false;
+    QString inTrash;
     if (reason.isEmpty()) {
         const bool isFolder = QFileInfo(item).isDir() && !QFileInfo(item).isSymLink();
         // A read-only folder cannot be renamed into another one: it is made writable for the move, then as it was.
@@ -744,7 +788,7 @@ QJsonObject Engine::put(const QJsonObject &request)
         if (mode == QLatin1String("replace") && exists(target)) {
             // Qt makes the Trash, not the folder that holds it (a new account has none yet).
             QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
-            trashed = QFile::moveToTrash(target);
+            trashed = QFile::moveToTrash(target, &inTrash);
             if (!trashed)
                 reason = QStringLiteral("trash");
         }
@@ -761,10 +805,16 @@ QJsonObject Engine::put(const QJsonObject &request)
         }
         if (readOnlyFolder && !placed.isEmpty())
             ::chmod(QFile::encodeName(placed).constData(), st.st_mode & 07777);
-        if (reason.isEmpty() && placed.isEmpty())
+        if (reason.isEmpty() && placed.isEmpty()) {
             reason = QStringLiteral("readonly");
+            // The current one is back where it was, and the Trash knows nothing of it.
+            if (trashed && moveNew(inTrash, target)) {
+                trashed = false;
+                QFile::remove(parentOf(parentOf(inTrash)) + QStringLiteral("/info/") + nameOf(inTrash) + QStringLiteral(".trashinfo"));
+            }
+        }
     }
-    removeTree(staging);
+    dropStaging(staging);
     return reason.isEmpty() ? done({{QStringLiteral("path"), placed}, {QStringLiteral("trashed"), trashed}}) : refuse(reason);
 }
 
@@ -820,7 +870,7 @@ void Engine::endProgress(bool finished)
     QFile::remove(runtimeDir() + QStringLiteral("/backup-progress.json"));
 }
 
-QString Engine::backUp(const Repository &repository, const State &state, int *unread)
+QString Engine::backUp(const Repository &repository, const State &state, int *unread, QString *made)
 {
     QStringList folders;
     for (const Destination &d : state.destinations) {
@@ -829,17 +879,23 @@ QString Engine::backUp(const Repository &repository, const State &state, int *un
             folders << d.path << (where.path.isEmpty() ? d.path : QFileInfo(where.path).canonicalFilePath());
         }
     }
-    QStringList arguments{QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--tag"), QLatin1String(kTag), QStringLiteral("--host"), m_host,
-                          QStringLiteral("--one-file-system"), QStringLiteral("--exclude-caches"), QStringLiteral("--retry-lock"), QStringLiteral("5m")};
+    QStringList arguments{QStringLiteral("backup"), QStringLiteral("--json"), QStringLiteral("--tag"), QLatin1String(kTag), QStringLiteral("--tag"), QLatin1String(kOwnerTag) + m_owner,
+                          QStringLiteral("--host"), m_host, QStringLiteral("--one-file-system"), QStringLiteral("--exclude-caches"), QStringLiteral("--retry-lock"),
+                          QStringLiteral("5m"), QStringLiteral("--exclude-file"), Restic::patternsPath()};
+    QByteArray left;
     for (const QString &pattern : excludesFor(m_home, folders, state.excludes))
-        arguments << QStringLiteral("--exclude=") + pattern;
+        left += patternLine(pattern) + '\n';
     arguments << QStringLiteral("--") << m_home;
-    const Restic::Result r = m_restic.run(repository, arguments, 0, [&](const QByteArray &line) { progressLine(line, QStringLiteral("backup"), repository.destination.name); });
+    const Restic::Result r = m_restic.run(repository, arguments, 0, [&](const QByteArray &line) {
+        if (line.contains("\"snapshot_id\""))
+            *made = QJsonDocument::fromJson(line).object().value(QLatin1String("snapshot_id")).toString();
+        progressLine(line, QStringLiteral("backup"), repository.destination.name);
+    }, nullptr, left);
     *unread = r.errors;
     return r.reason;
 }
 
-QString Engine::copyFrom(const Repository &source, const Repository &destination)
+QString Engine::copyFrom(const Repository &source, const Repository &destination, const QString &made)
 {
     QString reason;
     const QList<Snapshot> have = snapshotsOf(source, &reason);
@@ -848,11 +904,45 @@ QString Engine::copyFrom(const Repository &source, const Repository &destination
     const QList<Snapshot> there = snapshotsOf(destination, &reason);
     if (!reason.isEmpty())
         return reason;
-    const QStringList missing = toCopy(have, there, m_host);
+    const QStringList missing = toCopy(have, there, m_owner, made, nowMs());
     if (missing.isEmpty())
         return {};
     progress(QStringLiteral("copy"), destination.destination.name, -1);
     return m_restic.run(destination, QStringList{QStringLiteral("copy"), QStringLiteral("--retry-lock"), QStringLiteral("5m")} + missing, 0, {}, &source).reason;
+}
+
+bool Engine::clearOldLocks(const Repository &repository, bool *some)
+{
+    const QString folder = repository.destination.local() ? repository.where + QStringLiteral("/locks/") : QString();
+    if (!folder.isEmpty() && QDir(folder).isEmpty())
+        return true;
+    // Not restic's own rule: it also takes for abandoned the lock of a program that it cannot see, which may run under another account, or
+    // on another computer of the same name.
+    const Restic::Result r = m_restic.run(repository, {QStringLiteral("list"), QStringLiteral("locks"), QStringLiteral("--no-lock")}, kReadMs);
+    if (!r.ok())
+        return false;
+    QStringList locks;
+    const qint64 now = nowMs();
+    for (const QByteArray &line : r.out.split('\n')) {
+        const QString id = QString::fromLatin1(line.trimmed());
+        if (!isSnapshotId(id)) // the same form
+            continue;
+        const Restic::Result lock = m_restic.run(repository, {QStringLiteral("cat"), QStringLiteral("lock"), id, QStringLiteral("--no-lock")}, kReadMs);
+        qint64 since = lockTime(lock.out);
+        if (!folder.isEmpty()) // the clock of the other computer may be wrong
+            since = std::max(since, QFileInfo(folder + id).lastModified().toMSecsSinceEpoch());
+        if (!lock.ok() || since == 0 || now - since < kOldLock)
+            return false;
+        locks << id;
+    }
+    if (some)
+        *some = !locks.isEmpty();
+    if (locks.isEmpty())
+        return true;
+    if (folder.isEmpty())
+        return m_restic.run(repository, {QStringLiteral("unlock")}).ok();
+    // These, and not one that was made since.
+    return std::all_of(locks.begin(), locks.end(), [&folder](const QString &id) { return QFile::remove(folder + id); });
 }
 
 // A full destination: what a backup that failed left there goes, and what the retention no longer keeps; never a backup that it keeps.
@@ -860,23 +950,36 @@ QString Engine::copyFrom(const Repository &source, const Repository &destination
 bool Engine::makeRoom(const Repository &repository)
 {
     progress(QStringLiteral("tidy"), repository.destination.name, -1);
-    m_restic.run(repository, {QStringLiteral("unlock")}); // only the locks whose program is gone
-    m_restic.run(repository, forgetArguments());
+    // Something else is at work there: what it writes is not yet part of a backup, and would go.
+    if (!clearOldLocks(repository))
+        return false;
+    m_restic.run(repository, forgetArguments(m_owner));
     return prune(repository);
 }
 
 // A command of its own: "forget --prune" does nothing when it forgets nothing, and the remains of a failed backup would stay.
 bool Engine::prune(const Repository &repository)
 {
+    if (repository.destination.local()) {
+        // What a backup was writing when the disk was pulled out or the computer stopped: restic never removes it.
+        static const QRegularExpression half(QStringLiteral("^[0-9a-f]{64}-tmp-[0-9]+$"));
+        QDirIterator files(repository.where + QStringLiteral("/data"), {QStringLiteral("*-tmp-*")}, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+        while (files.hasNext()) {
+            files.next();
+            if (half.match(files.fileName()).hasMatch() && nowMs() - files.fileInfo().lastModified().toMSecsSinceEpoch() > kDay)
+                QFile::remove(files.filePath());
+        }
+    }
     return m_restic.run(repository, {QStringLiteral("prune"), QStringLiteral("--retry-lock"), QStringLiteral("5m"), QStringLiteral("--max-repack-size"), QStringLiteral("0")}).ok();
 }
 
 void Engine::tidy(const Repository &repository, Destination *result, qint64 now)
 {
     const bool local = repository.destination.local();
-    // The backup is made: what fails here is tried again next time, and is no reason to call it failed.
-    const Restic::Result kept = m_restic.run(repository, forgetArguments() + QStringList{QStringLiteral("--json")});
-    if (kept.ok()) {
+    // The backup is made: what fails here is tried again next time, and is no reason to call it failed. Removing and verifying want the
+    // place for themselves: while something else is at work there, they wait for that next time too.
+    const bool alone = clearOldLocks(repository);
+    if (const Restic::Result kept = alone ? m_restic.run(repository, forgetArguments(m_owner) + QStringList{QStringLiteral("--json")}) : Restic::Result(); alone && kept.ok()) {
         int count = 0;
         const QJsonArray groups = QJsonDocument::fromJson(kept.out).array();
         for (const QJsonValue &group : groups)
@@ -884,7 +987,7 @@ void Engine::tidy(const Repository &repository, Destination *result, qint64 now)
         if (count > 0)
             result->backups = count;
     }
-    if (now - result->lastPrune >= (local ? kDay : 7 * kDay)) {
+    if (alone && now - result->lastPrune >= (local ? kDay : 7 * kDay)) {
         if (makeRoom(repository))
             result->lastPrune = now;
         if (!local) {
@@ -895,7 +998,7 @@ void Engine::tidy(const Repository &repository, Destination *result, qint64 now)
     }
     if (local)
         result->bytes = places::folderBytes(repository.where);
-    if (now - result->lastCheck >= 30 * kDay) {
+    if (alone && now - result->lastCheck >= 30 * kDay) {
         // A new repository was just written: its first verification comes in a month.
         if (result->lastCheck == 0) {
             result->lastCheck = now;
@@ -903,7 +1006,7 @@ void Engine::tidy(const Repository &repository, Destination *result, qint64 now)
             progress(QStringLiteral("check"), repository.destination.name, -1);
             QStringList check{QStringLiteral("check"), QStringLiteral("--retry-lock"), QStringLiteral("5m")};
             if (local)
-                check << QStringLiteral("--read-data-subset=5%"); // a server would have to send it all back
+                check << (result->damaged ? QStringLiteral("--read-data") : QStringLiteral("--read-data-subset=5%")); // a server would have to send it all back
             const Restic::Result r = m_restic.run(repository, check);
             if (r.ok() || r.reason == QLatin1String("failed")) {
                 result->lastCheck = now;
@@ -918,20 +1021,36 @@ int Engine::run(bool scheduled)
     const QString marker = runtimeDir() + QStringLiteral("/backup-now");
     if (QFile::remove(marker))
         scheduled = false; // "Back Up Now" started the unit
-    const std::optional<State> state = readState();
+    std::optional<State> state = readState();
     if (!state)
         return 1;
+    QLockFile lock(runtimeDir() + QStringLiteral("/backup.lock"));
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock(0))
+        return 0; // one is at work
+    cleanUp(*state);
     if (state->destinations.isEmpty())
         return 0;
     const qint64 now = nowMs();
     if (scheduled && (!state->automatic || state->pausedUntil > now))
         return 0;
-    QLockFile lock(runtimeDir() + QStringLiteral("/backup.lock"));
-    lock.setStaleLockTime(0);
-    if (!lock.tryLock(0))
-        return 0; // one is at work
+    if (state->owner.isEmpty()) {
+        const QString owner = QString::fromLatin1(randomBytes(8).toHex());
+        updateState([&owner](State &s) {
+            if (s.owner.isEmpty())
+                s.owner = owner;
+        });
+        state = readState();
+        if (!state || state->owner.isEmpty())
+            return 1;
+    }
+    m_owner = state->owner;
     if (scheduled && batteryIsLow()) {
-        updateState([](State &s) { s.waiting = QStringLiteral("battery"); });
+        updateState([now](State &s) {
+            s.waiting = QStringLiteral("battery");
+            for (Destination &d : s.destinations)
+                d.trouble = d.trouble == 0 ? now : d.trouble;
+        });
         warnWhenLate();
         return 0;
     }
@@ -945,12 +1064,18 @@ int Engine::run(bool scheduled)
     std::stable_sort(order.begin(), order.end(), [&rank](const Destination &a, const Destination &b) { return rank(a) < rank(b); });
 
     std::optional<Repository> primary; // the first of this computer's that has the new backup
+    QString inPrimary;                 // that backup
     QString waiting;
     int made = 0, wrong = 0;
     for (const Destination &d : std::as_const(order)) {
         if (m_restic.cancelled())
             break;
         Destination result = d;
+        // Written while the clock was ahead: as good as unknown.
+        for (qint64 *when : {&result.lastSuccess, &result.lastPrune, &result.lastCheck, &result.trouble, &result.warned}) {
+            if (*when > now + kHour)
+                *when = 0;
+        }
         QString reason;
         Repository repository;
         if (!d.sheet) {
@@ -961,13 +1086,45 @@ int Engine::run(bool scheduled)
             reason = verify(repository, d.local() ? kLocalAnswerMs : kServerAnswerMs);
             if (reason.isEmpty()) {
                 result.lastAttempt = now;
-                // With no backup on this computer to copy, each server is backed up to directly.
-                const auto once = [&] { return primary ? copyFrom(*primary, repository) : backUp(repository, *state, &result.unread); };
+                // With no backup on this computer to copy, or none that can be read, each place is backed up to directly.
+                bool copy = primary.has_value();
+                QString backup = inPrimary;
+                const auto once = [&]() -> QString {
+                    const QString why = copy ? copyFrom(*primary, repository, inPrimary) : backUp(repository, *state, &result.unread, &backup);
+                    if (!why.isEmpty())
+                        return why == QLatin1String("full") && homeIsFull(repository) ? QStringLiteral("homefull") : why;
+                    // What counts is what is there, not what restic said while it wrote.
+                    QString unsure;
+                    const bool there = hasBackup(snapshotsOf(repository, &unsure), {}, backup);
+                    return !unsure.isEmpty() ? unsure : there ? QString() : QStringLiteral("failed");
+                };
                 reason = once();
+                bool cleared = false;
+                if (reason == QLatin1String("busy") && clearOldLocks(repository, &cleared) && cleared)
+                    reason = once();
                 if (reason == QLatin1String("full") && makeRoom(repository)) {
                     reason = once();
                     if (reason == QLatin1String("full"))
                         makeRoom(repository); // too large for the disk: its remains do not stay on it
+                }
+                if (reason == QLatin1String("failed") && copy) {
+                    // Is it what the copy reads, or where it writes? A backup of the home itself tells.
+                    copy = false;
+                    reason = once();
+                    if (reason.isEmpty()) {
+                        const QString suspect = primary->destination.id;
+                        updateState([&suspect](State &s) {
+                            if (Destination *source = s.find(suspect)) {
+                                source->damaged = 1;
+                                source->lastCheck = 1; // read whole at the next run
+                            }
+                        });
+                        primary.reset();
+                    }
+                }
+                if (reason.isEmpty() && !copy && d.local() && !result.damaged && !primary) {
+                    primary = repository;
+                    inPrimary = backup;
                 }
             }
         }
@@ -975,13 +1132,14 @@ int Engine::run(bool scheduled)
         if (!reason.isEmpty() && reason != QLatin1String("stopped") && d.local() && places::find(d).presence == places::Presence::Absent)
             reason = QStringLiteral("absent");
         if (reason.isEmpty()) {
-            if (primary)
+            const bool first = primary && primary->destination.id == d.id;
+            if (primary && !first)
                 result.unread = primary->destination.unread;
             result.lastSuccess = now;
+            result.trouble = result.warned = 0;
             tidy(repository, &result, now);
-            repository.destination = result;
-            if (d.local() && !primary)
-                primary = repository;
+            if (first)
+                primary->destination = result;
             ++made;
         } else if (reason == QLatin1String("absent") || reason == QLatin1String("metered") || reason == QLatin1String("offline") || reason == QLatin1String("vault")
                    || reason == QLatin1String("sheet") || reason == QLatin1String("stopped")) {
@@ -990,6 +1148,8 @@ int Engine::run(bool scheduled)
         } else {
             ++wrong;
         }
+        if (!reason.isEmpty() && result.trouble == 0)
+            result.trouble = now;
         result.lastResult = reason.isEmpty() ? QStringLiteral("ok") : reason;
         updateState([&result](State &s) {
             if (Destination *kept = s.find(result.id)) { // removed meanwhile: not brought back
@@ -999,13 +1159,7 @@ int Engine::run(bool scheduled)
             }
         });
     }
-    updateState([&](State &s) {
-        s.waiting = made > 0 ? QString() : waiting;
-        if (made > 0)
-            s.trouble = s.warned = 0;
-        else if (s.trouble == 0)
-            s.trouble = now;
-    });
+    updateState([&](State &s) { s.waiting = made > 0 ? QString() : waiting; });
     endProgress(made > 0);
     if (m_restic.cancelled())
         return 0;
@@ -1016,16 +1170,43 @@ int Engine::run(bool scheduled)
 void Engine::warnWhenLate()
 {
     const std::optional<State> state = readState();
-    if (!state || !state->automatic || state->warned > 0)
+    if (!state || !state->automatic)
         return;
-    // Since the last backup, or since the first run that made none.
-    const qint64 since = state->lastSuccess() > 0 ? state->lastSuccess() : state->trouble;
-    if (since == 0 || nowMs() - since < kLate)
+    const qint64 now = nowMs();
+    // Since its last backup, or since the first run that made none there.
+    const auto since = [](const Destination &d) { return d.lastSuccess > 0 ? d.lastSuccess : d.trouble; };
+    QList<Destination> late;
+    bool news = false;
+    qint64 last = 0;
+    for (const Destination &d : state->destinations) {
+        last = std::max(last, since(d));
+        if (since(d) == 0 || now - since(d) < kLate)
+            continue;
+        late << d;
+        news = news || d.warned == 0;
+    }
+    if (!news)
         return;
-    updateState([](State &s) { s.warned = nowMs(); });
-    const int days = int((nowMs() - since) / kDay);
-    notify(tr("No recent backup"), state->waiting == QLatin1String("absent") ? tr("Your files were not backed up for %n days. Connect the backup disk.", nullptr, days)
-                                                                            : tr("Your files were not backed up for %n days. Settings › General › Backups says why.", nullptr, days));
+    updateState([&](State &s) {
+        for (const Destination &d : std::as_const(late)) {
+            Destination *one = s.find(d.id);
+            if (one && one->warned == 0)
+                one->warned = now;
+        }
+    });
+    if (late.size() == state->destinations.size()) {
+        const int days = int((now - last) / kDay);
+        notify(tr("No recent backup"), state->waiting == QLatin1String("absent") ? tr("Your files were not backed up for %n days. Connect the backup disk.", nullptr, days)
+                                                                                : tr("Your files were not backed up for %n days. Settings › General › Backups says why.", nullptr, days));
+        return;
+    }
+    // The other places go on: each late one is said once.
+    for (const Destination &d : std::as_const(late)) {
+        const int days = int((now - since(d)) / kDay);
+        if (d.warned == 0)
+            notify(tr("No recent backup in “%1”").arg(d.name), d.lastResult == QLatin1String("absent") ? tr("This disk was not connected for %n days.", nullptr, days)
+                                                                                                    : tr("Nothing was saved there for %n days. Settings › General › Backups says why.", nullptr, days));
+    }
 }
 
 void Engine::notify(const QString &title, const QString &body)
@@ -1043,33 +1224,187 @@ void Engine::notify(const QString &title, const QString &body)
 
 // --- the restore of everything, or of chosen folders --------------------------------------------------------------------------
 
-QString Engine::restoreInto(const Repository &repository, const Snapshot &snapshot, const QString &target, const QStringList &items)
+QString Engine::makeStaging(const QString &folder)
 {
-    QStringList arguments{QStringLiteral("restore"), snapshot.id + QLatin1Char(':') + snapshot.root, QStringLiteral("--no-lock"), QStringLiteral("--json"),
-                          QStringLiteral("--overwrite"), QStringLiteral("never"), QStringLiteral("--target"), target};
-    for (const QString &item : items)
-        arguments << QStringLiteral("--include") << QLatin1Char('/') + escapePattern(item);
-    if (target == m_home && items.isEmpty()) {
-        for (const QString &item : guarded(m_home))
-            arguments << QStringLiteral("--exclude") << QLatin1Char('/') + escapePattern(item);
-    }
-    const Restic::Result r = m_restic.run(repository, arguments, 0, [&](const QByteArray &line) { progressLine(line, QStringLiteral("restore"), repository.destination.name); });
-    return r.reason;
+    const QString staging = folder + QLatin1Char('/') + QLatin1String(kStagingPrefix) + QString::fromLatin1(randomBytes(6).toHex());
+    updateState([&staging](State &s) { s.unfinished << staging; });
+    if (QDir().mkdir(staging, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner))
+        return staging;
+    dropStaging(staging);
+    return {};
 }
 
-QString Engine::restoreInPlace(const Repository &repository, const Snapshot &snapshot, const QStringList &items, const QString &aside, int *replaced)
+void Engine::dropStaging(const QString &staging)
 {
-    const QStringList kept = guarded(m_home);
+    removeTree(staging);
+    if (!exists(staging))
+        updateState([&staging](State &s) { s.unfinished.removeAll(staging); });
+}
+
+void Engine::cleanPreviews()
+{
+    const QFileInfoList old = QDir(previews(m_home)).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks);
+    for (const QFileInfo &o : old) {
+        if (o.lastModified().msecsTo(QDateTime::currentDateTime()) > kDay)
+            removeTree(o.filePath());
+    }
+}
+
+void Engine::cleanUp(const State &state)
+{
+    cleanPreviews();
+    QStringList folders = state.unfinished;
+    const QStringList here = QDir(m_home).entryList({QLatin1String(kStagingPrefix) + QLatin1Char('*')}, QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks);
+    for (const QString &name : here)
+        folders << m_home + QLatin1Char('/') + name;
+    folders.removeDuplicates();
+    for (const QString &folder : std::as_const(folders)) {
+        // Only what has the form of ours; one that is still being written is of today.
+        struct stat st;
+        if (!isPlainPath(folder) || !isWithin(folder, m_home) || !nameOf(folder).startsWith(QLatin1String(kStagingPrefix)))
+            continue;
+        const bool there = ::lstat(QFile::encodeName(folder).constData(), &st) == 0;
+        if (there ? nowMs() - st.st_mtim.tv_sec * 1000 > kDay : exists(parentOf(folder)))
+            dropStaging(folder);
+    }
+    // A restore that was killed told nobody. None is at work now: this run has the lock.
+    if (state.lastRestore.value(QLatin1String("reason")) != QLatin1String("interrupted") || state.lastRestore.value(QLatin1String("told")).toBool())
+        return;
+    updateState([](State &s) { s.lastRestore.insert(QStringLiteral("told"), true); });
+    const QString folder = state.lastRestore.value(QLatin1String("folder")).toString();
+    notify(tr("The restore was interrupted"), folder.isEmpty() ? tr("Your files did not change.")
+               : exists(folder) ? tr("Some files are back. The versions they replaced are in “%1”, in your home folder.").arg(nameOf(folder)) : tr("Some files may be back. None was replaced."));
+}
+
+QSet<QString> Engine::unchangedIn(const QString &folder, const Repository &repository, const Snapshot &snapshot, const QStringList &items, QString *reason)
+{
+    QSet<QString> same;
+    if (items.isEmpty())
+        return same;
+    const QSet<QString> wanted(items.begin(), items.end());
+    // Nothing is written: restic reads the files that are there, and says which ones it would leave.
+    const Restic::Result r = m_restic.run(repository, {QStringLiteral("restore"), snapshot.id + QLatin1Char(':') + snapshot.root, QStringLiteral("--no-lock"), QStringLiteral("--json"),
+                                                       QStringLiteral("--dry-run"), QStringLiteral("-vv"), QStringLiteral("--overwrite"), QStringLiteral("always"), QStringLiteral("--target"), folder,
+                                                       QStringLiteral("--include-file"), Restic::patternsPath()}, 0, [&](const QByteArray &line) {
+        const QJsonObject o = QJsonDocument::fromJson(line).object();
+        const QString item = o.value(QLatin1String("item")).toString().mid(1);
+        if (o.value(QLatin1String("action")) == QLatin1String("unchanged") && wanted.contains(item) && !item.contains(QChar(0xfffd)))
+            same.insert(item);
+    }, nullptr, patternFile(items));
+    // A file that cannot be read is not the same.
+    *reason = r.reason == QLatin1String("failed") || r.reason == QLatin1String("readonly") ? QString() : r.reason;
+    return same;
+}
+
+QString Engine::restoreInto(const Repository &repository, const Snapshot &snapshot, const QString &target, const QByteArray &patterns, QStringList *missed)
+{
+    QStringList arguments{QStringLiteral("restore"), snapshot.id + QLatin1Char(':') + snapshot.root, QStringLiteral("--no-lock"), QStringLiteral("--json"), QStringLiteral("--target"), target};
+    if (!patterns.isEmpty())
+        arguments << QStringLiteral("--include-file") << Restic::patternsPath();
+    bool finished = false;
+    const Restic::Result r = m_restic.run(repository, arguments, 0, [&](const QByteArray &line) {
+        finished = finished || line.contains("\"message_type\":\"summary\"");
+        progressLine(line, QStringLiteral("restore"), repository.destination.name);
+    }, nullptr, patterns);
+    if (r.reason == QLatin1String("full"))
+        return QStringLiteral("homefull"); // a restore only writes on this computer
+    if (r.ok() && r.errors == 0)
+        return {};
+    // It went to its end, and some items gave an error: these are named, the others are good. Anything else that failed is all of it.
+    if (!finished || r.items.isEmpty() || r.errors != r.items.size() || (!r.ok() && r.reason != QLatin1String("failed") && r.reason != QLatin1String("readonly")))
+        return r.ok() ? QStringLiteral("failed") : r.reason;
+    if (repository.destination.local() && places::find(repository.destination).presence != places::Presence::Present)
+        return QStringLiteral("absent");
+    QStringList files, folders;
+    for (const QString &item : r.items) {
+        const QString relative = item.mid(1);
+        if (!item.startsWith(QLatin1Char('/')) || relative.isEmpty())
+            return QStringLiteral("failed");
+        const QFileInfo there(target + item);
+        if (QStringList &list = there.isDir() && !there.isSymLink() ? folders : files; !list.contains(relative))
+            list << relative;
+    }
+    // An attribute that this account may not set is an error too, on a file that is whole.
+    QString reason;
+    const QSet<QString> whole = unchangedIn(target, repository, snapshot, files, &reason);
+    if (!reason.isEmpty())
+        return reason;
+    for (const QString &file : std::as_const(files)) {
+        if (whole.contains(file))
+            continue;
+        if (placing::drop(target, file) == 0 && file.contains(QChar(0xfffd)))
+            return QStringLiteral("failed"); // which one it was cannot be told
+        *missed << file;
+    }
+    *missed << folders;
+    return {};
+}
+
+void Engine::recordRestore(const QString &mode, const Restored &restored)
+{
+    updateState([&](State &s) {
+        s.lastRestore = {{QStringLiteral("time"), double(nowMs())}, {QStringLiteral("mode"), mode}, {QStringLiteral("folder"), restored.folder},
+                         {QStringLiteral("replaced"), restored.replaced}, {QStringLiteral("reason"), restored.reason}, {QStringLiteral("missed"), int(restored.missed.size())},
+                         {QStringLiteral("missedNames"), QJsonArray::fromStringList(restored.missed.mid(0, kMostNames))}};
+    });
+}
+
+namespace {
+
+// "Restored (2026-12-24 14.05)", in the home, with a number when there is one already.
+QString uniqueIn(const QString &home, const QString &title, qint64 time)
+{
+    const QString stem = home + QLatin1Char('/') + title.arg(QDateTime::fromMSecsSinceEpoch(time).toString(QStringLiteral("yyyy-MM-dd HH.mm")));
+    QString path = stem;
+    for (int n = 2; exists(path); ++n)
+        path = stem + QStringLiteral(" %1").arg(n);
+    return path;
+}
+
+} // namespace
+
+Engine::Restored Engine::restoreInNewFolder(const Repository &repository, const Snapshot &snapshot, const QStringList &items)
+{
+    Restored out;
+    const QString staging = makeStaging(m_home);
+    if (staging.isEmpty()) {
+        out.reason = QStringLiteral("readonly");
+        return out;
+    }
+    out.reason = restoreInto(repository, snapshot, staging, patternFile(items), &out.missed);
+    if (out.reason.isEmpty()) {
+        ::chmod(QFile::encodeName(staging).constData(), 0700);
+        placing::settle(staging);
+        // It has its name once everything is in it.
+        const QString folder = uniqueIn(m_home, tr("Restored (%1)", "name of a folder, %1 a date"), snapshot.time);
+        if (moveNew(staging, folder))
+            out.folder = folder;
+        else
+            out.reason = QStringLiteral("readonly");
+    }
+    dropStaging(staging);
+    return out;
+}
+
+Engine::Restored Engine::restoreInPlace(const Repository &repository, const Snapshot &snapshot, const QStringList &items)
+{
+    Restored out;
+    const std::optional<State> state = readState();
+    if (!state) {
+        out.reason = QStringLiteral("state");
+        return out;
+    }
+    const QStringList kept = guarded(*state);
     const auto chosen = [&](const QString &relative) {
-        if (std::any_of(kept.begin(), kept.end(), [&](const QString &k) { return isWithin(relative, k); }))
-            return false;
         return items.isEmpty() || std::any_of(items.begin(), items.end(), [&](const QString &i) { return isWithin(relative, i); });
     };
-    // 1. What is in the way, from the backup's own list. restic's "never overwrite" is not enough: it puts a folder in the place of a
-    //    file without a word (measured with 0.20.0), and leaves out a file where a folder is now.
-    QStringList inTheWay;
-    QSet<QString> dates; // same size, another date: only the contents tell
-    const auto covered = [&inTheWay](const QString &relative) { return !inTheWay.isEmpty() && isWithin(relative, inTheWay.last()); };
+    const auto leads = [&](const QString &relative) { // to a chosen one
+        return std::any_of(items.begin(), items.end(), [&](const QString &i) { return isWithin(i, relative); });
+    };
+    // 1. What is missing, or differs, from the backup's own list. It names a folder before what is in it.
+    QStringList take;
+    QStringList dates; // same size, another date: only the contents tell
+    QString settled;   // the last folder that is decided with all it holds
     Restic::Result r = m_restic.run(repository, {QStringLiteral("ls"), QStringLiteral("--json"), QStringLiteral("--recursive"), QStringLiteral("--no-lock"), QStringLiteral("--"), snapshot.id, snapshot.root},
                                     0, [&](const QByteArray &line) {
         const QJsonObject o = QJsonDocument::fromJson(line).object();
@@ -1077,67 +1412,95 @@ QString Engine::restoreInPlace(const Repository &repository, const Snapshot &sna
         if (path == snapshot.root || !isWithin(path, snapshot.root))
             return;
         const QString relative = path.mid(snapshot.root == QLatin1String("/") ? 1 : snapshot.root.size() + 1);
-        if (!chosen(relative) || covered(relative))
+        if (!settled.isEmpty() && isWithin(relative, settled))
             return;
-        struct stat st;
-        if (::lstat(QFile::encodeName(m_home + QLatin1Char('/') + relative).constData(), &st) != 0)
+        const bool wanted = chosen(relative);
+        if ((!wanted && !leads(relative)) || placing::isKept(relative, kept)) {
+            settled = relative;
             return;
+        }
+        const bool holds = placing::holdsKept(relative, kept);
         const QString type = o.value(QLatin1String("type")).toString();
+        const QByteArray here = QFile::encodeName(m_home + QLatin1Char('/') + relative);
+        struct stat st;
+        const bool there = ::lstat(here.constData(), &st) == 0;
         if (type == QLatin1String("dir")) {
-            if (!S_ISDIR(st.st_mode))
-                inTheWay << relative;
-        } else if (type == QLatin1String("file") && S_ISREG(st.st_mode)) {
+            // On both sides, on the way to a chosen one, or with something of the Vault in it: what it holds is looked at.
+            if (there ? S_ISDIR(st.st_mode) : !wanted || holds)
+                return;
+            settled = relative;
+            struct stat target;
+            const bool elsewhere = there && S_ISLNK(st.st_mode) && ::stat(here.constData(), &target) == 0 && S_ISDIR(target.st_mode);
+            if (elsewhere || holds || !wanted)
+                out.missed << relative; // a link to a folder of today, or something else on the way: left as it is
+            else
+                take << relative;
+            return;
+        }
+        if (!wanted || (type != QLatin1String("file") && type != QLatin1String("symlink") && type != QLatin1String("fifo")))
+            return; // sockets and devices do not come back
+        if (!there)
+            take << relative;
+        else if (holds)
+            out.missed << relative;
+        else if (type == QLatin1String("file") && S_ISREG(st.st_mode)) {
             if (qint64(st.st_size) != qint64(o.value(QLatin1String("size")).toDouble()))
-                inTheWay << relative;
+                take << relative;
             else if (st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec != nanoseconds(o.value(QLatin1String("mtime")).toString()))
-                dates.insert(relative);
-        } else if (!(type == QLatin1String("symlink") && S_ISLNK(st.st_mode))) {
-            inTheWay << relative; // a file where a link or a folder is now, or the reverse
+                dates << relative;
+        } else if (type == QLatin1String("symlink") && S_ISLNK(st.st_mode)) {
+            if (st.st_mtim.tv_sec * 1000000000LL + st.st_mtim.tv_nsec != nanoseconds(o.value(QLatin1String("mtime")).toString()))
+                take << relative; // the list does not say where it leads
+        } else if (!(type == QLatin1String("fifo") && S_ISFIFO(st.st_mode))) {
+            take << relative;
         }
     });
-    if (!r.ok())
-        return r.reason;
-    if (!dates.isEmpty()) {
-        QStringList compare{QStringLiteral("restore"), snapshot.id + QLatin1Char(':') + snapshot.root, QStringLiteral("--no-lock"), QStringLiteral("--json"), QStringLiteral("--dry-run"),
-                            QStringLiteral("-vv"), QStringLiteral("--overwrite"), QStringLiteral("if-changed"), QStringLiteral("--target"), m_home};
-        for (const QString &item : items)
-            compare << QStringLiteral("--include") << QLatin1Char('/') + escapePattern(item);
-        r = m_restic.run(repository, compare, 0, [&](const QByteArray &line) {
-            const QJsonObject o = QJsonDocument::fromJson(line).object();
-            if (o.value(QLatin1String("action")) == QLatin1String("unchanged"))
-                dates.remove(o.value(QLatin1String("item")).toString().mid(1));
-        });
-        if (!r.ok())
-            return r.reason;
-        inTheWay << dates.values();
-    }
-    // 2. It goes aside, with its path. One that cannot: everything goes back, and nothing is restored.
-    QStringList moved;
-    QString reason;
-    for (const QString &relative : std::as_const(inTheWay)) {
-        const QString to = aside + QLatin1Char('/') + relative;
-        if (m_restic.cancelled())
-            reason = QStringLiteral("stopped");
-        else if (!QDir().mkpath(parentOf(to)) || !moveNew(m_home + QLatin1Char('/') + relative, to))
-            reason = QStringLiteral("aside");
-        if (!reason.isEmpty())
-            break;
-        moved << relative;
-    }
-    // 3. Only what is missing is written.
-    if (reason.isEmpty())
-        reason = restoreInto(repository, snapshot, m_home, items);
-    if (!reason.isEmpty()) {
-        // What the restore did not bring back returns to its place.
-        for (qsizetype i = moved.size() - 1; i >= 0; --i) {
-            if (moveNew(aside + QLatin1Char('/') + moved.at(i), m_home + QLatin1Char('/') + moved.at(i)))
-                moved.removeAt(i);
+    out.reason = r.reason;
+    if (out.reason.isEmpty()) {
+        const QSet<QString> same = unchangedIn(m_home, repository, snapshot, dates, &out.reason);
+        for (const QString &one : std::as_const(dates)) {
+            if (!same.contains(one))
+                take << one;
         }
-        if (moved.isEmpty())
-            removeTree(aside);
     }
-    *replaced = int(moved.size());
-    return reason;
+    if (!out.reason.isEmpty() || take.isEmpty())
+        return out;
+    // 2. It comes whole into a hidden folder. Until then nothing of the home has changed.
+    const QString staging = makeStaging(m_home);
+    if (staging.isEmpty()) {
+        out.reason = QStringLiteral("readonly");
+        return out;
+    }
+    out.reason = restoreInto(repository, snapshot, staging, patternFile(take), &out.missed);
+    if (out.reason.isEmpty()) {
+        placing::settle(staging);
+        // 3. From here on files change places. Where the replaced ones go is written down before the first one: whatever comes, it is known.
+        out.folder = uniqueIn(m_home, tr("Replaced by a restore (%1)", "name of a folder, %1 a date"), nowMs());
+        updateState([&out](State &s) { s.lastRestore.insert(QStringLiteral("folder"), out.folder); });
+        const std::optional<State> written = readState();
+        if (!written || written->lastRestore.value(QLatin1String("folder")).toString() != out.folder) {
+            out.folder.clear();
+            out.reason = QStringLiteral("state");
+        } else {
+            QElapsedTimer looked;
+            looked.start();
+            const placing::Outcome placed = placing::place(staging, m_home, out.folder, kept, [&] {
+                if (looked.elapsed() > 100) { // Stop is heard here too
+                    QCoreApplication::processEvents();
+                    looked.restart();
+                }
+                return m_restic.cancelled();
+            });
+            out.replaced = placed.replaced;
+            out.reason = placed.reason;
+            out.missed << placed.left;
+            if (out.replaced == 0 && placing::removeEmpty(out.folder))
+                out.folder.clear();
+        }
+    }
+    recordRestore(QStringLiteral("place"), out); // before the cleaning, which can take a while
+    dropStaging(staging);
+    return out;
 }
 
 int Engine::runRestore()
@@ -1154,70 +1517,54 @@ int Engine::runRestore()
     m_began.start();
     progress(QStringLiteral("prepare"), {}, -1);
 
-    QString reason, folder;
-    int replaced = 0;
+    Restored result;
     std::optional<State> state = readState();
     const Destination *d = state ? state->find(request.value(QLatin1String("destination")).toString()) : nullptr;
     QStringList items;
+    const QStringList kept = state ? guarded(*state) : QStringList();
     const QJsonArray wanted = request.value(QLatin1String("items")).toArray();
     for (const QJsonValue &v : wanted) {
         bool clean = false;
         const QString item = cleanRelative(v.toString(), &clean);
-        if (!clean || item.isEmpty())
-            reason = QStringLiteral("request");
-        // Chosen folders are the person's own: never one that holds what a restore in place leaves alone.
-        for (const QString &g : guarded(m_home)) {
-            if (mode == QLatin1String("place") && (isWithin(g, item) || isWithin(item, g)))
-                reason = QStringLiteral("request");
-        }
+        // Never one that a restore in place leaves alone.
+        if (!clean || item.isEmpty() || (mode == QLatin1String("place") && placing::isKept(item, kept)))
+            result.reason = QStringLiteral("request");
         items << item;
     }
     Repository repository;
     if (!d || (mode != QLatin1String("new") && mode != QLatin1String("place")))
-        reason = QStringLiteral("request");
-    if (reason.isEmpty() && !lock.tryLock(60 * 1000)) // a backup at work ends first
-        reason = QStringLiteral("busy");
-    if (reason.isEmpty() && open(*d, Ask::MayAsk, &repository, &reason))
-        reason = verify(repository, d->local() ? kLocalAnswerMs : kServerAnswerMs);
-    if (reason.isEmpty()) {
-        const QList<Snapshot> all = snapshotsOf(repository, &reason);
+        result.reason = QStringLiteral("request");
+    if (result.reason.isEmpty() && !lock.tryLock(60 * 1000)) // a backup at work ends first
+        result.reason = QStringLiteral("busy");
+    if (result.reason.isEmpty()) {
+        // What is said of this restore if nothing can be written after this.
+        recordRestore(mode, {QStringLiteral("interrupted"), {}, 0, {}});
+        if (open(*d, Ask::MayAsk, &repository, &result.reason))
+            result.reason = verify(repository, d->local() ? kLocalAnswerMs : kServerAnswerMs);
+    }
+    if (result.reason.isEmpty()) {
+        const QList<Snapshot> all = snapshotsOf(repository, &result.reason);
         const QString id = request.value(QLatin1String("snapshot")).toString();
         const auto s = std::find_if(all.begin(), all.end(), [&id](const Snapshot &one) { return one.id == id; });
-        if (reason.isEmpty() && s == all.end())
-            reason = QStringLiteral("none");
-        if (reason.isEmpty()) {
-            const auto unique = [this](const QString &title, qint64 time) {
-                const QString stem = m_home + QLatin1Char('/') + title.arg(QDateTime::fromMSecsSinceEpoch(time).toString(QStringLiteral("yyyy-MM-dd HH.mm")));
-                QString path = stem;
-                for (int n = 2; exists(path); ++n)
-                    path = stem + QStringLiteral(" %1").arg(n);
-                return path;
-            };
-            if (mode == QLatin1String("new")) {
-                folder = unique(tr("Restored (%1)", "name of a folder, %1 a date"), s->time);
-                if (QDir().mkdir(folder, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner))
-                    reason = restoreInto(repository, *s, folder, items);
-                else
-                    reason = QStringLiteral("readonly");
-            } else {
-                folder = unique(tr("Replaced by a restore (%1)", "name of a folder, %1 a date"), nowMs());
-                reason = restoreInPlace(repository, *s, items, folder, &replaced);
-                if (replaced == 0)
-                    folder.clear();
-            }
-        }
+        if (result.reason.isEmpty() && s == all.end())
+            result.reason = QStringLiteral("none");
+        if (result.reason.isEmpty())
+            result = mode == QLatin1String("new") ? restoreInNewFolder(repository, *s, items) : restoreInPlace(repository, *s, items);
     }
-    updateState([&](State &s) {
-        s.lastRestore = {{QStringLiteral("time"), double(nowMs())}, {QStringLiteral("mode"), mode}, {QStringLiteral("folder"), folder},
-                         {QStringLiteral("replaced"), replaced}, {QStringLiteral("reason"), reason}};
-    });
-    endProgress(reason.isEmpty());
-    if (reason.isEmpty())
-        notify(tr("Restore finished"), mode == QLatin1String("new") ? tr("The files are in “%1”, in your home folder.").arg(nameOf(folder))
-                   : replaced > 0 ? tr("The files are back. The versions they replaced are in “%1”, in your home folder.").arg(nameOf(folder)) : tr("The files are back."));
-    else if (reason != QLatin1String("stopped"))
-        notify(tr("The restore did not finish"), tr("Settings › General › Backups says why."));
-    return reason.isEmpty() || reason == QLatin1String("stopped") ? 0 : 1;
+    recordRestore(mode, result);
+    endProgress(result.reason.isEmpty());
+    const int missed = int(result.missed.size());
+    if (result.reason.isEmpty()) {
+        QString text = mode == QLatin1String("new") ? tr("The files are in “%1”, in your home folder.").arg(nameOf(result.folder))
+            : result.replaced > 0 ? tr("The files are back. The versions they replaced are in “%1”, in your home folder.").arg(nameOf(result.folder)) : tr("The files are back.");
+        if (missed > 0)
+            text += QLatin1Char(' ') + tr("%n items did not come back: Settings › General › Backups says which ones.", nullptr, missed);
+        notify(tr("Restore finished"), text);
+    } else if (result.reason != QLatin1String("stopped") || !result.folder.isEmpty()) {
+        notify(tr("The restore did not finish"), result.folder.isEmpty() ? tr("Your files did not change. Settings › General › Backups says why.")
+                                                                          : tr("Some files are back. The versions they replaced are in “%1”, in your home folder.").arg(nameOf(result.folder)));
+    }
+    return result.reason.isEmpty() || result.reason == QLatin1String("stopped") ? 0 : 1;
 }
 
 } // namespace grassfield::backup

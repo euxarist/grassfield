@@ -249,11 +249,12 @@ groups other than the administrator right (user accounts are the Users pane sinc
      never logged). Nothing set up: Choose a Place… and Use Existing Backups…. Set up: the last and the next backup, or why it
      waits; Back Up Now or Stop, with the horizon line while it runs; the automatic backups' switch; Pause for a Day; the recovery sheet;
      the places, each with its sheet (state, address, backups, space, Remove…); the folders left out; Restore… (the place, the backup's
-     date, a new folder or in place). Add a Place… opens the recovery sheet's own sheet when the key is new. The keys typed live only
+     date and whose it is when it is another computer's, a new folder or in place), with how the last one ended, the folder of the files it
+     replaced and the items that did not come back. Add a Place… opens the recovery sheet's own sheet when the key is new. The keys typed live only
      in their fields and the one request (`endPrivateSheets`). The pane watches `backup.json`, and reads the state every
      `settings.systemRefreshMs` while a run goes on. A dev session reads the state only. System Snapshots… (owner decision Q-130,
      ADR-0105; `SnapshotsSheet.qml`, `StartSnapshotSheet.qml`, `Snapshots.js`; `tests/unit/tst_settingssnapshots.qml`), where snapper
-     has a configuration of the system: the list, Create… and Start From It…, each through `Backend.snapshots` and the root helper
+     has a configuration of the system: the list, Create…, Start From It… and Cancel… of a prepared start, each through `Backend.snapshots` and the root helper
      `grassfield-snapshot-helper` (`systemguard.h` `snapshotCommand`), which ask for an administrator's password; while the computer runs
      from a snapshot, a note and Restore This System… (`SnapshotNote.qml`: Omarchy's terminal, behind its sheet). Updates leads to the same
      sheet and has the same note.

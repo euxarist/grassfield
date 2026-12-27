@@ -251,6 +251,8 @@ for unit in "backup:run --scheduled" "restore:run-restore"; do
   check bash -c 'for l in "Type=oneshot" "ExecStart=/usr/lib/grassfield/grassfield-backup $2" "ConditionEnvironment=GRASSFIELD_SESSION=1" "Slice=background.slice" "IOSchedulingClass=idle" "LimitCORE=0" \
     "UnsetEnvironment=QDBUS_DEBUG" "NoNewPrivileges=yes" "KillMode=mixed" "TimeoutStartSec=infinity"; do grep -qx -- "$l" "$1" || exit 1; done; ! grep -q "^\[Install\]" "$1"' _ "$pk/systemd/app-org.grassfield.Settings@${unit%%:*}.service" "${unit#*:}"
 done
+desc="app-org.grassfield.Settings@restore.service: gives a folder back its rights (a shared folder's set-group-ID is one), which RestrictSUIDSGID= refuses; the backup, which writes none, keeps it"
+check bash -c '! grep -q "^RestrictSUIDSGID=" "$1/app-org.grassfield.Settings@restore.service" && grep -qx "RestrictSUIDSGID=yes" "$1/app-org.grassfield.Settings@backup.service"' _ "$pk/systemd"
 # ADR-0041 step 2b (U31): pacman's local database watched by a path unit; its oneshot service waits for a transaction's
 # burst to settle and asks the shell for a check (`update check system`); both start with the session and skip themselves
 # outside it; nothing runs as root.

@@ -9,6 +9,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <cstring>
 
 namespace grassfield::backup {
 
@@ -46,7 +47,18 @@ qint64 msOf(const QString &iso)
     return std::max<qint64>(0, nanoseconds(iso) / 1000000);
 }
 
+// What Go's unicode.IsSpace takes for a space: restic trims these off a line.
+bool isGoSpace(QChar c)
+{
+    return c.isSpace() || c == QChar(0x85);
+}
+
 } // namespace
+
+bool isOwner(const QString &identifier)
+{
+    return matches(identifier, "[0-9a-f]{16}");
+}
 
 qint64 nanoseconds(const QString &iso)
 {
@@ -143,6 +155,8 @@ QJsonObject toJson(const Destination &d)
     count("backups", d.backups);
     count("unread", d.unread);
     count("damaged", d.damaged);
+    count("trouble", d.trouble);
+    count("warned", d.warned);
     return o;
 }
 
@@ -172,6 +186,8 @@ Destination destinationFrom(const QJsonObject &o)
     d.backups = int(number(o, "backups"));
     d.unread = int(number(o, "unread"));
     d.damaged = int(number(o, "damaged"));
+    d.trouble = number(o, "trouble");
+    d.warned = number(o, "warned");
     const bool valid = (d.local() && d.path.startsWith(QLatin1Char('/')) && !d.device.isEmpty())
         || ((d.kind == QLatin1String("s3") || d.kind == QLatin1String("sftp")) && checkServer(d).isEmpty());
     const QString id = text(o, "id");
@@ -226,6 +242,11 @@ QString checkServer(Destination &d)
     return d.folder.isEmpty() ? QStringLiteral("folder") : QString();
 }
 
+bool isPlain(const Destination &d)
+{
+    return d.kind == QLatin1String("s3") && d.endpoint.startsWith(QLatin1String("http://"));
+}
+
 bool isSnapshotId(const QString &id)
 {
     return matches(id, "[0-9a-f]{64}");
@@ -240,6 +261,51 @@ QString escapePattern(const QString &path)
             out += QLatin1Char('\\');
         out += c;
     }
+    return out;
+}
+
+QByteArray patternLine(const QString &pattern)
+{
+    QString out;
+    out.reserve(pattern.size() + 8);
+    for (qsizetype i = 0; i < pattern.size(); ++i) {
+        const QChar c = pattern.at(i);
+        const bool edge = i == 0 || i == pattern.size() - 1;
+        if (c == QLatin1Char('\n') || c == QLatin1Char('\r') || c == QChar(0xfffd) || (edge && isGoSpace(c)))
+            out += QLatin1Char('?');
+        else if (c == QLatin1Char('$'))
+            out += QLatin1String("$$");
+        else
+            out += c;
+    }
+    return out.toUtf8();
+}
+
+QByteArray patternFile(const QStringList &items, int most)
+{
+    QStringList kept = items; // many patterns are slow: restic tries each one on each file
+    while (kept.size() > most) {
+        // The deepest ones become their folders, until there are few enough or only the top is left.
+        qsizetype deepest = 0;
+        for (const QString &item : std::as_const(kept))
+            deepest = std::max(deepest, item.count(QLatin1Char('/')));
+        if (deepest == 0)
+            break;
+        QStringList next;
+        QSet<QString> folders;
+        for (const QString &item : std::as_const(kept)) {
+            const bool deep = item.count(QLatin1Char('/')) == deepest;
+            const QString one = deep ? item.left(item.lastIndexOf(QLatin1Char('/'))) : item;
+            if (!folders.contains(one)) {
+                folders.insert(one);
+                next << one;
+            }
+        }
+        kept = next;
+    }
+    QByteArray out;
+    for (const QString &item : std::as_const(kept))
+        out += patternLine(QLatin1Char('/') + escapePattern(item)) + '\n';
     return out;
 }
 
@@ -301,6 +367,13 @@ QList<Snapshot> parseSnapshots(const QByteArray &json)
         const QJsonArray paths = o.value(QLatin1String("paths")).toArray();
         Snapshot s;
         s.id = o.value(QLatin1String("id")).toString();
+        s.original = o.value(QLatin1String("original")).toString();
+        const QJsonArray tags = o.value(QLatin1String("tags")).toArray();
+        for (const QJsonValue &tag : tags) {
+            const QString whose = tag.toString().mid(qsizetype(std::strlen(kOwnerTag)));
+            if (tag.toString().startsWith(QLatin1String(kOwnerTag)) && isOwner(whose))
+                s.owner = whose;
+        }
         s.host = o.value(QLatin1String("hostname")).toString();
         s.root = paths.size() == 1 ? paths.first().toString() : QString();
         s.time = msOf(o.value(QLatin1String("time")).toString());
@@ -314,32 +387,45 @@ QList<Snapshot> parseSnapshots(const QByteArray &json)
     return out;
 }
 
-QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &host)
+QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &owner, const QString &made, qint64 now)
 {
     qint64 newest = 0;
     for (const Snapshot &s : destination) {
-        if (s.host == host)
+        if (s.owner == owner && s.time <= now)
             newest = std::max(newest, s.time);
     }
     QStringList out;
     for (const Snapshot &s : source) {
-        if (s.host == host && s.time > newest)
+        if (s.owner == owner && (s.id == made || (s.time > newest && s.time <= now)) && !hasBackup(destination, source, s.id))
             out << s.id;
     }
     return out;
 }
 
+bool hasBackup(const QList<Snapshot> &destination, const QList<Snapshot> &source, const QString &id)
+{
+    // A copy of a copy names the first one.
+    const auto itself = std::find_if(source.begin(), source.end(), [&id](const Snapshot &s) { return s.id == id; });
+    const QString first = itself == source.end() || itself->original.isEmpty() ? id : itself->original;
+    return !id.isEmpty() && std::any_of(destination.begin(), destination.end(), [&](const Snapshot &s) { return s.id == first || s.original == first || s.id == id || s.original == id; });
+}
+
+qint64 lockTime(const QByteArray &json)
+{
+    return msOf(QJsonDocument::fromJson(json).object().value(QLatin1String("time")).toString());
+}
+
 QList<Found> parseFind(const QByteArray &json, const QString &path, const QString &destination, const QList<Snapshot> &snapshots)
 {
-    QHash<QString, qint64> times;
+    QHash<QString, Snapshot> known;
     for (const Snapshot &s : snapshots)
-        times.insert(s.id, s.time);
+        known.insert(s.id, s);
     QList<Found> out;
     const QJsonArray list = QJsonDocument::fromJson(json).array();
     for (const QJsonValue &v : list) {
         const QJsonObject o = v.toObject();
         const QString id = o.value(QLatin1String("snapshot")).toString();
-        if (!times.contains(id))
+        if (!known.contains(id))
             continue;
         const QJsonArray matchesHere = o.value(QLatin1String("matches")).toArray();
         for (const QJsonValue &m : matchesHere) {
@@ -349,18 +435,19 @@ QList<Found> parseFind(const QByteArray &json, const QString &path, const QStrin
             const QString type = f.value(QLatin1String("type")).toString();
             if (type != QLatin1String("file") && type != QLatin1String("dir") && type != QLatin1String("symlink"))
                 continue;
-            out << Found{destination, id, times.value(id), type, number(f, "size"), f.value(QLatin1String("mtime")).toString(), path};
+            out << Found{destination, id, known.value(id).time, type, number(f, "size"), f.value(QLatin1String("mtime")).toString(), path, known.value(id).owner, known.value(id).host};
         }
     }
     return out;
 }
 
-QJsonArray mergeVersions(const QList<Found> &found)
+QJsonArray mergeVersions(const QList<Found> &found, const QString &owner)
 {
     struct Version {
         Found newest;
         QJsonArray places;
         QSet<QString> destinations;
+        bool own;
     };
     QList<Version> versions;
     QHash<QString, int> byKey;
@@ -370,9 +457,10 @@ QJsonArray mergeVersions(const QList<Found> &found)
         const QString key = f.type == QLatin1String("dir") ? QStringLiteral("dir/%1").arg(f.taken) : QStringLiteral("%1/%2/%3").arg(f.type, f.mtime).arg(f.size);
         if (!byKey.contains(key)) {
             byKey.insert(key, int(versions.size()));
-            versions << Version{f, {}, {}};
+            versions << Version{f, {}, {}, false};
         }
         Version &v = versions[byKey.value(key)];
+        v.own = v.own || f.owner == owner;
         if (v.destinations.contains(f.destination))
             continue; // the newest backup of a destination that has it is enough
         v.destinations.insert(f.destination);
@@ -381,7 +469,8 @@ QJsonArray mergeVersions(const QList<Found> &found)
     QJsonArray out;
     for (const Version &v : std::as_const(versions)) {
         out << QJsonObject{{QStringLiteral("taken"), double(v.newest.taken)}, {QStringLiteral("modified"), double(msOf(v.newest.mtime))},
-                           {QStringLiteral("type"), v.newest.type}, {QStringLiteral("size"), double(v.newest.size)}, {QStringLiteral("places"), v.places}};
+                           {QStringLiteral("type"), v.newest.type}, {QStringLiteral("size"), double(v.newest.size)}, {QStringLiteral("from"), v.own ? QString() : v.newest.host},
+                           {QStringLiteral("places"), v.places}};
     }
     return out;
 }
@@ -419,6 +508,14 @@ QString cleanRelative(const QString &relative, bool *ok)
     }
     *ok = true;
     return parts.join(QLatin1Char('/'));
+}
+
+bool isPlainPath(const QString &path)
+{
+    if (!path.startsWith(QLatin1Char('/')) || path.contains(QChar(0)))
+        return false;
+    const QStringList parts = path.mid(1).split(QLatin1Char('/'));
+    return std::none_of(parts.begin(), parts.end(), [](const QString &part) { return part.isEmpty() || part == QLatin1String(".") || part == QLatin1String(".."); });
 }
 
 bool isWithin(const QString &path, const QString &root)

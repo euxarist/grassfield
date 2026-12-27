@@ -96,6 +96,23 @@ Where find(const Destination &d)
     return {mounted ? Presence::Missing : Presence::Absent, {}};
 }
 
+bool holds(const Destination &d, const QString &folder)
+{
+    if (!d.local())
+        return false;
+    const Where where = find(d);
+    if (d.kind == QLatin1String("disk"))
+        return deviceOf(folder) == d.device || (where.presence == Presence::Present && sameDisk(folder, where.path));
+    // On the disk of the home: only there, or a sheet could be saved nowhere on this computer.
+    const QString home = QFileInfo(QDir::homePath()).canonicalFilePath();
+    for (const QString &repository : {d.path, where.path}) {
+        const QString chosen = repository.left(repository.lastIndexOf(QLatin1Char('/')));
+        if (!repository.isEmpty() && (isWithin(folder, repository) || (!chosen.isEmpty() && !isWithin(home, chosen) && isWithin(folder, chosen))))
+            return true;
+    }
+    return false;
+}
+
 bool sameDisk(const QString &a, const QString &b)
 {
     const QString device = deviceOf(a);

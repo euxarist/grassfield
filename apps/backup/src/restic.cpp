@@ -5,11 +5,13 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QTimer>
 
 #include <csignal>
 #include <fcntl.h>
+#include <sys/mman.h>
 #include <sys/prctl.h>
 #include <unistd.h>
 
@@ -34,6 +36,21 @@ int pipeWith(const QString &key)
         return -1;
     }
     return ends[0];
+}
+
+// A file in memory that holds `bytes`, read from its start. -1 when it failed.
+int fileWith(const QByteArray &bytes)
+{
+    const int fd = ::memfd_create("patterns", MFD_CLOEXEC);
+    for (qsizetype at = 0; fd >= 0 && at < bytes.size();) {
+        const ssize_t n = ::write(fd, bytes.constData() + at, size_t(bytes.size() - at));
+        if (n <= 0) {
+            ::close(fd);
+            return -1;
+        }
+        at += n;
+    }
+    return fd;
 }
 
 QProcessEnvironment environment(const Repository &r)
@@ -64,7 +81,8 @@ QString Restic::program()
     return test.isEmpty() ? QStringLiteral("/usr/bin/restic") : test;
 }
 
-Restic::Result Restic::run(const Repository &repository, const QStringList &arguments, int limitMs, const Line &line, const Repository *from)
+Restic::Result Restic::run(const Repository &repository, const QStringList &arguments, int limitMs, const Line &line, const Repository *from,
+                           const QByteArray &patterns)
 {
     Result result;
     if (m_cancelled) {
@@ -73,8 +91,9 @@ Restic::Result Restic::run(const Repository &repository, const QStringList &argu
     }
     const int key = pipeWith(repository.secret.key);
     const int fromKey = from ? pipeWith(from->secret.key) : -1;
-    if (key < 0 || (from && fromKey < 0)) {
-        for (const int fd : {key, fromKey}) {
+    const int names = patterns.isEmpty() ? -1 : fileWith(patterns);
+    if (key < 0 || (from && fromKey < 0) || (!patterns.isEmpty() && names < 0)) {
+        for (const int fd : {key, fromKey, names}) {
             if (fd >= 0)
                 ::close(fd);
         }
@@ -84,7 +103,7 @@ Restic::Result Restic::run(const Repository &repository, const QStringList &argu
 
     QStringList argv{QStringLiteral("-r"), repository.destination.location(repository.where), QStringLiteral("--password-file"), QStringLiteral("/dev/fd/3")};
     if (repository.destination.kind == QLatin1String("sftp"))
-        argv << QStringLiteral("-o") << QStringLiteral("sftp.args=-o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30");
+        argv << QStringLiteral("-o") << QStringLiteral("sftp.args=-o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ForwardAgent=no -o ClearAllForwardings=yes");
     argv << arguments;
     if (from)
         argv << QStringLiteral("--from-repo") << from->destination.location(from->where) << QStringLiteral("--from-password-file") << QStringLiteral("/dev/fd/4");
@@ -92,19 +111,22 @@ Restic::Result Restic::run(const Repository &repository, const QStringList &argu
     QProcess process;
     process.setProcessEnvironment(environment(repository));
     process.setStandardInputFile(QProcess::nullDevice());
-    process.setChildProcessModifier([key, fromKey] {
-        // Above 4 first: one of the two may be on the other's number.
+    process.setChildProcessModifier([key, fromKey, names] {
+        // Above 5 first: one of them may be on another's number.
         const int a = ::fcntl(key, F_DUPFD_CLOEXEC, 10);
         const int b = fromKey >= 0 ? ::fcntl(fromKey, F_DUPFD_CLOEXEC, 10) : -1;
+        const int n = names >= 0 ? ::fcntl(names, F_DUPFD_CLOEXEC, 10) : -1;
         ::dup2(a, 3); // dup2 leaves the copy open across exec
         if (b >= 0)
             ::dup2(b, 4);
+        if (n >= 0)
+            ::dup2(n, 5);
         // A killed grassfield-backup leaves no restic behind: it ends as if interrupted, without a stale lock.
         ::prctl(PR_SET_PDEATHSIG, SIGINT);
     });
 
     QEventLoop loop;
-    QByteArray pending, errors;
+    QByteArray pending, errors, said;
     bool late = false;
     const auto take = [&](bool atEnd) {
         const QByteArray chunk = process.readAllStandardOutput();
@@ -132,10 +154,24 @@ Restic::Result Restic::run(const Repository &repository, const QStringList &argu
         });
         limit.start(limitMs);
     }
-    QObject::connect(&process, &QProcess::readyReadStandardError, &loop, [&] {
+    const auto takeErrors = [&](bool atEnd) {
         const QByteArray chunk = process.readAllStandardError();
-        result.errors += int(chunk.count("\"message_type\":\"error\""));
         errors += chunk;
+        said += chunk;
+        qsizetype start = 0;
+        for (qsizetype end = said.indexOf('\n'); end >= 0 || (atEnd && start < said.size()); end = said.indexOf('\n', start)) {
+            const QByteArray one = said.mid(start, end < 0 ? -1 : end - start);
+            start = end < 0 ? said.size() : end + 1;
+            if (!one.contains("\"message_type\":\"error\""))
+                continue;
+            ++result.errors;
+            if (result.items.size() < kMostItems)
+                result.items << QJsonDocument::fromJson(one).object().value(QLatin1String("item")).toString();
+        }
+        said.remove(0, start);
+    };
+    QObject::connect(&process, &QProcess::readyReadStandardError, &loop, [&] {
+        takeErrors(false);
         if (errors.size() > 64 * 1024)
             errors = errors.right(32 * 1024); // the last words say why
         // restic tries a server again for a quarter of an hour. A question with a limit is one that somebody waits for.
@@ -155,11 +191,13 @@ Restic::Result Restic::run(const Repository &repository, const QStringList &argu
     ::close(key);
     if (fromKey >= 0)
         ::close(fromKey);
+    if (names >= 0)
+        ::close(names);
     if (process.state() != QProcess::NotRunning)
         loop.exec();
     m_process = nullptr;
     take(true);
-    errors += process.readAllStandardError();
+    takeErrors(true);
 
     result.code = process.exitStatus() == QProcess::NormalExit && process.error() != QProcess::FailedToStart ? process.exitCode() : -1;
     if (m_cancelled)

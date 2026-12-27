@@ -1153,7 +1153,7 @@ Owner decision Q-129 (2026-12-26), ADR-0104; the engine and its rules are `docs/
 - **The window** (`VersionsWindow.qml`, `Versions.js`; one per item, a child of its browser window): the backup's date in the title style and
   when the file last changed and its size; the file's picture, or what the folder held; the dates as dashes on the horizon line
   (`HorizonPager`, the past at the start, `files.versionsDashes` at most, the line following the date shown) between Older and Newer;
-  the places that have this version, and one line for each place whose versions cannot be shown, with the reason. It opens on the newest
+  the places that have this version (and the other computer it comes from, when this one has no such backup), and one line for each place whose versions cannot be shown, with the reason. It opens on the newest
   version that is not the current one.
 - **A folder**: its items, folders first, "No longer there" in words on those that are gone. A double click or Return goes into a
   folder, Back or Backspace out of it; the date changes without leaving it. The buttons act on the item picked, else on the folder.

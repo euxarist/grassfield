@@ -1,6 +1,6 @@
 // One restic command at a time (ADR-0104 section 2). The keys go through pipes (/dev/fd/3 and /dev/fd/4), never in an argument or the
-// environment; only an S3 server's identifiers are in the environment, where restic wants them. restic gets a small environment
-// of its own: no RESTIC_* or AWS_* variable of the session reaches it.
+// environment; only an S3 server's identifiers are in the environment, where restic wants them. The names of files and folders to take or
+// to leave out go through /dev/fd/5. restic gets a small environment of its own: no RESTIC_* or AWS_* variable of the session reaches it.
 #pragma once
 
 #include "logic.h"
@@ -31,13 +31,18 @@ public:
         QByteArray out; // empty when the lines were handed out
         QString reason; // "" when it worked (reasonFor)
         int errors = 0; // the errors restic reported on single files
+        QStringList items; // these files, as restic names them (the first ones: kMostItems)
         bool ok() const { return reason.isEmpty(); }
     };
     using Line = std::function<void(const QByteArray &)>;
+    static constexpr int kMostItems = 10000;
+    // For --include-file and --exclude-file.
+    static QString patternsPath() { return QStringLiteral("/dev/fd/5"); }
 
-    // Runs `arguments` on `repository`; `from`: the repository a copy comes from. `limitMs` 0: as long as it takes. A cancelled Restic
-    // runs nothing more.
-    Result run(const Repository &repository, const QStringList &arguments, int limitMs = 0, const Line &line = {}, const Repository *from = nullptr);
+    // Runs `arguments` on `repository`; `from`: the repository a copy comes from; `patterns`: what patternsPath() holds. `limitMs` 0: as
+    // long as it takes. A cancelled Restic runs nothing more.
+    Result run(const Repository &repository, const QStringList &arguments, int limitMs = 0, const Line &line = {}, const Repository *from = nullptr,
+               const QByteArray &patterns = {});
 
     void cancel();
     bool cancelled() const { return m_cancelled; }

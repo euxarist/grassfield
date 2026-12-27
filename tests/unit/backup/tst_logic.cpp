@@ -14,9 +14,11 @@ QString hex(char c)
     return QString(64, QLatin1Char(c));
 }
 
-QByteArray snapshot(char id, const char *time, const char *host = "one", const char *root = "/home/a", const char *tag = "grassfield")
+QByteArray snapshot(char id, const char *time, const char *host = "one", const char *root = "/home/a", const char *tag = "grassfield", const char *owner = "",
+                    const QByteArray &original = {})
 {
-    return "{\"id\":\"" + hex(id).toLatin1() + "\",\"time\":\"" + time + "\",\"hostname\":\"" + host + "\",\"paths\":[\"" + root + "\"],\"tags\":[\"" + tag + "\"]}";
+    return "{\"id\":\"" + hex(id).toLatin1() + "\",\"time\":\"" + time + "\",\"hostname\":\"" + host + "\",\"paths\":[\"" + root + "\"],\"tags\":[\"" + tag + '\"' + (*owner ? QByteArray(",\"grassfield-") + owner + '\"' : QByteArray()) + ']'
+        + (original.isEmpty() ? QByteArray() : ",\"original\":\"" + original + '\"') + '}';
 }
 
 Destination server(const char *kind)
@@ -59,8 +61,10 @@ TEST(Destinations, Servers)
     Destination s3 = server("s3");
     EXPECT_EQ(checkServer(s3), QString());
     EXPECT_EQ(s3.location(), QStringLiteral("s3:https://s3.example.org/my-files/grassfield-backups"));
-    s3.endpoint = QStringLiteral("http://nas:9000/");
+    EXPECT_FALSE(isPlain(s3));
+    s3.endpoint = QStringLiteral("HTTP://nas:9000/");
     EXPECT_EQ(checkServer(s3), QString());
+    EXPECT_TRUE(isPlain(s3)); // asked for only
     EXPECT_EQ(s3.location(), QStringLiteral("s3:http://nas:9000/my-files/grassfield-backups"));
     for (const char *wrong : {"", "file:///etc", "https://a:b@host", "https://host/path", "https://host?x=1", "-x"}) {
         s3.endpoint = QLatin1String(wrong);
@@ -101,11 +105,15 @@ TEST(Destinations, KeptAndRead)
     d.lastSuccess = 1766700000123;
     d.lastResult = QStringLiteral("ok");
     d.bytes = 5000000000;
+    d.trouble = 1766700000124;
+    d.warned = 1766700000125;
     const Destination r = destinationFrom(toJson(d));
     EXPECT_EQ(r.id, d.id);
     EXPECT_EQ(r.location(), d.location());
     EXPECT_EQ(r.lastSuccess, d.lastSuccess);
     EXPECT_EQ(r.bytes, d.bytes);
+    EXPECT_EQ(r.trouble, d.trouble);
+    EXPECT_EQ(r.warned, d.warned);
     EXPECT_TRUE(r.sheet);
     // An entry that is not a destination has no id: it is dropped.
     for (const char *key : {"id", "kind", "repository", "host"}) {
@@ -151,18 +159,59 @@ TEST(Restic, PatternsAndExclusions)
     EXPECT_FALSE(out.contains(QStringLiteral("/mnt/disk/B")));
 }
 
+// One item is one line that restic reads as that item: it trims the line, takes "$" for a variable and "#" for a comment.
+TEST(Restic, PatternFiles)
+{
+    EXPECT_EQ(patternLine(QStringLiteral("/a $HOME/b")), QByteArray("/a $$HOME/b"));
+    EXPECT_EQ(patternLine(QStringLiteral("/a\nb ")), QByteArray("/a?b?"));
+    EXPECT_EQ(patternLine(QStringLiteral("/a\u00a0")), QByteArray("/a?"));
+    EXPECT_EQ(patternLine(QStringLiteral("/caf\ufffd.txt")), QByteArray("/caf?.txt")); // a name that is not UTF-8
+    EXPECT_EQ(patternFile({QStringLiteral("#x"), QStringLiteral("a/we[ir]d*")}), QByteArray("/#x\n/a/we\\[ir]d\\*\n"));
+    EXPECT_EQ(patternFile({}), QByteArray());
+    // Too many: folders stand for what is in them, the deepest first; never the whole home.
+    const QStringList deep{QStringLiteral("a/b/1"), QStringLiteral("a/b/2"), QStringLiteral("a/c/3"), QStringLiteral("d"), QStringLiteral("e")};
+    EXPECT_EQ(patternFile(deep, 4), QByteArray("/a/b\n/a/c\n/d\n/e\n"));
+    EXPECT_EQ(patternFile(deep, 3), QByteArray("/a\n/d\n/e\n"));
+    EXPECT_EQ(patternFile(deep, 1), QByteArray("/a\n/d\n/e\n"));
+}
+
+TEST(Restic, Locks)
+{
+    EXPECT_EQ(lockTime("{\"time\":\"2026-12-24T09:00:00.5Z\",\"exclusive\":true,\"hostname\":\"one\"}"), 1798102800500);
+    EXPECT_EQ(lockTime("not json"), 0);
+    EXPECT_EQ(lockTime("{}"), 0);
+}
+
 TEST(Restic, SnapshotsAndCopies)
 {
-    const QList<Snapshot> source = parseSnapshots('[' + snapshot('2', "2026-12-24T10:00:00.5Z") + ',' + snapshot('1', "2026-12-24T09:00:00Z") + ','
-                                                  + snapshot('3', "2026-12-24T12:00:00+01:00", "two") + ',' + snapshot('4', "2026-12-24T11:00:00Z", "one", "/home/a", "other") + ']');
+    // Two computers of the same name in one place, and another program's backup.
+    const char *me = "0123456789abcdef";
+    const QString mine = QLatin1String(me);
+    const QList<Snapshot> source = parseSnapshots('[' + snapshot('2', "2026-12-24T10:00:00.5Z", "one", "/home/a", kTag, me) + ',' + snapshot('1', "2026-12-24T09:00:00Z", "one", "/home/a", kTag, me)
+                                                  + ',' + snapshot('3', "2026-12-24T12:00:00+01:00", "one", "/home/a", kTag, "fedcba9876543210") + ','
+                                                  + snapshot('4', "2026-12-24T11:00:00Z", "one", "/home/a", "other") + ']');
     ASSERT_EQ(source.size(), 3); // another program's backup is not ours
     EXPECT_EQ(source.at(0).id, hex('1'));
+    EXPECT_EQ(source.at(0).owner, mine);
     EXPECT_EQ(source.at(2).time - source.at(0).time, 2 * 3600 * 1000);
-    EXPECT_EQ(toCopy(source, {}, QStringLiteral("one")), (QStringList{hex('1'), hex('2')}));
-    EXPECT_EQ(toCopy(source, {source.at(0)}, QStringLiteral("one")), QStringList{hex('2')});
-    EXPECT_EQ(toCopy(source, source, QStringLiteral("one")), QStringList());
-    // Another computer's newer backup in the same place hides nothing.
-    EXPECT_EQ(toCopy(source, {source.at(2)}, QStringLiteral("one")).size(), 2);
+    const qint64 now = source.at(2).time + 1;
+    EXPECT_EQ(toCopy(source, {}, mine, hex('2'), now), (QStringList{hex('1'), hex('2')}));
+    EXPECT_EQ(toCopy(source, {source.at(0)}, mine, hex('2'), now), QStringList{hex('2')});
+    EXPECT_EQ(toCopy(source, source, mine, hex('2'), now), QStringList());
+    // The other one's newer backup hides nothing.
+    EXPECT_EQ(toCopy(source, {source.at(2)}, mine, hex('2'), now).size(), 2);
+    // A backup dated years ahead (the clock was wrong) hides nothing either, is not copied for its date, and the new one always goes.
+    const Snapshot ahead = parseSnapshots('[' + snapshot('5', "2031-01-01T00:00:00Z", "one", "/home/a", kTag, me) + ']').at(0);
+    EXPECT_EQ(toCopy(source, {source.at(0), ahead}, mine, hex('2'), now), QStringList{hex('2')});
+    EXPECT_EQ(toCopy({source.at(1), ahead}, {source.at(0)}, mine, hex('2'), now), QStringList{hex('2')});
+    EXPECT_EQ(toCopy({source.at(1), ahead}, {source.at(1)}, mine, hex('5'), now), QStringList{hex('5')});
+    // A copy has an identifier of its own, and names the first one.
+    const Snapshot copied = parseSnapshots('[' + snapshot('6', "2026-12-24T10:00:00.5Z", "one", "/home/a", kTag, me, hex('2').toLatin1()) + ']').at(0);
+    EXPECT_TRUE(hasBackup({copied}, {}, hex('2')));
+    EXPECT_FALSE(hasBackup({copied}, {}, hex('1')));
+    EXPECT_FALSE(hasBackup({copied}, {}, QString()));
+    EXPECT_TRUE(hasBackup({source.at(1)}, {copied}, hex('6')));
+    EXPECT_EQ(parseSnapshots('[' + snapshot('7', "2026-12-24T10:00:00Z", "one", "/home/a", kTag, "../x") + ']').at(0).owner, QString());
     EXPECT_TRUE(parseSnapshots("not json").isEmpty());
     EXPECT_FALSE(isSnapshotId(QStringLiteral("latest")));
     EXPECT_FALSE(isSnapshotId(hex('a').left(8)));
@@ -189,8 +238,8 @@ TEST(Versions, FoundAndMerged)
     const QList<Found> found = parseFind(json, QStringLiteral("/home/a/f"), QStringLiteral("d1"), list);
     ASSERT_EQ(found.size(), 3); // not the longer path, not a backup we do not list
     QList<Found> both = found;
-    both << Found{QStringLiteral("d2"), hex('7'), found.at(0).taken, QStringLiteral("file"), 3, QStringLiteral("2026-12-20T00:00:00.000000001Z"), QStringLiteral("/home/a/f")};
-    const QJsonArray versions = mergeVersions(both);
+    both << Found{QStringLiteral("d2"), hex('7'), found.at(0).taken, QStringLiteral("file"), 3, QStringLiteral("2026-12-20T00:00:00.000000001Z"), QStringLiteral("/home/a/f"), {}, QStringLiteral("two")};
+    const QJsonArray versions = mergeVersions(both, {});
     ASSERT_EQ(versions.size(), 2);
     EXPECT_EQ(versions.at(0).toObject().value(QLatin1String("taken")).toDouble(), double(list.at(2).time));
     const QJsonArray places = versions.at(1).toObject().value(QLatin1String("places")).toArray();
@@ -198,11 +247,19 @@ TEST(Versions, FoundAndMerged)
     EXPECT_EQ(places.at(0).toObject().value(QLatin1String("snapshot")).toString(), hex('2')); // the newest backup that has it
     EXPECT_EQ(places.at(1).toObject().value(QLatin1String("destination")).toString(), QStringLiteral("d2"));
 
+    // One that only another computer has says so; one that this computer has too does not.
+    both[0].owner = both[1].owner = QStringLiteral("me");
+    both[2].owner = QStringLiteral("other");
+    both[2].host = QStringLiteral("two");
+    const QJsonArray whose = mergeVersions(both, QStringLiteral("me"));
+    EXPECT_EQ(whose.at(0).toObject().value(QLatin1String("from")).toString(), QStringLiteral("two"));
+    EXPECT_EQ(whose.at(1).toObject().value(QLatin1String("from")).toString(), QString());
+
     // A folder has one version per backup.
     QList<Found> folder;
     for (const Snapshot &s : list)
-        folder << Found{QStringLiteral("d1"), s.id, s.time, QStringLiteral("dir"), 0, QStringLiteral("2026-12-20T00:00:00Z"), QStringLiteral("/home/a/d")};
-    EXPECT_EQ(mergeVersions(folder).size(), 3);
+        folder << Found{QStringLiteral("d1"), s.id, s.time, QStringLiteral("dir"), 0, QStringLiteral("2026-12-20T00:00:00Z"), QStringLiteral("/home/a/d"), s.owner, s.host};
+    EXPECT_EQ(mergeVersions(folder, {}).size(), 3);
 }
 
 TEST(Names, Beside)
@@ -226,6 +283,9 @@ TEST(Names, Paths)
         cleanRelative(QLatin1String(wrong), &ok);
         EXPECT_FALSE(ok) << wrong;
     }
+    EXPECT_TRUE(isPlainPath(QStringLiteral("/home/a/..b/.c")));
+    for (const char *wrong : {"", "/", "a", "/a/", "/a//b", "/a/./b", "/a/..", "/.."})
+        EXPECT_FALSE(isPlainPath(QLatin1String(wrong))) << wrong;
     EXPECT_TRUE(isWithin(QStringLiteral("/home/a/b"), QStringLiteral("/home/a")));
     EXPECT_FALSE(isWithin(QStringLiteral("/home/ab"), QStringLiteral("/home/a")));
     EXPECT_TRUE(isWithin(QStringLiteral("/x"), QStringLiteral("/")));

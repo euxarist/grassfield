@@ -84,7 +84,19 @@ Four kinds, one or several at once:
   Settings says so.
 - **Order.** The first destination of this computer that is present (folder, then disk) gets the backup. The others get a copy
   of the backups they miss (`restic copy`), so a disk that comes back after a week receives the week. With no local destination
-  present, each server is backed up to directly.
+  present, each server is backed up to directly. When the source of the copies is damaged, it is marked so, the others are backed up
+  to directly, and it is read whole at the next verification.
+- A place counts as backed up when its newest backup is really there: the list is read again after each write, whatever restic answered.
+  A date in the future (a clock that was wrong) is not believed, in the state or in a backup. Each place has its own warning.
+- **Several computers in one place.** Each computer and account has an identifier of 64 random bits, made at the first backup and kept in
+  `backup.json`; it is a tag of each of its backups. Forgetting, copying and "the newest" only look at the backups of that identifier: two
+  computers of one name do not remove each other's. The lists show the others too, with their computer's name.
+- **Locks.** restic takes away the lock of a process that it cannot find, which may be that of another account or of another computer of
+  the same name. So `grassfield-backup` never lets it judge: before it removes, tidies or verifies, every lock of the place must be more
+  than 30 minutes old (restic renews its own every 5), by its content and, on this computer's places, by its file. Else that step waits for
+  the next run. On a folder or a disk exactly these files are then removed; on a server, `restic unlock`.
+- An S3 server without encryption (`http://`) is refused until the person accepts it, for that address. SSH is given neither agent nor port
+  forwarding.
 - SMB: restic has no SMB destination. A share that the system has mounted works as a `folder`. `rclone` would add it, and the
   consumer clouds with it, as one more dependency and one more place that keeps passwords: not now.
 
@@ -95,10 +107,11 @@ Four kinds, one or several at once:
 - It is kept in the Vault (Secret Service, through libsecret, whose session is encrypted), one item per destination, with the
   server's identifiers. It is never in an argument, an environment variable that we set, a log, `backup.json` or a file, except
   the recovery sheet. restic reads it from a pipe. The S3 identifiers are the one exception: restic reads them only from its
-  own environment.
+  own environment. The folders left out and the items asked for reach restic through a descriptor too, not in its arguments. Neither
+  program leaves a core file, wherever it is started.
 - **The recovery sheet is mandatory.** The first automatic backup waits until the sheet has been saved. The program writes the
-  file itself (0600), so the key never goes through Settings. When the chosen place is on the home's disk, Settings asks for
-  another copy elsewhere.
+  file itself (0600), so the key never goes through Settings. It is refused where the backups are (it would be lost with them, or
+  give their key to whoever takes the disk). When the chosen place is on the home's disk, Settings asks for another copy elsewhere.
 - Losing both the Vault and the sheet loses the backups. Settings says it before the sheet is saved. There is no other way in,
   and no copy of the key is sent anywhere.
 - Connecting to an existing backup asks for its key, which Settings passes to the program on its standard input and clears at
@@ -119,11 +132,18 @@ metered. "Back Up Now" does not wait.
 ### 6. A restore never loses the current version
 
 - One item, "Restore Beside" (the default): the old version gets a name of its own beside the current one.
-- One item, "Replace": the current one goes to the Trash first. If the Trash refuses it, nothing is replaced.
-- Everything, "In a new folder" (the default), or "In their place": files that are missing come back, and files that differ are
-  first moved, with their path, to a folder of the home named after the restore. restic then runs with `--overwrite never`.
-- In place, the Vault's own files and the state of the backups are left alone: the running Vault would overwrite the first, and
-  an older version of the second would forget the destinations.
+- One item, "Replace": the current one goes to the Trash first. If the Trash refuses it, nothing is replaced; if the older one cannot take
+  its place after that, the current one comes back from the Trash.
+- Everything, "In a new folder" (the default), or "In their place": files that are missing come back, and those that differ change
+  places with today's, which goes with its path to a folder of the home named after the restore.
+- **restic never writes among the person's files.** It restores into a hidden folder of the home (`.grassfield-restore-…`, 0700). Only when
+  it is done are the items moved, one by one, each with one `renameat2` (`placing.h`): `RENAME_NOREPLACE` where nothing is,
+  `RENAME_EXCHANGE` with today's version where something is. So a file is at any moment the one of today or the older one, whole. The
+  folder where the replaced ones go is written in `backup.json` before the first move. Folders that exist keep their rights.
+- An item that holds something to leave alone (the Vault's files, the state of the backups, a place in the home) is never replaced as a
+  whole, also when a folder became a link or a link a folder: the running Vault would overwrite the first, an older version of the second
+  would forget the destinations, and the third is the backup itself. A folder that is a link to a folder now is left as it is.
+- What restic could not read, and what was left alone for the reasons above, is listed by name (Settings), and the rest comes back.
 
 ### 7. When Omarchy has its own backup
 
@@ -136,5 +156,8 @@ nothing can be detected today, and this ADR is amended then.
 - One more dependency, `restic` (`extra/restic` 0.20.0-1 on 2026-12-26), and libsecret, which the prompter already needs, for a second program.
 - `docs/specs/settings.md` no longer lists backups as out of scope.
 - New persisted files: `backup.json` (state), `backup-progress.json` and the requests of a run (runtime): ADR-0020's table.
+- A restore needs, on the home's disk, the room of what it brings back; what it replaces stays until the person throws the folder away.
+- A place that an earlier version of this work wrote (before the identifier; never released) shows its backups as another computer's: they
+  are listed and restored, and never removed.
 - The rescue key and the restore during an installation belong to the Grassfield image, which is not in this repository
   (ADR-0045 OC-15). What this ADR guarantees for it: a repository opens with the key of the sheet and restic alone.

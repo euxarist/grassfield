@@ -46,8 +46,12 @@ std::optional<State> readState()
     State s;
     s.automatic = o.value(QLatin1String("automatic")).toBool(true);
     s.pausedUntil = qint64(o.value(QLatin1String("pausedUntil")).toDouble());
-    s.warned = qint64(o.value(QLatin1String("warned")).toDouble());
-    s.trouble = qint64(o.value(QLatin1String("trouble")).toDouble());
+    s.owner = o.value(QLatin1String("owner")).toString();
+    if (!isOwner(s.owner))
+        s.owner.clear();
+    const QJsonArray unfinished = o.value(QLatin1String("unfinished")).toArray();
+    for (const QJsonValue &v : unfinished)
+        s.unfinished << v.toString();
     s.waiting = o.value(QLatin1String("waiting")).toString();
     s.lastRestore = o.value(QLatin1String("lastRestore")).toObject();
     const QJsonArray excludes = o.value(QLatin1String("excludes")).toArray();
@@ -83,7 +87,7 @@ bool updateState(const std::function<void(State &)> &change)
         destinations << toJson(d);
     const QJsonObject o{{QStringLiteral("version"), 1}, {QStringLiteral("automatic"), state->automatic}, {QStringLiteral("pausedUntil"), double(state->pausedUntil)},
                         {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("destinations"), destinations},
-                        {QStringLiteral("warned"), double(state->warned)}, {QStringLiteral("trouble"), double(state->trouble)},
+                        {QStringLiteral("owner"), state->owner}, {QStringLiteral("unfinished"), QJsonArray::fromStringList(state->unfinished)},
                         {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore}};
     return writePrivate(path, QJsonDocument(o).toJson(QJsonDocument::Indented));
 }

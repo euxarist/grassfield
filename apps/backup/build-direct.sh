@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Direct build of grassfield-backup with g++ (see CMakeLists.txt). Output: .dev/build/grassfield-backup.
 # Usage: apps/backup/build-direct.sh
-#        apps/backup/build-direct.sh --tests            (the logic unit tests: .dev/build/backup-unit-tests)
+#        apps/backup/build-direct.sh --tests            (the unit tests: .dev/build/backup-unit-tests)
 #        apps/backup/build-direct.sh --tests --asan     (the same with -fsanitize=address,undefined)
 #        apps/backup/build-direct.sh --out DIR          (the program into DIR instead of .dev/build)
 set -euo pipefail
@@ -25,7 +25,7 @@ mkdir -p "$out"
 if ((tests)); then
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" -I"$here/src" $(pkg-config --cflags Qt6Core) \
-    "$root/tests/unit/backup/tst_logic.cpp" "$here/src/logic.cpp" \
+    "$root/tests/unit/backup/tst_logic.cpp" "$root/tests/unit/backup/tst_placing.cpp" "$here/src/logic.cpp" "$here/src/placing.cpp" \
     $(pkg-config --libs Qt6Core) -lgtest -lgtest_main -pthread -o "$out/backup-unit-tests$suffix"
   echo "built $out/backup-unit-tests$suffix"
   exit 0

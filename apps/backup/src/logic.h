@@ -15,6 +15,10 @@ namespace grassfield::backup {
 
 // The tag of every backup Grassfield makes: another program's backups in the same repository are never listed or removed.
 inline constexpr char kTag[] = "grassfield";
+// Its second tag says whose it is: this, then the identifier of one account of one computer (State::owner). Two computers may have the
+// same name, and one place may serve both.
+inline constexpr char kOwnerTag[] = "grassfield-";
+bool isOwner(const QString &identifier); // 16 hexadecimal digits
 // The folder made in the place the person picks.
 inline constexpr char kFolderName[] = "Grassfield Backups";
 // Unfinished restores: hidden, and left out of the backups.
@@ -56,7 +60,9 @@ struct Destination {
     qint64 bytes = 0;   // the size of the repository
     int backups = 0;
     int unread = 0; // files of the last backup that could not be read
-    int damaged = 0; // 1 when the last verification found a problem
+    int damaged = 0; // 1 when the last verification found a problem, or when a copy could not be read from it
+    qint64 trouble = 0; // since when no backup reaches it, 0 while they do
+    qint64 warned = 0;  // when that was said
 
     bool local() const { return kind == QLatin1String("folder") || kind == QLatin1String("disk"); }
     // For restic -r; `where` is the folder a local one was found in now.
@@ -72,6 +78,8 @@ Destination destinationFrom(const QJsonObject &o);
 // The fields of a server the person typed, checked and completed. An empty string, or the reason: "address", "bucket", "user",
 // "folder", "port".
 QString checkServer(Destination &d);
+// A server reached without encryption: whoever is on the way sees what comes and goes, and could change it.
+bool isPlain(const Destination &d);
 
 // --- restic -------------------------------------------------------------------------------------------------------------------
 
@@ -80,6 +88,12 @@ bool isSnapshotId(const QString &id);
 qint64 nanoseconds(const QString &iso);
 // `path` as a pattern that matches itself only (restic's patterns are Go's filepath.Match).
 QString escapePattern(const QString &path);
+// The same as one line of a pattern file, where restic also trims spaces, reads variables and ends a line at a newline. A character that
+// cannot be written there, or that restic could not say (a name that is not UTF-8), is `?`: any one character.
+QByteArray patternLine(const QString &pattern);
+// The lines for these items (relative, in the order of restic's list). Past `most`, folders stand for what they hold: the restore brings
+// more than is needed, and what does not differ is dropped before anything moves.
+QByteArray patternFile(const QStringList &items, int most = 5000);
 QStringList retention();
 // Why restic failed: "missing" (no repository there), "key", "busy", "full", "offline", "login", "hostkey", "readonly",
 // "stopped", or "failed".
@@ -88,13 +102,20 @@ QStringList excludesFor(const QString &home, const QStringList &destinationFolde
 
 struct Snapshot {
     QString id, host, root;
+    QString original; // of a copy: the backup it was copied from
+    QString owner;    // State::owner of who made it, "" when its tags do not say
     qint64 time = 0;
     qint64 files = 0, bytes = 0;
 };
 // restic snapshots --json, oldest first, only Grassfield's.
 QList<Snapshot> parseSnapshots(const QByteArray &json);
-// What `source` has and `destination` misses: every snapshot newer than the destination's newest one of the same computer.
-QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &host);
+// What `source` has and `destination` misses, of `owner`: `made`, the backup just made, and every one newer than the destination's
+// newest. A date in the future (a clock that was wrong) says nothing of what is new.
+QStringList toCopy(const QList<Snapshot> &source, const QList<Snapshot> &destination, const QString &owner, const QString &made, qint64 now);
+// `id`, or a copy of it, is there. `source`: where it was made.
+bool hasBackup(const QList<Snapshot> &destination, const QList<Snapshot> &source, const QString &id);
+// restic cat lock: when it was written, 0 when that cannot be read.
+qint64 lockTime(const QByteArray &json);
 
 // The version of one item found in one backup.
 struct Found {
@@ -104,12 +125,13 @@ struct Found {
     qint64 size = 0;
     QString mtime; // restic's own text: nanoseconds matter to tell two versions apart
     QString path;  // in the backup
+    QString owner, host; // whose backup it is
 };
 // restic find --json for one item (`path`: exactly that one), with the times of the snapshots.
 QList<Found> parseFind(const QByteArray &json, const QString &path, const QString &destination, const QList<Snapshot> &snapshots);
 // Newest first: one entry per different version, each with every place that has it. A folder has one per backup: what is in it
-// may have changed without its own date.
-QJsonArray mergeVersions(const QList<Found> &found);
+// may have changed without its own date. `from`: the other computer it comes from, when no backup of `owner` has it.
+QJsonArray mergeVersions(const QList<Found> &found, const QString &owner);
 
 // --- names --------------------------------------------------------------------------------------------------------------------
 
@@ -118,6 +140,8 @@ QJsonArray mergeVersions(const QList<Found> &found);
 QString besideName(const QString &name, const QDateTime &when, bool folder, int n = 1);
 // `relative` with no "..", no empty part, and not absolute; "" stays "" (the whole home). `ok` false otherwise.
 QString cleanRelative(const QString &relative, bool *ok);
+// An absolute path with no empty part, no "." and no "..".
+bool isPlainPath(const QString &path);
 // True when `path` is `root` or in it.
 bool isWithin(const QString &path, const QString &root);
 

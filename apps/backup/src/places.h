@@ -22,6 +22,9 @@ struct Where {
 Where find(const Destination &d);
 
 bool isRepository(const QString &folder);
+// A recovery sheet in `folder` would be lost with the backups of `d`, or found with them: it is on their disk, or in the folder that
+// was chosen for them.
+bool holds(const Destination &d, const QString &folder);
 // The two paths are on one physical disk, as far as the kernel says (partitions, encrypted and logical volumes).
 bool sameDisk(const QString &a, const QString &b);
 qint64 freeBytes(const QString &path);

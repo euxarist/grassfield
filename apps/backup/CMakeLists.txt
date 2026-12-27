@@ -14,6 +14,7 @@ pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
 
 add_executable(grassfield-backup
     src/main.cpp src/engine.cpp src/engine.h src/logic.cpp src/logic.h src/places.cpp src/places.h
+    src/placing.cpp src/placing.h
     src/restic.cpp src/restic.h src/state.cpp src/state.h src/vault.cpp src/vault.h ../ongoing.h)
 target_include_directories(grassfield-backup PRIVATE src .. ../../ui/i18n)
 target_link_libraries(grassfield-backup PRIVATE Qt6::Core Qt6::DBus PkgConfig::LIBSECRET)
@@ -24,7 +25,8 @@ install(TARGETS grassfield-backup RUNTIME DESTINATION lib/grassfield)
 find_package(GTest)
 if(GTest_FOUND)
     enable_testing()
-    add_executable(backup-unit-tests ../../tests/unit/backup/tst_logic.cpp src/logic.cpp)
+    add_executable(backup-unit-tests ../../tests/unit/backup/tst_logic.cpp ../../tests/unit/backup/tst_placing.cpp
+        src/logic.cpp src/placing.cpp)
     target_include_directories(backup-unit-tests PRIVATE src)
     target_link_libraries(backup-unit-tests PRIVATE Qt6::Core GTest::gtest GTest::gtest_main)
     add_test(NAME backup-unit-tests COMMAND backup-unit-tests)

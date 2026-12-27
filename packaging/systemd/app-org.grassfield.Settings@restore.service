@@ -24,10 +24,10 @@ UMask=0077
 # The backups' key passes through its memory: never in a core file, nor in the journal through Qt's D-Bus messages.
 LimitCORE=0
 UnsetEnvironment=QDBUS_DEBUG
-# Hardening without namespaces: it reads the whole home, writes where the person chose, and runs ssh for a server.
+# Hardening without namespaces: it reads the whole home, writes where the person chose, and runs ssh for a server. Without
+# RestrictSUIDSGID, unlike the backup: a folder of a group (its set-group-ID bit) comes back as it was.
 NoNewPrivileges=yes
 RestrictNamespaces=yes
 RestrictRealtime=yes
-RestrictSUIDSGID=yes
 LockPersonality=yes
 SystemCallArchitectures=native
