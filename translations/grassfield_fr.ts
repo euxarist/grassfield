@@ -39850,6 +39850,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>gf::connect::PhoneNotes</name>
     <message>
+        <source>Phone</source>
+        <translation>Téléphone</translation>
+    </message>
+    <message>
         <source>Reply</source>
         <translation>Répondre</translation>
     </message>
