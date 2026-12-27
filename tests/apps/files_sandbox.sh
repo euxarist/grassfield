@@ -28,6 +28,9 @@ keys=$root/scripts/dev/keys.sh
 pointer=$root/scripts/dev/pointer.sh
 log=$dev/files-scenario.log
 
+# The names it looks for ("untitled folder", "gamma copy.txt", "Trash") are the English ones, whatever the computer speaks.
+export GRASSFIELD_LANG=en LC_ALL=en_US.UTF-8
+
 [[ -x $bin ]] || { echo "FAIL: $bin missing (run apps/files/build-direct.sh)"; exit 1; }
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
@@ -41,6 +44,8 @@ case $scenario in "$root"/.dev/files-sandbox/*) ;; *) echo "FAIL: unsafe sandbox
 case $iso in "$root"/.dev/isolated/files-sandbox) ;; *) echo "FAIL: unsafe isolated path"; exit 1 ;; esac
 rm -rf -- "$scenario" "$busdir" "$iso" "$sandbox/.scenario-env"
 mkdir -p "$scenario/src" "$scenario/dest" "$busdir" "$iso"/{home,config,cache,state,data}
+mkdir -p "$scenario/new" "$iso/home/Templates"
+printf 'Dear\n' >"$iso/home/Templates/Letter.txt"
 printf 'alpha\n' >"$scenario/src/alpha.txt"
 printf 'beta\n' >"$scenario/src/beta.txt"
 # GF-105: names a person reads as equal or that must not disturb the display. NFC and NFD "resume" are two files to the file
@@ -245,6 +250,7 @@ check "Ctrl+Shift+N creates a folder renamed to Projects" 5 test -d "$scenario/d
 shot 2-folder
 ctrl -k z
 check "Ctrl+Z undoes the rename (untitled folder is back)" 5 test -d "$scenario/dest/untitled folder"
+sleep 2 # the undo is over a moment after the folder has its old name: Redo waits for it
 ctrl_shift -k z
 check "Ctrl+Shift+Z redoes it (Projects again)" 5 test -d "$scenario/dest/Projects"
 
@@ -292,6 +298,27 @@ expect_at uni "Go to Folder opens the Unicode folder"
 shot 5-unicode
 count=$(find "$scenario/uni" -mindepth 1 -maxdepth 1 | wc -l)
 [[ $count == 7 ]] && pass "the Unicode folder holds its 7 seeded entries" || fail "the Unicode folder holds $count entries, expected 7"
+
+# 7c. New From Template (lot 9, R-6.14.6): the background's menu, its second item's submenu, the one template there; the copy is
+# renamed in place, and Undo takes back the name, then the file.
+ctrl_shift -k g
+type_keys "$scenario/new"
+type_keys -k Return
+expect_at new "Go to Folder opens the empty folder"
+guard; "$pointer" output "$output" abs "$((wx - ox))" "$((wy - oy))" sleep 200 rclick >/dev/null; sleep 0.6
+type_keys -k Down -k Down -k Right
+shot 6-templates
+type_keys -k Return
+wait_until 5 test -f "$scenario/new/Letter.txt" || fail "New From Template did not make Letter.txt"
+sleep 1
+type_keys "To Anna"
+type_keys -k Return
+check "New From Template makes the file and renames it in place" 5 test -f "$scenario/new/To Anna.txt"
+check "the template stays" 1 test -f "$iso/home/Templates/Letter.txt"
+ctrl -k z
+check "Undo takes the name back" 5 test -f "$scenario/new/Letter.txt"
+ctrl -k z
+check "Undo removes the new file" 5 test ! -e "$scenario/new/Letter.txt"
 
 # 8. Close the window (Ctrl+W on the last tab quits the app).
 ctrl -k w

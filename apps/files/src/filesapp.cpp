@@ -9,6 +9,7 @@
 #include "serverdocuments.h"
 #include "serversession.h"
 #include "undobook.h"
+#include "connectdevices.h"
 #include "autoappearance.h"
 #include "clockhours.h"
 #include "controlsside.h"
@@ -42,6 +43,7 @@
 #include "tagstore.h"
 #include "../../../ui/i18n/translationloader.h"
 #include "windowframe.h"
+#include "usedby.h"
 #include "workers.h"
 
 #include <QBuffer>
@@ -74,8 +76,10 @@
 #include <QTimer>
 #include <QWindow>
 
+#include <algorithm>
 #include <cerrno>
 #include <memory>
+#include <utility>
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -389,12 +393,10 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     // history empty, that note on top hid Files' own redo commands under it. KIO sends this once the job is over and its
     // history unlocked, after a success has put the command on its redo history.
     connect(undo, &KIO::FileUndoManager::undoJobFinished, this, [this] {
-        bool dropped = false;
         while (!m_redoKinds.isEmpty() && !m_redoKinds.last() && !KIO::FileUndoManager::self()->isRedoAvailable()) {
             m_redoKinds.removeLast();
             if (!m_undone.isEmpty())
                 m_undone.removeLast();
-            dropped = true;
         }
         // What the command had replaced comes back once its own items are gone.
         if (const quint64 serial = std::exchange(m_undoing, 0)) {
@@ -406,14 +408,21 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
                     emit undone(m_book->wordsOf(serial), m_book->foldersOf(serial));
             });
         }
-        if (dropped)
-            emit undoChanged();
+        // Always: canUndo and canRedo were false while KIO was at it, and its own signals all came before this one. Undo and Redo
+        // stayed off in the window after one Undo.
+        emit undoChanged();
     });
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, &FilesApp::readClipboardCut);
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, &FilesApp::clipboardChanged);
     readClipboardCut();
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &FilesApp::focusWindowChanged);
     connect(m_places, &PlacesModel::error, this, [this](const QString &message, const QString &detail) { emit operationFailed(message, detail); });
+    connect(m_places, &PlacesModel::ejectFailed, this, [this](const QString &message, const QString &detail, const QUrl &volume, bool busy) {
+        emit operationFailed(message, detail);
+        offerUsedBy(message, {volume}, busy);
+    });
+    // The phones Grassfield Connect can open, once the window is up.
+    QTimer::singleShot(0, this, &FilesApp::followConnect);
     connect(&m_facts, &FactsReader::changed, this, [this] {
         ++m_factsRevision;
         emit factsRevisionChanged();
@@ -1534,7 +1543,7 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     const QUrl folder = search ? TagLogic::searchFolder(url) : url;
     QList<FileLogic::Segment> segments = PhoneLogic::segments(folder);
     if (segments.isEmpty())
-        segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"), tr("Network"), tr("Shared Folders"));
+        segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"), tr("Network"), tr("Shared Folders"), ConnectDevices::namedFolders());
     for (const FileLogic::Segment &s : std::as_const(segments)) {
         QString title = OperationError::volumeTitle(s.url);
         if (title.isEmpty() && s.url.isLocalFile())
@@ -3041,6 +3050,7 @@ KJob *FilesApp::startTrash(const QList<QUrl> &urls)
     // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
     connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
     track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %n items to the Trash…", "", int(urls.size())), urls.size()));
+    offerUsedByAfter(job, urls);
     return job;
 }
 
@@ -3187,6 +3197,7 @@ void FilesApp::deletePermanently(const QList<QUrl> &urls)
     KIO::DeleteJob *job = KIO::del(urls, KIO::HideProgressInfo);
     attachDelegate(job);
     track(job, countText(tr("Deleting 1 item…"), tr("Deleting %n items…", "", int(urls.size())), urls.size()));
+    offerUsedByAfter(job, urls);
 }
 
 bool FilesApp::removesOldTrash() const
@@ -3293,6 +3304,86 @@ void FilesApp::useAsWallpaper(const QUrl &url) const
 {
     if (isPicture(url))
         askShell(FileLogic::useAsWallpaperCall(grassfield::apps::runmode::shellIpcArgs(), QDir::cleanPath(url.toLocalFile())));
+}
+
+void FilesApp::readUsedBy(const QUrl &url)
+{
+    if (!url.isLocalFile())
+        return;
+    auto found = std::make_shared<QList<UsedBy::Holder>>();
+    Workers::run(
+        this, [path = url.toLocalFile(), found] { *found = UsedBy::holders({path}); },
+        [this, url, found] {
+            QVariantList holders;
+            for (const UsedBy::Holder &h : std::as_const(*found)) {
+                // The application's own name, with the program's when it is another one (the shell inside a terminal).
+                const KService::Ptr service = h.appId.isEmpty() ? KService::Ptr() : KService::serviceByStorageId(h.appId);
+                const bool same = service && service->name().compare(h.process, Qt::CaseInsensitive) == 0;
+                holders << QVariantMap{{QStringLiteral("pid"), h.pid},
+                                       {QStringLiteral("name"), !service ? h.process : same ? service->name() : tr("%1 (%2)").arg(service->name(), h.process)}};
+            }
+            std::sort(holders.begin(), holders.end(), [](const QVariant &a, const QVariant &b) {
+                const QVariantMap x = a.toMap();
+                const QVariantMap y = b.toMap();
+                const int byName = QString::localeAwareCompare(x.value(QStringLiteral("name")).toString(), y.value(QStringLiteral("name")).toString());
+                return byName != 0 ? byName < 0 : x.value(QStringLiteral("pid")).toInt() < y.value(QStringLiteral("pid")).toInt();
+            });
+            emit usedByRead(url, holders);
+        });
+}
+
+QString FilesApp::openStopAnApp()
+{
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    if (ipc.isEmpty())
+        return grassfield::apps::runmode::shellIpcRefusal();
+    askShell(FileLogic::stopAnAppCall(ipc));
+    return {};
+}
+
+QString FilesApp::itemName(const QUrl &url) const
+{
+    const int row = m_places->rowForUrl(url);
+    return row >= 0 ? m_places->index(row).data(PlacesModel::NameRole).toString() : url.fileName();
+}
+
+void FilesApp::offerUsedBy(const QString &message, const QList<QUrl> &items, bool busy)
+{
+    QStringList paths;
+    for (const QUrl &item : items) {
+        if (item.isLocalFile())
+            paths << item.toLocalFile();
+    }
+    if (paths.isEmpty())
+        return;
+    if (busy) {
+        emit inUse(message, QUrl::fromLocalFile(paths.first()));
+        return;
+    }
+    auto found = std::make_shared<QList<UsedBy::Holder>>();
+    Workers::run(
+        this, [paths, found] { *found = UsedBy::holders(paths); },
+        [this, message, paths, found] {
+            if (!found->isEmpty())
+                emit inUse(message, QUrl::fromLocalFile(paths.at(found->first().item)));
+        });
+}
+
+void FilesApp::offerUsedByAfter(KJob *removal, const QList<QUrl> &items)
+{
+    connect(removal, &KJob::result, this, [this, removal, items] {
+        // The failures an item in use can give (KIO keeps no more than that); a refused permission is not one of them.
+        switch (removal->error()) {
+        case KIO::ERR_CANNOT_DELETE:
+        case KIO::ERR_CANNOT_RMDIR:
+        case KIO::ERR_CANNOT_RENAME:
+        case KIO::ERR_CANNOT_DELETE_ORIGINAL:
+            offerUsedBy(OperationError::sentence(removal->error(), OperationError::factsOf(removal, {}, {})), items, false);
+            break;
+        default:
+            break;
+        }
+    });
 }
 
 void FilesApp::newFolder(const QUrl &directory, QObject *folder)
@@ -3743,6 +3834,53 @@ void FilesApp::sendWithLocalSend(const QStringList &argv)
     process.setStandardInputFile(QProcess::nullDevice());
     if (!process.startDetached())
         emit operationFailed(tr("LocalSend couldn’t be started."));
+}
+
+QVariantList FilesApp::connectDevices()
+{
+    followConnect();
+    return m_connect->devices();
+}
+
+void FilesApp::followConnect()
+{
+    if (m_connect)
+        return;
+    m_connect = new ConnectDevices(QDBusConnection::sessionBus(), this);
+    connect(m_connect, &ConnectDevices::changed, this, &FilesApp::connectDevicesChanged);
+    connect(m_connect, &ConnectDevices::failed, this, [this](const QString &message) { emit operationFailed(message); });
+    // A phone's own files (CN-18): a row of the sidebar, opened and closed as a volume is.
+    const auto list = [this] {
+        QList<PlacesModel::PairedPhone> phones;
+        const QList<ConnectDevices::Phone> known = m_connect->phones();
+        for (const ConnectDevices::Phone &p : known)
+            phones.append({p.id, p.name, p.opening, p.folders});
+        m_places->setPairedPhones(phones);
+        // Asked for on the command line: opened once the service has said that it can be.
+        if (std::any_of(phones.cbegin(), phones.cend(), [this](const PlacesModel::PairedPhone &p) { return p.id == m_wantedPhone; }))
+            emit m_places->openPhone(std::exchange(m_wantedPhone, QString()));
+    };
+    connect(m_connect, &ConnectDevices::phonesChanged, this, list);
+    connect(m_connect, &ConnectDevices::opened, m_places, [this](const QString &, const QUrl &folder) { emit m_places->mounted(folder); });
+    connect(m_places, &PlacesModel::openPhone, this, [this](const QString &id) {
+        // As sendToDevice: a development session does nothing to the user's own devices.
+        if (devSession())
+            emit operationFailed(tr("Not opened: a development session doesn’t open the files of your devices."));
+        else
+            m_connect->openPhone(id);
+    });
+    connect(m_places, &PlacesModel::closePhone, m_connect, &ConnectDevices::closePhone);
+}
+
+void FilesApp::sendToDevice(const QString &id, const QStringList &paths)
+{
+    // As LocalSend's: a development session may see the user's own devices, and never sends them anything.
+    if (devSession()) {
+        emit operationFailed(tr("Not sent: a development session doesn’t send files to your devices."));
+        return;
+    }
+    if (!paths.isEmpty() && m_connect)
+        m_connect->send(id, paths);
 }
 
 QString FilesApp::compareRefusal(const QUrl &left, const QUrl &right) const

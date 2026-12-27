@@ -1,6 +1,7 @@
 #pragma once
 
 #include "diskprobe.h"
+#include "filelogic.h"
 #include "phonelogic.h"
 #include "volumelogic.h"
 
@@ -96,6 +97,16 @@ public:
     // The tree udisks2 returned, filtered by VolumeLogic::volumes.
     void setUdisksTree(const VolumeLogic::ObjectMap &tree);
 
+    // The phones whose files Grassfield Connect can open (docs/specs/files.md FP-20b): one place each in Locations, opened and ejected as
+    // a volume, then one for each other storage of an open one. mount() asks openPhone, eject() closePhone.
+    struct PairedPhone {
+        QString id;
+        QString name;
+        bool opening = false;
+        QList<FileLogic::Segment> folders;
+        bool operator==(const PairedPhone &o) const { return id == o.id && name == o.name && opening == o.opening && folders == o.folders; }
+    };
+    void setPairedPhones(const QList<PairedPhone> &phones);
     // Lists the phones, tablets and players plugged in, from now on (Phones): Files' own windows, not the panels of other applications,
     // whose files must be on this computer.
     void followPhones();
@@ -148,8 +159,12 @@ signals:
     void phonesChanged(const QList<QUrl> &gone);
     void favoritesChanged();
     void mounted(const QUrl &url);
+    void openPhone(const QString &id);
+    void closePhone(const QString &id);
     // `detail`: what udisks2 or Solid said (Show Details).
     void error(const QString &message, const QString &detail = QString());
+    // The volume mounted at `volume` could not be ejected (`message`, `detail` as error()); `busy`: something holds it open.
+    void ejectFailed(const QString &message, const QString &detail, const QUrl &volume, bool busy);
 
 private slots:
     // udisks2's ObjectManager and Properties signals: a disk came, went, mounted or unmounted (event driven, no polling).
@@ -161,7 +176,7 @@ private:
         QString name;
         QUrl url;
         QString iconName;
-        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "phone" | "network" | "trash" | "tag"
+        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "phone" | "pairedPhone" | "network" | "trash" | "tag"
         QString udi;
         bool mounted = true;
         bool ejectable = false;
@@ -186,7 +201,7 @@ private:
 
     // The list again, then the standard folders asked about.
     void rebuild();
-    QList<Place> phonePlaces() const;
+    QList<Place> pairedPlaces() const;
     // The standard and pinned folders asked about again (DiskProbe).
     void probeFolders();
     // Mount points that came or went (udisks2's mount points, the mount table): the folders asked about again (a favorite on
@@ -204,10 +219,12 @@ private:
     void unmountUdisks(const QString &path, const QString &name);
     static QString inUseText(const QString &name);
     QList<Place> devicePlaces();
+    QList<Place> phonePlaces() const;
 
     QList<Place> m_places;
     QList<Place> m_standard; // hidden ones too
     QStringList m_tags;
+    QList<PairedPhone> m_paired;
     QList<SavedSearch> m_savedSearches;
     QList<QUrl> m_pinned;
     QList<QUrl> m_hidden;

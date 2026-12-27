@@ -39,65 +39,122 @@ Finding and doing:
 - The desktop shows memory sticks, groups files by kind, and starts an app from its launcher after a question. Pictures and text can be pasted as files.
 - The Viewer crops, resizes, converts, turns, copies, prints and asks a PDF's password. Capture takes a window without what covers it, copies the annotated
   picture, and its microphone can be chosen. Sharing the screen in a browser asks once.
-- The Store: everyday French words, one password for several apps, where an installation stands, Stop while it downloads.
+- The Store: everyday French words, one password for several apps, where an installation stands, Stop while it downloads. Firefox, Steam, Heroic, the AUR
+  and Get Flatpak are accepted on every Omarchy from 4.6.0 to 4.6.3.
 - Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
 
-Fixed: the menu bar no longer drops the date before other items; the single Dock follows the display in use; notifications lead to their window;
-widgets keep their place when the display changes; the zoom follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start
-several times faster on a slow computer; French says one word for one thing, in every app. 470 findings in all.
+A terminal of Grassfield's own:
 
-Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
-docs/specs/security.md say what holds now.
+- Terminal (owner decision Q-60, ADR-0102) opens where foot did: Super+Return, the Dock, Open Terminal Here in Files. Tabs, panes side by
+  side (Super+D, Super+Shift+D), a search field, a command palette (Super+Shift+P) and menus in the menu bar; colours that follow Light and
+  Dark; ligatures, emoji, images and links; a command's progress on its tab, on the Dock and in the menu bar, and a notification when a long one
+  ends. Super+Alt+Return shows and hides a terminal that drops from the menu bar. Its windows come back after a restart.
+- foot stays installed: choose it again in Settings › Default Apps. A terminal you had chosen stays yours, and a Dock you arranged yourself is
+  left as it is. The Omarchy session keeps its own terminal.
+- Grassfield now depends on libghostty-vt (the engine of Ghostty), ghostty-terminfo and ghostty-shell-integration, installed with this update;
+  qt6-shadertools is optional, for your own shaders.
+- In Settings › Appearance, the group that makes Omarchy's themes follow Light and Dark is now called Other Terminals and Developer Apps:
+  Grassfield's Terminal follows by itself.
 
-Thank you to euxarist, whose requests are in this version: #101, #111, #112, #113, #117, #118, #120 to #124, #126 to #128, #130, #131, #133 and #134.
+Grassfield Connect, off until you turn it on (owner decisions Q-131 to Q-139, ADR-0103):
 
-## 1.0.0-rc15 (release candidate, 2026-12-25)
+- Settings › Connect. Pair an Android phone, a tablet or another computer over
+  your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
+  the other's music, its battery is shown and it can be made to ring. **Off by default**, nothing of it runs: turning it on installs KDE Connect and opens the
+  firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
+  same code before they are paired, and each device has its own permissions; what would control this computer stays closed.
+- A message of the phone shows under its own app's name, "on “Pixel”", and is **answered in its notification** when the app on the
+  phone takes an answer (WhatsApp, Messenger, an SMS app); dismissed here, it is dismissed there. The same field serves an application
+  of this computer that offers it.
+- The clipboard is shared both ways if you say so after pairing: never a password manager's copy, never while the session is locked.
+- Files › Share sends files and folders to a paired device; a transfer shows in the menu bar with its progress and Stop.
+- Quick Settings shows the paired devices, their battery, Make It Ring, Send Clipboard and Send Files….
+- **Calls**: a phone connected in Bluetooth, Android or iPhone, shows its calls in the menu bar with Decline and Answer. Answered here, the sound comes to
+  this computer, with Mute, a keypad and the choice of the output; answered on the phone, it stays there and can be moved here. What was playing
+  pauses. Each phone can be switched off in Settings › Connect.
+- **Between two Grassfield computers**: Continue on “Studio”, in the Window menu, offers the folder of Files, the document of the Viewer (at its page) or what plays to
+  the other computer, where one click opens it. Resume Its Session…, in Quick Settings, lists what is open there by desktop; what you choose opens
+  here, each thing on the desktop of the same name, and the documents are copied. Each computer says whether the other may ask, and that is off until you say so.
+- **The notifications of an iPhone, with no app on it**: Settings › Connect › Add iPhone… shows this computer to it over Bluetooth and says what to do there. They
+  show under their own app's name with the iPhone's own buttons. Off until you add an iPhone.
+- **The messages of an iPhone**, SMS and iMessage: read and answered in Messages, and answered in their notification. Off until you allow them here and on the iPhone; meanwhile other devices see this computer as a
+  hands-free kit, which an iPhone asks for. A group is read here and answered on the iPhone. An iPhone lets nobody else answer WhatsApp or Messenger: their notification opens WhatsApp Web, on the conversation when its
+  number is known, or Messenger's page.
+- **The files of an Android phone** in the sidebar of Files: a click opens them over your network, with its card, and Eject closes them.
+- **Messages**, a new app: the SMS of an Android phone and the messages of an iPhone, read and answered here, with the names of its contacts. The phone keeps them. Off until you allow it; it shows in Apps and
+  Search while Connect is on.
+- **One mouse and one keyboard for two Grassfield computers**: push the pointer past the edge of the screen, and it goes to the other computer with the keyboard. Super+Shift+Esc
+  brings it back. The KDE Connect app of a phone can be this computer's trackpad and keyboard. Both are off until you say so, and stop while the computer is locked.
+- **Add Phone…** shows the way in three pictures: a QR code that opens KDE Connect in Google Play, F-Droid or the App Store, then what to do on the phone, which shows there as soon as it is found. Add iPhone… has its pictures too.
 
-The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
+Search does more, on this computer and with no model (docs/specs/search.md, docs/specs/command-palette.md):
 
-- **Changed keys** (ADR-0078). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
-  O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
-  desktops are on **Super+Alt+← and →** and **Super+Ctrl+1 to 9** (Settings › Keyboard › Change Desktop with Ctrl gives the former keys
-  back). Alt+Tab goes by last use; tiling is on Super+Ctrl+G, the Feed on Super+Ctrl+H.
-- **Super+/** opens the list of every shortcut, with a search; it is in the Grassfield menu too.
-- A text file opens in a graphical editor by default; the terminal editor stays in Open With.
-- Reduce Transparency is fully opaque.
-- On battery, a laptop sleeps after 15 minutes without input; never on mains.
+- The menus of the application in front: type “word wrap” or “export”, its commands are listed with their place and shortcut, and Return chooses
+  one. Nothing of them is kept. The menu bar keeps the application's menus while Search is open.
+- A sentence finds a file: “the quote of last week”, “the lease that says ten-year warranty”, “photos from yesterday”, in English and in French.
+  A last row says how the sentence was read; Return on it opens Files with the same filters, each one to change. In Files, Contents in a search of
+  the whole home folder reads its text files too, the nearest first, 10 seconds at most.
+- A state by its name: Dark Appearance, “volume 40”, “Files left”, whatever window is in front. Undo puts back what the last command set and leaves alone
+  what you changed since; Keep as a Command… gives it a name of yours, which runs it again.
+- “Why is it slow?” measures the computer for two seconds and says what slows it down, with each measure and its limit.
+- Dictation fills the field and never runs a result: only your own Return does, even when Voxtype presses Return after each sentence.
+- Esc on a filter chip leaves the chips and keeps what you typed; Esc in the clipboard's preview closes the preview first.
 
-Nothing you do is lost:
+Ask your own model, with Ollama on this computer (without it, none of these rows shows; Settings › Search › Ask turns them off and chooses the model).
+A row says what it sends and where, it is never selected for you, and nothing leaves the computer:
 
-- The Feed: a card names its app and a click opens it, even a card of the past; a bell before the clock says something came and went
-  unseen; Undo (Ctrl+Z) brings back what Clear All took away; the same alert repeated is one banner.
-- The desktop: Ctrl+Z, or the first row of its menu, takes back a rename, a Move to Trash, a new folder, a copy, a link or an archive.
-- Files: when a name is taken, Keep Both is the default; the progress window outlives the last window, with its questions and its
-  errors; an archive can be stopped; several pictures open in one Viewer; a refused name stays in the field; F5 reloads.
-- Memos: a deleted memo's text goes to the Trash. Activity says what Stop loses, and opens on the apps.
-- Named desktops keep their name with nothing on them, and at the next login. A hidden window comes back to its own desktop.
-- When the session cannot be locked, a notice says so and repairs it in one click (it was silent).
+- Ask puts what you typed to the model and shows its answer beside the results as it is written, with Stop, Copy and Paste.
+- Say, with a model that passed our test (Qwen 3.5 4B did; Settings says whether yours does): “work mode: dark, Calm, Files on the left” becomes a list
+  of actions. You see it, Return runs it, Undo All takes it back.
+- Summarize, improve, translate or explain a copied text, shown whole first; a copied password is never read. Explain says in words why the computer
+  is slow. Ask about a part of the screen that you draw around, or about a file that was found (a PDF,
+  a Word or OpenDocument text, a plain text): the answer names its passages and their page. A small model can be wrong: check the passage under it.
 
-Finding and going:
+Ask Claude or Codex, with the Claude Code or the Codex and the account you already have. Each is off until you turn it on in Settings › Search:
 
-- Search and Settings share one vocabulary: accents, hyphens and one wrong letter no longer matter, synonyms work, and an action that
-  turns something off is never the first answer. An open app comes forward instead of opening twice.
-- A window opened from the desktop has the keyboard at once, and so has an open window that takes the file in a tab.
-- The notices about updates and the compositor extension, and the key names of the desktop's menu, are in your language.
-- Networks: a captive portal opens its sign-in page; hidden and 802.1X networks have their form; disconnecting is a button.
-- Displays can be turned off or show what another one shows.
-- The Store checks only what a setup runs, offers Update Then Install, and says why a search is empty. Updates support Omarchy 4.6.3.
+- A row of its own says “Sent to Anthropic, with Claude” or “Sent to OpenAI, with Codex”. It sends what you typed when you choose it, and nothing else of
+  the computer; Settings says which account is used and what the program adds by itself.
+- The program gets no tool, no file and no command of your computer. Codex answers all at once, at the end.
 
-What you see:
+Your own agent, such as Claude Code or Codex, can use this desktop, off until you turn it on in Settings › Privacy & Security › Agents, which gives the
+line to paste for each agent:
 
-- Soft window shadows with no flat band; the default hills without a crease; the Dock's horizon line always readable; no band on the lock
-  screen; the Overview keeps every title bar's background and covers a full-screen window.
-- Every text has its context menu; a menu taller than its window scrolls; every Quick Settings toggle has its name; the menu bar's Desktop
-  menu does something.
-- Settings' segmented choices keep their selection; sidebars fit the names, at every text size; the focus ring is whole.
-- **Sanaga and Notes wear Grassfield's look**: the window capsule, the font, the symbols, and their menus in the menu bar.
+- It reads the appearance, the volume, Calm, Night Light and whether Wi-Fi is on. What it reads goes to whoever runs its model. It never gets a network's
+  name, a window's title, a file or the screen.
+- It can also set the appearance, the sound, the media, Calm, Night Light and the place of a window, and list which apps have one: Grassfield asks you
+  first, once or until the agent ends, and In Progress then shows it with Stop.
 
-Security (an independent review of these changes, no critical or high finding; its five points and the three of its counter-review are fixed):
+Your own window layouts, everyday tools and tools to present (ADR-0079):
 
-- A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
-  and Snapdragon laptops asks for it too.
+- New: your own window layouts (ADR-0079, lot 8). The Layout Editor draws zones on the display itself, up to eight in a layout:
+  split a zone, merge two, move a divider, all from the pointer or the keyboard. It opens from the layout menu of a window's
+  zoom button, the Window menu, Search and Settings › Windows. Your layouts come first wherever layouts are offered. Each desktop has
+  an active layout: Super+Ctrl+O arranges its windows in it, Super+Ctrl+P goes to the next one. While you drag a window, hold Shift to
+  see that layout's zones and drop the window in one, or in two neighbours at once; or rest it under the menu bar to bring down a
+  strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows. When a display comes back, on the
+  same port or another one, its desktops return to it and their tiled windows take their places again.
+- New: everyday tools, built in (ADR-0079, lot 9). Quick Settings has Stay Awake: the displays stay on and the session does not lock
+  by itself for 30 minutes, 1 hour, 2 hours or until you turn it off; the menu bar shows it while it is on, and it ends on a lock
+  or at a low battery warning. In Search's Clipboard view, Paste As pastes a copied text on one line, in upper or lower case, as
+  Markdown or as indented JSON. Settings › Displays sets the contrast and the input source of an external display that answers for them.
+  In Files, Used By, in Show Card, names the apps that hold an item open. Screen Capture can freeze the screen first, with a magnifier to choose to the pixel;
+  Pick Colour copies the colour under the pointer, and Ruler measures what is on the screen.
+- New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
+  the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a
+  window, or of a part of it, that follows it: drag it anywhere, change its size with the wheel, click it to bring the window forward. Up
+  to three at once; none for a window hidden from captures, and none while the session is locked. Mise en place saves the apps on
+  your desktops with the place of each window, under a name, and opens them again from Search or the Overview: the windows already
+  open go back to their places, the missing apps start. It keeps no title, document or address, and opens nothing at login.
+- New: tools to present and to teach (ADR-0079, lot 11). Shake the pointer, or press Super+Alt+0, and a ring closes on it. Show Clicks
+  opens a ring at each click, in a recording or all the time. Both are in Settings › Accessibility › Display. Draw on Screen, from the
+  capture toolbar or Search, puts a pen, an arrow, a rectangle and a highlighter over the screen, live or frozen; Esc erases it all, and
+  nothing is saved unless you capture the screen.
+- New: your own keyboard (ADR-0079, lot 12). In Settings › Keyboard, press the keys you want for a shortcut: the sheet hears them itself.
+  The captures' keys can be changed too, and Lock Screen, Stop an App and the end of a recording always keep their own. Swap Caps Lock with Ctrl or Esc, and
+  Alt with Super; the pane names your Compose key and shows how to type é, œ or ñ with it. The list of Super+/
+  shows the shortcuts of the app in front beside Grassfield's.
+
+Files and Glance, after their audit (docs/testing/files-audit-2026-12-25.md, ADR-0082 to ADR-0092):
 
 - New, Files: the card of an item that belongs to someone else, a file that `sudo` left in your folder for example, has Take Ownership…: after an administrator's password it is
   yours, with everything in it if you say so.
@@ -222,6 +279,93 @@ Security (an independent review of these changes, no critical or high finding; i
   the last tag colours are no longer cut by the window's edge.
 - Changed, package: `udiskie` (removable media), `kimageformats` (HEIF, AVIF and JPEG XL pictures) and `ffmpegthumbnailer`
   (video thumbnails) are now dependencies (owner decision Q-71). `papers` is optional: it makes the thumbnails of PDFs.
+
+Fixed: the default button of the shell's alerts (Log Out, Empty Trash, a notice) has the keyboard, so that Return presses it; Settings ›
+General › Software Update asks the running shell to check, as it was meant to; the menu bar no longer drops the date before other items; the
+single Dock follows the display in use; notifications lead to their window; widgets keep their place when the display changes; the zoom
+follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start several times faster on a slow computer; a capsule
+of In Progress at the right edge of the menu bar is drawn at a fractional scale; French says one word for one thing, in every app. 470
+findings in all.
+
+Requests that were open when the audits ended:
+
+- The mark of Grassfield is new: “Horizon”, two hills above a line, in the menu bar, About, Software Update and the boot screen (#98).
+- Fixed: on Qt 6.11 the administrator password sheet and the other secret sheets load. Their Details disclosure set two screen-reader
+  properties that Qt added in 6.12, which stopped the whole sheet, so every authorization was refused there (#129).
+- Memos: the first memo of a new computer opens tall enough for its picture and its words together (#104).
+- The menu bar has one margin, 12 px, at both ends (#119).
+- Emoji & Characters also inserts in foot and Chromium when the clipboard helper cannot run: the emoji is pasted with Ctrl+V, never with
+  Shift+Insert (#114).
+- In the Overview and in Plateaus a window keeps its corners under its title bar, and a translucent window no longer shows a darker strip
+  there (#109).
+- A secondary click on the line that separates the Dock's tiles opens the Dock's own menu: hide it automatically, choose its edge, open
+  its settings on that display (#95).
+- In Apps, an app's menu also shows its program in Files, and the Menu key or Shift+F10 opens it on a search's first answer too (#100).
+- Picking a window to capture shows a camera of Grassfield's own as the pointer, in the person's pointer colours and size; the toolbar keeps
+  the arrow, and a display to capture shows the crosshair (#110).
+- Settings › Mouse has Middle-click paste, on by default. Off, the middle button no longer pastes the last selected text in any app (#115).
+- **A window launched from the Dock grows out of its tile**, with the compositor plugin; any other new window fades in at its size, and
+  under Reduce Motion every one does (decision Q-54, ADR-0078, #132).
+- **System Stats, an option of the menu bar** (Settings › Menu Bar, off at first): the processor's load as a small graph with its figure. A click
+  shows the processor, an NVIDIA graphics card, the memory, the network and the disks, each with its graph, then the busiest processes, sorted
+  by the column you choose, and a button to Activity. Nothing is read while it is off (ADR-0106, #125).
+- **Agent Usage, an option of the menu bar** (Settings › Menu Bar, off at first): the limits, the balance and the spend of your AI coding
+  subscriptions, from Omarchy's agents. The gauge gets an exclamation when a limit is nearly out; a click lists the subscriptions, each with
+  a button that opens its agent. Each service is asked for its limits only while the item is on, never while the session is locked (ADR-0106, #116).
+
+Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
+docs/specs/security.md say what holds now.
+
+Thank you to euxarist, whose requests are in this version: #95, #100, #101 and #110 to #134.
+
+## 1.0.0-rc15 (release candidate, 2026-12-25)
+
+The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-61 to Q-65 and Q-83). What changes under your hands first:
+
+- **Changed keys** (ADR-0098). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
+  O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
+  desktops are on **Super+Alt+← and →** and **Super+Ctrl+1 to 9** (Settings › Keyboard › Change Desktop with Ctrl gives the former keys
+  back). Alt+Tab goes by last use; tiling is on Super+Ctrl+G, the Feed on Super+Ctrl+H.
+- **Super+/** opens the list of every shortcut, with a search; it is in the Grassfield menu too.
+- A text file opens in a graphical editor by default; the terminal editor stays in Open With.
+- Reduce Transparency is fully opaque.
+- On battery, a laptop sleeps after 15 minutes without input; never on mains.
+
+Nothing you do is lost:
+
+- The Feed: a card names its app and a click opens it, even a card of the past; a bell before the clock says something came and went
+  unseen; Undo (Ctrl+Z) brings back what Clear All took away; the same alert repeated is one banner.
+- The desktop: Ctrl+Z, or the first row of its menu, takes back a rename, a Move to Trash, a new folder, a copy, a link or an archive.
+- Files: when a name is taken, Keep Both is the default; the progress window outlives the last window, with its questions and its
+  errors; an archive can be stopped; several pictures open in one Viewer; a refused name stays in the field; F5 reloads.
+- Memos: a deleted memo's text goes to the Trash. Activity says what Stop loses, and opens on the apps.
+- Named desktops keep their name with nothing on them, and at the next login. A hidden window comes back to its own desktop.
+- When the session cannot be locked, a notice says so and repairs it in one click (it was silent).
+
+Finding and going:
+
+- Search and Settings share one vocabulary: accents, hyphens and one wrong letter no longer matter, synonyms work, and an action that
+  turns something off is never the first answer. An open app comes forward instead of opening twice.
+- A window opened from the desktop has the keyboard at once, and so has an open window that takes the file in a tab.
+- The notices about updates and the compositor extension, and the key names of the desktop's menu, are in your language.
+- Networks: a captive portal opens its sign-in page; hidden and 802.1X networks have their form; disconnecting is a button.
+- Displays can be turned off or show what another one shows.
+- The Store checks only what a setup runs, offers Update Then Install, and says why a search is empty. Updates support Omarchy 4.6.3.
+
+What you see:
+
+- Soft window shadows with no flat band; the default hills without a crease; the Dock's horizon line always readable; no band on the lock
+  screen; the Overview keeps every title bar's background and covers a full-screen window.
+- Every text has its context menu; a menu taller than its window scrolls; every Quick Settings toggle has its name; the menu bar's Desktop
+  menu does something.
+- Settings' segmented choices keep their selection; sidebars fit the names, at every text size; the focus ring is whole.
+- **Sanaga and Notes wear Grassfield's look**: the window capsule, the font, the symbols, and their menus in the menu bar.
+
+Security (an independent review of these changes, no critical or high finding; its five points and the three of its counter-review are fixed):
+
+- A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
+  and Snapdragon laptops asks for it too.
+
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

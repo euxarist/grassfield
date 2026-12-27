@@ -124,6 +124,7 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
 struct Segment {
     QString label;
     QUrl url;
+    bool operator==(const Segment &other) const { return label == other.label && url == other.url; }
 };
 
 // The name a folder is shown under: one of the person's own folders (user-dirs.dirs: Downloads, Pictures...) that still has its
@@ -140,8 +141,9 @@ QString kindText(const QString &mimeType, const QString &comment, const QLocale 
 // inside the home folder the first segment is the home folder (labelled with its name; the folders under shownFolderName),
 // other local paths start at the root (`rootLabel`), trash:/ starts with `trashLabel`,
 // remote:/ and smb:/ with their label when one is given, a server with its name, other schemes at "<scheme>:/".
+// `named`: folders shown by a name of their own, as the start of the path of what is in them (a phone's, ConnectDevices).
 QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel,
-                            const QString &networkLabel = QString(), const QString &sharesLabel = QString());
+                            const QString &networkLabel = QString(), const QString &sharesLabel = QString(), const QList<Segment> &named = {});
 
 // A file name as shown in a message or a label: line breaks become a return symbol and the bidirectional override,
 // embedding and isolate controls are written out ("<U+202E>"). The twin of ui/Grassfield/Ui/DisplayName.js (GF-105).
@@ -201,6 +203,8 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
 // The call that makes a picture the wallpaper ("Use as Wallpaper"; shell/desktop/Wallpaper.qml `wallpaper use`), from the same
 // `shellIpc`; empty without a path or without a shell.
 QStringList useAsWallpaperCall(const QStringList &shellIpc, const QString &path);
+// The command that opens the shell's Stop an App, on the output in use (`shellIpc` as above, not empty).
+QStringList stopAnAppCall(const QStringList &shellIpc);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);

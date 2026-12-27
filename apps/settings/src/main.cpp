@@ -18,6 +18,7 @@
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
+#include "shortcutinhibitor.h"
 #include "windowchrome.h"
 #include "textrender.h"
 
@@ -62,7 +63,8 @@ int main(int argc, char *argv[])
 
     // --section=<id> opens that section first (screenshots, tests); unknown ids fall back to Appearance.
     // --about opens the About This Computer window (AboutWindow.qml, ADR-0040 ID-19; the shell's Grassfield menu).
-    // --display=<output name> (with --section=wallpaper): that pane opens on that display ("wallpaper@<output>" to the instance).
+    // --display=<output name> (with --section=wallpaper or --section=desktop): that pane opens on that display
+    // ("wallpaper@<output>" to the instance; Desktop & Dock only when the display has Dock settings of its own).
     QString startSection;
     QString startDisplay;
     bool about = false;
@@ -97,6 +99,9 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // window down still see it.
     Backend backend;
+    // Keyboard Shortcuts…: the session's shortcuts wait while its field records (shortcutinhibitor.h).
+    grassfield::settings::ShortcutInhibitor inhibitor;
+    backend.setShortcutHolder([&inhibitor](bool on) { return inhibitor.hold(on); });
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).

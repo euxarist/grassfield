@@ -127,3 +127,10 @@ function label(desktop, names, numbered, pairLabel) {
 function renamable(desktop) {
     return !!desktop && desktop.split !== true && isDesktopKey(String(desktop.id));
 }
+
+// The id in a Hyprland workspace event's data ("ID,NAME" of createworkspacev2 and destroyworkspacev2), 0 for anything that is
+// not a desktop (a special workspace has a negative id, a named one an id below -1337).
+function eventId(data) {
+    const head = String(data === undefined || data === null ? "" : data).split(",")[0].trim();
+    return isDesktopKey(head) ? Number(head) : 0;
+}

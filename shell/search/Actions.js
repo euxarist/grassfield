@@ -5,8 +5,8 @@
 // (tests/unit/tst_searchactions.qml); Search.qml runs them and owns the translated words (so lupdate finds them), SearchPanel.qml
 // shows the list in the `menu` class (PopupMenu).
 //
-// An action: {id, text, shortcut?, destructive?, enabled?, separator?, run?}. Built-in ids are open, run, copy and reveal (Search.qml
-// runs them through `activate`); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`.
+// An action: {id, text, shortcut?, destructive?, enabled?, separator?, run?}. Built-in ids are open, run, choose, copy, reveal and ask (Search.qml
+// runs them through `activate`, and `ask` through FileAbout); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`, and Search stays open when it says `stays`.
 // A row of the clipboard kind has no entry here: its menu is the CB-8 menu (ClipboardView.menuIds).
 
 // Qt.Key_* and Qt.*Modifier values (a .pragma library sees no QML enums).
@@ -71,8 +71,8 @@ function validExtra(a) {
 }
 
 // The actions of a result row, in order: the primary one (Return), the secondary one (Ctrl+Return) when the kind has one, the
-// kind's own, then the destructive ones last after a separator (spec §3.3). `t` holds the translated words (open, run, copy,
-// reveal). A row with no actions gives []. A malformed or repeated extra action is left out.
+// kind's own, then the destructive ones last after a separator (spec §3.3). `t` holds the translated words (open, run, choose,
+// copy, reveal). A row with no actions gives []. A malformed or repeated extra action is left out.
 function forItem(item, t) {
     if (!item || typeof item !== "object" || !t)
         return [];
@@ -82,10 +82,14 @@ function forItem(item, t) {
     case "app":
     case "setting":
     case "help":
+    case "find":
         list.push(primary("open", t.open));
         break;
     case "command":
         list.push(primary("run", t.run));
+        break;
+    case "menu":
+        list.push(primary("choose", t.choose));
         break;
     case "calc":
         list.push(primary("copy", t.copy));
@@ -94,6 +98,9 @@ function forItem(item, t) {
     case "recent":
         list.push(primary("open", t.open));
         list.push({id: "reveal", text: t.reveal, shortcut: t.keyCtrlReturn || "Ctrl+Return"});
+        // A file whose text can be put to the person's model (ADR-0094 D-13).
+        if (item.asks === true)
+            list.push({id: "ask", text: t.ask});
         break;
     default:
         return [];
@@ -113,6 +120,8 @@ function forItem(item, t) {
             entry.destructive = true;
         if (a.enabled === false)
             entry.enabled = false;
+        if (a.stays === true)
+            entry.stays = true;
         (a.destructive === true ? destructive : own).push(entry);
     }
     list = list.concat(own);

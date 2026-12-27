@@ -515,6 +515,7 @@ void PlacesModel::relist()
     addStandard(computer);
     places += devicePlaces();
     places += phonePlaces();
+    places += pairedPlaces();
 
     if (networkAvailable()) {
         Place network;
@@ -708,6 +709,41 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         out.append(p);
     }
     return out;
+}
+
+QList<PlacesModel::Place> PlacesModel::pairedPlaces() const
+{
+    QList<Place> out;
+    for (const PairedPhone &phone : m_paired) {
+        Place p;
+        p.section = QStringLiteral("locations");
+        p.name = phone.name;
+        p.udi = phone.id;
+        p.kind = QStringLiteral("pairedPhone");
+        p.iconName = PlaceSymbols::phone();
+        p.mounted = !phone.folders.isEmpty();
+        p.ejectable = p.mounted;
+        p.busy = phone.opening;
+        p.url = p.mounted ? phone.folders.first().url : QUrl();
+        out.append(p);
+        for (qsizetype i = 1; i < phone.folders.size(); ++i) {
+            Place other = p;
+            // "SD card (Pixel 9)": two phones may each have one.
+            other.name = tr("%1 (%2)", "a storage of a phone, then the phone").arg(phone.folders[i].label, phone.name);
+            other.url = phone.folders[i].url;
+            other.ejectable = false;
+            out.append(other);
+        }
+    }
+    return out;
+}
+
+void PlacesModel::setPairedPhones(const QList<PairedPhone> &phones)
+{
+    if (phones == m_paired)
+        return;
+    m_paired = phones;
+    relist();
 }
 
 void PlacesModel::followPhones()
@@ -1074,6 +1110,11 @@ void PlacesModel::mount(int row)
     const QString udi = m_places[row].udi;
     if (m_places[row].busy)
         return; // a password is being asked for, or the mount is on its way
+    if (m_places[row].kind == QLatin1String("pairedPhone")) {
+        // Its row is busy from here until the state says how it ended (setPairedPhones).
+        emit openPhone(udi);
+        return;
+    }
     if (m_places[row].udisks) {
         if (m_places[row].mounted)
             emit mounted(m_places[row].url);
@@ -1124,6 +1165,10 @@ void PlacesModel::eject(int row)
     if (!m_places[row].ejectable)
         return;
     const QString udi = m_places[row].udi;
+    if (m_places[row].kind == QLatin1String("pairedPhone")) {
+        emit closePhone(udi);
+        return;
+    }
     const QString name = m_places[row].name;
     Solid::Device device(udi);
     auto *access = device.as<Solid::StorageAccess>();
@@ -1131,12 +1176,14 @@ void PlacesModel::eject(int row)
         return;
     connect(
         access, &Solid::StorageAccess::teardownDone, this,
-        [this, udi, name](Solid::ErrorType error, const QVariant &errorData, const QString &) {
+        [this, udi, name, volume = m_places[row].url](Solid::ErrorType error, const QVariant &errorData, const QString &) {
             setBusy(udi, false);
             if (error == Solid::UserCanceled)
                 return;
             if (error != Solid::NoError) {
-                emit this->error(OperationError::ejectFailure(name, error == Solid::DeviceBusy || errorData.toString().contains(QLatin1String("busy"))), errorData.toString());
+                const QString said = errorData.toString();
+                const bool busy = error == Solid::DeviceBusy || said.contains(QLatin1String("busy"));
+                emit ejectFailed(OperationError::ejectFailure(name, busy), said, volume, busy);
                 return;
             }
             // Optical media also leave the drive.

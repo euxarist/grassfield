@@ -43,7 +43,7 @@ TestCase {
     }
 
     // A quick click on a bar title (press and release on the title) leaves its menu open: the release runs no row, even when
-    // the sprouting menu's first row lies under the title (owner report 2026-12-13: About Grassfield opened). Only a release
+    // the sprouting menu's first row lies under the title (reported 2026-12-13 in PR #96: About Grassfield opened). Only a release
     // below the bar runs one; Popups.releasePointer asks this with the bar's height.
     function test_aReleaseOnTheBarRunsNoRow() {
         const h = Tokens.menubarHeight;
@@ -99,7 +99,8 @@ TestCase {
     // the panels run their own exit, the bar's keyboard mode (nothing drawn) goes at once.
     function test_whatFadesOut() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power"])
+                "stayawake", "input", "dock", "dockstack", "tiling", "tilingSuggest", "forcequit", "confirm", "appabout", "notice", "sharePicker", "windowsets",
+                "windowsetsave", "shortcuts", "power", "resume", "agentRequest"])
             verify(PopupKinds.fadesOut(k), k + " fades out");
         for (const k of PopupKinds.panels)
             verify(!PopupKinds.fadesOut(k), k + ": its own exit");
@@ -114,7 +115,8 @@ TestCase {
     // their source in the Overlay; the panels run their own entrance, the dialogs an alert's, the bar's keyboard mode draws nothing.
     function test_whatSprouts() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying", "worldclock"])
+                "stayawake", "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying", "agentusage", "systemstats", "worldclock"])
+
             verify(PopupKinds.sprouts(k), k + " sprouts");
         for (const k of ["controlcenter", "ongoing", "emoji"].concat(PopupKinds.dialogs, ["barnav", "", "about"]))
             verify(!PopupKinds.sprouts(k), k + ": not the Overlay's sprout");
@@ -144,7 +146,7 @@ TestCase {
     function test_thePanelsAreTheOverlays() {
         const overlay = source("shell/overlay/Overlay.qml");
         const line = overlay.slice(overlay.indexOf("readonly property PanelMotion panelMotion:"), overlay.indexOf("\n", overlay.indexOf("readonly property PanelMotion panelMotion:")));
-        const types = {controlcenter: "QuickSettings", nowplaying: "NowPlayingPopover", worldclock: "WorldClockPopover", ongoing: "OngoingPopover", emoji: "EmojiPanel"};
+        const types = {controlcenter: "QuickSettings", nowplaying: "NowPlayingPopover", agentusage: "AgentUsagePopover", systemstats: "SystemStatsPopover", worldclock: "WorldClockPopover", ongoing: "OngoingPopover", emoji: "EmojiPanel"};
         compare(PopupKinds.panels.slice().sort(), Object.keys(types).sort());
         for (const k of PopupKinds.panels)
             verify(line.indexOf("(holder.item as " + types[k] + ")?.panelMotion") > 0, k);

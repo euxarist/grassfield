@@ -53,6 +53,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/filesearch.cpp ${GF_FILES_SRC}/filesearch.h
     ${GF_FILES_SRC}/documentindex.cpp ${GF_FILES_SRC}/documentindex.h
     ${GF_FILES_SRC}/windowframe.h
+    ${GF_FILES_SRC}/searchcommand.cpp ${GF_FILES_SRC}/searchcommand.h
     ${GF_FILES_SRC}/savedsearches.cpp ${GF_FILES_SRC}/savedsearches.h
     ${GF_FILES_SRC}/applicationslogic.cpp ${GF_FILES_SRC}/applicationslogic.h
     ${GF_FILES_SRC}/appicons.cpp ${GF_FILES_SRC}/appicons.h
@@ -75,11 +76,13 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/ownershipchange.cpp ${GF_FILES_SRC}/ownershipchange.h
     ${GF_FILES_SRC}/gitlogic.cpp ${GF_FILES_SRC}/gitlogic.h ${GF_FILES_SRC}/gitwatch.cpp ${GF_FILES_SRC}/gitwatch.h
     ${CMAKE_CURRENT_LIST_DIR}/../confine.cpp ${CMAKE_CURRENT_LIST_DIR}/../confine.h
+    ${GF_FILES_SRC}/usedby.cpp ${GF_FILES_SRC}/usedby.h
     ${GF_FILES_SRC}/recents.cpp ${GF_FILES_SRC}/recents.h
     ${GF_FILES_SRC}/kioprompts.cpp ${GF_FILES_SRC}/kioprompts.h
     ${GF_FILES_SRC}/applicationchooser.cpp ${GF_FILES_SRC}/applicationchooser.h
     ${GF_FILES_SRC}/kiopromptlogic.cpp ${GF_FILES_SRC}/kiopromptlogic.h
     ${GF_FILES_SRC}/fskind.cpp ${GF_FILES_SRC}/fskind.h
+    ${GF_FILES_SRC}/connectdevices.cpp ${GF_FILES_SRC}/connectdevices.h
     ${GF_FILES_SRC}/workers.cpp ${GF_FILES_SRC}/workers.h
     ${CMAKE_CURRENT_LIST_DIR}/../ongoing.h)
 set_target_properties(grassfield-files-core PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE ON)

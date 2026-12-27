@@ -20,6 +20,7 @@
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
+#include "shownwindows.h"
 #include "windowchrome.h"
 #include "appicons.h"
 #include "imageproviders.h"
@@ -28,6 +29,7 @@
 #include "serverdocumentsmain.h"
 #include "phones.h"
 #include "picturecopy.h"
+#include "searchcommand.h"
 #include "textrender.h"
 
 #include <QDBusConnection>
@@ -153,6 +155,17 @@ int main(int argc, char *argv[])
         }
         return 0;
     }
+    // The shell's Search (ADR-0027, amendment 2): the files of a search location, one JSON object a line, no window.
+    if (argc >= 2 && qstrcmp(argv[1], "--search") == 0) {
+        QCoreApplication core(argc, argv);
+        const int status = SearchCommand::run(core.arguments().mid(2), [](const QByteArray &lines) {
+            std::fwrite(lines.constData(), 1, size_t(lines.size()), stdout);
+            std::fflush(stdout);
+        });
+        if (status == 2)
+            std::fprintf(stderr, "usage: grassfield-files --search grassfield-search:/?…\n");
+        return status;
+    }
     // The documents of servers opened in apps go back to their servers (ADR-0093): no window, until the session ends or nothing is left.
     if (argc == 2 && qstrcmp(argv[1], "--server-documents") == 0) {
         QCoreApplication core(argc, argv);
@@ -188,6 +201,9 @@ int main(int argc, char *argv[])
     // --select: each location's folder, the location selected in it ("show in folder": grassfield-file-manager, the shell's Search).
     const QCommandLineOption selectOption(QStringLiteral("select"), QObject::tr("Show each location selected in its folder."));
     parser.addOption(selectOption);
+    // --phone: the files of a phone Grassfield Connect can open, by its identifier there (Quick Settings › Open Its Files; FP-20b).
+    const QCommandLineOption phoneOption(QStringLiteral("phone"), QObject::tr("Open the files of this phone, by its identifier in Connect."), QStringLiteral("id"));
+    parser.addOption(phoneOption);
     // --open: each location opened as a double-click in Files opens it, through the same check (Glance's button, ADR-0083).
     const QCommandLineOption openOption(QStringLiteral("open"), QObject::tr("Open each location as a double-click does."));
     parser.addOption(openOption);
@@ -254,6 +270,7 @@ int main(int argc, char *argv[])
     if (first)
         files.startTrashAge();
     files.setSelectInitial(parser.isSet(selectOption));
+    files.setWantedPhone(parser.value(phoneOption));
     files.setOpenInitial(parser.isSet(openOption));
 
     QQmlApplicationEngine engine;
@@ -261,6 +278,8 @@ int main(int argc, char *argv[])
     new grassfield::apps::KeyWindow(&engine);
     GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
+    // The folder of each window, for whoever goes on with it on another computer (docs/specs/connect.md CN-14, CN-15).
+    (new grassfield::apps::ShownWindows(&engine))->serve(QDBusConnection::sessionBus());
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own

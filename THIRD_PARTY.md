@@ -25,6 +25,7 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
 | `omarchy-MIT.txt` | grassfield-desktop | Omarchy's LICENSE, verbatim (v4.0.4: "Copyright (c) David Heinemeier Hansson"), for Omarchy-derived QML |
 | `unicode-license-v3.txt` | grassfield-desktop | Unicode License v3 notice for the derived grapheme tables and the emoji words (section 5a) |
 | `clipboard-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `ext-data-control-v1.xml` (MIT) and `hyprland-lock-notify-v1.xml` (BSD-3-Clause), whose generated code is in `grassfield-clipboard-helper` (section 2a) |
+| `connect-protocols-notices.txt` | grassfield-desktop | the `<copyright>` blocks of `virtual-keyboard-unstable-v1.xml`, `wlr-virtual-pointer-unstable-v1.xml` and `xdg-output-unstable-v1.xml` (all MIT), whose generated client code is in `grassfield-connect-input` (section 2b) |
 
 ## 1. Built against, linked or generated from (grassfield-compositor)
 
@@ -79,7 +80,7 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 |---|---|---|
 | Quickshell 0.3.1 | host that runs the QML shell; `Grassfield.I18n` plugin loads into it | LGPL-3.0-only (`/usr/share/licenses/quickshell/LICENSE`) |
 | Qt 6.11.2 (base, declarative, wayland, svg, imageformats, tools) | linked and loaded | headers: "LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only" |
-| QtPdf, QtPdfQuick (package qt6-webengine) | Preview | as Qt; Chromium/PDFium notices in `/usr/share/licenses/qt6-webengine/LICENSE.chromium` |
+| QtPdf, QtPdfQuick (package qt6-webengine) | Preview; `grassfield-portal` (the print preview, the text of a PDF for Search) | as Qt; Chromium/PDFium notices in `/usr/share/licenses/qt6-webengine/LICENSE.chromium` |
 | QtMultimedia + FFmpeg backend | Preview, and the shell for video wallpapers (ADR-0016 W7) | as Qt; ffmpeg 9.0.1 is GPL-3.0-only per pacman. **Needs legal review** (docs/legal/licenses-audit.md, gap G9: now also loaded into the shell process). |
 | kimageformats and libheif (packages of those names) | Qt's image plugins loaded by Files, Preview and the wallpaper helper: HEIF (read with libheif), AVIF, JPEG XL, RAW | LGPL-2.0-only, LGPL-3.0-only (kimageformats) and LGPL-3.0-or-later (libheif) per pacman |
 | ffmpegthumbnailer | run by KIO's thumbnail worker for the videos of Files | GPL-2.0-or-later per pacman; a separate program |
@@ -92,13 +93,22 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | kimageformats 6.33.0 (package kimageformats) | Qt image plugins loaded by Files, Preview and the wallpaper helper: HEIF, AVIF, JPEG XL | LGPL-2.0-only, LGPL-3.0-only per pacman |
 | ffmpegthumbnailer 2.4.2 (package ffmpegthumbnailer) | run by KIO's thumbnail worker for the videos of Files | GPL-2.0-or-later per pacman; a separate program |
 | udiskie 2.8.2 (package udiskie) | run by `grassfield-automount.service`: mounts removable media through udisks2 | MIT per pacman; a separate program |
+| KF6 Archive (package karchive) | linked by `grassfield-portal`: the text of a .docx or an .odt for Search (ADR-0094 D-13), in a confined process; already installed as a dependency of KIO | header: LGPL-2.0-or-later (`kzip.h`) |
 | KF6 WindowSystem 6.31.0 | linked by `grassfield-portal`: an Open or Save panel becomes the child of the application's window (xdg-foreign v2, ADR-0035 D-4); already installed as a dependency of KIO | header: LGPL-2.1-or-later (`kwindowsystem.h`) |
 | libgcr-4 4.4.1 (package gcr-4) and GLib/GIO 2.90 (package glib2) | linked by `grassfield-prompter`: gcr's system prompter protocol, its `sx-aes-1` exchange and secure memory, and GDBus (ADR-0035 D-9); gcr-4 is already installed with gnome-keyring, glib2 with qt6-base | LGPL-2.1-or-later per pacman; header: LGPL-2.1-or-later (`gcr/gcr-system-prompter.h`) |
 | libsecret 0.21.8 (package libsecret) | linked by `grassfield-prompter`: KIO's remembered network passwords stored in and read from the Secret Service, through its asynchronous calls (ADR-0035 D-12 b, step 9e); already installed with gcr-4 | LGPL-2.1-or-later per pacman; header: LGPL-2.1-or-later (`libsecret/secret-password.h`) |
 | AccountsService 26.27.3 (package accountsservice) | Settings › Users (ADR-0077): its D-Bus service on the system bus lists and changes the accounts; called over D-Bus, not linked | GPL-3.0-or-later per the sync database (`extra.db`); a separate program |
 | libxcrypt 4.5.2 (package libxcrypt) | linked by `grassfield-settings`: `crypt_gensalt_rn` and `crypt_r` hash a new account password before AccountsService's `SetPassword` (ADR-0077) | pacman "LGPL"; header: LGPL-2.1-or-later (`crypt.h`) |
 | OpenSSL libcrypto 4.1 (package openssl) | linked by `grassfield-settings`: the Diffie-Hellman exchange and AES-128-CBC of the Secret Service's encrypted session when it re-keys the Vault (ADR-0077 section 1b) | Apache-2.0 per pacman |
+| libxkbcommon 1.13.3 (package libxkbcommon) | linked by `grassfield-settings`: what a key types in the session's first layout, for a keyboard shortcut (ADR-0079 section 6); already installed with hyprland and qt6-base | pacman "MIT"; header: MIT-open-group AND HPND AND MIT (`xkbcommon/xkbcommon.h`) |
 | libpwquality 1.4.5 (package libpwquality, optional) | loaded at run time by `grassfield-settings` when installed: `pwquality_check` on a new account password (ADR-0077); not linked | BSD-3-Clause OR GPL-2.0-or-later per pacman |
+| libghostty-vt 1.1.0 (package libghostty-vt; 1.0 is enough) | linked by `grassfield-terminal`: the terminal's state, its parser, its key, mouse and paste encoders, search, selection and the Kitty image and keyboard protocols (ADR-0102); nothing of its source is copied | MIT per pacman and the project's LICENSE ("Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors") |
+| ghostty-terminfo 1.4.0 (package ghostty-terminfo) | the `xterm-ghostty` entry of the system's terminfo database, named by `TERM` in the Terminal's panes (ADR-0102) | MIT per pacman |
+| ghostty-shell-integration 1.4.0 (package ghostty-shell-integration) | scripts the person's own shell reads in the Terminal's panes: they mark prompts, commands and folders (ADR-0102); read from `/usr/share/ghostty/shell-integration`, never copied, nothing links to them | MIT per pacman; the bash and zsh scripts' own headers say GPL-3.0-or-later (they derive from Kitty's) |
+| `qsb` of Qt Shader Tools (package qt6-shadertools, optional) | run by `grassfield-terminal`, when installed, to compile a shader the person chose (argument vector, a separate process; ADR-0102) | "GPL-3.0-only LGPL-3.0-only LicenseRef-Qt-Commercial Qt-GPL-exception-1.0" per pacman; run, not linked |
+| KDE Connect 26.12.0 (package kdeconnect, optional) | Settings › Connect installs it when Connect is turned on (ADR-0103): its daemon runs as a separate program, called over D-Bus; not linked, no code copied | GPL-2.0-or-later per pacman |
+| BlueZ's obexd 5.88 (package bluez-obex) | `grassfield-connect-messages.service` runs it while an iPhone whose messages are allowed is connected (ADR-0103 lot C7); a separate program, called over D-Bus | GPL-2.0-only per pacman |
+| ufw (package ufw, Omarchy's) | `grassfield-connect-helper` writes and removes Connect's rules with it (ADR-0103); a separate program | "GPL3" per pacman; run, not linked |
 | extra-cmake-modules (build) | CMake modules | pacman "LGPL"; module headers BSD-3-Clause/BSD-2-Clause |
 | uwsm | session launcher | MIT |
 
@@ -115,6 +125,18 @@ linked to LGPL hosts, and for the GPL-3.0 ffmpeg loaded by Preview and, through 
 Both notices ship as `clipboard-protocols-notices.txt`. Test only, never shipped: `tests/fixtures/fake-clipboard-server` compiles their
 server code.
 
+## 2b. Wayland protocol definitions in grassfield-connect-input (ADR-0103)
+
+| File | Source | Licence per the file | Use |
+|---|---|---|---|
+| `bridges/connect/protocols/virtual-keyboard-unstable-v1.xml` | the wlroots / Purism protocol, reduced to its requests, enums and arguments (the copy of `tests/tools/vkbd`) | MIT (its `<copyright>`: Kristian Høgsberg, Intel Corporation, Collabora Ltd., Purism SPC) | `wayland-scanner` client code compiled into `grassfield-connect-input` |
+| `bridges/connect/protocols/wlr-virtual-pointer-unstable-v1.xml` | wlr-protocols (copied from the Arch package's `/usr/share/wlr-protocols`) | MIT (its `<copyright>`: Josef Gajdusek) | the same |
+| `bridges/connect/protocols/xdg-output-unstable-v1.xml` | wayland-protocols, `unstable/xdg-output/` (copied from the Arch package's `/usr/share/wayland-protocols`) | MIT (its `<copyright>`: Red Hat Inc.) | the same |
+
+The notices ship as `connect-protocols-notices.txt`. KDE Connect, sshfs and xdg-desktop-portal are run as programs of their own packages:
+nothing of them is linked, copied or shipped. `engine-types.so`, which the loader brings into KDE Connect's daemon, is Grassfield's own code
+(MIT) and links Qt only.
+
 ## 3. Omarchy-derived code (MIT)
 
 Portions adapted from Omarchy (`pacman -Qi omarchy` 4.0.4: MIT, URL `https://github.com/basecamp/omarchy`; the
@@ -125,8 +147,9 @@ Grassfield source headers name `omacom/omarchy`, branch quattro; both are record
 | `shell/security/lock/Lock.qml` | `shell/plugins/lock/Service.qml` | PamContext wiring, WlSessionLock secure state, stranded-lock signal |
 | `shell/security/idle/Idle.qml` | `shell/plugins/services/idle/Service.qml` | IdleMonitor with respectInhibitors |
 | `shell/security/polkit/AuthAgent.qml` | `shell/plugins/polkit/PolkitAgent.qml` | PolkitAgent/AuthFlow wiring |
+| `shell/services/AgentUsageLogic.js` | `shell/plugins/agents/` | The rules of the agents panel: accounts split into rows, model-scoped windows, the alarm's thresholds, the refresh rhythm, the table of the agents' commands |
 
-These three files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
+The first three files are security modules; their headers say "Copyright (c) David Heinemeier Hansson, MIT License", as
 upstream's LICENSE at tag v4.0.4 (basecamp/omarchy@c668141e9c42b13c80c9ca4ea108e11708c5e8a5, the installed version;
 identical at v4.0.6). The installed omarchy package carries no licence file; the text below is upstream's LICENSE,
 verbatim (also shipped as `omarchy-MIT.txt`; `scripts/dev/check-licenses.sh` compares the text from the copyright line on with
@@ -181,7 +204,9 @@ Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symb
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield
 logo is excluded: all rights reserved, the owner's mark. It is two files: `branding/icons/symbolic/grassfield-logo-full.svg`
-(the full mark) and `branding/icons/symbolic/grassfield-logo.svg` (its 16-24 px optical version).
+(the full mark) and `branding/icons/symbolic/grassfield-logo.svg` (its 16-24 px optical version), and the hills alone that
+`GrassfieldMark` draws above its horizon line: `ui/Grassfield/Ui/mark/grassfield-mark-hills.svg` and
+`ui/Grassfield/Ui/mark/grassfield-mark-hills-optical.svg`.
 
 AI assistance: parts of the artwork and of the code were produced with AI assistance under the owner's direction, and
 are published by the owner under the licences stated in this file and in `branding/LICENSES.md`.

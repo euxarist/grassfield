@@ -298,7 +298,7 @@ SettingsPage {
     // Omarchy session's too: the footnote says so.
     SettingsGroup {
         visible: root.terminalThemes.light.length + root.terminalThemes.dark.length > 0
-        caption: qsTr("Terminal and Developer Apps")
+        caption: qsTr("Other Terminals and Developer Apps")
         footnote: qsTr("The Omarchy session uses the same theme and its wallpaper.")
 
         SettingsRow {

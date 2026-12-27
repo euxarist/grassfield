@@ -10,8 +10,13 @@
 # scripts/dev/upstream-drift.sh.
 # omarchy-newest-migration 1798071784
 # omarchy-package 4.6.3-1
+# omarchy-store-also 1796379325 4.6.0-1
+# omarchy-store-also 1796627673 4.6.1-1
 # upstream the files of the signed package omarchy 4.6.3-1 (and omarchy-settings 4.6.3-1) of pkgs.omarchy.org/stable
 # previous: docs/upstream/omarchy-4.5.0.lock (v4.5.0)
+# `omarchy-store-also`: a release the installer accepts and this lock does not review, whose files behind Grassfield Store's commands were
+# compared with 4.6.3's all the same (ADR-0080; its newest migration, its version): from the tags v4.6.0 (1b37ae97) and v4.6.1 (9cf54d39),
+# equal to the signed packages 4.6.0-1 and 4.6.1-1. 4.6.2 needs none: those files are 4.6.3's.
 #
 # Reviewed 2026-12-24 against the Grassfield files named on each line, from the packages 4.5.0-3 and 4.6.3-1: 38 of the 62 files
 # differ. What was ported, what was not and why: docs/compat.md "Omarchy 4.6". The lock, idle, polkit and sleep-lock files were
@@ -64,7 +69,6 @@ b0d62ad7b33c77b5dbf0e00ca758d62d63d627afa59fb3bea65f224e3b754f2f bin/omarchy-upd
 b6826ff39a2ab30107afeeaff3000cd888af7940832dcc894915c3de2989daae bin/omarchy-capture-screenrecording packaging/bin/grassfield-capture
 51d0c12853d0d69f08db01700bf67c50919cb61aa9b5958357ac23a6422b3f96 bin/omarchy-capture-text apps/preview/src/previewlogic.cpp
 2d2b2afcbf4889c34bb6d8c3710ee26b3da639f7e63e61edd9cdc5016073b021 bin/omarchy-capture-qr apps/preview/src/previewlogic.cpp,apps/preview/src/previewapp.cpp
-92e8c4b576cca6075ef4d2a54fe9d693b706a576f53be8a467ac7b725d159a80 bin/omarchy-menu-emoji-insert shell/services/emoji-insert.sh,shell/services/Emoji.qml
 cb6b10b7a377ae670720c00bcd7bdc47207de71198b3b88ab9f68dd2204efff2 bin/omarchy-brightness-display-ddc shell/services/BrightnessLogic.js,shell/services/Brightness.qml,apps/settings/qml/System.js,apps/settings/src/systemguard.cpp
 f55f1b10bec427b5ab8ef45befe9c81504dd3f7078c9dac7f953094043dd6c22 bin/omarchy-brightness-display shell/services/BrightnessLogic.js
 896a4e91035c9c32192922b2b90a62a7a7c35e9785497a83b4eec13d58c1548b bin/omarchy-theme-set packaging/bin/grassfield-terminal-theme

@@ -218,6 +218,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     // start, and starts nothing).
     if (program == QLatin1String("xdg-terminal-exec"))
         return args == QStringList{QStringLiteral("--print-id")};
+    // Keyboard > Modifier Keys and Accents: the xkb options Hyprland runs with. This option alone, and no other word of hyprctl's.
+    if (program == QLatin1String("hyprctl"))
+        return args == QStringList{QStringLiteral("-j"), QStringLiteral("getoption"), QStringLiteral("input:kb_options")};
     // Storage pane: the size of the user's folders.
     if (program == QLatin1String("du"))
         return isFolderSizeQuery(args);
@@ -254,6 +257,10 @@ bool isReadOnlyQuery(const QStringList &argv)
     // Software Update: how many of Omarchy's migrations are still pending (a number; it reads Omarchy's markers and writes nothing).
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-migrate-notify"))
         return args == QStringList{QStringLiteral("--pending")};
+    // Connect (ADR-0103): whether it is on for this account and whether the firewall lets the other devices in, two words that
+    // grassfield-connect-set prints with no argument (it reads systemd's and ufw's files). The installed file, never one on PATH.
+    if (program == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"))
+        return args.isEmpty();
     // ADR-0045 (OC-6, OC-9, OC-10): Omarchy's own checks, each read in full (v4.0.6) and found to write nothing, so a dev
     // session may run them too; no argument comes from the page.
     //   omarchy-hw-fingerprint         exit status 0 when a USB fingerprint reader is there (it reads sysfs only)
@@ -277,6 +284,7 @@ bool isReadOnlyQuery(const QStringList &argv)
     // changes no setting and no display (a DDC/CI read of the brightness), but it writes its own cache under $XDG_RUNTIME_DIR and
     // probes every i2c bus of the machine the first time (ddcutil detect), and a dev session's outputs are the nested
     // compositor's, which no display answers for: a dev session never asks the owner's displays (Displays shows no slider there).
+    // The same holds for `timeout -k 2 12 /usr/lib/grassfield/grassfield-display-ddc <connector> contrast|input` (ADR-0079).
     return false;
 }
 
@@ -511,6 +519,7 @@ bool isActionProgram(const QString &program)
         || program == QLatin1String("omarchy-powerprofiles-set") || program == QLatin1String("brightnessctl") || program == QLatin1String("lpoptions")
         || program == QLatin1String("lp") || program == QLatin1String("cancel") || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
         || program == QLatin1String("/usr/lib/grassfield/grassfield-report") || program == QLatin1String("/usr/lib/grassfield/grassfield-login")
+        || program == QLatin1String("/usr/lib/grassfield/grassfield-connect-set")
         || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift") || program == QLatin1String("gio")
         || program == QLatin1String("busctl") || program == QLatin1String("fwupdmgr") || program == QLatin1String("omarchy-font-set")
         || program == QLatin1String("omarchy-device-touchpad");
@@ -606,7 +615,8 @@ bool isDisplayLine(const QString &line)
 
 bool asksForPassword(const QStringList &argv)
 {
-    return !argv.isEmpty() && (argv.first() == QLatin1String("omarchy-language") || argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-channel-set"));
+    return !argv.isEmpty() && (argv.first() == QLatin1String("omarchy-language") || argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
+                               || argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"));
 }
 
 bool runsAlone(const QStringList &argv)
@@ -630,6 +640,10 @@ int actionTimeoutMs(const QStringList &argv, int requested)
     constexpr int kRepairMs = 31 * 60 * 1000;
     if (isExtensionRepair(argv))
         return std::max(requested, kRepairMs);
+    // Connect turned on the first time: the password, then the engine and what it needs are downloaded and installed.
+    constexpr int kInstallMs = 900000;
+    if (argv == QStringList{QStringLiteral("/usr/lib/grassfield/grassfield-connect-set"), QStringLiteral("on")})
+        return std::max(requested, kInstallMs);
     return asksForPassword(argv) ? std::max(requested, kPromptMs) : requested;
 }
 
@@ -818,11 +832,21 @@ bool isAllowedAction(const QStringList &argv)
     // Displays > Brightness of an external display (ADR-0045 OC-4): Omarchy's DDC/CI command bounded by coreutils' timeout, one
     // connector and a whole percentage, the form that sets a level (never `+N%` or `N%-`, the brightness keys' steps, which only
     // the shell runs). timeout ends the command's whole process group, its ddcutil included, within 14 s, before the 15 s this
-    // action is given (security review, LOW 3). timeout runs nothing else.
+    // action is given (security review, LOW 3).
+    // Displays > Contrast and Input source (ADR-0079 section 3), under the same bound: the installed
+    // /usr/lib/grassfield/grassfield-display-ddc, never one found on PATH, with one connector and `contrast` with a whole
+    // percentage, or `input` with the display's own code for it, two upper-case hexadecimal digits. timeout runs nothing else.
     if (argv.first() == QLatin1String("timeout")) {
         static const QRegularExpression percent(QRegularExpression::anchoredPattern(QStringLiteral("(100|[1-9]?[0-9])%")));
-        return argv.size() == 7 && argv.at(1) == QLatin1String("-k") && argv.at(2) == QLatin1String("2") && argv.at(3) == QLatin1String("12")
-            && argv.at(4) == QLatin1String("omarchy-brightness-display-ddc") && isConnectorName(argv.at(5)) && percent.match(argv.at(6)).hasMatch();
+        static const QRegularExpression input(QRegularExpression::anchoredPattern(QStringLiteral("0[1-9A-F]|[1-9A-F][0-9A-F]")));
+        if (argv.size() < 7 || argv.at(1) != QLatin1String("-k") || argv.at(2) != QLatin1String("2") || argv.at(3) != QLatin1String("12")
+            || !isConnectorName(argv.at(5)))
+            return false;
+        if (argv.at(4) == QLatin1String("omarchy-brightness-display-ddc"))
+            return argv.size() == 7 && percent.match(argv.at(6)).hasMatch();
+        return argv.size() == 8 && argv.at(4) == QLatin1String("/usr/lib/grassfield/grassfield-display-ddc")
+            && ((argv.at(6) == QLatin1String("contrast") && percent.match(argv.at(7)).hasMatch())
+                || (argv.at(6) == QLatin1String("input") && input.match(argv.at(7)).hasMatch()));
     }
     // Sound: exactly the three forms of the page (qml/System.js): a device made the default, its volume (0.00 to 1.50), its mute.
     if (argv.first() == QLatin1String("wpctl")) {
@@ -841,6 +865,9 @@ bool isAllowedAction(const QStringList &argv)
         return argv.size() == 2
             && (argv.at(1) == QLatin1String("stable") || argv.at(1) == QLatin1String("beta") || argv.at(1) == QLatin1String("repair")
                 || argv.at(1) == QLatin1String("off") || argv.at(1) == QLatin1String("hold") || argv.at(1) == QLatin1String("unhold"));
+    // Connect (ADR-0103 D5): on (the polkit dialog when the engine or the firewall needs it) or off.
+    if (argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-connect-set"))
+        return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
     // Printers: the user's default printer, or one queue's paper size (~/.cups/lpoptions).
     if (argv.first() == QLatin1String("lpoptions"))
         return (argv.size() == 3 && argv.at(1) == QLatin1String("-d") && isPrinterName(argv.at(2)))

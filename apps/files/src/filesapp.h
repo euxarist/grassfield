@@ -65,6 +65,7 @@ namespace grassfield::apps {
 class OngoingPublisher;
 }
 class PlacesModel;
+class ConnectDevices;
 class KioPrompts;
 class DocumentIndex;
 
@@ -96,6 +97,7 @@ class FilesApp : public QObject
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
     // Settings > Mouse > Open with one click (pointer.openWithOneClick): a plain click opens the item.
     Q_PROPERTY(bool openWithOneClick READ openWithOneClick NOTIFY appearanceChanged)
+    Q_PROPERTY(QVariantList connectDevices READ connectDevices NOTIFY connectDevicesChanged)
     // accessibility.increaseContrast and accessibility.textSize (1 to 1.3), as the Store reads them (ADR-0039 step 23).
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
@@ -551,6 +553,22 @@ public:
     // the send. `argv` is ShareLogic.js's vector, Omarchy's own invocation followed by the items; anything else is refused.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(const QStringList &argv);
+    // Share > Send to a device paired with this computer (Grassfield Connect, connectdevices.h): [{id, name}] of those that take
+    // files now, and the send of local paths (ShareLogic.localPaths).
+    QVariantList connectDevices();
+    void followConnect();
+    // The phone whose files to open once Connect says that they can be ("" for none).
+    void setWantedPhone(const QString &id) { m_wantedPhone = id; }
+    Q_INVOKABLE void sendToDevice(const QString &id, const QStringList &paths);
+    // Used By… (R-6.14.6; UsedBy): the person's own processes that hold the item open, read on a worker thread; usedByRead gives
+    // them, [{pid, name}] by name. Files stops none: openStopAnApp opens the shell's Stop an App and returns why it can't ("").
+    Q_INVOKABLE void readUsedBy(const QUrl &url);
+    Q_INVOKABLE QString openStopAnApp();
+    // The name of an item, or of the volume mounted there.
+    Q_INVOKABLE QString itemName(const QUrl &url) const;
+    // An eject or a removal of `items` failed with `message`: inUse follows when an item is said to be in use (`busy`), or when one
+    // of the person's processes holds one.
+    void offerUsedBy(const QString &message, const QList<QUrl> &items, bool busy);
     // Compare Folders (docs/specs/files.md, "Comparing two folders"): why these two can't be, "" when they can, and their comparison (a
     // FolderCompare, the caller's).
     Q_INVOKABLE QString compareRefusal(const QUrl &left, const QUrl &right) const;
@@ -804,6 +822,7 @@ signals:
     void itemsMoved(const QList<QUrl> &from, const QList<QUrl> &to);
     // `detail`: what the tool or the system said, for Show Details (OperationError; never the message itself).
     void operationFailed(const QString &message, const QString &detail = QString());
+    void connectDevicesChanged();
     // Something done that nobody asked for this minute: a word in the status bar.
     void noticed(const QString &message);
     void oldTrashCounted(int count);
@@ -813,6 +832,9 @@ signals:
     void showRequested();
     // rename() did not take `name` (not allowed, already taken, the job failed): `folder`'s tab opens the field again on it.
     void renameRefused(const QUrl &url, const QString &name, QObject *folder);
+    // The failure operationFailed just told is about `item`, which is in use: the window offers Used By….
+    void inUse(const QString &message, const QUrl &item);
+    void usedByRead(const QUrl &url, const QVariantList &holders);
     // Files wrote the tags or the comment of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -949,6 +971,8 @@ private:
     QTimer m_progressTimer;
     // Each job of the Copy window is also an ongoing activity in the menu bar, with Stop (ADR-0052).
     grassfield::apps::OngoingPublisher *m_ongoing = nullptr;
+    ConnectDevices *m_connect = nullptr; // made when a browser window first asks
+    QString m_wantedPhone;
     void publishJobs();
     // `source`'s amounts, speed and percent are `tracked`'s (the same job, or the copy a paste runs inside).
     void followAmounts(KJob *tracked, KJob *source);
@@ -1069,6 +1093,7 @@ private:
     // The way back (`back`) or forward of a command that is not made of steps; it is moved from one history to the other when done.
     void redoOther(const CustomCommand &command, bool back);
     void undoOfKio(quint64 serial);
+    void offerUsedByAfter(KJob *removal, const QList<QUrl> &items);
     // Turns the pictures on m_rotations' thread, then tells `done` which of them were. Undo and Redo wait meanwhile: what they
     // would take next is not known yet, or is about a picture that is being written.
     void turn(const QStringList &paths, bool clockwise, const std::function<void(const QStringList &)> &done);

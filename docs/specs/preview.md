@@ -34,7 +34,7 @@ network streams, image adjustments, syntax highlighting, Glance as a persistent
 single instance.
 
 ## Behavior
-1. P1 Command line: `grassfield-preview [--glance] [--] <path-or-file-url>…` (`--follow`, given by Files only and absent from `--help`: P16). Arguments are validated in
+1. P1 Command line: `grassfield-preview [--glance] [--page <n>] [--] <path-or-file-url>…` (`--page`: the page a PDF opens at, from 1; `--follow`, given by Files only and absent from `--help`: P16). Arguments are validated in
    `src/previewlogic.cpp`: a path (relative ones against the current directory) or a `file:` URL (empty host or
    `localhost`, no query or fragment). Any other scheme (`http`, `ftp`, `smb`, `data`…), a remote file host, a
    directory, a device, a FIFO or a missing file is refused. The technical words go to stderr; the window says it in the person's

@@ -20,6 +20,7 @@
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "keywindow.h"
+#include "shownwindows.h"
 #include "windowchrome.h"
 #include "previewapp.h"
 #include "glanceinput.h"
@@ -80,6 +81,8 @@ int main(int argc, char *argv[])
     parser.addOption(glanceOption);
     const QCommandLineOption startOption(QStringLiteral("start"), QObject::tr("Show file number <n> of the given files first (0 is the first)."), QStringLiteral("n"));
     parser.addOption(startOption);
+    const QCommandLineOption pageOption(QStringLiteral("page"), QObject::tr("Open the document at page <n> (1 is the first)."), QStringLiteral("n"));
+    parser.addOption(pageOption);
     // What Files adds (ADR-0084): the items to show come on the standard input, the one shown goes to the standard output.
     QCommandLineOption followOption(QStringLiteral("follow"));
     followOption.setFlags(QCommandLineOption::HiddenFromHelp);
@@ -116,6 +119,7 @@ int main(int argc, char *argv[])
     // --start <n> only applies to the files named on the command line.
     PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing, nullptr, away);
     backend.setRefusal(args.refusal, args.refused);
+    backend.setStartPage(qMax(0, parser.value(pageOption).toInt()));
     const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Everything : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;
@@ -124,6 +128,10 @@ int main(int argc, char *argv[])
     GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
     engine.setUiLanguage(grassfield::i18n::uiLocale().name()); // the words' language; the default locale follows the region
+    // The document of the window, for whoever goes on with it on another computer (docs/specs/connect.md CN-14, CN-15). A Glance is a look,
+    // not a document that is open.
+    if (!glance)
+        (new grassfield::apps::ShownWindows(&engine))->serve(QDBusConnection::sessionBus());
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH adds the repo in dev.
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
     // addImportPath puts a path before the ones searched so far, so the system directory above would shadow the tree's own

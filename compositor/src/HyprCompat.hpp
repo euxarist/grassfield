@@ -40,6 +40,7 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/helpers/Color.hpp>
 #include <hyprland/src/helpers/memory/Memory.hpp>
+#include <hyprland/src/managers/SeatManager.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/output/MonitorResources.hpp>
@@ -57,8 +58,14 @@
 #include <hyprland/src/render/transformer/Transformer.hpp>
 #include <hyprland/src/state/WorkspaceQuery.hpp>
 #include <hyprland/src/state/WorkspaceState.hpp>
+#if __has_include(<hyprland/src/state/WorkspacePlacementController.hpp>)
+#include <hyprland/src/state/WorkspacePlacementController.hpp>
+#endif
 #include <hyprland/src/xwayland/XSurface.hpp>
 #include <hyprland/src/xwayland/XWayland.hpp>
+
+#include <linux/input-event-codes.h>
+#include <xkbcommon/xkbcommon.h>
 
 #include <algorithm>
 #include <array>
@@ -290,6 +297,16 @@ namespace gf::compat {
 #endif
     }
 
+    // Hyprland draws `w` over the zoomed window of its workspace (0.56: CWindow::m_allowedOverFullscreen, set by a raise and taken
+    // from every window when one is zoomed). True on a Hyprland that no longer says it: then nothing is asked again.
+    template <typename P>
+    bool allowedOverFullscreen(const P& w) {
+        if constexpr (requires { static_cast<bool>(w->m_allowedOverFullscreen); })
+            return w->m_allowedOverFullscreen;
+        else
+            return true;
+    }
+
     // xdg-toplevel-tag-v1's tag.
     template <typename P>
     std::optional<std::string> xdgTag(const P& w) {
@@ -353,7 +370,12 @@ namespace gf::compat {
     template <typename P>
     float rounding(const P& w) {
 #if GF_HYPRLAND_057
-        return w->presentation().rounding();
+        // Hyprland after 0.57.0 returns per-corner radii; the plugin draws one radius.
+        const auto r = w->presentation().rounding();
+        if constexpr (std::is_arithmetic_v<std::remove_cvref_t<decltype(r)>>)
+            return r;
+        else
+            return r.max();
 #else
         return w->rounding();
 #endif
@@ -517,10 +539,20 @@ namespace gf::compat {
         for (const auto& ls : layers | std::views::reverse) {
             if (!ls || !ls->mapped() || !ls->acceptsInput() || !ls->popupHead())
                 continue;
-            if (const auto at = ls->popupHead()->at(pos, true)) {
+            // Hyprland after 0.57.0 replaced CPopup::at with surfaceAt (the surface and its local coordinates). A generic
+            // lambda, so the branch the installed headers lack is never instantiated.
+            const auto hit = [&](const auto& head) -> std::pair<SP<CWLSurfaceResource>, Vector2D> {
+                if constexpr (requires { head->surfaceAt(pos); })
+                    return head->surfaceAt(pos);
+                else if (const auto at = head->at(pos, true))
+                    return {at->wlSurface()->resource(), pos - at->coordsGlobal()};
+                else
+                    return {};
+            }(ls->popupHead());
+            if (hit.first) {
                 *layerFound    = ls.lock();
-                *surfaceCoords = pos - at->coordsGlobal();
-                return at->wlSurface()->resource();
+                *surfaceCoords = hit.second;
+                return hit.first;
             }
         }
         return nullptr;
@@ -555,6 +587,15 @@ namespace gf::compat {
 #else
         return g_pInputManager->getModsFromAllKBs();
 #endif
+    }
+
+    // `keycode` (evdev, as Hyprland's key event carries it) is Escape on the seat's keyboard now, wherever its keymap puts it; its usual
+    // key when there is no keymap to ask.
+    inline bool isEscape(uint32_t keycode) {
+        const auto keyboard = g_pSeatManager ? g_pSeatManager->m_keyboard.lock() : nullptr;
+        if (!keyboard || !keyboard->m_xkbState)
+            return keycode == KEY_ESC;
+        return xkb_state_key_get_one_sym(keyboard->m_xkbState, keycode + 8) == XKB_KEY_Escape; // xkb keycodes: evdev's plus 8
     }
 
     // 0.57 made the focus reasons bits and splits a click into CLICK_DOWN and CLICK_UP (both with the CLICK bit): those are
@@ -656,6 +697,44 @@ namespace gf::compat {
         return State::workspaceState()->createNumbered(::Workspace::SWorkspaceNumberedID{static_cast<::Workspace::WorkspaceIDContainer>(id)}, monitor);
 #else
         return State::workspaceState()->create(id, monitor->m_id);
+#endif
+    }
+
+    // ---- the workspaces of an output that went away (docs/specs/tiling.md TL41) ----
+
+    // Hyprland 0.56 writes the output's name on each of its workspaces when it goes away and gives them back to the next output of
+    // that name (CMonitor::onDisconnect, onConnect). "" when none is written, or on a Hyprland that keeps no such name.
+    template <typename P>
+    std::string lastMonitorOf(const P& ws) {
+        if constexpr (requires { std::string{ws->m_lastMonitor}; })
+            return ws->m_lastMonitor;
+        else
+            return {};
+    }
+
+    // Moves `ws` with its windows onto `monitor` (nothing moves when it is there), as Hyprland does for a returning output, and forgets
+    // the name it waited for. False
+    // on a Hyprland whose controller has another form: the workspace stays where it is.
+    template <typename P>
+    bool giveBackWorkspace(const P& ws, const PHLMONITOR& monitor) {
+        if constexpr (requires { State::workspacePlacementController()->moveWorkspaceToMonitor(ws, monitor, true); ws->m_lastMonitor.clear(); }) {
+            if (!State::workspacePlacementController())
+                return false;
+            State::workspacePlacementController()->moveWorkspaceToMonitor(ws, monitor, true);
+            ws->m_lastMonitor.clear();
+            return true;
+        } else
+            return false;
+    }
+
+    // The workspace Hyprland shows again on an output of this name (what it showed when it went away); null when it knows none, and
+    // on 0.57, which does not say it.
+    inline PHLWORKSPACE rememberedWorkspace([[maybe_unused]] const std::string& output) {
+#if GF_HYPRLAND_057
+        return nullptr;
+#else
+        const auto id = State::workspaceState() ? State::workspaceState()->rememberedWorkspaceForMonitor(output) : std::nullopt;
+        return id ? workspaceById(*id) : nullptr;
 #endif
     }
 
@@ -874,16 +953,28 @@ namespace gf::compat {
 
     // ---- a pass element of the plugin's own (the window shadow, ADR-0076): drawn when the pass runs ----
     // 0.56 and 0.57 both run an EK_CUSTOM element's draw() while the pass renders (IElementRenderer::drawCustom), with the
-    // context passed in 0.57; the element draws there with the renderer and returns no sub-elements.
+    // context passed in 0.57; the element draws there with the renderer (drawGf), then the renderer draws the elements it
+    // hands over (elementsGf: Hyprland's own, made while the pass renders, with that pass's render state; none by default).
+    // The pass's simplification asks where it draws and what it covers (boundingBoxGf, opaqueRegionGf: monitor-local logical;
+    // by default no box, so it gets the pass's whole damage, and covers nothing). None of them may throw.
     class CCustomPassElement : public IPassElement {
       public:
         virtual void drawGf() = 0; // with the current context
+        virtual std::vector<UP<IPassElement>> elementsGf() {
+            return {};
+        }
+        virtual std::optional<CBox> boundingBoxGf() {
+            return std::nullopt;
+        }
+        virtual CRegion opaqueRegionGf() {
+            return {};
+        }
 
 #if GF_HYPRLAND_057
         std::vector<UP<IPassElement>> draw(Render::CRenderContext& ctx) override {
             const CCurrentContext current{ctx};
             drawGf();
-            return {};
+            return elementsGf();
         }
         bool needsLiveBlur(Render::CRenderContext& /*ctx*/) override {
             return false;
@@ -891,10 +982,24 @@ namespace gf::compat {
         bool needsPrecomputeBlur(Render::CRenderContext& /*ctx*/) override {
             return false;
         }
+        std::optional<CBox> boundingBox(Render::CRenderContext& ctx) override {
+            const CCurrentContext current{ctx};
+            return boundingBoxGf();
+        }
+        CRegion opaqueRegion(Render::CRenderContext& ctx) override {
+            const CCurrentContext current{ctx};
+            return opaqueRegionGf();
+        }
 #else
         std::vector<UP<IPassElement>> draw() override {
             drawGf();
-            return {};
+            return elementsGf();
+        }
+        std::optional<CBox> boundingBox() override {
+            return boundingBoxGf();
+        }
+        CRegion opaqueRegion() override {
+            return opaqueRegionGf();
         }
         bool needsLiveBlur() override {
             return false;
@@ -907,6 +1012,16 @@ namespace gf::compat {
             return EK_CUSTOM;
         }
     };
+
+    // Where the renderer draws `box` (device pixels) in the pass being rendered: `box` through that pass's render modifiers,
+    // as IElementRenderer::drawRect and OpenGL renderRect move an element's box (0.57: the translation into a transformed
+    // window's canvas, ElementRenderer drawTransformedWindow; none in a monitor's pass). Read while the pass renders (a
+    // CCustomPassElement's elementsGf), not when the element is queued.
+    inline CBox drawnBox(const CBox& box, RenderContext& ctx = currentContext()) {
+        CBox drawn = box;
+        renderData(ctx).renderModif.applyToBox(drawn);
+        return drawn;
+    }
 
     // Hyprland's shadow shader (the renderer's drawShadow, as its drop shadow draws): `box` and `range` in device pixels on the
     // monitor being rendered, `round` the corner in device pixels. 0.57 takes the render context and the window's presentation.

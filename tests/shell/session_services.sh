@@ -191,17 +191,6 @@ for unit in crash-watch battery-watch migrate-notify automount server-documents;
   u=$pk/systemd/grassfield-$unit.service
   check bash -c 'grep -q "grassfield-$3.service" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$2" && grep -qx "NoNewPrivileges=yes" "$2" && grep -qx "ProtectSystem=strict" "$2" && grep -qx "PrivateTmp=yes" "$2" && grep -q "grassfield-\$unit.service" "$4" && grep -q "for unit in .*$3" "$4"' _ "$auto" "$u" "$unit" "$pk/arch/PKGBUILD"
 done
-# "Show in folder" (ADR-0082): the units, the activation file and the program name each other, and the file is never installed
-# beside Folio's.
-desc="grassfield-file-manager.service and its -name unit: session-only, part of the session target, hardened, the activation file only in the runtime folder"
-check bash -c 'u=$1/systemd/grassfield-file-manager.service n=$1/systemd/grassfield-file-manager-name.service f=$1/dbus/org.freedesktop.FileManager1.service
-  for l in Type=dbus BusName=org.freedesktop.FileManager1 ConditionEnvironment=GRASSFIELD_SESSION=1 PartOf=graphical-session.target Wants=grassfield-file-manager-name.service \
-    NoNewPrivileges=yes ProtectSystem=strict ExecStart=/usr/lib/grassfield/grassfield-file-manager; do grep -qxF -- "$l" "$u" || exit 1; done
-  for l in ConditionEnvironment=GRASSFIELD_SESSION=1 PartOf=graphical-session.target RemainAfterExit=yes; do grep -qxF -- "$l" "$n" || exit 1; done
-  grep -qF "%t/dbus-1/services/org.freedesktop.FileManager1.service" "$n" && [ "$(grep -c "ReloadConfig$" "$n")" = 2 ] &&
-  grep -qx "Name=org.freedesktop.FileManager1" "$f" && grep -qx "SystemdService=grassfield-file-manager.service" "$f" && grep -qx "Exec=/usr/lib/grassfield/grassfield-file-manager" "$f" &&
-  grep -q "share/grassfield/dbus-1/org.freedesktop.FileManager1.service" "$1/arch/PKGBUILD" && ! grep -q "share/dbus-1/services/org.freedesktop.FileManager1" "$1/arch/PKGBUILD" &&
-  grep -q "for unit in .* file-manager file-manager-name " "$1/arch/PKGBUILD"' _ "$pk"
 # The Secret Service handover (ADR-0035 D-12): its first phase (a leftover ksecretd lets go of org.freedesktop.secrets) ends
 # before the shell starts, so no app opened from the Dock reaches KWallet there; the shell never waits more than 10 s for it.
 u=$pk/systemd/grassfield-secrets-handover.service
@@ -228,7 +217,7 @@ LUA
   FINALIZE_RC=1 run_auto
   check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
   desc="autostart: every unit of ours that starts by itself is in it, once"
-  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 16 ]]' _ "$tmp/auto/log"
+  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 15 ]]' _ "$tmp/auto/log"
   desc="autostart: every unit it names is installed"
   missing=""
   for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done
@@ -336,25 +325,28 @@ check grep -qx "export XDG_SESSION_CLASS=user" "$pk/uwsm/env-grassfield"
 desc="grassfield-automount.service runs udiskie with grassfield-askpass as its password command; the helper is built and installed to /usr/lib/grassfield"
 check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-automount" "$1" && grep -qxF "udiskie --automount --no-notify --no-tray --password-prompt \"/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}\" &" "$3" && grep -qF "install(TARGETS grassfield-prompter grassfield-askpass RUNTIME DESTINATION lib/grassfield)" "$2" && grep -qF "add_executable(grassfield-askpass src/askpass.cpp" "$2"' _ "$pk/systemd/grassfield-automount.service" "$root/bridges/prompter/CMakeLists.txt" "$pk/bin/grassfield-automount"
 # A10-11: a stick connected while the session is locked is opened at the unlock, not before (docs/specs/security.md, "Lock
-# coverage"). The real program on stand-ins: udiskie counts while it runs, logind's answer is a file, its signals another.
+# coverage"). The real program on stand-ins: udiskie only stays, logind's answer is a file, its signals another, read from its first
+# line (gdbus listens before it says whose the name is). What the kernel says of the process is waited for, never a delay.
 desc="removable media: udiskie is held while logind says the session is locked, goes on at the unlock, and its end is the unit's"
 if command -v setsid >/dev/null; then
   mkdir -p "$tmp/am"
-  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nn=0\nwhile [[ ! -e %s/am/end ]]; do n=$((n + 1)); echo "$n" >"%s/am/n"; sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" "$tmp" >"$tmp/am/udiskie"
+  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nwhile [[ ! -e %s/am/end ]]; do sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" >"$tmp/am/udiskie"
   printf '#!/bin/bash\ncase "$*" in *LockedHint*) cat "%s/am/hint" ;; *Display*) echo 7 ;; esac\n' "$tmp" >"$tmp/am/loginctl"
-  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n 0 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
+  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n +1 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
   chmod +x "$tmp/am"/{udiskie,loginctl,gdbus}
   echo no >"$tmp/am/hint"; : >"$tmp/am/signals"
   setsid env -u XDG_SESSION_ID PATH="$tmp/am:$PATH" bash "$pk/bin/grassfield-automount" >/dev/null 2>&1 &
   am=$!
-  moves() { local a; sleep 0.6; a=$(cat "$tmp/am/n" 2>/dev/null); sleep 0.6; [[ $(cat "$tmp/am/n" 2>/dev/null) != "$a" ]] && echo runs || echo held; }
+  # Whether udiskie is stopped (state T) or not, once it is as asked or after 20 s.
+  now() { grep -q '^State:[[:space:]]*T' "/proc/$(cat "$tmp/am/pid" 2>/dev/null)/status" 2>/dev/null && echo held || echo runs; }
+  becomes() { local i; for ((i = 0; i < 200; i++)); do [[ -s $tmp/am/pid && $(now) == "$1" ]] && break; sleep 0.1; done; now; }
   hint() { echo "$1" >"$tmp/am/hint"; echo "/org/freedesktop/login1/session/_37: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])" >>"$tmp/am/signals"; }
-  a=$(moves); hint yes; b=$(moves); hint no; c=$(moves)
-  hint yes; sleep 0.6; : >"$tmp/am/end"; d=$(moves); hint no
+  a=$(becomes runs); hint yes; b=$(becomes held); hint no; c=$(becomes runs)
+  hint yes; d=$(becomes held); : >"$tmp/am/end"; sleep 0.5; d+=" $(now)"; hint no
   rc=0; wait "$am" || rc=$?
-  pkill -f "tail -n 0 -f $tmp/am/signals" || true
+  pkill -f "tail -n [+]1 -f $tmp/am/signals" || true
   pkill -s "$am" || true
-  check test "$a $b $c $d $rc" = "runs held runs held 5"
+  check test "$a $b $c $d $rc" = "runs held runs held held 5"
 else
   echo "SKIP: $desc (no setsid)"
 fi

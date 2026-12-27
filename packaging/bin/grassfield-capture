@@ -40,7 +40,7 @@
 # (Preview plays it) follows. A recording with --save clipboard is not offered (a movie is not copied): it goes to the Videos
 # folder. While a recording or a countdown runs this helper holds a lock and keeps its state in a private file,
 # $XDG_RUNTIME_DIR/grassfield/capture-state.json (0600, by rename, in the 0700 folder of the capture notice), which the shell watches (its countdown and the menu bar's stop item):
-#   {"v": 1, "phase": "idle" | "starting" | "selecting" | "countdown" | "shooting" | "recording", "kind": "shot" | "recording",
+#   {"v": 1, "phase": "idle" | "starting" | "selecting" | "countdown" | "shooting" | "recording" | "frozen", "kind": "shot" | "recording" | "tool",
 #    "pid", "start", "until" (ms since the epoch, countdown), "rect" {x, y, w, h} and "output" (where the capture is),
 #    "recorder", "recorderStart" and "started" (ms, recording), "seq" (shooting)}
 # Before every grim call and every recorder start (ADR-0066 D-1) the phase is "shooting", with "seq", 16 random hex digits: the
@@ -60,7 +60,14 @@
 # `wl-copy --sensitive` (never in clipboard history, ADR-0034 PV-1) and never written to the result file, else the text is
 # copied. A notice says it (no text gives one); kind "text" in the result file holds the first 512 characters of text (and "qr": true when it came from a QR code, never the data).
 # Refused under the lock.
-#   grassfield-capture selection --freeze [--save ...] [--pointer]   (ADR-0066 D-1, C4)
+#   grassfield-capture text --print [--geometry "X,Y WxH"]
+# The same area read for the shell's Search (ADR-0094 D-12, docs/specs/text-commands.md): its text goes to the standard output and nowhere
+# else: no copy, no notice, no result file. QR codes are not read (one may hold a password). Exit 0 with the text, 3 when no area
+# was chosen, 4 when there is no text in it, 5 without tesseract or its languages, 1 when it is refused or fails.
+#   grassfield-capture picture --print [--geometry "X,Y WxH"]
+# The area itself, for a model of the user's that reads pictures: a PNG in base64 on the standard output, PICTURE_PIXELS at most, and
+# nowhere else. The same exits.
+#   grassfield-capture selection|window --freeze [--save ...] [--pointer]   (ADR-0066 D-1, C4; slice A5)
 #   grassfield-capture choose --token T (--geometry "X,Y WxH" | --cancel)
 # The frozen screen: after the shooting handshake every display is grabbed into $XDG_RUNTIME_DIR/grassfield/frozen/ (0700, files
 # 0600, binary PPM), the state says phase "frozen" with a random 128-bit "token" and "frames" [{output, path, rect, scale}], and
@@ -70,7 +77,13 @@
 # written. The helper reads that file only as a private regular file (no link, one name, 0600, at most 4 KiB, version 1, the
 # token, a geometry inside a frame, or "cancel"), deletes it, crops the frozen frame (logical to device pixels with the frame's
 # scale, rounded outwards) and goes on as a screenshot. Frames and choice are removed on a picture, a cancel, the timeout, stop
-# (SIGINT), SIGTERM and the lock; a left-over folder at the next freeze. Refused under the lock (exit 1).
+# (SIGINT), SIGTERM and the lock; a left-over folder at the next freeze. Refused under the lock (exit 1). The state's "mode" is
+# the mode asked for ("window": the shell offers the windows only). The keys (`selection` with no option) freeze too when
+# capture.freeze is on (Options > Freeze Screen) and the shell acknowledged the handshake; without a shell, or while another
+# capture owns the state, slurp's live crosshair chooses. A second press while the screen is frozen cancels it, as the crosshair's.
+#   grassfield-capture freeze   (ADR-0079 section 3.2: Pick Color, Ruler)
+# The same frozen screen for the shell's own tools, with "kind" "tool": nothing is chosen, saved or copied by this helper. The shell
+# answers (`choose --cancel`) as soon as it has read the frames, and they are removed.
 #   grassfield-capture stop
 # ends what that state names (the menu bar's stop item, Ctrl-Cmd-Esc, the session locking): SIGINT to the recorder this helper
 # started (gpu-screen-recorder saves its file on SIGINT), recognised by its pid, its start time and its parent (this helper's
@@ -86,6 +99,7 @@
 # plays when Settings > Sound > "Play user interface sound effects" is on (ADR-0047 B-5: pw-play, at the alert volume, through
 # the effects output), never in a development session (ADR-0019: the nested session runs on the owner's machine). Its notice
 # asks for no notification sound (the hint suppress-sound): the capture sound already answered.
+import base64
 import contextlib
 import ctypes
 import datetime
@@ -162,6 +176,10 @@ OUTPUT_NAME = re.compile(r"[A-Za-z0-9._-]{1,64}")
 TOOL_SECONDS = 60
 TOOL_OUTPUT_MAX = 4 * 1024 * 1024
 TEXT_MAX = 1 << 20
+# How `text --print` ends without a text: no area chosen, none in it, nothing to read it with.
+NOT_CHOSEN, NO_TEXT, NO_TOOL = 3, 4, 5
+# A model reads a picture by squares of about 30 pixels, each one a word more of its question: beyond this it takes minutes, or has no room.
+PICTURE_PIXELS = 1500000
 TESSERACT = ["--oem", "1", "--psm", "6", "--dpi", "300"]
 ZBAR = ["-q", "-Sdisable", "-Sqrcode.enable", "-"]
 LANGUAGE_NAME = re.compile(r"[A-Za-z0-9_]{1,32}")
@@ -1076,6 +1094,11 @@ def ack_read(path, seq):
     return len(data) <= ACK_MAX and data in (seq.encode(), seq.encode() + b"\n")
 
 
+def stored_freeze():
+    # Options > Freeze Screen (capture.freeze) for the keys, which give no --freeze: off when absent or not a boolean.
+    return settings_group("capture").get("freeze") is True
+
+
 def handshake(kind):
     # The state says "shooting" with a fresh random seq; the shell hides its thumbnails and writes the seq to capture-ack; this
     # helper waits at most ACK_SECONDS for it. True when this run got the acknowledgement; False without one, and without a
@@ -1367,6 +1390,10 @@ def shot(opts):
     # A screenshot: the screen (every display), a window or a selection, then the toolbar's timer, then the picture.
     if opts["freeze"]:
         return freeze_shot(opts)
+    if opts["keys"] and stored_freeze():
+        done = freeze_shot(opts, fallback=True)
+        if done is not None:
+            return done  # None: no shell shows the frozen screen, or another capture owns the state: slurp's live crosshair
     mode, save = opts["mode"], opts["save"]
     pointer = ["-c"] if opts["pointer"] else []
     monitors = hyprctl("monitors")
@@ -1723,21 +1750,26 @@ def freeze_wait(token, frames):
     return None
 
 
-def freeze_shot(opts):
-    # `selection --freeze`: the screen is grabbed first (every display, after the shooting handshake), the shell shows the
+def freeze_shot(opts, fallback=False, tool=False):
+    # `selection --freeze` (or `window`): the screen is grabbed first (every display, after the shooting handshake), the shell shows the
     # frames and answers through `choose`, and the choice is cropped from the frozen frames: what was on the screen when the key
     # was pressed. The state says "frozen" with a random token while it waits. The frames and the choice file are removed on
-    # every way out: the picture, a cancel, the timeout, `stop` (SIGINT), SIGTERM and the lock.
+    # every way out: the picture, a cancel, the timeout, `stop` (SIGINT), SIGTERM and the lock. `fallback` (the keys): None, with
+    # nothing grabbed, when no shell acknowledged the handshake or another capture owns the state; a second press while the screen
+    # is frozen cancels it (0). `tool` (the action freeze): the frames are for the shell's own tools, any answer ends it, no picture.
     monitors = hyprctl("monitors")
     save = opts["save"]
     if session_locked(monitors):
         return 1
-    folder = None if save == "clipboard" else destination(save)
-    if save != "clipboard" and folder is None:
+    folder = None if save == "clipboard" or tool else destination(save)
+    if save != "clipboard" and not tool and folder is None:
         return 1
     lock = take_lock()
     if lock is None:
-        return 1  # another capture owns the state
+        # Another capture owns the state.
+        if not fallback:
+            return 1
+        return stop() if read_state().get("phase") == "frozen" else None
     dfd = None
     previous = {n: signal.getsignal(n) for n in (signal.SIGINT, signal.SIGTERM)}
 
@@ -1755,6 +1787,8 @@ def freeze_shot(opts):
     try:
         time.sleep(max(0.0, close_previous() - time.monotonic()))
         acknowledged = handshake("shot")
+        if fallback and not acknowledged:
+            return None
         if session_locked():
             return 1
         dfd = open_frozen()
@@ -1762,9 +1796,9 @@ def freeze_shot(opts):
         if frames is None:
             return 1
         token = os.urandom(16).hex()
-        write_state(dict(me(), phase="frozen", kind="shot", token=token, frames=frames))
+        write_state(dict(me(), phase="frozen", kind="tool" if tool else "shot", mode=opts["mode"], token=token, frames=frames))
         got = freeze_wait(token, frames)
-        if got == "cancel":
+        if got == "cancel" or (tool and got is not None):
             return 0
         if got is None or session_locked():
             return 1
@@ -1883,6 +1917,38 @@ def copy_text(text, sensitive=False):
         pass
 
 
+def recognised(image):
+    # The text of a picture (ADR-0066 D-7): None without tesseract or a language of its own, "" when there is none. With it, the
+    # session's language when its data is not installed (session_languages).
+    languages, missing = session_languages() if shutil.which("tesseract") else ("", "")
+    if not languages:
+        return None, missing
+    r = tool(["tesseract", "stdin", "stdout"] + TESSERACT + ["-l", languages], image)
+    return r[1].decode("utf-8", "replace").replace("\f", "").strip() if r is not None and r[0] == 0 else "", missing
+
+
+def print_text(image):
+    # `text --print`: the text to the shell, that reads this process's standard output.
+    found = recognised(image)[0]
+    if not found:
+        return NO_TOOL if found is None else NO_TEXT
+    return hand_over(found[:TEXT_MAX].encode("utf-8"))
+
+
+def hand_over(data):
+    try:
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+    except OSError:
+        return 1
+    return 0
+
+
+def picture_scale(sel, scale):
+    # grim's -s: two pixels for each of the desktop's at least, so that a model reads small letters, and PICTURE_PIXELS in all at most.
+    return "%.4f" % min(max(scale, 2.0), math.sqrt(PICTURE_PIXELS / (sel["w"] * sel["h"])))
+
+
 def text(opts):
     # Capture Text (ADR-0066 D-7, slice C3): an area (--geometry, else the crosshair), grim, the QR codes in it copied as
     # sensitive when there are any, else its text copied; a notice says what happened. QR data is never written to the result
@@ -1898,32 +1964,33 @@ def text(opts):
         ready = close_previous()
     else:
         if selecting(crosshair(False)):
-            return 0
+            return NOT_CHOSEN if opts["print"] else 0
         ready = close_previous()
         sel = choose(monitors)
         if sel is None:
-            return 0
+            return NOT_CHOSEN if opts["print"] else 0
     time.sleep(max(0.0, ready - time.monotonic()))
     if lock_requested():
         return 1
     with shooting("shot") as acknowledged:
         if session_locked():
             return 1
-        r = run(["grim", "-t", "ppm", "-g", geometry_text(sel), "-"], timeout=30)
+        form = ["-t", "png", "-s", picture_scale(sel, place_of(sel, monitors, "")[1])] if opts["print"] == "picture" else ["-t", "ppm"]
+        r = run(["grim"] + form + ["-g", geometry_text(sel), "-"], timeout=30)
         if r is None or r.returncode != 0 or not r.stdout:
             return 1
         image = r.stdout
+    if opts["print"] == "picture":
+        return hand_over(base64.b64encode(image))
+    if opts["print"]:
+        return print_text(image)
     place, scale = place_of(sel, monitors, "")
     codes = read_codes(image)
     if codes:
         copy_text("\n".join(codes), sensitive=True)
         body, shown = QR_COPIED, ""
     else:
-        found = missing = ""
-        if shutil.which("tesseract"):
-            languages, missing = session_languages()
-            r = tool(["tesseract", "stdin", "stdout"] + TESSERACT + ["-l", languages], image) if languages else None
-            found = r[1].decode("utf-8", "replace").replace("\f", "").strip() if r is not None and r[0] == 0 else ""
+        found, missing = recognised(image)
         if not found:
             notify([], TEXT_TITLE, TEXT_NONE if shutil.which("tesseract") else TEXT_MISSING, picture=False)
             return 0
@@ -2211,10 +2278,14 @@ def parse(args):
             return {"action": "choose", "token": args[2], "cancel": False,
                     "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])}}
         return None
-    if args[:1] == ["text"]:
-        m = GEOMETRY_ARG.fullmatch(args[2]) if len(args) == 3 and args[1] == "--geometry" else None
-        if args == ["text"] or (m and int(m[3]) > 0 and int(m[4]) > 0):
-            return {"action": "text", "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])} if m else None}
+    if args == ["freeze"]:
+        return {"action": "freeze", "mode": "selection", "save": "", "pointer": False}
+    if args[:1] == ["text"] or args[:2] == ["picture", "--print"]:
+        printed = args[0] if args[1:2] == ["--print"] else ""
+        rest = args[2:] if printed else args[1:]
+        m = GEOMETRY_ARG.fullmatch(rest[1]) if len(rest) == 2 and rest[0] == "--geometry" else None
+        if not rest or (m and int(m[3]) > 0 and int(m[4]) > 0):
+            return {"action": "text", "print": printed, "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])} if m else None}
         return None
     action = "shot"
     if args[:1] == ["record"]:
@@ -2222,7 +2293,8 @@ def parse(args):
     if not args or args[0] not in (RECORD_MODES if action == "record" else MODES):
         return None
     out = {"action": action, "mode": args[0], "save": None, "timer": 0, "pointer": False, "mic": False, "output": "",
-           "geometry": None, "window": None, "previous": False, "freeze": False}
+           "geometry": None, "window": None, "previous": False, "freeze": False, "keys": args == ["selection"]}  # the keys give no option
+
     seen, i = set(), 1
     while i < len(args):
         option = args[i]
@@ -2252,7 +2324,8 @@ def parse(args):
             out["mic"] = args[i + 1]
             i += 2
         elif option == "--pointer" or (option == "--mic" and action == "record") \
-                or (option in ("--previous", "--freeze") and action == "shot" and out["mode"] == "selection"):
+                or (option == "--previous" and action == "shot" and out["mode"] == "selection") \
+                or (option == "--freeze" and action == "shot" and out["mode"] != "screen"):
             out[option[2:]] = True
             i += 1
         else:
@@ -2278,22 +2351,24 @@ def main():
                          "       grassfield-capture record screen|selection [--save screenshots|desktop|documents|folder|preview]"
                          " [--timer 0|3|5|10] [--pointer] [--mic] [--output NAME (screen)] [--geometry 'X,Y WxH' (selection)]\n"
                          "       grassfield-capture selection --previous [--save ...] [--timer 0|3|5|10] [--pointer]\n"
-                         "       grassfield-capture selection --freeze [--save ...] [--pointer]\n"
+                         "       grassfield-capture selection|window --freeze [--save ...] [--pointer]\n"
+                         "       grassfield-capture freeze\n"
                          "       grassfield-capture choose --token T (--geometry 'X,Y WxH' | --cancel)\n"
-                         "       grassfield-capture text [--geometry 'X,Y WxH']\n"
+                         "       grassfield-capture text [--print] [--geometry 'X,Y WxH']\n"
+                         "       grassfield-capture picture --print [--geometry 'X,Y WxH']\n"
                          "       grassfield-capture stop\n")
         return 2
     if opts["action"] == "stop":
         return stop()
     if opts["action"] == "choose":
         return choose_command(opts)
-    if opts["action"] == "text":
+    if opts["action"] in ("text", "freeze"):
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
         signal.signal(signal.SIGINT, raise_cancelled)
         try:
-            return text(opts)
+            return text(opts) if opts["action"] == "text" else freeze_shot(opts, tool=True)
         except Cancelled:
-            return 0
+            return NOT_CHOSEN if opts.get("print") else 0
     if opts["save"] is None:
         opts["save"] = stored_location()  # the keys: the toolbar's Save to
     if opts["action"] == "record" and opts["save"] == "clipboard":

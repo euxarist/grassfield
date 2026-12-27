@@ -1,0 +1,17 @@
+#!/bin/sh
+# What Ghostty's shell scripts call for `ssh` (ADR-0102 section 5): the remote computer gets a TERM it knows, since few have the
+# entry of this terminal. Everything else is ssh's: its arguments, its environment and its result.
+# Installed to /usr/lib/grassfield/terminal/, never in PATH; the Terminal names the folder to its shells (GHOSTTY_BIN_DIR).
+#   ghostty +ssh [--option...] -- [ssh's arguments...]
+[ "${1-}" = "+ssh" ] || { echo "ghostty: only +ssh is served here" >&2; exit 2; }
+shift
+while [ $# -gt 0 ]; do
+  case $1 in
+    --) shift; break ;;
+    --*) shift ;; # the scripts' own options, for what is not done here
+    *) break ;;
+  esac
+done
+# A multiplexer in the pane has a TERM of its own.
+[ "${TERM-}" != xterm-ghostty ] || export TERM=xterm-256color
+exec ssh "$@"

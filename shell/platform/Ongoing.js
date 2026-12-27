@@ -40,11 +40,12 @@ function isKey(id) {
     return typeof id === "string" && /^[0-9a-f]{16}$/.test(id);
 }
 
-// ---- the shell's own activities: its timers and reminders (docs/specs/notifications.md) ----
-// They stand beside the applications' in the same item, capsule and popover, under ids no application can have.
+// ---- the shell's own activities: its timers and reminders (docs/specs/notifications.md), and what an agent was allowed (docs/specs/act.md) ----
+// They stand beside the applications' in the same item, capsule and popover, under ids no application can have: fffffffffffe for the
+// timers and reminders, which come and go together (withOwn), fffffffffffd for an agreement, which `stays` until its own end.
 
 function isOwnId(id) {
-    return typeof id === "string" && /^fffffffffffe[0-9a-f]{4}$/.test(id);
+    return typeof id === "string" && /^fffffffffff[de][0-9a-f]{4}$/.test(id);
 }
 
 function ownId(n) {
@@ -57,12 +58,18 @@ function ownItem(o) {
         ends: o.ends, actions: o.actions, redacted: false, own: true};
 }
 
-// The state with exactly these activities of the shell's own (what the applications publish stays).
+// {n, title, subtitle, actions}: an agent that may change this desktop (shell/agent/Agreement.qml). It has a Stop that must stay at hand.
+function agreementItem(o) {
+    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: "progress", title: Bridge.plainText(o.title, limits.title),
+        subtitle: Bridge.plainText(o.subtitle, limits.subtitle), progress: null, started: null, ends: null, actions: o.actions, redacted: false, own: true, stays: true};
+}
+
+// The state with exactly these timers and reminders of the shell's own (what the applications publish and an agreement stay).
 function withOwn(state, list) {
     const items = {};
     let seq = state.seq;
     for (const id in state.items) {
-        if (!isOwnId(id))
+        if (!isOwnId(id) || state.items[id].stays === true)
             items[id] = state.items[id];
     }
     for (const it of list) {
@@ -70,11 +77,6 @@ function withOwn(state, list) {
         items[it.id] = Object.assign({}, it, {seq: known !== undefined ? known.seq : ++seq, reached: false, rang: false});
     }
     return {items: items, seq: seq};
-}
-
-// What stays when the bridge goes: the shell's own.
-function ownOnly(state) {
-    return withOwn({items: {}, seq: state.seq}, ordered(state).filter(it => it.own === true));
 }
 
 function isActionId(id) {
@@ -122,19 +124,67 @@ function parse(msg) {
     };
 }
 
+// ---- a phone's call (R-6.16.1, docs/specs/connect.md: Grassfield Connect alone tells one; an application's call has none of it) ----
+
+var callPhases = ["ringing", "dialing", "active", "held"];
+
+// {phase, here, phone} of a call told by Connect, to add to the parsed item: where it stands, whether its sound is on this
+// computer, and its phone's Bluetooth address, by which its sound is found. {} for anything else.
+function callOf(msg) {
+    if (!msg || msg.kind !== "call" || callPhases.indexOf(msg.phase) < 0)
+        return {};
+    return {
+        phase: msg.phase,
+        here: msg.here === true,
+        phone: typeof msg.phone === "string" && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(msg.phone) ? msg.phone : ""
+    };
+}
+
+function isPhoneCall(item) {
+    return !!item && callPhases.indexOf(item.phase) >= 0;
+}
+
+function rings(item) {
+    return !!item && item.phase === "ringing" && !item.redacted && item.ended !== true;
+}
+
+// The buttons an item's capsule carries: Decline and Answer while a phone rings (CN-12), none otherwise (ADR-0074 P1).
+function capsuleButtons(item) {
+    return rings(item) ? item.actions.filter(a => a.id === "decline" || a.id === "answer") : [];
+}
+
+// The phones that have a call, by address.
+function phonesWithCalls(state) {
+    return ordered(state).filter(isPhoneCall).map(it => it.phone);
+}
+
+// Which of the phones in `mutes` keep their microphone muted: those with a call (`now`), and those whose sound is still here (`streams`)
+// although no call is known, because Connect went away in the middle of it. A call that was known (`before`) and ended takes its mute with
+// it, so that the next one does not start muted.
+function mutesKept(mutes, before, now, streams) {
+    return mutes.filter(p => now.includes(p) || (!before.includes(p) && streams.includes(p)));
+}
+
+// The digit a key types on the keypad of a call -> its action, or "".
+function toneOf(text) {
+    if (/^[0-9]$/.test(text))
+        return "tone-" + text;
+    return text === "*" ? "tone-star" : text === "#" ? "tone-hash" : "";
+}
+
 // ---- state: {items: {id: item}, seq: n}; an item keeps its first arrival's `seq` (its place in the bar) ----
 
 function empty() {
     return {items: {}, seq: 0};
 }
 
-// `state` is not changed. A new activity past limits.activities is dropped. An item keeps two marks for the capsule's moments
+// `state` is not changed. A new activity past limits.activities is dropped, but the shell's own. An item keeps two marks for the capsule's moments
 // (ADR-0074): `reached`, its progress was at 1 in some update (an end after it is "done"), and `rang`, its timer's end was
 // already a moment (cleared when the app moves the end).
 function apply(state, item) {
     const items = Object.assign({}, state.items);
     const known = items[item.id];
-    if (!known && Object.keys(items).length >= limits.activities)
+    if (!known && item.own !== true && Object.keys(items).length >= limits.activities)
         return state;
     const seq = known ? known.seq : state.seq + 1;
     const reached = (known !== undefined && known.reached === true) || item.progress === 1;
@@ -151,15 +201,29 @@ function end(state, id) {
     return {items: items, seq: state.seq};
 }
 
+// Without the activities of one source: "" the applications' (the menu bridge), "connect" those of Grassfield Connect. The shell's own
+// always stay.
+function without(state, source) {
+    const items = {};
+    for (const id of Object.keys(state.items)) {
+        if (state.items[id].own === true || (state.items[id].source || "") !== source)
+            items[id] = state.items[id];
+    }
+    return {items: items, seq: state.seq};
+}
+
 // Oldest first.
 function ordered(state) {
     return Object.keys(state.items).map(k => state.items[k]).sort((a, b) => a.seq - b.seq);
 }
 
-// The menu bar's items: the `max` most recently started, left to right in the order they started.
+// The menu bar's items: the `max` most recently started, left to right in the order they started. An agreement is always
+// among them (`stays`): its Stop must stay at hand.
 function barItems(state, max) {
     const all = ordered(state);
-    return all.slice(Math.max(0, all.length - max));
+    let room = Math.max(0, max - all.filter(it => it.stays === true).length);
+    const kept = all.slice().reverse().filter(it => it.stays === true || room-- > 0);
+    return kept.reverse();
 }
 
 // What a locked session may show: the kind, its progress and times, nothing the application wrote, no button.
@@ -205,7 +269,7 @@ function compact(item, nowMs) {
 // The text of a menu bar item: `compact`, but the shell's own activities count in whole minutes until the last one ({kind: "minutes",
 // value}), so that a timer nobody looks at does not wake the computer every second. The capsule and the popover say the seconds.
 function barText(item, nowMs) {
-    if (item.own !== true)
+    if (item.own !== true || item.ends === null)
         return compact(item, nowMs);
     const left = item.ends - nowMs;
     if (item.kind === "timer" && left <= MINUTE)
@@ -255,7 +319,8 @@ function actionLine(id, action) {
 //   - "done": an end after a progress at 1, or a timer at its end (the clock reaches `ends`);
 //   - "stopped": an end before that: a timer ended before its time, a transfer, install or task whose progress was known and
 //     under 1;
-//   - "incoming": a call that starts.
+//   - "incoming": a call that starts; of a phone's calls, one that rings. That one stays until it is answered or stops ringing
+//     (settle), and comes forward again when what kept it away goes (ringing).
 // An activity that told no amount to its end (indeterminate) makes no moment: the shell cannot tell done from stopped, and a
 // wrong word is worse than none (its notification, if the app sends one, says it). A failure an app wants to say keeps its
 // notification (ADR-0074 P2). A redacted item (the session locked) makes none.
@@ -271,7 +336,11 @@ function moment(item, outcome, nowMs) {
 // (apply). A call that is already running when the shell learns of it (the replay after the bridge reconnects, a shell that
 // restarts) started more than `freshMs` ago: not a moment.
 function momentOfUpdate(known, item, nowMs, freshMs) {
-    if (known || !item || item.redacted || item.kind !== "call")
+    if (!item || item.redacted || item.kind !== "call")
+        return null;
+    if (isPhoneCall(item))
+        return rings(item) && !rings(known) ? moment(item, "incoming", nowMs) : null;
+    if (known)
         return null;
     if (item.started !== null && nowMs - item.started > freshMs)
         return null;
@@ -335,6 +404,8 @@ function blocks(ctx) {
     return !!ctx && (ctx.locked === true || ctx.fullscreen === true || ctx.menuOpen === true);
 }
 
+// A phone's call that rings waits for no other moment: it takes the place at once, and what was shown comes back after it.
+//
 // Offers a moment admitted by `admits` (`admitted` false: the state as it was). With none shown it shows at once; a new moment
 // of the shown activity replaces it in place (its newest word, its time again); another activity's waits its turn, the newest
 // last, at most `max` waiting (the oldest gives way); a waiting moment of the same activity is replaced where it waits.
@@ -346,6 +417,10 @@ function offer(state, m, admitted, max, nowMs) {
         return {shown: fresh, queue: []};
     if (state.shown.id === m.id)
         return {shown: fresh, queue: state.queue};
+    if (rings(m.item) && !rings(state.shown.item)) {
+        const after = [state.shown].concat(state.queue.filter(q => q.id !== m.id));
+        return {shown: fresh, queue: after.slice(0, Math.max(0, max))};
+    }
     const at = state.queue.findIndex(q => q.id === m.id);
     if (at >= 0) {
         const queue = state.queue.slice();
@@ -367,6 +442,21 @@ function next(state, nowMs) {
     if (state.queue.length === 0)
         return noMoments();
     return {shown: Object.assign({}, state.queue[0], {at: nowMs}), queue: state.queue.slice(1)};
+}
+
+// Without the moments of calls that ring no more: answered here or on the phone, declined, given up. `activities` is the state of
+// `apply`. The same object when nothing changes.
+function settle(state, activities, nowMs) {
+    const over = m => rings(m.item) && !rings(find(activities, m.id));
+    const queue = state.queue.filter(m => !over(m));
+    if (state.shown !== null && over(state.shown))
+        return next({shown: state.shown, queue: queue}, nowMs);
+    return queue.length === state.queue.length ? state : {shown: state.shown, queue: queue};
+}
+
+// The moments of the phones' calls that ring now, oldest first: the lock, a full-screen window or a menu kept them away and is gone.
+function ringing(activities, nowMs) {
+    return ordered(activities).filter(rings).map(it => moment(it, "incoming", nowMs));
 }
 
 // An activity that ended keeps its item in the bar, in its place, while one of its moments is shown or waits: the capsule grows
@@ -415,7 +505,7 @@ function lineOf(item, outcome, nowMs) {
         return {kind: "fill", value: clamp(item.progress)};
     if (item.ends !== null && item.started !== null && item.ends > item.started)
         return {kind: "fill", value: clamp((nowMs - item.started) / (item.ends - item.started))};
-    if (item.ends === null && item.started === null && outcome !== "stopped")
+    if (item.ends === null && item.started === null && outcome !== "stopped" && item.kind !== "call")
         return {kind: "pulse"};
     return {kind: "none"};
 }

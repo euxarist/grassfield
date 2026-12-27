@@ -365,6 +365,19 @@ TestCase {
         function hasTrash(urls: var): bool {
             return urls.every(url => String(url).startsWith("file:"));
         }
+        // Used By… after an eject or a removal that failed (FilesApp.inUse, readUsedBy, itemName).
+        signal inUse(string message, url item)
+        signal usedByRead(url url, var holders)
+        property var usedByAsked: []
+        function readUsedBy(target: url): void {
+            fakeApp.usedByAsked = fakeApp.usedByAsked.concat([String(target)]);
+        }
+        function openStopAnApp(): string {
+            return "";
+        }
+        function itemName(target: url): string {
+            return "USB";
+        }
         signal noticed(string message)
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
@@ -676,6 +689,12 @@ TestCase {
         }
         function sendWithLocalSend(argv: var): void {
             fakeApp.localSent = fakeApp.localSent.concat([argv]);
+        }
+        // Share > Send to a paired device (ADR-0103): those in reach, and what was sent.
+        property var connectDevices: []
+        property var deviceSent: []
+        function sendToDevice(id: string, paths: var): void {
+            fakeApp.deviceSent = fakeApp.deviceSent.concat([[id, paths]]);
         }
         property QtObject applicationChooser: QtObject {
             id: fakeChooser
@@ -1612,6 +1631,46 @@ TestCase {
         tab.setSearch("");
     }
 
+    function findItem(root: Item, pred: var): Item {
+        if (pred(root))
+            return root;
+        for (const c of root.children) {
+            const found = test.findItem(c, pred);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // Used By… is offered in the banner of an eject or a removal that failed over an item in use (R-6.14.6), until it is answered;
+    // any other failure has no such button.
+    function test_usedByIsOfferedAfterAFailure() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const offer = () => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === "Used By…");
+        fakeApp.usedByAsked = [];
+        fakeApp.operationFailed("“USB” is in use, so it couldn’t be ejected.", "udisks2 said it");
+        verify(!offer());
+        fakeApp.inUse("“USB” is in use, so it couldn’t be ejected.", "file:///run/media/me/USB");
+        compare(browser.bannerText, "“USB” is in use, so it couldn’t be ejected.");
+        compare(browser.bannerDetails, "udisks2 said it", "Show Details stays beside it");
+        const button = offer();
+        verify(button);
+        mouseClick(button);
+        compare(fakeApp.usedByAsked, ["file:///run/media/me/USB"]);
+        compare(browser.bannerText, "", "the banner was answered");
+        verify(browser.sheetUp);
+        fakeApp.usedByRead("file:///run/media/me/USB", [{pid: 41, name: "Foot (bash)"}]);
+        verify(test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === "Foot (bash), Process 41"));
+        type(Qt.Key_Return, Qt.NoModifier);
+        verify(!browser.sheetUp);
+        // Another failure takes the offer away.
+        fakeApp.inUse("In use.", "file:///run/media/me/USB");
+        fakeApp.operationFailed("Something else.", "");
+        verify(!offer());
+        browser.bannerText = "";
+    }
+
     // New File, in the background menu: an empty text file, the person's templates, their folder (docs/specs/files.md, "New files").
     function test_newFile() {
         const files = test.openFiles(false);
@@ -2235,6 +2294,37 @@ TestCase {
         verify(tab.itemMenu(folder).find(i => i.id === "share") === undefined, "nothing to share with: no Share");
         compare(tab.shareMenu(folder), [], "and an empty Share menu");
         fakeApp.localSendInstalled = true;
+        folder.selected = [];
+    }
+
+    // Share > Send to “Pixel 9” (ADR-0103): the paired devices in reach come first, the toolbar's Share button follows them while the
+    // window is open, a click sends the selection, and nothing leaves the Trash.
+    function test_shareSendsToAPairedDevice() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        folder.isApplications = false;
+        folder.selected = [0];
+        fakeApp.devSession = false;
+        browser.localSendShown = false;
+        verify(!browser.shareShown, "nothing to share with");
+        fakeApp.connectDevices = [{id: "a".repeat(32), name: "Pixel 9"}];
+        verify(browser.shareShown, "a device came in reach");
+        const menu = tab.shareMenu(folder);
+        compare(menu[0].name, "Pixel 9");
+        compare(menu[1].id, "localsend", "LocalSend after the paired devices");
+        fakeApp.deviceSent = [];
+        tab.runAction(menu[0].id, folder);
+        compare(fakeApp.deviceSent, [["a".repeat(32), ["/sandbox"]]]);
+        folder.isTrash = true;
+        tab.runAction(menu[0].id, folder);
+        compare(fakeApp.deviceSent.length, 1, "nothing from the Trash");
+        folder.isTrash = false;
+        fakeApp.connectDevices = [];
+        verify(!browser.shareShown, "it went away");
+        browser.localSendShown = true;
+        fakeApp.devSession = true;
         folder.selected = [];
     }
 

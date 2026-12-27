@@ -515,7 +515,7 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
 }
 
 QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel, const QString &networkLabel,
-                            const QString &sharesLabel)
+                            const QString &sharesLabel, const QList<Segment> &named)
 {
     QList<Segment> out;
     QString path = url.path();
@@ -530,7 +530,17 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
         QString home = homePath;
         while (home.size() > 1 && home.endsWith(QLatin1Char('/')))
             home.chop(1);
-        if (!home.isEmpty() && home != QLatin1String("/") && (path == home || path.startsWith(home + QLatin1Char('/')))) {
+        for (const Segment &folder : named) {
+            const QString at = folder.url.toLocalFile();
+            if (at.size() > base.size() && (path == at || path.startsWith(at + QLatin1Char('/')))) {
+                base = at;
+                first = folder.url;
+                out = {folder};
+            }
+        }
+        if (!out.isEmpty()) {
+            // The deepest of them starts the path.
+        } else if (!home.isEmpty() && home != QLatin1String("/") && (path == home || path.startsWith(home + QLatin1Char('/')))) {
             base = home;
             first = QUrl::fromLocalFile(home);
             out.append({home.section(QLatin1Char('/'), -1), first});
@@ -741,6 +751,11 @@ QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
     if (!succeeded || shellIpc.isEmpty())
         return {};
     return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("sounds"), QStringLiteral("trashEmptied")};
+}
+
+QStringList stopAnAppCall(const QStringList &shellIpc)
+{
+    return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("menubar"), QStringLiteral("panel"), QStringLiteral("forcequit"), QString()};
 }
 
 QString foldForMatch(const QString &text)

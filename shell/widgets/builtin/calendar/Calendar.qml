@@ -7,8 +7,8 @@ import "../../Calendar.js" as CalendarMath
 
 // Calendar widget (UI audit 2026-12-09, 5.3; owner decision Q-35: Grassfield's own composition): today's day as the
 // widgets say a day (the weekday in the accent ink of the Mist, the date as a figure, the month and year under it, as the
-// Clock widget), and today marked in its week by the horizon line, the 2 px line of the active window and the Dock
-// (cahier des charges R-4.1.8): a short line of colors.accentLine under today's date, which is also set in the title
+// Clock widget), and today marked in its week by the horizon line, the Dock's form
+// (cahier des charges R-4.2.6; no window wears one, Q-44): a short line of colors.accentLine under today's date, which is also set in the title
 // weight (a shape and a weight, never colour alone). Small: the day, and at its foot the strip of this week's seven dates.
 // Medium: the day at the left; right of it the month, the week of today on a row plate (the row role of docs/design-system.md
 // section 6.1), the other weeks bare, days of the neighbouring months not drawn. Large: the month and year over the same

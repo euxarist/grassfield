@@ -63,8 +63,8 @@ Browse and manage files on KDE Frameworks KIO (owner decision D6): the feature i
 `grassfield-files`, app id `org.grassfield.Files`; never "Finder"). Trash, mounts, network protocols and thumbnailers
 are KIO/Solid's, never reimplemented. Non-goals for v1: an indexed search (the shell Search covers files; the tag
 search walks one folder tree, F16), named tags created in Files (only the colour tags are set here; tags of other
-applications are shown, kept and searchable), sharing services of its own (the Share menu offers LocalSend, Omarchy's,
-since ADR-0045 OC-13: see "Share menu" below), a built-in viewer (Space
+applications are shown, kept and searchable), sharing services of its own (the Share menu offers Connect's paired devices and
+LocalSend, Omarchy's: see "Share menu" below), a built-in viewer (Space
 starts Glance of `grassfield-preview`, see `docs/specs/preview.md`). Recents and Group By arrived with PR 2 ("Views and
 selection").
 
@@ -377,7 +377,7 @@ selection").
 | F4 folders expanded in place: under their folder in every order and in groups, changes on disk, selection, filter, hidden items, a renamed folder, one that can't be read | `tests/unit/files/tst_expandinplace.cpp` | L0 |
 | F4 folders expanded in place: the chevron, Right and Left, the step, the wait, the message | `tests/unit/tst_filesexpand.qml` | L0 |
 | F4 thumbnails of the list and the columns: asked once per row, dropped with it, none for a document | `tests/unit/tst_filesreuse.qml` | L0 |
-| Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
+| Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location; a paired phone's place, closed, opening and open | `tests/unit/tst_filessidebar.qml` | L0 |
 | Quick actions: the lists of the pane, the item menu and the File menu (`tst_filesgallery.qml`, `tst_filesbrowser.qml`, `tst_filesglobalmenu.qml`); a rotation undone and redone, with a picture that is gone (`tst_fileops.cpp`). Copies and PDF: `tst_picturecopy.cpp` (what is read, names, upright, sizes, transparency, texts not carried, colour space, full disk, pages) and `tst_picturejob.cpp` (nothing replaced, a disk without unnamed files, a picture that can't be read, a read-only folder, a child that hangs or dies, Stop, Undo and Redo, the editor given the copy). Rotation: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
 | What a file says of itself: Exif in each container and both byte orders, a damaged picture read within its bounds, the answers of the two programs, their sandbox (its options, its walls tried from inside, ffprobe on real files), once for each state of the file, never a FIFO or a device, a program that hangs, floods or fails, the last shown first | `tests/unit/files/tst_filefacts.cpp`, `tests/unit/files/tst_factsreader.cpp` (gtest; two of them need a kernel with user namespaces) | L0 |
@@ -398,7 +398,7 @@ selection").
 | F11 | nested: drag of a file onto a folder moved it (sandbox), Ctrl+Z moved it back | L1 |
 | F14 | nested, private bus with the bridge: File, Edit, View, Go in the bar; File > New Folder and Edit > Undo clicked with the pointer created and removed the folder (sandbox); Open With lists the selection's applications; `tests/integration/global_menus.sh` covers the same T1 path with Preview | L1 |
 | Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, no match vs error, Contents needs the index), the disk completing both (a file newer than the database, a folder the index skips, each path once), a program that hangs, the bound that stopped it, superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
-| Contents rows in a folder without an index: the phrase as plain text, no link, nothing hidden, no large or binary file, never the user's ripgrep configuration (it can name a program); several rows; the home folder is not read; a folder reached through a link is searched (E1.1) | `tests/unit/files/tst_search.cpp` (`FileSearchContents.*`, `AFolderReachedThroughALinkIsSearched`; skipped without `rg`) | L0 |
+| Contents rows in a folder without an index: the phrase as plain text, no link, nothing hidden, no large or binary file, never the user's ripgrep configuration (it can name a program); several rows; the home folder too, the nearest files first (ADR-0027, amendment 2); a folder reached through a link is searched (E1.1) | `tests/unit/files/tst_search.cpp` (`FileSearchContents.*`, `AFolderReachedThroughALinkIsSearched`; skipped without `rg`) | L0 |
 | What a search lacks is said with the status bar hidden: in the empty view, above the results, never while it runs; the home folder is offered once (E1.1) | `tests/unit/tst_filesbrowser.qml` (`test_aSearchSaysWhatItLacks`, `test_searchScopesAreTwoPlaces`) | L0 |
 | Glance on items of another place (E3.6): asked, got, shown, left, too large, unreadable, written again, a folder's first items, at most eight copies, none left after; the addresses never leave Files | `tests/unit/files/tst_glancecopies.cpp`, `tst_glancelink.cpp`, `tests/unit/preview/tst_previewapp.cpp`, `tests/unit/tst_previewglance.qml` | L0 |
 | What Git says (E3.7): each line of its answer, folders, a repository found from any folder in it, linked working trees; a program that hangs or says too much; asked again after a commit; a repository received runs nothing and writes nothing (with bubblewrap) | `tests/unit/files/tst_gitwatch.cpp` |
@@ -408,6 +408,7 @@ selection").
 | A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
+| Used By… (R-6.14.6): an open file, a working directory, a program, a mapped file, hard links, a deleted file, a neighbour's name, the unit's application; read and offered through FilesApp only for an item in use; the sheet, its Stop an App and its refusal; the banner's button. An eject refused by a real volume: not testable here (F5) | `tests/unit/files/tst_usedby.cpp` (gtest, 5 tests, real child processes); `tests/unit/files/tst_fileops.cpp` (UsedByIsReadAndOfferedOnlyForAnItemInUse); `tests/unit/files/tst_filelogic.cpp`; `tests/unit/tst_filesinfoapp.qml` (test_usedByTellsWhoHoldsTheItem); `tests/unit/tst_filesbrowser.qml` (test_usedByIsOfferedAfterAFailure) | L0 |
 | Rename N Items (FP-57): Replace (text, regular expression, any part), Add, Format (index, counter, date, date taken), Change Case, checks before renaming, the order of the renames | `tests/unit/files/tst_renamelogic.cpp` (gtest) | L0 |
 | Rename N Items: every name at every change, what is wrong and where, a name taken in the folder, the dates read off the GUI thread; its sheet with the keyboard | `tests/unit/files/tst_renamebatch.cpp` (gtest), `tests/unit/tst_filesrenamesheet.qml` | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
@@ -452,6 +453,10 @@ selection").
   at most 20 each, the URL without any password, decision F-9).
 - Search location `grassfield-search:/?q=<text>&in=<local folder URL>&c=<attribute>:<op>:<unit>:<value>…` (ADR-0027;
   Files-internal like a tag search: `in` absent searches the home folder, each `c` is a filter row, all percent-encoded).
+- `grassfield-files --search <search location>` (ADR-0027, amendment 2): the same search without a window, for the shell's Search.
+  One JSON object a line on standard output: `{"path":…,"when":<ms>}` as the files are found, then `{"done":true,"lacks":[…]}`
+  (`results`, `items`, `contents`, `texts`); exit 2 for anything that is not a search location. Test: `tst_search.cpp`
+  (`SearchCommandLine.*`).
 - Saved searches: one JSON file per search in `$XDG_DATA_HOME/grassfield/saved-searches/` (folder 0700, files 0600,
   written atomically; ADR-0020): `{"version":1,"name":…,"scope":"computer"|<folder URL>,"query":…,"filters":[{attribute,
   op, value, unit}],"sidebar":bool}`; at most 200 files of 64 KiB are read, a file that is not version 1 JSON is left as
@@ -461,8 +466,8 @@ selection").
   portal's key in place of the list (audit A4-48; to report to Qt). For another app's drag Files asks the portal itself, 1.5 s at most
   (`FilesApp::readDrop`); a drop that still names nothing says so in the banner.
 - External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <words>`
-  (search backends, ADR-0027), `rg --no-config --no-pre --fixed-strings --files-with-matches … -- <folder>` (the Contents rows
-  of a search in a folder: ADR-0027, amendment 1; ripgrep comes with kio-extras), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (Open Terminal Here and
+  (search backends, ADR-0027), `rg --no-config --no-pre --fixed-strings --files-with-matches … -- <folder or files>` (the Contents rows
+  of a search: ADR-0027, amendments 1 and 2; ripgrep comes with kio-extras), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (Open Terminal Here and
   terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1),
   `/usr/bin/pkexec --disable-internal-agent /usr/bin/chown …` (Take Ownership…, ADR-0092: two fixed forms, the item as standard input).
 - Extended attribute `user.xdg.tags` (F16): UTF-8 tag names separated by commas, no escaping (a comma inside a tag
@@ -508,7 +513,7 @@ installed (not built here).
 - No job-tracker service (kuiserver): progress shows in the status bar (jobs run with `HideProgressInfo`).
 - Compositor plugin absent (nested dev): no titlebar; the window still works (title in the toolbar).
 - Icon theme missing a name: generic MIME icon, then `text-x-generic` / `folder`.
-- LocalSend (`localsend`) or `systemd-run` not on PATH: no Share button in the toolbar and no Share… in the item menu (looked up when
+- No paired device that takes files, and LocalSend (`localsend`) or `systemd-run` not on PATH: no Share button in the toolbar and no Share… in the item menu (looked up when
   a window opens or becomes active and when a menu is built); a send that cannot start says so in the window's banner.
 
 ## Automated tests · Manual verification steps
@@ -618,15 +623,15 @@ installed (not built here).
   the network; phones have their own places (Phones).
 - "Use as Wallpaper" is in the menu of one picture of this computer (audit 2, A13-15; `FilesApp::isPicture`): the running shell takes it
   (`wallpaper use`, `docs/specs/security.md`) as if it had been chosen in Settings; it is not offered for a selection of several.
-- Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
-  Grassfield's own. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
+- Sharing is the paired devices of Connect (ADR-0103) and LocalSend (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail or
+  Messages. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
   and folders can be sent (not the Trash, Applications, a server's items or a search of a server). Not in the File menu
   (macOS has Share… there too). The send was not run in the cloud session that built it (no LocalSend there).
 - Search (ADR-0027, amendment 1) finds names through localsearch and plocate, asked together, and always completes them with
   a bounded walk of the scope (200 000 items, 2000 results, 32 levels), so a file of this minute, an accent, words in another order are
-  found; contents where localsearch indexed them and, in a folder, in its text files (`rg`, 16 MiB a file, 10 s), never in the PDF or
-  office documents of an unindexed folder: the view says so and offers Turn On Document Search… (`DocumentIndex`: the Store's helper
+  found; contents where localsearch indexed them and in the text files of the scope, the home folder included (`rg`, the nearest files
+  first, 16 MiB a file, 10 s), never in the PDF or office documents no index has read: the view says so and offers Turn On Document Search… (`DocumentIndex`: the Store's helper
   installs the package after its password question, the indexer starts, the same search runs again). A bound that stopped it is said
   (F-14). Results do not update live
   (a file created while they are shown appears at the next search). The Open and Save panels still filter their folder
@@ -738,7 +743,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-17 | Back/forward capsule, title, ••• Action menu, search circle | done (lot 5, F1 match) | Finder-Home | — | — | — |
 | FP-18 | View switcher group (4 views; a single view popup ⌃ when the window is narrow) | done (PR 2: measured, 161 x 36; the pop-up while searching or where the title has no room) | Finder-Home, Finder-Search | — | — | 2 |
 | FP-19 | Group By toolbar button (grid ⌃) | done (PR 2) | Finder-Home | FolderModel sections | — | 2 |
-| FP-20 | Share button | done (ADR-0045 OC-13): a bare glyph before Tags while LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send with LocalSend…" (where macOS puts AirDrop) | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
+| FP-20 | Share button | done (ADR-0045 OC-13, ADR-0103 lot C2): a bare glyph before Tags while a paired device can take files or LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send to “Pixel”" for each paired device in reach, then "Send with LocalSend…" | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
+| FP-20b | A phone's files in the sidebar | done (ADR-0103 lot C6, CN-18): under Locations, one place for each paired phone in reach whose files may be opened here, dim until it is. A click opens it (a turning arc in the row's end, up to 15 s), then the window goes there; a card is a place of its own, "SD card (Pixel)"; Eject closes them all. Title and path name the phone, never the folder of the session. `grassfield-files --phone=<id>` opens it (Quick Settings › Open Its Files). Items put in the Trash there are **not verified** with a phone | — | `org.grassfield.Connect1` (`connectdevices.cpp`), `sshfs` through KDE Connect | no phone over USB (#185) | — |
 | FP-21 | Tags toolbar button (tag the selection) | done (combined PR 3–5): the colour tags and Tags… from the toolbar button; glyph measured on Finder-Search (18 pt) | Finder-Home | `user.xdg.tags` (F16) | — | 5 |
 | FP-22 | Search field expands to the full width while searching | done (combined PR 3–5): the field takes the toolbar's free width while a search is shown, the title keeping its room | Finder-Gallery, Finder-Search | — | — | 3 |
 | FP-23 | View > Hide/Show Toolbar ⌥⌘T, Sidebar ⌃⌘S, Path Bar ⌥⌘P, Status Bar ⌘/ (path and status bars hidden by default) | done (PR 2) except Hide Toolbar (the toolbar holds the window controls when the sidebar is hidden) | Finder-Home (no bars), Finder-Search (path bar) | QSettings | — | 2 |
@@ -803,7 +809,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
 | FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "Home", F-14) | done (combined PR 3–5; E1.1): ⌘F searches the home folder as one types (250 ms), "Searching “Home”", the scope bar; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
-| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents through localsearch, or in the text files of a folder (E1.1); what was not read is said in the view, with a button that installs localsearch | Finder-Search (+) | ADR-0027 | contents where localsearch indexed them, or a bounded read of the folder's text files | 3 |
+| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents through localsearch, or in the text files of the scope (E1.1; the home folder too since ADR-0027, amendment 2); what was not read is said in the view, with a button that installs localsearch | Finder-Search (+) | ADR-0027 | contents where localsearch indexed them, or a bounded read of the text files | 3 |
 | FP-72b | The field's suggestion tokens: typing offers "Name matches", "Contents matches", Kind and date suggestions that become capsule tokens inside the field | **gap, recorded (review of PR #98)**: the same filters are all there as the + rows of the scope bar (FP-72), reached with one click and no typed syntax; the typed text is matched against names (and contents through localsearch) | Finder-Search (suggestion list) | the criteria of ADR-0027 (`SearchLogic`) | a token field is a new control of the shared UI (the field's text, the tokens, a suggestion pop-up, keyboard and VoiceOver model for deleting a token), well over the size of this PR and not verifiable here without a nested visual pass; the engine needs nothing new (a token is a criterion row) | later (own PR with `SearchField` tokens) |
 | FP-73 | Saved searches (Save, a smart folder in the sidebar), New Saved Search ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Saved Search ⌥⌘N (its search field open with the keyboard, a first Kind rule, and a sentence that says what to do) | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
 | FP-74 | The path bar shows the selected result's path | done (combined PR 3–5): the path bar shows itself while searching, with the selected result's path (nothing without a selection) | Finder-Search | — | — | 3 |
@@ -1140,6 +1146,24 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   by their content; the size limit), `tests/unit/files/tst_imagesize.cpp` (Dimensions: special files, a huge file, a
   header that never ends, a link swapped in after the check for the file or a folder above it, remote and FUSE mounts,
   the worker).
+
+## Used By (R-6.14.6, ADR-0079 section 3.1)
+
+**Used By….** A button at the end of Show Card, for an item on this computer; it opens a sheet (`apps/files/qml/UsedBySheet.qml`).
+
+- The sheet lists the person's own processes that hold the item open, by name, with their numbers: an open file, the working
+  directory, the root, the program itself, or a file mapped in memory; for a folder or a volume, anything inside it; for a file,
+  any of its names (hard links, a link to it). A process of an application's systemd unit carries the application's name, and the
+  program's after it when it is another one: "Foot (bash)". It is read from `/proc` on a worker thread (`UsedBy::holders`).
+- Under the list it always says that what other accounts and the system have open can't be read: their processes' links are not
+  readable, and no one could tell whether one of them holds the item.
+- **Stop an App…**, there while something holds the item, opens the shell's Stop an App (`menubar panel forcequit`, security.md); Files
+  stops nothing itself. That panel lists the apps that have a window: a process without one is closed where it was started. The
+  list is read again each time the window gets the keyboard back.
+- **Offered after a failure.** When an eject fails, or Move to Trash or Delete Immediately can't remove an item, the banner that
+  says so gets a button, Used By…, beside Show Details, and stays until it is answered. It is there when the system says the volume is in use
+  (`Solid::DeviceBusy`), or when one of the person's processes does hold the item. KIO gives no more than "could not delete", so
+  a failure over an item that no process of the person holds, and a refused permission, stay a plain banner.
 
 ## Views and selection
 PR 2 of the Finder parity brief (matrix rows FP-18, FP-19, FP-23, FP-39 to FP-43, FP-45, FP-46, FP-66). References:
@@ -1732,10 +1756,18 @@ macOS: the Finder is the first Dock tile, cannot be removed, and opens every fol
   service file beside it), `tests/shell/session_services.sh` (the units).
 - Tests: `tests/shell/open_real.sh` (the script with fake Files, gio and xdg-open), `tests/unit/tst_applaunch.qml` (`folderAwareArgv`), `tests/unit/tst_dockmodel.qml`.
 
-## Share menu (ADR-0045 OC-13, LocalSend)
+## Share menu (ADR-0103 lot C2, Connect; ADR-0045 OC-13, LocalSend)
+
+**Connect's devices come first** (cahier R-6.16, docs/specs/connect.md CN-9): "Send to “Pixel”" « Envoyer à « Pixel » » for each paired device in reach that takes files,
+then a separator and LocalSend. Files and folders on this computer only, as for LocalSend, and up to 500 of them. `ConnectDevices`
+(`src/connectdevices.cpp`) reads `org.grassfield.Connect1` `State` and follows its `Changed`; it is made when a window first asks for its Share button, and never starts the
+service: with Connect off there is nothing and no Share button for it. A send is one `SendFiles` call; the progress and Stop are the menu bar's (In Progress), a refusal
+is a line in the window's banner. In a development session the items are dimmed and `FilesApp::sendToDevice` refuses. Tests:
+`tests/unit/files/tst_connectdevices.cpp`, `tst_filesshare.qml`, `tst_filesbrowser.qml` `test_shareSendsToAPairedDevice`.
+
 
 macOS: the toolbar's Share button and the item menu's Share open the sharing services, nearby-device sharing first. Here the
-one service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
+second service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
 
 - **Where:** a Share button, a bare glyph (`ViewGlyph` "share": a tray open at the top and a rising arrow) before Tags in the
   toolbar, and Share… « Partager… » after Copy / Copy Path in the item menu (and the Action menu), which opens the

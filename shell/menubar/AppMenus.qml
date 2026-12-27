@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.notifications
 import qs.platform
+import qs.platform.shortcuts
 import qs.services
 import "model"
 
@@ -14,7 +15,18 @@ Singleton {
     id: root
 
     readonly property AppMenuModel model: AppMenuModel {
+        id: menuModel
         actionText: name => Apps.actionName(name)
+        own: {
+            const out = {};
+            for (const name in menuModel.actions) {
+                const keys = SessionConfig.menuShortcut(menuModel.actions[name][0], menuModel.actions[name][1], null);
+                if (keys !== null)
+                    out[name] = keys;
+            }
+            return out;
+        }
+
     }
 
     // The Window menu opens: whether its window fits half of its output (Full Screen Tile, ADR-0036 D57), and whether it is
@@ -126,12 +138,16 @@ Singleton {
             newSpaceId: Compositor.nextSpaceId(),
             canTile: Compositor.canTile,
             canArrange: Compositor.canArrange,
+            canLayouts: Compositor.canLayouts,
+            layouts: Layouts.menuOf(Compositor.focusedScreenName, focusedHere ? Compositor.spaceOf(focusedHere) : 0),
             canSplit: Compositor.canSplit,
             splitBlocked: Compositor.splitBlocked,
             splittable: focusedHere ? Compositor.fitsHalf(focusedHere) : true,
             fixedSize: focusedHere ? Compositor.fixedSize(focusedHere) : false,
             fit: focusedHere ? Compositor.fitOf(focusedHere) : null,
-            outputs: focusedHere ? Compositor.otherOutputs(focusedHere) : []
+            outputs: focusedHere ? Compositor.otherOutputs(focusedHere) : [],
+            tools: WindowTools.menuOf(focusedHere),
+            continueTo: focusedHere ? SessionResume.targetsFor(focusedHere) : []
         };
     }
 
@@ -215,6 +231,9 @@ Singleton {
         case "moveToNew":
             Compositor.moveToplevelToSpace(ctx.focusedWindow, item.space);
             break;
+        case "continueOn":
+            SessionResume.continueOn(item.device, ctx.focusedWindow);
+            break;
         case "bringAll":
             FocusReturn.skip();
             Popups.close();
@@ -227,6 +246,11 @@ Singleton {
             Popups.close();
             Compositor.activateAfterLayer(item.ref, "grassfield-overlay");
             return;
+        default:
+            if (!Layouts.runMenu(item, ctx.layouts, ctx.focusedWindow))
+                WindowTools.runMenu(item, ctx.focusedWindow);
+            break;
+
         }
         Popups.close();
     }

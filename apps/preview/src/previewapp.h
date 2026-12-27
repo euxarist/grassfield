@@ -40,6 +40,8 @@ class PreviewApp : public QObject
     Q_PROPERTY(bool browsing READ browsing NOTIFY filesChanged)
     // Index in `files` of the file that was opened, or that Files asked for (setItems).
     Q_PROPERTY(int startIndex READ startIndex NOTIFY filesChanged)
+    // --page: the page the opened document shows first, from 1; 0 without it.
+    Q_PROPERTY(int startPage READ startPage CONSTANT)
     // Starts as the opened file alone; the folder is listed in a worker thread and replaces it when done.
     Q_PROPERTY(QVariantList files READ files NOTIFY filesChanged)
     // The folder is still being listed (the arrows and "n of N" wait for it).
@@ -102,6 +104,8 @@ public:
     bool glance() const { return m_glance; }
     bool browsing() const { return m_browsing; }
     int startIndex() const { return m_startIndex; }
+    int startPage() const { return m_startPage; }
+    void setStartPage(int page) { m_startPage = page; } // before any QML
     // [{path, name, url, kind, token, icon}]
     QVariantList files() const { return m_files; }
     QStringList errors() const { return m_errors; }
@@ -317,6 +321,7 @@ private:
     bool m_glance = false;
     bool m_browsing = false;
     int m_startIndex = 0;
+    int m_startPage = 0;
     QString m_firstPath;
     QString m_shown; // the item Glance shows (look())
     QThreadPool m_itemsPool;

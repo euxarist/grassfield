@@ -5,15 +5,19 @@
 // (shortcuts.lua beside keyboard.lua), which Settings writes and config/hypr/grassfield/shortcuts.lua applies by the same rules
 // (canonical, valid). Pure functions, tested in tests/unit/tst_ownshortcuts.qml.
 //
-// An entry is one shortcut of the session: {description, raw, own, now, keys, changed}. `raw`: Grassfield's own keys, as the bindings
+// An entry is one shortcut of the session: {description, raw, own, now, keys, kept, changed}. `raw`: Grassfield's own keys, as the bindings
 // write them ("SUPER + CTRL + code:30"); `now`: the ones it has, "" for none; `keys`: those in words for the list ("Super + K").
 // `signs` is what each key of the keyboard in use types, {code: [alone, with Shift]}, null when it is not known: two names of one key
 // are then told apart by their names alone.
 
-// Actions whose keys stay: held keys (the switchers), the pointer, the runs of digits, what system.lua binds.
+// Actions whose keys stay: held keys (the switchers), the pointer, the runs of digits.
 const FIXED = ["Switch application", "Switch to the previous application", "Next window", "Previous window", "Move window", "Resize window",
-    "Go to Desktop 1 to 9", "Move the window to Desktop 1 to 9", "Bring plateau 1 to 4 forward", "Screenshot of the screen", "Screenshot of a selection", "Capture text from the screen",
-    "Copy text from the screen", "Stop the screen recording"];
+    "Go to Desktop 1 to 9", "Move the window to Desktop 1 to 9", "Bring plateau 1 to 4 forward"];
+// Actions that always keep these keys, the person's added to them (cahier des charges R-6.14.11): the way out of what is on the screen is never
+// lost. As shortcuts.lua KEPT.
+const KEPT = {"Lock screen": ["SUPER + CTRL + Q"], "Force Quit Applications": ["SUPER + ALT + ESCAPE", "CTRL + ALT + DELETE"], "Stop the screen recording": ["SUPER + CTRL + ESCAPE"]};
+// Where a letter of KEPT goes on a keyboard that has it nowhere (keys.lua, missing).
+const PLACE_WITHOUT = {"Q": "code:24"};
 // The session's among the group of the text (the others are commands of the application in front, as the whole group of commands).
 const IN_TEXT = ["Clipboard history", "Emoji & Characters", "Previous input source", "Next input source", "Start or stop dictation"];
 
@@ -48,7 +52,7 @@ function join(held, key) {
 }
 
 // Keys bound by their place, by the name they have on most keyboards (shortcuts.lua PLACES).
-const PLACES = {"30": "U", "31": "I", "44": "J", "45": "K", "46": "L"};
+const PLACES = {"30": "U", "31": "I", "44": "J", "45": "K", "46": "L", "32": "O", "33": "P"};
 
 // The key in words: the digit of a digit key, what the keyboard has on another key bound by its place, else its name.
 function keyName(key, signs) {
@@ -81,14 +85,31 @@ function canonical(raw, signs) {
     return join(s.held, keyName(s.key, null).toUpperCase());
 }
 
-// Keys a person may choose (shortcuts.lua M.valid): with Super, or Ctrl and Alt (or one of them with Shift), or a function key.
+// The action that always keeps the keys `raw`, "" for none.
+function keeper(raw, signs) {
+    const wanted = canonical(raw, signs);
+    const at = keys => {
+        const s = split(keys);
+        const lost = signs && PLACE_WITHOUT[s.key] !== undefined && !Object.keys(signs).some(c => signs[c][0] === s.key.toLowerCase());
+        return canonical(lost ? join(s.held, PLACE_WITHOUT[s.key]) : keys, signs);
+    };
+    return Object.keys(KEPT).find(action => KEPT[action].some(keys => at(keys) === wanted)) ?? "";
+}
+
+// Whether the shortcut keeps its own keys beside the ones added to it: those of KEPT, and a media key.
+function keeps(entry, signs) {
+    return /^XF86/.test(entry.raw) || keeper(entry.raw, signs) === entry.description;
+}
+
+// Keys a person may choose (shortcuts.lua M.valid): with Super, or Ctrl and Alt (or one of them with Shift), or a function key; never a
+// console's (Ctrl+Alt+F1 to F12).
 function valid(raw) {
     const s = split(raw);
     if (s === null || String(raw).length > 64 || !/^(\w+|code:\d{1,3})$/.test(s.key) || /^XF86/.test(s.key))
         return false;
-    if (/^F\d\d?$/.test(s.key))
-        return true;
     const has = m => s.held.indexOf(m) >= 0;
+    if (/^F\d\d?$/.test(s.key))
+        return !(has("CTRL") && has("ALT"));
     return has("SUPER") || ((has("CTRL") || has("ALT")) && s.held.length >= 2);
 }
 
@@ -100,7 +121,7 @@ function parse(text) {
     const given = {};
     for (const line of String(text === undefined || text === null ? "" : text).split("\n")) {
         const m = line.length <= 300 ? LINE.exec(line) : null;
-        if (!m || (m[3] !== "" && (!valid(m[3]) || given[canonical(m[3])])))
+        if (!m || (m[3] !== "" && (!valid(m[3]) || given[canonical(m[3])] || keeper(m[3], null) !== "")))
             continue;
         if (m[3] !== "")
             given[canonical(m[3])] = true;
@@ -163,7 +184,8 @@ function entries(reply, changes, signs) {
     return out;
 }
 
-// The entries as they are with the changes, in the same order. A media key stays beside the keys added to it (`now` is then those).
+// The entries as they are with the changes, in the same order. A media key stays beside the keys added to it (`now` is then those), and so do
+// the keys an action always keeps (`kept`, in words; "" for none and for a shortcut that has only those).
 function withChanges(list, changes, signs) {
     const given = {};
     for (const c of changes) {
@@ -173,8 +195,10 @@ function withChanges(list, changes, signs) {
     return list.map(e => {
         const change = changeOf(e, changes, signs);
         const media = /^XF86/.test(e.raw);
-        const now = change !== null ? change.now : media || given[canonical(e.raw, signs)] ? "" : e.raw;
-        return {description: e.description, raw: e.raw, own: e.own, now: now, keys: words(now, signs), changed: change !== null};
+        const stays = !media && keeps(e, signs);
+        const added = change !== null && change.now !== "";
+        const now = stays ? (added ? change.now : e.raw) : change !== null ? change.now : media || given[canonical(e.raw, signs)] ? "" : e.raw;
+        return {description: e.description, raw: e.raw, own: e.own, now: now, keys: words(now, signs), kept: stays && added ? words(e.raw, signs) : "", changed: stays ? added : change !== null};
     });
 }
 
@@ -182,6 +206,9 @@ function withChanges(list, changes, signs) {
 // (`entry`); "fixed": one that keeps them; "app": a command of the application in front that no list names (Super with a letter or a digit).
 function holder(list, changes, entry, raw, signs) {
     const wanted = canonical(raw, signs);
+    const always = keeper(raw, signs);
+    if (always !== "" && !(always === entry.description && canonical(entry.raw, signs) === wanted))
+        return {kind: "fixed", entry: null, description: always};
     const other = withChanges(list, changes, signs).find(e => e.now !== "" && canonical(e.now, signs) === wanted && !(e.raw === entry.raw && e.description === entry.description));
     if (other !== undefined)
         return {kind: editable(other) ? "taken" : "fixed", entry: other, description: other.description};
@@ -201,19 +228,23 @@ function change(list, changes, entry, raw, signs) {
         if (other.kind === "fixed" || !(valid(raw) || back))
             return changes;
         if (other.kind === "taken")
-            next = without(next, other.entry).concat([{description: other.entry.description, was: other.entry.raw, now: ""}]);
+            next = without(next, other.entry).concat(keeper(other.entry.raw, signs) === other.entry.description ? [] : [{description: other.entry.description, was: other.entry.raw, now: ""}]);
     }
-    if (/^XF86/.test(entry.raw) ? raw === "" : back)
+    if (keeps(entry, signs) ? raw === "" || back : back)
         return next;
     return next.concat([{description: entry.description, was: entry.raw, now: raw}]);
 }
 
 // The key of a key press as the file writes it ("K", "code:14", "F5", "LEFT"), "" for one a shortcut cannot have. `key` is Qt's, `place` the
-// key's place (xkb's keycode), which finds a digit on a keyboard that types it with Shift.
-const PRESSED = {0x01000004: "RETURN", 0x01000005: "RETURN", 0x20: "SPACE", 0x01000001: "TAB", 0x01000003: "BACKSPACE", 0x01000007: "DELETE",
+// key's place (xkb's keycode), which finds a digit on a keyboard that types it with Shift, and with `signs` the letter that Hyprland finds
+// there, whichever layout is in use.
+const PRESSED = {0x01000000: "ESCAPE", 0x01000006: "INSERT", 0x01000009: "PRINT", 0x01000004: "RETURN", 0x01000005: "RETURN", 0x20: "SPACE", 0x01000001: "TAB", 0x01000003: "BACKSPACE", 0x01000007: "DELETE",
     0x01000010: "HOME", 0x01000011: "END", 0x01000012: "LEFT", 0x01000013: "UP", 0x01000014: "RIGHT", 0x01000015: "DOWN", 0x01000016: "PAGE_UP", 0x01000017: "PAGE_DOWN"};
 
-function pressedKey(key, place) {
+function pressedKey(key, place, signs) {
+    const there = signs ? signs[String(place)] : undefined;
+    if (there !== undefined && /^[a-z]$/.test(there[0]))
+        return there[0].toUpperCase();
     if (key >= 0x41 && key <= 0x5a)
         return String.fromCharCode(key);
     if (place >= 10 && place <= 19)
@@ -223,6 +254,22 @@ function pressedKey(key, place) {
     if (key >= 0x01000030 && key <= 0x0100003b)
         return "F" + (key - 0x01000030 + 1);
     return PRESSED[key] || "";
+}
+
+// The modifiers held at a key press, as the file writes them; `modifiers` is Qt's.
+function heldKeys(modifiers) {
+    const bits = {SUPER: 0x10000000, CTRL: 0x04000000, ALT: 0x08000000, SHIFT: 0x02000000};
+    return MODIFIERS.filter(m => (modifiers & bits[m]) !== 0);
+}
+
+// Whether a key of a press only holds: Shift, Ctrl, Super, Alt, the locks, AltGr and the other keys that choose what a keyboard types.
+function isModifier(key) {
+    return (key >= 0x01000020 && key <= 0x01000026) || key === 0x01000053 || key === 0x01000054 || (key >= 0x01000056 && key <= 0x01000058) || key === 0x01001103;
+}
+
+// The modifier that a key is, "" for another one.
+function modifierOf(key) {
+    return {0x01000020: "SHIFT", 0x01000021: "CTRL", 0x01000022: "SUPER", 0x01000023: "ALT", 0x01000053: "SUPER", 0x01000054: "SUPER"}[key] ?? "";
 }
 
 // The rows of the list to change (ShortcutList with `editing`): one for each action by group, as Bindings.rows makes them, an action without
@@ -236,7 +283,7 @@ function rows(list, query, tr, label) {
         for (const description of g.items) {
             const all = list.filter(e => e.description === description);
             const entry = all.filter(editable).map((e, i) => ({e: e, i: i})).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map(x => x.e)[0] ?? null;
-            const keys = Bindings.runs(all.filter(e => e.keys !== "" && !/XF86/.test(e.now)).map(e => e.keys)).map(k => Bindings.shownKeys(k, tr, label));
+            const keys = Bindings.runs(all.reduce((out, e) => out.concat([e.kept ?? "", /XF86/.test(e.now) ? "" : e.keys]), []).filter(k => k !== "")).map(k => Bindings.shownKeys(k, tr, label));
             if (keys.length === 0 && entry === null)
                 continue;
             const row = {group: tr(g.title), title: tr(Bindings.uiName(description)), keys: keys, entry: entry};
@@ -249,8 +296,11 @@ function rows(list, query, tr, label) {
 }
 
 // What a menu writes beside an action of the session whose first keys are `was`: null while it has them, else its keys in words, "" for
-// none. The action tells the change, not its first keys, which are others on some keyboards (/ is Shift+: on a French one).
+// none. The action tells the change, not its first keys, which are others on some keyboards (/ is Shift+: on a French one). An action that
+// always keeps its keys shows those.
 function menuKeys(changes, action, was) {
+    if (KEPT[action] !== undefined)
+        return null;
     const change = changes.find(c => c.description === action && !/XF86/.test(c.was));
     if (change)
         return words(change.now, null);

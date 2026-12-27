@@ -38,7 +38,9 @@ keyboard has Command (ADR-0002). The form is Grassfield's own (UI audit of 2026-
   every layout; Settings > Keyboard shows it as "Key above Tab" (fr: "Touche au-dessus de Tab"). ALT+TAB goes
   through the windows of the Desktop, or of the active stage, by last use (ST10).
 - **SW9** Settings > Keyboard lists the shortcuts: the binds are literal `bind("KEYS", "Description", ...)` lines that
-  `ui/Grassfield/Ui/Bindings.js` parses, with their descriptions and fr strings.
+  `ui/Grassfield/Ui/Bindings.js` parses, with their descriptions and fr strings. The switcher's own keys do not change
+  (`docs/specs/shortcuts.md` KS15): the release of the key that holds them ends the switch.
+
 
 ## Key handling (decision, verified on Hyprland 0.56.2 Lua and in nested)
 

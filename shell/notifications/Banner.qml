@@ -19,6 +19,8 @@ Item {
     property real time: 0
     property int urgency: 1
     property string actionsJson: "[]"
+    property string origin: ""
+    property string replyTo: ""
     // Set by the stack: the banner is on its way out (the model already dropped it). It takes no input then, and its
     // hover no longer holds a timer (a banner of the same key may already be in the stack).
     property bool leaving: false
@@ -33,8 +35,16 @@ Item {
     // The area of the output whose backdrop the card's glass is judged over (Material.backdropRect; set by the stack).
     property alias backdropRect: material.backdropRect
     readonly property bool hovered: hover.hovered
-    // Hover or drag pauses this notification's expiry timer.
-    readonly property bool held: hovered || drag.active
+    // Its field has the keyboard (Notifications.replyKey).
+    readonly property bool replying: Notifications.replyKey === root.key
+    onReplyingChanged: {
+        if (replying)
+            content.focusReply();
+        else if (content.replyField)
+            content.replyField.focus = false;
+    }
+    // Hover, a drag, an answer being typed or on its way pauses this notification's expiry timer.
+    readonly property bool held: hovered || drag.active || replying || content.replySending
     // Entrance offset (slides in from the right edge, R-7.7). Under Reduce Motion the banner fades in where it stands instead
     // (R-7.3; ADR-0039 step 5).
     property real slide: Appearance.reduceMotion ? 0 : Tokens.notificationBannerWidth
@@ -45,9 +55,17 @@ Item {
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: Notifications.summaryFor(summary, appName) !== "" ? Notifications.summaryFor(summary, appName) : appName
-    Accessible.description: appName
-    // The default action (a click on the banner outside its buttons) for assistive technologies too (A11Y-09).
-    Accessible.onPressAction: Notifications.activateDefault(root.key)
+    Accessible.description: origin !== "" ? qsTr("%1 on %2").arg(appName).arg(origin) : appName
+    // What a click on the banner outside its buttons does, for assistive technologies too (A11Y-09).
+    Accessible.onPressAction: root.press()
+
+    // The default action or the sender's application, or the field when an answer is all it takes.
+    function press(): void {
+        if (Notifications.clickAnswers(root.key))
+            Notifications.beginReply(root.key);
+        else
+            Notifications.activateDefault(root.key);
+    }
 
     Component.onCompleted: {
         slide = 0;
@@ -60,10 +78,14 @@ Item {
     onSpeechReadyChanged: root.speak()
     function speak(): void {
         if (!root.leaving && Notifications.takeSpeech(root.key))
-            root.Accessible.announce(Notifications.spokenOf([content.sender, content.summary !== "" ? content.summary : root.appName, content.body]), Accessible.Assertive);
+            root.Accessible.announce(Notifications.spokenOf([root.origin !== "" ? qsTr("%1 on %2").arg(root.appName).arg(root.origin) : content.sender, content.summary !== "" ? content.summary : root.appName, content.body]), Accessible.Assertive);
     }
 
     enabled: !leaving
+    onLeavingChanged: {
+        if (leaving && replying)
+            Notifications.endReply(true);
+    }
     onHeldChanged: {
         if (!leaving)
             Notifications.holdBanner(key, held);
@@ -124,13 +146,21 @@ Item {
             iconSource: Notifications.appIconSource(root.shownImage, Notifications.appIconFor(root.appIcon, root.appName)) || Notifications.senderIcon(root.key)
             sender: Notifications.senderName(root.key, root.appName)
             imageSource: Notifications.thumbnailSource(root.shownImage)
+            origin: root.origin
+            replyTo: Notifications.answerable(root.replyTo, root.appName) ? root.replyTo : ""
+            replyDraft: () => Notifications.drafts[root.key] || ""
+            replySending: Notifications.sending[root.key] !== undefined
             onActionTriggered: actionId => Notifications.invokeAction(root.key, actionId)
+            onReplyEntered: Notifications.beginReply(root.key)
+            onReplyEdited: text => Notifications.drafts[root.key] = text
+            onReplySent: text => Notifications.reply(root.key, text)
+            onReplyLeft: Notifications.endReply(true)
         }
 
-        // Click anywhere outside the buttons: default action.
+        // Click anywhere outside the buttons and the field.
         TapHandler {
             acceptedButtons: Qt.LeftButton
-            onTapped: Notifications.activateDefault(root.key)
+            onTapped: root.press()
         }
 
         DragHandler {

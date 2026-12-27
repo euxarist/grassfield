@@ -85,7 +85,9 @@ ShellRoot {
         // Control: unlocked, each surface opens.
         search.show("");
         check("control: search opens unlocked", search.open);
-        search.hide();
+        SessionState.securityKeyboard = true;
+        check("a security sheet that may hold the keyboard closes search", !search.open);
+        SessionState.securityKeyboard = false;
         apps.show();
         check("control: apps opens unlocked", apps.open);
         apps.hide();
@@ -209,7 +211,7 @@ ShellRoot {
         check("locked: overview.show stays closed", !overview.open);
         overview.toggle();
         check("locked: overview.toggle stays closed", !overview.open);
-        const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "controlcenter", "dock", "dockstack", "forcequit", "appabout", "notice", "confirm", "tiling", "tilingSuggest", "sharePicker", "screenshare", "emoji"];
+        const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "controlcenter", "dock", "dockstack", "forcequit", "appabout", "notice", "confirm", "tiling", "tilingSuggest", "sharePicker", "windowsets", "windowsetsave", "screenshare", "emoji", "shortcuts", "resume"];
         const opened = [];
         for (const k of kinds) {
             Popups.open(k, "", 0, 0, "left", {});

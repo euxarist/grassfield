@@ -22,6 +22,8 @@ QString forDevice(const QString &backendIcon);
 // ("multimedia-player"). A camera is one.
 QString forPhone(const QString &backendIcon);
 
+// A phone whose files Grassfield Connect opens.
+QString phone();
 QString recents();
 QString applications();
 // A folder the user added; `local` false for a folder on a server.

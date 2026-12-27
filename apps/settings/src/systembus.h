@@ -148,9 +148,9 @@ StateResult userUnits(BusCaller &bus, const QStringList &ownDirs);
 //                  "yes"; "ask" reads as not allowed), "screencast": [...], "remoteDesktop": [...]: one {"app", "token"} per
 //                  saved screen-sharing or remote-desktop selection (not a grant: it lets the app skip the picker next time)}.
 //                 A table the store does not have yet reads as empty; unsandboxed applications without an id ("") are left out.
-//                 "portals": {"background", "remoteDesktop"}: whether org.freedesktop.portal.Desktop exports those portals (its
-//                 Background or RemoteDesktop "version"; false when it has no such interface, left out when unknown). Asked
-//                 only when the portal already runs (NameHasOwner): Settings never starts it.
+//                 "portals": {"background", "remoteDesktop"}: whether org.freedesktop.portal.Desktop exports those portals (Background's
+//                 "version", RemoteDesktop's "AvailableDeviceTypes", 0 when nothing answers for it; false when it has no such
+//                 interface, left out when unknown). Asked only when the portal already runs (NameHasOwner): Settings never starts it.
 StateResult privacyState(BusCaller &bus);
 
 // ADR-0045 (OC-0.7), on the system bus, read in a dev session too:
@@ -245,6 +245,7 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //   fprint.delete {finger}      fprintd's Claim, DeleteEnrolledFinger(finger), Release (net.reactivated.fprint.device.enroll)
 // and Users' (ADR-0077, accounts.h runAccountAction): account.create, account.delete, account.setAdmin, account.setName,
 // account.setPassword, account.setPicture, through AccountsService, which asks polkit itself (kPrivilegedMs per call).
+// and Connect's (ADR-0103, connectbus.h runConnectAction): connect.*, Grassfield's own service on the session bus.
 // `ownDirs`: the user's unit directories (user.enable acts only on a unit listed there, userUnits).
 QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownDirs = {},
                   const QString &sshSetUpFile = QStringLiteral("/etc/ssh/sshd_config.d/10-omarchy-hardening.conf"));
@@ -284,7 +285,7 @@ bool followsActivation(const QVariantMap &op);
 // the plain wait).
 QString awaitJoin(BusCaller &bus, const QString &profile, const QString &active, int deadlineMs, int pollMs);
 
-// Whether an op goes to the session bus (user.*, privacy.*) rather than the system bus.
+// Whether an op goes to the session bus (user.*, privacy.*, connect.*) rather than the system bus.
 bool sessionAction(const QVariantMap &op);
 
 // Whether an op asks for the user's authorization (it may wait for the polkit dialog).

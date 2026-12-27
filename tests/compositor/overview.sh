@@ -693,8 +693,9 @@ stop_fixture
 h0="" h1=""
 for _ in $(seq 1 100); do # evaluated at the end of the run: Hyprland flushes its log late
   h0=$(damage_lines | sed -n 1p | cut -d' ' -f1)
-  h1=$(damage_lines | sed -n 2p | cut -d' ' -f1)
-  [[ -n $h0 && -n $h1 ]] && break
+  # A slow computer draws a resize in several bursts: the tallest box damaged after the first. Without the fix every one is the open box.
+  h1=$(damage_lines | sed 1d | cut -d' ' -f1 | sort -g | tail -n 1)
+  awk -v a="${h0:-0}" -v b="${h1:-0}" 'BEGIN { exit !(a > 0 && b - a > 50) }' && break
   sleep 0.1
 done
 awk -v a="${h0:-0}" -v b="${h1:-0}" 'BEGIN { exit !(a > 0 && b - a > 50) }'

@@ -107,6 +107,37 @@ TestCase {
         compare(Ongoing.ordered(full).length, Ongoing.limits.activities);
     }
 
+    // An agent's agreement (ADR-0094 D-5): there whatever the others do, and no line of the bridge makes one.
+    function test_anAgreementStays() {
+        const own = n => Ongoing.agreementItem({n: n, title: "An agent can change this desktop", subtitle: "A program", actions: [{id: "stop", label: "Stop"}]});
+        const a = own(1), b = own(2);
+        const other = i => parsed({id: "00000000000000c" + i});
+        compare(parsed({own: true, stays: true}).own, undefined);
+        compare(parsed({stays: true}).stays, undefined);
+        verify(Ongoing.isOwnId(a.id) && a.id !== b.id);
+        compare(Ongoing.parse(JSON.parse(line({id: a.id}))), null, "no application can take such an id");
+        compare(Ongoing.agreementItem({n: 1, title: "a\nb", subtitle: "", actions: []}).title, "a b", "one plain line");
+        compare(Ongoing.barText(a, 1700000000000), {kind: "none"}, "no time to say");
+        compare(Ongoing.nextTick([a], 1700000000000, true, false, 1000), 0, "and none to wake for");
+        let s = Ongoing.apply(Ongoing.empty(), a);
+        for (let i = 0; i < 4; i++)
+            s = Ongoing.apply(s, other(i));
+        compare(Ongoing.barItems(s, 3).map(i => i.id), [a.id, "00000000000000c2", "00000000000000c3"], "never pushed out of the bar");
+        s = Ongoing.apply(s, b);
+        compare(Ongoing.barItems(s, 1).map(i => i.id), [a.id, b.id]);
+        compare(Ongoing.ordered(Ongoing.without(s, "")).map(i => i.id), [a.id, b.id], "a bridge that is gone leaves them");
+        // The person's timers come and go beside it, and give way in the bar.
+        const timers = [1, 2, 3].map(n => Ongoing.ownItem({n: n, kind: "timer", title: "Thé", subtitle: "", started: 1, ends: 2, actions: []}));
+        const both = Ongoing.withOwn(s, timers);
+        verify(Ongoing.find(both, a.id) !== null && Ongoing.find(both, timers[0].id) !== null);
+        compare(Ongoing.barItems(both, 3).map(i => i.id), [a.id, b.id, timers[2].id]);
+        verify(Ongoing.find(Ongoing.withOwn(both, []), a.id) !== null, "the last timer's end is not the agreement's");
+        let full = Ongoing.empty();
+        for (let i = 0; i < Ongoing.limits.activities; i++)
+            full = Ongoing.apply(full, parsed({id: ("0000000000000000" + (1000 + i).toString(16)).slice(-16)}));
+        verify(Ongoing.find(Ongoing.apply(full, a), a.id) !== null, "and always has room");
+    }
+
     function test_lockRedaction() {
         const it = parsed({});
         const locked = Ongoing.view(it, true);
@@ -170,7 +201,7 @@ TestCase {
         compare(s.items[timer.id].title, "Café");
         compare(s.items[timer.id].seq, seq);
         verify(s.items[reminder.id] === undefined && s.items[keyA] !== undefined);
-        compare(Object.keys(Ongoing.ownOnly(s).items), [timer.id]);
+        compare(Object.keys(Ongoing.without(s, "").items), [timer.id]);
         // They ring by their own clock: no moment of the capsule.
         compare(Ongoing.dueTimers(s, now + 725000, 4000), []);
         // Under the lock: the glyph and nothing the person wrote.
@@ -301,6 +332,67 @@ TestCase {
         verify(!Ongoing.due(q, now, 0));
         compare(Tokens.ongoingMomentMs, 4000);
         compare(Tokens.ongoingMomentQueueMax, 3);
+    }
+
+    // ---- a phone's call (docs/specs/connect.md CN-12) ----
+
+    function phoneCall(id: string, phase: string, extra: var): var {
+        const msg = Object.assign({id: id.repeat(16), kind: "call", title: "Ewa", phase: phase, here: false, phone: "AA:BB:CC:DD:EE:0F",
+            actions: [{id: "decline", label: "Decline"}, {id: "answer", label: "Answer"}, {id: "other", label: "Other"}]}, extra ?? {});
+        return Object.assign(Ongoing.parse(msg), {source: "connect"}, Ongoing.callOf(msg));
+    }
+
+    function test_aPhonesCallIsToldByConnectOnly() {
+        compare(Ongoing.parse({id: "a".repeat(16), kind: "call", phase: "ringing"}).phase, undefined, "an application says nothing of it");
+        compare(Ongoing.callOf({kind: "call", phase: "ringing", here: 1, phone: "x"}), {phase: "ringing", here: false, phone: ""});
+        compare(Ongoing.callOf({kind: "call", phase: "singing"}), {});
+        compare(Ongoing.callOf({kind: "timer", phase: "active"}), {});
+        verify(!Ongoing.isPhoneCall(Ongoing.parse({id: "a".repeat(16), kind: "call"})));
+        compare(["5", "*", "#", "55", "a", ""].map(Ongoing.toneOf), ["tone-5", "tone-star", "tone-hash", "", "", ""]);
+        const ring = phoneCall("a", "ringing");
+        compare(Ongoing.capsuleButtons(ring).map(a => a.id), ["decline", "answer"]);
+        compare(Ongoing.capsuleButtons(phoneCall("a", "active")), []);
+        compare(Ongoing.capsuleButtons(Ongoing.redact(ring)), [], "locked");
+        compare(Ongoing.lineOf(ring, "incoming", 0).kind, "none");
+        let all = Ongoing.apply(Ongoing.empty(), ring);
+        all = Ongoing.apply(all, Ongoing.parse({id: "b".repeat(16), kind: "timer"}));
+        compare(Ongoing.phonesWithCalls(all), ["AA:BB:CC:DD:EE:0F"]);
+    }
+
+    // The mute of a phone's microphone goes with its call, and with nothing else: Connect can go away in the middle of one.
+    function test_aMicrophoneStaysMutedAsLongAsItsCall() {
+        const a = "AA:BB:CC:DD:EE:0F", b = "AA:BB:CC:DD:EE:10";
+        compare(Ongoing.mutesKept([a], [a], [a], []), [a], "muted before the sound comes");
+        compare(Ongoing.mutesKept([a, b], [a, b], [b], [a, b]), [b], "a call that ended, though its sound is still here");
+        // Connect is gone: no call is known, but the microphone is still taken to the phone.
+        compare(Ongoing.mutesKept([a, b], [], [], [a]), [a]);
+        compare(Ongoing.mutesKept([a], [], [a], [a]), [a], "it is back, and says the call again");
+        compare(Ongoing.mutesKept([a], [], [b], [a]), [a], "it says another one first");
+        compare(Ongoing.mutesKept([a], [], [], []), [], "the sound ended while it was gone");
+    }
+
+    function test_aCallThatRingsIsAMomentUntilItStops() {
+        const ring = phoneCall("a", "ringing"), active = phoneCall("a", "active"), done = {id: "b".repeat(16), outcome: "done", item: Ongoing.parse({id: "b".repeat(16), kind: "transfer"}), at: 0};
+        compare(Ongoing.momentOfUpdate(null, ring, 5, 4000).outcome, "incoming");
+        compare(Ongoing.momentOfUpdate(ring, ring, 5, 4000), null, "once");
+        compare(Ongoing.momentOfUpdate(null, phoneCall("a", "dialing"), 5, 4000), null);
+        compare(Ongoing.momentOfUpdate(null, active, 5, 4000), null);
+        compare(Ongoing.momentOfEnd(ring, 5), null);
+        // It comes before what is shown, which comes back after it.
+        const m = Ongoing.momentOfUpdate(null, ring, 5, 4000);
+        let state = Ongoing.offer(Ongoing.offer(Ongoing.noMoments(), done, true, 3, 1), m, true, 3, 5);
+        compare([state.shown.id, state.queue.map(q => q.id)], [ring.id, [done.id]]);
+        const second = Ongoing.momentOfUpdate(null, phoneCall("c", "ringing"), 6, 4000);
+        state = Ongoing.offer(state, second, true, 3, 6);
+        compare([state.shown.id, state.queue.length], [ring.id, 2], "the first call keeps its place");
+        const both = Ongoing.apply(Ongoing.apply(Ongoing.empty(), ring), phoneCall("c", "ringing"));
+        compare(Ongoing.settle(state, both, 7), state, "nothing changed");
+        state = Ongoing.settle(state, Ongoing.apply(both, active), 8);
+        compare([state.shown.id, state.queue.map(q => q.id)], [done.id, ["c".repeat(16)]]);
+        state = Ongoing.settle(state, Ongoing.apply(Ongoing.empty(), active), 9);
+        compare([state.shown.id, state.queue], [done.id, []], "a moment that is no call stays");
+        compare(Ongoing.ringing(both, 9).map(x => x.id), [ring.id, "c".repeat(16)]);
+        compare(Ongoing.ringing(Ongoing.apply(Ongoing.empty(), Ongoing.parse({id: "a".repeat(16), kind: "call"})), 9), [], "an application's call");
     }
 
     function test_lingeringItem() {

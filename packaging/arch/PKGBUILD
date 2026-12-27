@@ -49,12 +49,12 @@ license=(MIT)
 # Everything the build compiles against or runs is here: `makepkg -s` installs the global depends and makedepends only,
 # not the depends of the package functions below. Found by the first builds in a clean container (grassfield-packages,
 # ADR-0033 f): hyprwayland-scanner (the plugin's protocol code, compositor/CMakeLists.txt), kio, solid, kcoreaddons and
-# kservice (apps/files), qt6-webengine (QtPdf) and qt6-multimedia (apps/preview). quickshell: the build records the version
+# kservice (apps/files), karchive (apps/portal: the text of a .docx or an .odt for Search), qt6-webengine (QtPdf) and qt6-multimedia (apps/preview). quickshell: the build records the version
 # the shell was built for (BUILD-DEPS, below), which Software Update's compatibility check reads (ADR-0033 s3.4).
 # desktop-file-utils: update-desktop-database, for the session's own entries (xdg/applications).
 makedepends=(cmake ninja pkgconf hyprland hyprwayland-scanner gtest lua extra-cmake-modules qt6-declarative qt6-tools
-             desktop-file-utils hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice qt6-webengine qt6-multimedia
-             quickshell gcr-4 libsecret)
+             desktop-file-utils hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice karchive qt6-webengine qt6-multimedia libghostty-vt
+             quickshell gcr-4 libsecret libei libxkbcommon)
 options=(!debug)
 # grassfield-icons (ADR-0017, owner decision 2026-10-23): ONE theme composed from two third-party themes by
 # packaging/arch/icons-compose.py (layers: our own icons, MacTahoe, Pebble, our device glyphs; Pebble folders and store
@@ -163,6 +163,10 @@ build() {
   cmake -S "$(_root)/ui/i18n" -B "$srcdir/i18n-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/i18n-build"
+  # Grassfield.Drawing QML module (Draw on Screen, ADR-0079 section 5): the capture editor's drawing code for the shell.
+  cmake -S "$(_root)/ui/drawing" -B "$srcdir/drawing-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/drawing-build"
   cmake -S "$(_root)/apps/settings" -B "$srcdir/settings-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/settings-build"
@@ -226,6 +230,15 @@ build() {
   cmake -S "$(_root)/apps/memos" -B "$srcdir/memos-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/memos-build"
+  # Grassfield Terminal (ADR-0102): the app on libghostty-vt, its QML, its desktop entry, its icon and the session's default terminal
+  # list; packaged in grassfield-desktop.
+  cmake -S "$(_root)/apps/terminal" -B "$srcdir/terminal-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/terminal-build"
+  # Grassfield Messages (ADR-0103 lot C6): the app, its QML, its desktop entry and its icon; packaged in grassfield-desktop.
+  cmake -S "$(_root)/apps/messages" -B "$srcdir/messages-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/messages-build"
   # Grassfield Store (ADR-0037): the app, its QML, its root helper and polkit policy; packaged as grassfield-store.
   cmake -S "$(_root)/apps/store" -B "$srcdir/store-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -234,6 +247,10 @@ build() {
   cmake -S "$(_root)/bridges/menu-bridge" -B "$srcdir/menu-bridge-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
   cmake --build "$srcdir/menu-bridge-build"
+  # grassfield-connect (ADR-0103): Grassfield Connect's own service, over KDE Connect (run, never linked, and not a build dependency).
+  cmake -S "$(_root)/bridges/connect" -B "$srcdir/connect-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
+  cmake --build "$srcdir/connect-build"
   # grassfield-prompter (ADR-0035 D-9): gcr's system prompter for the session, the shell draws the prompts, and its
   # NetworkManager secret agent (step 9c); its user unit; grassfield-askpass, udiskie's password command (step 9c).
   cmake -S "$(_root)/bridges/prompter" -B "$srcdir/prompter-build" -G Ninja \
@@ -262,6 +279,8 @@ check() {
   "$srcdir/compositor-out/grassfield-compositor-tests"
   # The peer-to-peer D-Bus case skips itself where Unix sockets cannot be created (build sandboxes).
   "$srcdir/menu-bridge-build/menu-bridge-unit-tests"
+  # Connect's policy and its client, over a fake engine on a private bus of its own (skipped without dbus-daemon).
+  "$srcdir/connect-build/connect-unit-tests"
   # The prompter's logic and its GcrPrompt object (no bus; the socket-pair case skips itself without a cgroup of its own).
   "$srcdir/prompter-build/prompter-unit-tests"
 }
@@ -321,10 +340,21 @@ package_grassfield-desktop() {
   # accountsservice: Settings > Users (owner decision Q-59, ADR-0077) lists, adds and removes accounts and changes their name,
   # picture, password and administrator right through its D-Bus service, which runs useradd/userdel/usermod as root after its
   # own polkit actions: Grassfield ships no root helper for it. D-Bus activated (nothing to enable). Not on Omarchy 4.6.
+  # Grassfield Connect (ADR-0103, lot C6): libei and libxkbcommon, which grassfield-connect-input links to let another device move the
+  # pointer and type (already there with xorg-xwayland and hyprland), and sshfs, with which KDE Connect shows a phone's files. It is a
+  # dependency and not installed with the engine when Connect is turned on: the Store's root helper installs applications only, and this
+  # one is a command of 90 KB whose libraries are already there. Nothing of it runs before a phone's files are opened.
+  # bluez-obex (lot C7): BlueZ's obexd, through which an iPhone's messages are read and answered; 0.6 MB, and libical with it (6.6 MB). The
+  # same reason; its own unit is never started, and ours runs only while an iPhone whose messages are allowed is connected.
   # libxcrypt: Settings hashes a new password with crypt(3) before AccountsService's SetPassword; in core, already there.
+  # libghostty-vt: the engine of Grassfield Terminal (ADR-0102, owner decision Q-60), linked at its soname 1: the upper bound keeps
+  # that library until a Grassfield built for the next one is in the channel, or the session's terminal would not start.
+  # ghostty-terminfo: the description of the terminal its programs look up (TERM=xterm-ghostty). ghostty-shell-integration: the scripts
+  # that tell it where prompts, commands and folders are; the bash and zsh ones are GPL-3.0-or-later, run by the person's
+  # shell from their own package, never copied here. Not on Omarchy.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice karchive kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs 'libghostty-vt>=1' 'libghostty-vt<2' ghostty-terminfo ghostty-shell-integration libei libxkbcommon sshfs bluez-obex)
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.
@@ -342,9 +372,9 @@ package_grassfield-desktop() {
   # compositor, Store or login themes (one release, one protocol: ADR-0007). `pacman -Su` replaces them together; a partial
   # upgrade stops on the conflict.
   conflicts+=("grassfield-compositor<$pkgver-$pkgrel" "grassfield-store<$pkgver-$pkgrel" "grassfield-login-themes<$pkgver-$pkgrel")
-  # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg:
+  # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg and ui/Grassfield/Ui/mark/grassfield-mark-hills*.svg:
   # all rights reserved, the owner's mark, owner decision 2026-10-27: LicenseRef-Grassfield-logo-all-rights-reserved); Unicode-derived grapheme tables Unicode-3.0; the
-  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).
+  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).
   license=(MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo-all-rights-reserved)
   optdepends=(
     'grassfield-compositor: Grassfield titlebars and window controls, minimize, global menu protocol'
@@ -359,6 +389,8 @@ package_grassfield-desktop() {
     'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
     'fwupd: firmware updates (Settings > Updates)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
+    'qt6-shadertools: your own shaders in the Terminal (ADR-0102)'
+    'kdeconnect: Grassfield Connect, with phones, tablets and other computers (Settings > Connect installs it when it is turned on, ADR-0103)'
     'usbmuxd: the phones that speak AFC among the places of Files (ADR-0090; Android phones need nothing)'
     'libreoffice-fresh: the pages of office documents in Glance, made in a sandbox (libreoffice-still works too, ADR-0085)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
@@ -400,6 +432,8 @@ package_grassfield-desktop() {
 
   # Grassfield.I18n -> /usr/lib/qt6/qml/Grassfield/I18n; grassfield_<lang>.qm -> /usr/share/grassfield/translations.
   DESTDIR="$pkgdir" cmake --install "$srcdir/i18n-build"
+  # Grassfield.Drawing -> /usr/lib/qt6/qml/Grassfield/Drawing.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/drawing-build"
 
   # Compatibility only: the unit loads by path (-p /usr/share/grassfield/shell). Keep this symlink for one release so an old
   # unit still loaded by the user manager can restart; remove it after.
@@ -434,9 +468,32 @@ package_grassfield-desktop() {
   # user manager) and, from slice X3b, bubblewrap. The shell runs it by this path; it is not on PATH.
   # The commands a person types are on PATH (grassfield-report: the diagnostic report a beta tester attaches, ADR-0053).
   install -d "$pkgdir/usr/bin"
-  for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report; do
+  for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report grassfield-mcp; do
     ln -s "../lib/grassfield/$tool" "$pkgdir/usr/bin/$tool"
   done
+  # Grassfield Connect (ADR-0103): the service (/usr/bin/grassfield-connect and its D-Bus interface), its unit, the engine's and the two that an
+  # iPhone's messages need (off until Settings > Connect enables the first), the drop-in that keeps the engine's own autostart entry out of this session, what
+  # the engine is started with (its wrapper, the xdg-open that opens nothing for a device, the notices it must not show) and, for the
+  # SECURITY REVIEW (R12), the root program of the first two polkit actions; that of the two others (grassfield-connect-class) is built with the
+  # service, and grassfield-connect-set comes from packaging/bin above.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/connect-build"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user/" "$root/packaging/systemd/grassfield-connect.service" "$root/packaging/systemd/grassfield-connect-engine.service" \
+    "$root/packaging/systemd/grassfield-connect-messages.service" "$root/packaging/systemd/grassfield-connect-class.service"
+  install -Dm644 "$root/packaging/systemd/app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf" \
+    "$pkgdir/usr/lib/systemd/user/app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf"
+  install -m755 -t "$pkgdir/usr/lib/grassfield/" "$root/packaging/connect/grassfield-connect-engine" "$root/packaging/connect/grassfield-connect-helper"
+  install -Dm755 "$root/packaging/connect/xdg-open" "$pkgdir/usr/lib/grassfield/connect/xdg-open"
+  # SECURITY REVIEW (R12): the sshfs that checks what a phone says of itself before its files are mounted.
+  install -Dm755 "$root/packaging/connect/sshfs" "$pkgdir/usr/lib/grassfield/connect/sshfs"
+  install -Dm755 "$root/packaging/connect/fusermount" "$pkgdir/usr/lib/grassfield/connect/fusermount"
+  # The portal through which KDE Connect moves the pointer: read in the Grassfield session only (hyprland-portals.conf, below).
+  install -Dm644 "$root/packaging/xdg/xdg-desktop-portal/portals/grassfield-connect.portal" \
+    "$pkgdir/usr/share/grassfield/xdg/xdg-desktop-portal/portals/grassfield-connect.portal"
+  install -Dm644 "$root/packaging/connect/kdeconnect.notifyrc" "$pkgdir/usr/share/grassfield/connect/kdeconnect.notifyrc"
+  # Its name and its icon, where its transfers and its notices show (not an application of its own: NoDisplay).
+  install -Dm644 "$root/packaging/connect/org.grassfield.Connect.desktop" "$pkgdir/usr/share/applications/org.grassfield.Connect.desktop"
+  install -Dm644 "$root/branding/icons/apps/org.grassfield.Connect.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.grassfield.Connect.svg"
+  install -Dm644 "$root/packaging/connect/org.grassfield.connect.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.connect.policy"
   # Software Update (ADR-0033 c and "Step 3"; OPUS SECURITY REVIEW for these root programs): grassfield-channel-helper (the
   # program of the first polkit action below, run by grassfield-channel-set through pkexec), grassfield-update-helper (the
   # second's, run by grassfield-update-run: Update Now, owner decision SU-M1) and grassfield-channel-scriptlet (this
@@ -588,6 +645,11 @@ package_grassfield-desktop() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/activity-build"
   # Grassfield Memos (ADR-0051; no root part, no service).
   DESTDIR="$pkgdir" cmake --install "$srcdir/memos-build"
+  # Grassfield Terminal (ADR-0102; no root part, no service): with /usr/share/xdg-terminal-exec/grassfield-xdg-terminals.list, which makes
+  # it the default terminal of the Grassfield session alone, after a person's own choice.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/terminal-build"
+  # Grassfield Messages (ADR-0103 lot C6; no service of its own, it talks to grassfield-connect).
+  DESTDIR="$pkgdir" cmake --install "$srcdir/messages-build"
   # The Dock's Apps tile: Grassfield's own drawing (ADR-0040 IQ-B5 C), found through any icon theme's hicolor fallback.
   install -Dm644 "$root/branding/icons/apps/org.grassfield.Apps.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.grassfield.Apps.svg"
 
@@ -644,6 +706,7 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/licenses/omarchy-MIT.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/omarchy-MIT.txt"
   install -Dm644 "$root/packaging/licenses/unicode-license-v3.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/unicode-license-v3.txt"
   install -Dm644 "$root/packaging/licenses/clipboard-protocols-notices.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/clipboard-protocols-notices.txt"
+  install -Dm644 "$root/packaging/licenses/connect-protocols-notices.txt" "$pkgdir/usr/share/licenses/grassfield-desktop/connect-protocols-notices.txt"
 }
 
 package_grassfield-compositor() {

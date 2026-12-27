@@ -85,6 +85,17 @@ SettingsPage {
                 onToggled: c => root.change("mouse_natural_scroll", c)
             }
         }
+
+        GestureRow {
+            title: qsTr("Middle-click paste")
+            subtitle: qsTr("The middle button pastes the text you last selected")
+
+            Toggle {
+                accessibleName: qsTr("Middle-click paste")
+                checked: root.settings.middle_click_paste
+                onToggled: c => root.change("middle_click_paste", c)
+            }
+        }
     }
 
     ClickGroup {

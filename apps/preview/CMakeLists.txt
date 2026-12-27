@@ -59,7 +59,7 @@ if(GTest_FOUND)
     enable_testing()
     # tst_previewapp: the backend's worker-thread inspections, snippets and recognitions (offscreen QGuiApplication).
     add_executable(preview-unit-tests ../../tests/unit/preview/tst_previewlogic.cpp ../../tests/unit/preview/tst_shortcutstyle.cpp
-                   ../../tests/unit/preview/tst_previewapp.cpp ../../tests/unit/preview/tst_itemcard.cpp ../../tests/unit/preview/tst_glanceinput.cpp ../../tests/unit/preview/tst_officepreview.cpp ../../tests/unit/preview/tst_archivecontents.cpp src/previewlogic.cpp src/previewapp.cpp
+                   ../../tests/unit/preview/tst_previewapp.cpp ../../tests/unit/preview/tst_shownwindows.cpp ../../tests/unit/preview/tst_itemcard.cpp ../../tests/unit/preview/tst_glanceinput.cpp ../../tests/unit/preview/tst_officepreview.cpp ../../tests/unit/preview/tst_archivecontents.cpp src/previewlogic.cpp src/previewapp.cpp
                    src/previewapp.h src/itemcard.cpp src/glanceinput.cpp src/glanceinput.h
                    src/officesandbox.cpp ../confine.cpp src/officepreview.cpp src/officepreview.h src/archivecontents.cpp src/archivecontents.h ${FILES_LOGIC})
     target_include_directories(preview-unit-tests PRIVATE src ../files/src ..)

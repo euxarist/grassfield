@@ -138,9 +138,12 @@ TestCase {
     // 10 from the edge.
     function test_menuBarMetrics() {
         compare(Tokens.menubarIconSize, 16);
-        // The app name starts at 55 and the mark is centred at 27: inset + icon + two paddings.
-        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize + 2 * Tokens.menubarItemPadding, 55);
-        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize / 2, 27);
+        // The app name starts at 48 and the mark is centred at 20: inset + icon + two paddings.
+        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize + 2 * Tokens.menubarItemPadding, 48);
+        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize / 2, 20);
+        // One margin at both ends, from the spacing scale (R-4.5.2).
+        compare(Tokens.menubarInsetLeft, Tokens.spacingMd);
+        compare(Tokens.menubarInsetRight, Tokens.spacingMd);
         // The speaker's body fills the grid: its ink (17 units and the stroke, 18.75 of 24) is 12-13.5 tall at the one size.
         const speakerInk = Tokens.menubarIconSize * 18.75 / 24;
         verify(speakerInk >= 12 && speakerInk <= 13.5, String(speakerInk));
@@ -151,8 +154,10 @@ TestCase {
     }
 
     function test_barGlyphsAreTheSameDrawingsWithAHeavierStroke() {
-        const names = ["grassfield-logo", "wifi-1", "wifi-2", "wifi-3", "wifi-off", "network-wired", "volume-1", "volume-2", "volume-3", "volume-mute",
-            "battery", "battery-charging", "search", "now-playing", "moon", "control-center", "record-stop", "capture-selection", "desktop", "checkmark"];
+        // The Grassfield mark is not one of them: the menu bar draws it with GrassfieldMark (ADR-0040).
+        verify(!readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/grassfield-logo.svg")), "no heavy twin of the mark");
+        const names = ["wifi-1", "wifi-2", "wifi-3", "wifi-off", "network-wired", "volume-1", "volume-2", "volume-3", "volume-mute",
+            "battery", "battery-charging", "search", "now-playing", "moon", "control-center", "record-stop", "capture-selection", "desktop", "checkmark", "cup"];
         for (const n of names) {
             const base = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons/" + n + ".svg"));
             const bar = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/" + n + ".svg"));
@@ -171,10 +176,10 @@ TestCase {
     }
 
     // The Grassfield mark's two files (branding/LICENSES.md, ADR-0040 "Brand"): grassfield-logo is the 16-24 px optical
-    // version every place in the UI draws; grassfield-logo-full is the full mark for 32 px and more (the brand kit, the
-    // website, future large About surfaces). Nothing in the shell draws the full mark today (IQ-B1 B: dialogs show their
-    // subject's symbol), so this is the test that keeps it loadable: both decode with Qt's SVG reader, on the 24 grid, and
-    // stay two different drawings.
+    // version in one file (the website draws it; the interface draws GrassfieldMark from the hills files below);
+    // grassfield-logo-full is the full mark for 32 px and more (the brand kit, the website, the boot screen). This is the test
+    // that keeps them loadable: both decode with Qt's SVG reader, on the 24 grid, and stay two different drawings. The hills
+    // files GrassfieldMark draws decode too, 96 units wide (the mark's width) by the hills' height (mark.*Hills).
     function test_markFilesLoad() {
         const dir = "../../ui/Grassfield/Ui/icons/";
         for (const n of ["grassfield-logo", "grassfield-logo-full"]) {
@@ -187,6 +192,17 @@ TestCase {
             verify(readFile(Qt.resolvedUrl(dir + n + ".svg")).indexOf('viewBox="0 0 24 24"') >= 0, n);
         }
         verify(readFile(Qt.resolvedUrl(dir + "grassfield-logo.svg")) !== readFile(Qt.resolvedUrl(dir + "grassfield-logo-full.svg")));
+        const hills = {"grassfield-mark-hills-optical": Tokens.markOpticalHills, "grassfield-mark-hills": Tokens.markFullHills};
+        for (const n in hills) {
+            const url = Qt.resolvedUrl("../../ui/Grassfield/Ui/mark/" + n + ".svg");
+            const img = createTemporaryObject(markImage, null, {source: url, sourceSize: Qt.size(96, 40)});
+            verify(img, n);
+            tryVerify(() => img.status === Image.Ready || img.status === Image.Error, 3000, n);
+            compare(img.status, Image.Ready, n);
+            const box = /viewBox="0 0 96 ([0-9.]+)"/.exec(readFile(url));
+            verify(box, n + ": 96 units wide");
+            fuzzyCompare(Number(box[1]) / 96, hills[n], 1e-4, n + ": the hills' height");
+        }
     }
 
     function test_menuBarClockGap() {

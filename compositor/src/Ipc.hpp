@@ -61,6 +61,16 @@ namespace gf::ipc {
     // Also hl.plugin.grassfield.tile_popover and hl.plugin.grassfield.move_to (tile-hover: the zoom light's popover events).
     bool tileHoverAvailable();
 
+    // Also hl.plugin.grassfield.layouts, with tiling-arrange (tiling-custom-layouts: the person's own layouts, TL36).
+    bool customLayoutsAvailable();
+
+    // Also hl.plugin.grassfield.active_layouts and layout_strip (tiling-drag-layouts: Shift during a move and the Layout Strip,
+    // TL39, TL40).
+    bool dragLayoutsAvailable();
+
+    // hl.plugin.grassfield.keep is registered and the plugin sees the frames (keep-on-top: KeepOnTop.hpp).
+    bool keepOnTopAvailable();
+
     // Also hl.plugin.grassfield.group_front, with tiling-arrange (tiling-groups: the tile groups, TL29).
     bool tilingGroupsAvailable();
 
@@ -72,6 +82,9 @@ namespace gf::ipc {
 
     // hl.plugin.grassfield.monitors_reapply is registered and Hyprland's monitor rule manager is there (monitor-reapply).
     bool monitorReapplyAvailable();
+
+    // hl.plugin.grassfield.sprout is registered and the sprout's listeners are up (sprout, ADR-0078).
+    bool sproutAvailable();
 
     // Registers the Lua function(s) (hl.plugin.grassfield.*) and the hyprctl command. Returns false if any failed.
     bool registerAll();

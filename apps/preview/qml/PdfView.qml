@@ -14,6 +14,8 @@ FocusScope {
     property int fileIndex: 0
     // Search text from the window's search field.
     property string searchText: ""
+    // The page shown first, from 1; 0 for the first.
+    property int startPage: 0
 
     readonly property bool canZoom: doc.status === PdfDocument.Ready
     readonly property bool canRotate: doc.status === PdfDocument.Ready
@@ -40,11 +42,23 @@ FocusScope {
         root.fitted = true;
         view.scaleToWidth(view.width, view.height);
     }
+    // Fitted first: the place of a page follows the scale.
+    function open(): void {
+        root.fit();
+        if (root.startPage > 1)
+            pageSoon.restart();
+    }
+
     // Once the pages have their places. A timer, which goes with the view: Qt.callLater calls a view that has gone.
     Timer {
         id: fitSoon
         interval: 0
-        onTriggered: root.fit()
+        onTriggered: root.open()
+    }
+    Timer {
+        id: pageSoon
+        interval: 0
+        onTriggered: root.goToPage(root.startPage - 1)
     }
     function actualSize(): void {
         view.resetScale();

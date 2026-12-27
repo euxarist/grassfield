@@ -50,7 +50,7 @@ Singleton {
     property var registrations: ({})
     // Windows whose appmenu event was re-requested from the plugin (once each).
     property var queried: ({})
-    // Window whose menus the bar shows: the focused window, kept while a shell popup holds the keyboard focus.
+    // Window whose menus the bar shows: the focused window, kept while the shell holds the keyboard (`held`).
     property string window: ""
     // Window whose menu the bridge was asked to open, and the registration it was opened with.
     property string openedWindow: ""
@@ -127,7 +127,8 @@ Singleton {
             root.ongoingNow = Date.now();
     }
 
-    // The shell's own activities (Countdowns: timers and reminders), beside the applications'; they need no bridge.
+    // The shell's own activities (Countdowns: timers and reminders; below, the agreement an agent was given), beside the applications'; they
+    // need no bridge.
     signal ownAction(string id, string action)
     function setOwnOngoing(items: var): void {
         root.ongoingNow = Date.now();
@@ -176,18 +177,73 @@ Singleton {
         send(Ongoing.lockLine(SessionState.locked));
     }
 
+    // An agent the person lets change things (ADR-0094 D-5): an entry that ends with the shell's word alone. {id: what its button does}.
+    property var own: ({})
+    property int ownCount: 0
+
+    // Shows an entry ({title, subtitle, actions}) and returns its id; `act` runs on its button.
+    function showOwn(entry: var, act: var): string {
+        root.ownCount++;
+        const item = Ongoing.agreementItem(Object.assign({
+            n: root.ownCount
+        }, entry));
+        root.receiveOngoing(item);
+        root.own = Object.assign({}, root.own, {
+            [item.id]: act
+        });
+        return item.id;
+    }
+
+    function endOwn(id: string): void {
+        const rest = Object.assign({}, root.own);
+        delete rest[id];
+        root.own = rest;
+        root.receiveOngoingEnd(id);
+    }
+
     // The user chose button `action` of activity `id`: the bridge sends it to the application that published it. False when
     // nothing was sent (locked, no bridge, invalid).
     function ongoingAction(id: string, action: string): bool {
         if (Ongoing.isOwnId(id) && !SessionState.locked) {
-            root.ownAction(id, action);
+            if (root.own[id] !== undefined)
+                root.own[id]();
+            else
+                root.ownAction(id, action);
             return true;
         }
         const line = Ongoing.actionLine(id, action);
-        if (SessionState.locked || line === "" || !socket.connected)
+        if (SessionState.locked || line === "")
+            return false;
+        const known = Ongoing.find(root.ongoing, id);
+        if (known !== null && known.source === "connect") {
+            Connect.act(id, action);
+            return true;
+        }
+        if (!socket.connected)
             return false;
         send(line);
         return true;
+    }
+
+    // The activities of Grassfield Connect (transfers), which come over its own socket: shown as the applications' are.
+    Connections {
+        target: Connect
+
+        function onActivity(msg: var): void {
+            const item = Ongoing.parse(msg);
+            if (!item)
+                return;
+            root.receiveOngoing(Object.assign(item, {source: "connect"}, Ongoing.callOf(msg)));
+            Audio.callsAre(Ongoing.phonesWithCalls(root.ongoing));
+        }
+        function onActivityEnded(id: string): void {
+            root.receiveOngoingEnd(id);
+            Audio.callsAre(Ongoing.phonesWithCalls(root.ongoing));
+        }
+        function onLost(): void {
+            root.ongoing = Ongoing.without(root.ongoing, "connect");
+            Audio.callsUnknown();
+        }
     }
 
     // Applies one parsed screensaver line (handleLine; tests call it directly).
@@ -207,6 +263,11 @@ Singleton {
 
     function needsSessionKeys(rev: int): bool {
         return rev >= 0 && Logic.needsSessionKeys(root.items);
+    }
+
+    // The shortcuts of the shown window's menus in the latest tree (Logic.shortcutRows); `rev` as popupModel's.
+    function shortcutRows(rev: int): var {
+        return rev >= 0 && root.menus.length > 0 ? Logic.shortcutRows(root.items) : [];
     }
 
     // The menu bar's overflow menu (Logic.overflowModel): the titles the bar had no room for, each with its menu as a
@@ -249,10 +310,10 @@ Singleton {
     function flushActivation(): void {
         activationSettle.stop();
         activationFallback.stop();
-        const line = root.pendingActivation;
+        // Sent before it is forgotten: with nothing left to wait for, the menu of a window that is no longer active is closed (`held`), and a choice after that is refused.
+        send(root.pendingActivation);
         root.pendingActivation = "";
         root.pendingActivationWindow = "";
-        send(line);
     }
 
     // The plugin says the keyboard entered `address`: the waiting action of that window goes after the settle time.
@@ -361,6 +422,14 @@ Singleton {
     // quick look belongs to the app that opened it).
     property string regularWindow: ""
 
+    // A menu of the shell or a surface such as Search holds the keyboard, or a command chosen there waits for its window: no window may be active then. The bar
+    // keeps showing the app's menus meanwhile, and Search lists them (shell/search/Menus.qml).
+    readonly property bool held: Popups.active || FocusReturn.anyOpen() || root.pendingActivation !== ""
+    onHeldChanged: {
+        if (!root.held)
+            root.updateFocus();
+    }
+
     function updateFocus(): void {
         let address = focusedAddress();
         if (address !== "") {
@@ -374,8 +443,7 @@ Singleton {
             if (address !== "" && !(own && own.service !== ""))
                 address = WindowTiling.ownerAddress(TilingLink.parents, address);
         }
-        // A shell popup (menus) takes the keyboard: the bar keeps showing the app's menus meanwhile.
-        if (address !== "" || !Popups.active)
+        if (address !== "" || !root.held)
             setWindow(address);
     }
 
@@ -508,7 +576,7 @@ Singleton {
             root.screenSaverInhibited = false;
             screensaverWatch.stop();
             // ... and the activities it relayed are gone with it (their publishers' state is unknown).
-            root.ongoing = Ongoing.ownOnly(root.ongoing);
+            root.ongoing = Ongoing.without(root.ongoing, "");
             root.openedWindow = "";
             root.openedRegistration = null;
             root.items = [];
@@ -556,14 +624,6 @@ Singleton {
         }
     }
 
-    Connections {
-        target: Popups
-
-        function onActiveChanged(): void {
-            if (!Popups.active)
-                root.updateFocus();
-        }
-    }
     Connections {
         target: TilingLink
 

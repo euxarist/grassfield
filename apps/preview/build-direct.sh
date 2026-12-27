@@ -29,7 +29,7 @@ if [[ ${1:-} == "--tests" ]]; then
   "$moc" "$here/src/archivecontents.h" -o "$out/moc_archivecontents_tests.cpp"
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" -I"$here/src" -I"$here/../files/src" -I"$here/.." "${kf[@]}" $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) \
-    "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" \
+    "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" "$root/tests/unit/preview/tst_shownwindows.cpp" \
     "$root/tests/unit/preview/tst_itemcard.cpp" "$root/tests/unit/preview/tst_glanceinput.cpp" "$root/tests/unit/preview/tst_officepreview.cpp" "$root/tests/unit/preview/tst_archivecontents.cpp" \
     "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" \
     "$here/src/officesandbox.cpp" "$here/../confine.cpp" "$here/src/officepreview.cpp" "$here/src/archivecontents.cpp" "$out/moc_previewapp_tests.cpp" "$out/moc_glanceinput_tests.cpp" "$out/moc_officepreview_tests.cpp" "$out/moc_archivecontents_tests.cpp" \

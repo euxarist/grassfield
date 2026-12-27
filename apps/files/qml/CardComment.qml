@@ -67,6 +67,7 @@ Item {
         y: root.below ? label.y + label.implicitHeight + Tokens.spacingSm : 0
         width: root.width - x
         height: implicitHeight
+        small: true
         minimumHeight: Tokens.filesCardCommentHeight
         maximumHeight: Tokens.filesCardCommentMaxHeight
         readOnly: root.reason !== ""

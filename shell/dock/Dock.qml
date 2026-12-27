@@ -359,6 +359,7 @@ Scope {
         if (!click.start)
             return;
         launchClickedAt = Date.now();
+        Compositor.announceLaunch(item.key, item.entry);
         Apps.launch(item.entry);
         launching = click.launching;
         launchTimer.restart();
@@ -1580,7 +1581,7 @@ Scope {
             function openMenu(index: int): void {
                 root.keyboardMode = false;
                 const item = root.items[index];
-                if (!item || (item.kind !== "app" && item.kind !== "files" && item.kind !== "trash" && item.kind !== "folder"))
+                if (!item || (item.kind !== "app" && item.kind !== "files" && item.kind !== "trash" && item.kind !== "folder" && item.kind !== "separator"))
                     return;
                 const t = tileRepeater.itemAt(index);
                 // Centre of the tile along the Dock in screen coordinates; the menu opens above a bottom Dock and beside a side one.
@@ -1591,6 +1592,11 @@ Scope {
                     // The folder menu: Sort by, View content as, Remove from Dock, Open in Files.
                     const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
                     Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false, source: win.tileSource(index)});
+                    return;
+                }
+                if (item.kind === "separator") {
+                    // The Dock's own menu (item 30): hiding, Position on Screen, Dock Settings…, for this display's Dock.
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "dock", screen: win.screenName, windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 if (item.kind === "trash") {
@@ -1692,14 +1698,19 @@ Scope {
                 radius: Tokens.dockVeilRadius
             }
 
+            // The tiles' centres along the Dock at rest, the ones left out standing where the next one does: from the output's size, not
+            // the window's, which may not have its size yet when the compositor asks.
+            function restingCentres(): var {
+                return Geometry.centersShown(widths, leftOut, win.dockSpacing, PixelGrid.snapDown((Geometry.mainSize(edge, screen.width, screen.height) - baseTotal) / 2, win.pixelRatio));
+            }
+
             // Rectangle (global layout coordinates) of the minimized tile `index` (0 = first right of the
             // separator): where that window lands (minimize, `adding`: the tile does not exist yet and is
             // appended before the Trash) or leaves from (restore). Called by Compositor for this screen.
             function tileRect(index: int, adding: bool, toplevel: var, intoApp: bool): var {
                 const sep = root.items.findIndex(it => it.kind === "separator" && !it.divider);
                 const mon = Compositor.monitorByName(win.screen.name);
-                // From the output's size, not the window's, as below.
-                const centres = Geometry.centersShown(widths, leftOut, win.dockSpacing, PixelGrid.snapDown((Geometry.mainSize(edge, screen.width, screen.height) - baseTotal) / 2, win.pixelRatio));
+                const centres = win.restingCentres();
                 if ((Settings.dockMinimizeIntoApp || intoApp) && toplevel && mon) {
                     // Minimize into the application icon: the window goes to (and comes from) its app's tile.
                     const at = root.items.findIndex(it => (it.kind === "app" || it.kind === "files") && it.windows.indexOf(toplevel) >= 0);
@@ -1736,6 +1747,16 @@ Scope {
                     indicatorArea: indicatorArea
                 });
                 return r ? {x: mon.x + r.x, y: mon.y + r.y, w: r.w, h: r.h} : null;
+            }
+
+            // The icon of the app tile `key`, global layout coordinates; null when this Dock has no such tile or no monitor (the
+            // app's window then fades in). Called by Compositor.announceLaunch for this screen.
+            function appTileRect(key: string): var {
+                const mon = Compositor.monitorByName(win.screen.name);
+                const at = root.items.findIndex(it => (it.kind === "app" || it.kind === "files") && it.key === key);
+                if (!mon || at < 0 || win.leftOut[at] === true)
+                    return null;
+                return globalTileRect(mon, Geometry.centreOf(win.restingCentres(), at));
             }
 
             // The icon of the tile whose centre is `mainCenter` along the Dock, in global layout coordinates (the monitor `mon`).
@@ -2282,6 +2303,13 @@ Scope {
                                                 if (active)
                                                     root.liveSize = Geometry.resizeSize(startSize, win.edge, translation.x, translation.y, Tokens.dockSizeMin, Tokens.dockSizeMax);
                                             }
+                                        }
+
+                                        // A secondary click on the separator opens the Dock's own menu (item 30), on the press like a tile's.
+                                        TapHandler {
+                                            acceptedButtons: Qt.RightButton
+                                            onPressedChanged: if (pressed)
+                                                Popups.withPointer(true, () => win.openMenu(tile.index))
                                         }
                                     }
                                 }

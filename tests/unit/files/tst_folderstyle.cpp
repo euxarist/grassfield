@@ -147,8 +147,9 @@ TEST(FolderStyleLogic, GlyphRuleSharedVectors)
         const QString expected = fromCodePoints(v.value(QStringLiteral("expected")).toString());
         const QString got = FolderStyleLogic::normalizeGlyph(input);
         EXPECT_EQ(got, expected) << name;
-        if (!v.value(QStringLiteral("emoji")).isNull())
+        if (!v.value(QStringLiteral("emoji")).isNull()) {
             EXPECT_EQ(FolderStyleLogic::isEmoji(got), v.value(QStringLiteral("emoji")).toBool()) << name;
+        }
         // Normalising is stable: a kept symbol stays as it is.
         EXPECT_EQ(FolderStyleLogic::normalizeGlyph(got), got) << name;
     }

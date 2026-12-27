@@ -60,7 +60,7 @@ Settings > Search > Commands.
 ## Implementation notes (v1, `shell/search/`)
 - Files: `Calc.js`, `Units.js`, `Ranking.js`, `Files.js` (pure, unit-tested in `tests/unit/tst_search*.qml`), `Search.qml` (state, providers, activation, IPC), `SearchPanel.qml` (layer-shell window `grassfield-search`, keyboard exclusive, blur region, one per screen, shown on the focused screen).
 - IPC target `search`: `toggle()`, `open(text)`, `close()`, `query(text)` (sets the query without opening), `status()` (JSON of visible groups).
-- Groups: Best Result (best app, else command, else document; absent when an inline answer exists; "Top Hit" before lot 5), Calculator, Conversion, Applications, Commands, Settings, Documents, Recents ("Recent" before lot 5, R-4.8.5). Each group opens under its header (below, Rows). An empty query shows no results at all (the field alone until the first keystroke; there is no browse row to keep); documents, recent ones included, appear from the first keystroke.
+- Groups: Best Result (best app, else command, else document; a command of the application's menus when it is a better name for the words, docs/specs/command-palette.md "M2 and M3 as built"; absent when an inline answer exists; "Top Hit" before lot 5), Calculator, Conversion, Applications, Commands, Settings, In <the application Search opened over>, Documents, Recents ("Recent" before lot 5, R-4.8.5). Each group opens under its header (below, Rows). An empty query shows no results at all (the field alone until the first keystroke; there is no browse row to keep); documents, recent ones included, appear from the first keystroke.
 - Calculator never uses eval/Function: own tokenizer and recursive-descent parser, depth limit 250, input limit 200 chars, function/constant lookup by `switch`.
 - Files (ADR-0027, amendment 1; R-6.13.4: what exists is found): `shell/search/find-files.py`, one process at a time for a query under `timeout -k 1 8` (ended with the query, and it ends what it runs), asks three sources at once, 1.5 s at most, and prints one line per result (folder or file, time of its last change, path):
   - `plocate -i -b`, one pattern a word (plocate wants them all), each letter with its accents (`r[eéè…]s[uù…]m[eéè…]`), the names read again without accents ("resume", "budget rapport", "facture elec" find their document; audit S1-09);
@@ -149,15 +149,50 @@ Settings > Search > Commands.
   at rest, or results arriving under it while typing, leave the selection on the best result, so Return opens what the keyboard
   chose. A click on a row still opens it. Test: `tests/unit/tst_searchpointer.qml`.
 
-- Filter chips (F2c): with a query that has results in two or more of Applications, Commands and Documents (files and recents), a chip row sits under the field (`Filters.js`; the capsule is the Apps category chip). A click narrows the results to that kind (the Best Result joins its kind; inline answers are hidden) and a second click clears it; a new query clears it. IPC `search filter <apps|commands|documents|"">` is the test hook. The field keeps the text focus; the chips are reachable by keyboard: Shift+Tab (from the field or the results; palette P3c, it was Tab past the last result group) moves the focus ring to the last chip (reverse order), Left/Right/Home/End move along them, Space or Return selects or clears, Esc or Tab past the last chip returns to the field, and any other key (typing, Up, Down) leaves the chips and acts on the field. The ring is the shared outside accent ring (`control.focusOutline`). Test: `tests/shell/search_chips`. The `filter` hook answers only in a visual fixture session (`VisualFixtures.active`).
-- The Help (`Commands.helpPages`; pages and words in `shell/overlay/HelpPages.qml`, docs/specs/menubar.md, Help; shown with Settings > Search > Commands): "aide", "help" or "guide" opens it, and a question ("comment partager l'écran", "help windows") opens the page that answers; asked so, it may be the best result. Words of a page alone ("trois doigts") list it, under the header "Help", only when no app, command or Settings page answers them, and Return does not run it by itself. Three pages at most; no typo is forgiven.
-- Nothing found (audit A13-06): once the files have answered too (`filesAnswered`), a group titled "No Results for “query”" holds two rows, Search the Store (when the Store is installed; `grassfield-store --page=search:<words>`) and Search the Web (`Apps.searchWeb`, `shell/services/search-web.sh`: the default browser with the search engine chosen there; a browser that cannot be asked so opens duckduckgo.com). When the disk was not read to its end (`filesStopped`), a first row says so and opens Files, which searches one folder to its end. No row is selected, so Return after a slip opens nothing; Down takes the first. Apps says the same with two buttons (apps.md). Test: `tests/shell/search_web.sh`, `tests/shell/search_answers`.
+- Filter chips (F2c): with a query that has results in two or more of Applications, Commands and Documents (files and recents), a chip row sits under the field (`Filters.js`; the capsule is the Apps category chip). A click narrows the results to that kind (the Best Result joins its kind; inline answers are hidden) and a second click clears it; a new query clears it. The commands of the application's menus go with Commands. IPC `search filter <apps|commands|documents|"">` is the test hook. The field keeps the text focus; the chips are reachable by keyboard: Shift+Tab (from the field or the results; palette P3c, it was Tab past the last result group) moves the focus ring to the last chip (reverse order), Left/Right/Home/End move along them, Space or Return selects or clears, Esc or Tab past the last chip returns to the field, and any other key (typing, Up, Down) leaves the chips and acts on the field. The ring is the shared outside accent ring (`control.focusOutline`). Test: `tests/shell/search_chips`. The `filter` hook answers only in a visual fixture session (`VisualFixtures.active`).
+- The Help (`Commands.helpPages`; pages and words in `shell/services/HelpPages.qml`, docs/specs/menubar.md, Help; shown with Settings > Search > Commands): "aide", "help" or "guide" opens it, and a question ("comment partager l'écran", "help windows") opens the page that answers; asked so, it may be the best result. Words of a page alone ("trois doigts") list it, under the header "Help", only when no app, command or Settings page answers them, and Return does not run it by itself. Three pages at most; no typo is forgiven.
+- Nothing found (audit A13-06): once the files have answered too (`filesAnswered`), a group titled "No Results for “query”" holds two rows, Search the Store (when the Store is installed; `grassfield-store --page=search:<words>`) and Search the Web (`Apps.searchWeb`, `shell/services/search-web.sh`: the default browser with the search engine chosen there; a browser that cannot be asked so opens duckduckgo.com). When the disk was not read to its end (`filesStopped`), a first row says so and opens Files, which searches one folder to its end. No row is selected, so Return after a slip opens nothing; Down takes the first. Say and Ask (docs/specs/command-palette.md section 3.8) are offers and no result: their rows stand under these two. Apps says the same with two buttons (apps.md). Test: `tests/shell/search_web.sh`, `tests/shell/search_answers`.
 - Clipboard view (ADR-0034, `docs/specs/clipboard.md`): ⌘4 in the field (Super+4, forwarded as Ctrl+4), the Clipboard button right of the empty field, or Super+Ctrl+V (IPC `search clipboard`, opening only through `show()`) switch the same window to the clipboard history: the clipboard symbol and "Clipboard" in the field, the More button, the history's rows, the row and More menus and a preview panel beside the results. Backspace in the empty field returns to the results. Test: `tests/shell/search_clipboard`.
+
+## Find: a sentence about a file (lot 13, slice 5.2; ADR-0094 D-13 and D-15)
+"The quote of last week", « le bail qui parle de garantie décennale »: the sentence becomes words, what the file holds, a
+kind and a date, and Files searches with them. No model takes part: `Find.js` reads English and French, both always, with
+lists of words and dates, so it works with no model installed and nothing leaves the computer.
+- **What is read.** A date or a period (today, an hour ago, last week, in June, since Monday, 12 June, between March and May,
+  the week of 9 November, last summer, the first quarter; seasons are those of the calendar, the other way round in the
+  south; weeks start on the locale's day, 6/12 is read in the locale's order), which is that of the last change unless the
+  sentence says opened, created, made, downloaded or received; what the file holds ("that says…", "containing…", « où figure…
+  », a phrase in quotes after "with"); a kind of Files; and the words left, looked for in the names. The end of a name ("logo
+  png") stays a word, more exact than a kind. A picture taken or a page scanned counts as changed that day: a copy keeps that
+  date, not the one of its creation. A word that is not understood stays a word.
+- **What is not.** A calculation, a question that asks for no file, a kind or a date alone, more than 200 characters or 8
+  words, a year at the end of a name ("invoice 2024" is a name), and words with a typing mistake.
+- **The search** is the one of Files: `grassfield-files --search <location>` (ADR-0027, amendment 2), started 0.1 s after the
+  last key, 0.6 s when what files hold is asked, stopped by the next key and by closing Search. Its files join Documents:
+  those whose name is the sentence as written come first, then the ones it found, by name when there are words, else the
+  newest first; at most 20, none outside the home folder and none hidden.
+- **The filters are shown** in a last row, "Search in Files": "quote · Modified last week", then "Searching…", "Show in
+  Files, where each filter can be changed", or what is missing (no file, stopped before the end, contents that can't be
+  read). Return opens Files on the same search, each filter in its own row there. A result is a file, never an answer.
+- **When it may be something else** (a kind and words, "video editor"; words and a day, "restart the computer tonight"; a
+  month at the end, "devis cuisine avril", which may be a name: Documents looks for it as written), the row shows only when a
+  file was found, and nothing is searched when an app, a command or a setting matches.
+- Settings › Search › Documents off: nothing is read as a sentence.
+- Tests: `tests/unit/tst_searchfind.qml` (the reading), `tests/shell/search_find.sh` (the real Search against a stand-in for
+  Files), `tests/unit/files/tst_search.cpp` (`SearchCommandLine.*`).
+- **Measured** on 360 sentences in three sets of 120 (315 about a file, 45 about something else), each set written by a
+  separate model session that had not seen the lists of words nor the other sets: `tests/fixtures/find/sentences.json`. Read
+  whole as their author meant (words, phrase, kind and days) before the reader learned from the set: 51, then 69, then **76
+  of 105**; that last number is what to expect of new sentences. With what each set taught: 99, 98 and 99 of 105, which the
+  test holds. Of the 45 others, 1 shows a row with no file found. What stays wrong is mostly a typing mistake in the very
+  word that says the kind ("spredsheet"), Easter, and a name that holds the word of a kind ("contrat prestation photo"): the
+  row says how the sentence was read, and Files changes it. Not measured: people. The sentences come from models told to
+  write as people do.
 
 ## Settings > Search (2026-10-26)
 Settings > Search chooses which kinds of results Search shows: `search.showApps`,
 `showDocuments` (no file search runs while it is off, and the results already in are dropped),
-`showRecents`, `showCalculator`, `showConversions`, `showSettings`, `showCommands`; a kind turned off never shows, the Best Result
+`showRecents`, `showCalculator`, `showConversions`, `showSettings`, `showCommands` (the menus' commands too); a kind turned off never shows, the Best Result
 included. Delete Search History writes `search.historyResetAt` (milliseconds); the shell forgets the results picked before it
 (`Ranking.forgetUsageBefore`), in memory and in `search-usage.json`, also when the deletion happened while it was not running.
 Tests: `tests/shell/search_chips` (the switches and the deletion on the real controller), `tests/unit/tst_searchranking.qml`.

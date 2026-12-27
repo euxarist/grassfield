@@ -45,6 +45,14 @@ namespace gf::gfc {
     inline constexpr std::string_view kLuaOverviewFocus = "overview_focus"; // hl.plugin.grassfield.overview_focus(json): focus after the Overview closes
     inline constexpr std::string_view kLuaTile = "tile"; // hl.plugin.grassfield.tile(address, place): Window > Move & Resize (core/Tiling.hpp)
     inline constexpr std::string_view kLuaArrange = "arrange"; // hl.plugin.grassfield.arrange(json): a layout of several windows (core/Tiling.hpp)
+    // hl.plugin.grassfield.layouts(json): the person's own layouts, the whole set (core/Tiling.hpp parseLayouts; tiling.md TL36)
+    inline constexpr std::string_view kLuaLayouts = "layouts";
+    // hl.plugin.grassfield.active_layouts(json) and layout_strip(json): the active layout of the Desktop each output shows, and where
+    // the shell drew the Layout Strip (core/DragLayouts.hpp; tiling.md TL38-TL40)
+    inline constexpr std::string_view kLuaActiveLayouts = "active_layouts";
+    inline constexpr std::string_view kLuaLayoutStrip   = "layout_strip";
+    // hl.plugin.grassfield.keep(address, "on" | "off" | "toggle" | "state"): Keep on Top (core/KeepOnTop.hpp)
+    inline constexpr std::string_view kLuaKeep = "keep";
     // hl.plugin.grassfield.tile_popover(address): the tiling popover with the keyboard (a tile-hover "open" event, tiling.md TL26)
     inline constexpr std::string_view kLuaTilePopover = "tile_popover";
     // hl.plugin.grassfield.move_to(address, output): the window onto another output (Move to <display>, tiling.md TL23, TL26)
@@ -81,6 +89,14 @@ namespace gf::gfc {
     // "" = every monitor; an unknown name changes nothing. Returns true when it scheduled a reapply; a `monitor-reapplied`
     // event per monitor (monitorReappliedJson) follows (core/MonitorReapply.hpp, docs/specs/compositor.md "Monitor reapply").
     inline constexpr std::string_view kLuaMonitorsReapply = "monitors_reapply";
+    // hl.plugin.grassfield.capture_pointer(on): the camera pointer of the capture toolbar's window pick (core/CapturePointer.hpp)
+    inline constexpr std::string_view kLuaCapturePointer = "capture_pointer";
+    // hl.plugin.grassfield.sprout(appIds, x, y, w, h) (feature sprout, ADR-0078): the shell launched an app from its Dock tile
+    // (x, y, w, h: the tile, layout coordinates); the app's first window that opens within core/Sprout.hpp kLaunchWindowMs grows
+    // from that tile. `appIds`: up to kSproutMaxIds ids the window's class may have (the desktop entry's id, its StartupWMClass),
+    // separated by one space. Never sent under Reduce Motion.
+    inline constexpr std::string_view kLuaSprout = "sprout";
+    inline constexpr std::size_t      kSproutMaxIds = 4;
     // `hyprctl grassfield-tiling`: the tiling state (the `tiling` event is only a change notice, ADR-0036).
     inline constexpr std::string_view kHyprctlTilingCommand = "grassfield-tiling";
 
@@ -168,6 +184,14 @@ namespace gf::gfc {
     // ADR-0036 step 6e (tiling.md TL33, D73): a Split View member's titlebar is away (revealed at the top edge of its half) and
     // no band is kept above it. Always right after tiling-split-rows: the shell's Overview lays a member out without a strip.
     inline constexpr std::string_view kFeatureTilingSplitTitles = "tiling-split-titles";
+    // ADR-0079 lot 8a (tiling.md TL36): hl.plugin.grassfield.layouts, the person's own layouts beside the catalogue (arrange, the
+    // suggestions, the groups and the shared edge take them, up to 8 zones). Only together with tiling-arrange.
+    inline constexpr std::string_view kFeatureTilingCustomLayouts = "tiling-custom-layouts";
+    // ADR-0079 lot 8c (tiling.md TL39, TL40): hl.plugin.grassfield.active_layouts and layout_strip, the layout-strip event, the config
+    // keys tilingShiftDrag and tilingStrip. Only together with tiling-custom-layouts.
+    inline constexpr std::string_view kFeatureTilingDragLayouts = "tiling-drag-layouts";
+    // ADR-0079 lot 10: hl.plugin.grassfield.keep and the kept event (the windows the plugin keeps above the ordinary ones).
+    inline constexpr std::string_view kFeatureKeepOnTop = "keep-on-top";
     // No verb (ADR-0036 amendment 2026-11-08, URR-030): the plugin serves xdg_toplevel_drag_manager_v1, so a browser tab torn
     // off moves with the pointer, drops back into a tab strip and tiles like any dragged window. Informational: the shell needs
     // nothing; advertised while the global is up.
@@ -184,6 +208,16 @@ namespace gf::gfc {
     // and config("accentColors", "#accent,#accentText,#accentLine") are accepted (the line colour is kept for the protocol; no
     // titlebar draws a line since owner decision Q-44). Advertised with config; a shell pushes the keys only when it sees it.
     inline constexpr std::string_view kFeatureCapsule = "capsule";
+    // A window launched from its Dock tile grows from it (verb sprout, ADR-0078): advertised while the verb is registered and the
+    // plugin's open listener and frame hook are up.
+    inline constexpr std::string_view kFeatureSprout = "sprout";
+    // config("pointerClicks", "true" | "false") is accepted: while on, a `pointer-click` event (pointerClickJson) says where the
+    // pointer was at each press, for the shell's Show Clicks (ADR-0066 slice D1, ADR-0079 section 5; core/PointerClicks.hpp).
+    // Places only, never a key, nothing while locked. Advertised with config.
+    inline constexpr std::string_view kFeaturePointerClicks = "pointer-clicks";
+    // config("pointerShake", "true" | "false") is accepted: while on, a `pointer-shake` event (pointerShakeJson) says that the pointer
+    // is being shaken, and where, for the shell's Find Pointer (ADR-0079 section 5; core/PointerShake.hpp). Together with pointer-clicks.
+    inline constexpr std::string_view kFeaturePointerShake = "pointer-shake";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 
     // The advertised list, in a stable order: decorations, then minimize, config, appmenu, overview, desktop-focus and
@@ -191,16 +225,20 @@ namespace gf::gfc {
     // overview-focus, minimize-effect, window-tiling with zoom-fill, layer-pointer, appearance, client-chrome, frame-times, keyboard-focus,
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
-    // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule.
+    // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule, tiling-custom-layouts (only together
+    // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts), keep-on-top, pointer-clicks
+    // and pointer-shake (together).
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
-                                           bool monitorReapply = false, bool monitorPresented = false, bool capsule = false);
+                                           bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool customLayouts = false,
+                                           bool dragLayouts = false, bool keepOnTop = false, bool pointerReports = false, bool sprout = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
-    // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).
+    // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp), the tiling keys (core/Tiling.hpp), pointerClicks
+    // (core/PointerClicks.hpp) and pointerShake (core/PointerShake.hpp).
     inline constexpr std::string_view kConfigTitlebarDoubleClick = "titlebarDoubleClick";
 
     // The appearance the chrome follows (Settings appearance, the effective light/dark the shell shows).
@@ -277,6 +315,15 @@ namespace gf::gfc {
     // names no monitor posts none.
     // {"v":"gfc/1","type":"monitor-reapplied","monitor":"DP-3","dpms":true}
     std::string monitorReappliedJson(std::string_view monitor, bool dpms);
+
+    // A pointer button was pressed with the pointer at (x, y), layout coordinates (feature pointer-clicks, only while the shell
+    // asked for it).
+    // {"v":"gfc/1","type":"pointer-click","x":N,"y":N}
+    std::string pointerClickJson(int x, int y);
+
+    // The pointer is being shaken, at (x, y), layout coordinates (feature pointer-shake, only while the shell asked for it).
+    // {"v":"gfc/1","type":"pointer-shake","x":N,"y":N}
+    std::string pointerShakeJson(int x, int y);
 
     // The line a socket2 subscriber receives for a given payload (without the trailing newline).
     std::string socket2Line(std::string_view json);

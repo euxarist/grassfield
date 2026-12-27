@@ -34,6 +34,13 @@ if command -v cmake >/dev/null && command -v ninja >/dev/null && pkg-config --ex
     cp -r "$root/$from" "$rb/$to"
   done <"$root/packaging/arch/compositor-rebuild-sources.txt"
   echo "1.0.0rc1-1" >"$rb/VERSION"
+  # Every folder and file the build names is shipped, also those only another Hyprland asks for (compat/, after 0.57). Apart: the
+  # unit tests, what the repository has beside compositor/ (cmake/ is shipped in its place) and the build's own output.
+  absent=
+  while read -r path; do
+    [[ $path == tests/* || $path == ../* || $path == build || -e $rb/$path ]] || absent+=" $path"
+  done < <(grep -oE '\$\{CMAKE_CURRENT_SOURCE_DIR\}/[A-Za-z0-9_./-]+' "$rb/CMakeLists.txt" | sed 's|^[^/]*/||' | sort -u)
+  expect "the shipped rebuild sources hold every path the build names" "${absent:-none}" none
   expect "the shipped rebuild sources configure" "$(rc_of cmake -S "$rb" -B "$work/usr-src/build" -G Ninja -DGRASSFIELD_BUILD_TESTS=OFF)" 0
   expect "and compile the product version in" "$(grep -c "GRASSFIELD_VERSION=.*$(tr -d '[:space:]' <"$root/VERSION")" "$work/usr-src/build/build.ninja" | awk '$1 > 0 {print "yes"}')" yes
 else
