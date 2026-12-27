@@ -3,10 +3,10 @@
 // What a sheet says and offers for one of KIO's questions in Files (ADR-0035 D-12 a; docs/specs/system-dialogs.md
 // section 9): `request` is FilesApp.prompts.current ({id, kind, ...}, src/kioprompts.cpp). Returns the sheet's texts and
 // buttons, each button with the id the reply carries ({button: id}, KioPromptLogic maps it to KIO's answer):
-// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, extras: [{id, text}],
+// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, extras: [{id, text, destructive}],
 // applyToAll}. Pure: tests/unit/tst_fileskiosheets.qml.
 
-// "An older item named “X” already exists" (Finder): the destination older or newer than the item moved or copied.
+// "An older item named “X” already exists": the destination older or newer than the item moved or copied.
 function age(request) {
     const src = request.srcModified ? new Date(request.srcModified).getTime() : NaN;
     const dest = request.destModified ? new Date(request.destModified).getTime() : NaN;
@@ -20,44 +20,48 @@ function conflict(request) {
     if (request.resume)
         return resumable(request);
     const merge = request.merge === true;
-    const older = age(request);
+    // Of a whole pasted folder, the question may be about one far below it: the folder is named.
+    const folder = request.folder || "";
     let title;
     if (merge)
-        title = qsTr("A folder named “%1” already exists in this location.").arg(name);
-    else if (older === "older")
-        title = qsTr("An older item named “%1” already exists in this location.").arg(name);
-    else if (older === "newer")
-        title = qsTr("A newer item named “%1” already exists in this location.").arg(name);
+        title = folder !== "" ? qsTr("“%2” already has a folder named “%1”.").arg(name).arg(folder) : qsTr("A folder named “%1” already exists in this location.").arg(name);
     else
-        title = qsTr("An item named “%1” already exists in this location.").arg(name);
+        title = folder !== "" ? qsTr("“%2” already has an item named “%1”.").arg(name).arg(folder) : qsTr("An item named “%1” already exists in this location.").arg(name);
 
-    let message = "";
-    if (!request.replace)
-        message = qsTr("Do you want to keep both items?");
-    else if (merge)
+    let message;
+    if (merge && request.replace)
         message = request.mode === "move" ? qsTr("Do you want to merge it with the one you’re moving? Items with the same name are asked about one by one.") : qsTr("Do you want to merge it with the one you’re copying? Items with the same name are asked about one by one.");
-    else if (request.mode === "move")
-        message = older === "older" ? qsTr("Do you want to replace it with the newer one you’re moving?") : older === "newer" ? qsTr("Do you want to replace it with the older one you’re moving?") : qsTr("Do you want to replace it with the one you’re moving?");
-    else if (request.mode === "copy")
-        message = older === "older" ? qsTr("Do you want to replace it with the newer one you’re copying?") : older === "newer" ? qsTr("Do you want to replace it with the older one you’re copying?") : qsTr("Do you want to replace it with the one you’re copying?");
+    else if (!request.replace)
+        message = qsTr("Do you want to keep both items?");
+    else if (request.keepBoth)
+        message = request.mode === "move" ? qsTr("Do you want to keep both, or replace it with the one you’re moving?") : qsTr("Do you want to keep both, or replace it with the one you’re copying?");
     else
-        message = qsTr("Do you want to replace it?");
+        message = request.mode === "move" ? qsTr("Do you want to replace it with the one you’re moving?") : qsTr("Do you want to replace it with the one you’re copying?");
+    // What Replace does to the one in the way: the Trash keeps it where there is one, and Undo puts it back.
+    if (request.replace && !merge)
+        message += " " + (request.kept === true ? qsTr("The replaced item goes to the Trash.") : qsTr("The replaced item can’t be recovered."));
 
-    // The default button: Replace (Merge), else Keep Both, else Skip; the others at the leading edge (Finder: Keep Both).
+    // The default button never loses anything (common rule 3; ADR-0035 Q18 as amended on 2026-12-24): Merge for a folder onto a
+    // folder (the items inside are asked about one by one, by this rule), else Keep Both, else Skip. Replace stays one click away,
+    // drawn as the destructive choice; where it is the only way on (one item, no other name possible), Return stops.
     const extras = [];
     let confirmText;
     let confirmId;
-    if (request.replace) {
-        confirmText = merge ? qsTr("Merge") : qsTr("Replace");
+    let onlyReplace = false;
+    if (merge && request.replace) {
+        confirmText = qsTr("Merge");
         confirmId = "replace";
         if (request.keepBoth)
             extras.push({id: "keepBoth", text: qsTr("Keep Both")});
-    } else if (request.keepBoth) {
-        confirmText = qsTr("Keep Both");
-        confirmId = "keepBoth";
+    } else if (request.replace && !request.keepBoth && !request.skip) {
+        confirmText = qsTr("Replace");
+        confirmId = "replace";
+        onlyReplace = true;
     } else {
-        confirmText = qsTr("Skip");
-        confirmId = "skip";
+        confirmText = request.keepBoth ? qsTr("Keep Both") : qsTr("Skip");
+        confirmId = request.keepBoth ? "keepBoth" : "skip";
+        if (request.replace)
+            extras.push({id: "replace", text: qsTr("Replace"), destructive: true});
     }
     if (request.skip && confirmId !== "skip")
         extras.push({id: "skip", text: qsTr("Skip")});
@@ -66,21 +70,38 @@ function conflict(request) {
         message: message,
         confirmText: confirmText,
         confirmId: confirmId,
-        destructive: false,
+        destructive: onlyReplace,
         showCancel: true,
         cancelText: qsTr("Stop"),
         cancelId: "stop",
-        returnCancels: false,
+        returnCancels: onlyReplace,
         extras: extras,
-        applyToAll: request.applyToAll === true
+        applyToAll: request.applyToAll === true,
+        versions: merge ? [] : versions(request)
     };
+}
+
+// The two items a name is disputed between, with what tells them apart: when each was changed, and its size. The names of the
+// dates are the list's. [] when nothing is known of either.
+function versions(request) {
+    const facts = (when, size) => [when || "", size || ""].filter(s => s !== "").join(" – ");
+    const there = facts(request.destWhen, request.destSizeText);
+    const coming = facts(request.srcWhen, request.srcSizeText);
+    if (there === "" && coming === "")
+        return [];
+    const order = age(request); // of the one that is there
+    const mark = (text, newer) => newer ? qsTr("%1 (newer)").arg(text) : text;
+    return [
+        {label: mark(qsTr("Already there"), order === "newer"), detail: there, icon: request.icon || ""},
+        {label: mark(request.mode === "move" ? qsTr("The one you’re moving") : qsTr("The one you’re copying"), order === "older"), detail: coming, icon: request.icon || ""}
+    ];
 }
 
 // Part of the item is already there: a copy that stopped part way (KIO's FileCopyJob asks Resume / Overwrite / Cancel).
 function resumable(request) {
     const extras = [];
     if (request.replace)
-        extras.push({id: "replace", text: qsTr("Start Over")});
+        extras.push({id: "replace", text: qsTr("Start Over"), destructive: true});
     return {
         title: qsTr("Part of “%1” is already in this location.").arg(request.name),
         message: qsTr("An earlier copy of it stopped before the end. Do you want to resume it where it stopped?"),
@@ -107,7 +128,6 @@ function skip(request) {
     if (request.rename) {
         confirmText = qsTr("Rename");
         confirmId = "rename";
-        message = (message !== "" ? message + "\n\n" : "") + qsTr("Rename replaces the characters the destination doesn’t allow with “_”.");
     } else if (request.retry) {
         confirmText = qsTr("Try Again");
         confirmId = "retry";
@@ -121,8 +141,10 @@ function skip(request) {
     }
     if (request.skip && confirmId !== "skip")
         extras.push({id: "skip", text: qsTr("Skip")});
+    if (request.details)
+        extras.push({id: "details", text: qsTr("Show Details")});
     return {
-        title: qsTr("The operation can’t be completed."),
+        title: request.title ? request.title : qsTr("The operation can’t be completed."),
         message: message,
         confirmText: confirmText,
         confirmId: confirmId,
@@ -249,9 +271,52 @@ function notice(request) {
         cancelText: qsTr("Cancel"),
         cancelId: "ok",
         returnCancels: false,
+        extras: request.details ? [{id: "details", text: qsTr("Show Details")}] : [],
+        applyToAll: false
+    };
+}
+
+// Files' own questions about the Trash and about Undo: one thing to agree to, or Cancel.
+function agree(title, message, button, id, destructive) {
+    return {
+        title: title,
+        message: message,
+        confirmText: button,
+        confirmId: id,
+        destructive: destructive,
+        showCancel: true,
+        cancelText: qsTr("Cancel"),
+        cancelId: "cancel",
+        returnCancels: destructive,
         extras: [],
         applyToAll: false
     };
+}
+
+// Put Back, and the folder it was in is gone.
+function folderGone(request) {
+    const one = request.count === 1;
+    return agree(qsTr("The folder “%1” isn’t there any more.").arg(request.folder),
+                 one ? qsTr("“%1” was in this folder, in “%2”. Make the folder again and put it back there?").arg(request.name).arg(request.inside)
+                     : qsTr("These items were in this folder, in “%1”. Make the folder again and put them back there?").arg(request.inside),
+                 qsTr("Make the Folder"), "make", false);
+}
+
+// A double click on a document of the Trash.
+function inTrash(request) {
+    const one = request.count === 1;
+    const title = one ? qsTr("“%1” is in the Trash.").arg(request.name) : qsTr("These %n items are in the Trash.", "", request.count);
+    const message = request.folder ? qsTr("Its folder “%1” is in the Trash too. Put the folder back in its place to open the document?").arg(request.folder)
+                                   : one ? qsTr("Put it back in its place to open it? What you change in the Trash is erased with it.")
+                                         : qsTr("Put them back in their places to open them? What you change in the Trash is erased with it.");
+    return agree(title, message, qsTr("Put Back and Open"), "open", false);
+}
+
+// Undo of a copy that replaced an item nothing kept (a server, a disk without room).
+function undoLoses(request) {
+    const one = request.count === 1;
+    return agree(one ? qsTr("Undo can’t bring back the “%1” that was replaced.").arg(request.name) : qsTr("Undo can’t bring back the %n items that were replaced.", "", request.count),
+                 qsTr("It would only delete the copy, and nothing would be left of either one."), qsTr("Delete the Copy"), "undo", true);
 }
 
 // A document whose type has no application (KIO's Open With question; ADR-0035 5c-3): Finder's alert. Choose Application…
@@ -259,10 +324,10 @@ function notice(request) {
 // Store is there: request.store) opens the Store on the apps that open this type; Cancel and Esc open nothing.
 function noApplication(request) {
     return {
-        title: qsTr("There is no application set to open the document “%1”.").arg(request.name),
-        message: request.store ? qsTr("Search Grassfield Store for an app that opens it, or choose an application on this computer.")
-                               : qsTr("Choose an application on this computer to open it."),
-        confirmText: qsTr("Choose Application…"),
+        title: qsTr("There is no app set to open the document “%1”.").arg(request.name),
+        message: request.store ? qsTr("Search Grassfield Store for an app that opens it, or choose an app on this computer.")
+                               : qsTr("Choose an app on this computer to open it."),
+        confirmText: qsTr("Choose an App…"),
         confirmId: "choose",
         destructive: false,
         showCancel: true,
@@ -391,6 +456,12 @@ function sheet(request) {
         return certificate(request);
     case "notice":
         return notice(request);
+    case "folderGone":
+        return folderGone(request);
+    case "inTrash":
+        return inTrash(request);
+    case "undoLoses":
+        return undoLoses(request);
     case "noApplication":
         return noApplication(request);
     case "openProgram":

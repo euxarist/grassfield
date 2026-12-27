@@ -20,7 +20,7 @@ files=$root/apps/files/src
 
 if [[ ${1:-} == "--tests" ]]; then
   # shellcheck disable=SC2046
-  g++ "${cxxflags[@]}" -I"$here/src" -I"$files" $(pkg-config --cflags Qt6Core) \
+  g++ "${cxxflags[@]}" -I"$here/src" -I"$files" -I"$root/apps" $(pkg-config --cflags Qt6Core) \
     "$root/tests/unit/stack-helper/tst_stacklogic.cpp" "$root/tests/unit/stack-helper/tst_helper.cpp" "$here/src/helper.cpp" "$here/src/stacklogic.cpp" "$files/filelogic.cpp" \
     $(pkg-config --libs Qt6Core) -lgtest -lgtest_main -pthread \
     -o "$out/stack-helper-unit-tests$suffix"
@@ -31,7 +31,7 @@ fi
 # built beside and moved into place: a helper that is running (or a shell starting one) never meets a half-written file
 tmpbin=$out/.grassfield-stack-helper$suffix.$$
 # shellcheck disable=SC2046
-g++ "${cxxflags[@]}" -I"$here/src" -I"$files" $(pkg-config --cflags Qt6Core) \
+g++ "${cxxflags[@]}" -I"$here/src" -I"$files" -I"$root/apps" $(pkg-config --cflags Qt6Core) \
   "$here/src/main.cpp" "$here/src/helper.cpp" "$here/src/stacklogic.cpp" "$files/filelogic.cpp" \
   $(pkg-config --libs Qt6Core) \
   -o "$tmpbin"

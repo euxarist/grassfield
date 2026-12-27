@@ -1,8 +1,11 @@
 module qs.services
 singleton Settings 1.0 Settings.qml
 singleton SystemInfo 1.0 SystemInfo.qml
+singleton ScreenReader 1.0 ScreenReader.qml
 singleton Popups 1.0 Popups.qml
 singleton Power 1.0 Power.qml
+singleton OnScreenKeyboard 1.0 OnScreenKeyboard.qml
+singleton ReopenApps 1.0 ReopenApps.qml
 singleton DayPhase 1.0 DayPhase.qml
 singleton Ground 1.0 Ground.qml
 singleton MainDisplay 1.0 MainDisplay.qml
@@ -12,6 +15,7 @@ singleton Entrance 1.0 Entrance.qml
 singleton Trash 1.0 Trash.qml
 singleton Failures 1.0 Failures.qml
 singleton Audio 1.0 Audio.qml
+singleton AppVolumes 1.0 AppVolumes.qml
 singleton Sounds 1.0 Sounds.qml
 singleton Apps 1.0 Apps.qml
 singleton Connectivity 1.0 Connectivity.qml
@@ -21,9 +25,11 @@ singleton SessionState 1.0 SessionState.qml
 singleton LockClient 1.0 LockClient.qml
 singleton NightShift 1.0 NightShift.qml
 singleton TerminalTheme 1.0 TerminalTheme.qml
+singleton Drawing 1.0 Drawing.qml
 singleton Brightness 1.0 Brightness.qml
 singleton BluetoothState 1.0 BluetoothState.qml
 singleton Media 1.0 Media.qml
+singleton InputUse 1.0 InputUse.qml
 singleton PointerTracker 1.0 PointerTracker.qml
 singleton SettingsApp 1.0 SettingsApp.qml
 singleton GlanceApp 1.0 GlanceApp.qml
@@ -41,6 +47,7 @@ WallClock 1.0 WallClock.qml
 singleton WallTicker 1.0 WallTicker.qml
 DisplayArrival 1.0 DisplayArrival.qml
 singleton Clipboard 1.0 Clipboard.qml
+singleton Touchpad 1.0 Touchpad.qml
 singleton TilingHover 1.0 TilingHover.qml
 singleton TilingSuggest 1.0 TilingSuggest.qml
 singleton NotResponding 1.0 NotResponding.qml

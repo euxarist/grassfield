@@ -15,7 +15,7 @@ Scenarios (each prints one "[fuzz]" line and PASS/FAIL lines; a finding names th
   session-end     packaging/bin/grassfield-session-end: `hyprctl -j clients` answers mutated, and the shell's answer to
                   `session cover`. Contract: windows() is None or a list of (address, class, title) strings,
                   close_windows() dispatches only hl.dsp.window.close for a 0x hex address and nothing else,
-                  app_names() returns strings, bounded_seconds() stays finite and inside its bounds, cover() waits
+                  apps() returns names and icons, both strings, bounded_seconds() stays finite and inside its bounds, cover() waits
                   once, between 0 and EXIT_WAIT seconds (ADR-0040 ID-10).
   battery-watch   packaging/bin/grassfield-battery-watch: sysfs files mutated. Contract: read_battery() is None or
                   (int, str); next_warning() and level_for() answer a level of 20, 10, 5 or None.
@@ -252,8 +252,8 @@ def session_end():
         ws = m.windows()
         assert ws is None or (isinstance(ws, list) and all(isinstance(w, tuple) and len(w) == 3 and all(isinstance(x, str) for x in w) for w in ws)), ws
         if ws:
-            names = m.app_names(ws)
-            assert isinstance(names, list) and all(isinstance(x, str) for x in names)
+            names = m.apps(ws)
+            assert isinstance(names, list) and all(isinstance(n, str) and isinstance(i, str) for n, i in names)
             state["calls"] = []
             m.close_windows(ws)
             for argv in state["calls"]:
@@ -632,7 +632,9 @@ def update_check():
             parts = (stub.installed_text or "%s %s\n" % (name, v)).split()
             if len(parts) == 2 and parts[0] == name and m.RECORD_VERSION.match(parts[1]):
                 expected[name] = parts[1]
-        assert isinstance(out, dict) and set(out) == {"record", "packages"} and isinstance(out["record"], bool), out
+        assert isinstance(out, dict) and set(out) == {"record", "packages", "session"} and isinstance(out["record"], bool), out
+        # The start of this very session (ADR-0041): never from the mutated text, so one answer or none.
+        assert out["session"] is None or (set(out["session"]) == {"id", "startedAt"} and iso.match(out["session"]["startedAt"])), out["session"]
         packages = out["packages"]
         assert isinstance(packages, list), out
         assert [p["name"] for p in packages] == [n for n in m.TRACKED if n in expected], (packages, expected)
