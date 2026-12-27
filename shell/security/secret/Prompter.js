@@ -340,6 +340,19 @@ function parsePrompt(m) {
     };
 }
 
+// Whether `next` is the question `last` (answered with a password just before) asked again because that password was refused: the same
+// program, which the bridge identified, asks for a password of the same kind in the same words, and now with a warning. The words are
+// the caller's, the program is the bridge's: another program can never pass for it, and one that repeats itself only gets back what it
+// was just given.
+function sameAsked(last, next) {
+    if (!isObject(last) || !isObject(next) || last.kind !== "password" || next.kind !== "password" || last.passwordNew !== false || next.passwordNew !== false)
+        return false;
+    const a = last.requester, b = next.requester;
+    const same = (x, y, keys) => keys.every(k => x[k] === y[k]);
+    return isObject(a) && isObject(b) && b.identified === true && same(a, b, ["role", "name", "desktopId", "path", "identified"])
+        && isObject(last.texts) && isObject(next.texts) && same(last.texts, next.texts, ["title", "message", "description"]) && next.texts.warning !== "";
+}
+
 // The requester object the bridge resolved from the caller's credentials (a gcr prompt's, a kio request's): exactly its
 // keys, the right types, within the caps, consistent with its role (only "app" has a name; identified for all but
 // "unidentified"; on behalf of others for keyring, gnupg, ssh, disk and kio). The requester read, or a string saying what is
@@ -411,7 +424,7 @@ function parseServerPrompt(m) {
 }
 
 // NetworkManager's request (kind nm, step 9c; Protocol.cpp nmPromptMessage): exactly its keys, the SSID shown (plain,
-// within its cap, not empty), a known security, a name only for enterprise. The bridge sends this kind only for a call
+// within its cap, not empty), a known security, a name only for enterprise, whether it follows a refused password. The bridge sends this kind only for a call
 // from the current owner of org.freedesktop.NetworkManager: the requester row is the shell's own ("Wi-Fi", asked by
 // NetworkManager), built here as the fixed role "network", never from anything the request carries. The rest of the
 // message has the shape of a gcr prompt with nothing in it (no caller text, no check box), so the sheet's rules apply.
@@ -421,7 +434,8 @@ function parseNetworkPrompt(m) {
     if (!validId(m.id))
         return failure("nm prompt: invalid id");
     const n = m.network;
-    if (!isObject(n) || !exactKeys(n, ["ssid", "security", "identity"]))
+    // `retry` comes only with a request that follows a refused password, and only as true.
+    if (!isObject(n) || !(exactKeys(n, ["ssid", "security", "identity"]) || (exactKeys(n, ["ssid", "security", "identity", "retry"]) && n.retry === true)))
         return failure("nm prompt: network has unexpected keys");
     if (!isString(n.ssid, CAPS.ssid) || SECURITIES.indexOf(n.security) < 0 || !isString(n.identity, CAPS.identity))
         return failure("nm prompt: network has wrong types");
@@ -445,7 +459,7 @@ function parseNetworkPrompt(m) {
             choice: null,
             passwordNew: false,
             strength: false,
-            network: {ssid: ssid, security: n.security, identity: flatten(n.identity, CAPS.identity)}
+            network: {ssid: ssid, security: n.security, identity: flatten(n.identity, CAPS.identity), retry: n.retry === true}
         }
     };
 }

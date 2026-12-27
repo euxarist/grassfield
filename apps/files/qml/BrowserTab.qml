@@ -48,6 +48,8 @@ FocusScope {
     // property so it stringifies like the delegates' url roles (percent-encoded).
     property url renameTarget
     property var renameModel: null
+    // The refused name the rename field opens again on ("": none; renameRefused).
+    property string renameDraft: ""
     property string typeBuffer: ""
     property real typeTime: 0
 
@@ -138,10 +140,21 @@ FocusScope {
     }
 
     Connections {
+        target: root.app
+        ignoreUnknownSignals: true
+        function onRenameRefused(target: url, name: string, folder: var): void {
+            root.renameRefused(target, name, folder);
+        }
+    }
+
+    Connections {
         target: root.folder
         ignoreUnknownSignals: true
         function onRedirected(url: url): void {
             root.navigate(url, false);
+        }
+        function onVolumeGone(volume: url): void {
+            root.leaveVolume(volume);
         }
     }
 
@@ -220,8 +233,10 @@ FocusScope {
         if (!root.chooser)
             root.viewMode = Nav.viewFor(String(root.url) === "" && !root.restore ? "" : root.viewMode, stored.mode, root.app.viewMode);
         // Recents opens sorted by Date Last Opened, newest first, until arranged otherwise.
+        // So does the Trash by the date of deletion (its Date column): what was thrown away a moment ago is first.
         const recents = root.app.isRecents(target);
-        const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : root.app.sortDescending, key => root.app.defaultDescending(key));
+        const trash = String(target) === "trash:/";
+        const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : trash ? 2 : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : trash ? true : root.app.sortDescending, key => root.app.defaultDescending(key));
         root.setArrangement(sort.key, sort.descending);
         root.groupBy = stored.groupBy !== undefined ? stored.groupBy : 0;
         root.applyGroups();
@@ -285,6 +300,40 @@ FocusScope {
         const previous = root.url;
         root.navigate(root.segments[root.segments.length - 2].url, true);
         root.selectChild(previous);
+    }
+
+    // Items this tab was opened to show (Files --select, ADR-0082): selected once their folder is listed. One that is not there,
+    // or that is hidden, is said: another application asked for it, the person may wait for it.
+    property var wantedItems: []
+    function showItems(urls: var): void {
+        root.wantedItems = urls;
+        for (const url of urls)
+            root.folder.expect(url, false);
+        root.checkWanted();
+    }
+
+    function checkWanted(): void {
+        if (root.wantedItems.length === 0 || !root.folder || root.folder.loading)
+            return;
+        const missing = root.folder.error === "" ? root.wantedItems.filter(url => root.folder.rowForUrl(url) < 0) : [];
+        // A folder slower to list than an expectation lasts: asked again, now that its rows are there.
+        for (const url of root.wantedItems)
+            if (missing.indexOf(url) < 0 && !root.folder.isSelected(root.folder.rowForUrl(url)))
+                root.folder.expect(url, false);
+        root.wantedItems = [];
+        if (missing.length === 0)
+            return;
+        const name = Nav.fileName(missing[0]);
+        // The banner, not the status bar: the window has just opened, and the message must last until it is looked at.
+        root.win.showBanner(name.startsWith(".") && !root.app.showHidden ? qsTr("“%1” is hidden: Show Hidden Files shows it.").arg(DisplayName.text(name))
+                                                                         : qsTr("“%1” isn’t in this folder.").arg(DisplayName.text(name)));
+    }
+
+    Connections {
+        target: root.wantedItems.length > 0 ? root.folder : null
+        function onLoadingChanged(): void {
+            root.checkWanted();
+        }
     }
 
     // A view chosen for the shown folder: it opens in that view from now on (F-3).
@@ -544,7 +593,31 @@ FocusScope {
             root.navigate(firstDir, true);
     }
 
+    // The stick or the disk of the shown folder is gone: back to the last folder that is not on it, else home, with a word for it. Its
+    // folders leave the history: there is nothing to go back to.
+    function leaveVolume(volume: url): void {
+        const kept = root.history.filter((url, i) => i <= root.historyIndex && !root.app.isInside(url, volume));
+        root.history = kept.length > 0 ? kept : [root.app.standardFolder("home")];
+        root.historyIndex = root.history.length - 1;
+        root.navigate(root.history[root.historyIndex], false);
+        root.win.showNotice(qsTr("“%1” isn’t connected any more.").arg(DisplayName.text(root.win.folderName(volume))));
+    }
+
     // Selection actions --------------------------------------------------------------------------
+
+    // A folder that can't be written says so when a key asks for a change there, instead of nothing at all.
+    readonly property bool readOnly: {
+        const m = root.folder;
+        return root.chooser === null && m !== null && m.writable === false && !m.isTrash && !m.isSearch && !m.isApplications && !root.app.isRecents(m.url) && !m.loading && (m.error ?? "") === "";
+    }
+    function sayReadOnly(): void {
+        root.win.showNotice(qsTr("This folder is read-only: you can open and copy its items, not change them."));
+    }
+    // The selected items are on a server or a phone, which have no Trash.
+    readonly property bool withoutTrash: {
+        const m = root.activeFolder;
+        return m !== null && m.selectedCount > 0 && !m.isTrash && !m.isApplications && root.app.hasTrash !== undefined && !root.app.hasTrash(m.selectedUrls());
+    }
 
     function selection(): var {
         return root.activeFolder ? root.activeFolder.selectedUrls() : [];
@@ -565,10 +638,17 @@ FocusScope {
             root.app.trash(urls);
             return;
         }
-        if (root.activeFolder.isTrash)
+        if (root.activeFolder.isTrash) {
             root.app.restore(urls);
-        else
+        } else if (!root.activeFolder.isSearch && root.activeFolder.writable === false) {
+            root.sayReadOnly();
+        } else if (root.withoutTrash) {
+            const message = urls.length === 1 ? qsTr("This place has no Trash: “%1” will be deleted at once, and can’t be brought back.").arg(DisplayName.text(root.activeFolder.nameAt(root.activeFolder.selectedRows()[0])))
+                                              : qsTr("This place has no Trash: %n items will be deleted at once, and can’t be brought back.", "", urls.length);
+            root.win.confirm(qsTr("Delete immediately?"), message, qsTr("Delete"), () => root.app.deletePermanently(urls));
+        } else {
             root.app.trash(urls);
+        }
     }
 
     function putBack(): void {
@@ -611,7 +691,7 @@ FocusScope {
     // `into`: a listing a menu was opened on (a column's background); else the title's folder (targetFolder).
     function paste(into: var): void {
         const m = into ? into : root.targetFolder;
-        if (m && m.writable && root.app.canPaste)
+        if (m && m.writable && (root.app.canPaste || (!root.chooser && !root.isTrash && (root.app.clipboardContent ?? "") !== "")))
             root.app.paste(m.url, m);
     }
 
@@ -626,6 +706,8 @@ FocusScope {
         const m = into ? into : root.targetFolder;
         if (m && m.writable)
             root.app.newFolder(m.url, m);
+        else if (root.readOnly)
+            root.sayReadOnly();
     }
 
     function duplicateSelection(): void {
@@ -672,14 +754,18 @@ FocusScope {
             root.app.rename(root.activeFolder.urlAt(root.activeFolder.selectedRows()[0]), "", root.activeFolder);
             return;
         }
-        if (!root.canRename())
+        if (!root.canRename()) {
+            if (root.readOnly && root.activeFolder && root.activeFolder.selectedCount > 0)
+                root.sayReadOnly();
             return;
+        }
         root.startRename(root.activeFolder, root.activeFolder.selectedRows()[0]);
     }
 
     function startRename(model: var, row: int): void {
         if (root.chooser)
             return;
+        root.renameDraft = "";
         root.renameModel = model;
         root.renameTarget = model.urlAt(row);
     }
@@ -692,15 +778,32 @@ FocusScope {
         const m = root.renameModel;
         const target = root.renameTarget;
         root.renameModel = null;
-        // FilesApp.rename ignores an unchanged name.
+        // FilesApp.rename ignores an unchanged name; a refused one opens the field again (renameRefused), at once or once the
+        // job has failed.
         if (m)
             root.app.rename(target, name, m);
-        Qt.callLater(root.focusView);
+        Qt.callLater(root.renameEnded);
+    }
+
+    // The keyboard goes back to the view, unless a field is open (a refused name).
+    function renameEnded(): void {
+        if (root.renameModel === null)
+            root.focusView();
+    }
+
+    // The name was refused; the banner says why. The field opens again on what was typed, on the same item, unless the user has
+    // gone elsewhere since (another rename, another folder).
+    function renameRefused(target: url, name: string, model: var): void {
+        if (root.renameModel !== null || !model || (model !== root.folder && model !== root.activeFolder) || model.rowForUrl(target) < 0)
+            return;
+        root.renameDraft = name;
+        root.renameTarget = target;
+        root.renameModel = model;
     }
 
     function cancelRename(): void {
         root.renameModel = null;
-        Qt.callLater(root.focusView);
+        Qt.callLater(root.renameEnded);
     }
 
     function getInfo(): void {
@@ -753,40 +856,6 @@ FocusScope {
         const parent = s.substring(0, s.lastIndexOf("/"));
         root.navigate(Qt.url(parent === "file://" ? "file:///" : parent), true);
         root.folder.expect(target, false);
-    }
-
-    // Items this tab was opened to show (Files --select, ADR-0082): selected once their folder is listed. One that is not there,
-    // or that is hidden, is said: another application asked for it, the person may wait for it.
-    property var wantedItems: []
-    function showItems(urls: var): void {
-        root.wantedItems = urls;
-        for (const url of urls)
-            root.folder.expect(url, false);
-        root.checkWanted();
-    }
-
-    function checkWanted(): void {
-        if (root.wantedItems.length === 0 || !root.folder || root.folder.loading)
-            return;
-        const missing = root.folder.error === "" ? root.wantedItems.filter(url => root.folder.rowForUrl(url) < 0) : [];
-        // A folder slower to list than an expectation lasts: asked again, now that its rows are there.
-        for (const url of root.wantedItems)
-            if (missing.indexOf(url) < 0 && !root.folder.isSelected(root.folder.rowForUrl(url)))
-                root.folder.expect(url, false);
-        root.wantedItems = [];
-        if (missing.length === 0)
-            return;
-        const name = Nav.fileName(missing[0]);
-        // The banner, not the status bar: the window has just opened, and the message must last until it is looked at.
-        root.win.showBanner(name.startsWith(".") && !root.app.showHidden ? qsTr("“%1” is hidden: Show Hidden Files shows it.").arg(DisplayName.text(name))
-                                                                         : qsTr("“%1” isn’t in this folder.").arg(DisplayName.text(name)));
-    }
-
-    Connections {
-        target: root.wantedItems.length > 0 ? root.folder : null
-        function onLoadingChanged(): void {
-            root.checkWanted();
-        }
     }
 
     // File > New Folder with Selection (⌃⌘N): the selected items moved into a new folder, then renamed in place.
@@ -869,7 +938,7 @@ FocusScope {
         root.springOrigin = "";
         // A panel never moves or copies: an item dropped on it is shown and selected there.
         if (root.chooser) {
-            root.chooser.reveal(urls);
+            root.chooser.reveal(root.app.droppedUrls ? root.app.droppedUrls(urls) : urls);
             return;
         }
         root.app.drop(urls, destination, model);
@@ -1048,10 +1117,11 @@ FocusScope {
         const fresh = now - root.typeTime > Tokens.filesTypeaheadResetMs;
         root.typeBuffer = TypeAhead.extend(root.typeBuffer, text, now - root.typeTime, Tokens.filesTypeaheadResetMs);
         root.typeTime = now;
-        // A new search starts after the current item so repeating a letter cycles through matches.
+        // A new search starts after the current item, and so does a letter typed again quickly ("rr"): the same letter goes from one
+        // match to the next, as in the menus and the lists (TypeAhead).
         const current = model.currentRow;
-        const from = fresh && current >= 0 ? current + 1 : Math.max(0, current);
-        const row = model.findPrefix(root.typeBuffer, from);
+        const from = (fresh || TypeAhead.stepping(root.typeBuffer)) && current >= 0 ? current + 1 : Math.max(0, current);
+        const row = model.findPrefix(TypeAhead.needle(root.typeBuffer), from);
         if (row >= 0)
             model.select(row, 0);
     }
@@ -1137,14 +1207,16 @@ FocusScope {
         if (count === 1 && model.isDirAt(first)) {
             items.push({id: "newTab", text: qsTr("Open in New Tab")});
             // The Finder's Services item, first-class here (owner report 2026-11-22): dimmed for a folder not on this computer.
-            items.push({id: "terminal", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
+            items.push({id: "terminal", text: qsTr("Open Terminal Here"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
         }
+        if (count === 1 && root.app.isPicture(model.selectedUrls()[0]))
+            items.push({id: "wallpaper", text: qsTr("Use as Wallpaper")});
         // Folders: Add to Sidebar (File menu, Ctrl+Super+T), dimmed when they are all there already.
         if (rows.every(r => model.isDirAt(r)))
-            items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Ctrl+Super+T"), enabled: root.sidebarCandidates().length > 0});
+            items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Super+Ctrl+T"), enabled: root.sidebarCandidates().length > 0});
         const editable = root.itemsEditable(model);
         items.push({separator: true});
-        items.push({id: "trash", text: qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
+        items.push({id: "trash", text: root.withoutTrash ? qsTr("Delete…") : qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
         items.push({separator: true});
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
         if (rows.every(r => model.isDirAt(r)))
@@ -1155,14 +1227,17 @@ FocusScope {
         else
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
+        // An archive that a double-click leaves to another application (a comic, a disc).
+        if (count === 1 && root.app.canExpand !== undefined && root.app.canExpand(model.selectedUrls()[0]) && !root.app.isArchive(model.selectedUrls()[0]))
+            items.push({id: "expand", text: qsTr("Expand"), enabled: !model.isSearch});
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
-        items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
+        items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Super+Ctrl+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
         if (count > 1 && model.writable && !model.isSearch)
-            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Ctrl+Super+N")});
+            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Super+Ctrl+N")});
         items.push({separator: true});
         // Cut (owner request 2026-11-07, which wins over the Finder here): the items fade until Paste moves them; Esc or a new
         // Copy cancels.
@@ -1170,7 +1245,7 @@ FocusScope {
         // Copy as Pathname is Copy's Option alternate, as in the Finder: shown while Alt is held (Edit > Copy as Pathname and
         // Ctrl+Alt+C stay), so that its long label never widens the menu.
         items.push({id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C"),
-                    alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy “%1” as Pathname") : qsTr("Copy %n Items as Pathnames", "", count), name: count === 1 ? name : "",
+                    alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy the Path of “%1”") : qsTr("Copy the Paths of %n Items", "", count), name: count === 1 ? name : "",
                                 shortcut: qsTr("Ctrl+Alt+C")}});
         // Share…, after Copy (ADR-0045 OC-13): it opens the toolbar Share button's
         // menu where this menu was; none when there is nothing to share with (LocalSend not installed).
@@ -1197,7 +1272,7 @@ FocusScope {
         } else {
             items.push({id: "newFolder", text: qsTr("New Folder"), shortcut: qsTr("Ctrl+Shift+N"), enabled: model.writable});
             // A terminal in the folder shown (owner report 2026-11-22), dimmed where the folder is not on this computer.
-            items.push({id: "terminalHere", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
+            items.push({id: "terminalHere", text: qsTr("Open Terminal Here"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
             items.push({separator: true});
         }
         items.push({id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")});
@@ -1207,14 +1282,17 @@ FocusScope {
         // Paste copies what was copied and moves what was cut; while Alt (Option) is held it is Move Item Here, which moves what
         // was copied (the Finder's Edit menu).
         // "Paste" while the clipboard holds no item, as the Finder.
-        items.push({id: "paste", text: n > 1 ? qsTr("Paste %n Items", "", n) : n === 1 ? qsTr("Paste Item") : qsTr("Paste"), shortcut: qsTr("Ctrl+V"), enabled: pastable,
+        // A picture or a text copied in an app: a new file of it, as on the desktop.
+        const content = n === 0 && !root.chooser && !root.isTrash ? root.app.clipboardContent ?? "" : "";
+        items.push({id: "paste", text: n > 1 ? qsTr("Paste %n Items", "", n) : n === 1 ? qsTr("Paste Item") : content === "image" ? qsTr("Paste Picture") : content === "text" ? qsTr("Paste Text") : qsTr("Paste"),
+                    shortcut: qsTr("Ctrl+V"), enabled: pastable || (content !== "" && model.writable),
                     alternate: {id: "moveHere", text: n > 1 ? qsTr("Move %n Items Here", "", n) : qsTr("Move Item Here"), shortcut: qsTr("Ctrl+Alt+V"), enabled: pastable}});
         items.push({separator: true});
         items.push(root.viewSubmenu());
-        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
+        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
-        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
+        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         return items;
     }
@@ -1236,7 +1314,7 @@ FocusScope {
             {separator: true},
             {id: "group:1", text: qsTr("Name"), checked: g === 1},
             {id: "group:2", text: qsTr("Kind"), checked: g === 2},
-            {id: "group:3", text: qsTr("Application"), checked: g === 3},
+            {id: "group:3", text: qsTr("App"), checked: g === 3},
             {id: "group:4", text: qsTr("Date Last Opened"), checked: g === 4},
             {id: "group:5", text: qsTr("Date Modified"), checked: g === 5},
             {id: "group:6", text: qsTr("Date Created"), checked: g === 6},
@@ -1249,10 +1327,10 @@ FocusScope {
         const k = root.sortKey;
         return {id: "sortBy", text: qsTr("Sort By"), submenu: [
             {id: "sort:0", text: qsTr("Name"), checked: k === 0},
-            {id: "sort:1", text: qsTr("Kind"), checked: k === 1},
-            {id: "sort:7", text: qsTr("Application"), checked: k === 7},
+            {id: "sort:1", text: root.isTrash ? qsTr("Original Location") : qsTr("Kind"), checked: k === 1},
+            {id: "sort:7", text: qsTr("App"), checked: k === 7},
             {id: "sort:5", text: qsTr("Date Last Opened"), checked: k === 5},
-            {id: "sort:2", text: qsTr("Date Modified"), checked: k === 2},
+            {id: "sort:2", text: root.isTrash ? qsTr("Deleted") : qsTr("Date Modified"), checked: k === 2},
             {id: "sort:4", text: qsTr("Date Created"), checked: k === 4},
             {id: "sort:3", text: qsTr("Size"), checked: k === 3},
             {id: "sort:6", text: qsTr("Tags"), checked: k === 6},
@@ -1322,10 +1400,10 @@ FocusScope {
             items.push({separator: true});
         }
         items.push(root.viewSubmenu());
-        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
+        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
-        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
+        items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
         return items;
     }
@@ -1422,8 +1500,14 @@ FocusScope {
         case "renameItems":
             root.win.renameItems(model.selectedUrls(), model);
             break;
+        case "expand":
+            root.app.expand(model.selectedUrls()[0], model);
+            break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
+            break;
+        case "wallpaper":
+            root.app.useAsWallpaper(model.selectedUrls()[0]);
             break;
         case "alias":
             root.app.makeAlias(model.selectedUrls(), model);

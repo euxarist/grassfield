@@ -51,7 +51,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-stamp() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME/./}" "$l"; done; }
+stamp() { local l; while IFS= read -r l; do printf '%s %s\n' "${EPOCHREALTIME//[.,]/}" "$l"; done; }
 socat -u UNIX-CONNECT:"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr/$sig/.socket2.sock" STDOUT 2>>"$run/socat.err" </dev/null > >(stamp >"$events") &
 socat_pid=$!
 sleep 0.5

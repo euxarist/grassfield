@@ -104,8 +104,10 @@ i18n-update:
 check-inventory:
     python3 -I tests/ci/inventory.py
 
-# The gfc/1 table in ADR-0007 = the compositor code = what the shell reads; every qmldir change of Grassfield.Ui has a changelog line.
+# The gfc/1 table in ADR-0007 = the compositor code = what the shell reads; every qmldir change of Grassfield.Ui has a changelog line;
+# every file, token, setting and shortcut a specification names exists.
 check-contracts:
+    python3 -I tests/ci/doc_refs.py
     python3 -I tests/ci/gfc_parity.py --selftest
     python3 -I tests/ci/gfc_parity.py
     python3 -I tests/ci/ui_api.py --selftest
@@ -128,7 +130,7 @@ check-contrast:
 # every drop target wears the drop ring (drop_rings.py); an interrupted motion goes on from where it is (retarget.py, ADR-0059);
 # every hairline and snap goes through PixelGrid with the window's ratio (pixel_grid.py, ADR-0073); the popover's tail and the
 # text fields are the shared components (components.py, UI audit of 2026-12-12, K5 and K6); a button is Button or ToolButton,
-# never drawn by hand (buttons.py, K3).
+# never drawn by hand (buttons.py, K3); what the arrows reach is said by a screen reader (spoken_selection.py, R-8.2).
 check-literals:
     python3 -I tests/ci/qml_literals.py --selftest
     python3 -I tests/ci/qml_literals.py
@@ -148,6 +150,8 @@ check-literals:
     python3 -I tests/ci/components.py
     python3 -I tests/ci/buttons.py --selftest
     python3 -I tests/ci/buttons.py
+    python3 -I tests/ci/spoken_selection.py --selftest
+    python3 -I tests/ci/spoken_selection.py
     python3 -I tests/ci/line_heights.py --selftest
     python3 -I tests/ci/line_heights.py
     python3 -I tests/ci/type_roles.py --selftest
@@ -236,6 +240,10 @@ visual *args:
 # Gate A2 contrast table on 5 worst-case wallpapers x light/dark x transparency 0.25/0.6 (nested session; ask).
 contrast *args:
     tests/visual/contrast.sh {{args}}
+
+# Every scenario of the nested (or visual) layer, one line each: passed, failed, not checked, not run (hours; a graphical session that is not being used; ask). Flags: --layer nested|visual|all --limit S --slow F REGEX...
+scenarios *args:
+    scripts/dev/scenarios.sh {{args}}
 
 # Nested smoke set (about 20 s) on the running nested session of this tree; skips without one.
 smoke-nested:

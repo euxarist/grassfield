@@ -60,12 +60,19 @@ public:
     static constexpr int kMaxRecreations = 5;
     static constexpr qint64 kRecreateWindowMs = 60 * 1000;
     bool capturing() const { return m_device != nullptr; }
-    // Requests `mime` of `offer`; returns the read end (non-blocking, close-on-exec) or -1.
-    int receive(Offer *offer, const QByteArray &mime);
+    // Requests `mime` of `offer`; returns the read end (non-blocking, close-on-exec) or -1. `named`: a socket pair instead of a pipe,
+    // whose bytes come with the process that writes them (readNamed); a writer sees no difference.
+    int receive(Offer *offer, const QByteArray &mime, bool named = false);
+    // read() of a `named` descriptor; `writer` takes the process that wrote these bytes (0 when the kernel does not say).
+    static ssize_t readNamed(int fd, char *buffer, size_t size, qint64 *writer);
+    // The process at the other end of the socket: it writes what X11 applications copied.
+    qint64 compositorPid() const { return m_compositor; }
     void release(Offer *offer);
     // Becomes the selection owner offering `types`. False without a device.
     bool setSelection(const QList<QByteArray> &types);
     bool ownsSelection() const { return m_source != nullptr; }
+    // Stops serving: the clipboard is empty, whether capture is on or not.
+    void dropSelection();
     void flush();
 
     // Wayland listener entry points (C callbacks, used by the listener tables in wlclient.cpp).
@@ -97,6 +104,7 @@ private:
     hyprland_lock_notification_v1 *m_lockNotification = nullptr;
     QHash<ext_data_control_offer_v1 *, Offer *> m_offers;
     QSocketNotifier *m_notifier = nullptr;
+    qint64 m_compositor = 0;
     bool m_locked = false;
     bool m_wantCapture = false;
     QList<qint64> m_recreations; // monotonic ms of the recent re-creations after `finished`

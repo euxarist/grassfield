@@ -246,20 +246,59 @@ FocusScope {
     SidebarPanel {
         id: panel
         anchors.fill: parent
+        baseWidth: Tokens.filesSidebarWidth
+        labelRoom: Tokens.windowSidebarPanelInset + 2 * Tokens.filesSidebarInset + Appearance.symbolSize(Tokens.filesSidebarIconSize) + 2 * Tokens.spacingSm + Tokens.spacingXs
+    }
+
+    // The width the places' own names ask for (SidebarPanel.fittedWidth): the French names and a larger Text Size are not cut. The
+    // names the person gave (their folders, tags, searches) and those of disks do not move the window's layout: they are elided.
+    readonly property real fittedWidth: panel.fittedWidth
+
+    component PlaceName: QtObject {
+        required property string name
+        required property string kind
+        required property bool ejectable
+        readonly property bool own: kind !== "pinned" && kind !== "tag" && kind !== "savedSearch" && !ejectable
+    }
+
+    Instantiator {
+        id: placeNames
+        model: root.places
+        delegate: PlaceName {}
+        onObjectAdded: Qt.callLater(placeNames.collect)
+        onObjectRemoved: Qt.callLater(placeNames.collect)
+
+        function collect(): void {
+            const names = [];
+            for (let i = 0; i < placeNames.count; i++) {
+                const place = placeNames.objectAt(i) as PlaceName;
+                if (place && place.own)
+                    names.push(DisplayName.text(place.name));
+            }
+            panel.labels = names;
+        }
     }
 
     ListView {
         id: list
         anchors.fill: parent
-        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm
-        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset
-        anchors.rightMargin: Tokens.filesSidebarInset
+        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - Tokens.controlFocusOutline
+        // Room for the focus ring outside the rows, on every side (the list clips): the rows stand where they did.
+        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - Tokens.controlFocusOutline
+        anchors.rightMargin: Tokens.filesSidebarInset - Tokens.controlFocusOutline
         anchors.bottomMargin: Tokens.windowSidebarPanelInset
+        topMargin: Tokens.controlFocusOutline
+        bottomMargin: Tokens.controlFocusOutline
+        leftMargin: Tokens.controlFocusOutline
+        rightMargin: Tokens.controlFocusOutline
         model: root.places
         clip: true
         focus: true
         activeFocusOnTab: true
         keyNavigationEnabled: false
+        // The row the keys are on holds the list's focus: a screen reader says it (R-8.2).
+        currentIndex: list.activeFocus ? root.keyRow : root.currentRow
+        highlightFollowsCurrentItem: false
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
         Accessible.role: Accessible.List
@@ -300,14 +339,14 @@ FocusScope {
         section.delegate: Item {
             id: header
             required property string section
-            width: ListView.view.width
+            width: ListView.view.width - 2 * Tokens.controlFocusOutline
             // Recents has no heading.
             height: header.section === "recents" ? 0 : Tokens.filesSidebarHeaderHeight
             visible: header.section !== "recents"
             // The Tags header has a menu (Show Hidden Tag) that a right click opens: the same menu through an accessible
             // action (A11Y-09). The other headers are plain headings.
             Accessible.role: header.section === "tags" && !root.choosing ? Accessible.Button : Accessible.Heading
-            Accessible.name: header.section === "favorites" ? qsTr("Favorites") : header.section === "tags" ? (root.choosing ? qsTr("Tags") : qsTr("Tags menu")) : qsTr("Locations")
+            Accessible.name: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? (root.choosing ? qsTr("Tags") : qsTr("Tags menu")) : qsTr("Locations")
             Accessible.onPressAction: {
                 if (header.section === "tags") {
                     const p = header.mapToItem(null, header.width / 2, header.height / 2);
@@ -331,7 +370,7 @@ FocusScope {
                 anchors.leftMargin: Tokens.spacingSm
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Tokens.spacingXs
-                text: header.section === "favorites" ? qsTr("Favorites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
+                text: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -350,7 +389,7 @@ FocusScope {
             readonly property real lineY: root.insertGap >= 0 ? root.gapY(root.insertGap) : -1
             visible: lineY >= 0
             x: Tokens.spacingXs
-            width: list.width - 2 * Tokens.spacingXs
+            width: list.width - 2 * Tokens.controlFocusOutline - 2 * Tokens.spacingXs
             height: Tokens.filesDropBorder
             radius: height / 2
             y: lineY - height / 2
@@ -414,7 +453,7 @@ FocusScope {
             }
         }
 
-        width: ListView.view.width
+        width: ListView.view.width - 2 * Tokens.controlFocusOutline
         height: Tokens.filesSidebarItemHeight
         opacity: entry.unavailable ? Tokens.materialDisabledOpacity : 1
         Accessible.role: Accessible.ListItem
@@ -560,7 +599,7 @@ FocusScope {
                     }
                     return;
                 }
-                if (event.hasUrls && entry.dropItems(event.urls))
+                if (event.hasUrls && entry.dropItems(root.app.droppedUrls ? root.app.droppedUrls(event.urls) : event.urls))
                     event.accept(Qt.CopyAction);
             }
         }

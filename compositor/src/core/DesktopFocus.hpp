@@ -5,7 +5,7 @@
 // it is unit-testable (compositor/tests/DesktopFocusTest.cpp); the glue (DesktopFocus.cpp) classifies Hyprland's
 // surfaces into the kinds below and carries out the action.
 //
-// Rules (only on button presses; hover never moves the keyboard):
+// Rules (on button presses, and when a window opens; hover never moves the keyboard):
 //   - a press on a normal window while the desktop holds the keyboard gives that window the keyboard, also when Hyprland
 //     still counts it as its focused window (Hyprland 0.56.2 then ignores the click and the desktop kept the keys);
 //   - a press on the window Hyprland counts as its focused window while the keyboard is not on it (on no surface after a
@@ -18,6 +18,11 @@
 //     switch, Hyprland's own refocus), so a late commit never takes the keyboard back;
 //   - the window's grant goes through Hyprland's own click focus only: when Hyprland refuses it (no_focus window rule, a
 //     modal child, ...), the keyboard stays where it is;
+//   - a window that opens while the desktop holds the keyboard gets it (audit of 2026-12-24, T2): Hyprland gives a new window no
+//     initial focus while a layer surface that takes the keyboard has it, so a file opened from the desktop came up without the
+//     keys and what was typed was lost. The Glance and a window with a no_initial_focus rule are left as they are. The pointer
+//     usually still rests on the icon that was opened: Hyprland gives an on_demand surface under it the keys back at its next
+//     pointer pass, so for kOpenedHold after the opening the window gets them again, unless a press chose otherwise;
 //   - presses on other Grassfield layers (Dock, menu bar, widgets), on popups (the desktop's context menu included) and
 //     anything while a keyboard grab, an Exclusive layer or the session lock is active change nothing.
 
@@ -143,6 +148,36 @@ namespace gf::desktopfocus {
 
     std::string_view focusEventName(FocusEvent event);
     std::string_view grantUpdateName(GrantUpdate update);
+
+    // ---- A window that opens while the desktop holds the keyboard ----
+    struct NewWindow {
+        bool focusable      = false; // mapped, not hidden, may take the keyboard, on a Desktop that is shown
+        bool noInitialFocus = false; // a window rule says no_initial_focus
+        bool quickLook      = false; // the Glance (kGlanceClass): the desktop keeps the arrows and Escape while it is shown
+        bool isChild        = false; // a dialog of another window: Hyprland's own rules for it
+    };
+
+    // The app id of the quick look (apps/preview, `--glance`).
+    inline constexpr std::string_view kGlanceClass = "org.grassfield.Preview.Glance";
+
+    // The new window gets the keyboard now: the desktop itself holds it (not its menu, not a rename's grab), and nothing refuses
+    // a window focus (lock, grab, Exclusive layer).
+    bool newWindowTakesKeyboard(const Seat& seat, const NewWindow& window);
+
+    // How long after its opening that window gets the keyboard back when the desktop took it without a press. The desktop asks
+    // for no keyboard a frame or two after it lost it; from then on the pointer that rests on it changes nothing.
+    inline constexpr std::chrono::milliseconds kOpenedHold{1000};
+
+    // The hold of the window that opened last, until a press, another window or kOpenedHold ends it.
+    class COpenedHold {
+      public:
+        void arm(TimePoint now);
+        void cancel();
+        bool armed(TimePoint now) const;
+
+      private:
+        std::optional<TimePoint> m_deadline;
+    };
 
     // ---- The keyboard back after an unlock (the window that was key has the keys again, no click) ----
     // Hyprland 0.56.2 refocuses at the cursor after an unlock: with the pointer off the windows (desktop, menu bar) its last
