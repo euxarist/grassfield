@@ -41,8 +41,9 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
 
 - **Which program:** `claude` or `codex` in one of a few fixed places (a package's, its installer's, npm's), never by PATH, and only a file that nobody but
   root or the person can write. It is run as it is. A shim of a version manager (mise, asdf) is not one: it does not work without the person's settings.
-  When nothing else is there, the state is `shim` and not `absent`: a shim in `~/.local/share/mise/shims` or `~/.asdf/shims`, or a link to the manager in one of the places. It
-  is only looked at, never run. A manager whose folder was moved (`MISE_DATA_DIR`, `ASDF_DATA_DIR`) is not recognized: the agent is then "not installed".
+  When nothing else is there, the state is `shim` and not `absent`: a shim in `~/.local/share/mise/shims` or `~/.asdf/shims`, or a link to one or to the manager in one of
+  the places. It is only looked at, never run. A manager whose folder was moved (`MISE_DATA_DIR`, `ASDF_DATA_DIR`, `XDG_DATA_HOME`) is not recognized: the agent is then
+  "not installed". Nor is one that has another name (a copy or a hard link of `mise` called `claude`): it is run in the box like any program there, and the state is `error`.
 - **How it is run:** a transient user unit (`systemd-run --user`), at most 180 s, 1 GB and 64 tasks (Claude Code took 124 MB and 11).
 - **In a box where the person's files are not** (bubblewrap, which `grassfield-desktop` depends on already; `box` in the program). It holds `/usr`, `/etc`
   and `/opt`, read-only; the agent's own program, read-only (one file, or the `node_modules` folder that holds its packages, never the folder that one is
@@ -73,7 +74,7 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
   made, the agent is not run at all. If one check fails, nothing is sent and no less restricted form is tried; the row goes away and a line of the journal
   says which state it was.
 - **Checked again while it answers:** Claude Code lists its tools and servers in its first event; Codex lists none, but says each one it uses. If one lists a
-  tool, does not list them, or uses another than those four, it is stopped, and no question goes to it until the shell starts again.
+  tool, does not list them, or uses another than those four, it is stopped, and no question goes to it until the shell starts again (`AskStopped`, which outlives Search).
 - **The question is on standard input**, never in an argument, and in no journal.
 - **It ends** with Stop, a new query, its view closed, Search closed and the lock, or when the shell is gone: the helper kills the whole unit.
 - **Claude Code asks a service that refuses three times**, not eleven as it does by itself (more than a minute). Codex has no such option for its own service: a

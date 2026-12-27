@@ -242,28 +242,78 @@ found = ask({}, args=("--find", "claude"))
 check("found without being run", found[0] == [{"state": "found", "account": ""}] and found[2] == [], found[:3])
 os.rename(os.path.join(bin_, "claude"), os.path.join(bin_, "away"))
 check("or absent", ask({}, args=("--find", "claude"))[0] == [{"state": "absent", "account": ""}])
-# A version manager's shim is said, never run: in its own folder, or as a link in a place that is looked at.
-mise = os.path.join(home, "tools", "mise")
-os.makedirs(os.path.dirname(mise))
-shutil.copy(os.path.join(fakes, "agent"), mise)
-for place in (".local/share/mise/shims", ".asdf/shims"):
+# A version manager's shim is said, never run: in its own folder, or as a link in a place that is looked at. mise's is a link to it, asdf's a script that
+# starts it. Each manager here writes that it was started.
+started = os.path.join(home, "tools", "started")
+os.makedirs(os.path.dirname(started))
+
+
+def script(path, line):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\n" + line + "\n")
+    os.chmod(path, 0o755)
+
+
+def unstarted(name):
+    check("and the manager was not started: " + name, not os.path.exists(started), os.path.exists(started) and open(started, encoding="utf-8").read())
+    if os.path.exists(started):
+        os.unlink(started)
+
+
+managers = {n: os.path.join(home, "tools", n) for n in ("mise", "asdf")}
+for name, manager in managers.items():
+    script(manager, 'echo "%s $*" >> "%s"' % (name, started))
+folders = {"mise": ".local/share/mise/shims", "asdf": ".asdf/shims"}
+
+
+def shim_of(name, place):
+    path = os.path.join(home, place, "claude")
+    if name == "mise":
+        os.symlink(managers[name], path)
+    else:
+        script(path, 'exec "%s" exec claude "$@"' % managers[name])
+    return path
+
+
+subprocess.run([managers["mise"], "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+check("(a manager that is started says so)", os.path.exists(started))
+os.unlink(started)
+for name, place in folders.items():
     os.makedirs(os.path.join(home, place))
-    os.symlink(mise, os.path.join(home, place, "claude"))
+    shim = shim_of(name, place)
     told = ask({}, args=("--find", "claude"))
     check("only a version manager's: " + place, told[0] == [{"state": "shim", "account": ""}] and told[2] == [], told[:3])
     check("nor is its account asked: " + place, ask({}, args=("--status", "claude"))[0::2][:2] == ([{"state": "shim", "account": ""}], []))
     _, got = ends("nor a question: " + place, "shim", {})
     check("and nothing was started: " + place, got == [], got)
     check("the other agent is not concerned: " + place, ask({}, args=("--find", "codex"))[0] == [{"state": "found", "account": ""}])
-    os.unlink(os.path.join(home, place, "claude"))
-os.symlink(mise, os.path.join(bin_, "claude"))
+    unstarted(place)
+    # The same shim, by a link in a place that is looked at.
+    os.symlink(shim, os.path.join(bin_, "claude"))
+    check("a link to a shim: " + place, ask({}, args=("--find", "claude"))[0] == ask({}, args=("--status", "claude"))[0] == [{"state": "shim", "account": ""}])
+    _, got = ends("nor is a question sent through it: " + place, "shim", {})
+    unstarted("a link to a shim, " + place)
+    os.unlink(os.path.join(bin_, "claude"))
+    os.unlink(shim)
+    # What is left of a manager that was removed.
+    os.symlink(os.path.join(home, "tools", "gone"), shim)
+    check("a shim that leads nowhere: " + place, ask({}, args=("--find", "claude"))[0] == [{"state": "shim", "account": ""}])
+    os.unlink(shim)
+os.symlink(managers["mise"], os.path.join(bin_, "claude"))
 _, got = ends("a link to the manager in a place that is looked at", "shim", {})
-check("and the manager was not started", got == [], got)
+unstarted("a link to it")
 os.unlink(os.path.join(bin_, "claude"))
 os.rename(os.path.join(bin_, "away"), os.path.join(bin_, "claude"))
-os.symlink(mise, os.path.join(home, ".asdf/shims", "claude"))
+shim = shim_of("asdf", folders["asdf"])
 check("the program itself comes before a shim", ask({}, args=("--find", "claude"))[0] == [{"state": "found", "account": ""}])
-os.unlink(os.path.join(home, ".asdf/shims", "claude"))
+os.unlink(shim)
+# tmp/none is looked at before bin_: a manager's link there hides no program that comes after it.
+os.mkdir(os.path.join(tmp, "none"))
+os.symlink(managers["mise"], os.path.join(tmp, "none", "claude"))
+_, got = ends("the program itself, behind a link to the manager", "done", {})
+check("and it is the one that answered", got[-1]["name"] == "claude", got)
+unstarted("a link before the program")
+shutil.rmtree(os.path.join(tmp, "none"))
 for args in ((), ("other",), ("--status",), ("--find",), ("claude", "x"), ("--status", "other"), ("claude", "codex"), ("--find", "--status", "codex")):
     check("another use: %r" % (args,), subprocess.run([test, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=STRAY, check=False).returncode == 2)
 
