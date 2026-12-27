@@ -626,6 +626,9 @@ TestCase {
         const card = test.commentCard("");
         const tags = test.items(card.contentItem, "cardTags", [])[0];
         const last = test.items(card.contentItem, "privilege", [])[2];
+        // The seven colours are inside the card, the last ones too (audit A5-11).
+        compare(tags.model.length, 7);
+        verify(tags.mapToItem(card.contentItem, Tokens.menuItemPadding, 0).x + tags.swatchesWidth <= card.width - Tokens.spacingLg + 0.5);
         keyClick(Qt.Key_Tab, Qt.ShiftModifier);
         verify(tags.activeFocus);
         keyClick(Qt.Key_Right);
