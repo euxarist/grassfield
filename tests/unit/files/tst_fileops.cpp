@@ -37,6 +37,7 @@
 #include <KIO/CopyJob>
 #include <KIO/FileUndoManager>
 #include <KIO/Global>
+#include <KIO/Job>
 #include <KIO/JobUiDelegateExtension>
 #include <KService>
 #include <KSycoca>
