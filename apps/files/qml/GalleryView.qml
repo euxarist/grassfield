@@ -82,6 +82,8 @@ FocusScope {
         height: Tokens.filesGalleryStripIconSize
         visible: false
         Drag.dragType: Drag.Automatic
+        // A thumbnail has its own size, up to twice the icon's: the picture dragged is the icon seen.
+        Drag.imageSourceSize: Qt.size(Tokens.filesGalleryStripIconSize, Tokens.filesGalleryStripIconSize)
         // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
         // for Option-Cmd (FilesApp.drop).
         Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
@@ -261,6 +263,7 @@ FocusScope {
                     height: parent.height
                     sourceComponent: RenameField {
                         originalName: page.name
+                        draft: root.tab.renameDraft ?? ""
                         baseLength: root.tab.app.baseNameLength(page.name, page.isDir)
                         horizontalAlignment: TextInput.AlignHCenter
                         onCommitted: name => root.tab.commitRename(name)
@@ -360,6 +363,7 @@ FocusScope {
             Accessible.name: DisplayName.text(cell.name)
             Accessible.selectable: true
             Accessible.selected: cell.selected
+            Accessible.description: cellDots.names
             Accessible.onPressAction: root.tab.activate(cell.index, root.model, Qt.NoModifier)
 
             // Reused (reuseItems): a cell put in the pool drops its thumbnail's request; taken again (its required properties
@@ -433,6 +437,7 @@ FocusScope {
 
             // Colour tags at the thumbnail's bottom right corner.
             TagDots {
+                id: cellDots
                 colors: cell.tagColors
                 anchors.right: stripIcon.right
                 anchors.bottom: stripIcon.bottom
@@ -484,7 +489,7 @@ FocusScope {
                 drag.onActiveChanged: {
                     if (mouse.drag.active) {
                         mouse.collapseOnRelease = false;
-                        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
+                        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
                         dragProxy.Drag.imageSource = cell.thumbnail !== "" ? cell.thumbnail : IconSource.url(cell.iconName);
                         root.tab.dragStarted();
                         dragProxy.Drag.active = true;

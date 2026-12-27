@@ -1,5 +1,5 @@
 # ADR-0066: The capture suite (floating thumbnail, annotation, text, scrolling capture, richer recording)
-Status: Proposed · Date: 2026-11-22 · Decider: owner (scope; Q-3 answered 2026-11-22); the integrator answered Q-1, Q-2 and Q-4 to Q-6 by delegation (below);
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed · Date: 2026-11-22 · Decider: owner (scope; Q-3 answered 2026-11-22); the integrator answered Q-1, Q-2 and Q-4 to Q-6 by delegation (below);
 integrator (design, merge after review) · Number: 0066 (the next free number on every ref on 2026-11-22)
 
 **Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): the macOS presentation of the floating capture thumbnail. Its behaviour, privacy and storage stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
@@ -377,7 +377,9 @@ Alternatives).
 - **New key:** Shift-Super-2 for Capture Text.
 - **Schema additions** under `capture.*`: `showThumbnail` (true), `thumbnailSeconds` (5), `thumbnailSide` (right),
   `freeze` (false), `hideDesktopIcons` (false), `rememberSelection` (true), a timer value `"3"`, `systemAudio` (false), `recordDnd` (false), `historyRetention` (week),
-  `format` (png), `standardResolution` (false), `fps` (60).
+  `format` (png), `standardResolution` (false), `fps` (60). *Amended 2026-12-25 (audit 2, A2b-05):* `freeze`, `systemAudio`,
+  `historyRetention`, `format`, `standardResolution` and `fps` were read by nothing; they are retired until the slice that uses them
+  brings them back.
 - `config/schema/grassfield.schema.json` is edited by lanes A, B and C. It is listed as a shared file in the spec's lane
   table, and one slice at a time changes it.
 

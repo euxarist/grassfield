@@ -20,7 +20,7 @@ Sheet {
     signal chosen(var app)
 
     title: root.texts ? root.texts.title : qsTr("Add a Login Item")
-    message: root.texts ? root.texts.message : qsTr("Choose an application to open when you log in.")
+    message: root.texts ? root.texts.message : qsTr("Choose an app to open when you log in.")
     confirmText: root.texts ? root.texts.confirm : qsTr("Add")
     withField: true
     placeholder: qsTr("Search")
@@ -49,7 +49,7 @@ Sheet {
     confirmHandler: text => {
         const app = root.matches.find(a => a.file === root.chosenFile) ?? (root.matches.length === 1 ? root.matches[0] : null);
         if (!app)
-            return qsTr("Choose an application.");
+            return qsTr("Choose an app.");
         if (root.answer)
             root.answer(app);
         else
@@ -76,7 +76,7 @@ Sheet {
                     model: root.matches
                     boundsBehavior: Flickable.StopAtBounds
                     Accessible.role: Accessible.List
-                    Accessible.name: qsTr("Applications")
+                    Accessible.name: qsTr("Apps")
 
                     // The choice stays in view (the arrows move it while the field keeps the keyboard).
                     Connections {
@@ -97,6 +97,8 @@ Sheet {
                         Accessible.role: Accessible.ListItem
                         Accessible.name: entry.modelData.name
                         Accessible.selected: entry.selected
+                        // The keyboard stays in the search field: a screen reader says the row the arrows reach from this (R-8.2).
+                        Accessible.focused: entry.selected
 
                         // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the
                         // accent while the window is key, the inactive selection while it is not.
@@ -134,7 +136,7 @@ Sheet {
                     StateMessage {
                         anchors.fill: parent
                         visible: list.count === 0
-                        text: qsTr("No applications")
+                        text: qsTr("No apps")
                     }
                 }
             }
