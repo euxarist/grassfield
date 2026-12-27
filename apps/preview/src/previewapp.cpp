@@ -1051,7 +1051,7 @@ void PreviewApp::describeItem(const QString &path, preview::Kind kind, QVariantM
     if (kind != preview::Kind::Folder || !info.isReadable() || !info.isExecutable())
         return;
     constexpr int kFirstItems = 5;
-    const preview::FolderItems items = preview::folderItems(path, preview::filesSortSpec(), preview::filesShowHidden(), kFirstItems);
+    const preview::FolderItems items = preview::folderItems(path, preview::filesSortSpec(path), preview::filesShowHidden(), kFirstItems);
     QVariantList first;
     for (const QString &item : items.first)
         first.append(QVariantMap{{QStringLiteral("name"), QFileInfo(item).fileName()},

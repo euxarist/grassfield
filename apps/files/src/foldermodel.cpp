@@ -1825,31 +1825,6 @@ QUrl FolderModel::urlAt(int row) const
     return item.isNull() ? QUrl() : item.url();
 }
 
-QString FolderModel::sortTextAt(int row, int key) const
-{
-    using FileLogic::SortKey;
-    const KFileItem item = itemAt(row);
-    if (item.isNull() || isApplications())
-        return QString();
-    const FileLogic::SortEntry entry = sortEntry(item, SortKey(key));
-    switch (SortKey(key)) {
-    case SortKey::Created:
-        return FileLogic::formatDate(entry.created, QDateTime::currentDateTime());
-    case SortKey::Opened:
-        return FileLogic::formatDate(entry.opened, QDateTime::currentDateTime());
-    case SortKey::Application:
-        return entry.application;
-    case SortKey::Tags: {
-        QStringList names;
-        for (const QString &tag : entry.tags)
-            names.append(TagLogic::displayName(tag));
-        return names.join(QStringLiteral(", "));
-    }
-    default:
-        return QString();
-    }
-}
-
 QString FolderModel::nameAt(int row) const
 {
     const KFileItem item = itemAt(row);
