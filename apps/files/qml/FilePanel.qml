@@ -80,9 +80,9 @@ Window {
         if (!panel.choosingApp)
             return "";
         if (panel.request.filename)
-            return qsTr("Choose an application to open the document “%1”.");
+            return qsTr("Choose an app to open the document “%1”.");
         if (panel.messageName !== "")
-            return qsTr("Choose an application to open “%1”.");
+            return qsTr("Choose an app to open “%1”.");
         return "";
     }
     readonly property string message: {
@@ -92,8 +92,8 @@ Window {
             return panel.messageText.arg(panel.messageName);
         // Files' Open With > Other… for several documents.
         if (panel.request.count > 1)
-            return qsTr("Choose an application to open the %n selected documents.", "", panel.request.count);
-        return qsTr("Choose an application.");
+            return qsTr("Choose an app to open the %n selected documents.", "", panel.request.count);
+        return qsTr("Choose an app.");
     }
     readonly property string shownMessage: panel.messageText !== "" ? panel.messageText.arg(nameMetrics.elidedText) : panel.message
     // New Folder where a folder is the answer, or the place of a new file.
@@ -157,15 +157,35 @@ Window {
     // (config/hypr/grassfield/windows.lua, gf-client-chrome-panel).
     property string gfChromeRole: "file-panel"
 
-    title: panel.choosingApp ? qsTr("Choose Application") : panel.request.title !== "" ? panel.request.title : panel.kind === "open" ? qsTr("Open") : qsTr("Save")
+    title: panel.choosingApp ? qsTr("Choose an App") : panel.request.title !== "" ? panel.request.title : panel.kind === "open" ? qsTr("Open") : qsTr("Save")
     color: Appearance.colors.windowBackground
     // Modal to the application's window when the application asked for it and gave one (xdg-dialog's modal; with no
     // parent Qt would block nothing anyway).
     modality: panel.request.modal && panel.request.parented ? Qt.WindowModal : Qt.NonModal
     width: panel.expanded ? Tokens.filesPanelWidth : Tokens.filesPanelCompactWidth
     height: panel.expanded ? Tokens.filesPanelHeight : panel.compactHeight
-    minimumWidth: panel.expanded ? Tokens.filesPanelMinWidth : Tokens.filesPanelCompactWidth
-    minimumHeight: panel.expanded ? Tokens.filesPanelMinHeight : panel.compactHeight
+    // Hyprland keeps a floating window's size and only holds it inside the limits it is told: opened up (or closed) by the button, the
+    // panel asks for its whole new size as its limits, and leaves them once they were taken (A5-39: a strip of 340 px).
+    property bool resizing: false
+    readonly property size wholeSize: panel.expanded ? Qt.size(Tokens.filesPanelWidth, Tokens.filesPanelHeight) : Qt.size(Tokens.filesPanelCompactWidth, panel.compactHeight)
+    minimumWidth: panel.expanded && !panel.resizing ? Tokens.filesPanelMinWidth : panel.wholeSize.width
+    minimumHeight: panel.expanded && !panel.resizing ? Tokens.filesPanelMinHeight : panel.wholeSize.height
+    maximumWidth: panel.resizing ? panel.wholeSize.width : panel.unlimited
+    maximumHeight: panel.resizing ? panel.wholeSize.height : panel.unlimited
+    readonly property int unlimited: 16777215 // QWINDOWSIZE_MAX, Qt's own "no limit"
+    onExpandedChanged: {
+        if (!panel.visible)
+            return;
+        panel.resizing = true;
+        resized.restart();
+    }
+
+    Timer {
+        id: resized
+        interval: Tokens.filesWindowSizeDelay
+        onTriggered: panel.resizing = false
+    }
+
     readonly property real compactHeight: titleLine.height + saveHeader.height + options.height + footer.height
 
     // Answers ---------------------------------------------------------------------------------------------------------------
@@ -237,7 +257,7 @@ Window {
     function refuseRemote(): void {
         panel.alert(qsTr("This location can’t be used"),
                     panel.appName !== "" ? qsTr("“%1” can only use items on this computer. Choose an item in a folder on this computer.").arg(panel.appName)
-                                         : qsTr("The application can only use items on this computer. Choose an item in a folder on this computer."));
+                                         : qsTr("The app can only use items on this computer. Choose an item in a folder on this computer."));
     }
 
     function open(): void {
@@ -282,6 +302,12 @@ Window {
         });
     }
 
+    // A folder's name as everywhere in Files (FilesApp.pathSegments).
+    function folderLabel(folder: url): string {
+        const segments = panel.app.pathSegments(folder);
+        return segments.length > 0 ? segments[segments.length - 1].label : "/";
+    }
+
     function saveFiles(): void {
         const chosen = panel.selection().filter(s => s.isDir);
         const folder = chosen.length > 0 ? String(chosen[0].url) : String(tab.url);
@@ -291,7 +317,7 @@ Window {
         }
         const names = panel.request.files || [];
         const uris = names.map(n => PanelLogic.childUrl(folder, n));
-        const where = DisplayName.text(decodeURIComponent(folder.replace(/\/+$/, "").split("/").pop()) || "/");
+        const where = DisplayName.text(panel.folderLabel(folder));
         panel.askDisk(uris, kinds => panel.saveFilesIn(folder, where, names, uris, kinds));
     }
 
@@ -426,6 +452,8 @@ Window {
         goSheet.focusBack = panel.focusTarget();
         goSheet.setField(text);
         goSheet.open();
+        if (text !== "")
+            goSheet.continueField(); // "/" or "~" typed in the listing: the path goes on after it
     }
 
     function newFolder(): void {
@@ -616,8 +644,8 @@ Window {
         onActivated: tab.setViewModeByNumber(4)
     }
     Shortcut {
-        // Show Hidden Files: Files' key, and the panels' own (Cmd-Shift-.).
-        sequences: ["Ctrl+H", "Ctrl+Shift+.", "Ctrl+>"]
+        // Show Hidden Files: the keys of BrowserWindow.
+        sequences: ["Ctrl+H", "Ctrl+Shift+.", "Ctrl+>", "Ctrl+Shift+;"]
         enabled: panel.keysLive
         onActivated: panel.app.showHidden = !panel.app.showHidden
     }
@@ -663,6 +691,16 @@ Window {
         // The panel is a dialog named by its title (spec common rule 4; the window itself carries no accessible role).
         Accessible.role: Accessible.Dialog
         Accessible.name: panel.title
+
+        // Return on one of the panel's boxes or switches is its default button's (ActivationKeys.handReturn).
+        function handleKey(key: int, autoRepeat: bool): bool {
+            if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+                return false;
+            if (!autoRepeat)
+                panel.pressDefault();
+            return true;
+        }
+
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape || (event.key === Qt.Key_Period && (event.modifiers & Qt.ControlModifier))) {
                 panel.cancel();
@@ -798,7 +836,7 @@ Window {
                         for (const key of ["desktop", "documents", "downloads", "home"]) {
                             const url = panel.places[key];
                             if (url)
-                                add(url, decodeURIComponent(String(url).replace(/\/+$/, "").split("/").pop()));
+                                add(url, panel.folderLabel(url));
                         }
                         return items;
                     }
@@ -833,7 +871,7 @@ Window {
                 id: sidebar
                 z: 1 // above the content
                 visible: !panel.choosingApp
-                width: panel.choosingApp ? 0 : Tokens.filesSidebarWidth
+                width: panel.choosingApp ? 0 : sidebar.fittedWidth
                 height: parent.height
                 app: panel.app
                 tab: tab

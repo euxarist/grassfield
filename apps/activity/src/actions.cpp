@@ -41,6 +41,13 @@ ProcessActions::ProcessActions(std::string procRoot, QObject *parent) : QObject(
         for (int pid : open)
             takeShellAnswer(pid, QString());
     });
+    m_stillThere.setSingleShot(true);
+    m_stillThere.setInterval(kStillThereMs);
+    connect(&m_stillThere, &QTimer::timeout, this, [this] {
+        dropAnswered();
+        if (!m_asked.empty())
+            emit stillThere();
+    });
     // AM61: `qs ipc ... call activity quit <pid>`, its answer on stdout; killed at Quit's bound (AM52). Without a shell to
     // call (a dev session that names none) the answer is "" at once.
     m_shellQuit = [this](int pid, std::function<void(const QString &)> answer) {
@@ -209,6 +216,42 @@ void ProcessActions::release()
     ++m_generation; // a shell's answer still to come goes nowhere
 }
 
+void ProcessActions::watchAsked()
+{
+    m_asked.clear(); // a later Quit replaces the one before
+    for (Pending &p : m_pending) {
+        if (!p.self)
+            m_asked.push_back(std::move(p));
+    }
+    m_pending.clear();
+    if (!m_asked.empty())
+        m_stillThere.start();
+}
+
+void ProcessActions::dropAnswered()
+{
+    std::vector<Pending> left;
+    for (Pending &p : m_asked) {
+        if (!p.handle.ended() && !(m_projection && m_windowPids.contains(p.handle.pid())))
+            left.push_back(std::move(p));
+    }
+    m_asked = std::move(left);
+}
+
+QVariantMap ProcessActions::prepareStillThere()
+{
+    release();
+    dropAnswered();
+    m_pending = std::move(m_asked);
+    m_asked.clear();
+    if (m_pending.empty())
+        return {{QStringLiteral("ok"), false}};
+    return {{QStringLiteral("ok"), true},
+            {QStringLiteral("count"), static_cast<int>(m_pending.size())},
+            {QStringLiteral("name"), m_pending.front().name},
+            {QStringLiteral("pid"), m_pending.front().handle.pid()}};
+}
+
 QVariantMap ProcessActions::done()
 {
     return {{QStringLiteral("done"), true}};
@@ -230,7 +273,7 @@ QString ProcessActions::devRefusal(const char *what) const
         if (!underDevRoot(m_procRoot, p.handle.pid(), p.handle.start(), p.handle.currentPpid(), roots)) {
             qInfo().noquote() << "dev guard:" << what << "of pid" << p.handle.pid()
                               << "refused: it descends from no process GRASSFIELD_ACTIVITY_DEV_ROOTS names";
-            return tr("Development session: only the nested session's processes can be quit.");
+            return tr("Development session: only the nested session’s processes can be quit.");
         }
     }
     return {};
@@ -258,7 +301,7 @@ QVariantMap ProcessActions::deliverTo(const std::vector<const Pending *> &target
     }
     if (!failedOne)
         return done();
-    return failed(std::strcmp(what, "signal") == 0 ? tr("The signal couldn't be sent.") : tr("The process couldn't be quit."));
+    return failed(std::strcmp(what, "signal") == 0 ? tr("The signal couldn’t be sent.") : tr("The process couldn’t be quit."));
 }
 
 QVariantMap ProcessActions::quit()
@@ -276,7 +319,7 @@ QVariantMap ProcessActions::quit()
     for (Pending &p : m_pending) {
         p.windowed = !p.self && m_projection && m_windowPids.contains(p.handle.pid());
         if (!p.self && !p.windowed && p.appUnit && !p.terminal && !m_projection)
-            return failed(m_pending.size() == 1 ? tr("The process couldn't be quit safely.") : tr("These processes couldn't all be quit safely."), true);
+            return failed(m_pending.size() == 1 ? tr("The process couldn’t be quit safely.") : tr("These processes couldn’t all be quit safely."), true);
     }
     // AM54: the app's own row closes its window instead of a signal, once the others are done.
     std::vector<const Pending *> plain;
@@ -292,9 +335,12 @@ QVariantMap ProcessActions::quit()
     }
     m_waitFailed = !deliverTo(plain, SIGTERM, "quit").value(QStringLiteral("done")).toBool();
     if (windowed == 0) {
-        if (m_waitSelf && !m_waitFailed)
+        if (m_waitFailed)
+            return failed(tr("The process couldn’t be quit."));
+        watchAsked();
+        if (m_waitSelf)
             emit closeWindowRequested();
-        return m_waitFailed ? failed(tr("The process couldn't be quit.")) : done();
+        return done();
     }
     m_waiting = windowed;
     ++m_generation;
@@ -372,11 +418,13 @@ void ProcessActions::finishQuit()
 {
     QVariantMap result;
     if (m_waitUnsafe)
-        result = failed(m_pending.size() == 1 ? tr("The process couldn't be quit safely.") : tr("These processes couldn't all be quit safely."), true);
+        result = failed(m_pending.size() == 1 ? tr("The process couldn’t be quit safely.") : tr("These processes couldn’t all be quit safely."), true);
     else if (m_waitFailed)
-        result = failed(tr("The process couldn't be quit."));
+        result = failed(tr("The process couldn’t be quit."));
     else
         result = done();
+    if (!m_waitUnsafe && !m_waitFailed)
+        watchAsked();
     if (m_waitSelf && !m_waitUnsafe && !m_waitFailed)
         emit closeWindowRequested();
     emit quitFinished(result);
@@ -388,7 +436,7 @@ QVariantMap ProcessActions::forceQuit()
         return done();
     for (const Pending &p : m_pending) {
         if (p.self)
-            return failed(tr("This app can't stop itself."));
+            return failed(tr("This app can’t stop itself."));
     }
     if (const QString refused = devRefusal("force quit"); !refused.isEmpty())
         return failed(refused);
@@ -401,14 +449,14 @@ QVariantMap ProcessActions::send(int signal)
         return done();
     const Pending &p = m_pending.front();
     if (p.self)
-        return failed(tr("This app can't send a signal to itself."));
+        return failed(tr("This app can’t send a signal to itself."));
     bool offered = false;
     for (const QVariant &v : signalChoices(!p.session)) {
         if (v.toMap().value(QStringLiteral("number")).toInt() == signal)
             offered = true;
     }
     if (!offered)
-        return failed(tr("The signal couldn't be sent."));
+        return failed(tr("The signal couldn’t be sent."));
     if (const QString refused = devRefusal("signal"); !refused.isEmpty())
         return failed(refused);
     return deliver(signal, "signal");

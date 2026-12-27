@@ -1,3 +1,4 @@
+pragma Translator: "SecretSheetModel" // docs/specs/i18n.md
 import QtQuick
 import Grassfield.Ui
 import "Prompter.js" as Prompter
@@ -24,9 +25,9 @@ import "Prompter.js" as Prompter
 // ("The Wi-Fi network “%1” requires a WPA2 password."), under it who asked (the network service), then the name field
 // (enterprise), the password field, Show password, Cancel and Join. It has no caller text.
 //
-// A KIO request (kind "kio", step 9e): its title is Grassfield's sentence with the server as a quoted field ("Enter your name
-// and password for the server “%1”."), a host name only (never free text, decision 9-42); under it who asked, from the
-// bridge's requester (KIO's worker, an app, an unidentified program and its executable); the realm, the
+// A KIO request (kind "kio", step 9e): its title is Grassfield's sentence ("Enter your name and password for this
+// server."), the server's name on a line of its own under it (`serverLine`), a host name only (never free text, decision 9-42); then who
+// asked, from the bridge's requester (KIO's worker, an app, an unidentified program and its executable); the realm, the
 // server's own words, framed as unverified text; the name field (editable, shown only, or absent), the password field,
 // Remember this password (Grassfield's label) and, when the keyring that would keep it has no password, a line saying so
 // (decision 9-45); Cancel and Connect. A retry after a failed login says so in Grassfield's words (the worker's message is
@@ -118,7 +119,9 @@ QtObject {
     readonly property string serviceUuid: pairingMode === "authorize-service" && request.pairing.service === "other" ? request.pairing.uuid : ""
 
     // The sheet's own title, Grassfield's words: who asks, and for what.
-    readonly property string title: server ? serverTitleOf(nameMode, serverName) : network ? networkTitleOf(networkSecurity, networkSsid) : pairing ? qsTr("The Bluetooth device “%1” asks to connect").arg(deviceName) : titleOf(role, requesterName, kind, passwordNew)
+    readonly property string title: server ? serverTitleOf(nameMode) : network ? networkTitleOf(networkSecurity, networkSsid) : pairing ? qsTr("The Bluetooth device “%1” asks to connect").arg(deviceName) : titleOf(role, requesterName, kind, passwordNew)
+    // The server of a KIO request, whole: a host name only (never free text, decision 9-42), "" for any other request.
+    readonly property string serverLine: server ? serverName : ""
     // The line that introduces the caller's text (spec SC3b): whose text it is.
     readonly property string callerIntro: server ? qsTr("The server describes this login as follows. It is not verified:") : callerIntroOf(role, requesterName)
     // The caller's own text: its title, message and description (plain lines, capped by the bridge and again here); for a
@@ -135,6 +138,8 @@ QtObject {
     property bool choice: false
     // Our own message under the field (the passwords do not match, one is too long), else "".
     readonly property string error: priv.error
+    // (A property bound to a qsTr() is also what keeps the file's `pragma Translator`: docs/specs/i18n.md.)
+    readonly property string mismatchText: qsTr("The passwords do not match. Type the new password again in both fields.")
     // An answer to this request went out (the sheet then takes nothing more). Read from the request itself, never from a
     // flag a handler resets: bindings that follow `request` see a new request as unanswered whatever order they run in. The
     // key is its id and the agent's serial number (a bridge that restarts counts its ids from p1 again).
@@ -197,7 +202,7 @@ QtObject {
     // when it arrived), "queued" (right after another one), "confirm" (a confirmation: always held, decision 9-23) or
     // "unlock".
     function heldNotice(arrivedAt: var, why: string): string {
-        const at = Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat));
+        const at = Appearance.timeText(new Date(arrivedAt));
         if (why === "locked")
             return qsTr("This request arrived at %1, while the screen was locked. Click the alert to answer it.").arg(at);
         if (why === "saver")
@@ -209,7 +214,7 @@ QtObject {
         if (why === "queued")
             return qsTr("This request arrived at %1, right after another one. Click the alert to answer it.").arg(at);
         if (why === "confirm")
-            return qsTr("This request arrived at %1. Click the alert to answer it: no key answers a confirmation before that.").arg(at);
+            return qsTr("This request arrived at %1. Click the alert to answer it: the keyboard doesn’t answer it before that.").arg(at);
         if (why === "network")
             return qsTr("This request arrived at %1. Click the alert to type the password: nothing typed elsewhere goes into it.").arg(at);
         if (why === "server")
@@ -217,7 +222,7 @@ QtObject {
         if (why === "pairing-code")
             return qsTr("This request arrived at %1. Click the alert to type the code: nothing typed elsewhere goes into it.").arg(at);
         if (why === "pairing-answer")
-            return qsTr("This request arrived at %1. Click the alert to answer it: no key answers it before that.").arg(at);
+            return qsTr("This request arrived at %1. Click the alert to answer it: the keyboard doesn’t answer it before that.").arg(at);
         // A code shown has nothing to type in and no key to answer: no notice.
         if (why === "pairing-display")
             return "";
@@ -265,7 +270,7 @@ QtObject {
     // Grassfield's sentence for a pairing step, under the title that names the device.
     function pairingMessageOf(mode: string, service: string): string {
         if (mode === "pin")
-            return qsTr("Enter the device's PIN code.");
+            return qsTr("Enter the device’s PIN code.");
         if (mode === "passkey")
             return qsTr("Enter the code shown on the device.");
         if (mode === "display-pin" || mode === "display-passkey")
@@ -314,10 +319,12 @@ QtObject {
     }
 
     // The server sheet's sentence: the server is a field inside Grassfield's words.
-    function serverTitleOf(mode: string, name: string): string {
+    // The server's name is not in it: it is what the person checks before they type a secret, so it has a line of its own under the
+    // title, always whole (serverLine; the audit of 2026-12-24, A5-31).
+    function serverTitleOf(mode: string): string {
         if (mode === "none")
-            return qsTr("Enter your password for the server “%1”.").arg(name);
-        return qsTr("Enter your name and password for the server “%1”.").arg(name);
+            return qsTr("Enter your password for this server.");
+        return qsTr("Enter your name and password for this server.");
     }
 
     // Who asked a KIO request, in Grassfield's words from the bridge's requester: KIO's worker asks for an app (and any
@@ -458,7 +465,7 @@ QtObject {
                 return false;
             }
             if (passwordNew && password !== verify) {
-                priv.error = qsTr("The passwords do not match. Type the new password again in both fields.");
+                priv.error = root.mismatchText;
                 clearRequested();
                 return false;
             }
@@ -492,7 +499,11 @@ QtObject {
     // A new request (or none): nothing typed or chosen carries over.
     onRequestChanged: {
         // A KIO request after a failed login says so in Grassfield's words (decision 9-40).
-        priv.error = request && request.kind === "kio" && request.login.retry === true ? qsTr("The name or password was not accepted. Try again.") : "";
+        // So does a network's after a refused password (audit 2, A2a-01); with an account, NetworkManager does not tell a server whose
+        // certificate this computer refuses from an account the server refuses (A2a-07).
+        priv.error = request && request.kind === "kio" && request.login.retry === true ? qsTr("The name or password was not accepted. Try again.")
+            : request && request.kind === "nm" && request.network.retry === true ? (request.network.security === "enterprise"
+                ? qsTr("The network’s server could not be verified, or it refused this account.") : qsTr("The password was not accepted. Type it again.")) : "";
         if (request)
             root.choice = request.kind === "kio" ? request.login.remember === "on" : request.choice !== null && request.choice.chosen === true;
         root.loginName = request && request.kind === "kio" ? request.login.name : "";

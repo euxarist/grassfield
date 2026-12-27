@@ -12,7 +12,7 @@ import "../../platform/WindowTiling.js" as WindowTiling
 //       canTile?: bool (plugin "window-tiling"),
 //       canArrange?: bool (plugin "tiling-arrange"), outputs?: [{name, model, builtIn}] (the other outputs, plugin "tile-hover"),
 //       canLayouts?: bool (plugin "tiling-layouts"), outputClass?: string (WindowTiling.outputClass, the popover's Layouts section),
-//       fixedSize?: bool (the window is of fixed size, the plugin's "fixed": Zoom, Enter Full Screen and tiling greyed),
+//       fromTitlebar?: bool (the menu of a titlebar: its window alone, Close at the end), fixedSize?: bool (the window is of fixed size, the plugin's "fixed": Zoom, Enter Full Screen and tiling greyed),
 //       fit?: {zones, places} (ADR-0036 D69, WindowTiling.fitOf / parseHover: the places, arrangements and Layouts zones the
 //       window does not fit are greyed, never hidden; absent: everything fits, the plugin still refuses)}
 // Items: {id, text, shortcut?, glyph?, enabled?, checked?, separator?, header?, alternate?, submenu?, ...payload}; AppMenus.run()
@@ -24,6 +24,8 @@ QtObject {
     // config/hypr/grassfield/bindings.lua (SUPER plays Command, ADR-0002). Update both together.
     readonly property var shortcuts: ({
         hide: qsTr("Super+H"),
+        quit: qsTr("Super+Q"),
+        close: qsTr("Super+W"),
         minimize: qsTr("Super+M"),
         zoom: qsTr("Super+Alt+F"),
         fullscreen: qsTr("Super+Ctrl+F"),
@@ -111,7 +113,7 @@ QtObject {
             "bottom-left": qsTr("Bottom Left"),
             "bottom-right": qsTr("Bottom Right"),
             "fill": qsTr("Fill"),
-            "center": qsTr("Center"),
+            "center": qsTr("Centre"),
             "previous": qsTr("Return to Previous Size")
         })
 
@@ -208,15 +210,14 @@ QtObject {
     // tiling-split-rows (step 6d, ADR-0036 D71) the Split View rows: Move Window to Desktop (Exit Full Screen's effect,
     // D44), Make Window Full Screen, and Replace Tiled Window while the other half holds a window (`splitPair`).
     function exitRows(ctx: var): var {
-        const glyph = {zones: [], own: -1};
         if (ctx.inSplit !== true)
-            return [{id: "fullscreen", text: qsTr("Exit Full Screen"), glyph: glyph, enabled: true}];
+            return [Object.assign({id: "fullscreen", text: qsTr("Exit Full Screen"), enabled: true}, root.floatingSymbol)];
         if (ctx.canSplitRows !== true)
-            return [{id: "exitSplit", text: qsTr("Exit Full Screen"), glyph: glyph, enabled: true}];
+            return [Object.assign({id: "exitSplit", text: qsTr("Exit Full Screen"), enabled: true}, root.floatingSymbol)];
         return [
-            {id: "exitSplit", text: qsTr("Move Window to Desktop"), glyph: glyph, enabled: true},
-            {id: "splitFullscreen", text: qsTr("Make Window Full Screen"), glyph: glyph, enabled: true},
-            {id: "splitReplace", text: qsTr("Replace Tiled Window"), glyph: glyph, enabled: ctx.splitPair === true}
+            Object.assign({id: "exitSplit", text: qsTr("Move Window to Desktop"), enabled: true}, root.desktopSymbol),
+            Object.assign({id: "splitFullscreen", text: qsTr("Make Window Full Screen"), enabled: true}, root.fullScreenSymbol),
+            {id: "splitReplace", text: qsTr("Replace Tiled Window"), glyph: {zones: Tokens.tilingLayoutLeftRight, own: 1}, enabled: ctx.splitPair === true}
         ];
     }
 
@@ -253,9 +254,15 @@ QtObject {
         };
     }
 
+    // The rows' symbols (docs/design-system.md section 10: a symbol says the action, A3-15: three rows wore one empty rectangle): two
+    // arrows into the corners for full screen, a window off the edges for floating, a desktop for a desktop.
+    readonly property var fullScreenSymbol: ({iconName: "zoom-glyph"})
+    readonly property var floatingSymbol: ({glyph: {zones: Tokens.tilingGlyphFloating, own: 0}})
+    readonly property var desktopSymbol: ({iconName: "desktop"})
+
     // Floating (R-4.1.4): the window leaves its tile and takes back the size it had before (Return to Previous Size).
     function floatingRow(enabled: bool): var {
-        return {id: "tile", place: "previous", text: qsTr("Floating"), glyph: {zones: [], own: -1}, enabled: enabled};
+        return Object.assign({id: "tile", place: "previous", text: qsTr("Floating"), enabled: enabled}, root.floatingSymbol);
     }
 
     // A desktop as the menus name it: its label (its own name or "Desktop N", cahier des charges § 6.4), else "Desktop N" by its
@@ -274,12 +281,12 @@ QtObject {
                     id: "moveTo",
                     space: s.id,
                     text: root.desktopText(s, i),
-                    glyph: {zones: [], own: -1},
+                    iconName: "desktop",
                     checked: s.id === ctx.windowSpaceId,
                     enabled: s.id !== ctx.windowSpaceId
                 }));
-        items.push({id: "moveToNew", space: ctx.newSpaceId, text: qsTr("New Desktop"), glyph: {zones: [], own: -1}, enabled: true});
-        return [{id: "sendToDesktop", text: qsTr("Send to Desktop"), glyph: {zones: [], own: -1}, enabled: true, submenu: items}];
+        items.push({id: "moveToNew", space: ctx.newSpaceId, text: qsTr("New Desktop"), iconName: "plus", enabled: true});
+        return [Object.assign({id: "sendToDesktop", text: qsTr("Send to Desktop"), enabled: true, submenu: items}, root.desktopSymbol)];
     }
 
     // Left or Right of Screen (docs/specs/tiling.md TL33): the window's own half in full, the other light.
@@ -291,7 +298,7 @@ QtObject {
     // Right of Screen (TL33, the step ADR-0036 D17 waited for; the halves greyed for a window that cannot be tiled now and
     // while Stages shows its strip, D47), else the row that enters full screen.
     function fullScreenRow(canSplit: bool, splittable: bool): var {
-        const row = {id: "fullscreen", text: qsTr("Full Screen"), glyph: {zones: [], own: -1}, enabled: true};
+        const row = Object.assign({id: "fullscreen", text: qsTr("Full Screen"), enabled: true}, root.fullScreenSymbol);
         if (!canSplit)
             return row;
         return Object.assign(row, {id: "fullScreenMenu", submenu: [
@@ -309,17 +316,29 @@ QtObject {
         return t.length > max ? t.slice(0, max - 1) + "…" : t;
     }
 
+    // The words of a desktop entry's action (AppMenus: Apps.actionName).
+    property var actionText: name => name
+
     function appMenu(ctx: var): var {
-        const has = ctx.hasApp;
         const n = ctx.appName;
+        // The desktop's own menu (audit of 2026-12-24: the app's five rows, all greyed): what its context menu offers, in its words.
+        if (!ctx.hasApp)
+            return [
+                {id: "desktopNewFolder", text: qsTr("New Folder"), enabled: ctx.desktopItems !== false},
+                {separator: true},
+                {id: "desktopWallpaper", text: qsTr("Change Wallpaper…")},
+                {id: "desktopWidgets", text: qsTr("Edit Widgets…")},
+                {separator: true},
+                {id: "showAll", text: qsTr("Show All"), enabled: ctx.hiddenCount > 0}
+            ];
         return [
-            {id: "about", text: has ? qsTr("About %1").arg(n) : qsTr("About Desktop"), enabled: has},
+            {id: "about", text: qsTr("About %1").arg(n)},
             {separator: true},
-            {id: "hide", text: has ? qsTr("Hide %1").arg(n) : qsTr("Hide"), shortcut: root.shortcuts.hide, enabled: has},
-            {id: "hideOthers", text: qsTr("Hide Others"), enabled: has && ctx.othersCount > 0},
+            {id: "hide", text: qsTr("Hide %1").arg(n), shortcut: root.shortcuts.hide},
+            {id: "hideOthers", text: qsTr("Hide Others"), enabled: ctx.othersCount > 0},
             {id: "showAll", text: qsTr("Show All"), enabled: ctx.hiddenCount > 0},
             {separator: true},
-            {id: "quit", text: has ? qsTr("Quit %1").arg(n) : qsTr("Quit"), enabled: has && ctx.windows.length > 0}
+            {id: "quit", text: qsTr("Quit %1").arg(n), shortcut: root.shortcuts.quit, enabled: ctx.windows.length > 0}
         ];
     }
 
@@ -338,7 +357,7 @@ QtObject {
         const others = [];
         for (let i = 0; i < actions.length; i++) {
             if (actions[i].id !== "new-window")
-                others.push({id: "entryAction", index: i, text: actions[i].name});
+                others.push({id: "entryAction", index: i, text: root.actionText(actions[i].name)});
         }
         if (others.length > 0 && items.length > 0)
             items.push({separator: true});
@@ -365,7 +384,7 @@ QtObject {
         spaces.push({separator: true});
         spaces.push({id: "moveToNew", space: ctx.newSpaceId, text: qsTr("New Desktop")});
 
-        // Window tiling (TL25): Fill, Center, Move & Resize and Move to <display>, placed by the compositor plugin
+        // Window tiling (TL25): Center, Move & Resize and Move to <display>, placed by the compositor plugin
         // (window-tiling). The plugin places floating windows only: not in full screen, not zoomed (unzoom first; the items are greyed
         // for a zoomed window). Move & Resize has the headed sections Halves, Quarters and Arrange (with Alt the "&
         // Quarters" alternates in place, M28; with the plugin's tiling-arrange only), then Return to Previous Size. A window of a
@@ -390,7 +409,6 @@ QtObject {
             arranged("quarters")
         ] : [];
         const tiling = ctx.canTile === true ? [
-            root.tileItem("fill", canTile),
             root.tileItem("center", canTile),
             {separator: true},
             {id: "moveResize", text: qsTr("Move & Resize"), enabled: canTile, submenu: [
@@ -429,14 +447,18 @@ QtObject {
         const items = [
             // A window in full screen or on a Split View Desktop is not minimized (D56, D61).
             {id: "minimize", text: qsTr("Minimize"), shortcut: root.shortcuts.minimize, enabled: canAct && ctx.inSplit !== true && ctx.fullscreen !== true},
-            // Zoom is Fill (ADR-0036 D78): a filled window says Unzoom, as one in Hyprland's maximized mode.
-            {id: "zoom", text: ctx.maximized || ctx.filled === true ? qsTr("Unzoom") : qsTr("Zoom"), shortcut: root.shortcuts.zoom, enabled: canAct && ctx.inSplit !== true && (ctx.maximized || ctx.filled === true || !fixed)}
+            // Zoom is Fill (ADR-0036 D78): one row for it, in the words of what it does (two rows, "Zoom" and "Fill", did the same with two
+            // shortcuts, A4-06; both keys still work). A filled window, or one in Hyprland's maximized mode, goes back.
+            {id: "zoom", text: ctx.maximized || ctx.filled === true ? root.placeNames.previous : qsTr("Fill the Screen"), glyph: ctx.canTile === true ? root.placeGlyph("fill") : null, shortcut: root.shortcuts.zoom, enabled: canAct && ctx.inSplit !== true && (ctx.maximized || ctx.filled === true || !fixed)}
         ].concat(tiling, fullScreen, [
             {separator: true},
             {id: "moveMenu", text: qsTr("Move to Desktop"), enabled: canAct, submenu: spaces},
             {separator: true},
             {id: "bringAll", text: qsTr("Bring All to Front"), enabled: ctx.windows.length > 0}
         ]);
+        // From the window's own titlebar: the window alone, and what one looks for there, Close.
+        if (ctx.fromTitlebar === true)
+            return items.concat([{separator: true}, {id: "closeWindow", text: qsTr("Close Window"), shortcut: root.shortcuts.close, enabled: fw !== null}]);
         if (ctx.windows.length > 0) {
             items.push({separator: true});
             for (let i = 0; i < ctx.windows.length; i++) {

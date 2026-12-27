@@ -100,7 +100,9 @@ tilt of stacked thumbnails (they are stacked flat, 8 px apart).
   desktop policy decides on the next press). The keyboard never stays on a minimized, hidden or strip window (R13 review
   of 46b3e9b: Hyprland cannot pick a blocked successor and left the keyboard on a window it had just moved to
   `special:minimized`).
-- **ST10** Hyprland focusing a strip window by a user choice brings its stage forward: a key binding (`KEYBIND`), a
+- **ST10** Hyprland focusing a strip window by a user choice brings its stage forward (the window chosen then takes the keyboard, also when the
+  choice came before the stages were put in step with it; audit of 2026-12-25, A3-11: the first press of a Dock tile brought the stage and left the
+  keyboard on the window behind): a key binding (`KEYBIND`), a
   focus dispatch (`DISPATCH_FOCUSWINDOW`, `DISPATCH_MOVEWINDOWINTOGROUP`; Dock, Search, scripts), an activation request
   (`DESKTOP_STATE_CHANGE`: `CWindow::activate`, i.e. xdg-activation and the shell's foreign-toplevel activate), a click
   (`CLICK`, only when a real press caused it, below) or a window switch dispatcher (`SWITCH_TO_WINDOW_SOFT/HARD`:
@@ -129,8 +131,9 @@ tilt of stacked thumbnails (they are stacked flat, 8 px apart).
   workspace's last window is a restore; any other is the redirected request (the Dock activating an app of another
   Desktop) and brings its stage forward. Hyprland's reasons are mapped one to one in the core (`gf::stages::FocusCause`,
   unit test `StagesInput.OnlyRealUserFocusIsAChoice`); a reason added by a Hyprland update is a compiler warning.
-  **Window cycling (decision, macOS model).** Hyprland's `cycle_next` (the session binds ALT+TAB to it; the app switcher,
-  `docs/specs/switcher.md`, is SUPER+TAB) skips windows that do not take input, so it cycles among the active stage's windows (and
+  **Window cycling (decision, macOS model).** ALT+TAB goes through the windows of the Desktop by last use (`cycle_windows` in
+  `config/hypr/grassfield/bindings.lua`, since 1.0.0-rc15; the app switcher, `docs/specs/switcher.md`, is SUPER+TAB). Like Hyprland's own cycle it skips
+  windows that do not take input, so it cycles among the active stage's windows (and
   windows Stages does not manage) and never reaches a strip window. That is the macOS model: Cmd+` cycles the windows of
   the current app, and with Stages the active stage holds the current app's windows; Cmd+Tab switches apps and brings the
   chosen app's stage forward, which is Grassfield's activation path (Dock, Search, the app switcher: they focus the app's
@@ -144,7 +147,8 @@ tilt of stacked thumbnails (they are stacked flat, 8 px apart).
 - **ST12** `hidden:true` in a strip slides its thumbnails out to the left of the monitor (animated); `hidden:false` brings
   them back.
 - **ST13** The event reports `overlap:true` while a window of the active stage (or any input-accepting window of that
-  workspace) intersects the strip band (tiles + 8 px): the shell then hides the strip.
+  workspace) intersects the strip band (tiles + 8 px): the shell then hides the strip. The window is its surface with its titlebar, not
+  its shadow nor its border (core `coversBand`; audit of 2026-12-25, A3-12: the shadow's 36 px hid the plateaus of a window that stood clear of them).
 - **ST14** Full screen: while the workspace shows a full-screen window its strip thumbnails are off the monitor; a strip
   window made full screen (dispatch by address) brings its stage forward.
 - **ST15** Minimize: a minimized window (on `special:minimized`) leaves its stage; restored, it joins (ST8). The keyboard
@@ -578,7 +582,7 @@ when the overview opens: prototype limit); desktop focus is unaffected (a press 
   (`FFM`) and the click is forgotten, as without Stages. Touch and tablet presses count only without an Exclusive layer.
 - Touch: a touch held when its window goes to the strip keeps its target until it ends (ST6); touch is not exercised (no
   touch device in the nested session).
-- ALT+TAB (Hyprland's `cycle_next`) does not reach strip stages until the Grassfield app switcher exists (ST10 decision).
+- ALT+TAB does not reach the strip's windows: SUPER+TAB, the app switcher, does (ST10 decision).
 - The session lock during a swap is not exercised (ST23 covers Exclusive layers).
 - A strip revealed over an overlapping window draws its thumbnails under it (contract item 6).
 - The input block uses an unused bit of Hyprland's `eWindowInputBlockReason` (`1 << 6`): internal API, re-verify on every
@@ -623,7 +627,7 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   lot 6: now `PlateausToggle.qml`), `compositor/src/**/Stages.*` and this file's name. Renaming the wire needs an ADR (ADR-0007's table,
   `just check-contracts`).
 - **Setting.** `windows.stages` in grassfield.json (schema, defaults `false`, Settings app Store rules). Off by default (C-X-13).
-  The Quick Settings tile "Plateaus" (a 1x1 toggle tile among the toggles, after Airplane Mode; docs/specs/controlcenter.md) exists only
+  The Quick Settings tile "Plateaus" (a toggle tile among the toggles, after Airplane Mode; docs/specs/controlcenter.md) exists only
   with `Capabilities.has("stages-available")`; the Settings app cannot see capabilities, so its row "Plateaus" ("Keep the
   windows of one app in front and stage the other recent apps on plates behind them, each with its name.") is always listed
   with a footnote that the compositor extension is needed.
@@ -645,13 +649,17 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   « %1 et %n autres »); "Plateau" when no app is known. A name cut short ends with an ellipsis and shows whole in a tooltip
   beside its plate, for the pointer and the keyboard (R-8.5; the surface keeps `plateaus.labelRoom` for it). Tier count: one
   per group, capped by what fits (1 to 8, the contract's limit): 4 at 1366 x 768 with the Dock at the bottom, 7 at
-  1920 x 1080. The current group is in front of them all: its windows at their real places (ST4). Why the left side: the
+  1920 x 1080. When there are more groups than tiers, a line of the plate's height over the last tier says "and 3 more"
+  (fr « et 3 autres »), its place taken from the tiers: the plugin keeps the windows of those groups off the display, and
+  nothing else said that they are there (audit of 2026-12-25, S1-28). A click, Return or Space on it opens the Overview, which
+  shows every window; the arrows reach it after the last tier. The current group is in front of them all: its windows at their real places (ST4). Why the left side: the
   plugin slides hidden thumbnails out to the left of the monitor (core `hiddenShift`) and takes a window dropped by its
   titlebar left of the tiles' right edge (core `inDropZone`, contract 5); tiers elsewhere (above or behind the current group)
   would need the protocol to carry a hiding direction and a drop zone: an ADR, not this lot.
 - **Surface.** One per output, namespace `grassfield-stages` (the layer rule `gf-shell-blur` blurs the plates), Top layer,
   anchored top-left with explicit margins (`ExclusionMode.Ignore`), transparent over the tiles; it is as wide as the front
-  plate, its margins and the label room. Its input region is the tiers' box while they are shown, else the edge zone.
+  plate, its margins and the label room, and goes below the front tier by the selection ring's width and gap, whose lower
+  side was cut there (audit of 2026-12-25, A3-09). Its input region is the tiers' box while they are shown, else the edge zone.
 - **op:on.** One request for all outputs, sent debounced (`plateaus.resendDebounceMs`) only when tiles, `hidden` or timing
   change (`signature`), after `StagesLink.resumed` (capabilities event with `stages`: contract 7) and again after `no-strip`
   or `interrupted` (at most `plateaus.retryMax` times, `plateaus.retryMs` apart). Duration `motion.slow`, curve

@@ -13,6 +13,7 @@
 
 #include "Theme.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -58,10 +59,13 @@ namespace gf::gfc {
     // Hyprland's own fullscreen dispatcher, or a no-op for a window of fixed size (ADR-0040 step 1b's review)
     inline constexpr std::string_view kLuaWindowSize = "window_size";
     // hl.plugin.grassfield.keyboard_holder(): who holds the keyboard, for forwarding.lua (CIO-08): "window:<class>" (the
-    // window's class, at most kMaxHolderClass bytes), "layer" (a layer surface or one of its popups: a shell panel such as
-    // Search), "none" (nothing, the lock screen, a surface of no window or layer)
+    // window's class, at most kMaxHolderClass bytes), "layer:<namespace>" (a layer surface or one of its popups: a shell
+    // panel such as Search, or the desktop's icons, "layer:grassfield-desktop-icons"), "none" (nothing, the lock screen, a surface of no window or layer)
     inline constexpr std::string_view kLuaKeyboardHolder = "keyboard_holder";
     inline constexpr size_t           kMaxHolderClass    = 128;
+    // hl.plugin.grassfield.typing(): true while the person types (core/Typing.hpp), for attention.lua: an application that asks for the
+    // front meanwhile is marked in the Dock instead (A11-09)
+    inline constexpr std::string_view kLuaTyping = "typing";
     // File probes for the session's Lua configuration, without a fork on Hyprland's main thread (CIO-03, CIO-10;
     // core/FileProbe.hpp): file_identity(path) -> string|nil (lstat), read_file(path, max) -> string|nil (a regular file only,
     // never blocking, bounded), list_files(dir, suffix) -> {names} (plain regular files, sorted).
@@ -209,6 +213,10 @@ namespace gf::gfc {
     // line take (core/TitlebarLayout.hpp parseAccentColors). Feature "capsule".
     inline constexpr std::string_view kConfigControlsSide  = "controlsSide";
     inline constexpr std::string_view kConfigAccentColors  = "accentColors";
+    // The longest value config() takes, the three colours of kConfigAccentColors ("#rrggbb,#rrggbb,#rrggbb"): src/Ipc.cpp reads the
+    // value into a buffer of this size. It read 15 characters until 26 December 2026, so the person's accent was refused and
+    // the capsule kept the tokens' default one (nested tests/compositor/chrome.sh).
+    inline constexpr size_t kMaxConfigValueBytes = 23;
 
     // true for "right", false for "left"; nullopt unless key is kConfigControlsSide and value is exactly one of them.
     std::optional<bool> parseControlsRight(std::string_view key, std::string_view value);
@@ -244,8 +252,9 @@ namespace gf::gfc {
     // A window's DBusMenu address, from org_kde_kwin_appmenu.set_address (validated by core/Appmenu); empty
     // service and path when the window has no (more) registration. `pid`: process id of the Wayland client that
     // registered it (additive gfc/1 field; 0 when unknown or cleared; negative values are written as 0).
-    // {"v":"gfc/1","type":"appmenu","address":"<hex>","service":"<bus name>","path":"<object path>","pid":N}
-    std::string appmenuJson(std::string_view windowAddress, std::string_view service, std::string_view path, int pid);
+    // `x11`: the window's X11 id (0 for a Wayland window: the key is left out), which an X11 application registers its menu with.
+    // {"v":"gfc/1","type":"appmenu","address":"<hex>","service":"<bus name>","path":"<object path>","pid":N,"x11":N}
+    std::string appmenuJson(std::string_view windowAddress, std::string_view service, std::string_view path, int pid, uint32_t x11 = 0);
 
     // The seat's keyboard focus entered the mapped window `windowAddress` (feature keyboard-focus).
     // {"v":"gfc/1","type":"keyboard-focus","address":"<hex>"}
@@ -256,6 +265,11 @@ namespace gf::gfc {
     // never sends it and the menu bar keeps its own auto-hide.
     // {"v":"gfc/1","type":"titlebar-reveal","output":"<name>","revealed":true}
     std::string titlebarRevealJson(std::string_view output, bool revealed);
+
+    // The other button was pressed on the titlebar of the mapped window `windowAddress`, at this place of the compositor's layout
+    // (whole pixels): the shell opens its Window menu there. No feature: an older plugin never sends it, and the press does nothing.
+    // {"v":"gfc/1","type":"titlebar-menu","address":"<hex>","x":640,"y":72}
+    std::string titlebarMenuJson(std::string_view windowAddress, int x, int y);
 
     // monitors_reapply applied the monitor's rule again (feature monitor-reapply), one event per monitor (no event grows with
     // the number of monitors, ADR-0007): `monitor` its name (at most 64 characters of [A-Za-z0-9._-]), `dpms` true when its
