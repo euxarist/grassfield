@@ -304,6 +304,25 @@ vs_notify() {
   DBUS_SESSION_BUS_ADDRESS=$bus notify-send -a "Software Update" -t 0 "Updates available" "3 updates are ready to install."
 }
 
+# vs_crop_diff A B WxH+X+Y [FUZZ]: number of pixels that differ inside a crop of two captures (fuzz 6 %); ERR, not a number, when the
+# comparison cannot be made (as vs_px_diff). Through files: ImageMagick 7.1.2 does not read a picture from a process substitution.
+vs_crop_diff() {
+  local d out rc=0
+  d=$(mktemp -d "${TMPDIR:-/tmp}/vs-crop.XXXXXX")
+  if magick "$1" -crop "$3" +repage "$d/a.png" && magick "$2" -crop "$3" +repage "$d/b.png"; then
+    out=$(magick compare -metric AE -fuzz "${4:-6%}" "$d/a.png" "$d/b.png" null: 2>&1) || rc=$?
+  else
+    rc=2
+  fi
+  rm -rf "$d"
+  if ((rc > 1)) || [[ ! ${out%% *} =~ ^[0-9]+([.][0-9]+)?([eE][+-]?[0-9]+)?$ ]]; then
+    echo "vs_crop_diff: compare failed (exit $rc): ${out:-}" >&2
+    echo ERR
+    return 0
+  fi
+  awk -v n="${out%% *}" 'BEGIN { printf "%d\n", n + 0 }'
+}
+
 # vs_px_diff A B: number of pixels that differ between two captures (fuzz 2 %, absorbs antialiasing). When the comparison
 # cannot be made (a file missing or empty, sizes that differ, compare failing) it prints ERR, not a number, and says why on
 # stderr: every caller compares the result with test -ge / -lt, which then fails (status 2), so a broken capture is a FAIL and

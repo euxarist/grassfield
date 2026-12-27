@@ -1,7 +1,8 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility > Display (Display, Text, then Pointer): Increase contrast and Reduce transparency, Text size, and
+// Accessibility > Display (Display, Colour Filters, Text, then Pointer): Increase contrast and Reduce transparency, the filters, Text size, and
 // the pointer's size and colours with Reset Colour. All live in the shell. Reduce transparency is the same key as in
 // Appearance (one setting, two places, as the Quick Settings Appearance section shows it too). The colours are stored
 // (pointer.outlineColor, pointer.fillColor); the shell regenerates the cursor theme for them and reports how that went in
@@ -76,17 +77,87 @@ SettingsPage {
         }
     }
 
+    // The filters (ADR-0095; shell/platform/ColorFilter.js has the arithmetic and its sources). A row of colours stays under the
+    // choice, drawn through the filter as everything is: one compares there instead of leaving the page.
+    SettingsGroup {
+        caption: qsTr("Colour Filters")
+        footnote: qsTr("Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.")
+
+        SettingsRow {
+            place: "color-filters"
+            title: qsTr("Colour filter")
+            subtitle: qsTr("Changes the colours of the whole screen, so that those you confuse look different.")
+            Toggle {
+                accessibleName: qsTr("Colour filter")
+                checked: root.store.value("accessibility.colorFilter")
+                onToggled: c => root.store.set("accessibility.colorFilter", c)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Filter")
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Filter")
+                enabled: root.store.value("accessibility.colorFilter")
+                model: [{id: "green-red", text: qsTr("Green and red (deuteranopia)")}, {id: "red-green", text: qsTr("Red and green (protanopia)")},
+                    {id: "blue-yellow", text: qsTr("Blue and yellow (tritanopia)")}, {id: "greyscale", text: qsTr("Greyscale")}]
+                value: root.store.value("accessibility.colorFilterKind")
+                onPicked: id => root.store.set("accessibility.colorFilterKind", id)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Strength")
+            wide: true
+            LabelledSlider {
+                width: parent.width
+                title: qsTr("Strength of the filter")
+                enabled: root.store.value("accessibility.colorFilter")
+                labels: [{text: qsTr("Light"), at: 0}, {text: qsTr("Full"), at: 1}]
+                slider.from: 10
+                slider.to: 100
+                slider.stepSize: 10 / 90
+                slider.value: Math.round(root.store.value("accessibility.colorFilterStrength") * 100)
+                onMoved: v => {
+                    const tens = Math.round(v / 10);
+                    root.store.setSoon("accessibility.colorFilterStrength", tens / 10);
+                    slider.local = tens * 10;
+                }
+                slider.onReleased: root.store.flush()
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Colours to compare")
+            Row {
+                spacing: Tokens.spacingSm
+                Accessible.ignored: true
+                Repeater {
+                    model: Tokens.iconModeTintColors
+                    delegate: Rectangle {
+                        required property color modelData
+                        width: Tokens.settingsColorDotSize
+                        height: width
+                        radius: width / 2
+                        color: modelData
+                    }
+                }
+            }
+        }
+    }
+
     SettingsGroup {
         caption: qsTr("Text")
-        footnote: qsTr("Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.")
+        footnote: qsTr("Text size makes text larger everywhere: the menu bar, menus, Settings and apps.")
 
-        // Four steps sharing the row's trailing half (or its whole width once it stacks: fluid layout, R-8.5).
+        // A pop-up, as the zoom level's: at the larger sizes four segments cut their own names (audit 2, A2b-12), and the person who
+        // needs large text could no longer read where they are.
         SettingsRow {
+            place: "text-size"
             title: qsTr("Text size")
-            wide: true
-            SegmentedControl {
-                width: parent.width
-                fill: true
+            ComboBox {
+                inline: true
                 accessibleName: qsTr("Text size")
                 model: [{id: "1", text: qsTr("100%")}, {id: "1.1", text: qsTr("110%")}, {id: "1.2", text: qsTr("120%")}, {id: "1.3", text: qsTr("130%")}]
                 value: String(root.store.value("accessibility.textSize"))
@@ -105,7 +176,7 @@ SettingsPage {
     function statusText(): string {
         return themeStatus.result === "failed" ? root.failureText()
             : themeStatus.result === "building" && root.customColors ? qsTr("Applying the new pointer colours…")
-            : qsTr("The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.");
+            : qsTr("The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield window extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.");
     }
 
     SettingsGroup {

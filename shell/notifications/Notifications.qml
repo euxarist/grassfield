@@ -9,6 +9,7 @@ import Grassfield.Ui
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
+import "CenterLogic.js" as CenterLogic
 import "CalmMode.js" as CalmMode
 import "History.js" as History
 import "../services/CaptureFile.js" as CaptureFile
@@ -198,13 +199,21 @@ Singleton {
         return kind === "attached" || kind === "file" ? iconSource(image, "") : "";
     }
 
+    // Quickshell's name of an attached picture -> the id of its notification. Mutated in place, before the entry that names it shows.
+    readonly property var attachedTo: ({})
+
     // Image (hint) first, then the app icon (theme name or path); "" when none resolves, so the
     // UI falls back to the bell tile without asking Qt for a missing icon. Only local files, the image data the app sent
     // and theme names are ever loaded (History.imageRef, GF-114): never a URL.
     function iconSource(image: string, appIcon: string): string {
         const ref = History.imageRef(image);
-        if (ref.kind === "attached")
-            return ref.source;
+        // The pixels the app sent: never themselves (docs/specs/security-images.md), the checked file the
+        // bridge made of them, once made.
+        if (ref.kind === "attached") {
+            const file = MenuBridge.notificationPictures[root.attachedTo[ref.source]];
+            if (file)
+                return "file://" + file;
+        }
         // A local file: never its own path, only the shell's private copy of it, once made (copySourceOf).
         if (ref.kind === "file") {
             const copy = copySourceOf(History.localPathOf(ref.source));
@@ -261,6 +270,100 @@ Singleton {
         return null;
     }
 
+    // ---- the sender (audit of 2026-12-24, U5: a card said neither which app it came from nor led back to it) ----
+
+    // The installed application an entry comes from, or null: by the desktop entry it named, else by its name when an application
+    // has exactly that name.
+    function senderEntry(key: string): var {
+        const e = entryFor(key);
+        if (!e)
+            return null;
+        if (e.desktop) {
+            const named = Apps.lookup(e.desktop);
+            if (named)
+                return named;
+        }
+        if (!History.namesAnApp(e.appName))
+            return null;
+        const found = Apps.lookup(e.appName);
+        return found && (Apps.displayName(found).toLowerCase() === e.appName.toLowerCase() || String(found.name).toLowerCase() === e.appName.toLowerCase()) ? found : null;
+    }
+
+    // The sender's name as the person knows it: the application's own, else the name it gave; "" for a script's notify-send.
+    function senderName(key: string, appName: string): string {
+        const entry = senderEntry(key);
+        return entry ? Apps.displayName(entry) : History.namesAnApp(appName) ? appName : "";
+    }
+
+    // The sender's application icon, for a notification that brought none ("" for none: the bell).
+    function senderIcon(key: string): string {
+        const entry = senderEntry(key);
+        const name = entry ? History.safeIconName(String(entry.icon)) : "";
+        return name !== "" ? ThemeIcons.source(name) : "";
+    }
+
+    // The open windows of the application an entry comes from: its desktop entry's (the lookup the Dock groups its tiles with:
+    // a window's id may differ from its launcher's), else those of the application id it named.
+    function senderWindows(key: string): var {
+        const entry = senderEntry(key);
+        if (entry)
+            return Apps.windowsOf(entry);
+        const e = entryFor(key);
+        return e && e.desktop ? Compositor.toplevelsFor(e.desktop) : [];
+    }
+
+    // ---- what the person has not seen ----
+    // The entries whose banner left by itself, or never showed (Calm, alert style None), since the Feed was last open: the menu bar
+    // shows a bell while there are some (MenuBar.qml), and opening the Feed clears it. In memory only.
+    property var missed: ({})
+    readonly property int missedCount: Object.keys(missed).length
+
+    function miss(key: string): void {
+        if (centerOpen || missed[key] === true || entryFor(key) === null)
+            return;
+        missed = Object.assign({}, missed, {[key]: true});
+    }
+
+    function pruneMissed(): void {
+        const kept = {};
+        for (const e of history) {
+            if (missed[e.key] === true)
+                kept[e.key] = true;
+        }
+        if (Object.keys(kept).length !== missedCount)
+            missed = kept;
+    }
+
+    // ---- undo of a clear ----
+    // The entries the last Clear All took away (all of them, or an app's), kept until the Feed closes, another clear or
+    // notification.undoMs: the head offers Undo meanwhile. They come back as cards of the past (nothing to invoke: their senders were
+    // told), which still lead to their app.
+    property var cleared: []
+    readonly property bool canUndoClear: cleared.length > 0
+
+    function rememberCleared(entries: var): void {
+        cleared = entries.map(e => Object.assign({}, e, {nid: -1}));
+        clearedTimer.restart();
+    }
+
+    function undoClear(): void {
+        const back = cleared;
+        cleared = [];
+        clearedTimer.stop();
+        if (back.length === 0)
+            return;
+        const there = {};
+        history.forEach(e => there[e.key] = true);
+        setHistory(History.prune(history.concat(back.filter(e => !there[e.key])), Date.now(), keepMs));
+        rebuildCenter();
+    }
+
+    Timer {
+        id: clearedTimer
+        interval: Tokens.notificationUndoMs
+        onTriggered: root.cleared = []
+    }
+
     function isLive(key: string): bool {
         const e = entryFor(key);
         return e !== null && e.nid >= 0;
@@ -270,6 +373,34 @@ Singleton {
     // non-actionable entry plus a banner. Normal urgency, so Calm holds it (unless "Grassfield" is one of its allowed apps).
     // Returns its key (for clear()).
     function postInternal(summary: string, body: string): string {
+        return root.addInternal(summary, body, 1);
+    }
+
+    // One that concerns the session's safety (the lock that could not close): urgent, it shows during Calm and stays until it is
+    // dismissed or clicked.
+    function postInternalUrgent(summary: string, body: string, activate: var): string {
+        const key = root.addInternal(summary, body, 2);
+        internalActions[key] = activate;
+        return key;
+    }
+
+    // A timer or a reminder at its hour (Countdowns): it shows under Calm and stays, with one button (`stop`); a click, the button and
+    // the x all end it (bannerGone).
+    function postAlarm(summary: string, body: string, stop: string): string {
+        const key = root.addInternal(summary, body, 2, [{id: "stop", text: stop}]);
+        internalActions[key] = () => {};
+        return key;
+    }
+    // Its button shows on the banner (no sender is asked: the shell answers it).
+    function isAlarm(key: string): bool {
+        const e = entryFor(key);
+        return e !== null && e.nid < 0 && e.actions.length > 0 && typeof internalActions[key] === "function";
+    }
+
+    // A banner went (its time, its x, a click, a clear).
+    signal bannerGone(string key)
+
+    function addInternal(summary: string, body: string, urgency: int, actions: var): string {
         counter++;
         const key = Date.now() + "-" + counter;
         const entry = {
@@ -277,20 +408,21 @@ Singleton {
             nid: -1,
             appName: "Grassfield",
             appIcon: "",
+            desktop: "",
             image: "",
             summary: summary,
             body: body,
             bodyHtml: Sanitizer.sanitize(body),
             time: Date.now(),
-            urgency: 1,
+            urgency: urgency,
             transient: true,
             resident: false,
-            actions: [],
+            actions: actions ?? [],
             restored: false
         };
         addEntry(entry);
         if (!CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, Settings.calmAllowedApps))
-            showBanner(entry, Tokens.notificationBannerTimeout);
+            showBanner(entry, urgency === 2 ? 0 : Tokens.notificationBannerTimeout);
         return key;
     }
 
@@ -331,16 +463,18 @@ Singleton {
             closeCenter();
             return;
         }
-        // Nothing opens over the lock screen (GF-116): SUPER+N, the clock, a screen corner and IPC alike.
+        // Nothing opens over the lock screen (GF-116): Super+Ctrl+H, the clock, a screen corner and IPC alike.
         if (SessionState.refuses("notification center"))
             return;
         centerScreen = screen !== "" ? screen : Compositor.activeScreenName;
         Popups.close();
         centerOpen = true;
+        missed = ({});
     }
 
     function closeCenter(): void {
         centerOpen = false;
+        cleared = [];
         freshKeys = ({});
         if (Object.keys(expandedApps).length > 0) {
             expandedApps = Object.create(null);
@@ -506,8 +640,10 @@ Singleton {
         if (i >= 0) {
             bannerStore.remove(i);
             bannerKeys.splice(i, 1);
+            bannerGone(key);
         }
         delete heldKeys[key];
+        delete spoken[key];
         dropTimer(key);
         syncBannerTimers();
     }
@@ -532,26 +668,66 @@ Singleton {
     }
 
     // Activates the default action (if any) and the sender's window, or a shell notice's own action; clears the entry.
-    function activateDefault(key: string): void {
+    // ---- said to a screen reader ----
+    // The banners said already: one that is drawn again (another display, one below it gone) is not said twice.
+    property var spoken: ({})
+    // Never over the lock screen or the screen saver: said once they end, if the banner still stands.
+    readonly property bool speechReady: !SessionState.locked && !root.bannersHeld
+    function takeSpeech(key: string): bool {
+        if (!root.speechReady || spoken[key] === true)
+            return false;
+        spoken[key] = true;
+        return true;
+    }
+    // The parts of a banner as one sentence each, without the markup of a body.
+    function spokenOf(parts: var): string {
+        return parts.map(p => Sanitizer.plain(p).trim()).filter((p, i, all) => p !== "" && all.indexOf(p) === i).map(p => /[.!?…]$/.test(p) ? p : p + ".").join(" ");
+    }
+
+    // A click on a banner, or on a card of the Feed (`surface`: the Feed's layer; "" for a banner): Center.clickPlan. The Feed closes
+    // first and the window comes forward once its layer is gone: while it holds the keyboard Hyprland gives a window neither the
+    // focus nor its Desktop, and the card was erased for nothing. False when nothing could be done: the card stays.
+    function activateDefault(key: string, surface = ""): bool {
         const own = internalActions[key];
-        if (typeof own === "function") {
-            delete internalActions[key];
-            own();
-        }
         const n = liveByKey[key];
-        if (n) {
-            const action = (n.actions || []).find(a => a.identifier === "default");
-            if (action)
-                action.invoke();
-            focusSender(n);
+        const action = n ? (n.actions || []).find(a => a.identifier === "default") : undefined;
+        const entry = senderEntry(key);
+        const windows = senderWindows(key);
+        const plan = CenterLogic.clickPlan({own: typeof own === "function", action: action !== undefined, app: entry !== null || windows.length > 0,
+            windows: windows.length, feed: surface !== ""});
+        if (plan.stay)
+            return false;
+        if (plan.show !== "")
+            FocusReturn.skip();
+        if (surface !== "")
+            closeCenter();
+        if (plan.run && typeof own === "function") {
+            delete internalActions[key];
+            if (surface !== "")
+                Compositor.runAfterLayer(surface, own);
+            else
+                own();
+        } else if (plan.run && action) {
+            action.invoke();
         }
+        if (plan.show === "window" && surface !== "")
+            Compositor.activateAfterLayer(Compositor.mostRecent(windows), surface, true);
+        else if (plan.show === "window")
+            Compositor.activate(Compositor.mostRecent(windows));
+        else if (plan.show === "launch")
+            Apps.launch(entry);
         finish(key);
+        return true;
     }
 
     function invokeAction(key: string, actionId: string): void {
         const n = liveByKey[key];
-        if (!n)
+        if (!n) {
+            // The button of a notice of the shell's own does what a click on it does.
+            if (typeof internalActions[key] === "function")
+                activateDefault(key);
             return;
+        }
         const action = (n.actions || []).find(a => a.identifier === actionId);
         if (action)
             action.invoke();
@@ -582,6 +758,7 @@ Singleton {
     function clearKeys(keys: var): void {
         const doomed = {};
         keys.forEach(k => doomed[k] = true);
+        rememberCleared(history.filter(e => doomed[e.key]));
         const gone = history.filter(e => doomed[e.key]).map(e => e.key);
         gone.forEach(k => expireBanner(k));
         setHistory(history.filter(e => !doomed[e.key]));
@@ -597,6 +774,7 @@ Singleton {
 
     function clearAll(): void {
         const gone = history.map(e => e.key);
+        rememberCleared(history);
         while (bannerStore.count > 0)
             expireBanner(bannerStore.get(0).key);
         setHistory([]);
@@ -870,6 +1048,7 @@ Singleton {
     function setHistory(list: var): void {
         history = list;
         count = list.length;
+        pruneMissed();
         saveTimer.restart();
         if (list.length === 0)
             clearCenter();
@@ -886,10 +1065,31 @@ Singleton {
             bannerKeys.splice(old, 1);
         }
         dropTimer(entry.key);
+        if (timeoutMs === 0)
+            dropRepeated(entry);
         bannerStore.insert(0, Object.assign(rowOf(entry), {timeout: timeoutMs}));
         bannerKeys.unshift(entry.key);
         trimBannerQueue();
         syncBannerTimers();
+    }
+
+    // The same alert again (same sender, same words) while the first still stands: one banner that stays, the newest, instead of a
+    // pile of identical ones to close one by one (audit of 2026-12-24, U5). Every one keeps its card in the Feed.
+    function dropRepeated(entry: var): void {
+        for (let i = bannerStore.count - 1; i >= 0; i--) {
+            const row = bannerStore.get(i);
+            if (row.timeout === 0 && row.key !== entry.key && row.appName === entry.appName && row.summary === entry.summary && row.bodyHtml === entry.bodyHtml)
+                removeBannerAt(i);
+        }
+    }
+
+    function removeBannerAt(at: int): void {
+        const key = bannerKeys[at];
+        bannerStore.remove(at);
+        bannerKeys.splice(at, 1);
+        bannerGone(key);
+        delete heldKeys[key];
+        dropTimer(key);
     }
 
     // At most bannerQueueMax banners wait (a flood of notifications: each one cost the banner stack a pass over every queued
@@ -905,11 +1105,8 @@ Singleton {
                     break;
                 }
             }
-            const key = bannerKeys[at];
-            bannerStore.remove(at);
-            bannerKeys.splice(at, 1);
-            delete heldKeys[key];
-            dropTimer(key);
+            miss(bannerKeys[at]);
+            removeBannerAt(at);
         }
     }
 
@@ -947,16 +1144,6 @@ Singleton {
         if (n) {
             delete liveByKey[key];
             n.dismiss();
-        }
-    }
-
-    function focusSender(n: var): void {
-        if (!n.desktopEntry)
-            return;
-        const list = Compositor.toplevelsFor(n.desktopEntry);
-        if (list && list.length > 0) {
-            FocusReturn.skip();
-            Compositor.activate(list[0]);
         }
     }
 
@@ -1209,8 +1396,10 @@ Singleton {
 
     // The notification's image hint as kept: "" when it is not a local file, image data the app sent or a theme name
     // (History.imageRef, GF-114: a URL is never fetched). Logged with its scheme only, never the reference.
-    function keptImage(image: string, sender: string): string {
+    function keptImage(image: string, sender: string, id: int): string {
         const ref = History.imageRef(image);
+        if (ref.kind === "attached")
+            attachedTo[ref.source] = id;
         if (ref.kind === "file")
             requestCopy(History.localPathOf(ref.source), true, sender); // shown as a private copy once made (copySourceOf)
         else if (ref.kind === "themed")
@@ -1246,7 +1435,8 @@ Singleton {
             nid: n.id,
             appName: appName,
             appIcon: sameIcon ? old.appIcon : checkedAppIcon(n.appIcon, appName),
-            image: sameImage ? old.image : keptImage(n.image, appName),
+            desktop: History.desktopId(n.desktopEntry),
+            image: sameImage ? old.image : keptImage(n.image, appName, n.id),
             summary: History.bounded(n.summary, History.MAX_LINE),
             body: History.bounded(n.body, History.MAX_BODY),
             bodyHtml: Sanitizer.sanitize(n.body),
@@ -1280,7 +1470,9 @@ Singleton {
             addEntry(entry);
         else
             replaceEntry(key, entry, timeout);
-        if (timeout !== null) {
+        if (timeout === null && isNew) {
+            miss(key);
+        } else if (timeout !== null) {
             showBanner(entry, timeout);
             // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Calm). An allowed app's
             // banner (Q-42's exceptions) brings its sound through Calm; a critical one shows through Calm silently, as before.
@@ -1494,7 +1686,10 @@ Singleton {
 
             running: !held
             repeat: false
-            onTriggered: root.expireBanner(key)
+            onTriggered: {
+                root.miss(key);
+                root.expireBanner(key);
+            }
         }
     }
 

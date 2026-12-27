@@ -25,8 +25,10 @@ Window {
     // ADR-0015 and ADR-0051 D-6: the window draws its own chrome; its xdg-toplevel tag is its memo tag (memo:<id>...), which
     // the compositor's rules read (no plugin titlebar, the stored position). Set once, before the window maps.
     property string gfChromeRole: ""
-    // The Delete alert is up (Close on a memo with text).
-    property bool confirmingClose: false
+    // The Delete alert is up (Delete Memo… on a memo with text).
+    property bool confirmingDelete: false
+    // Its text could not go to the Trash (a full disk): the alert then asks about losing it for good.
+    property bool trashFailed: false
     // Main.qml is deleting it: the close goes through.
     property bool deleting: false
     property string firstLine: ""
@@ -53,6 +55,10 @@ Window {
     property int pendingCollapse: -1
     // Main.qml asks this memo to hold the Quit alert (the memos could not be written).
     readonly property bool confirmingQuit: memo.manager.quitAlertWindow === memo
+    // One of the memo's own questions is up: it has the keyboard, and nothing changes the text behind it.
+    readonly property bool asking: memo.confirmingDelete || memo.confirmingQuit
+    // The text can be worked on: the memo is open and asks nothing.
+    readonly property bool editable: !memo.collapsed && !memo.asking
     // Why the memos are not written ("" while they are): the band at the bottom of every memo (M1 of the 2026-11 audit).
     readonly property string saveError: memo.backend.saveError
 
@@ -72,8 +78,19 @@ Window {
     }
 
     function plainText(): string {
-        return textEdit.getText(0, textEdit.length);
+        return MemoLogic.plainLines(textEdit.getText(0, textEdit.length));
     }
+
+    // The keyboard goes to the question that is up, else to the text.
+    function takeFocus(): void {
+        if (memo.confirmingDelete)
+            alert.forceActiveFocus();
+        else if (memo.confirmingQuit)
+            quitAlert.forceActiveFocus();
+        else
+            textEdit.forceActiveFocus();
+    }
+    onAskingChanged: memo.takeFocus()
 
     function push(changes: var): void {
         memo.backend.update(memo.memoId, changes);
@@ -108,7 +125,7 @@ Window {
         // Wayland has no resize request for a floating window: the compositor's rule resizes it to the size on the tag.
         memo.sizeTagDue = true;
         if (!on)
-            textEdit.forceActiveFocus();
+            memo.takeFocus();
         memo.push({collapsed: on});
     }
 
@@ -121,7 +138,6 @@ Window {
         memo.push({translucent: memo.translucent});
     }
 
-    // Close box, File > Close, Ctrl+W, the compositor's close: an empty memo goes at once, one with text asks first.
     function pushText(): void {
         memo.firstLine = memo.liveFirstLine();
         memo.push({html: textEdit.text});
@@ -142,21 +158,37 @@ Window {
         memo.pushText();
     }
 
+    // Close has one meaning, whatever asks for it (the capsule, Ctrl+W, File > Close, the session's Super+W, the Dock's Quit):
+    // the memo is put away and kept. An empty one, which holds nothing to keep, goes (Main.qml windowClosed).
     function requestClose(): void {
+        memo.close();
+    }
+
+    // Delete Memo…: an empty memo goes at once, one with text asks first.
+    function requestDelete(): void {
         memo.flush();
-        if (!MemoLogic.closeNeedsConfirm(memo.plainText())) {
+        if (!MemoLogic.hasText(memo.plainText())) {
             memo.manager.deleteMemo(memo);
             return;
         }
         if (memo.collapsed)
             memo.setCollapsed(false);
-        memo.confirmingClose = true;
-        alert.forceActiveFocus();
+        memo.trashFailed = false;
+        memo.confirmingDelete = true;
     }
 
-    function cancelClose(): void {
-        memo.confirmingClose = false;
-        textEdit.forceActiveFocus();
+    // Delete in the alert: the text goes to the Trash first, and the memo goes only once it is there.
+    function confirmDelete(): void {
+        if (!memo.trashFailed && !memo.backend.moveToTrash(MemoLogic.title(memo.firstLine, qsTr("Memo")), memo.plainText())) {
+            memo.trashFailed = true;
+            memo.takeFocus();
+            return;
+        }
+        memo.manager.deleteMemo(memo);
+    }
+
+    function cancelDelete(): void {
+        memo.confirmingDelete = false;
     }
 
     // Every paste is plain text (ADR-0051 D-4): rich text could carry remote images, which Qt Quick would load.
@@ -207,9 +239,8 @@ Window {
             memo.backend.printText(textEdit.textDocument, MemoLogic.title(memo.firstLine, qsTr("Memo")));
     }
 
-    // A close the compositor asks for (the Dock's or the app menu's Quit closes every window, a key binding one) keeps the
-    // memo: only the close box, Ctrl+W and File > Close delete (ADR-0051 D-5). The window goes; the memo comes back at the
-    // next launch or activation.
+    // Every close keeps the memo (ADR-0051 D-5, amended on 2026-12-26): the window goes; the memo comes back with File > Show All
+    // Memos, a new launch or an activation. Only Delete Memo… deletes.
     onClosing: close => {
         memo.flush();
         if (!memo.deleting)
@@ -284,50 +315,62 @@ Window {
         onActivatedAmbiguously: memo.requestClose()
     }
     Shortcut {
+        sequence: "Ctrl+Shift+Backspace"
+        onActivated: memo.requestDelete()
+        onActivatedAmbiguously: memo.requestDelete()
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+A"
+        onActivated: memo.manager.showAll()
+        onActivatedAmbiguously: memo.manager.showAll()
+    }
+    Shortcut {
         sequence: "Ctrl+Q"
         onActivated: memo.manager.requestQuit()
         onActivatedAmbiguously: memo.manager.requestQuit()
     }
-    // Print… on Super+P (Q-32): Super reaches the app as Qt's Meta (the compositor binds no Super+P).
+    // Print… on Super+P (Q-32): the Grassfield session sends Super+P as Ctrl+P (ADR-0098); elsewhere Super reaches the app as
+    // Qt's Meta.
     Shortcut {
-        sequence: "Meta+P"
+        sequences: ["Ctrl+P", "Meta+P"]
         enabled: memo.canPrint
         onActivated: memo.printMemo()
         onActivatedAmbiguously: memo.printMemo()
     }
     Shortcut {
         sequence: "Ctrl+B"
-        enabled: !memo.collapsed
+        enabled: memo.editable
         onActivated: memo.bold()
         onActivatedAmbiguously: memo.bold()
     }
     Shortcut {
         sequence: "Ctrl+I"
-        enabled: !memo.collapsed
+        enabled: memo.editable
         onActivated: memo.italic()
         onActivatedAmbiguously: memo.italic()
     }
     Shortcut {
         sequence: "Ctrl+U"
-        enabled: !memo.collapsed
+        enabled: memo.editable
         onActivated: memo.underline()
         onActivatedAmbiguously: memo.underline()
     }
     Shortcut {
         sequences: ["Ctrl++", "Ctrl+="]
-        enabled: !memo.collapsed
+        enabled: memo.editable
         onActivated: memo.bigger()
         onActivatedAmbiguously: memo.bigger()
     }
     Shortcut {
         sequence: "Ctrl+-"
-        enabled: !memo.collapsed
+        enabled: memo.editable
         onActivated: memo.smaller()
         onActivatedAmbiguously: memo.smaller()
     }
     Shortcut {
-        sequence: "Ctrl+Shift+7"
-        enabled: !memo.collapsed
+        // The key 7 with Shift: the French layout names it by the letter it types alone.
+        sequences: ["Ctrl+Shift+7", "Ctrl+Shift+È"]
+        enabled: memo.editable
         onActivated: memo.toggleList()
         onActivatedAmbiguously: memo.toggleList()
     }
@@ -369,7 +412,7 @@ Window {
         }
 
         // The titlebar row of every Grassfield window, on the paper (R-4.1.3, R-4.1.6: the same capsule and the same line as
-        // the other windows). Its close is the memo's Close (an empty memo goes, one with text asks first: MM10); a
+        // the other windows). Its close is the memo's Close (the memo is kept: MM10); a
         // double-click on its empty space collapses and expands (MM3); collapsed, its title is the memo's first line.
         UnifiedToolbar {
             id: titlebar
@@ -422,6 +465,8 @@ Window {
                 width: flick.width
                 textFormat: TextEdit.RichText
                 wrapMode: TextEdit.Wrap
+                // Behind a question the text takes no key, no click and no input method.
+                enabled: !memo.asking
                 selectByMouse: true
                 persistentSelection: true
                 color: Tokens.memosInk
@@ -435,6 +480,16 @@ Window {
                 onLengthChanged: if (textEdit.length > 0)
                     memo.first = false
                 onCursorRectangleChanged: flick.ensureVisible(cursorRectangle)
+
+                // The right click's and the Menu key's menu, as every text of Grassfield (audit of 2026-12-24, U4); its Paste is plain
+                // text too.
+                Keys.forwardTo: [textMenu]
+                TextMenu {
+                    id: textMenu
+                    commands: ({
+                            paste: () => memo.paste()
+                        })
+                }
 
                 // Paste (Ctrl+V, Shift+Insert) is plain text, before the TextEdit's own rich paste.
                 Keys.onPressed: event => {
@@ -455,6 +510,10 @@ Window {
             visible: memo.first && !memo.collapsed && textEdit.length === 0
             scene: "memo"
             sceneDark: false
+            // The words whole first: in a longer language or at a larger text size the picture gives them its place. The writing
+            // area has its own margins.
+            padding: 0
+            sceneRoom: flick.height
             color: Tokens.memosInk
             text: qsTr("Your first memo")
             detail: qsTr("Type here. Memos keeps what you write.")
@@ -465,7 +524,7 @@ Window {
         DropArea {
             id: textDrop
             anchors.fill: flick
-            enabled: !memo.collapsed && !memo.confirmingClose
+            enabled: memo.editable
             keys: ["text/plain"]
             onDropped: drop => {
                 const p = textEdit.positionAt(drop.x + flick.contentX, drop.y + flick.contentY);
@@ -482,7 +541,7 @@ Window {
         // The middle button pastes the primary selection on Linux: plain text too.
         MouseArea {
             anchors.fill: flick
-            enabled: !memo.collapsed
+            enabled: memo.editable
             acceptedButtons: Qt.MiddleButton
             onClicked: mouse => {
                 const p = textEdit.positionAt(mouse.x + flick.contentX, mouse.y + flick.contentY);
@@ -577,13 +636,21 @@ Window {
             bottom: parent.bottom
             topMargin: Tokens.memosStripHeight
         }
-        visible: memo.confirmingClose
+        visible: memo.confirmingDelete
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
-        focus: memo.confirmingClose
-        // A destructive button is never the default (docs/specs/system-dialogs.md section 3): Return and Esc cancel.
-        Keys.onEscapePressed: memo.cancelClose()
-        Keys.onReturnPressed: memo.cancelClose()
-        Keys.onEnterPressed: memo.cancelClose()
+        focus: memo.confirmingDelete
+        // Delete is the default: the text is in the Trash after it. When it could not go there, Delete loses it: a destructive
+        // button is never the default (docs/specs/system-dialogs.md section 3), and Return cancels as Esc does.
+        Keys.onEscapePressed: memo.cancelDelete()
+        Keys.onReturnPressed: alert.byDefault()
+        Keys.onEnterPressed: alert.byDefault()
+
+        function byDefault(): void {
+            if (memo.trashFailed)
+                memo.cancelDelete();
+            else
+                memo.confirmDelete();
+        }
 
         // The text below is not reachable through the alert.
         MouseArea {
@@ -615,8 +682,9 @@ Window {
             }
 
             Text {
+                objectName: "memoDeleteDetail"
                 width: parent.width
-                text: qsTr("Its text can’t be recovered.")
+                text: memo.trashFailed ? qsTr("It couldn’t be moved to the Trash. Its text can’t be recovered.") : qsTr("Its text goes to the Trash.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
@@ -627,31 +695,29 @@ Window {
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
-            // An alert's buttons share its full width (docs/design-system.md section 12.10).
-            Row {
-                id: deleteButtons
+            // An alert's buttons share its full width, or stack when a label needs more (docs/design-system.md section 12.10).
+            AlertButtons {
+                objectName: "memoDeleteButtons"
                 width: parent.width
-                spacing: Tokens.spacingSm
+                defaultOnTop: !memo.trashFailed
 
                 Button {
                     objectName: "memoCancelDelete"
-                    width: Math.max(implicitWidth, (deleteButtons.width - deleteButtons.spacing) / 2)
                     push: true
                     // The paper's ink on the paper (a memo is light in both appearances).
                     labelColor: Tokens.memosInk
                     fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
                     text: qsTr("Cancel")
-                    onClicked: memo.cancelClose()
+                    onClicked: memo.cancelDelete()
                 }
 
                 Button {
                     objectName: "memoConfirmDelete"
-                    width: Math.max(implicitWidth, (deleteButtons.width - deleteButtons.spacing) / 2)
                     push: true
-                    // It loses the text: destructive, never the default.
-                    destructive: true
+                    primary: !memo.trashFailed
+                    destructive: memo.trashFailed
                     text: qsTr("Delete")
-                    onClicked: memo.manager.deleteMemo(memo)
+                    onClicked: memo.confirmDelete()
                 }
             }
         }
@@ -718,15 +784,14 @@ Window {
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
-            // Quit Anyway loses the latest changes: destructive and never the default; the buttons at the alert's full width.
-            Row {
-                id: quitButtons
+            // Quit Anyway loses the latest changes: destructive and never the default, so Cancel stays on top when they stack.
+            AlertButtons {
+                objectName: "memoQuitButtons"
                 width: parent.width
-                spacing: Tokens.spacingSm
+                defaultOnTop: false
 
                 Button {
                     objectName: "memoCancelQuit"
-                    width: Math.max(implicitWidth, (quitButtons.width - quitButtons.spacing) / 2)
                     push: true
                     labelColor: Tokens.memosInk
                     fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
@@ -736,7 +801,6 @@ Window {
 
                 Button {
                     objectName: "memoQuitAnyway"
-                    width: Math.max(implicitWidth, (quitButtons.width - quitButtons.spacing) / 2)
                     push: true
                     destructive: true
                     text: qsTr("Quit Anyway")

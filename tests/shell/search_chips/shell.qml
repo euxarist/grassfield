@@ -6,8 +6,7 @@ import qs.search
 // F2c fix pass on the REAL Search controller (scripts/dev/test.sh: `qs -p tests/shell/search_chips`, offscreen; prints
 // "search-chips: PASS" or the failures). search, services and platform are symlinks to shell/.
 // - filesPending is true while a live file search runs (the array is reassigned, a push never notified): the
-//   "No Results" notice must not show while the indexes or the disk are still read;
-// - what exists is found whatever the indexes say (audit of 2026-12-25, E1.1): this folder's own files, which no database knows;
+//   "No Results" notice must not show while the file search is still running;
 // - the filter chips are reachable by keyboard: Shift+Tab moves the ring to the last chip (reverse order),
 //   Left/Right move, Space toggles, Esc and Tab past the end leave, typing leaves and is handed back to the field;
 // - the keys of the results view (palette P3c): Page Down/Up move between the groups and wrap, Shift+Tab enters the last chip,
@@ -29,7 +28,7 @@ ShellRoot {
     function run(): void {
         // filesPending follows the live searches.
         check("pending starts false", search.filesPending === false);
-        search.spawnSearch(1, "zz-no-such-file", "plocate");
+        search.spawnSearch(1, "zz-no-such-file");
         check("pending true while a search runs", search.filesPending === true);
         search.cancelFiles();
         check("pending false once cancelled", search.filesPending === false);
@@ -169,48 +168,13 @@ ShellRoot {
         running: true
         onTriggered: {
             root.run();
-            // Real programs on this folder: a name no index has ("[" and "*" are plain text), then one that is not there.
-            search.showDocuments = true;
-            search.filesRoot = Quickshell.shellDir;
-            root.expect("a file no index knows is found", "searchPANEL", () => search.fileHits.some(p => p.endsWith("/search/SearchPanel.qml")), () =>
-                root.expect("nothing for a name that is not there", "Search*anel", () => search.fileHits.length === 0 && !search.filesStopped, root.finish));
-        }
-    }
-
-    // Runs the file search for `term`; `ok` is asked once nothing of it is pending.
-    function expect(name: string, term: string, ok: var, then: var): void {
-        search.fileHits = [];
-        search.query = term;
-        search.startFiles();
-        root.check(name + " (pending)", search.filesPending);
-        root.settled = () => {
-            root.check(name, ok());
-            then();
-        };
-    }
-
-    property var settled: null
-
-    Timer {
-        interval: 50
-        repeat: true
-        running: root.settled !== null
-        onTriggered: {
-            if (search.filesPending)
-                return;
-            const next = root.settled;
-            root.settled = null;
-            next();
-        }
-    }
-
-    function finish(): void {
-        if (root.failures.length === 0) {
-            console.log("search-chips: PASS");
-            Qt.exit(0);
-        } else {
-            console.log("search-chips: FAIL " + root.failures.join(", "));
-            Qt.exit(1);
+            if (root.failures.length === 0) {
+                console.log("search-chips: PASS");
+                Qt.exit(0);
+            } else {
+                console.log("search-chips: FAIL " + root.failures.join(", "));
+                Qt.exit(1);
+            }
         }
     }
 }

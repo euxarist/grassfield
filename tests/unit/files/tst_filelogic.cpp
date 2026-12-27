@@ -1,7 +1,14 @@
 // Unit tests for apps/files/src/filelogic.{h,cpp} (gtest). Built and run by scripts/dev/test.sh.
+#include "clockhours.h"
 #include "filelogic.h"
+#include "windowframe.h"
 
 #include <QCollator>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QSet>
 
 #include <gtest/gtest.h>
@@ -54,6 +61,20 @@ QStringList urls(const QList<Segment> &segments)
     return out;
 }
 } // namespace
+
+// How a time is written: the rule of ui/Grassfield/Ui/ClockHours.js, held to the same vectors.
+TEST(ClockHours, Vectors)
+{
+    QFile file(QDir::cleanPath(QFileInfo(QStringLiteral(__FILE__)).absoluteDir().filePath(QStringLiteral("../../fixtures/clock-hours-vectors.json"))));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly)) << qPrintable(file.fileName());
+    const QJsonArray vectors = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("vectors")).toArray();
+    ASSERT_GT(vectors.size(), 10);
+    for (const QJsonValue &value : vectors) {
+        const QJsonObject v = value.toObject();
+        EXPECT_EQ(grassfield::apps::clockPattern(v.value("pattern").toString(), v.value("hours").toString()), v.value("want").toString())
+            << qPrintable(v.value("pattern").toString() + " " + v.value("hours").toString());
+    }
+}
 
 TEST(SortKeys, NameIsNaturalAndCaseInsensitive)
 {
@@ -172,6 +193,29 @@ TEST(Groups, DatesNewestFirst)
         EXPECT_LT(compareGroups(groupOf(order[i - 1], GroupBy::Modified, now, en), groupOf(order[i], GroupBy::Modified, now, en), c), 0) << i;
 }
 
+// A title of the language's own capital: French writes "novembre" inside a sentence, never at the head of a group (A5-23).
+TEST(Groups, TheMonthHasItsCapital)
+{
+    SortEntry e = file("f");
+    e.modified = QDateTime(QDate(2026, 3, 4), QTime(9, 0));
+    const QDateTime now(QDate(2026, 10, 26), QTime(15, 0));
+    EXPECT_EQ(groupOf(e, GroupBy::Modified, now, QLocale(QLocale::French, QLocale::France)).title, QStringLiteral("Mars"));
+    e.modified = QDateTime(QDate(2026, 8, 4), QTime(9, 0));
+    EXPECT_EQ(groupOf(e, GroupBy::Modified, now, QLocale(QLocale::French, QLocale::France)).title, QStringLiteral("Août"));
+}
+
+// The Kind column has one case, and the usual types fit in it (A5-21).
+TEST(Kinds, OneCaseAndShortNamesForTheUsualTypes)
+{
+    const QLocale fr(QLocale::French, QLocale::France);
+    EXPECT_EQ(kindText(QStringLiteral("image/jpeg"), QStringLiteral("image JPEG"), fr), QStringLiteral("Image JPEG"));
+    EXPECT_EQ(kindText(QStringLiteral("inode/directory"), QStringLiteral("Dossier"), fr), QStringLiteral("Dossier"));
+    EXPECT_EQ(kindText(QStringLiteral("application/x-new"), QStringLiteral("élément nouveau"), fr), QStringLiteral("Élément nouveau"));
+    EXPECT_EQ(kindText(QStringLiteral("text/plain"), QStringLiteral("Document de texte brut"), fr), QStringLiteral("Text"));
+    EXPECT_EQ(kindText(QStringLiteral("application/x-compressed-tar"), QStringLiteral("archive tar (compressée gzip)"), fr), QStringLiteral("TAR archive"));
+    EXPECT_EQ(kindText(QStringLiteral("application/x-none"), QString(), fr), QString());
+}
+
 TEST(Groups, KindNameSizeTagsApplication)
 {
     const QLocale en(QLocale::English, QLocale::UnitedStates);
@@ -185,7 +229,7 @@ TEST(Groups, KindNameSizeTagsApplication)
     EXPECT_EQ(groupOf(typed({"image/png"}), GroupBy::Kind, now, en).title, QStringLiteral("Images"));
     EXPECT_EQ(groupOf(typed({"application/pdf"}), GroupBy::Kind, now, en).title, QStringLiteral("PDF Documents"));
     EXPECT_EQ(groupOf(typed({"application/x-shellscript", "application/x-executable", "text/plain"}), GroupBy::Kind, now, en).title,
-              QStringLiteral("Applications"))
+              QStringLiteral("Apps"))
         << "the type's own match wins over its ancestors'";
     EXPECT_EQ(groupOf(typed({"text/markdown", "text/plain"}), GroupBy::Kind, now, en).title, QStringLiteral("Documents"));
     EXPECT_EQ(groupOf(typed({"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), GroupBy::Kind, now, en).title,
@@ -201,8 +245,8 @@ TEST(Groups, KindNameSizeTagsApplication)
     EXPECT_LT(compareGroups(groupOf(file("2026"), GroupBy::Name, now, en), groupOf(file("a"), GroupBy::Name, now, en), c), 0);
 
     EXPECT_EQ(groupOf(file("f", 0), GroupBy::Size, now, en).title, QStringLiteral("Zero bytes"));
-    EXPECT_EQ(groupOf(file("f", 5000), GroupBy::Size, now, en).title, QStringLiteral("Less than 100 KB"));
-    EXPECT_EQ(groupOf(file("f", 500000), GroupBy::Size, now, en).title, QStringLiteral("100 KB to 1 MB"));
+    EXPECT_EQ(groupOf(file("f", 5000), GroupBy::Size, now, en).title, QStringLiteral("Less than 100 kB"));
+    EXPECT_EQ(groupOf(file("f", 500000), GroupBy::Size, now, en).title, QStringLiteral("100 kB to 1 MB"));
     EXPECT_EQ(groupOf(file("f", 5000000), GroupBy::Size, now, en).title, QStringLiteral("1 MB to 100 MB"));
     EXPECT_EQ(groupOf(file("f", 500000000), GroupBy::Size, now, en).title, QStringLiteral("100 MB to 1 GB"));
     EXPECT_EQ(groupOf(file("f", 5000000000LL), GroupBy::Size, now, en).title, QStringLiteral("More than 1 GB"));
@@ -238,11 +282,11 @@ TEST(SizeFormat, Bytes)
 TEST(SizeFormat, DecimalUnits)
 {
     const QLocale c = QLocale::c();
-    EXPECT_EQ(formatSize(1000, c), "1 KB");
-    EXPECT_EQ(formatSize(1499, c), "1 KB");
-    EXPECT_EQ(formatSize(1500, c), "2 KB");
-    EXPECT_EQ(formatSize(12345, c), "12 KB");
-    EXPECT_EQ(formatSize(999499, c), "999 KB");
+    EXPECT_EQ(formatSize(1000, c), "1 kB");
+    EXPECT_EQ(formatSize(1499, c), "1 kB");
+    EXPECT_EQ(formatSize(1500, c), "2 kB");
+    EXPECT_EQ(formatSize(12345, c), "12 kB");
+    EXPECT_EQ(formatSize(999499, c), "999 kB");
     EXPECT_EQ(formatSize(999500, c), "1 MB");
     EXPECT_EQ(formatSize(1234567, c), "1.23 MB");
     EXPECT_EQ(formatSize(1200000, c), "1.2 MB");
@@ -267,6 +311,17 @@ TEST(DateFormat, RelativeDays)
     const QDateTime old(QDate(2025, 3, 2), QTime(8, 30));
     EXPECT_EQ(formatDate(old, now, c), c.toString(old.date(), QLocale::ShortFormat) + " at " + c.toString(old.time(), QLocale::ShortFormat));
     EXPECT_EQ(formatDate(QDateTime(), now, c), "--");
+    // Settings > Date & Time > 24-hour time, over the region's own format (A2a-45).
+    const QLocale us(QLocale::English, QLocale::UnitedStates);
+    QJsonObject settings{{"menubar", QJsonObject{{"clockHours", "24"}}}};
+    EXPECT_TRUE(grassfield::apps::readClockHours(settings));
+    EXPECT_FALSE(grassfield::apps::readClockHours(settings)) << "no change, nothing to write again";
+    EXPECT_EQ(formatDate(QDateTime(QDate(2026, 10, 17), QTime(21, 5)), now, us), "Today at 21:05");
+    EXPECT_TRUE(grassfield::apps::shortDateTime(QDateTime(QDate(2026, 10, 17), QTime(21, 5)), us).endsWith("21:05"));
+    settings = {{"menubar", QJsonObject{{"clockHours", "rm -rf"}}}};
+    EXPECT_TRUE(grassfield::apps::readClockHours(settings));
+    EXPECT_EQ(grassfield::apps::clockHours(), "auto");
+    EXPECT_EQ(formatDate(QDateTime(QDate(2026, 10, 17), QTime(21, 5)), now, us), "Today at " + us.toString(QTime(21, 5), QLocale::ShortFormat));
 }
 
 TEST(PathSegments, InsideHome)
@@ -328,7 +383,11 @@ TEST(FileNames, Validity)
 TEST(FileNames, BaseNameLength)
 {
     EXPECT_EQ(baseNameLength("report.txt", false), 6);
-    EXPECT_EQ(baseNameLength("archive.tar.gz", false), 11);
+    // The extensions of two parts Expand reads stay whole: a duplicate stays an archive.
+    EXPECT_EQ(baseNameLength("archive.tar.gz", false), 7);
+    EXPECT_EQ(baseNameLength("Photos.TAR.ZST", false), 6);
+    EXPECT_EQ(baseNameLength(".tar.gz", false), 4);
+    EXPECT_EQ(baseNameLength("notes.gz", false), 5);
     EXPECT_EQ(baseNameLength("README", false), 6);
     EXPECT_EQ(baseNameLength(".bashrc", false), 7);
     EXPECT_EQ(baseNameLength(".config.old", false), 7);
@@ -383,6 +442,20 @@ TEST(UnicodeNames, EquivalentNameFindsOnlyTheTwin)
     EXPECT_TRUE(equivalentName({QStringLiteral("Resume.txt")}, nfc).isEmpty());
 }
 
+// Undo of the desktop's Move to Trash (audit of 2026-12-24): the last item trashed from each path, all of them or none.
+TEST(FileLogic, LastTrashedFrom)
+{
+    const QList<TrashedItem> items{
+        {QUrl(QStringLiteral("trash:/0-a.txt")), QStringLiteral("/d/a.txt"), QStringLiteral("2026-12-24T10:00:00")},
+        {QUrl(QStringLiteral("trash:/0-a (1).txt")), QStringLiteral("/d/a.txt"), QStringLiteral("2026-12-24T11:00:00")},
+        {QUrl(QStringLiteral("trash:/0-b")), QStringLiteral("/d/b"), QStringLiteral("2026-12-23T09:00:00")},
+    };
+    EXPECT_EQ(lastTrashedFrom(items, {QStringLiteral("/d/a.txt")}), QList<QUrl>{QUrl(QStringLiteral("trash:/0-a (1).txt"))});
+    EXPECT_EQ(lastTrashedFrom(items, {QStringLiteral("/d/b"), QStringLiteral("/d/a.txt")}).size(), 2);
+    EXPECT_TRUE(lastTrashedFrom(items, {QStringLiteral("/d/b"), QStringLiteral("/d/gone")}).isEmpty());
+    EXPECT_TRUE(lastTrashedFrom({}, {QStringLiteral("/d/b")}).isEmpty());
+}
+
 TEST(UnicodeNames, TrashInfoGivesTheOriginalPath)
 {
     EXPECT_EQ(trashInfoOriginalPath("[Trash Info]\nPath=/home/u/R%C3%A9sum%C3%A9.txt\nDeletionDate=2026-10-24T10:00:00\n"), QString::fromUtf8("/home/u/R\xc3\xa9sum\xc3\xa9.txt"));
@@ -400,6 +473,12 @@ TEST(TrashSound, EmptyTrashAsksTheShellForTheEmptiedSoundOnlyOnSuccess)
               (QStringList{QStringLiteral("qs"), QStringLiteral("ipc"), QStringLiteral("-p"), QStringLiteral("/usr/share/grassfield/shell"),
                            QStringLiteral("call"), QStringLiteral("sounds"), QStringLiteral("trashEmptied")}));
     EXPECT_TRUE(trashEmptiedCall(ipc, false).isEmpty());
+    // Use as Wallpaper (audit 2, A13-15): the running shell takes the picture; the path is one argument, whatever it holds.
+    EXPECT_EQ(useAsWallpaperCall(ipc, QStringLiteral("/home/a/Été; x.jpg")),
+              (QStringList{QStringLiteral("qs"), QStringLiteral("ipc"), QStringLiteral("-p"), QStringLiteral("/usr/share/grassfield/shell"),
+                           QStringLiteral("call"), QStringLiteral("wallpaper"), QStringLiteral("use"), QStringLiteral("/home/a/Été; x.jpg")}));
+    EXPECT_TRUE(useAsWallpaperCall(ipc, QString()).isEmpty());
+    EXPECT_TRUE(useAsWallpaperCall({}, QStringLiteral("/home/a/x.jpg")).isEmpty());
     EXPECT_TRUE(trashEmptiedCall({}, true).isEmpty());
 }
 
@@ -466,6 +545,24 @@ TEST(WindowSize, OnlyASizeInBoundsIsKept)
 
 // The Open and Save panels' filters (grassfield-portal, ADR-0035 D-4): globs without regard to case, MIME types with their
 // ancestors and "major/*"; an empty filter passes everything.
+// Only a size the person gave a window is kept for the next one: Hyprland tells every window that it is maximized, so the session
+// itself is asked (A3-30).
+TEST(WindowSize, OnlyAFreeWindowsSizeIsKept)
+{
+    const QByteArray clients = R"([
+        {"address":"0x5a01","pid":7,"size":[733,446],"floating":true,"fullscreen":0},
+        {"address":"0x5a02","pid":7,"size":[1260,640],"floating":true,"fullscreen":1},
+        {"address":"0x5a03","pid":7,"size":[630,640],"floating":true,"fullscreen":0},
+        {"address":"0x5a04","pid":8,"size":[500,300],"floating":true,"fullscreen":0}])";
+    const QByteArray tiling = R"({"v":"gfc/1","type":"tiling","gen":3,"outputs":[{"name":"eDP-1","windows":[{"address":"5a03","state":"placed"}]}],"splits":[]})";
+    EXPECT_TRUE(WindowFrame::isFree(clients, tiling, 7, 733, 446));
+    EXPECT_FALSE(WindowFrame::isFree(clients, tiling, 7, 1260, 640)) << "zoomed";
+    EXPECT_FALSE(WindowFrame::isFree(clients, tiling, 7, 630, 640)) << "tiled";
+    EXPECT_FALSE(WindowFrame::isFree(clients, tiling, 7, 500, 300)) << "another program's";
+    EXPECT_TRUE(WindowFrame::isFree(clients, "unknown request", 7, 630, 640)) << "a session without the plugin places nothing";
+    EXPECT_FALSE(WindowFrame::isFree(QByteArray(), tiling, 7, 733, 446)) << "no answer: nothing is kept";
+}
+
 TEST(PanelFilter, GlobsAndMimeTypes)
 {
     const QStringList text{QStringLiteral("text/plain")};
@@ -548,6 +645,13 @@ TEST(FileLogicCopyWindow, ANameThatLooksLikeMarkupOrReversesTextIsWrittenOut)
 
 TEST(FileLogicCopyWindow, TheTimeLeftIsRoundedLikeTheFinder)
 {
+    // Hours beyond an hour and a half; and no time at all that would mean nothing: "About 7144 minutes" for 3 MB.
+    EXPECT_EQ(remainingText(3 * 3600).toStdString(), "About 3 hours");
+    EXPECT_EQ(averageSpeed(40, 3'000'000, 900), 0u) << "the first seconds";
+    EXPECT_EQ(averageSpeed(40'000, 3'000'000, 5000), 0u) << "under 2 %";
+    EXPECT_EQ(averageSpeed(1'000'000, 3'000'000, 5000), 200'000u) << "from the start, not of this instant";
+    EXPECT_EQ(averageSpeed(20'000'000, 1'000'000'000, 10'000'000), 0u) << "more than a day";
+    EXPECT_EQ(averageSpeed(5, 0, 5000), 0u);
     EXPECT_EQ(remainingText(0).toStdString(), "About 1 second");
     EXPECT_EQ(remainingText(1).toStdString(), "About 1 second");
     EXPECT_EQ(remainingText(2).toStdString(), "About 2 seconds");

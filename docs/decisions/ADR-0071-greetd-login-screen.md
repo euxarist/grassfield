@@ -1,6 +1,6 @@
 # ADR-0071: Grassfield's own login screen on greetd (Omarchy 4.6 and later)
 
-Status: Proposed (R12: needs the dedicated security review before merge) · Date: 2026-12-08 · Decider: owner (decision
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed (R12: needs the dedicated security review before merge) · Date: 2026-12-08 · Decider: owner (decision
 "Écran Grassfield", 2026-12-08), design by the integrator · Related: GF-015, owner decision D-2, ADR-0042 (SDDM theme),
 ADR-0062 (a session that dies at once), ADR-0068 · Number: 0071 (the next free number: `docs/decisions/` ends at ADR-0070)
 
@@ -231,9 +231,10 @@ that started before the drop-in was installed (restart once).
   greeter; the ground colour may show for a frame.
 - **A-6. Restart and Shut Down** (integrator decision under the cahier rule: the habit of a login screen, the lock's form).
   Two named buttons run the fixed argvs `systemctl reboot` and `systemctl poweroff`; logind allows both to the seat's
-  active session (`allow_active` yes for `org.freedesktop.login1.reboot`, `power-off` and their `-multiple-sessions` forms in
-  systemd 262.1; an inhibitor lock would ask for an administrator, which the greeter cannot give). The UI runs no other
-  process than these two and `hyprctl switchxkblayout all <index>`.
+  active session (`allow_active` yes for `org.freedesktop.login1.reboot` and `power-off` in systemd 262.1; an inhibitor lock
+  would ask for an administrator, which the greeter cannot give). While somebody's session is open they are not there and
+  logind refuses them to the greeter (ADR-0096, 6). The UI runs no other process than these two, `hyprctl switchxkblayout all
+  <index>`, and the two that ask logind about them.
 - **A-7. Form details** (design). Dark only and Reduce Motion forced (the greeter user has no settings); the wrong-password
   cue that does not rely on colour is the field's shake, here in its Reduce Motion form (a dim within `motion.reducedMax`);
   the lock's Reduce Motion form gained the same dim (its shake had zero-length legs: no cue at all). The error line's size is
@@ -342,6 +343,17 @@ that started before the drop-in was installed (restart once).
   its rule of no log call at all (a password must never be one statement away from a log), and greetd logs its own errors in
   its journal already. `greeter_ui.py` holds both: the message is a fixed sentence (with mutants that put the raw words back),
   the details are set after `end()`.
+
+- **A-16. The person's language, a keyboard button that says so, and an attempt that is over** (usage audit of 24 December: A1-01,
+  A1-02, A10-12). (1) `LANG` from `/etc/locale.conf` alone greeted everyone in English: Omarchy 4.6 keeps that file in English
+  and the language per person. The account's `Language` in AccountsService now carries it: written by the person's own session
+  (`grassfield-login-language`, no privilege: AccountsService lets a person change their own), read by the launcher for the
+  accounts it lists. Considered and refused: reading the person's home (the `greeter` user must not), a root helper that
+  changes `/etc/locale.conf` (a password for a language, and every other program of the system would follow). (2) The layout's
+  button is "Keyboard: <name>" with a glyph, the name translated by xkeyboard-config's catalogs; the launcher translates, so
+  the UI still starts no process for it. (3) greetd ends a refused attempt itself; cancelling it again gave "unable to send
+  message: Connection refused", shown in place of "Incorrect password". `Login.end(text, over)` no longer cancels an attempt
+  that is over, and an error is said only while an attempt is under way.
 
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 
