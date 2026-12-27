@@ -640,10 +640,9 @@ Scope {
             picture: !dir && Files.isPicture(path) ? path : "", stamp: stamp, path: path, asks: !dir && fileAbout.reads(path)};
     }
 
-    // The pages of the Help (its sheet opens on the one chosen).
-    HelpPages {
-        id: guide
-    }
+    // The pages of the Help (its sheet opens on the one chosen): shell.qml gives them, a feature does not import another that
+    // leads back to it.
+    property var helpPages: []
 
     function mkHelp(h: var): var {
         return {kind: "help", key: "help:" + h.page, title: h.title, subtitle: h.subtitle, glyph: h.icon, page: h.page, ordered: h.asked};
@@ -716,7 +715,7 @@ Scope {
             cmds = cmds.filter(c => c.cmd.id !== "text." + text.what);
         let pages = showSettings && q !== "" ? SearchIndex.matchPages(settingsPageList, q) : [];
         // The Help answers a query that asks for it, and the words nothing else here answers.
-        let help = showCommands && q !== "" ? Commands.helpPages(guide.pages, q, {help: qsTr("Help")}) : [];
+        let help = showCommands && q !== "" ? Commands.helpPages(root.helpPages, q, {help: qsTr("Help")}) : [];
         // A forgiven typo answers only when nothing answers as typed: never next to a real match of another kind, a document's name
         // among them ("readme" is readme.txt, not the screen reader).
         const named = copied || apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);

@@ -252,12 +252,19 @@ TestCase {
         property bool removesOldTrash: false
         property var renamed: []
         property var batches: []
+        // The names of RenameSheet (src/renamebatch.h), where a test looks at what is asked of them.
+        property var batch: null
         function renameBatch(urls: var, folder: var): var {
             fakeApp.batches = fakeApp.batches.concat([urls.length]);
-            return null;
+            if (fakeApp.batch)
+                fakeApp.batch.urls = urls;
+            return fakeApp.batch;
         }
         function rename(target: url, newName: string, folder: var): void {
             fakeApp.renamed = fakeApp.renamed.concat([newName]);
+            // "taken.txt": refused at once, as FilesApp does for a name already there.
+            if (newName === "taken.txt")
+                fakeApp.renameRefused(target, newName, folder);
         }
         function extensionChange(target: url, newName: string): var {
             return newName.endsWith(".md") ? {from: "txt", to: "md", kept: newName.slice(0, -2) + "txt"} : newName.endsWith(".txt") ? {} : {from: "txt", to: "", kept: newName + ".txt"};
@@ -463,13 +470,6 @@ TestCase {
             return fakeApp.linkGoesTo;
         }
         signal renameRefused(url target, string name, var folder)
-        property var renames: []
-        // "taken": refused at once, as FilesApp does for a name already there.
-        function rename(target: url, name: string, folder: var): void {
-            fakeApp.renames = fakeApp.renames.concat([name]);
-            if (name === "taken")
-                fakeApp.renameRefused(target, name, folder);
-        }
         function isRecents(target: url): bool {
             return false;
         }
@@ -482,7 +482,9 @@ TestCase {
         function formatSize(bytes: real): string {
             return String(bytes);
         }
-        function rememberWindowSize(width: int, height: int): void {
+        function rememberWindowSize(width: int, height: int, own: var): void {
+            if (own)
+                own();
         }
         property string renameMode_: "2"
         function renameMode(): string {
@@ -491,12 +493,9 @@ TestCase {
         function keepRenameMode(mode: string): void {
             fakeApp.renameMode_ = mode;
         }
-        function renamePreview(urls: var, options: var): var {
-            return urls.map((u, i) => options.customFormat + " " + (options.startAt + i) + ".jpg");
-        }
-        property var renamed: null
-        function renameItems(urls: var, options: var, folder: var): string {
-            fakeApp.renamed = options;
+        property var renamedWith: null
+        function renameTo(urls: var, names: var, folder: var): string {
+            fakeApp.renamedWith = fakeApp.batch.options;
             return "";
         }
         function searchCriterion(attribute: string): var {
@@ -992,7 +991,7 @@ TestCase {
         folder.searchLack = "The search stopped.";
         compare(state.detail, "The search stopped.", "under No results");
         folder.searchUnanswered = true;
-        compare(state.text, "The contents of files can’t be searched here.", "nothing was searched: never No results");
+        compare(state.text, "Words inside documents can’t be searched yet.", "nothing was searched: never No results");
         folder.searchUnanswered = false;
 
         folder.append({name: "f", url: "file:///tmp/f", iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
@@ -1022,6 +1021,17 @@ TestCase {
         compare(tab.searchScopeFolder, Qt.url("file:///tmp/Some%20folder"));
         tab.searchOrigin = "file://" + fakeApp.homePath;
         compare(String(tab.searchScopeFolder), "");
+        // The first place has the name of what is searched, the home folder: never "This Computer" (R-6.13.4, audit S2-04).
+        const said = [];
+        const walk = item => {
+            if (item.visible && item.label !== undefined && item.selected !== undefined && item.maximumWidth !== undefined)
+                said.push(item.label);
+            for (const child of item.children)
+                walk(child);
+        };
+        walk(files.windows[0].contentItem);
+        verify(said.indexOf("Home") >= 0, said.join());
+        verify(said.indexOf("This Computer") < 0, said.join());
     }
 
     // Typing a name with a space in it (audit of 2026-12-25, E1.5): while a name is being typed the space belongs to it and
@@ -1869,24 +1879,41 @@ TestCase {
         const files = test.openFiles(false);
         const browser = files.windows[0];
         fakeApp.renameMode_ = "2";
-        fakeApp.renamed = null;
+        fakeApp.renamedWith = null;
+        const batch = createTemporaryObject(batchComponent, test);
+        fakeApp.batch = batch;
         browser.renameItems(["file:///a.jpg", "file:///b.jpg", "file:///c.jpg"], browser.tab.folder);
         const sheet = test.shownSheet(browser.contentItem);
         verify(sheet !== null);
         compare(sheet.confirmEnabled, false);
         for (const c of "village")
             keyClick(c);
-        compare(browser.renameOptions.customFormat, "village");
+        compare(batch.options.customFormat, "village");
         compare(sheet.confirmEnabled, true);
         sheet.confirm();
-        compare(fakeApp.renamed.mode, 2);
-        compare(fakeApp.renamed.format, 0, "a number");
+        compare(fakeApp.renamedWith.mode, 2);
+        compare(fakeApp.renamedWith.format, 0, "a number");
         browser.renameItems(["file:///a.jpg", "file:///b.jpg"], browser.tab.folder);
         fakeApp.renameMode_ = "0";
         test.shownSheet(browser.contentItem).cancel();
         browser.renameItems(["file:///a.jpg", "file:///b.jpg"], browser.tab.folder);
-        compare(browser.renameOptions.mode, 0, "the kind used last");
+        compare(batch.options.mode, 0, "the kind used last");
         test.shownSheet(browser.contentItem).cancel();
+        fakeApp.batch = null;
+    }
+
+    Component {
+        id: batchComponent
+        ListModel {
+            property var options: ({})
+            property var urls: []
+            property var names: []
+            property int changes: 1
+            property int extensions: 0
+            property int modified: 0
+            property string problem: ""
+            property bool ready: true
+        }
     }
 
     function test_theTagsFieldStaysInItsSheet() {
@@ -2982,20 +3009,20 @@ TestCase {
         const tab = files.windows[0].tab;
         const item = "file:///sandbox/a.txt";
         tab.folder.rows = {[item]: 0};
-        fakeApp.renames = [];
+        fakeApp.renamed = [];
         tab.renameModel = tab.folder;
         tab.renameTarget = item;
-        tab.commitRename("taken");
+        tab.commitRename("taken.txt");
         verify(tab.renameModel === tab.folder, "the field is open again");
         compare(String(tab.renameTarget), item);
-        compare(tab.renameDraft, "taken");
+        compare(tab.renameDraft, "taken.txt");
         wait(20);
         verify(tab.renameModel === tab.folder, "and stays");
-        tab.commitRename("free");
+        tab.commitRename("free.txt");
         verify(tab.renameModel === null, "accepted: the field is gone");
-        compare(fakeApp.renames, ["taken", "free"]);
+        compare(fakeApp.renamed, ["taken.txt", "free.txt"]);
         // A refusal that comes later (the job failed) for an item no longer listed opens nothing.
-        fakeApp.renameRefused("file:///sandbox/gone.txt", "taken", tab.folder);
+        fakeApp.renameRefused("file:///sandbox/gone.txt", "taken.txt", tab.folder);
         verify(tab.renameModel === null);
     }
 

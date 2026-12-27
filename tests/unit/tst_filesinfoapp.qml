@@ -557,11 +557,11 @@ TestCase {
         compare(headers.map(h => h.text), ["Sharing & Permissions"]);
         const table = test.items(win.contentItem, "privilege", [])[0];
         tryVerify(() => y(openWith) < y(headers[0]) && y(headers[0]) < y(table));
-        compare(win.firstRows.find(r => r.label === "Size:").value, "10 bytes");
-        compare(win.rows.find(r => r.label === "Name on disk:").value, "");
+        compare(win.card.firstRows.find(r => r.label === "Size:").value, "10 bytes");
+        compare(win.card.rows.find(r => r.label === "Name on disk:").value, "");
         win.info = Object.assign({}, win.info, {size: 120000, sizeText: "120 KB", bytes: "120,000", diskName: "Downloads"});
-        compare(win.firstRows.find(r => r.label === "Size:").value, "120 KB (120,000 bytes)");
-        compare(win.rows.find(r => r.label === "Name on disk:").value, "Downloads");
+        compare(win.card.firstRows.find(r => r.label === "Size:").value, "120 KB (120,000 bytes)");
+        compare(win.card.rows.find(r => r.label === "Name on disk:").value, "Downloads");
         fakeApp.permissionsResult = {valid: false};
     }
 
@@ -680,6 +680,9 @@ TestCase {
         const card = test.commentCard("");
         const tags = test.items(card.contentItem, "cardTags", [])[0];
         const last = test.items(card.contentItem, "privilege", [])[2];
+        // The seven colours are inside the card, the last ones too (audit A5-11).
+        compare(tags.model.length, 7);
+        verify(tags.mapToItem(card.contentItem, Tokens.menuItemPadding, 0).x + tags.swatchesWidth <= card.width - Tokens.spacingLg + 0.5);
         keyClick(Qt.Key_Tab, Qt.ShiftModifier);
         verify(tags.activeFocus);
         keyClick(Qt.Key_Right);

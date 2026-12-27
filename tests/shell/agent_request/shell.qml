@@ -6,6 +6,7 @@ import Grassfield.Ui
 import qs.agent
 import qs.notifications
 import qs.overlay
+import qs.platform
 import qs.services
 
 // The request before an agent's change, as the person answers it (ADR-0094 D-5): the REAL panel (shell/overlay/AgentRequestPanel.qml) on
@@ -149,7 +150,11 @@ ShellRoot {
         step(() => {
             keys.mouseClick(root.button("session"));
             root.check("Allow Until It Ends: done, and agreed", root.answers.length === 1 && Notifications.calm && root.agent.agreed && root.agent.entry !== "");
+            const entry = root.agent.entry;
+            MenuBridge.handleLine(JSON.stringify({type: "ongoing-end", id: entry}));
+            root.check("its entry, with Stop, goes with the shell's word alone", MenuBridge.ongoing.items[entry] !== undefined);
             Agreement.ended(root.agent);
+            root.check("until its end, and its entry goes", MenuBridge.ongoing.items[entry] === undefined);
             root.check("until its end", !root.agent.agreed && root.agent.entry === "");
             Notifications.setCalm(false);
             root.ask("list_windows", {});

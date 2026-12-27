@@ -338,6 +338,19 @@ TestCase {
         compare(opened[0].items.map(i => i.text), ["Rotate Right"]);
         opened[0].chosen("rotateRight");
         compare(tabItem.ran, ["rotateLeft", "rotateRight"]);
+        // In French too the caption says which way it turns: it is not cut (audit A5-38).
+        tabItem.quick = [{id: "rotateLeft", icon: "rotate-left", text: "Pivoter à gauche"}, {id: "rotateRight", text: "Pivoter à droite"}];
+        tryVerify(() => named("Pivoter à gauche") !== null);
+        const captions = [];
+        const read = item => {
+            if (item.text !== undefined && item.truncated !== undefined)
+                captions.push(item);
+            for (const child of item.children)
+                read(child);
+        };
+        read(named("Pivoter à gauche"));
+        compare(captions.map(c => c.text), ["Pivoter à gauche"]);
+        verify(!captions[0].truncated, "caption " + captions[0].width + " of " + captions[0].implicitWidth);
         tabItem.quick = [];
         keyClick(Qt.Key_Home);
         tryVerify(() => !named("More…"));

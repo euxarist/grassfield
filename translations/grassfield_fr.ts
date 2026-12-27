@@ -7885,6 +7885,10 @@
         <translation>Connecté</translation>
     </message>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Ring</source>
         <translation>Faire sonner</translation>
     </message>
@@ -31423,8 +31427,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Processus</translation>
     </message>
     <message>
-        <source>Processeur</source>
-        <translation>Processeur</translation>
+        <source>CPU</source>
+        <translation>CPU</translation>
     </message>
     <message>
         <source>GPU</source>
