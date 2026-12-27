@@ -3,6 +3,7 @@
 #include "filelogic.h"
 #include "launchguard.h"
 #include "localcopy.h"
+#include "serversession.h"
 
 #include <KIO/ListJob>
 #include <KIO/UDSEntry>
@@ -133,6 +134,7 @@ void GlanceCopies::list(const QUrl &url)
 {
     KIO::ListJob *job = KIO::listDir(url, KIO::HideProgressInfo);
     job->setUiDelegate(nullptr);
+    ServerSession::join(job);
     constexpr qsizetype kMostSorted = 20000; // past these the folder is counted, and its first items are those of what was read
     const auto inside = std::make_shared<QList<Away::Inside>>();
     const auto count = std::make_shared<int>(0);

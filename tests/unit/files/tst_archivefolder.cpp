@@ -85,6 +85,7 @@ TEST(ArchiveAddress, ToAndFro)
     EXPECT_EQ(ArchiveFolder::urlOf(QStringLiteral("/a/c.tar.zst")).scheme(), QStringLiteral("tar"));
     EXPECT_EQ(ArchiveFolder::urlOf(QStringLiteral("/a/c.7Z")).scheme(), QStringLiteral("sevenz"));
     EXPECT_TRUE(ArchiveFolder::urlOf(QStringLiteral("/a/c.pdf")).isEmpty());
+    EXPECT_TRUE(ArchiveFolder::urlOf(QStringLiteral("/a/c.rar")).isEmpty()) << "KIO has no worker for it: Open expands it";
     EXPECT_EQ(ArchiveFolder::archiveOf(QUrl(QStringLiteral("zip:/a/c.zip/in/d.zip.txt"))), QStringLiteral("/a/c.zip"));
     EXPECT_TRUE(ArchiveFolder::archiveOf(QUrl(QStringLiteral("zip:/a/c/in"))).isEmpty());
     EXPECT_TRUE(ArchiveFolder::archiveOf(QUrl(QStringLiteral("file:///a/c.zip"))).isEmpty());

@@ -20,7 +20,8 @@ namespace
 {
 QString schemeOf(const QString &name)
 {
-    if (!ArchiveLogic::isArchive(name))
+    // KIO has no worker for a .rar: it is expanded, whatever the setting says.
+    if (!ArchiveLogic::isArchive(name) || name.endsWith(QLatin1String(".rar"), Qt::CaseInsensitive))
         return {};
     return name.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive) ? QStringLiteral("zip")
            : name.endsWith(QLatin1String(".7z"), Qt::CaseInsensitive) ? QStringLiteral("sevenz")

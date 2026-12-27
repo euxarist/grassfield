@@ -24,7 +24,7 @@ Item {
     property Item focusBack: null
     // False: only the confirm button (an options sheet whose changes apply at once: "Done").
     property bool showCancel: true
-    // The panel's width, less when the window is narrower (a sheet with pictures side by side asks for more).
+    // The panel's width, less when the window is narrower (a list of names, or pictures side by side, asks for more).
     property real panelWidth: Tokens.controlSheetWidth
     // The cancel button's text (Displays' countdown sheet says "Revert").
     property string cancelText: qsTr("Cancel")
@@ -43,8 +43,6 @@ Item {
     // True while the sheet takes no click and no key (Files' KIO question that just replaced another one: the second click
     // of a double click, or a repeated Return, meant for that one must not answer this one).
     property bool holdInput: false
-    // Its width, where the window has the room: another one for a body that needs it (a list of names).
-    property real panelWidth: Tokens.controlSheetWidth
     // Content between the text and the buttons.
     default property alias body: bodySlot.data
     // A body made the first time the sheet opens, and kept (instead of inline children): a window that declares many sheets

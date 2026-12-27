@@ -445,11 +445,11 @@ TestCase {
 
     // Tab and Shift+Tab go round the sheet's own controls, from the first key: they went to the window's controls under the dim, and with
     // `keepsKeyboard` nowhere at all.
-    function test_tabStaysInTheSheet_data() {
+    function test_tabGoesRoundTheSheetsControls_data() {
         return [{tag: "a sheet", keeps: false}, {tag: "a sheet that keeps the keyboard", keeps: true}];
     }
 
-    function test_tabStaysInTheSheet(data) {
+    function test_tabGoesRoundTheSheetsControls(data) {
         const win = createTemporaryObject(busyWindow, host);
         win.sheet.keepsKeyboard = data.keeps;
         const round = (key, first) => {
