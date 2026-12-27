@@ -10,9 +10,11 @@ are TOOLS, the same for everyone, given whether or not the switch is on: what th
 It makes a one-time Unix socket ($XDG_RUNTIME_DIR/grassfield/agent/<random>.sock, 0600 in a 0700 folder, removed on every exit) and asks
 the shell with `agent open <id> <socket>`. The shell answers "accepted" and connects within 2 s, or "off" (the switch in Settings, off by
 default), "locked", "busy" or "refused". Then each side writes one JSON object per line, in ASCII:
-  this program   {"hello": <id>, "name": <the agent's own name>}, then {"n": 1, "tool": <name>, "args": {…}}
-  the shell      {"ready": 1}, then {"n": 1, "result": {…}} or {"n": 1, "error": <a word of docs/specs/act.md>}
-A tool that needs the person's agreement is answered once they answered the shell's own request; {"cancel": 1} takes that request away.
+  this program   {"hello": <id>, "name": <the agent's own name>}, then {"n": 1, "after": <next>, "tool": <name>, "args": {…}}
+  the shell      {"ready": 1, "next": <next>}, then {"n": 1, "result": {…}, "next": <next>} or {"n": 1, "error": <a word of docs/specs/act.md>, "next": <next>}
+One request at a time: each repeats the `next` of the answer before it, and they are PACE_SECONDS apart at least (the shell ends a channel that asks
+faster). A tool that needs the person's agreement is answered once they answered the shell's own request; {"cancel": 1} takes that request away, and
+it is then answered "cancelled".
 The end of either side ends the channel.
 
 Nothing here is a protection against another program of the same user (ADR-0094 D-7): it can ask the shell the same way. The folder keeps
@@ -37,6 +39,7 @@ ACK_SECONDS = 8.0
 CONNECT_SECONDS = 2.0
 ANSWER_SECONDS = 10.0
 PERSON_SECONDS = 45.0  # the shell waits 30 s for the person's answer
+PACE_SECONDS = 0.25  # between two requests
 MAX_LINE = 65536
 MAX_MESSAGE = 1 << 20  # one message of the agent, in bytes
 WORDS = ("accepted", "off", "locked", "busy", "refused")
@@ -285,6 +288,8 @@ class Channel:
         self.conn = None
         self.buffer = b""
         self.n = 0
+        self.next = ""  # what the next request repeats
+        self.asked_at = 0.0
         folder = private_dir()
         if folder is None:
             raise Refused("absent")
@@ -313,7 +318,7 @@ class Channel:
                 pass
         try:
             self.write({"hello": request_id, "name": name})
-            if self.read(CONNECT_SECONDS) != {"ready": 1}:
+            if self.read(CONNECT_SECONDS).get("ready") != 1:
                 raise Refused("refused")
         except Refused as e:
             self.close()
@@ -373,21 +378,22 @@ class Channel:
             value = json.loads(line)
         except ValueError:
             value = None
-        if type(value) is not dict:
+        if type(value) is not dict or type(value.get("next")) is not str:
             raise Refused("late")
+        self.next = value["next"]
         return value
 
     def request(self, tool, args, given_up=None):
         # `given_up`: for a tool the person may be asked about.
         self.n += 1
-        self.write({"n": self.n, "tool": tool, "args": args})
+        time.sleep(max(0.0, self.asked_at + PACE_SECONDS - time.monotonic()))
+        self.asked_at = time.monotonic()
+        self.write({"n": self.n, "after": self.next, "tool": tool, "args": args})
         try:
             answer = self.read(ANSWER_SECONDS) if given_up is None else self.read(PERSON_SECONDS, given_up)
-            while type(answer.get("n")) is int and answer["n"] < self.n:  # the answer to one given up, that crossed the word of it
-                answer = self.read(ANSWER_SECONDS)
         except Refused as e:
             if e.why == "given up":
-                self.write({"cancel": self.n})
+                self.give_up()
             raise
         if answer.get("n") != self.n:
             raise Refused("late")
@@ -396,6 +402,14 @@ class Channel:
         if type(answer.get("result")) is not dict:
             raise Refused("late")
         return answer["result"]
+
+    def give_up(self):
+        # The request is answered all the same, "cancelled" or with an answer that crossed the word of it: the next one needs what it gives.
+        try:
+            self.write({"cancel": self.n})
+            self.read(ANSWER_SECONDS)
+        except Refused:
+            pass
 
     def close(self):
         if self.conn is not None:

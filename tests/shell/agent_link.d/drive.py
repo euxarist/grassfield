@@ -5,7 +5,9 @@ drive.py PROGRAM CONFIG_FILE SHELL_DIR: prints PASS or FAIL lines, exits 1 on an
 """
 import importlib.machinery
 import importlib.util
+import json
 import os
+import re
 import socket
 import stat
 import subprocess
@@ -98,10 +100,70 @@ for c in more:
 until(lambda: len(status()["channels"]) == 1)
 
 hello = b'{"hello": "ID", "name": "x"}\n'
-ready = b'{"ready":1}\n'
-for name, send, before in (("a wrong first line", b'{"hello": "0", "name": "x"}\n', b""), ("no JSON", hello + b"open the door\n", ready), ("a request of another form", hello + b'{"n": 1, "tool": "x", "sudo": true}\n', ready), ("a line without an end", b"a" * 9000, b"")):
+READY = re.compile(rb'\{"ready":1,"next":"[0-9a-f]{8}"\}\n')
+
+
+class Raw:
+    """A peer that greeted and writes what it wants."""
+
+    def __init__(self):
+        self.conn = raw(hello)
+        self.lines = self.conn.makefile("rb")
+        self.next = self.read()["next"]
+        self.n = 0
+
+    def read(self):
+        line = self.lines.readline()
+        return json.loads(line) if line else None
+
+    def request(self, tool, after=None):
+        self.n += 1
+        return json.dumps({"n": self.n, "after": self.next if after is None else after, "tool": tool}).encode() + b"\n"
+
+    def left(self):
+        """What the shell said until it closed, or None when it did not close."""
+        try:
+            return [json.loads(line) for line in self.lines]
+        except OSError:
+            return None
+
+
+for name, send, before in (("a wrong first line", b'{"hello": "0", "name": "x"}\n', False), ("no JSON", hello + b"open the door\n", True), ("a request of another form", hello + b'{"n": 1, "tool": "x", "sudo": true}\n', True), ("a line without an end", b"a" * 9000, False)):
     got = ended(raw(send))
-    check(name + " closes the channel", got == (True, before), got)
+    check(name + " closes the channel", got[0] and (READY.fullmatch(got[1]) is not None if before else got[1] == b""), got)
+for name, after in (("does not repeat what the answer before it gave", "0" * 8), ("repeats nothing", "")):
+    peer = Raw()
+    peer.conn.sendall(peer.request("read_desktop", after))
+    check("a request that " + name + " closes the channel", peer.left() == [])
+peer = Raw()
+peer.conn.sendall(peer.request("read_desktop") * 50)
+said = peer.left()
+check("many requests at once: one is answered, and the channel closes", said is not None and len(said) == 1 and "result" in said[0], said)
+peer = Raw()
+peer.conn.sendall(peer.request("list_windows"))
+check("one that waits for the person", until(lambda: json.loads(ipc("probe", "sees"))["popup"] == "agentRequest"))
+peer.conn.sendall(peer.request("read_desktop"))
+check("another before its answer closes the channel, and takes it away", peer.left() == [] and json.loads(ipc("probe", "sees"))["popup"] == "")
+ipc("probe", "forget", "")
+peer = Raw()
+answers = 0
+try:
+    while answers < 40:
+        peer.conn.sendall(peer.request("read_desktop"))
+        said = peer.read()
+        if said is None:
+            break
+        peer.next = said["next"]
+        answers += 1
+except OSError:
+    pass
+check("more than 8 in a second close it", 8 <= answers < 40, answers)
+peer = Raw()
+peer.conn.sendall(b'{"cancel": 1}\n' * 20)
+check("whatever they are", peer.left() == [])
+steady = mcp.Channel("steady")
+check("grassfield-mcp keeps to that", all("calm" in steady.request("read_desktop", {}) for _ in range(12)))
+steady.close()
 start = time.monotonic()
 silent = ended(raw())
 check("no first line within 2 s closes it", silent == (True, b"") and 1.5 < time.monotonic() - start < 3.9, (silent, time.monotonic() - start))

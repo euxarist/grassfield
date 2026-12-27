@@ -20,18 +20,28 @@ Singleton {
     // What waits for the person: {channel, asked, step (null for the list of windows), title}, or null.
     property var current: null
     readonly property string kind: "agentRequest"
-    // No answer in this time is a refusal; a program refused is refused again without a request for as long.
+    // No answer in this time is a refusal.
     property int waitMs: 30000
+    // After a refusal no program is asked for: all are refused without a request, but those the person agreed to. Whoever asks can open a new channel
+    // under another name. Each refusal makes that time longer, until the person allows something or an hour has passed without one.
+    property double refusedUntil: 0
+    property int refusals: 0
+    // The requests taken away by the programs that made them since the person last answered one. From the second, each counts as a refusal, or a
+    // program would ask without end by giving up just in time.
+    property int givenUp: 0
 
     // What a call of `channel` gives: an object (the answer), a word (a refusal), or null (the person is asked; `channel` is answered later).
     function ask(channel: var, asked: var): var {
+        // A password may be typed: nothing comes over it, and nothing changes behind it.
+        if (root.sheetOpen)
+            return "later";
         const tool = Tools.find(asked.tool);
         let step = null;
         let title = qsTranslate("Agreement", "See the List of Open Windows");
         if (asked.tool !== "list_windows") {
-            const address = tool.window ? channel.handles[asked.args.window] ?? "" : "";
-            if (tool.window && (address === "" || Steps.windows.toplevelByAddress(address) === null))
+            if (tool.window && root.windowOf(channel, asked) === null)
                 return "window";
+            const address = tool.window ? channel.handles[asked.args.window].address : "";
             step = Tools.step(asked.tool, asked.args, address, Steps.state({
                 action: "volume"
             }));
@@ -44,7 +54,7 @@ Singleton {
         }
         if (channel.agreed)
             return root.run(channel, asked, step);
-        if (Date.now() < channel.refusedUntil)
+        if (Date.now() < root.refusedUntil)
             return "declined";
         // Never in the place of what the person has open.
         if (root.current !== null || Popups.kind !== "")
@@ -65,21 +75,48 @@ Singleton {
         if (c === null)
             return;
         root.finish();
+        root.givenUp = 0;
         if (what !== "once" && what !== "session") {
             root.refuse(c, "declined");
             return;
         }
+        root.refusals = 0;
         if (what === "session") {
             c.channel.agreed = true;
             root.publish(c.channel);
         }
-        c.channel.answerLater(c.asked, root.run(c.channel, c.asked, c.step));
+        // The window may have closed while the person read, and another have its address.
+        const gone = Tools.find(c.asked.tool).window && root.windowOf(c.channel, c.asked) === null;
+        c.channel.answerLater(c.asked, gone ? "window" : root.run(c.channel, c.asked, c.step));
+    }
+
+    // The window of the handle that `asked` names, while it is open and still of the app it had when the handle was given; else null.
+    function windowOf(channel: var, asked: var): var {
+        const known = channel.handles[asked.args.window];
+        const top = known !== undefined ? Steps.windows.toplevelByAddress(known.address) : null;
+        return top !== null && Steps.appOf(top) === known.app ? top : null;
     }
 
     function refuse(c: var, why: string): void {
-        c.channel.refusedUntil = Date.now() + root.waitMs;
+        root.hold();
         root.log(c.channel, c.asked, why);
         c.channel.answerLater(c.asked, why);
+    }
+
+    function hold(): void {
+        const now = Date.now();
+        root.refusals = now - root.refusedUntil > 3600000 ? 1 : root.refusals + 1;
+        root.refusedUntil = now + Tools.refusedMs(root.refusals);
+    }
+
+    // A sheet that asks for a password is open, or its keys may still come: the request goes, unanswered, and can be asked again.
+    readonly property bool sheetOpen: SessionState.securityKeyboard || SessionState.authorizing
+    onSheetOpenChanged: {
+        const c = root.current;
+        if (!root.sheetOpen || c === null)
+            return;
+        root.finish();
+        c.channel.answerLater(c.asked, "later");
     }
 
     // The request leaves the screen.
@@ -93,14 +130,22 @@ Singleton {
     // `channel` ended: its request goes, and its agreement.
     function ended(channel: var): void {
         if (root.current !== null && root.current.channel === channel)
-            root.finish();
+            root.giveUp();
         root.withdraw(channel);
     }
 
-    // The program gives its request up: it goes, and is not answered.
-    function cancelled(channel: var, n: int): void {
-        if (root.current !== null && root.current.channel === channel && root.current.asked.n === n)
-            root.finish();
+    // The program gives its request up: whether it was on the screen, which it then leaves.
+    function cancelled(channel: var, n: int): bool {
+        if (root.current === null || root.current.channel !== channel || root.current.asked.n !== n)
+            return false;
+        root.giveUp();
+        return true;
+    }
+
+    function giveUp(): void {
+        root.finish();
+        if (++root.givenUp > 1)
+            root.hold();
     }
 
     function run(channel: var, asked: var, step: var): var {
@@ -121,11 +166,12 @@ Singleton {
     function list(channel: var): var {
         const all = (Steps.windows.toplevels ? Steps.windows.toplevels.values : []).map(t => ({
                     address: Steps.windows.addressOf(t),
+                    id: Steps.appOf(t),
                     app: Apps.nameFor(Steps.appOf(t)),
                     display: t.workspace?.monitor?.name ?? null
                 })).filter(w => w.address !== "" && w.app !== "");
-        channel.handles = Tools.handles(channel.handles, all.map(w => w.address), Math.random);
-        const handleOf = a => Object.keys(channel.handles).find(h => channel.handles[h] === a);
+        channel.handles = Tools.handles(channel.handles, all.map(w => ({address: w.address, app: w.id})), Math.random);
+        const handleOf = a => Object.keys(channel.handles).find(h => channel.handles[h].address === a);
         return all.map(w => ({window: handleOf(w.address), app: w.app, display: w.display}));
     }
 
@@ -152,7 +198,7 @@ Singleton {
 
     function stop(channel: var): void {
         root.withdraw(channel);
-        channel.refusedUntil = Date.now() + root.waitMs;
+        root.hold();
         console.info("grassfield: agent " + JSON.stringify(channel.name) + ": stopped by the person");
     }
 
