@@ -146,3 +146,16 @@ first.
   literal but the two black values the seds replace, no number in an SVG attribute, the shared lock, the arc; mutants).
   Not verified here: the theme in Plymouth on real hardware (the throbber's pace is Plymouth's own; the frames were rendered
   and looked at in the container).
+
+## Amendment, 2026-12-27: Omarchy 4.6.3 draws the start screen itself
+
+Found by installing on a computer that Omarchy 4.6.3's own image had just set up. `omarchy-settings` puts the hook `omarchy-splash` in the boot image in
+Plymouth's place when sway, seatd and Quickshell are installed, which `omarchy` now requires; such a computer starts with systemd-boot, without Limine and
+without a preset for `mkinitcpio -P`. The Plymouth theme of this ADR is then drawn by nothing, and the installation stopped on its last step ("No
+presets found").
+
+- The installation script reads the hooks as mkinitcpio does. Without Plymouth among them it sets no theme and rebuilds no boot image, says that Omarchy
+  draws the start screen, and does not promise a new one. Its removal only names the previous theme again.
+- With Plymouth, the boot images are rebuilt with `omarchy-boot-rebuild` for the boot loader Omarchy manages, as `grassfield-update-helper startup-files`
+  does; `limine-mkinitcpio` and `mkinitcpio -P` stay for an older Omarchy.
+- The start screen of these computers is therefore Omarchy's until the owner decides otherwise (Q-142).

@@ -26,7 +26,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Checksum: `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515a25267e3917f7a` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256` and on the Download page of the site.
+Checksum: `SHA256: 8ba03a7d26d84de47988ed970ac176acc900226c612cc168a1702f4da812c02a` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256` and on the Download page of the site.
 
 **What each form protects against, and what it does not**
 - *The one line* runs whatever the host serves at that moment. You rely on the TLS connection to the host and on the host
@@ -58,7 +58,8 @@ Checksum: `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515a25267e3917
    cover `/boot` (the boot partition is outside it), so it cannot undo a boot image. If the rebuild fails, the script sets the
    previous boot theme back and runs Omarchy's rebuild again; if that fails too it stops and tells you the exact command to
    retry. In that case the computer may start the previous entry, and you can pick a snapshot entry in Limine's menu at start.
-   A boot problem found later is handled with Esc at the disk prompt, Limine's menu, or `--uninstall`.
+   A boot problem found later is handled with Esc at the disk prompt, Limine's menu, or `--uninstall`. On a computer where Omarchy
+   draws the start screen itself (Omarchy 4.6.3 and later), the script leaves that screen and the boot image as they are.
 4. **If anything fails between adding the repository and installing the packages, the script puts everything back** (the
    repository lines, its file, the key, the downloaded package lists) and tells you how to retry.
 5. Everything is logged to `~/.local/state/grassfield/install.log`.
@@ -66,8 +67,8 @@ Checksum: `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515a25267e3917
 It never reorders your repositories and never touches Omarchy's files.
 
 ### After the install
-Restart the computer once. The first start shows the new boot screen: type the disk password as usual (Esc shows the plain text
-prompt). Updates then arrive in Settings › General › Updates. The login screen is Grassfield's own, on greetd (Omarchy 4.6
+Restart the computer once. Type the disk password as usual, on the new boot screen if the script has just set it (Esc shows the plain
+text prompt there). Updates then arrive in Settings › General › Updates. The login screen is Grassfield's own, on greetd (Omarchy 4.6
 and later): type your password and Grassfield starts; with several accounts on the computer, choose yours first (arrows, then
 Return). If Omarchy signs you in by itself at boot (autologin), that starts Grassfield too. Omarchy's greetd configuration
 (`/etc/greetd/config.toml`) is never edited: Grassfield reads it at each start of the login screen and keeps its user and
@@ -175,7 +176,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Somme de contrôle : `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515a25267e3917f7a` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) et sur la page Télécharger du site.
+Somme de contrôle : `SHA256: 8ba03a7d26d84de47988ed970ac176acc900226c612cc168a1702f4da812c02a` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) et sur la page Télécharger du site.
 
 **Ce que chaque forme protège, et ce qu'elle ne protège pas**
 - *La ligne unique* exécute ce que l'hôte sert à cet instant. Vous vous appuyez sur la connexion TLS vers l'hôte et sur l'hôte
@@ -209,7 +210,8 @@ Somme de contrôle : `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515
    reconstruction échoue, le script remet l'ancien thème de démarrage et relance la reconstruction d'Omarchy ; si elle échoue
    aussi, il s'arrête et donne la commande exacte pour réessayer. Dans ce cas l'ordinateur peut démarrer l'entrée précédente, et
    vous pouvez choisir un instantané dans le menu de Limine au démarrage. Un problème de démarrage découvert plus tard se
-   règle avec Échap à l'invite du disque, le menu de Limine, ou `--uninstall`.
+   règle avec Échap à l'invite du disque, le menu de Limine, ou `--uninstall`. Quand Omarchy dessine lui-même l'écran de démarrage
+   (Omarchy 4.6.3 et plus récent), le script laisse cet écran et l'image de démarrage comme ils sont.
 4. **Si quelque chose échoue entre l'ajout du dépôt et l'installation des paquets, le script remet tout** (les lignes du
    dépôt, son fichier, la clé, les listes de paquets téléchargées) et vous explique comment réessayer.
 5. Tout est écrit dans `~/.local/state/grassfield/install.log`.
@@ -217,8 +219,8 @@ Somme de contrôle : `SHA256: 0b89749394774350cd6be49eabc36e58f47766adad4a3ac515
 Il ne réordonne jamais vos dépôts et ne touche jamais aux fichiers d'Omarchy.
 
 ### Après l'installation
-Redémarrez l'ordinateur une fois. Le premier démarrage affiche le nouvel écran de démarrage : saisissez le mot de passe du disque comme
-d'habitude (Échap affiche l'invite texte simple). Les mises à jour arrivent ensuite depuis Réglages › Général › Mises à jour. L'écran de
+Redémarrez l'ordinateur une fois. Saisissez le mot de passe du disque comme d'habitude, sur le nouvel écran de démarrage si le script
+vient de le mettre en place (Échap y affiche l'invite texte simple). Les mises à jour arrivent ensuite depuis Réglages › Général › Mises à jour. L'écran de
 connexion est celui de Grassfield, avec greetd (Omarchy 4.6 et plus récent) : saisissez votre mot de passe et Grassfield démarre ;
 s'il y a plusieurs comptes sur l'ordinateur, choisissez d'abord le vôtre (flèches, puis Entrée). Si Omarchy vous ouvre la session tout
 seul au démarrage (connexion automatique), c'est aussi Grassfield qui démarre. La configuration greetd d'Omarchy

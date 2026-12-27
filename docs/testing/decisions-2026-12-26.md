@@ -34,6 +34,7 @@ Dites « oui », ou dites lesquels changer : chacun se défait seul. Le détail 
 24. L'essai avec des personnes (D1b) montre le mode sombre, celui du premier démarrage. (`docs/testing/d1-protocol.md`)
 25. Quatorze décisions d'architecture, livrées sans être acceptées, le sont. (Q-122)
 26. Ce que vous avez copié reste après la fermeture de l'app, jusqu'à la copie suivante ou la fin de la session. (Q-128)
+27. Avec Omarchy 4.6.3, l'écran de démarrage est celui d'Omarchy : le nôtre n'y est plus affiché, et le script n'y touche plus. (Q-142)
 
 ## Ce qui n'attend que vous
 
