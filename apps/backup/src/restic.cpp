@@ -262,6 +262,8 @@ Restic::Result Restic::run(const Repository &repository, const QStringList &argu
     end.setSingleShot(true);
     QObject::connect(&end, &QTimer::timeout, &process, &QProcess::kill);
     QObject::connect(&trouble, &QTimer::timeout, &loop, [&] {
+        if (end.isActive())
+            return; // asked to stop already: its time is counted
         if (last.elapsed() > trouble.interval() / 2) {
             refusal.clear(); // it passed: the backup goes on
             return;
