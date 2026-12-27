@@ -71,6 +71,8 @@ Plan plan(Method method, const QStringList &addresses, const QString &host)
         out.arguments << QStringLiteral("--select");
     else if (method == Method::Properties)
         out.arguments << QStringLiteral("--info");
+    else
+        out.arguments << QStringLiteral("--folders");
     out.arguments << QStringLiteral("--") << kept;
     return out;
 }

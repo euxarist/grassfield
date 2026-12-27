@@ -115,10 +115,10 @@ SettingsPage {
 
     SettingsGroup {
         SettingsRow {
-            title: qsTr("Recent documents and applications")
+            title: qsTr("Recent documents and apps")
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Recent documents and applications")
+                accessibleName: qsTr("Recent documents and apps")
                 // The choices are None, 5, 10, 15, 20, 30, 50; a stored value outside them (hand-edited file) is shown as it is.
                 model: {
                     const steps = [0, 5, 10, 15, 20, 30, 50];
@@ -205,16 +205,24 @@ SettingsPage {
             title: qsTr("Screen Capture")
             symbol: "capture-selection"
         }
+
+        // A globe whose popover gives the time, daylight and weather of your cities.
+        ControlRow {
+            key: "menubar.showWorldClock"
+            title: qsTr("World Clock")
+            subtitle: qsTr("Weather from wttr.in, for the place of each city, asked only while the list is open.")
+            symbol: "globe"
+        }
     }
 
     SettingsGroup {
         caption: qsTr("Allow in the Menu Bar")
-        footnote: qsTr("Choosing which application may show an item is not available: this switch covers all of them.")
+        footnote: qsTr("Choosing which app may show an item is not available: this switch covers all of them.")
 
         SettingsRow {
-            title: qsTr("Items from applications")
+            title: qsTr("Items from apps")
             Toggle {
-                accessibleName: qsTr("Show status items of applications in the menu bar")
+                accessibleName: qsTr("Show status items of apps in the menu bar")
                 checked: root.store.value("menubar.showTrayItems")
                 onToggled: c => root.store.set("menubar.showTrayItems", c)
             }

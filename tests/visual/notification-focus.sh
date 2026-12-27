@@ -18,27 +18,27 @@ notify() {
     --method org.freedesktop.Notifications.Notify Mail "$1" "" "Anna Martin" "Are we still on for lunch tomorrow?" "$2" '{}' 0
 }
 
-# ring_stats FILE: "COUNT MINX MAXX" of the green-dominant pixels (the accent ring of the fixture session; the buttons, the card and
-# the text are grey or white, the sub-pixel fringes of the text are orange and blue) in the button row of the first card
-# (x 1600..1900, y 128..168 of the 1920x1080 capture).
+# ring_stats FILE: "COUNT MINX MINY" of the green-dominant pixels (the accent ring of the fixture session; the buttons, the card and
+# the text are grey or white, the sub-pixel fringes of the text are orange and blue) among the buttons of the first card, one under the
+# other when their names do not fit side by side (x 1600..1900, y 180..280 of the 1920x1080 capture; the timers' card is above).
 ring_stats() {
-  magick "$1" -crop 300x40+1600+128 +repage txt:- | awk -F'[(),: ]+' '
+  magick "$1" -crop 300x100+1600+180 +repage txt:- | awk -F'[(),: ]+' '
     /^[0-9]+,[0-9]+:/ {
-      x = $1 + 1600; r = $3; g = $4; b = $5
-      if (g > 120 && g > r + 50 && g > b + 30) { n++; if (minx == "" || x < minx) minx = x; if (x > maxx) maxx = x }
+      split($0, at, /[,:]/); x = at[1] + 1600; y = at[2] + 180; r = $3; g = $4; b = $5
+      if (g > 120 && g > r + 50 && g > b + 30) { n++; if (minx == "" || x < minx) minx = x; if (miny == "" || y < miny) miny = y }
     }
-    END { printf "%d %d %d\n", n, (minx == "" ? 0 : minx), maxx }'
+    END { printf "%d %d %d\n", n, (minx == "" ? 0 : minx), (miny == "" ? 0 : miny) }'
 }
 
-# wait_ring NAME LO HI: capture until the ring is drawn with its left edge in [LO, HI] (the button "Mark Read"); 0 when it is.
+# wait_ring NAME LO HI: capture until the ring is drawn with its top edge in [LO, HI] (the button "Mark Read"); 0 when it is.
 wait_ring() {
-  local name=$1 lo=$2 hi=$3 try file count minx maxx
+  local name=$1 lo=$2 hi=$3 try file count minx miny
   for try in 1 2 3 4 5 6 7 8 9 10; do
     vs_capture "$name" >/dev/null
     file=$VS_SHOTS/$name.$VS_LANG.png
-    read -r count minx maxx < <(ring_stats "$file")
-    echo "notification-focus: $name try $try: ring pixels $count, x $minx..$maxx"
-    if ((count >= 150 && minx >= lo && minx <= hi)); then
+    read -r count minx miny < <(ring_stats "$file")
+    echo "notification-focus: $name try $try: ring pixels $count, from $minx,$miny"
+    if ((count >= 150 && miny >= lo && miny <= hi)); then
       return 0
     fi
     vs_sleep 0.7
@@ -52,7 +52,7 @@ vs_sleep 1
 ok=0
 no_keyboard=0
 for attempt in 1 2 3; do
-  # Open the column from the clock, then Tab: card, its x, Reply, Mark Read.
+  # Open the column from the clock, then Tab: Calm, the new timer, the card, its x, Reply, Mark Read.
   vs_pointer abs 1850 12 sleep 300 click
   # The Exclusive layer maps first and the compositor sends it the keyboard a moment later (late in about 2 of 5 opens):
   # Tab sent before that goes to the window below. Wait for the column to report the keyboard (`notifications status`).
@@ -69,9 +69,9 @@ for attempt in 1 2 3; do
     continue
   fi
   vs_sleep 0.3
-  for _ in 1 2 3 4; do "$VS_ROOT/scripts/dev/keys.sh" -k Tab; vs_sleep 0.2; done
-  # Mark Read: left edge about x 1691 before the update.
-  if wait_ring notification-focus-before 1675 1705; then
+  for _ in 1 2 3 4 5 6; do "$VS_ROOT/scripts/dev/keys.sh" -k Tab; vs_sleep 0.2; done
+  # Mark Read: the second button, from about y 219 before the update.
+  if wait_ring notification-focus-before 210 228; then
     ok=1
     break
   fi
@@ -87,9 +87,9 @@ if ((ok != 1)); then
   fi
   exit 1
 fi
-# The app replaces the notification and drops "Reply": the focused button is rebuilt and moves left.
+# The app replaces the notification and drops "Reply": the focused button is rebuilt and moves up.
 notify "$id" "['b','Mark Read','c','Archive']" >/dev/null
 vs_sleep 1
-# Mark Read: left edge about x 1617 after the update.
-wait_ring notification-focus-after 1600 1635 || { echo "notification-focus: FAIL: no focus ring on Mark Read after the update" >&2; exit 1; }
+# Mark Read: the first button, from about y 190 after the update.
+wait_ring notification-focus-after 182 200 || { echo "notification-focus: FAIL: no focus ring on Mark Read after the update" >&2; exit 1; }
 echo "notification-focus: PASS (captures in $VS_SHOTS)"

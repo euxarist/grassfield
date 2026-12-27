@@ -6,6 +6,13 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed, Files: the scope of a search is named "Home", which is what it searches. When a search could not see everything, the view says so and
+  what to do, even with the status bar hidden. The search index and the file name database are asked together: a slow one no longer
+  holds the other's results back.
+- Fixed, Files: "Show in folder" from a browser, a mail or chat application opens Files with the file selected, in the Grassfield
+  session (it opened Folio). The file is shown, never opened; one that is no longer there is said. Folio stays installed and keeps
+  the Omarchy session.
+- Fixed, Files: a turned picture that is no longer there does not keep Undo from the changes made before it.
 - New, Files: View > Compare Folders (Shift+F3) says what differs between two folders and all they hold, on this computer or on a server: what only one of them
   has, what is newer, what is different. Return shows an item in both, Space looks at both.
 - New, Files: the same window synchronizes the two folders: bring both up to date, or make one like the other. Each item shows what will happen to it, and you can change it. What
@@ -15,15 +22,11 @@ Format: one section per version, newest first.
   changes there are. Files only reads the project. Files Settings > Git projects puts it out.
 - New, Files: a phone, a tablet or a player plugged in is among the locations of the sidebar, with its name. When it is locked, Files says what to do and Try Again
   asks it once more.
-- Fixed, Files: closing the question of a server (its password) showed an empty folder, and the question came back every ten seconds. Files says that the connection was
-  cancelled, and asks again only when you do.
-- Fixed: Show Details was missing under a failure that came after the view was open.
 - Fixed, Files: the title and the path bar call the network and its shares by their names, no longer "remote:" and "smb:".
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
 - New, Files: Compress As… makes a zip, a 7z or a compressed tar, under the name you want, and a zip with a password.
 - New, Files: expanding an archive under a password asks for it. Files could only say no.
-- Fixed, Files: closing the last window while an archive was being made or expanded lost it without a word. Files ends it first.
 - New, Glance: Space shows items that are not on this computer: a server's, a phone's, those inside an archive. A copy is made for the time of the look, 64 MB at
   most, and the card says how far it is.
 - New, Glance: Space on an archive shows what it holds: its items in their folders, their sizes, and what it weighs once expanded.
@@ -36,6 +39,7 @@ Format: one section per version, newest first.
   regular expression, in the name or the extension, change the case, and name pictures by the date they were taken. Two items can exchange their names.
 - New, Files: when a copy or a move leaves items where they were, its window stays and says how many, which ones and why. Skipping all the items whose name is
   taken no longer skips, without a word, those that fail.
+- Fixed, Files: the question about an item that fails said "Nothing was copied" after others had been.
 - New, Files: two folders face to face in one window (View > Two Folders, F3). They are two tabs shown together: each keeps its view and its selection, and
   F6 or a click goes from one to the other. A tab's menu puts any tab beside the current one, and the window comes back so at the next start.
 - New, Files: Copy to and Move to the other folder (Shift+F5, Shift+F6) when two folders are shown, and Open Beside for a folder.
@@ -47,7 +51,6 @@ Format: one section per version, newest first.
 - New, Files: Quick Actions > Convert or Resize… makes JPEG, PNG or WebP copies of the selected pictures, as large or smaller, beside the originals.
   Create PDF puts the selected pictures in one PDF, a page for each. Undo takes them back.
 - New, Files: Quick Actions > Annotate a Copy makes a copy of a picture and opens it in the editor of Capture, to crop it, draw or write on it.
-- New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
 - Fixed, Files: a context menu could open with one of its rows selected, Move to Trash for instance, and Return did it. It was the row that lay under the
   pointer where the menu before had been.
 - Fixed, Files: in the sidebar, the ring that shows where the keyboard is was cut on its sides, and at the top for the first place. It is whole.
@@ -72,8 +75,6 @@ Format: one section per version, newest first.
 - New, Files: its own settings (Ctrl+, or File > Settings…). Choose what opens when Files starts and where new windows and tabs open, whether
   the search field looks in your home folder or in the folder you see, and which places the sidebar lists.
 - Fixed, Files: the keyboard reaches the colour tags of a card, and the card scrolls to the control it reaches.
-- Fixed: Tab goes round the buttons of a question asked over a window (Delete immediately?, a password, a printer's options, in every app).
-  It went to the controls of the window behind, so a question's other answer could not be reached with the keyboard.
 - New, Files: a rename that changes a file's extension asks first, and keeps the extension unless you say otherwise. Its settings turn the
   question off.
 - New, Files: your windows and tabs come back when you open Files again, after a logout as after closing it. "Show in folder" shows that
@@ -106,15 +107,8 @@ Format: one section per version, newest first.
   session's own prompt, then opens it. Before, a password mistyped when the disk was plugged left nothing to try again with.
 - New, Files: every mounted volume but the system's can be unmounted (its menu in the sidebar, File > Unmount, Ctrl+E); an
   encrypted one is locked again. A volume in use is named, with what to do, in place of udisks2's English message.
-- Fixed, Files: "Show in folder" from a browser, a mail or chat application opens Files with the file selected, in the Grassfield
-  session (it opened Folio). The file is shown, never opened; one that is no longer there is said. Folio stays installed and keeps
-  the Omarchy session. Search (Ctrl+Return) and the capture card's Show in Files select the file too.
 - New, Files: a search in a folder looks inside its text files (+, then Contents), with no search index installed. PDF and office
   documents still need the index (`localsearch`), and Files says so.
-- Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer
-  first, then the disk completes them: a document downloaded a minute ago, or one in a folder the index skips, is there. The
-  scope of a search in Files is named "Home", which is what it searches. When a search could not see everything, the view says
-  so, even with the status bar hidden.
 - Fixed, Files: typing a name that contains a space ("Photo 7") reaches the file; the space no longer opens Glance in the
   middle of it. Space alone still opens Glance.
 - New, Files: a selection of several items says what it weighs, in the status bar and in the preview pane ("4.2 MB", or
@@ -124,8 +118,101 @@ Format: one section per version, newest first.
 - New, Files: Show Card on several items opens one card for all of them (total size, first and last dates, the tags and
   permissions they share, changed for all at once) in place of a window for each of the first ten. Fixed in the same card:
   the last tag colours are no longer cut by the window's edge.
-- Changed, package: `udiskie` (removable media), `kimageformats` (HEIF, AVIF and JPEG XL pictures) and `ffmpegthumbnailer`
-  (video thumbnails) are now dependencies (owner decision Q-71). `papers` is optional: it makes the thumbnails of PDFs.
+
+## 1.0.0-rc16 (release candidate, 2026-12-26)
+
+The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in
+the cahier des charges, section 13 (Q-84 to Q-127), and in docs/testing/decisions-2026-12-26.md for the owner.
+
+Your work is safe:
+
+- A document opened from a server is saved back there; when the server does not answer, the copy stays, a notice says so and the sending
+  goes on later.
+- Files: Undo says what it undoes and gives back what was replaced; Replace moves the former file to the Trash; the Trash says where each item
+  comes from and when; errors say what happened, what was kept and what to do.
+- Closing a memo puts it away, it is kept. A damaged settings file is kept and the last good one is offered.
+- Updates: an older version can always install the newer one; when only Grassfield's server fails, Update Without Grassfield is offered; a failure of
+  the startup files is shown, with Try Again.
+
+Keys, windows, displays:
+
+- Shortcuts can be changed in Settings › Keyboard; every key follows its sign on your keyboard; Super alone opens Apps; Alt+F4 closes a window;
+  sticky keys, a longer delay before a held key repeats.
+- An app no longer comes in front while you type. The windows of a display that is unplugged go back to it when it returns. A window that would cover
+  another exactly opens beside it.
+- Change User on the lock screen: another person opens their session beside yours, which stays locked.
+
+Finding and doing:
+
+- Help, in the Grassfield menu: twelve short pages, without a network. Search leads to them.
+- Search finds a document saved a minute ago, without its accents and in any order of words; it understands everyday sentences, and offers the Store or
+  the web when it finds nothing. Apps can be put in your own order and in folders.
+- Timers and reminders, in words (“timer 10 min”, “remind me at 3 pm to call Awa”); the volume of each app; the world clock (off); hibernate;
+  the trackpad off and on.
+- Settings: snapshots, firmware, fonts, sharing the connection, colour filters, screen rotation, backup, proxy, manual addresses, a VPN from a
+  file, Japanese, Chinese and Korean input, the screen reader, permissions taken back, Restore Original Settings on each page.
+- The desktop shows memory sticks, groups files by kind, and starts an app from its launcher after a question. Pictures and text can be pasted as files.
+- The Viewer crops, resizes, converts, turns, copies, prints and asks a PDF's password. Capture takes a window without what covers it, copies the annotated
+  picture, and its microphone can be chosen. Sharing the screen in a browser asks once.
+- The Store: everyday French words, one password for several apps, where an installation stands, Stop while it downloads.
+- Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
+
+Fixed: the menu bar no longer drops the date before other items; the single Dock follows the display in use; notifications lead to their window;
+widgets keep their place when the display changes; the zoom follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start
+several times faster on a slow computer; French says one word for one thing, in every app. 470 findings in all.
+
+Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
+docs/specs/security.md say what holds now.
+
+Thank you to euxarist, whose requests are in this version: #101, #111, #112, #113, #117, #118, #120 to #124, #126 to #128, #130, #131, #133 and #134.
+
+## 1.0.0-rc15 (release candidate, 2026-12-25)
+
+The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
+
+- **Changed keys** (ADR-0078). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
+  O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
+  desktops are on **Super+Alt+← and →** and **Super+Ctrl+1 to 9** (Settings › Keyboard › Change Desktop with Ctrl gives the former keys
+  back). Alt+Tab goes by last use; tiling is on Super+Ctrl+G, the Feed on Super+Ctrl+H.
+- **Super+/** opens the list of every shortcut, with a search; it is in the Grassfield menu too.
+- A text file opens in a graphical editor by default; the terminal editor stays in Open With.
+- Reduce Transparency is fully opaque.
+- On battery, a laptop sleeps after 15 minutes without input; never on mains.
+
+Nothing you do is lost:
+
+- The Feed: a card names its app and a click opens it, even a card of the past; a bell before the clock says something came and went
+  unseen; Undo (Ctrl+Z) brings back what Clear All took away; the same alert repeated is one banner.
+- The desktop: Ctrl+Z, or the first row of its menu, takes back a rename, a Move to Trash, a new folder, a copy, a link or an archive.
+- Files: when a name is taken, Keep Both is the default; the progress window outlives the last window, with its questions and its
+  errors; an archive can be stopped; several pictures open in one Viewer; a refused name stays in the field; F5 reloads.
+- Memos: a deleted memo's text goes to the Trash. Activity says what Stop loses, and opens on the apps.
+- Named desktops keep their name with nothing on them, and at the next login. A hidden window comes back to its own desktop.
+- When the session cannot be locked, a notice says so and repairs it in one click (it was silent).
+
+Finding and going:
+
+- Search and Settings share one vocabulary: accents, hyphens and one wrong letter no longer matter, synonyms work, and an action that
+  turns something off is never the first answer. An open app comes forward instead of opening twice.
+- A window opened from the desktop has the keyboard at once, and so has an open window that takes the file in a tab.
+- The notices about updates and the compositor extension, and the key names of the desktop's menu, are in your language.
+- Networks: a captive portal opens its sign-in page; hidden and 802.1X networks have their form; disconnecting is a button.
+- Displays can be turned off or show what another one shows.
+- The Store checks only what a setup runs, offers Update Then Install, and says why a search is empty. Updates support Omarchy 4.6.3.
+
+What you see:
+
+- Soft window shadows with no flat band; the default hills without a crease; the Dock's horizon line always readable; no band on the lock
+  screen; the Overview keeps every title bar's background and covers a full-screen window.
+- Every text has its context menu; a menu taller than its window scrolls; every Quick Settings toggle has its name; the menu bar's Desktop
+  menu does something.
+- Settings' segmented choices keep their selection; sidebars fit the names, at every text size; the focus ring is whole.
+- **Sanaga and Notes wear Grassfield's look**: the window capsule, the font, the symbols, and their menus in the menu bar.
+
+Security (an independent review of these changes, no critical or high finding; its five points and the three of its counter-review are fixed):
+
+- A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
+  and Snapdragon laptops asks for it too.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
