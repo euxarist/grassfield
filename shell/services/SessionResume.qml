@@ -208,13 +208,6 @@ Singleton {
         function onTopologyRevisionChanged(): void {
             Qt.callLater(root.settle);
         }
-
-        function onDesktopAdded(id: int): void {
-            const made = Object.values(root.places).find(p => p.made === id && p.name !== "");
-            // After Desktops, which forgets the name an old desktop of this number had.
-            if (made)
-                Qt.callLater(() => Desktops.rename({id: id, number: 0, split: false, appIds: []}, made.name));
-        }
     }
 
     function settle(): void {
@@ -231,8 +224,11 @@ Singleton {
                 continue;
             if (place.id === 0) {
                 const id = Compositor.nextSpaceId();
-                root.places = Object.assign({}, root.places, {[Object.keys(root.places).find(k => root.places[k] === place)]: {id: id, name: place.name, made: id}});
+                root.places = Object.assign({}, root.places, {[Object.keys(root.places).find(k => root.places[k] === place)]: {id: id, name: place.name}});
                 Compositor.moveToplevelToSpace(t, id);
+                // Its name, which keeps it (Desktops); the number is of no named desktop.
+                if (place.name !== "")
+                    Desktops.rename({id: id, number: 0, split: false, appIds: []}, place.name);
             } else if (Compositor.spaceOf(t) !== place.id) {
                 Compositor.moveToplevelToSpace(t, place.id);
             }
