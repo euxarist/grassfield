@@ -486,8 +486,31 @@ TestCase {
         compare(lastOp(t), {op: "connect.pair", id: phone});
         compare(sheet.stage, "asked");
         t.backend.finished("connect.act", true, "");
+        // Accepted there: the codes are compared here too, and Return does not pair.
+        const accepted = () => t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "confirming", code: "D8A69204"})]));
+        accepted();
+        verify(sheet.shown);
+        compare([sheet.stage, sheet.code, sheet.showCancel, sheet.confirmText], ["confirming", "D8A69204", true, "Pair"]);
+        verify(says(sheet, "Pair only if both devices show this code."));
+        sheet.handleKey(Qt.Key_Return, false);
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: false});
+        sheet.openFor(phone);
+        accepted();
+        sheet.confirm();
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "paired"})]));
         verify(!sheet.shown, "paired: nothing is left to say");
+    }
+
+    // The sheet was closed before the other device accepted: the row says that an answer is waited for, and the clipboard is asked about after it.
+    function test_aDeviceThatAcceptedWaitsForTheAnswerHere() {
+        const devices = [device(phone, "Pixel", {pairing: "confirming", code: "D8A69204"})];
+        compare(Connect.asking(devices, []), phone, "offered by itself, like a device that asks");
+        compare(Connect.asking(devices, [phone]), "");
+        compare(Connect.pending(devices), [phone]);
+        const t = make("on open", devices);
+        verify(says(t.page, "Waiting for you to compare the codes"));
+        verify(says(t.page, "Answer…"));
     }
 
     function test_cancelCallsOffAQuestionAskedFromHere() {
@@ -583,7 +606,8 @@ TestCase {
         sheet.openFor(phone);
         compare(sheet.switches, [["files", "control"], ["input"]]);
         verify(says(sheet, "This device may") && says(sheet, "This computer may"));
-        verify(says(sheet, "Move the pointer and type here") && says(sheet, "Only while this computer is unlocked."));
+        verify(says(sheet, "Move the pointer and type here") && says(sheet, "never while it asks for a password."));
+        verify(says(sheet, "text goes to the clipboard. Only while this computer is unlocked."));
         verify(says(sheet, "Use this mouse and keyboard on it"));
         const edge = findChild(sheet, "edge");
         verify(!edge.visible, "nowhere to go while it is off");

@@ -237,7 +237,8 @@ Singleton {
             Audio.callsAre(Ongoing.phonesWithCalls(root.ongoing));
         }
         function onActivityEnded(id: string): void {
-            root.receiveOngoingEnd(id);
+            if (!Ongoing.isOwnId(id))
+                root.receiveOngoingEnd(id);
             Audio.callsAre(Ongoing.phonesWithCalls(root.ongoing));
         }
         function onLost(): void {
@@ -514,7 +515,9 @@ Singleton {
             break;
         }
         case "ongoing-end":
-            root.receiveOngoingEnd(msg.id);
+            // An entry of the shell's own ends with its word alone.
+            if (!Ongoing.isOwnId(msg.id))
+                root.receiveOngoingEnd(msg.id);
             break;
         case "error":
             console.info("grassfield: menu bridge:", msg.code, msg.window, msg.message);

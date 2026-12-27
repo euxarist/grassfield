@@ -62,7 +62,8 @@ Grassfield Connect, off until you turn it on (owner decisions Q-131 to Q-139, AD
   your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
   the other's music, its battery is shown and it can be made to ring. **Off by default**, nothing of it runs: turning it on installs KDE Connect and opens the
   firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
-  same code before they are paired, and each device has its own permissions; what would control this computer stays closed.
+  same code before they are paired, and each device has its own permissions; what would control this computer stays closed. Files, links and the
+  clipboard pass only while the computer is unlocked.
 - A message of the phone shows under its own app's name, "on “Pixel”", and is **answered in its notification** when the app on the
   phone takes an answer (WhatsApp, Messenger, an SMS app); dismissed here, it is dismissed there. The same field serves an application
   of this computer that offers it.

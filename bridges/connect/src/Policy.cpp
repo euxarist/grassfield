@@ -12,7 +12,9 @@ namespace gf::connect {
             {QStringLiteral("calls"), true, {QStringLiteral("kdeconnect_telephony")}},
             // A phone's SMS, and the names of the people who write them (lot C6).
             {QStringLiteral("messages"), false, {QStringLiteral("kdeconnect_sms"), QStringLiteral("kdeconnect_contacts")}},
-            {QStringLiteral("files"), true, {QStringLiteral("kdeconnect_share")}},
+            // What comes is written in Downloads, and a link opens the browser: only while someone is at the session. Two Grassfield computers
+            // speak that way too (Peer.h).
+            {QStringLiteral("files"), true, {QStringLiteral("kdeconnect_share")}, true},
             // The phone's own files, from here: it acts on the phone, which asks its owner too (lot C6).
             {QStringLiteral("browse"), true, {QStringLiteral("kdeconnect_sftp")}},
             {QStringLiteral("clipboard"), false, {QStringLiteral("kdeconnect_clipboard")}, true},
@@ -23,8 +25,8 @@ namespace gf::connect {
             {QStringLiteral("mirror"), false, {QStringLiteral("kdeconnect_sendnotifications")}},
             // One pointer and one keyboard for several devices (lot C6, SharedInput.h): theirs here, ours there. Never while the session is
             // locked: a device does not type at the lock screen, and what is typed at the lock screen does not go to a device.
-            {QStringLiteral("control"), false, {QStringLiteral("kdeconnect_mousepad"), QStringLiteral("kdeconnect_shareinputdevicesremote")}, true},
-            {QStringLiteral("input"), false, {QStringLiteral("kdeconnect_shareinputdevices")}, true, kPointerPlugin},
+            {QStringLiteral("control"), false, {QStringLiteral("kdeconnect_mousepad"), QStringLiteral("kdeconnect_shareinputdevicesremote")}, true, {}, true},
+            {QStringLiteral("input"), false, {QStringLiteral("kdeconnect_shareinputdevices")}, true, kPointerPlugin, true},
         };
         return list;
     }
@@ -68,6 +70,13 @@ namespace gf::connect {
             for (const QString& plugin : p.plugins)
                 out.insert(plugin, !p.kept && recorded.value(plugin, p.atPairing));
         }
+        return out;
+    }
+
+    PluginStates closedPolicy(const QStringList& installed) {
+        PluginStates out = policyFor({}, installed);
+        for (bool& open : out)
+            open = false;
         return out;
     }
 

@@ -195,6 +195,16 @@ namespace gf::connect {
         });
     }
 
+    bool Engine::settle(const EngineConfig& config, Grants& grants) {
+        const QStringList paired  = config.pairedDevices();
+        bool              written = grants.waitOnlyFor(paired);
+        for (const QString& id : paired) {
+            if (!grants.adopt(id, config.recorded(id)) || !config.applyPolicy(id, grants.unconfirmed(id)))
+                written = false;
+        }
+        return written;
+    }
+
     void Engine::take(const QString& id, const QVariantMap& properties) {
         const Device before = m_devices.value(id);
         Device       now    = before;
@@ -204,10 +214,12 @@ namespace gf::connect {
         now.reachable       = properties.value(QStringLiteral("isReachable")).toBool();
         now.pairing         = Pairing(std::clamp(properties.value(QStringLiteral("pairState")).toInt(), 0, 3));
         now.supported       = properties.value(QStringLiteral("supportedPlugins")).toStringList();
+        if (now.pairing == Pairing::Paired && m_grants.unconfirmed(id))
+            now.pairing = Pairing::Confirming;
         const bool waiting  = now.pairing == Pairing::Asked || now.pairing == Pairing::AskedByPeer;
-        now.code            = waiting ? codeOf(properties.value(QStringLiteral("verificationKey")).toString()) : QString();
+        // The engine forgets the code once both are paired: the one to compare is the one that was there before.
+        now.code            = waiting ? codeOf(properties.value(QStringLiteral("verificationKey")).toString()) : now.pairing == Pairing::Confirming ? before.code : QString();
         now.plugins         = m_config.recorded(id);
-        now.granted         = m_grants.of(id);
         now.edge            = m_config.pointerEdge(id);
         if (before.reachable && !now.reachable)
             now.lastSeen = QDateTime::currentSecsSinceEpoch();
@@ -216,8 +228,11 @@ namespace gf::connect {
 
         if (before.pairing == Pairing::Asked && now.pairing == Pairing::None && m_askedAt.contains(id))
             now.failure = monotonicMs() - m_askedAt.take(id) >= kUnansweredMs ? QStringLiteral("timeout") : QStringLiteral("refused");
-        else if (waiting || now.pairing == Pairing::Paired)
+        else if (waiting || now.pairing == Pairing::Paired || now.pairing == Pairing::Confirming)
             now.failure.clear();
+        if (now.pairing == Pairing::Paired && !m_grants.adopt(id, now.plugins))
+            log(QStringLiteral("the permissions of a device paired outside Grassfield could not be kept: they are off"));
+        now.granted = m_grants.of(id);
 
         m_devices.insert(id, now);
         if (now.pairing == Pairing::Paired && now.reachable)
@@ -234,7 +249,20 @@ namespace gf::connect {
             log(QStringLiteral("a device was paired outside Grassfield: its policy is written now"));
             writePolicy(id, false, [this, id](const QString&) { read(id); });
         }
-        if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer) {
+        if (now.pairing == Pairing::Confirming) {
+            if (now.code.isEmpty()) {
+                // This service or the engine started again meanwhile: there is no code left to compare.
+                log(QStringLiteral("a pairing asked from here was never confirmed: the device is unpaired"));
+                act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, [](const QString&) {});
+            } else if (now.plugins != closedPolicy(m_config.installedPlugins())) {
+                writeClosed(id, [](const QString&) {});
+            }
+        }
+        const auto asking = std::count_if(m_devices.cbegin(), m_devices.cend(), [](const Device& device) { return device.pairing == Pairing::AskedByPeer; });
+        if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && asking > kMaxAsking) {
+            log(QStringLiteral("too many devices ask to be paired: one more is refused"));
+            act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+        } else if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer) {
             writePolicy(id, true, [this, id](const QString& error) {
                 if (error.isEmpty() && m_devices.value(id).pairing == Pairing::AskedByPeer)
                     emit pairingAsked(id);
@@ -323,9 +351,14 @@ namespace gf::connect {
             return;
         }
         const QUrl url(what);
-        // A link is not a file: the engine opens it in the browser by itself.
-        if (device(id) && url.isLocalFile())
+        // A link is not a file: the engine opens it in the browser by itself. An address of a file that a device sent instead of the file is
+        // reported in the same words: only one that has just come is shown.
+        if (!url.isLocalFile() || !device(id))
+            return;
+        if (m_config.received(id, url.toLocalFile()))
             emit fileReceived(id, url.toLocalFile());
+        else
+            log(QStringLiteral("a device named a file that did not come from it: ignored"));
     }
 
     void Engine::onNote(const QDBusMessage& message) {
@@ -376,29 +409,63 @@ namespace gf::connect {
 
     void Engine::writePolicy(const QString& id, bool fresh, const Done& done) {
         const PluginStates recorded = m_config.recorded(id);
-        if (fresh && !m_grants.forget(id))
+        if (fresh && !m_grants.begin(id))
             return done(QStringLiteral("failed"));
         if (fresh && m_devices.contains(id))
-            m_devices[id].granted.clear();
+            m_devices[id].granted = m_grants.of(id);
         PluginStates wanted = policyFor(fresh ? PluginStates() : recorded, m_config.installedPlugins());
         wanted.removeIf([&recorded](const PluginStates::iterator& it) { return recorded.contains(it.key()) && recorded.value(it.key()) == it.value(); });
         write(id, wanted, done);
+    }
+
+    void Engine::writeClosed(const QString& id, const Done& done) {
+        const PluginStates recorded = m_config.recorded(id);
+        PluginStates       wanted   = closedPolicy(m_config.installedPlugins());
+        wanted.removeIf([&recorded](const PluginStates::iterator& it) { return !recorded.value(it.key(), true); });
+        write(id, wanted, done);
+    }
+
+    void Engine::confirm(const QString& id, const Done& done) {
+        writePolicy(id, true, [this, id, done](const QString& error) {
+            // Told in one go: it is paired, with what it may do.
+            const Device* known = device(id);
+            if (known && known->pairing == Pairing::Confirming) {
+                m_devices[id].pairing = Pairing::Paired;
+                m_devices[id].code.clear();
+                readBattery(id);
+                applyGrants(id, [](const QString&) {});
+                emit changed();
+            }
+            done(error);
+        });
     }
 
     void Engine::requestPairing(const QString& id, Done done) {
         const Device* asked = device(id);
         if (!asked || !asked->reachable || asked->pairing != Pairing::None)
             return done(QStringLiteral("unknown"));
-        writePolicy(id, true, [this, id, done](const QString& error) {
+        if (!m_grants.expect(id))
+            return done(QStringLiteral("failed"));
+        m_devices[id].granted.clear();
+        // Nothing was asked: nobody has a code to confirm.
+        const Done asking = [this, id, done](const QString& error) {
+            const Device* known = device(id);
+            if (!error.isEmpty() && (!known || known->pairing == Pairing::None))
+                m_grants.forget(id);
+            done(error);
+        };
+        writeClosed(id, [this, id, asking](const QString& error) {
             if (!error.isEmpty())
-                return done(error);
+                return asking(error);
             m_askedAt.insert(id, monotonicMs());
-            act(kDevices + id, kDevice, QStringLiteral("requestPairing"), {}, done);
+            act(kDevices + id, kDevice, QStringLiteral("requestPairing"), {}, asking);
         });
     }
 
     void Engine::answerPairing(const QString& id, bool accept, Done done) {
         const Device* asked = device(id);
+        if (asked && asked->pairing == Pairing::Confirming)
+            return accept ? confirm(id, done) : act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, done);
         if (!asked || (asked->pairing != Pairing::AskedByPeer && (accept || asked->pairing != Pairing::Asked)))
             return done(QStringLiteral("unknown"));
         if (!accept) {
@@ -422,8 +489,8 @@ namespace gf::connect {
     void Engine::setPermission(const QString& id, const QString& name, bool on, Done done) {
         const Device*     known  = device(id);
         const Permission* wanted = permission(name);
-        // What Grassfield keeps itself can be chosen while the codes are compared: it opens once the device is paired.
-        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing != Pairing::None)))
+        // What Grassfield keeps itself can be chosen while a device that asks waits for its answer: it opens once the device is paired.
+        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing == Pairing::AskedByPeer)))
             return done(QStringLiteral("unknown"));
         if (wanted->kept) {
             if (name == QLatin1String("input") && on && !freeEdge(id))
@@ -494,8 +561,10 @@ namespace gf::connect {
     bool Engine::may(const QString& id, const QString& name) const {
         const Device*     known  = ready(id);
         const Permission* wanted = permission(name);
-        return known && wanted && (wanted->kept ? m_unlocked && known->granted.contains(name) : allowed(known->plugins, *wanted));
+        return known && wanted && (wanted->kept ? holds(*known, *wanted) : allowed(known->plugins, *wanted));
     }
+
+    bool Engine::open(const QString& id, const QString& name) const { return may(id, name) && allowed(device(id)->plugins, *permission(name)); }
 
     void Engine::ask(const QString& id, const QString& plugin, const QString& interface, const QString& method, const QVariantList& arguments, const Answer& answer) {
         if (!ready(id))
@@ -517,9 +586,21 @@ namespace gf::connect {
     void Engine::setUnlocked(bool unlocked) {
         if (unlocked == m_unlocked)
             return;
-        m_unlocked            = unlocked;
+        m_unlocked = unlocked;
         emit lockChanged();
         reapply();
+    }
+
+    void Engine::setAuthorizing(bool authorizing) {
+        if (authorizing == m_authorizing)
+            return;
+        m_authorizing = authorizing;
+        emit lockChanged();
+        reapply();
+    }
+
+    bool Engine::holds(const Device& device, const Permission& permission) const {
+        return m_unlocked && device.granted.contains(permission.id) && !(permission.drives && m_authorizing);
     }
 
     void Engine::reapply() {
@@ -537,7 +618,7 @@ namespace gf::connect {
         for (const Permission& p : permissions()) {
             if (!p.kept)
                 continue;
-            bool open = m_unlocked && known->granted.contains(p.id) && (!m_gate || m_gate(p.id));
+            bool open = holds(*known, p) && (!m_gate || m_gate(p.id));
             if (open && p.id == QLatin1String("clipboard") && !m_config.quietClipboard(id)) {
                 log(QStringLiteral("the clipboard stays closed: the engine's own sending cannot be turned off"));
                 open = false;
@@ -551,6 +632,8 @@ namespace gf::connect {
         if (wanted.isEmpty())
             return done({});
         write(id, wanted, [this, id, done](const QString& error) {
+            // What can be done with the device now depends on it (`may`).
+            emit changed();
             if (error.isEmpty())
                 applyGrants(id, done);
             else
@@ -584,8 +667,7 @@ namespace gf::connect {
     }
 
     void Engine::shareFiles(const QString& id, const QStringList& paths, Done done) {
-        const Device* known = ready(id);
-        if (!known || !allowed(known->plugins, *permission(QStringLiteral("files"))))
+        if (!open(id, QStringLiteral("files")))
             return done(QStringLiteral("unknown"));
         QStringList urls;
         for (const QString& path : paths)
@@ -594,8 +676,7 @@ namespace gf::connect {
     }
 
     bool Engine::hearsUs(const QString& id) const {
-        const Device* known = ready(id);
-        return known && known->supported.contains(kPeerPlugin) && allowed(known->plugins, *permission(QStringLiteral("files")));
+        return open(id, QStringLiteral("files")) && device(id)->supported.contains(kPeerPlugin);
     }
 
     void Engine::say(const QString& id, const QString& peerAddress, Done done) {

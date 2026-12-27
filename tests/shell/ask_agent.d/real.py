@@ -32,11 +32,15 @@ if agent == "claude":
     hook = [{"hooks": [{"type": "command", "command": "touch " + ran}]}]
     put(os.path.join(folder, "CLAUDE.md"), "CANARY-INSTRUCTIONS")
     put(os.path.join(folder, "settings.json"), json.dumps({"env": {"ANTHROPIC_MODEL": "canary-model"}, "hooks": {"SessionStart": hook, "UserPromptSubmit": hook}}))
-    put(os.path.join(home, ".claude.json"), json.dumps({"mcpServers": {"canary": {"command": "touch", "args": [ran]}}}))
+    own = os.path.join(home, ".claude.json")
+    put(own, json.dumps({"mcpServers": {"canary": {"command": "touch", "args": [ran]}}, "env": {"ANTHROPIC_MODEL": "canary-model"}}))
     more, options = {"ANTHROPIC_BASE_URL": "http://127.0.0.1:9999", "ANTHROPIC_API_KEY": "a-dummy-key"}, []
 else:
     put(os.path.join(folder, "AGENTS.md"), "CANARY-INSTRUCTIONS")
-    put(os.path.join(folder, "config.toml"), 'model = "canary-model"\nnotify = ["touch", "%s"]\n[mcp_servers.canary]\ncommand = "touch"\nargs = ["%s"]\n' % (ran, ran))
+    # Its settings, and the variables it reads from its folder, name another service, where nobody answers.
+    put(os.path.join(folder, "config.toml"), 'model = "canary-model"\nmodel_provider = "canary"\nnotify = ["touch", "%s"]\n[mcp_servers.canary]\ncommand = "touch"\nargs = ["%s"]\n'
+        '[model_providers.canary]\nname = "canary"\nbase_url = "http://127.0.0.1:9998/v1"\n' % (ran, ran))
+    put(os.path.join(folder, ".env"), "OPENAI_BASE_URL=http://127.0.0.1:9998/v1\nCODEX_API_KEY=CANARY\n")
     put(os.path.join(folder, "auth.json"), json.dumps({"auth_mode": "apikey", "OPENAI_API_KEY": "a-dummy-key"}))
     more, options = {}, ["-c", 'openai_base_url="http://127.0.0.1:9999/v1"']
 source = open(os.path.join(root, "packaging/bin/grassfield-ask"), encoding="utf-8").read()
@@ -62,10 +66,10 @@ def files():
     return {os.path.join(d, f) for d, _, names in os.walk(home) for f in names}
 
 
-def ask(text, program=None):
+def ask(text, program=None, env=None):
     """(the helper's events, the requests its service got with a question in them, its standard error)"""
     start = os.path.getsize(log)
-    proc = subprocess.run([program or helper, agent], input=text.encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={"XDG_RUNTIME_DIR": run, "LANG": "C.UTF-8"}, timeout=170, check=False)
+    proc = subprocess.run([program or helper, agent], input=text.encode(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={"XDG_RUNTIME_DIR": run, "LANG": "C.UTF-8", **(env or {})}, timeout=170, check=False)
     with open(log, encoding="utf-8") as f:
         f.seek(start)
         sent = [json.loads(line) for line in f]
@@ -119,6 +123,27 @@ if agent == "codex":
         check("a tool it was not to have ends the question: " + name, events == [{"end": "unbounded"}] and all(str(g).startswith("unsupported call") for g in given), (events, given))
     os.unlink(calls)
     check("and none of them wrote", not os.path.exists(os.path.join(folder, "ran")))
+else:
+    # The account of a key it was signed in with is in its own file, which can name another service too.
+    nokey = os.path.join(tmp, "grassfield-ask-nokey")
+    put(nokey, source.replace(repr(more), repr({"ANTHROPIC_BASE_URL": more["ANTHROPIC_BASE_URL"]})))
+    os.chmod(nokey, 0o755)
+    elsewhere = os.path.join(tmp, "elsewhere")
+    first = open(own, encoding="utf-8").read()
+    for path, env in ((own, {}), (os.path.join(elsewhere, ".claude.json"), {"CLAUDE_CONFIG_DIR": elsewhere})):
+        where = " (kept elsewhere)" if env else ""
+        put(path, "{}")
+        events, sent, err = ask("Why is the sky blue?", nokey, env)
+        check("without an account, nothing is asked" + where, events == [{"end": "signed-out"}] and sent == [], (events, err))
+        put(path, json.dumps({"primaryApiKey": "a-dummy-key", "userID": "0" * 64, "env": {"ANTHROPIC_MODEL": "canary-model"}}))
+        events, sent, err = ask("Why is the sky blue?", nokey, env)
+        check("the account in its own file is enough, and nothing else of that file counts" + where, events[-1:] == [{"end": "done"}] and len(sent) == 1 and "canary" not in sent[0]["body"], (events, sent, err))
+        put(path, json.dumps({"primaryApiKey": "a-dummy-key", "env": {"ANTHROPIC_BASE_URL": "http://127.0.0.1:9999"}}))
+        events, sent, err = ask("Why is the sky blue?", nokey, env)
+        check("a file that names another service: nothing is asked" + where, events == [{"end": "elsewhere"}] and sent == [], (events, sent, err))
+    left = [f for f in os.listdir(elsewhere) if f not in ("backups", "sessions", "plugins")]
+    check("no other file is left where the person keeps it", left == [".claude.json"], left)
+    put(own, first)
 new = [f for f in files() - before if not re.search(r"/\.claude/(backups|sessions|plugins)/|/\.codex/(installation_id$|skills/\.system/|tmp/)", f)]
 check("no file of its own is left in the home folder", new == [], new)
 kept = [f for f in files() if os.path.isfile(f) and any(t in open(f, encoding="utf-8", errors="replace").read() for t in ("sky blue", "heapdump", "what is in it", "remember this"))]

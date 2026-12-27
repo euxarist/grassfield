@@ -11,8 +11,8 @@ import "Tools.js" as Tools
 // The channel of Act (ADR-0094 D-6; docs/specs/act.md): the person's own agent runs packaging/bin/grassfield-mcp, which asks here with
 // `agent open <id> <socket>`; the answer comes at once: "accepted", "off" (the switch, off by default), "locked", "busy" (enough of
 // them are open) or "refused" (not a request of the program's form). Accepted, the shell connects to the program's one-time socket,
-// reads who asks, and answers one request per line from a closed list. The channel ends with either side, when the switch is turned off
-// and when the session locks. What is asked and answered is never logged.
+// reads who asks, and answers one request per line from a closed list, one at a time and a few each second. The channel ends with either
+// side, when the switch is turned off and when the session locks. What is asked and answered is never logged.
 Singleton {
     id: root
 
@@ -60,12 +60,17 @@ Singleton {
         property bool greeted: false
         property bool over: false
         property string buffer: ""
-        // The windows this channel was told of, {handle: address}; whether the person agreed to what it asks until it ends, with the entry
-        // of In Progress that says so; and until when it is refused without a request (Agreement).
+        // What the next request must repeat, given with the answer before it: a program that has not read an answer cannot ask again, so no more
+        // than one is ever unread. "" while a request is not answered.
+        property string next: ""
+        // The lines taken since `second`.
+        property double second: 0
+        property int taken: 0
+        // The windows this channel was told of, {handle: {address, app}}; whether the person agreed to what it asks until it ends, with the entry
+        // of In Progress that says so (Agreement).
         property var handles: ({})
         property bool agreed: false
         property string entry: ""
-        property double refusedUntil: 0
 
         function end(): void {
             if (over)
@@ -91,8 +96,10 @@ Singleton {
 
         // The answer to `asked`: `value` as `answer` above gives it. Nothing once the channel is over.
         function answerLater(asked: var, value: var): void {
-            if (!over)
-                reply(typeof value === "string" ? Logic.error(asked.n, value) : Logic.result(asked.n, value));
+            if (over)
+                return;
+            next = Logic.ticket(Math.random);
+            reply(typeof value === "string" ? Logic.error(asked.n, value, next) : Logic.result(asked.n, value, next));
         }
 
         function reply(line: string): void {
@@ -127,19 +134,31 @@ Singleton {
                 name = who.name;
                 deadline.stop();
                 console.info("grassfield: agent channel open, " + root.channels.length + " open");
-                reply(Logic.ready());
+                next = Logic.ticket(Math.random);
+                reply(Logic.ready(next));
+                return;
+            }
+            const now = Date.now();
+            if (now - second >= 1000 || now < second) {
+                second = now;
+                taken = 0;
+            }
+            if (++taken > Logic.MAX_PER_SECOND) {
+                end();
                 return;
             }
             const given = Logic.cancelled(line);
             if (given > 0) {
-                Agreement.cancelled(sock, given);
+                if (Agreement.cancelled(sock, given))
+                    answerLater({n: given}, "cancelled");
                 return;
             }
-            const asked = Logic.request(line);
+            const asked = Logic.request(line, next);
             if (asked === null) {
                 end();
                 return;
             }
+            next = "";
             const value = root.answer(sock, asked);
             if (value !== null)
                 answerLater(asked, value);

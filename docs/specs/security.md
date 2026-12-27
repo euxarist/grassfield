@@ -311,7 +311,8 @@ The one path by which a text typed in the shell reaches another program's model.
 - **Only the person asks.** The row is never selected by itself, and no IPC function runs a row, in any session (the hooks that fill
   the field, `open` and `query`, are for development only). ↓ then Return, or a click, sends the text that is on the row. Explain is a button of the diagnosis, reached the same two ways.
 - **The clipboard is read when a text command runs**, never before, and never while locked. A copy marked as a password is told from its
-  list of types and its content is not asked for (`shell/search/copied-text.sh`). A program that copies a password without the mark is
+  list of types and its content is not asked for (`shell/search/copied-text.sh`); the types are asked for again after the text, which is dropped if
+  another copy came between them. A program that copies a password without the mark is
   not told apart: the text is then on the screen before it goes anywhere (residual, as for the clipboard history).
 - **The screen is read when the person draws an area**, once for each, after they ran the command: never by itself, never while locked, and no IPC
   function draws one. The capture helper hands the text, or the picture when that is what was asked, to the shell on its standard output: no file, no copy, no
@@ -636,6 +637,9 @@ shell no longer relies on that alone:
   layer with the keyboard, `DesktopWidgets` `onMenuRequested`; review of 1d2c856), and the window commands of IPC target
   `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp). The Switcher already refused
   (`Switcher.step`). Bindings, IPC calls, screen corners and gestures all end in these entry points, so all are refused.
+  A security sheet that may hold the keyboard (`SessionState.securityKeyboard`) closes what holds it: Search, Apps, the Overview,
+  Notification Center, the Dock's keyboard mode, the widget menu, the Plateaus' keyboard mode, the Layout Editor and the part picker;
+  the menus and panels close with it too (`shell.qml`, `LockClient.sheetShown`).
   Built in tiling step 3 (ADR-0036, `docs/specs/tiling.md` TL22-TL26, TL34): the tiling popover is popup kind `tiling`,
   opened only through `Popups.open` (services/TilingHover, on the plugin's `tile-hover` event or Super+Ctrl+L), and the
   `windows` functions `arrange`, `tilePopover` and `nextOutput` refuse first; the popover closes with every popup when the
@@ -1123,6 +1127,14 @@ without the person, so it is bound to what the person chose:
 
 Tests: `tests/unit/files/tst_serverdocuments.cpp` (stand-in servers, one of them speaking WebDAV: not one connection reaches it),
 `tests/unit/files/tst_filesaway.cpp`.
+
+## Connect (ADR-0103)
+
+Off by default, and off it runs nothing and opens no port. On, KDE Connect's engine listens to the private networks (`grassfield-connect-helper`, ufw)
+and `grassfield-connect` decides what each paired device may do: every plugin of the engine is closed unless a switch of `Policy.cpp` opens it, and a pairing needs an
+answer here. The lock closes the clipboard, files and links, the session's list, the pointer and the keyboard; a password sheet (`SessionState.authorizing`) closes the
+pointer and the keyboard as well; without the shell the session counts as locked. The rules, the protocol of the shell's socket, the points for the review and the tests:
+`docs/specs/connect.md`, "Security (R12)".
 
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed

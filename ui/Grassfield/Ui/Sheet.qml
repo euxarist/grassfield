@@ -24,7 +24,7 @@ Item {
     property Item focusBack: null
     // False: only the confirm button (an options sheet whose changes apply at once: "Done").
     property bool showCancel: true
-    // The panel's width, less when the window is narrower (a list of names, or pictures side by side, asks for more).
+    // The panel's width, less when the window is narrower (a sheet with pictures side by side, or a list of names, asks for more).
     property real panelWidth: Tokens.controlSheetWidth
     // The cancel button's text (Displays' countdown sheet says "Revert").
     property string cancelText: qsTr("Cancel")

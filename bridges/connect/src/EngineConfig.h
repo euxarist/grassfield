@@ -12,8 +12,9 @@ namespace gf::connect {
 
     class EngineConfig {
       public:
-        // `configHome`: $XDG_CONFIG_HOME or ~/.config; `pluginDir`: where the engine's plugins are installed.
-        EngineConfig(const QString& configHome, const QString& pluginDir);
+        // `configHome`: $XDG_CONFIG_HOME or ~/.config; `pluginDir`: where the engine's plugins are installed; `downloads`: the person's
+        // Downloads folder.
+        EngineConfig(const QString& configHome, const QString& pluginDir, const QString& downloads);
 
         QStringList  pairedDevices() const;
         PluginStates recorded(const QString& id) const;
@@ -21,8 +22,13 @@ namespace gf::connect {
         // The plugins installed on this computer ("kdeconnect_battery"), so that one nobody reviewed is written closed.
         QStringList installedPlugins() const;
 
-        // policyFor() of a device, written to its file; false when it cannot be written.
-        bool applyPolicy(const QString& id) const;
+        // policyFor() of a device, or closedPolicy() when `closed`, written to its file; false when it cannot be written.
+        bool applyPolicy(const QString& id, bool closed = false) const;
+
+        // Whether `path` is a file that the engine has just written for this device: in the folder where it puts them, not a link, and changed
+        // on the disk within kJustNowMs. The engine reports an address that a device sends as it reports a file.
+        bool received(const QString& id, const QString& path) const;
+        static constexpr int kJustNowMs = 60000;
 
         // The engine's own automatic sending of the clipboard, off: it would send a copied password (ADR-0103 D4). Read by its plugin
         // when it is loaded, so written before. False when it cannot be.
@@ -34,9 +40,11 @@ namespace gf::connect {
 
       private:
         QString deviceFile(const QString& id) const;
+        QString incoming(const QString& id) const;
 
         QString m_folder;
         QString m_pluginDir;
+        QString m_downloads;
     };
 
 } // namespace gf::connect

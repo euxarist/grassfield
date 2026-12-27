@@ -92,18 +92,25 @@ namespace {
         }
         EXPECT_EQ(open, (QStringList{QStringLiteral("kdeconnect_battery"), QStringLiteral("kdeconnect_findmyphone"), QStringLiteral("kdeconnect_mpriscontrol"),
                                      QStringLiteral("kdeconnect_mprisremote"), QStringLiteral("kdeconnect_notifications"), QStringLiteral("kdeconnect_sftp"),
-                                     QStringLiteral("kdeconnect_share"), QStringLiteral("kdeconnect_telephony")}));
+                                     QStringLiteral("kdeconnect_telephony")}));
         EXPECT_EQ(states.size(), 33);
+        // On at pairing, and open only while the session is unlocked: written closed like the others of its kind (Grants).
+        EXPECT_TRUE(permission(QStringLiteral("files"))->atPairing && permission(QStringLiteral("files"))->kept);
+        const PluginStates closed = closedPolicy(kKnownPlugins);
+        EXPECT_EQ(closed.keys(), states.keys());
+        EXPECT_FALSE(closed.values().contains(true));
     }
 
     TEST(Policy, KeepsAChoiceAndClosesTheRest) {
-        const PluginStates states = policyFor({{QStringLiteral("kdeconnect_share"), false},
+        const PluginStates states = policyFor({{QStringLiteral("kdeconnect_share"), true},
+                                               {QStringLiteral("kdeconnect_sftp"), false},
                                                {QStringLiteral("kdeconnect_systemvolume"), true},
                                                {QStringLiteral("kdeconnect_mousepad"), true},
                                                {QStringLiteral("kdeconnect_runcommand"), true},
                                                {QStringLiteral("kdeconnect_battery"), false}},
                                               kKnownPlugins);
-        EXPECT_FALSE(states.value(QStringLiteral("kdeconnect_share")));
+        EXPECT_FALSE(states.value(QStringLiteral("kdeconnect_share"))); // opened again once the session is unlocked
+        EXPECT_FALSE(states.value(QStringLiteral("kdeconnect_sftp")));
         EXPECT_TRUE(states.value(QStringLiteral("kdeconnect_systemvolume")));
         EXPECT_FALSE(states.value(QStringLiteral("kdeconnect_mousepad")));
         EXPECT_FALSE(states.value(QStringLiteral("kdeconnect_runcommand")));
@@ -137,11 +144,11 @@ namespace {
         const QString       base = dir.path() + QStringLiteral("/kdeconnect");
         writeFile(base + QStringLiteral("/trusted_devices"), ("[" + kPhone + "]\ncertificate=x\nname=Phone\n\n[../../etc]\nname=evil\n").toUtf8());
         writeFile(base + QLatin1Char('/') + kPhone + QStringLiteral("/config"),
-                  "[Plugins]\nkdeconnect_mousepadEnabled=true\nkdeconnect_systemvolumeEnabled=true\n\n[Other]\nkdeconnect_shareEnabled=false\n");
+                  "[Plugins]\nkdeconnect_mousepadEnabled=true\nkdeconnect_systemvolumeEnabled=true\n\n[Other]\nkdeconnect_mpriscontrolEnabled=false\n");
         writeFile(dir.path() + QStringLiteral("/plugins/kdeconnect_somethingnew.so"), "");
         writeFile(dir.path() + QStringLiteral("/plugins/kdeconnect_share.so"), "");
 
-        const EngineConfig config(dir.path(), dir.path() + QStringLiteral("/plugins"));
+        const EngineConfig config(dir.path(), dir.path() + QStringLiteral("/plugins"), dir.path());
         EXPECT_EQ(config.pairedDevices(), QStringList{kPhone});
         EXPECT_EQ(config.installedPlugins(), (QStringList{QStringLiteral("kdeconnect_share"), QStringLiteral("kdeconnect_somethingnew")}));
         ASSERT_TRUE(config.applyPolicy(kPhone));
@@ -149,17 +156,70 @@ namespace {
         EXPECT_FALSE(now.value(QStringLiteral("kdeconnect_mousepad"), true));
         EXPECT_FALSE(now.value(QStringLiteral("kdeconnect_somethingnew"), true));
         EXPECT_TRUE(now.value(QStringLiteral("kdeconnect_systemvolume")));
-        EXPECT_TRUE(now.value(QStringLiteral("kdeconnect_share"))); // the other group's key is not a choice
+        EXPECT_FALSE(now.value(QStringLiteral("kdeconnect_share"), true));
+        EXPECT_TRUE(now.value(QStringLiteral("kdeconnect_mpriscontrol"))); // the other group's key is not a choice
 
         QFile file(base + QLatin1Char('/') + kPhone + QStringLiteral("/config"));
         ASSERT_TRUE(file.open(QIODevice::ReadOnly));
         const QByteArray text = file.readAll();
-        EXPECT_TRUE(text.contains("[Other]\nkdeconnect_shareEnabled=false")); // the rest of the file is kept
+        EXPECT_TRUE(text.contains("[Other]\nkdeconnect_mpriscontrolEnabled=false")); // the rest of the file is kept
+
+        ASSERT_TRUE(config.applyPolicy(kPhone, true));
+        EXPECT_FALSE(config.recorded(kPhone).values().contains(true));
+    }
+
+    // Before the engine starts, and once more when this service stops.
+    TEST(EngineConfig, SettlesThePairedDevices) {
+        const QTemporaryDir dir;
+        const QString       base = dir.path() + QStringLiteral("/kdeconnect/"), other = QStringLiteral("c1b2c3d4_e5f6_4789_8abc_def012345678");
+        writeFile(base + QStringLiteral("trusted_devices"), ("[" + kPhone + "]\nname=Phone\n\n[" + kLaptop + "]\nname=Laptop\n\n[" + other + "]\nname=Other\n").toUtf8());
+        writeFile(base + kPhone + QStringLiteral("/config"), "[Plugins]\nkdeconnect_shareEnabled=true\nkdeconnect_clipboardEnabled=true\nkdeconnect_mousepadEnabled=true\n");
+        writeFile(base + kLaptop + QStringLiteral("/config"), "[Plugins]\nkdeconnect_shareEnabled=false\n");
+        const EngineConfig config(dir.path(), dir.path(), dir.path());
+        Grants             grants(dir.path());
+        ASSERT_TRUE(grants.expect(other));
+        ASSERT_TRUE(grants.expect(QStringLiteral("d1b2c3d4_e5f6_4789_8abc_def012345678")));
+        ASSERT_TRUE(Engine::settle(config, grants));
+        // Paired with KDE Connect itself: its files hold, as at a pairing here; the rest is the person's to open.
+        EXPECT_EQ(grants.of(kPhone), QStringList{QStringLiteral("files")});
+        EXPECT_TRUE(grants.of(kLaptop).isEmpty());
+        for (const char* plugin : {"kdeconnect_share", "kdeconnect_clipboard", "kdeconnect_mousepad", "kdeconnect_shareinputdevices"})
+            EXPECT_FALSE(config.recorded(kPhone).value(QLatin1String(plugin), true)) << plugin;
+        EXPECT_TRUE(config.recorded(kPhone).value(QStringLiteral("kdeconnect_battery")));
+        // Nobody confirmed its code: nothing at all. The one that was never paired is not waited for.
+        EXPECT_FALSE(config.recorded(other).values().contains(true));
+        EXPECT_TRUE(grants.unconfirmed(other));
+        EXPECT_FALSE(grants.unconfirmed(QStringLiteral("d1b2c3d4_e5f6_4789_8abc_def012345678")));
+        // A choice made since holds.
+        ASSERT_TRUE(grants.set(kPhone, QStringLiteral("files"), false));
+        ASSERT_TRUE(Engine::settle(config, grants));
+        EXPECT_TRUE(grants.of(kPhone).isEmpty());
+    }
+
+    TEST(EngineConfig, AReceivedFileIsOneThatHasJustCome) {
+        const QTemporaryDir dir;
+        const QString       downloads = dir.path() + QStringLiteral("/Downloads"), base = dir.path() + QStringLiteral("/kdeconnect/");
+        const EngineConfig  config(dir.path(), dir.path(), downloads);
+        for (const char* name : {"/Downloads/a.pdf", "/Downloads/sub/b.pdf", "/Documents/c.pdf", "/Downloads2/d.pdf"})
+            writeFile(dir.path() + QLatin1String(name), "x");
+        QFile::link(dir.path() + QStringLiteral("/Documents/c.pdf"), downloads + QStringLiteral("/link.pdf"));
+        EXPECT_TRUE(config.received(kPhone, downloads + QStringLiteral("/a.pdf")));
+        for (const char* no : {"/Downloads/sub/b.pdf", "/Documents/c.pdf", "/Downloads2/d.pdf", "/Downloads/link.pdf", "/Downloads/../Documents/c.pdf", "/Downloads/sub", "/Downloads/none.pdf"})
+            EXPECT_FALSE(config.received(kPhone, dir.path() + QLatin1String(no))) << no;
+        EXPECT_FALSE(config.received(QStringLiteral("../x"), downloads + QStringLiteral("/a.pdf")));
+        // The folder chosen in KDE Connect's own settings, and one for each device by its name.
+        const QString chosen = base + kPhone + QStringLiteral("/kdeconnect_share/config");
+        writeFile(chosen, ("[General]\nincoming_path=" + dir.path() + "/Documents\n").toUtf8());
+        EXPECT_TRUE(config.received(kPhone, dir.path() + QStringLiteral("/Documents/c.pdf")));
+        EXPECT_FALSE(config.received(kPhone, downloads + QStringLiteral("/a.pdf")));
+        writeFile(chosen, ("[General]\nincoming_path=" + downloads + "/%1\n").toUtf8());
+        EXPECT_TRUE(config.received(kPhone, downloads + QStringLiteral("/sub/b.pdf")));
+        EXPECT_FALSE(config.received(kPhone, dir.path() + QStringLiteral("/Documents/c.pdf")));
     }
 
     TEST(EngineConfig, RefusesAnIdThatIsNotOne) {
         const QTemporaryDir dir;
-        const EngineConfig  config(dir.path(), dir.path());
+        const EngineConfig  config(dir.path(), dir.path(), dir.path());
         for (const QString& id : {QString(), QStringLiteral("../../../etc/passwd"), kPhone.left(31), kPhone + QStringLiteral("1234567"), kPhone.left(31) + QLatin1Char('/'),
                                   kPhone + QLatin1Char('\n')}) {
             EXPECT_FALSE(isDeviceId(id)) << id.toStdString();
@@ -172,12 +232,12 @@ namespace {
     TEST(EngineConfig, SaysWhenItCannotWrite) {
         const QTemporaryDir dir;
         writeFile(dir.path() + QStringLiteral("/kdeconnect/") + kPhone, "a file where the folder goes");
-        EXPECT_FALSE(EngineConfig(dir.path(), dir.path()).applyPolicy(kPhone));
+        EXPECT_FALSE(EngineConfig(dir.path(), dir.path(), dir.path()).applyPolicy(kPhone));
     }
 
     TEST(EngineConfig, TurnsTheEnginesOwnClipboardSendingOff) {
         const QTemporaryDir dir;
-        const EngineConfig  config(dir.path(), dir.path());
+        const EngineConfig  config(dir.path(), dir.path(), dir.path());
         const QString       path = dir.path() + QStringLiteral("/kdeconnect/") + kPhone + QStringLiteral("/kdeconnect_clipboard/config");
         writeFile(path, "[General]\nautoShare=true\nsendPassword=true\nother=1\n");
         ASSERT_TRUE(config.quietClipboard(kPhone));
@@ -208,8 +268,9 @@ namespace {
 
         // Only what is a choice of ours, in a version we know.
         writeFile(path, ("{\"version\":1,\"granted\":{\"" + kPhone + "\":[\"files\",\"mousepad\",\"clipboard\"],\"../x\":[\"clipboard\"]}}").toUtf8());
-        EXPECT_EQ(Grants(dir.path()).of(kPhone), QStringList{clipboard});
+        EXPECT_EQ(Grants(dir.path()).of(kPhone), (QStringList{QStringLiteral("files"), clipboard}));
         EXPECT_TRUE(Grants(dir.path()).of(QStringLiteral("../x")).isEmpty());
+        EXPECT_TRUE(Grants(dir.path()).set(kPhone, QStringLiteral("files"), false));
         EXPECT_TRUE(Grants(dir.path()).calls(QStringLiteral("AA:BB:CC:DD:EE:0F")));
         {
             Grants grants(dir.path());
@@ -222,6 +283,20 @@ namespace {
         EXPECT_EQ(Grants(dir.path()).of(kPhone), QStringList{clipboard});
         writeFile(path, ("{\"version\":2,\"granted\":{\"" + kPhone + "\":[\"clipboard\"]}}").toUtf8());
         EXPECT_TRUE(Grants(dir.path()).of(kPhone).isEmpty());
+
+        // A pairing starts from its own values; one asked from here waits for an answer, across a restart too.
+        QFile::remove(path);
+        Grants fresh(dir.path());
+        EXPECT_TRUE(fresh.set(kPhone, clipboard, true));
+        EXPECT_TRUE(fresh.expect(kPhone));
+        EXPECT_TRUE(Grants(dir.path()).unconfirmed(kPhone));
+        EXPECT_TRUE(Grants(dir.path()).of(kPhone).isEmpty());
+        EXPECT_TRUE(fresh.begin(kPhone));
+        EXPECT_FALSE(Grants(dir.path()).unconfirmed(kPhone));
+        EXPECT_EQ(Grants(dir.path()).of(kPhone), QStringList{QStringLiteral("files")});
+        EXPECT_TRUE(fresh.expect(kPhone));
+        EXPECT_TRUE(fresh.forget(kPhone));
+        EXPECT_FALSE(Grants(dir.path()).unconfirmed(kPhone));
     }
 
     // ---- another machine's text -------------------------------------------------------------------------------------------------
@@ -663,7 +738,7 @@ namespace {
                 engineArrives();
             notices = std::make_unique<Notices>(*m_connectBus, [this](const QStringList& argv) { launched.append(argv); });
             grants     = std::make_unique<Grants>(m_dir.path());
-            client     = std::make_unique<Engine>(*m_connectBus, EngineConfig(m_dir.path(), m_dir.path()), *grants);
+            client     = std::make_unique<Engine>(*m_connectBus, EngineConfig(m_dir.path(), m_dir.path(), m_dir.path() + QStringLiteral("/Downloads")), *grants);
             activities = std::make_unique<Activities>();
             transfers  = std::make_unique<Transfers>(*m_connectBus, *client, *activities);
             sender     = std::make_unique<Sender>(*client, *notices, *activities, *transfers, m_dir.path() + QStringLiteral("/cache"));
@@ -727,6 +802,11 @@ namespace {
         bool pairing(const QString& state) {
             return waitFor([&] { return shown().value(QLatin1String("pairing")).toString() == state; });
         }
+        // The session is unlocked, and the engine has opened what waited for it.
+        bool unlocked() {
+            client->setUnlocked(true);
+            return waitFor([this] { return client->open(kPhone, QStringLiteral("files")); });
+        }
 
         // The notification server says that a notification was answered, or closed.
         void serverSays(const char* signal, const QVariantList& arguments) {
@@ -785,10 +865,19 @@ namespace {
         const QStringList acts = engine->acts();
         EXPECT_EQ(acts.size(), 34);
         EXPECT_TRUE(acts.last().endsWith(QStringLiteral(" requestPairing")));
-        EXPECT_EQ(engine->states.value(kPhone), policyFor({}, {}));
+        EXPECT_EQ(engine->states.value(kPhone), closedPolicy({}));
 
+        // Accepted there: it may do nothing until the person says here that the codes match.
+        client->setUnlocked(true);
         engine->move(kPhone, 3);
-        ASSERT_TRUE(waitFor([this] { return shown().value(QLatin1String("battery")).toInt() == 64; }));
+        ASSERT_TRUE(pairing(QStringLiteral("confirming")));
+        EXPECT_EQ(shown().value(QLatin1String("code")).toString(), QStringLiteral("D8A69204"));
+        EXPECT_FALSE(waitFor([this] { return engine->states.value(kPhone).values().contains(true); }, 200));
+        EXPECT_EQ(call(QStringLiteral("Ring"), {kPhone}), QStringLiteral("Unknown"));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QStringLiteral("Unknown"));
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true}), QString());
+        ASSERT_TRUE(waitFor([this] { return shown().value(QLatin1String("battery")).toInt() == 64 && client->open(kPhone, QStringLiteral("files")); }));
+        EXPECT_FALSE(Grants(m_dir.path()).unconfirmed(kPhone));
         const QJsonObject paired = shown();
         EXPECT_EQ(paired.value(QLatin1String("pairing")).toString(), QStringLiteral("paired"));
         EXPECT_EQ(paired.value(QLatin1String("code")).toString(), QString());
@@ -798,6 +887,65 @@ namespace {
                                 {QStringLiteral("control"), false}, {QStringLiteral("input"), false}}));
     }
 
+    // The codes differ: the device that accepted is unpaired, and nothing of it is left.
+    TEST_F(OnABus, ADeviceWithAnotherCodeIsUnpaired) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->move(kPhone, 3);
+        ASSERT_TRUE(pairing(QStringLiteral("confirming")));
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        EXPECT_TRUE(engine->acts().last().endsWith(QStringLiteral(" unpair")));
+        EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
+        EXPECT_FALSE(Grants(m_dir.path()).unconfirmed(kPhone));
+    }
+
+    // The service started again before the answer: there is no code left to show, so the pairing does not stand.
+    TEST_F(OnABus, APairingWithoutItsCodeDoesNotStand) {
+        ASSERT_TRUE(Grants(m_dir.path()).expect(kPhone));
+        engine->peers[kPhone].state = 3;
+        start();
+        ASSERT_TRUE(waitFor([this] { return engine->peers.value(kPhone).state == 0; }));
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
+        EXPECT_FALSE(Grants(m_dir.path()).unconfirmed(kPhone));
+    }
+
+    // One notice at a time, and a few devices that wait.
+    TEST_F(OnABus, ManyDevicesThatAskAreToldOneAtATime) {
+        QStringList ids{kPhone};
+        for (int i = 1; i < Engine::kMaxAsking + 2; ++i) {
+            ids.append(QStringLiteral("%1").arg(i, 32, 10, QLatin1Char('0')));
+            engine->peers.insert(ids.last(), {QStringLiteral("Device %1").arg(i), QStringLiteral("phone"), 0, true});
+        }
+        start();
+        ASSERT_TRUE(waitFor([&] { return state().value(QLatin1String("devices")).toArray().size() == ids.size(); }));
+        for (int i = 0; i < Engine::kMaxAsking; ++i) {
+            engine->move(ids.at(i), 2);
+            ASSERT_TRUE(waitFor([&] { return shown(ids.at(i)).value(QLatin1String("pairing")).toString() == QLatin1String("asking"); }));
+        }
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        engine->move(ids.last(), 2);
+        ASSERT_TRUE(waitFor([&] { return engine->peers.value(ids.last()).state == 0; }));
+        EXPECT_TRUE(engine->states.value(ids.last()).isEmpty()); // refused before anything was written for it
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 1; }, 300));
+
+        // The first has its answer: the next one is told.
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false}), QString());
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_EQ(server.closed, QList<uint>{1u});
+        EXPECT_EQ(server.shown.at(1).value(3).toString(), QStringLiteral("“Device 1” wants to connect"));
+        // Closed by the person, it does not come back; the last one is told once this one ended.
+        serverSays("NotificationClosed", {2u, 2u});
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 2; }, 200));
+        engine->move(ids.at(1), 0);
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 3; }));
+        EXPECT_EQ(server.closed, QList<uint>{1u});
+        EXPECT_EQ(server.shown.at(2).value(3).toString(), QStringLiteral("“Device 2” wants to connect"));
+    }
+
     TEST_F(OnABus, NothingIsAskedWhenThePolicyCannotBeWritten) {
         engine->forgets = true;
         start();
@@ -805,6 +953,7 @@ namespace {
         EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QStringLiteral("Failed"));
         EXPECT_FALSE(engine->acts().last().endsWith(QStringLiteral(" requestPairing")));
         EXPECT_EQ(engine->peers.value(kPhone).state, 0);
+        EXPECT_FALSE(Grants(m_dir.path()).unconfirmed(kPhone));
     }
 
     TEST_F(OnABus, ADeviceThatAsksIsAnsweredInThePaneOnly) {
@@ -921,7 +1070,7 @@ namespace {
         start();
         ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
         const QString     share = QStringLiteral("org.kde.kdeconnect.device.share"), received = QStringLiteral("shareReceived"), plugin = QStringLiteral("/share");
-        const QStringList files{m_dir.path() + QStringLiteral("/a <1>.txt"), m_dir.path() + QStringLiteral("/b.txt")};
+        const QStringList files{m_dir.path() + QStringLiteral("/Downloads/a <1>.txt"), m_dir.path() + QStringLiteral("/Downloads/b.txt")};
         for (const QString& file : files) {
             writeFile(file, "hello");
             engine->say(kPhone, share, received, {QUrl::fromLocalFile(file).toString()}, plugin);
@@ -941,6 +1090,11 @@ namespace {
         m_engineBus->send(click);
         ASSERT_TRUE(waitFor([this] { return !launched.isEmpty(); }));
         EXPECT_EQ(launched.first(), (QStringList{QStringLiteral("xdg-open"), files.first()}));
+
+        // The address of a file that was here before is not a file that came.
+        writeFile(m_dir.path() + QStringLiteral("/home/Documents/Report.pdf"), "%PDF-1.4");
+        engine->say(kPhone, share, received, {QUrl::fromLocalFile(m_dir.path() + QStringLiteral("/home/Documents/Report.pdf")).toString()}, plugin);
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 2; }, Notices::kTogetherMs + 200));
     }
 
     TEST_F(OnABus, KeepsTheAddressesThePersonTyped) {
@@ -1082,6 +1236,8 @@ namespace {
         EXPECT_FALSE(shellRequest(R"({"type":"lock"})"));
         EXPECT_FALSE(shellRequest(R"({"type":"lock","locked":0})"));
         EXPECT_FALSE(shellRequest(R"({"type":"lock","locked":false})")->locked);
+        EXPECT_FALSE(shellRequest(R"({"type":"lock","locked":false})")->authorizing);
+        EXPECT_TRUE(shellRequest(R"({"type":"lock","locked":false,"authorizing":true})")->authorizing);
         EXPECT_EQ(shellRequest(R"({"type":"copied","pid":42})")->pid, 42);
         EXPECT_EQ(shellRequest("{\"type\":\"ring\",\"seq\":3,\"device\":\"" + id + "\"}")->seq, 3);
         EXPECT_FALSE(shellRequest("{\"type\":\"ring\",\"seq\":-3,\"device\":\"" + id + "\"}"));
@@ -1230,16 +1386,58 @@ namespace {
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QStringLiteral("Unknown"));
     }
 
-    // Chosen while the codes are compared, it holds once the device is paired.
+    // Files go and come only at an unlocked session, and the switch keeps what the person chose.
+    TEST_F(OnABus, FilesPassOnlyWhileTheSessionIsUnlocked) {
+        paired();
+        const QString file = m_dir.path() + QStringLiteral("/a.txt"), plugin = QStringLiteral("kdeconnect_share");
+        writeFile(file, "hello");
+        EXPECT_TRUE(shown().value(QLatin1String("allowed")).toObject().value(QLatin1String("files")).toBool());
+        EXPECT_FALSE(engine->open(plugin));
+        EXPECT_EQ(call(QStringLiteral("SendFiles"), {kPhone, QStringList{file}}), QStringLiteral("Unknown"));
+        ASSERT_TRUE(unlocked());
+        EXPECT_TRUE(engine->open(plugin));
+        EXPECT_EQ(call(QStringLiteral("SendFiles"), {kPhone, QStringList{file}}), QString());
+        client->setUnlocked(false);
+        ASSERT_TRUE(waitFor([&] { return !engine->open(plugin); }));
+        EXPECT_TRUE(shown().value(QLatin1String("allowed")).toObject().value(QLatin1String("files")).toBool());
+        EXPECT_EQ(call(QStringLiteral("SendFiles"), {kPhone, QStringList{file}}), QStringLiteral("Unknown"));
+        EXPECT_EQ(engine->shared.size(), 1);
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("files"), false}), QString());
+        client->setUnlocked(true);
+        EXPECT_FALSE(waitFor([&] { return engine->open(plugin); }, 200));
+    }
+
+    // Neither pointer nor keyboard while a password is asked for: the shell says so beside the lock.
+    TEST_F(OnABus, NobodyDrivesWhileAPasswordIsAskedFor) {
+        const QString plugin = QStringLiteral("kdeconnect_mousepad"), clipboard = QStringLiteral("kdeconnect_clipboard");
+        paired();
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("control"), true}), QString());
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QString());
+        FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
+        ASSERT_TRUE(shell.hello());
+        shell.say(R"({"type":"lock","locked":false,"authorizing":true})");
+        ASSERT_TRUE(waitFor([&] { return engine->open(clipboard); }));
+        EXPECT_FALSE(engine->open(plugin));
+        shell.say(R"({"type":"lock","locked":false,"authorizing":false})");
+        ASSERT_TRUE(waitFor([&] { return engine->open(plugin); }));
+        EXPECT_TRUE(client->may(kPhone, QStringLiteral("control")));
+        shell.say(R"({"type":"lock","locked":false,"authorizing":true})");
+        ASSERT_TRUE(waitFor([&] { return !engine->open(plugin); }));
+        EXPECT_FALSE(client->may(kPhone, QStringLiteral("control")));
+        EXPECT_TRUE(engine->open(clipboard));
+    }
+
+    // Chosen while a device waits for its answer, it holds once the device is paired.
     TEST_F(OnABus, TheClipboardCanBeChosenWhilePairing) {
         start();
         ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
-        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
-        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); })); // the values at pairing are written
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("media"), false}), QStringLiteral("Unknown"));
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QString());
         client->setUnlocked(true);
-        engine->move(kPhone, 3);
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true}), QString());
         EXPECT_TRUE(waitFor([this] { return engine->open(QStringLiteral("kdeconnect_clipboard")); }));
     }
 
@@ -1251,6 +1449,7 @@ namespace {
         writeFile(file, "hello");
         writeFile(folder + QStringLiteral("/b.txt"), "b");
         const QString method = QStringLiteral("SendFiles");
+        ASSERT_TRUE(unlocked());
         EXPECT_EQ(call(method, {kPhone, QStringList{file}}), QString());
         ASSERT_EQ(engine->shared.size(), 1);
         EXPECT_EQ(engine->shared.first(), QStringList{QString::fromLatin1(QUrl::fromLocalFile(file).toEncoded())});
@@ -1264,7 +1463,12 @@ namespace {
             GTEST_SKIP() << "no bsdtar here";
         FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
         ASSERT_TRUE(shell.hello());
+        // Locked while it is packed, a folder leaves after the unlock, and nothing is said of it meanwhile.
+        ASSERT_TRUE(unlocked());
         EXPECT_EQ(call(method, {kPhone, QStringList{folder, file}}), QString());
+        client->setUnlocked(false);
+        EXPECT_FALSE(waitFor([this] { return engine->shared.size() > 1 || !server.shown.isEmpty(); }, 600));
+        ASSERT_TRUE(unlocked());
         ASSERT_TRUE(waitFor([this] { return engine->shared.size() == 2; }));
         ASSERT_EQ(engine->shared.at(1).size(), 2);
         const QString archive = QUrl(engine->shared.at(1).at(1)).toLocalFile();
@@ -1461,6 +1665,8 @@ namespace {
             writeFile(home + QStringLiteral("/Documents/Report.pdf"), "%PDF-1.4 here");
             shellSide = std::make_unique<FakeShell>(m_dir.path() + QStringLiteral("/run/connect.sock"));
             ASSERT_TRUE(shellSide->hello());
+            shellSide->say(R"({"type":"lock","locked":false})");
+            ASSERT_TRUE(waitFor([this] { return client->open(kPhone, QStringLiteral("files")); }));
         }
         void TearDown() override {
             shellSide.reset();
@@ -1615,6 +1821,8 @@ namespace {
         for (const Item& item : flat(session.desktops))
             kinds.append(kindName(item.kind) + QLatin1Char(' ') + (item.home.isEmpty() ? item.url : item.home));
         EXPECT_EQ(kinds, (QStringList{QStringLiteral("folder ."), QStringLiteral("app "), QStringLiteral("file a.txt"), QStringLiteral("url https://example.org/a")}));
+        EXPECT_EQ(session.desktops.first().items.at(1).title, QString()); // an app alone is its name
+        EXPECT_EQ(session.desktops.at(1).items.first().title, QStringLiteral("a.txt"));
 
         // Its documents go as long as it is allowed.
         PeerMessage fetch;
@@ -1628,6 +1836,39 @@ namespace {
         hears(fetch);
         ASSERT_TRUE(waitFor([this] { return engine->shared.size() == 4; }));
         EXPECT_EQ(said(3).why, QStringLiteral("closed"));
+    }
+
+    // Locked, this computer says nothing of what is open here, even to one that may ask; and an answer that was on its way stays.
+    TEST_F(TwoComputers, TellsNothingWhileLocked) {
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("session"), true}), QString());
+        FakeApp app(*m_userBus, 4242);
+        writeFile(home + QStringLiteral("/a.txt"), "a");
+        app.windows = {window(QStringLiteral("a.txt"), home + QStringLiteral("/a.txt"))};
+        const QByteArray open = R"({"type":"windows","id":"00000000000000ab","desktops":[{"name":"","windows":[{"app":"org.grassfield.Preview","name":"Viewer","title":"a.txt","pid":4242}]}]})";
+        PeerMessage      ask, fetch;
+        ask.kind   = PeerMessage::Kind::Ask;
+        ask.id     = QStringLiteral("00000000000000ab");
+        fetch      = answerTo(ask, PeerMessage::Kind::Fetch);
+        fetch.index = 0;
+
+        hears(ask);
+        ASSERT_TRUE(shellSide->last(QStringLiteral("windows")));
+        shellSide->lines.clear();
+        shellSide->say(R"({"type":"lock","locked":true})");
+        shellSide->say(open);
+        ASSERT_TRUE(waitFor([this] { return !engine->open(QStringLiteral("kdeconnect_share")); }));
+        hears(ask);
+        hears(fetch);
+        EXPECT_FALSE(waitFor([this] { return !engine->shared.isEmpty() || shellSide->last(QStringLiteral("windows")); }, 200));
+        EXPECT_FALSE(client->may(kPhone, QStringLiteral("session")));
+
+        shellSide->say(R"({"type":"lock","locked":false})");
+        ASSERT_TRUE(waitFor([this] { return client->open(kPhone, QStringLiteral("files")); }));
+        hears(ask);
+        ASSERT_TRUE(shellSide->last(QStringLiteral("windows")));
+        shellSide->say(open);
+        ASSERT_TRUE(waitFor([this] { return !engine->shared.isEmpty(); }));
+        EXPECT_EQ(said(int(engine->shared.size()) - 1).kind, PeerMessage::Kind::Session);
     }
 
     TEST_F(TwoComputers, ResumesWhatWasChosen) {
@@ -1652,6 +1893,8 @@ namespace {
             for (const QJsonValue& item : desktop.toObject().value(QLatin1String("items")).toArray())
                 standings.append(item.toObject().value(QLatin1String("standing")).toString());
         }
+        const QJsonObject second = told.value(QLatin1String("desktops")).toArray().at(1).toObject().value(QLatin1String("items")).toArray().at(1).toObject();
+        EXPECT_EQ(second.value(QLatin1String("host")).toString(), QStringLiteral("example.org"));
         EXPECT_EQ(standings, (QStringList{QStringLiteral("here"), QStringLiteral("absent"), QStringLiteral("copy"), QStringLiteral("here")}));
 
         // One that nobody asked for changes nothing.

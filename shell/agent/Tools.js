@@ -61,17 +61,25 @@ function step(name, args, address, volume) {
     return null;
 }
 
-// The handles a channel was given, {handle: address}, with those of `addresses` it does not have yet (`random()`: 0 to 1): a window keeps
-// its handle, and the handle of one channel means nothing in the next, which an agent's memory could mix up if they were numbers.
-function handles(known, addresses, random) {
-    const out = Object.assign({}, known);
-    const have = Object.values(out);
-    for (const a of addresses.filter(a => have.indexOf(a) < 0)) {
-        let handle;
-        do
-            handle = "w" + Math.floor(random() * 0x100000000).toString(16).padStart(8, "0");
-        while (out[handle] !== undefined);
-        out[handle] = a;
+// The handles of a channel, {handle: {address, app}}, for the windows open now, `open` ([{address, app}]); `random()`: 0 to 1. A window keeps its
+// handle. The handle of a closed one is dropped and not given again: its address can be another window's later. The handle of one channel means
+// nothing in the next, which an agent's memory could mix up if they were numbers.
+function handles(known, open, random) {
+    const out = {};
+    for (const w of open) {
+        let handle = Object.keys(known).find(h => known[h].address === w.address && known[h].app === w.app);
+        if (handle === undefined) {
+            do
+                handle = "w" + Math.floor(random() * 0x100000000).toString(16).padStart(8, "0");
+            while (known[handle] !== undefined || out[handle] !== undefined);
+        }
+        out[handle] = w;
     }
     return out;
+}
+
+// How long every program is refused without a request after the person refused `times` times in a row: 30 s, then twice as long each time, 8 min at
+// most.
+function refusedMs(times) {
+    return 30000 * Math.pow(2, Math.min(times, 5) - 1);
 }

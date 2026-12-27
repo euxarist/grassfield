@@ -100,4 +100,13 @@ connect_set alice off; check "off needs no password" "0 0" "$? $(mine)"
 check "another rule stays" 1 "$(grep -c '^### tuple .*192.0.2.0/24' /etc/ufw/user.rules)"
 check "the engine stays installed" "off closed" "$(state bob)"
 as bob pkexec "$H" on </dev/null >/dev/null 2>&1; check "on again only opens the firewall" "0 8 1" "$? $(mine) $(find /run/grassfield-store -name '*.exit' | wc -l)"
+
+# The package is removed: its scriptlet takes the rules out as `off` does, and never fails the removal.
+printf '#!/bin/bash\n' >/usr/lib/grassfield/grassfield-channel-scriptlet
+chmod +x /usr/lib/grassfield/grassfield-channel-scriptlet
+removed() { LANG=C.UTF-8 bash -c '. /src/packaging/arch/grassfield-desktop.install; pre_remove' 2>&1; }
+said=$(removed); check "removing the package takes the rules out, without a word" "0 0 1 " "$? $(mine) $(grep -c '^### tuple .*192.0.2.0/24' /etc/ufw/user.rules) $said"
+mv /usr/bin/ufw "$W/ufw" && printf '#!/bin/bash\nexit 1\n' >/usr/bin/ufw && chmod +x /usr/bin/ufw
+said=$(removed); check "a firewall that does not answer is said, and the package goes" "0 1" "$? $(grep -c 'firewall rules of Connect' <<<"$said")"
+mv "$W/ufw" /usr/bin/ufw
 exit $((fails > 0))

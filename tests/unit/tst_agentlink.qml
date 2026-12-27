@@ -31,6 +31,23 @@ TestCase {
         compare(Link.cleanName(undefined), "");
     }
 
+    // The name is shown between quotation marks: it cannot end them, hide a part of itself or draw over the lines around.
+    function test_nameKeepsToItsPlace() {
+        for (const mark of ["\"", "\u201c", "\u201d", "\u00ab", "\u00bb", "\u201e", "\u2039", "\u203a", "\u300c", "\uff02", "\u275d", "\ud83d\ude76"])
+            compare(Link.cleanName("a" + mark + "b"), "a b", mark);
+        compare(Link.cleanName("L\u2019agent"), "L'agent");
+        // What draws nothing: Hangul fillers, the grapheme joiner, variation selectors, tags.
+        for (const blank of ["\u3164", "\u115f", "\uffa0", "\u034f", "\ufe0f", "\u2800", "\udb40\udc41", "\udb40\udd00"]) {
+            compare(Link.cleanName("a" + blank + "b"), "a b", escape(blank));
+            compare(Link.cleanName(blank.repeat(5)), "", escape(blank));
+        }
+        const piled = Link.cleanName("Z" + "\u0335".repeat(40) + "a");
+        compare(piled, "Z\u0335\u0335\u0335a", "three marks on a letter at most");
+        compare(Link.cleanName("x".repeat(3000)).length, 64);
+        for (const kept of ["Tr\u1ee3 l\u00fd Vi\u1ec7t", "\u0e1c\u0e39\u0e49\u0e0a\u0e48\u0e27\u0e22", "\u0939\u093f\u0928\u094d\u0926\u0940", "\u30a8\u30fc\u30b8\u30a7\u30f3\u30c8", "Agent 007 (b\u00eata)"])
+            compare(Link.cleanName(kept), kept);
+    }
+
     function test_hello() {
         compare(Link.hello(JSON.stringify({hello: id, name: " Codex\n"}), id), {name: "Codex"});
         compare(Link.hello(JSON.stringify({hello: id}), id), {name: ""});
@@ -40,18 +57,25 @@ TestCase {
         compare(Link.hello("null", id), null);
     }
 
+    // One request at a time: each repeats what the answer before it gave.
     function test_request() {
-        compare(Link.request('{"n": 1, "tool": "get_state"}'), {n: 1, tool: "get_state", args: {}});
-        compare(Link.request('{"n": 2, "tool": "set", "args": {"a": "b"}}'), {n: 2, tool: "set", args: {a: "b"}});
+        const now = "0123abcd";
+        const read = line => Link.request(line.replace("{", '{"after": "' + now + '", '), now);
+        compare(read('{"n": 1, "tool": "get_state"}'), {n: 1, tool: "get_state", args: {}});
+        compare(read('{"n": 2, "tool": "set", "args": {"a": "b"}}'), {n: 2, tool: "set", args: {a: "b"}});
+        for (const after of ["", '"after": "0123abce", ', '"after": "", ', '"after": null, ', '"after": ["0123abcd"], '])
+            compare(Link.request("{" + after + '"n": 1, "tool": "get_state"}', now), null, after);
+        for (const after of ["", '"after": "", ', '"after": "0123abcd", '])
+            compare(Link.request("{" + after + '"n": 1, "tool": "get_state"}', ""), null, "one is not answered yet: " + after);
         for (const bad of ["", "[]", "1", "null", '{"n": 1}', '{"n": 0, "tool": "a"}', '{"n": 1.5, "tool": "a"}', '{"n": "1", "tool": "a"}', '{"n": 1, "tool": "A b"}', '{"n": 1, "tool": "a", "args": []}', '{"n": 1, "tool": "a", "args": null}', '{"n": 1, "tool": "a", "also": 1}', '{"n": 1, "tool": "' + "a".repeat(41) + '"}'])
-            compare(Link.request(bad), null, bad);
+            compare(read(bad), null, bad);
     }
 
     function test_cancelled() {
         compare(Link.cancelled('{"cancel": 3}'), 3);
         for (const no of ["", "3", '{"cancel": 0}', '{"cancel": "3"}', '{"cancel": 1.5}', '{"cancel": 3, "n": 3}', '{"n": 1, "tool": "a"}'])
             compare(Link.cancelled(no), 0, no);
-        compare(Link.request('{"cancel": 3}'), null);
+        compare(Link.request('{"cancel": 3}', "0123abcd"), null);
     }
 
     function test_split() {
@@ -64,8 +88,9 @@ TestCase {
     }
 
     function test_answers() {
-        compare(JSON.parse(Link.ready()), {ready: 1});
-        compare(JSON.parse(Link.result(3, {a: 1})), {n: 3, result: {a: 1}});
-        compare(JSON.parse(Link.error(3, "off")), {n: 3, error: "off"});
+        compare(JSON.parse(Link.ready("0123abcd")), {ready: 1, next: "0123abcd"});
+        compare(JSON.parse(Link.result(3, {a: 1}, "0123abcd")), {n: 3, result: {a: 1}, next: "0123abcd"});
+        compare(JSON.parse(Link.error(3, "off", "0123abcd")), {n: 3, error: "off", next: "0123abcd"});
+        compare([Link.ticket(() => 0), Link.ticket(() => 0.5), Link.ticket(() => 0.99999999999)], ["00000000", "80000000", "ffffffff"]);
     }
 }

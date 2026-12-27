@@ -7686,10 +7686,6 @@
         <translation>Le nom ou le numéro de la personne qui appelle s’affiche ici. Pour répondre ici, connectez le téléphone en Bluetooth.</translation>
     </message>
     <message>
-        <source>Files go to Downloads, links open in the browser, text goes to the clipboard.</source>
-        <translation>Les fichiers vont dans Téléchargements, les liens s’ouvrent dans le navigateur, le texte va dans le presse-papiers.</translation>
-    </message>
-    <message>
         <source>What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.</source>
         <translation>Ce que vous copiez ici peut être collé là-bas, sauf les mots de passe. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect.</translation>
     </message>
@@ -7700,10 +7696,6 @@
     <message>
         <source>To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.</source>
         <translation>Pour reprendre cette session là-bas&#xa0;: les noms de vos bureaux, apps et documents, et les documents choisis. Seulement quand cet ordinateur est déverrouillé.</translation>
-    </message>
-    <message>
-        <source>As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked.</source>
-        <translation>Comme avec la souris et le clavier de cet ordinateur. Seulement quand cet ordinateur est déverrouillé.</translation>
     </message>
     <message>
         <source>In the Messages app. The names of its contacts are kept here while this is on.</source>
@@ -7843,6 +7835,14 @@
         <translation>%1&#xa0;%, en charge</translation>
     </message>
     <message>
+        <source>Files go to Downloads, links open in the browser, text goes to the clipboard. Only while this computer is unlocked.</source>
+        <translation>Les fichiers vont dans Téléchargements, les liens s’ouvrent dans le navigateur, le texte va dans le presse-papiers. Seulement quand cet ordinateur est déverrouillé.</translation>
+    </message>
+    <message>
+        <source>As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked, and never while it asks for a password.</source>
+        <translation>Comme avec la souris et le clavier de cet ordinateur. Seulement quand cet ordinateur est déverrouillé, et jamais pendant qu’il demande un mot de passe.</translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
@@ -7883,6 +7883,10 @@
     <message>
         <source>Connected</source>
         <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
         <source>Ring</source>
@@ -7957,6 +7961,10 @@
     <message>
         <source>Waiting for its answer</source>
         <translation>En attente de sa réponse</translation>
+    </message>
+    <message>
+        <source>Waiting for you to compare the codes</source>
+        <translation>À vous de comparer les codes</translation>
     </message>
     <message>
         <source>Answer…</source>
@@ -8205,8 +8213,8 @@
         <translation>Ouvrez KDE Connect sur l’appareil, puis réessayez.</translation>
     </message>
     <message>
-        <source>If both devices show this code, accept on “%1”.</source>
-        <translation>Si les deux appareils affichent ce code, acceptez sur «&#xa0;%1&#xa0;».</translation>
+        <source>If both devices show this code, accept on “%1”, then here.</source>
+        <translation>Si les deux appareils affichent ce code, acceptez sur «&#xa0;%1&#xa0;», puis ici.</translation>
     </message>
     <message>
         <source>Pair</source>
@@ -31423,8 +31431,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Processus</translation>
     </message>
     <message>
-        <source>Processeur</source>
-        <translation>Processeur</translation>
+        <source>CPU</source>
+        <translation>CPU</translation>
     </message>
     <message>
         <source>GPU</source>

@@ -150,6 +150,14 @@ srv main "SELECT text/plain;charset=utf-8|hex:$(hex 'before the start')"
 start_helper a "$tmp/main.sock" --retention 600000
 waitline "$tmp/a.out" '^S\|ok' 5 >/dev/null || bad "the helper did not start"
 check "no core file of what was copied (ADR-0101)" "0 0" "$(awk '/^Max core file size/ { print $5, $6 }' "/proc/$pid_a/limits" 2>/dev/null)"
+# Nor its memory for the person's other programs (PR_SET_DUMPABLE): the kernel then refuses what it lets them read of this shell. Root reads all.
+if ((EUID != 0)); then
+  readable() { if head -c 1 "/proc/$1/environ" >/dev/null 2>&1; then echo read; else echo refused; fi; }
+  check "nor its memory read by the person's other programs" "read refused root" \
+    "$(readable $$) $(readable "$pid_a") $(stat -c %U "/proc/$pid_a/environ" 2>/dev/null)"
+else
+  echo "SKIP clipboard_helper: its memory closed to the person's other programs: this test runs as root"
+fi
 check "lock state reported at start" "L|0" "$(waitline "$tmp/a.out" '^L\|' 2)"
 sleep 0.3
 check "no data-control device before the shell resumes" 0 "$(count "$tmp/main.out" '^DEVICE$')"
@@ -1023,6 +1031,8 @@ paste_is "kept: an insertion over a copy offered again gives it back" kc "$plain
 # Nothing says any more whose copy it was: a password manager's would be judged by the window in front now.
 check "kept: --announce: neither the emoji nor the copy given back is asked about" "$((asked + 1)) C" "$(count "$tmp/kcann.out" '^O\|') $(tail -n 1 "$tmp/kcann.out")"
 exec {hlp_kcann}>&-
+# i8 serves the copy it gave back until another one comes, and holds this input open, which it inherited: the announcer is told to end.
+kill "$pid_kcann" 2>/dev/null
 wait "$pid_kcann" 2>/dev/null
 
 # Clear History: what the person clears does not come back, and what was kept for them leaves the clipboard.

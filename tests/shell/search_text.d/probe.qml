@@ -14,6 +14,10 @@ ShellRoot {
     property string waited: ""
     property int ticks: 0
 
+    // The results without the ways on that Search offers when nothing is found (Search.elsewhere), and whether it says that nothing was.
+    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere")
+    readonly property bool none: search.nothingFound || search.groups.some(g => g.id === "elsewhere")
+
     function check(name: string, ok: bool): void {
         if (!ok)
             failures.push(name + " [" + JSON.stringify(search.detail) + "]");
@@ -60,10 +64,13 @@ ShellRoot {
         id: clip
         property string types: ""
         property string text: ""
-        command: ["sh", "-c", "printf '%s' \"$2\" >\"$1/types\"; printf '%s' \"$3\" >\"$1/text\"", "sh", Quickshell.env("GF_CLIP"), types, text]
+        property string next: ""
+        command: ["sh", "-c", "printf '%s' \"$2\" >\"$1/types\"; printf '%s' \"$3\" >\"$1/text\"; printf '%s' \"$4\" >\"$1/next\"", "sh", Quickshell.env("GF_CLIP"), types, text, next]
     }
 
-    function copy(types: string, text: string, then: var): void {
+    // `next`: what a password manager copies once the types were asked for.
+    function copy(types: string, text: string, then: var, next: var): void {
+        clip.next = next ?? "";
         clip.types = types;
         clip.text = text;
         clip.running = true;
@@ -88,7 +95,7 @@ ShellRoot {
     Component.onCompleted: {
         search.show("");
         search.setQuery("summarize copied text");
-        check("no model, no command", search.items.length === 0);
+        check("no model, no command", root.rows.length === 0);
         when("the model", () => search.localModel.model !== "", () => copy(plain, "Un lac.\n  <b>Bleu</b> & $(id)\n", whole));
     }
 
@@ -115,8 +122,8 @@ ShellRoot {
             check("closing Search forgets it", search.textCommands.current === null);
             search.show("");
             search.setQuery("translate to spanish zqx good morning");
-            check("a typed text is on its row, over Ask, and nothing is chosen", search.items.length === 2 && search.items[0].title === "Translate to Spanish: zqx good morning" && search.items[1].kind === "ask" && search.selected === -1);
-            search.activate(search.items[0], false);
+            check("a typed text is on its row, over Ask, and nothing is chosen", root.rows.length === 2 && root.rows[0].title === "Translate to Spanish: zqx good morning" && root.rows[1].kind === "ask" && search.selected === -1);
+            search.activate(root.rows[0], false);
             check("its row sends it", search.details.length === 1 && search.detail.id === "answer" && search.question !== null);
             when("the translation", () => search.detail.state === "done", refused);
         });
@@ -125,17 +132,24 @@ ShellRoot {
     function refused(): void {
         copy("text/plain;charset=utf-8\nx-kde-passwordManagerHint\n", "hunter2", () => run("improve copied text", "Improve Copied Text", () => {
             check("a password is not read", search.detail.state === "failed" && search.detail.text === "" && search.detail.message.indexOf("password") > 0);
-            copy("image/png\n", "PNG", () => run("explain this", "Explain Copied Text", () => {
-                check("a picture is not a text", search.detail.state === "failed" && search.detail.message === "What you copied is not a text.");
-                copy(plain, "a".repeat(20001), () => run("explain this", "Explain Copied Text", () => {
-                    check("too long is refused, never cut", search.detail.state === "failed" && search.detail.text === "" && search.detail.message.indexOf("20,001") > 0);
-                    copy("", "", () => run("explain this", "Explain Copied Text", () => {
-                        check("nothing copied", search.detail.state === "failed" && ids() === "again");
-                        copy(plain, "Snail water", () => {
-                            search.runDetailAction("again");
-                            when("the text at last", () => search.detail.state === "done", stopped);
-                        });
-                    }));
+            copy(plain, "a text", () => run("improve copied text", "Improve Copied Text", () => {
+                check("nor one copied while a text was being read", search.detail.state === "failed" && search.detail.text === "" && search.detail.message.indexOf("password") > 0);
+                refusedMore();
+            }), "hunter2");
+        }));
+    }
+
+    function refusedMore(): void {
+        copy("image/png\n", "PNG", () => run("explain this", "Explain Copied Text", () => {
+            check("a picture is not a text", search.detail.state === "failed" && search.detail.message === "What you copied is not a text.");
+            copy(plain, "a".repeat(20001), () => run("explain this", "Explain Copied Text", () => {
+                check("too long is refused, never cut", search.detail.state === "failed" && search.detail.text === "" && search.detail.message.indexOf("20,001") > 0);
+                copy("", "", () => run("explain this", "Explain Copied Text", () => {
+                    check("nothing copied", search.detail.state === "failed" && ids() === "again");
+                    copy(plain, "Snail water", () => {
+                        search.runDetailAction("again");
+                        when("the text at last", () => search.detail.state === "done", stopped);
+                    });
                 }));
             }));
         }));
@@ -155,7 +169,7 @@ ShellRoot {
                 search.localModel.enabled = false;
                 search.show("");
                 search.setQuery("translate to spanish good morning");
-                check("no model, no row", search.items.length === 0);
+                check("no model, no row", root.rows.length === 0);
                 finish();
             });
         });

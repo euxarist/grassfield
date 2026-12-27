@@ -75,7 +75,7 @@ SettingsPage {
     readonly property ListModel alertsModel: ListModel {}
 
     onPhonesChanged: System.syncModel(callersModel, root.phones, "address")
-    onAlertsChanged: System.syncModel(root.alertsModel, root.alerts.phones.map(p => ({address: p.address, name: p.name, allowed: p.on, place: p.state, messages: p.messages, reading: p.messagesState})), "address")
+    onAlertsChanged: System.syncModel(root.alertsModel, root.alerts.phones.map(p => ({address: p.address, name: p.name, allowed: p.on, where: p.state, messages: p.messages, reading: p.messagesState})), "address")
 
     onDevicesChanged: {
         System.syncModel(pairedModel, Connect.paired(root.devices), "device");
@@ -108,7 +108,7 @@ SettingsPage {
 
     // A device that asks is answered here at once: its notification opened this pane.
     function offer(): void {
-        const waiting = root.offered.filter(id => root.devices.some(d => d.id === id && d.pairing === "asking"));
+        const waiting = root.offered.filter(id => root.devices.some(d => d.id === id && Connect.waits(d)));
         const next = Connect.asking(root.devices, waiting);
         root.offered = next !== "" ? waiting.concat([next]) : waiting;
         if (next !== "")

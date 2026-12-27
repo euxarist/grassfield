@@ -613,6 +613,12 @@ Scope {
             if (SessionState.locked)
                 root.keyboardMode = false;
         }
+
+        // A security sheet that may hold the keyboard comes: the Dock gives it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
+                root.keyboardMode = false;
+        }
     }
 
     // Any shell popup (Dock menu, menu-bar menus, Control Center, ...) opening, switching or closing.

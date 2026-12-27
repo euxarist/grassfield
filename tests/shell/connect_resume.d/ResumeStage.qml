@@ -1,7 +1,6 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import qs.platform
 
 // The compositor and the launches of tests/shell/connect_resume.sh: run.py makes SessionResume.qml of the staged shell read this
 // singleton where it reads Compositor and starts a program. Desktops 1 and 2 are on OFF-1 at first, 1 shown.
@@ -17,8 +16,6 @@ Singleton {
     property var started: []
     // [title, desktop] of what was moved.
     property var moved: []
-
-    signal desktopAdded(int id)
 
     component Window: QtObject {
         property string appId
@@ -50,8 +47,6 @@ Singleton {
         toplevel.space = id;
         if (root.spaces.indexOf(id) < 0) {
             root.spaces = root.spaces.concat([id]);
-            root.desktopAdded(id);
-            Compositor.desktopAdded(id); // Desktops hears the real one
             root.topologyRevision++;
         }
     }

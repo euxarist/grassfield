@@ -102,6 +102,25 @@ ShellRoot {
             return "ok";
         }
 
+        // The time after a refusal is over, and what came before is forgotten.
+        function forget(unused: string): string {
+            Agreement.refusedUntil = 0;
+            Agreement.refusals = 0;
+            Agreement.givenUp = 0;
+            return "ok";
+        }
+
+        // How long every program is refused from now, in seconds.
+        function refused(unused: string): string {
+            return String(Math.max(0, Math.ceil((Agreement.refusedUntil - Date.now()) / 1000)));
+        }
+
+        // A sheet that asks for a password opens or closes.
+        function sheet(on: string): string {
+            SessionState.authorizing = on === "on";
+            return "ok";
+        }
+
         // Another popup opens, or the open one closes ("").
         function popup(kind: string): string {
             if (kind === "")
@@ -115,6 +134,16 @@ ShellRoot {
         function gone(address: string): string {
             fakeWindows.toplevels = {
                 values: fakeWindows.toplevels.values.filter(t => t.address !== address)
+            };
+            return "ok";
+        }
+
+        // The window at `address` is another application's: the first one closed, and its address was given again.
+        function becomes(address: string, app: string): string {
+            fakeWindows.toplevels = {
+                values: fakeWindows.toplevels.values.map(t => t.address === address ? Object.assign({}, t, {
+                            appId: app
+                        }) : t)
             };
             return "ok";
         }

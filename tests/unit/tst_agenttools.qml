@@ -54,13 +54,21 @@ TestCase {
     }
 
     function test_handles() {
-        const drawn = [0.5, 0.5, 0.25];
-        const first = Tools.handles({}, ["a1", "b2"], () => drawn.shift());
-        compare(first, {w80000000: "a1", w40000000: "b2"}, "never the same handle twice");
-        const next = Tools.handles(first, ["b2", "c3"], () => 0);
-        compare(next, {w80000000: "a1", w40000000: "b2", w00000000: "c3"}, "a window keeps its handle, and a closed one's is not given again");
+        const win = (address, app) => ({address: address, app: app});
+        const draw = list => () => list.shift();
+        const first = Tools.handles({}, [win("a1", "paper"), win("b2", "mail")], draw([0.5, 0.5, 0.25]));
+        compare(first, {w80000000: win("a1", "paper"), w40000000: win("b2", "mail")}, "never the same handle twice");
+        const next = Tools.handles(first, [win("b2", "mail"), win("c3", "paper")], draw([0.5, 0]));
+        compare(next, {w40000000: win("b2", "mail"), w00000000: win("c3", "paper")}, "a window keeps its handle; a closed one's is dropped, and not given to the next");
+        const reused = Tools.handles(next, [win("b2", "paper"), win("c3", "paper")], draw([0.25, 0.75]));
+        compare(reused, {wc0000000: win("b2", "paper"), w00000000: win("c3", "paper")}, "the address of a closed window, another app's now, is another window");
+        compare(Tools.handles(next, [], () => 0), {});
         compare(Object.keys(first).length, 2);
         for (const h of Object.keys(next))
             verify(Tools.valid("minimize_window", {window: h}), h);
+    }
+
+    function test_refusedLongerEachTime() {
+        compare([1, 2, 3, 4, 5, 6, 100].map(n => Tools.refusedMs(n) / 1000), [30, 60, 120, 240, 480, 480, 480]);
     }
 }
