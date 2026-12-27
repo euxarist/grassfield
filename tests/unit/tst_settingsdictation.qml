@@ -153,7 +153,7 @@ TestCase {
         compare(b.acts, ["voxtype config set whisper.language fr"], "the restart waits for the file");
         b.files[testCase.file] = b.files[testCase.file].replace("\"en\"", "\"fr\"");
         b.finished("dictation.language", true, "");
-        compare(b.acts, ["voxtype config set whisper.language fr", "systemctl --user restart voxtype.service"]);
+        compare(b.acts, ["voxtype config set whisper.language fr", "systemctl --user try-restart voxtype.service"]);
         compare(p.speechMissing, "");
         b.finished("dictation.restart", true, "");
         verify(!p.speechFailed);

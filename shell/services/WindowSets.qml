@@ -110,10 +110,16 @@ Singleton {
 
     function rename(id: string, name: string): void {
         Settings.setWindowSets(Sets.renamed(root.sets, id, name, Tokens.overviewDesktopNameMax));
+        // The keys of its command in Search (ADR-0097) follow it.
+        const set = Sets.find(root.sets, id);
+        if (set)
+            SessionConfig.renameCommand("windowset." + id, qsTranslate("BuiltinCommands", "Mise en Place: %1").arg(set.name));
     }
 
     function remove(id: string): void {
         Settings.setWindowSets(Sets.removed(root.sets, id));
+        // Free again: a later set may get its id.
+        SessionConfig.renameCommand("windowset." + id, "");
     }
 
     // ---- opening ----

@@ -66,4 +66,4 @@ function languageArgv(code) {
     return ["voxtype", "config", "set", "whisper.language", code];
 }
 
-const RESTART = ["systemctl", "--user", "restart", "voxtype.service"];
+const RESTART = ["systemctl", "--user", "try-restart", "voxtype.service"];

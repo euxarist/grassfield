@@ -225,6 +225,13 @@ ShellRoot {
     // The keys the person gave commands: each runs one without Search, or Search says why not.
     function keys(): void {
         check("the file of the shortcuts is read", SessionConfig.commandKeys("kept.a") === "Super+Ctrl+W" && SessionConfig.commandKeys("kept.b") === "");
+        // A Mise en Place or a layout that goes takes its keys with it: the next one gets the same id.
+        check("a set and a layout have keys", SessionConfig.commandKeys("windowset.set-1") === "Super+F9" && SessionConfig.commandKeys("win.arrange.user-1") === "Super+F10");
+        WindowSets.rename("set-1", "Home");
+        check("the keys follow a set", SessionConfig.commandName("windowset.set-1") === "Mise en Place: Home" && SessionConfig.commandKeys("windowset.set-1") === "Super+F9");
+        WindowSets.remove("set-1");
+        Layouts.save([]);
+        check("and go with it", SessionConfig.commandName("windowset.set-1") === "" && SessionConfig.commandName("win.arrange.user-1") === "");
         search.show("work");
         search.selected = search.items.findIndex(i => i.title === "Work mode");
         check("the actions", search.openActions() && search.actionList.some(a => a.id === "shortcut" && a.shortcut === "Super+Ctrl+W"));

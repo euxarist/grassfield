@@ -866,7 +866,7 @@ bool isAllowedAction(const QStringList &argv)
             && code.match(argv.at(4)).hasMatch();
     }
     if (argv.first() == QLatin1String("systemctl"))
-        return argv == QStringList{QStringLiteral("systemctl"), QStringLiteral("--user"), QStringLiteral("restart"), QStringLiteral("voxtype.service")};
+        return argv == QStringList{QStringLiteral("systemctl"), QStringLiteral("--user"), QStringLiteral("try-restart"), QStringLiteral("voxtype.service")};
     // General > Fonts > Terminal and code: Omarchy's command writes the family in the terminals' files and in fontconfig's "monospace".
     if (argv.first() == QLatin1String("omarchy-font-set")) {
         static const QRegularExpression family(QRegularExpression::anchoredPattern(QStringLiteral("[\\p{L}\\p{N}][\\p{L}\\p{N} ._+&'()-]{0,99}")), QRegularExpression::UseUnicodePropertiesOption);

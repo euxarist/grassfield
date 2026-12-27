@@ -26,6 +26,7 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
 - Agent Usage runs Omarchy's own program, which reads the sign-ins of the AI tools on this computer (`docs/specs/menubar.md`; owner decision Q-157).
   The notice says so.
+- A history of an earlier version that cannot be read is set aside whole (`notifications.json.corrupt-…`), with the words it held.
 - What Cloudflare records in front of `packages.grassfield.site` is set in the project's account there, not in this repository.
 
 ## Tests

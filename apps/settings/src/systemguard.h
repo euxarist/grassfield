@@ -137,7 +137,7 @@ bool isPrinterUri(const QString &uri);
 // through pkexec and the polkit action org.grassfield.packages.set-channel), for /usr/lib/grassfield/grassfield-report (About >
 // Create Diagnostic Report…, ADR-0053: read-only commands, one private file in the user's Downloads folder) no argument at all,
 // for /usr/lib/grassfield/grassfield-login (General > At the Next Login) exactly `set grassfield` or `set omarchy`, for voxtype exactly
-// `config set whisper.language <two or three letters>`, for systemctl exactly `--user restart voxtype.service`.
+// `config set whisper.language <two or three letters>`, for systemctl exactly `--user try-restart voxtype.service`.
 bool isAllowedAction(const QStringList &argv);
 
 // `argv` asks the person's fcitx5 to keep its input methods, or gives it the ones to have (Keyboard > Input Sources).

@@ -10,4 +10,4 @@
   languages of the page, and give the same sum to the site's Download page with the version it belongs to. The page, the site and the
   host must agree when a version is out; between two versions the page follows the tree and the host still serves the last version.
 - The site's Download page gives the commands, the requirements, the key's fingerprint and the checksum since 2026-11-05. The site stays
-  out of the search engines, and the legal review (gate D1c) stays mandatory before any public announcement.
+  out of the search engines until the owner announces Grassfield. Gate D1c is closed (Q-155, ADR-0109); D1b still comes before the public 1.0.

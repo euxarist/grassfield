@@ -310,7 +310,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
    - Keyboard > Dictation in another language than English (`Dictation.js`): Omarchy installs Voxtype with `base.en`, a model that understands English only, and `language = "en"` in its file. When the session's
      language is another one that Whisper knows, the page reads that file (`voxtype/config.toml` of the person's configuration folder, else `/etc`'s, else Voxtype's defaults) and shows one step at a time: the row
      "Speech model" says that the model in use understands English only and which names to choose from (those without ".en"; the sheet says it too); once the model understands the language, a row "Language" offers
-     "Dictate in français". That runs `voxtype config set whisper.language fr`, reads the file again, then `systemctl --user restart voxtype.service`, both exact in `systemguard.cpp`; if the file does not say the
+     "Dictate in français". That runs `voxtype config set whisper.language fr`, reads the file again, then `systemctl --user try-restart voxtype.service` (one that was stopped stays stopped), both exact in `systemguard.cpp`; if the file does not say the
      language after that, or Voxtype does not start again, the group's footnote says so. Nothing is written by Grassfield itself, and nothing is said with another engine than Whisper, a server, Voxtype's `[dictation]`
      table, or a form of the file that is not read. Without Voxtype, the row says before the installation that the model is English only. Tests: `tests/unit/tst_settingsdictation.qml`. Known limit: the commands were
      read in Voxtype's manual (1.4.4) and not run against it.

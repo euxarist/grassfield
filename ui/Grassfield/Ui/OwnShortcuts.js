@@ -27,7 +27,7 @@ const IN_TEXT = ["Clipboard history", "Emoji & Characters", "Previous input sour
 // The action of the command `id`, whose name is `title`; "" when there is none by that id. The name is cut so that its line stays one the
 // session reads; a name with nothing the file can hold is the id.
 function commandAction(id, title) {
-    let name = String(title).replace(/["\\\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+    let name = String(title).replace(/["\\\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]+/g, " ").replace(/\s+/g, " ").trim();
     while (encodeURIComponent(name.replace(/[\ud800-\udfff]/g, "xx")).replace(/%../g, "x").length > NAME_BYTES)
         name = Array.from(name).slice(0, -1).join("").trim();
     const action = "search:" + id + " " + (name || id);

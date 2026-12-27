@@ -115,7 +115,7 @@ with open(os.path.join(config, "grassfield.json"), "w") as f:
 folder = os.path.join(runtime, "grassfield")
 state_file, frozen, choice = (os.path.join(folder, n) for n in ("capture-state.json", "frozen", "capture-choice.json"))
 marker = os.path.join(runtime, "grassfield-lock-default")
-bait = os.path.join(scratch, "bait")
+bait, twice = os.path.join(scratch, "bait"), os.path.join(scratch, "twice")
 ENV = {"PATH": fake + ":/usr/bin:/bin", "HOME": home, "FAKE_LOG": log, "FAKE_MONITORS": MONITORS, "XDG_RUNTIME_DIR": runtime,
        "FAKE_DESKTOP": desktop, "FAKE_SIZES": "DP-1=1200x800,DP-2=600x400"}
 GOOD = "101,53 203x77"
@@ -432,18 +432,19 @@ if st:
                 "cancelfalse": json.dumps({"v": 1, "token": tok, "cancel": False}),
                 "garbage": "{" * 4000, "notjson": "hello", "nonascii": json.dumps({"v": 1, "token": tok, "geometry": GOOD}) + "é",
                 "array": "[1]"}.get(kind, good)
-        # The helper reads all along: the mode is set before the content, and the bait keeps a second name of its own. Without it,
-        # taking the hard link away between the helper's open and its check left one name: a valid choice, and the wait ended.
-        path = bait if kind in ("link", "hardlink") else choice
+        # The helper reads all along: the mode is set before the content, and the file of the hard link keeps a second name of its own.
+        # Without it, taking the hard link away between the helper's open and its check left one name: a valid choice, and the wait
+        # ended. The file the symbolic link leads to has one name only: nothing but the link itself makes it refused.
+        path = {"link": bait, "hardlink": twice}.get(kind, choice)
         with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode), "wb") as f:
             os.fchmod(f.fileno(), mode)
             f.write(body.encode("utf-8"))
-        if not os.path.lexists(bait + ".kept"):
-            os.link(bait, bait + ".kept")
         if kind == "link":
             os.symlink(bait, choice)
         elif kind == "hardlink":
-            os.link(bait, choice)
+            if not os.path.lexists(twice + ".kept"):
+                os.link(twice, twice + ".kept")
+            os.link(twice, choice)
 
     wrongly = []
     for kind in ("link", "hardlink", "mode644", "big", "wrongtoken", "outside", "version", "vbool", "vfloat", "extra", "both", "cancelfalse", "garbage",

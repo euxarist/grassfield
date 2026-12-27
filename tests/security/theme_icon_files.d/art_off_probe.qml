@@ -12,6 +12,9 @@ ShellRoot {
     readonly property string url: Quickshell.env("PROBE_BASE") + "/off.png"
     property int waited: 0
 
+    // Asked before the settings file is read too, as a player that plays at login makes the views do: nothing goes out meanwhile.
+    Component.onCompleted: ThemeIcons.artSource(root.url)
+
     Timer {
         interval: 250
         running: true

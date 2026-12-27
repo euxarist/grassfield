@@ -262,10 +262,10 @@ TEST(SystemGuard, DictationLanguage)
     const auto unit = [](const char *verb, const char *name) {
         return isAllowedAction({QStringLiteral("systemctl"), QStringLiteral("--user"), QString::fromUtf8(verb), QString::fromUtf8(name)});
     };
-    EXPECT_TRUE(unit("restart", "voxtype.service"));
+    EXPECT_TRUE(unit("try-restart", "voxtype.service"));
     EXPECT_FALSE(unit("stop", "voxtype.service"));
     EXPECT_FALSE(unit("restart", "grassfield-shell.service"));
-    EXPECT_FALSE(isAllowedAction({QStringLiteral("systemctl"), QStringLiteral("restart"), QStringLiteral("voxtype.service")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("systemctl"), QStringLiteral("try-restart"), QStringLiteral("voxtype.service")}));
 }
 
 // Updates > Firmware (audit 2, A11-41): what fwupd knows is a question, bringing its list up to date an action, and nothing else of it

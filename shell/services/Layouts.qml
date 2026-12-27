@@ -183,10 +183,14 @@ Singleton {
     }
 
     // The Layout Editor's Save: `layouts` are the person's now. What named one that is gone (an active layout, a window of Mise en
-    // place) forgets it: a later layout may get its id.
+    // place, the keys of its command in Search) forgets it: a later layout may get its id.
     function save(layouts: var): void {
         const gone = Settings.windowLayouts.map(l => l.id).filter(id => !layouts.some(l => l.id === id));
         Settings.setWindowLayouts(layouts);
+        for (const id of gone)
+            SessionConfig.renameCommand("win.arrange." + id, "");
+        for (const l of layouts)
+            SessionConfig.renameCommand("win.arrange." + l.id, qsTranslate("BuiltinCommands", "Arrange Windows: %1").arg(l.name));
         if (gone.length === 0)
             return;
         const read = known => WindowLayouts.activeFromStored(Settings.activeLayoutsDisplays, Settings.activeLayoutsDesktops, id => typeof id === "string" && known(id));

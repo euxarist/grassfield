@@ -62,8 +62,14 @@ return {
   { "search:kept.c Gone app", "", "SUPER + F6" },
   { "search:sys.keep Keep as a Command…", "", "SUPER + F7" },
   { "search:text.summarize Summarize", "", "SUPER + F8" },
+  { "search:windowset.set-1 Mise en Place: Work", "", "SUPER + F9" },
+  { "search:win.arrange.user-1 Arrange Windows: Office", "", "SUPER + F10" },
 }
 L
+cat >"$tmp/keys/config/grassfield.json" <<'J'
+{"version": 1, "windows": {"sets": [{"id": "set-1", "name": "Work", "windows": [{"app": "org.test.Paper", "display": "d", "desktop": 1, "frame": [0, 0, 500, 500]}]}],
+ "layouts": [{"id": "user-1", "name": "Office", "zones": [[0, 0, 40, 120], [40, 0, 80, 120]]}]}}
+J
 cat >"$tmp/read/config/commands.json" <<'J'
 {"v": 1, "kept": [
   {"id": "kept.a", "name": "Gone app", "steps": [{"action": "appearance", "value": "dark"}, {"action": "open", "value": "org.test.Gone"}]},
