@@ -23,7 +23,6 @@ Sheet {
     }
 
     readonly property bool held: sheet.holders !== null && sheet.holders.length > 0
-    readonly property bool windowActive: sheet.Window.active
     onWindowActiveChanged: {
         if (sheet.windowActive && sheet.shown)
             sheet.app.readUsedBy(sheet.url);
