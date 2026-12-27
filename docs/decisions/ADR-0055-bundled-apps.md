@@ -1,5 +1,5 @@
 # ADR-0055: Bundled apps: Sanaga is the browser and Grassfield Notes is the notebook of the session
-Status: Proposed (2026-11-09), applied provisionally (owner rule of 2026-10-28), awaiting the owner's ratification; D-1 to D-5 and D-7
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed (2026-11-09), applied provisionally (owner rule of 2026-10-28), awaiting the owner's ratification; D-1 to D-5 and D-7
 follow the owner decision of 2026-11-08, D-6 was decided on 2026-11-09 under the owner's delegated rule (closest to macOS 27, no
 technical step for the end user) · Date: 2026-11-09 · Decider: owner (ratify), integrator (merge) · Number:
 0055
@@ -33,6 +33,11 @@ browser keeps it.
   repository, the source archive of that commit verified by a SHA-256 recorded in the PKGBUILD; a build with a different
   checksum fails. Both go into the same signed channel as grassfield-desktop (ADR-0033). Today's pins: sanaga `67b0296` (0.6.0, 2026-11-23),
   grassfield-notes `0fcc1fd` (the system clipboard and the editing audit, 2026-11-23).
+  Each recipe also installs, beside the program's `LICENSE` in `/usr/share/licenses/<package>/`, the notices of what is built into the
+  program and is not its own. Sanaga carries Inter and Noto, whose licence (OFL 1.1) asks for its notice in every copy: its recipe
+  installs `assets/FONTS-LICENSE.md` when the source has it (it does at `67b0296`, and Sanaga's own recipe installs it from its next version on; usage audit
+  of 24 December, A10-03):
+  `if [[ -f assets/FONTS-LICENSE.md ]]; then install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/" assets/FONTS-LICENSE.md; fi`.
 - **D-4 Updates are Software Update's.** The apps update with the OS: a new pin is a new package version in the channel, shown
   and installed by Settings > Software Update like every other package (ADR-0033), with the same staged rollout (ADR-0050). The
   apps have no updater of their own in this session.

@@ -32,9 +32,10 @@ Folio window open.
 2. **What a request does**
    - `ShowItems`: Files opens each item's folder, the item selected; items of one folder share a window
      (`grassfield-files --select -- URL…`).
-   - `ShowFolders`: Files opens each folder. An address that is a file gets Files' own "not a folder" view: it is not opened.
+   - `ShowFolders`: Files opens each folder (`grassfield-files --folders -- URL…`). An address that is a file is shown selected in its
+     folder: it is not opened, and an archive is not expanded, as one that a person opens with Files is since 1.0.0-rc16.
    - `ShowItemProperties`: the items' cards (`grassfield-files --info -- URL…`).
-   - **Nothing is ever opened in an application, run or mounted.** `--select` and `--info` have no path to `FilesApp::open`.
+   - **Nothing is ever opened in an application, run or mounted.** `--select`, `--info` and `--folders` have no path to `FilesApp::open` (`FilesApp::setShowOnly`).
 3. **What is accepted**: `file:` addresses of this computer (no host, `localhost`, or the computer's own name), absolute, without a NUL.
    Others are left out; when nothing is left the caller gets a D-Bus error (`InvalidArgs`), which lets it fall back or say so. A
    server's address is refused: an application must not make Files connect somewhere. At most 100 addresses and 10 windows a call
@@ -53,8 +54,8 @@ Folio window open.
    - The program does not take the name from an owner that is already there; it waits for it to be free.
 6. **Development**: the program refuses to run outside a Grassfield session, except on a private test bus (ADR-0019, as
    grassfield-portal).
-7. **The shell shows files the same way**: Search's and the capture card's "show in folder" use `grassfield-files --select`, so the
-   file is selected there too.
+7. **The shell shows files the same way**: Search asks this program (`shell/services/show-items.sh`, 1.0.0-rc16), and the capture card
+   starts `grassfield-files --select`, so the file is selected there too.
 
 ## Consequences
 - One more small process for the length of the session. Its cost is measured in the pull request.

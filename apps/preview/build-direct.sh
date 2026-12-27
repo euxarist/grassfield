@@ -13,11 +13,13 @@ mkdir -p "$out"
 # GCC 16 warns inside Qt headers (-Wsfinae-incomplete); keep our own warnings visible.
 cxxflags=(-std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <"$root/VERSION")\"") # VERSION: the one version source
 
-# Shared with Grassfield Files (Qt Core only), as in CMakeLists.txt.
-files=$here/../files/src
-files_logic=("$files/filelogic.cpp" "$files/launchguard.cpp" "$files/archivelogic.cpp" "$files/folderstylelogic.cpp" "$files/folderstylestore.cpp" "$files/taglogic.cpp" "$files/tagstore.cpp")
 # KDE Frameworks 6 ship CMake configs only (no pkg-config files).
 kf=(-I/usr/include/KF6/KService -I/usr/include/KF6/KCoreAddons -I/usr/include/KF6/KConfig -I/usr/include/KF6/KConfigCore)
+# What the viewer shares with Grassfield Files (as in CMakeLists.txt): the order of a folder, where Files keeps it, the lossless turn, what
+# opening an item may do.
+files=$here/../files/src
+files_logic=("$files/filelogic.cpp" "$files/launchguard.cpp" "$files/archivelogic.cpp" "$files/folderstylelogic.cpp" "$files/folderstylestore.cpp" "$files/taglogic.cpp" "$files/tagstore.cpp"
+  "$files/folderviews.cpp" "$files/imagerotate.cpp")
 
 if [[ ${1:-} == "--tests" ]]; then
   # tst_previewapp needs the backend (previewapp.cpp, its moc, Qt Quick for the image provider).
