@@ -1,6 +1,6 @@
 # `grassland` spec (plan) · apps-engineer, platform-engineer, security-engineer · ADR-0107 (Proposed)
 
-Status: steps 1 to 6 are built (the number in brackets is the ADR's step); steps 7 and 8 are the plan. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
+Status: steps 1 to 7 are built (the number in brackets is the ADR's step); step 8 is the trial. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
 checks and the installs are the Store's (`docs/specs/store.md`); the system's update is the one of `docs/specs/updates.md`.
 
 ## Purpose and non-goals
@@ -116,8 +116,10 @@ Continue? [y/N]:
 
 - **GL43.** [7] `repo enable aur` explains in three sentences what the AUR is, and asks. Off: nothing is asked of its site and no result mentions it.
 - **GL44.** [7] Every AUR install shows who maintains the package, whether that is still who created it, its last change, its votes, whether it is out of date or orphaned, what will be built, and offers the build script. The question's default is No and `-y` does not answer it.
-  An orphaned package, or one that changed hands or changed in the last days, says so first.
-- **GL45.** [7] It runs `grassfield-store-run` in this terminal, with the Store's pins, refusals and codes (ADR-0037 b.2). The same path runs Omarchy's setups (`--from-repo=setup`).
+  An orphaned package, or one that changed hands or changed in the last 14 days, says so first; so does each package of the AUR that it needs. Anyone may publish there, so a name of the system's, Omarchy's
+  or Grassfield's is refused.
+- **GL45.** [7] It runs `grassfield-store-run` in this terminal, with the Store's pins, refusals and codes (ADR-0037 b.2). The same path runs Omarchy's setups (`--from-repo=setup`), which the signed catalogue names; `-y` answers for those.
+- **GL45b.** [7] The AUR's updates come together, by `omarchy-update-aur-pkgs`, after the same warnings and a question that `-y` does not answer. `repo disable aur` removes nothing and names what is no longer updated.
 
 ## Every command of `dnf`
 
@@ -166,7 +168,7 @@ Grassfield's own: `why`, `doctor`, `audit`, `switch`, `permissions`, `webapp`, `
 | Every line of the table above answers, exit code included | a fixture of the names of `dnf --help`; no name may give "unknown command" | 1, then 6 |
 | Whole commands: words, exit codes, what is asked of the root program | the command in the test's process, on `tests/fixtures/grassland/` | 2 to 5 |
 | The root program: arguments, refusals, the list never removed, a cut terminal | `tests/shell/grassland_helper.sh` on the whole script, and `tests/integration/grassland.sh`, an Arch container with the real pacman and `sudo` | 2, 5 |
-| Flatpak, `switch`, web apps, updates, `doctor` | the fixture's flatpak, runner and Omarchy, one fault at a time | 3 to 5 |
+| Flatpak, `switch`, web apps, updates, `doctor`, the AUR, setups | the fixture's flatpak, runner, AUR and Omarchy, one fault at a time; a person's answers through a pseudo-terminal | 3 to 7 |
 | Partial upgrades | a system whose lists are newer than its packages: every command refuses | 2, 4 |
 | French, 80 columns, no colour, no terminal, `--json` | the outputs compared with files kept in the repository | each |
 
@@ -176,6 +178,7 @@ to Flathub. Passed when four of the five do all eight, and nobody has typed `pac
 ## Known limits
 
 - One package of a repository cannot be updated alone, and a former version cannot be installed alone: it is how Arch works.
+- An Omarchy setup is removed in the Store, which runs Omarchy's own removal; `remove` takes its packages only.
 - Data does not follow an app from one source to another.
 - The lists of the repositories are as old as the last system update: a very recent package appears after `upgrade`.
 - `sudo dnf …` does not reach the stand-in: `sudo` looks for commands in its own folders. It answers "command not found".

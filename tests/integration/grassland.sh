@@ -35,7 +35,7 @@ reason() { LC_ALL=C pacman -Qi "$1" | sed -n 's/^Install Reason *: //p'; }
 
 say "setup: the system up to date, the build, the real root program"
 sed -i 's/^#\?DisableSandbox.*//; /^\[options\]/a DisableSandbox' /etc/pacman.conf
-sed -i '/^NoExtract/d' /etc/pacman.conf
+grep '^NoExtract' /etc/pacman.conf >"$W/noextract"; sed -i '/^NoExtract/d' /etc/pacman.conf
 # A second mirror behind the image's own: some networks reach only one of them.
 echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' >>/etc/pacman.d/mirrorlist
 quiet pacman-key --init
@@ -138,7 +138,7 @@ type_it 'grassland install gvim'
 check "gvim beside vim: said before any download" 1 "grassland swap vim gvim"
 type_it 'grassland swap vim gvim' 'Continue?=>y\n' "$P"
 check "swap" 0 "gvim took the place of vim."
-installed gvim && ! installed vim && pass "… one for the other" || fail "swap left both, or none"
+[[ $(pacman -Qq vim) == gvim ]] && pass "… one for the other" || fail "swap left both, or none"
 
 say "a stop while it downloads, and the lock"
 type_it 'grassland install libreoffice-fresh' 'Continue?=>y\n' "$P" 'MB of=>\x03'
@@ -153,6 +153,9 @@ type_it 'grassland history'
 check "history names what was typed" 0 "installed: gvim"
 type_it 'grassland history undo last' 'Continue?=>n\n'
 check "undo goes by the ordinary plan" 1 "Nothing was changed."
+type_it 'grassland doctor' 'Reinstall them now?=>n\n'
+check "doctor sees the files this image came without" 1 "Files are missing from installed packages"
+sed -i "/^\[options\]/r $W/noextract" /etc/pacman.conf # as the image was: left out on purpose
 type_it 'grassland doctor'
 check "doctor on a sound system" 0 "No fault found."
 : >/var/lib/pacman/db.lck

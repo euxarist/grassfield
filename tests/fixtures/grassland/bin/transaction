@@ -3,6 +3,7 @@
   transaction plan-install NAME…   what -S --needed --print writes, "%n %v %r %s %l"; plan-download: -Sw. As
                                    the real one, neither says that an installed package is in the way
   transaction plan-remove NAME…    what -Rs --print writes, "%n %v"; the dependents' message and 1 when something needs them
+  transaction build NAME…          what a build from the AUR or a setup leaves: the packages, installed
   transaction apply VERB OP NAME…  what the root program does, with its files in run/grassfield-store and pacman.log
 """
 import os, re, sys
@@ -144,5 +145,11 @@ elif what == "plan-remove":
             sys.exit("error: target not found: " + n)
     for n in with_unneeded(rest, local):
         print(n, local[n][0]["Version"])
+elif what == "build":
+    sync, local = records("sync.txt"), records("local.txt")
+    for n in rest:
+        record = sync.get(n) or ({"Name": n}, "Name            : %s\nVersion         : 2.0-1\nDescription     : built\nInstalled Size  : 1.00 MiB" % n)
+        add(local, record, True)
+    write(local)
 else:
     sys.exit(apply(rest[0], rest[1], rest[2:]))

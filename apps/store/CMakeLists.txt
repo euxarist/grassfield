@@ -143,6 +143,7 @@ if(GTest_FOUND)
     target_compile_definitions(store-unit-tests PRIVATE STORE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/store")
     add_test(NAME store-unit-tests COMMAND store-unit-tests)
     add_executable(grassland-unit-tests
+        ../../tests/unit/grassland/tst_aur.cpp
         ../../tests/unit/grassland/tst_care.cpp
         ../../tests/unit/grassland/tst_change.cpp
         ../../tests/unit/grassland/tst_cli.cpp

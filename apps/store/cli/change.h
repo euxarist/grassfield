@@ -101,6 +101,7 @@ Pending pendingRestart();
 
 // The AUR and Omarchy's setups (commands_aur.cpp).
 int installOther(const Invocation &in, const Candidate &c);
+int installSetup(const Invocation &in, const store::CatalogApp &app); // one of the signed catalogue's
 int upgradeAur(const Invocation &in, const QList<Update> &updates);
 int enableAur(const Invocation &in);
 int disableAur();

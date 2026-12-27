@@ -10,6 +10,7 @@ records() {
       { echo "error: package '$n' was not found" >&2; bad=1; }
   done
 }
+has() { grep -qx "Name            : $2" "$1"; }
 bad=0
 case "$1" in
   -Si) shift; [ "${1:-}" = -- ] && shift; if [ $# -eq 0 ]; then cat "$here/sync.txt"; else records "$here/sync.txt" "$@"; fi ;;
@@ -25,6 +26,12 @@ case "$1" in
     [ "${1:-}" != -- ] || shift
     [ $# -eq 0 ] || { records "$here/local.txt" "$@" >/dev/null; exit $bad; }
     sed -n 's/^Name            : //p' "$here/local.txt" ;;
+  -T) # the needs that are not met
+    shift
+    [ "${1:-}" != -- ] || shift
+    for n in "$@"; do has "$here/local.txt" "${n%%[<>=]*}" || { echo "$n"; missing=127; }; done
+    bad=${missing:-0} ;;
+  -Sp) shift 4; has "$here/sync.txt" "$1" && echo "$1" || { echo "error: target not found: $1" >&2; exit 1; } ;;
   -Slq) sed -n 's/^Name            : //p' "$here/sync.txt" ;;
   # What a test makes wrong: packages of an update that did not finish, files that are gone, a need that is not met.
   -Qu) [ ! -f "$here/outdated.txt" ] || cat "$here/outdated.txt" ;;

@@ -122,6 +122,10 @@ void sayNotFound(const Found &found, const QString &source)
             out().error(Grassland::tr("To look for it there: grassland search %1").arg(name));
         return;
     }
+    if ((source == QLatin1String("aur") && !sys().aurOn()) || (source == QLatin1String("flathub") && !sys().flathubOn())) {
+        out().error(Grassland::tr("%1 is off: nothing is looked for there. To turn it on: grassland repo enable %2").arg(sourceName(source), source));
+        return;
+    }
     if (!source.isEmpty() && !found.names.isEmpty()) {
         out().error(Grassland::tr("%1 is not in the source “%2”.").arg(clean(found.typed), clean(source)));
         return;

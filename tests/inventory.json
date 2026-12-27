@@ -464,6 +464,7 @@
  {"path": "tests/unit/store/tst_aur.cpp", "layer": "logic"},
  {"path": "tests/unit/store/tst_flatpak.cpp", "layer": "logic"},
  {"path": "tests/unit/store/tst_flatpakpermissions.cpp", "layer": "logic"},
+ {"path": "tests/unit/grassland/tst_aur.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_care.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_change.cpp", "layer": "logic"},
  {"path": "tests/unit/grassland/tst_cli.cpp", "layer": "logic"},

@@ -78,7 +78,14 @@ QStringList wrapped(const QString &text, int width, int indent)
     QStringList out;
     const QString margin(indent, QLatin1Char(' '));
     QString row;
-    for (const QString &word : text.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+    QStringList words = text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    // The command a text ends with ("To install it: grassland install …") stays on one line, to be read and copied whole.
+    if (const qsizetype at = words.lastIndexOf(QLatin1String("grassland")); at > 0 && words.at(at - 1).endsWith(QLatin1Char(':'))) {
+        const QString command = words.mid(at).join(QLatin1Char(' '));
+        if (!command.contains(QLatin1String(". ")) && cells(command) + indent <= width)
+            words = words.mid(0, at) << command;
+    }
+    for (const QString &word : std::as_const(words)) {
         if (!row.trimmed().isEmpty() && width > 0 && cells(row) + 1 + cells(word) > width) {
             out.append(row);
             row = margin + word;

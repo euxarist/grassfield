@@ -9,6 +9,8 @@
 #include "terminal.h"
 
 #include <fcntl.h>
+#include <pty.h>
+#include <termios.h>
 #include <unistd.h>
 
 class CommandTest : public GrasslandTest
@@ -41,6 +43,8 @@ protected:
         QFile::remove(fixture + QStringLiteral("/asked.txt"));
         ::testing::internal::CaptureStdout();
         ::testing::internal::CaptureStderr();
+        if (m_person >= 0)
+            ::dup2(m_person, 2);
         Terminal::get().setup(QStringLiteral("never"), false);
         const Invocation in = parseArguments(QString::fromUtf8(line).split(QLatin1Char(' '), Qt::SkipEmptyParts));
         const int code = in.problem == Invocation::Problem::None ? run(in) : 99;
@@ -50,6 +54,32 @@ protected:
         wrong = QString::fromStdString(::testing::internal::GetCapturedStderr());
         QFile f(fixture + QStringLiteral("/asked.txt"));
         asked = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+        return code;
+    }
+    // The same with a person in front of a terminal, who types `keys`; what the terminal shows of the errors and questions is in `wrong`.
+    int answer(const QByteArray &line, const QByteArray &keys)
+    {
+        int master = -1;
+        if (::openpty(&master, &m_person, nullptr, nullptr, nullptr) != 0)
+            return -2;
+        termios how{};
+        ::tcgetattr(m_person, &how);
+        how.c_lflag &= ~tcflag_t(ECHO);
+        ::tcsetattr(m_person, TCSANOW, &how);
+        const int nobody = ::dup(0);
+        ::dup2(m_person, 0);
+        const QByteArray typed = keys + "\x04\x04\x04\x04"; // then Ctrl+D: a question too many is not answered, and nothing waits
+        EXPECT_EQ(::write(master, typed.constData(), size_t(typed.size())), typed.size());
+        const int code = go(line);
+        ::fcntl(master, F_SETFL, O_NONBLOCK);
+        char text[8192];
+        const ssize_t n = ::read(master, text, sizeof text);
+        wrong = n > 0 ? QString::fromUtf8(text, n) : QString();
+        ::dup2(nobody, 0);
+        ::close(nobody);
+        ::close(m_person);
+        ::close(master);
+        m_person = -1;
         return code;
     }
     void touch(const char *name, const QByteArray &text = {})
@@ -63,4 +93,5 @@ protected:
 
 private:
     int m_input = -1;
+    int m_person = -1; // a terminal's side, while answer() runs
 };

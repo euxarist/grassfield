@@ -1,5 +1,14 @@
 #!/bin/sh
-# Omarchy's commands (GRASSFIELD_STORE_INSTALLER): the first word is the command; what was asked is written down.
+# Omarchy's commands and grassfield-store-run (GRASSFIELD_STORE_INSTALLER): the first word is the command; what was asked is written down.
 here=$(cd "$(dirname "$0")/.." && pwd)
+if [ "$1" = grassfield-store-run ]; then # OP DEADLINE KIND COMMAND [ARG…]: the pins are kept for the test, the packages are "built"
+  cp "$here/run/store/$2.pins" "$here/pins.txt" || exit 5
+  shift 3
+  echo "store-run $*" >>"$here/asked.txt"
+  [ ! -e "$here/omarchy-fails" ] || exit 1
+  [ "$1" = aur ] && { shift 2; exec "$here/bin/transaction" build "$@"; }
+  xargs "$here/bin/transaction" build <"$here/setup-packages.txt"
+  exit
+fi
 echo "$*" >>"$here/asked.txt"
 [ ! -e "$here/omarchy-fails" ]

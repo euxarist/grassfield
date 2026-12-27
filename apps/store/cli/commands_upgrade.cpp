@@ -448,7 +448,9 @@ int runUpgrade(const Invocation &in)
             updates = aurUpdates();
         else
             out().error(Grassland::tr("The AUR is off, so this is not updated: %1. To turn it on: grassland repo enable aur").arg(aur.join(QStringLiteral(", "))));
-        updates.removeIf([&aur](const Update &u) { return !aur.contains(u.name); });
+        // One of them has an update: they come together, by Omarchy's command.
+        if (std::none_of(updates.cbegin(), updates.cend(), [&aur](const Update &u) { return aur.contains(u.name); }))
+            updates.clear();
         code = !sys().aurOn() ? exits::Failed : updates.isEmpty() ? exits::Done : upgradeAur(in, updates);
         if (sys().aurOn() && updates.isEmpty())
             out().line(Grassland::tr("Already up to date: %1").arg(aur.join(QStringLiteral(", "))));
