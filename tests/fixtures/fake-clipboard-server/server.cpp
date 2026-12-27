@@ -13,12 +13,17 @@
 //   PASTE <mime> <out path> [<bytes> <ms>]
 //                              asks the client that owns the selection for <mime>, writes what it sends to <out path>; with
 //                              <bytes> <ms>, reads at most <bytes> at a time and waits <ms> between reads (a slow reader)
+//   OTHER <mime>               the same read by a process of its own (an input method, a clipboard manager); reports OTHER_READ.
+//   APP                        starts a process that is "the application" of the next SELECTs: it writes what they offer, as an application's
+//                              own process does; reports APP <pid>. Without one this server
+//                              writes, as a compositor does for an X11 application.
+//   APP_END                    that process ends (its selection does not: CLEAR says so, as the compositor does); reports APP_ENDED
 //   STALL <mime>               asks the client that owns the selection for <mime> and never reads it; reports when the client
 //                              closes its end
 //   FINISH                     sends ext_data_control_device_v1.finished to every device (the client must make a new one)
 //   QUIT
-// stdout: READY, CLIENT <n>, BIND <global>, DEVICE, DEVICE_GONE, NOTIFIER, RECEIVE <mime>, SELECTION <mime>..., CLEARED, PASTED <mime> <bytes>, FINISHED,
-//         STALL_CLOSED <ms>.
+// stdout: READY, CLIENT <n>, BIND <global>, DEVICE, DEVICE_GONE, NOTIFIER, RECEIVE <mime>, SELECTION <mime>..., APP <pid>, APP_ENDED, CLEARED, PASTED <mime> <bytes>, FINISHED,
+//         OTHER_READ, STALL_CLOSED <ms>.
 #include "ext-data-control-v1-server-protocol.h"
 #include "hyprland-lock-notify-v1-server-protocol.h"
 
@@ -40,8 +45,10 @@
 
 #include <fcntl.h>
 #include <poll.h>
+#include <sys/prctl.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 namespace
@@ -58,7 +65,13 @@ struct Source {
     std::vector<std::string> mimes;
 };
 
+struct App {
+    pid_t pid = -1;
+    int link = -1; // each data to write, with the descriptor to write it to
+};
+
 struct State {
+    App app;
     wl_display *display = nullptr;
     std::vector<wl_resource *> devices;
     std::vector<wl_resource *> notifications;
@@ -100,6 +113,84 @@ void writeAll(int fd, std::string data, int delayMs)
     }).detach();
 }
 
+// --- an application's process -----------------------------------------------------------------------------------------------
+
+// Writes what it is sent (one datagram: the data, and its descriptor), until the link closes or it is killed.
+[[noreturn]] void appProcess(int link)
+{
+    std::vector<char> data(1024 * 1024);
+    for (;;) {
+        iovec iov {data.data(), data.size()};
+        alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))];
+        msghdr message {};
+        message.msg_iov = &iov;
+        message.msg_iovlen = 1;
+        message.msg_control = control;
+        message.msg_controllen = sizeof control;
+        const ssize_t n = ::recvmsg(link, &message, 0);
+        const cmsghdr *c = n > 0 ? CMSG_FIRSTHDR(&message) : nullptr;
+        if (!c)
+            ::_exit(0);
+        int fd;
+        std::memcpy(&fd, CMSG_DATA(c), sizeof fd);
+        for (ssize_t done = 0; done < n;) {
+            const ssize_t w = ::write(fd, data.data() + done, size_t(n - done));
+            if (w <= 0)
+                break;
+            done += w;
+        }
+        ::close(fd);
+    }
+}
+
+void appEnd()
+{
+    if (g.app.pid < 0)
+        return;
+    ::kill(g.app.pid, SIGKILL);
+    ::waitpid(g.app.pid, nullptr, 0);
+    ::close(g.app.link);
+    g.app = App();
+    say("APP_ENDED");
+}
+
+void appStart()
+{
+    int links[2];
+    if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, links) != 0)
+        return;
+    const int size = 1024 * 1024;
+    ::setsockopt(links[0], SOL_SOCKET, SO_SNDBUF, &size, sizeof size);
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+        ::close(links[0]);
+        appProcess(links[1]);
+    }
+    ::close(links[1]);
+    g.app = App{child, links[0]};
+    say("APP " + std::to_string(child));
+}
+
+void appWrite(int fd, const std::string &text)
+{
+    iovec iov {const_cast<char *>(text.data()), text.size()};
+    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))] = {};
+    msghdr message {};
+    message.msg_iov = &iov;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    message.msg_controllen = sizeof control;
+    cmsghdr *c = CMSG_FIRSTHDR(&message);
+    c->cmsg_level = SOL_SOCKET;
+    c->cmsg_type = SCM_RIGHTS;
+    c->cmsg_len = CMSG_LEN(sizeof(int));
+    std::memcpy(CMSG_DATA(c), &fd, sizeof fd);
+    if (::sendmsg(g.app.link, &message, 0) < 0)
+        say("APP_WRITE_FAILED");
+    ::close(fd);
+}
+
 // --- offers ---------------------------------------------------------------------------------------------------------------
 
 void offerReceive(wl_client *, wl_resource *resource, const char *mime, int32_t fd)
@@ -122,7 +213,10 @@ void offerReceive(wl_client *, wl_resource *resource, const char *mime, int32_t 
             g.hung.push_back(fd);
             return;
         }
-        writeAll(fd, p.data, p.delayMs);
+        if (g.app.pid > 0)
+            appWrite(fd, p.data);
+        else
+            writeAll(fd, p.data, p.delayMs);
         return;
     }
     ::close(fd);
@@ -429,6 +523,27 @@ void paste(const std::string &mime, const std::string &out, size_t chunk, int de
     }).detach();
 }
 
+// Another program than the window reads the selection (an input method, a clipboard manager): a process of its own holds the pipe.
+void other(const std::string &mime)
+{
+    int fds[2];
+    if (!g.clientSource || ::pipe2(fds, O_CLOEXEC) != 0)
+        return;
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::close(fds[1]);
+        char buf[4096];
+        while (::read(fds[0], buf, sizeof buf) > 0) { }
+        ::_exit(0);
+    }
+    ::close(fds[0]);
+    ext_data_control_source_v1_send_send(g.clientSource->resource, mime.c_str(), fds[1]);
+    wl_display_flush_clients(g.display);
+    ::close(fds[1]);
+    ::waitpid(child, nullptr, 0);
+    say("OTHER_READ");
+}
+
 void stall(const std::string &mime)
 {
     if (!g.clientSource)
@@ -502,6 +617,14 @@ void command(const std::string &line)
             delayMs = 0;
         }
         paste(mime, out, chunk, delayMs);
+    } else if (verb == "APP") {
+        appStart();
+    } else if (verb == "APP_END") {
+        appEnd();
+    } else if (verb == "OTHER") {
+        std::string mime;
+        in >> mime;
+        other(mime);
     } else if (verb == "STALL") {
         std::string mime;
         in >> mime;

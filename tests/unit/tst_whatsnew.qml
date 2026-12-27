@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Grassfield.Ui
+import "../../shell/whatsnew"
 import "../../shell/whatsnew/WhatsNewLogic.js" as Logic
 
 // What's New (cahier des charges section 6.11, R-5.3.2, R-7.2, R-7.3, R-8.3; ADR-0033 d.8; docs/specs/updates.md U40): after
@@ -226,6 +227,37 @@ TestCase {
         }
     }
 
+    // The window's way: the notes are there from the window's creation.
+    Component {
+        id: createdWithNotes
+
+        Item {
+            id: win
+            property var lastView: null
+            property alias panel: made
+            width: 800
+            height: 600
+
+            WhatsNewPanel {
+                id: made
+                items: win.lastView ? win.lastView.items : []
+                all: win.lastView ? win.lastView.all : []
+                maxListHeight: win.height / 2
+            }
+
+            Component.onCompleted: win.lastView = {items: ["One.", "Two.", "Three."], all: ["One.", "Two.", "Three.", "Four."]}
+        }
+    }
+
+    function test_theNotesThereFromTheStartMakeNoBindingLoop() {
+        failOnWarning(/Binding loop/);
+        const host = createTemporaryObject(createdWithNotes, testCase);
+        verify(host.panel.hasMore);
+        const more = find(host.panel, i => i.Accessible.role === Accessible.Button && i.text === "Show All");
+        const row = more.parent;
+        verify(more.visible && more.width > 0 && row.implicitHeight >= more.height, "the row is laid out");
+    }
+
     function makePanel(reduce) {
         Appearance.reduceMotion = reduce === true;
         const host = createTemporaryObject(panelComponent, testCase);
@@ -263,7 +295,7 @@ TestCase {
         verify(find(p, i => i.text === "Grassfield 1.0.1") !== null, "the version");
         for (const thing of host.panel.items)
             verify(find(p, i => i.Accessible.role === Accessible.ListItem && i.Accessible.name === thing) !== null, thing);
-        const button = find(p, i => i.Accessible.role === Accessible.Button);
+        const button = find(p, i => i.Accessible.role === Accessible.Button && i.visible);
         compare(button.text, "Continue");
         compare(p.Accessible.role, Accessible.Dialog);
         compare(p.Accessible.name, "What’s New");
@@ -281,7 +313,7 @@ TestCase {
 
     function test_continueByTheButtonReturnOrEscape() {
         const host = makePanel();
-        const button = find(host.panel, i => i.Accessible.role === Accessible.Button);
+        const button = find(host.panel, i => i.Accessible.role === Accessible.Button && i.visible);
         verify(button.activeFocus, "Continue has the keyboard when the window opens");
         verify(!button.visualFocus, "and no ring: the ring is for the keyboard only (R-8.3)");
         keyClick(Qt.Key_Return);
@@ -292,6 +324,40 @@ TestCase {
         compare(host.continues, 3);
         mouseClick(button);
         compare(host.continues, 4);
+    }
+
+    // A1-16: every line whole, and the lines past the third one press away.
+    function test_noLineIsCutAndShowAllListsTheRest() {
+        const long = "A new thing told in a sentence far too long for its place, ".repeat(6).trim();
+        const notes = [long, "Second.", "Third.", "Fourth.", "Fifth."].join("\n");
+        let s = Logic.capture(Logic.empty(), {grassfield: {available: "1.0.1-1", notes: [{version: "1.0.1-1", date: "2026-12-24", notes: {en: notes}}]}}, display);
+        const view = Logic.due(s, "1.0.1", "en", display);
+        compare(view.items.length, 3);
+        compare(view.all.length, 5);
+        const host = makePanel();
+        const p = host.panel;
+        p.items = view.items;
+        compare(p.hasMore, false, "no more lines, no Show All");
+        p.all = view.all;
+        verify(p.hasMore);
+        const text = find(p, i => i.text === long && i.lineCount !== undefined);
+        verify(text !== null && text.lineCount > 4 && !text.truncated, "the whole sentence: " + (text ? text.lineCount : 0) + " lines");
+        const more = find(p, i => i.Accessible.role === Accessible.Button && i.text === "Show All");
+        verify(more.visible);
+        more.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        compare(host.continues, 0, "Return on Show All does not close the window");
+        verify(find(p, i => i.Accessible.role === Accessible.ListItem && i.Accessible.name === "Fifth.") !== null);
+        tryCompare(more, "visible", false);
+        verify(find(p, i => i.Accessible.role === Accessible.Button && i.visible).activeFocus, "Continue has the keyboard again");
+        // A list too tall for the display scrolls: with the arrows too.
+        p.maxListHeight = 100;
+        const list = find(p, i => i.contentY !== undefined);
+        compare(list.height, 100);
+        keyClick(Qt.Key_Down);
+        verify(list.contentY > 0);
+        keyClick(Qt.Key_Up);
+        compare(list.contentY, 0);
     }
 
     // A simple alert, not a sprout (R-7.2): it enters as every alert, from motion.alertFrom (96 %) while it fades in, with no

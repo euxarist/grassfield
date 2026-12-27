@@ -66,7 +66,8 @@ Singleton {
 
     Process {
         id: zoneReader
-        command: ["readlink", "-f", "/etc/localtime"]
+        // No link at all: the system keeps UTC (localtime(5)), and World Clock has a first row to show.
+        command: ["sh", "-c", "if [ -e /etc/localtime ]; then readlink -f /etc/localtime; else echo \"$1/UTC\"; fi", "sh", root.zoneDir]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.zone = root.zoneFromPath(text);

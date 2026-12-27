@@ -22,6 +22,9 @@ hl.config({
     extend_border_grab_area = 8,
     hover_icon_on_border = true,
     allow_tearing = false,
+    -- A window whose dialog asks a question takes its own clicks (Hyprland's default hands them to whatever lies behind it): a click beside
+    -- LibreOffice's "Save changes?" brought a hidden window over the question, which then no longer had the keyboard (A3-26).
+    modal_parent_blocking = false,
     layout = "dwindle",
     snap = {
       enabled = true,
@@ -45,12 +48,13 @@ hl.config({
     dim_inactive = false,
 
     -- The window shadow, on Grassfield's elevation scale (cahier des charges R-4.5.2 and R-4.1.8; docs/design-system.md
-    -- section 7, tokens window.shadow*): the active window's 0 24 60 at 28 %, black (color.light.shadow). range is the blur
-    -- (window.shadowActiveBlur), offset its y (window.shadowActiveOffsetY), color's alpha its opacity
-    -- (window.shadowActiveOpacity: 71 / 255). Hyprland 0.56.2 draws alpha x (1 - d / range)^render_power outside the window
-    -- box moved by the offset, alpha inside it (tests/compositor/edge_measure.py model). render_power 4 puts as much shadow
-    -- outside the window as the section's blur does, a Gaussian of sigma = blur / 2 at the same opacity: range / (power + 1)
-    -- against blur / (2 sqrt(2 pi)) = 0.1995 blur, so power + 1 = 2 sqrt(2 pi) = 5.01.
+    -- section 7, tokens window.shadow*): the active window's 0 24 60 at 28 %, black (color.light.shadow). offset is its y
+    -- (window.shadowActiveOffsetY), color's alpha its opacity (window.shadowActiveOpacity: 71 / 255). Hyprland 0.56.2 draws
+    -- alpha x (1 - d / range)^render_power outside the window box moved by the offset, alpha inside it
+    -- (tests/compositor/edge_measure.py model). render_power 2 is the falloff the compositor plugin draws its soft shadow with
+    -- (compositor/src/core/WindowShadow.hpp); range is for the session without the plugin: it puts as much shadow outside the window
+    -- as the section's blur of 60 (window.shadowActiveBlur) does, a Gaussian of sigma = blur / 2 at the same opacity:
+    -- range / (power + 1) = blur / (2 sqrt(2 pi)) = 0.1995 blur, so 36.
     -- An inactive window has the reduced shadow: color_inactive's alpha is window.shadowInactiveOpacity (41 / 255).
     -- Hyprland 0.56.2 holds one range and one offset for every window (no window rule sets them; its only shadow rule is
     -- no_shadow), so with the compositor plugin loaded the plugin draws the shadow itself, section 7's 0 10 28 on a window that
@@ -61,8 +65,8 @@ hl.config({
     -- values to the tokens.
     shadow = {
       enabled = true,
-      range = 60,
-      render_power = 4,
+      range = 36,
+      render_power = 2,
       sharp = false,
       color = "rgba(00000047)",
       color_inactive = "rgba(00000029)",
@@ -74,7 +78,9 @@ hl.config({
     blur = {
       enabled = true,
       size = 18,
-      passes = 3,
+      -- The Balanced effects, the default (cahier des charges section 5.2); the shell asks for 3 passes with Full and turns the blur
+      -- off with Reduced (shell/platform/Compositor.qml pushBlur).
+      passes = 2,
       new_optimizations = true,
       ignore_opacity = true,
       xray = false,
@@ -207,12 +213,13 @@ hl.curve("gfSprout", { type = "bezier", points = { { 0.5, 1.86 }, { 0.7, 1.0 } }
 -- the standard curve; the border's colour (the horizon line of the key window) changes in motion.fast.
 hl.animation({ leaf = "global", enabled = true, speed = 2.2, bezier = "gfStandard" })
 hl.animation({ leaf = "border", enabled = true, speed = 1.2, bezier = "gfStandard" })
--- The sprout (R-7.2): a new window grows from motion.sproutFrom (85 %) of its size, rises past it to 1 + motion.sproutOvershoot
--- (103 %) and settles, in motion.sproutDuration (350 ms: speed 3.5); it fades in meanwhile (fadeIn). Hyprland's popin grows
--- from the window's centre: the core has no style that starts where the action came from (0.56.2: popin, slide, gnomed).
--- Closing is short: the window draws back to 96 % and fades on the exit curve in motion.fast (120 ms). Reduce Motion
--- replaces both with a fade of at most motion.reducedMax (shell/platform/Minimized.js motionLeaves, tests/unit/tst_sprout.qml).
-hl.animation({ leaf = "windowsIn", enabled = true, speed = 3.5, bezier = "gfSprout", style = "popin 85%" })
+-- Opening (owner decision Q-54): a window sprouts only from a visible source; with none, it fades in. Hyprland's styles start
+-- from the window itself (0.56.2: popin, slide, gnomed), so no new window has a source here: it keeps its size (popin 100%) and
+-- fades in with fadeIn (motion.normal on the decelerate curve). The sprout from its Dock tile (R-7.2, gfSprout above) is the
+-- plugin's, still to be written (docs/specs/compositor.md "Sprout from the Dock tile"). Closing is short: the window draws back
+-- to 96 % and fades on the exit curve in motion.fast (120 ms). Reduce Motion replaces both with a fade of at most
+-- motion.reducedMax (shell/platform/Minimized.js motionLeaves, tests/unit/tst_sprout.qml).
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 2.2, bezier = "gfDecelerate", style = "popin 100%" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 1.2, bezier = "gfAccelerate", style = "popin 96%" })
 hl.animation({ leaf = "windowsMove", enabled = true, speed = 2.2, bezier = "gfStandard" })
 hl.animation({ leaf = "zoomFactor", enabled = true, speed = 2.2, bezier = "gfStandard" })
