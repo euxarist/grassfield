@@ -331,8 +331,8 @@
         <translation>Autoriser</translation>
     </message>
     <message>
-        <source>Click the alert before you answer it.</source>
-        <translation>Cliquez dans l’alerte avant d’y répondre.</translation>
+        <source>Click here or press Tab to answer.</source>
+        <translation>Cliquez ici ou appuyez sur Tab pour répondre.</translation>
     </message>
     <message>
         <source>Allow Apps to Use the Camera?</source>

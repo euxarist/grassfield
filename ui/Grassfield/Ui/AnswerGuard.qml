@@ -84,14 +84,27 @@ QtObject {
         return false;
     }
 
+    // Whether a choice, which answers nothing by itself, counts now. One that comes too early is not taken, and that is all: the other choices and the
+    // focus stay as they are.
+    function chooses(): bool {
+        if (root.early())
+            return false;
+        if (!root.settle.running)
+            return true;
+        root.moved();
+        return false;
+    }
+
     // A key that no control of the panel took: true when it is not for the panel.
     function refuses(event: var): bool {
         if (event.key === Qt.Key_Escape)
             return false;
         if (root.early())
             return true;
-        // A modifier alone is the start of a key.
-        if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta, Qt.Key_Super_L, Qt.Key_Super_R, Qt.Key_CapsLock, Qt.Key_NumLock].indexOf(event.key) >= 0)
+        // A modifier alone is the start of a key. So is Insert, the key that a screen reader's commands start with; with another one it copies or
+        // pastes.
+        const none = (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0;
+        if ((event.key === Qt.Key_Insert && none) || [Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta, Qt.Key_Super_L, Qt.Key_Super_R, Qt.Key_CapsLock, Qt.Key_NumLock].indexOf(event.key) >= 0)
             return false;
         const own = [Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space];
         if (own.indexOf(event.key) >= 0 && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0) {

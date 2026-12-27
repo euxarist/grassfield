@@ -196,11 +196,54 @@ TestCase {
         const grant = test.button(alert, "Allow");
         mouseClick(alert.contentItem, grant.mapToItem(alert.contentItem, 0, 0).x + grant.width / 2, grant.mapToItem(alert.contentItem, 0, 0).y + grant.height / 2);
         keyClick(Qt.Key_Return);
-        keyClick(Qt.Key_Escape);
         compare(fakeHost.answers.length, 0, "not armed yet: nothing answered");
         tryVerify(() => alert.armed, 5000);
         mouseClick(grant, grant.width / 2, grant.height / 2);
         tryVerify(() => fakeHost.answers.length === 1);
+        compare(fakeHost.answers[0].grant, true);
+    }
+
+    // Esc refuses at any time: as the alert opens, on the heels of another key, and while its keys are held.
+    function test_escape_refuses_at_once_data(): var {
+        return [
+            {tag: "as it opens", extra: {armMs: 3000}, keys: []},
+            {tag: "after a letter", extra: {}, keys: [Qt.Key_X]},
+            {tag: "on a button", extra: {}, keys: [Qt.Key_Tab, Qt.Key_Tab]},
+            {tag: "held, not armed", extra: {shownAt: 1, armMs: 3000}, keys: []},
+            {tag: "held, armed", extra: {shownAt: 1}, keys: [Qt.Key_Return]}
+        ];
+    }
+
+    function test_escape_refuses_at_once(data: var): void {
+        const alert = test.openAlert({}, data.extra, data.extra.armMs === undefined);
+        compare(alert.keysHeld, data.extra.shownAt === 1);
+        tryVerify(() => alert.activeFocusItem !== null);
+        for (const key of data.keys)
+            keyClick(key);
+        compare(fakeHost.answers.length, 0);
+        keyClick(Qt.Key_Escape);
+        compare(fakeHost.answers.length, 1);
+        compare(fakeHost.answers[0].grant, false);
+    }
+
+    // Insert and Caps Lock start a screen reader's commands: they take the keyboard from no button. Shift+Insert pastes in another window.
+    function test_a_screen_readers_keys_are_not_typed_for_another_window(): void {
+        const alert = test.openAlert({});
+        const grant = test.button(alert, "Allow");
+        test.reach(alert, grant);
+        test.rest(alert);
+        for (const key of [Qt.Key_Insert, Qt.Key_CapsLock, Qt.Key_Shift]) {
+            keyClick(key);
+            verify(alert.armed && grant.activeFocus);
+        }
+        keyClick(Qt.Key_Insert, Qt.ShiftModifier);
+        verify(!alert.armed && !grant.activeFocus);
+        test.rest(alert);
+        test.reach(alert, grant);
+        test.rest(alert);
+        keyClick(Qt.Key_Insert);
+        keyClick(Qt.Key_Return);
+        compare(fakeHost.answers.length, 1);
         compare(fakeHost.answers[0].grant, true);
     }
 
@@ -313,7 +356,7 @@ TestCase {
         const alert = test.openAlert({}, {shownAt: 1});
         verify(alert.keysHeld);
         keyClick(Qt.Key_Return);
-        keyClick(Qt.Key_Escape);
+        keyClick(Qt.Key_Space);
         wait(50);
         compare(fakeHost.answers.length, 0, "a key does not answer it");
         mousePress(alert.contentItem, 10, 10);
@@ -324,6 +367,50 @@ TestCase {
         test.rest(alert);
         keyClick(Qt.Key_Return);
         tryVerify(() => fakeHost.answers.length === 1);
+    }
+
+    // The keyboard alone ends the hold too: Tab, once the alert is armed. It only ends it, as the click does.
+    function test_tab_ends_the_hold(): void {
+        const alert = test.openAlert({}, {shownAt: 1, armMs: 400}, false);
+        verify(alert.keysHeld && !alert.armed);
+        keyClick(Qt.Key_Tab);
+        verify(alert.keysHeld, "not so early");
+        test.rest(alert);
+        keyClick(Qt.Key_Tab, Qt.AltModifier);
+        verify(alert.keysHeld, "Alt+Tab is not the alert's");
+        keyClick(Qt.Key_Tab);
+        verify(!alert.keysHeld && !alert.armed);
+        const grant = test.button(alert, "Allow");
+        verify(grant.visible && test.noButtonHasTheKeyboard(alert));
+        keyClick(Qt.Key_Return);
+        test.rest(alert);
+        keyClick(Qt.Key_Return);
+        compare(fakeHost.answers.length, 0, "Return answers nothing before a button is reached");
+        test.rest(alert);
+        test.reach(alert, grant);
+        test.rest(alert);
+        keyClick(Qt.Key_Return);
+        compare(fakeHost.answers.length, 1);
+        compare(fakeHost.answers[0].grant, true);
+    }
+
+    // A screen reader reads what to do while the hold lasts, and its press ends it; then its press on a button answers.
+    function test_a_screen_readers_press_ends_the_hold(): void {
+        const alert = test.openAlert({}, {shownAt: 1});
+        const hold = test.find(alert.contentItem, i => i.z === 10);
+        compare(hold.Accessible.role, Accessible.Button);
+        compare(hold.Accessible.name, "Click here or press Tab to answer.");
+        verify(!hold.Accessible.ignored);
+        hold.Accessible.pressAction();
+        verify(!alert.keysHeld && !alert.armed);
+        const grant = test.button(alert, "Allow");
+        grant.Accessible.pressAction();
+        compare(fakeHost.answers.length, 0, "a second press right after it answers nothing");
+        test.rest(alert);
+        verify(hold.Accessible.ignored);
+        grant.Accessible.pressAction();
+        compare(fakeHost.answers.length, 1);
+        compare(fakeHost.answers[0].grant, true);
     }
 
     // Back after a long time away (it was open when the lock or another window came in front of it): keys wait for a click
@@ -457,7 +544,7 @@ TestCase {
     function test_the_hint_takes_the_buttons_place(): void {
         const alert = test.openAlert({});
         const height = alert.height;
-        const hint = test.find(alert.contentItem, i => i.text === "Click the alert before you answer it.");
+        const hint = test.find(alert.contentItem, i => i.text === "Click here or press Tab to answer.");
         verify(hint !== null && !hint.visible);
         alert.inactiveSince = Date.now() - 2 * Tokens.filesPanelLateFocusMs;
         alert.becameActive();
@@ -559,6 +646,87 @@ TestCase {
         test.rest(alert);
         keyClick(Qt.Key_X);
         verify(!box.checked && alert.choiceValues.remember === "false", "as it opened");
+    }
+
+    readonly property var boxAndList: [{id: "keep", label: "Keep", options: [], initial: "false"},
+                                       {id: "where", label: "Where", options: [{id: "one", label: "One"}, {id: "two", label: "Two"}, {id: "three", label: "Three"}], initial: "one"}]
+
+    // A box ticked, then a list's row picked, with the keyboard, however long each key waits: both are kept, and answered.
+    function test_a_list_with_the_keyboard_data(): var {
+        return [
+            {tag: "the list opened as soon as it is reached", open: 0, down: 700, pick: 0},
+            {tag: "quickly once open", open: 600, down: 0, pick: 0},
+            {tag: "100 ms before Down", open: 600, down: 100, pick: 0},
+            {tag: "Return on the heels of Down", open: 600, down: 700, pick: 0},
+            {tag: "200 ms after Down", open: 600, down: 700, pick: 200},
+            {tag: "slowly", open: 700, down: 700, pick: 700}
+        ];
+    }
+
+    function test_a_list_with_the_keyboard(data: var): void {
+        const alert = test.openAlert({choices: test.boxAndList});
+        const box = test.find(alert.contentItem, i => i instanceof CheckBox && i.text === "Keep");
+        const list = test.find(alert.contentItem, i => i instanceof ComboBox && i.visible);
+        test.reach(alert, box);
+        test.rest(alert);
+        keyClick(Qt.Key_Space);
+        test.reach(alert, list);
+        wait(data.open);
+        keyClick(Qt.Key_Space);
+        tryCompare(list, "open", true);
+        wait(data.down);
+        keyClick(Qt.Key_Down);
+        wait(data.pick);
+        keyClick(Qt.Key_Return);
+        compare(alert.choiceValues, {keep: "true", where: "two"});
+        tryCompare(list, "open", false);
+        verify(alert.armed && list.activeFocus && list.visualFocus);
+        compare(list.displayText, "Two");
+        const grant = test.button(alert, "Allow");
+        test.reach(alert, grant);
+        test.rest(alert);
+        keyClick(Qt.Key_Return);
+        compare(fakeHost.answers.length, 1);
+        compare(fakeHost.answers[0].choices, [{id: "keep", value: "true"}, {id: "where", value: "two"}]);
+    }
+
+    // A choice that comes too early is not taken, and the others stay; a key of another window takes them all back.
+    function test_a_choice_too_early_leaves_the_others(): void {
+        const alert = test.openAlert({choices: test.boxAndList});
+        const box = test.find(alert.contentItem, i => i instanceof CheckBox && i.text === "Keep");
+        const list = test.find(alert.contentItem, i => i instanceof ComboBox && i.visible);
+        test.reach(alert, list);
+        test.rest(alert);
+        for (const key of [Qt.Key_Space, Qt.Key_Down, Qt.Key_Return])
+            keyClick(key);
+        compare(alert.choiceValues, {keep: "false", where: "two"});
+        keyClick(Qt.Key_Backtab);
+        verify(box.activeFocus);
+        keyClick(Qt.Key_Space);
+        verify(!box.checked);
+        compare(alert.choiceValues, {keep: "false", where: "two"}, "a box on the heels of Tab");
+        verify(alert.armed && box.activeFocus);
+        test.rest(alert);
+        keyClick(Qt.Key_Space);
+        verify(box.checked);
+        for (const key of [Qt.Key_Tab, Qt.Key_Space, Qt.Key_Down, Qt.Key_Return])
+            keyClick(key);
+        compare(alert.choiceValues, {keep: "true", where: "two"}, "a list on the heels of Tab");
+        compare(list.displayText, "Two");
+        // Esc closes the open list, and that is all.
+        test.rest(alert);
+        keyClick(Qt.Key_Space);
+        tryCompare(list, "open", true);
+        keyClick(Qt.Key_Escape);
+        tryCompare(list, "open", false);
+        compare(fakeHost.answers.length, 0);
+        keyClick(Qt.Key_X);
+        compare(alert.choiceValues, {keep: "false", where: "one"});
+        compare(list.displayText, "One");
+        verify(!box.checked && !list.activeFocus);
+        keyClick(Qt.Key_Escape);
+        compare(fakeHost.answers.length, 1);
+        compare(fakeHost.answers[0].grant, false);
     }
 
     function test_the_frontends_text_and_the_dialog_role(): void {
