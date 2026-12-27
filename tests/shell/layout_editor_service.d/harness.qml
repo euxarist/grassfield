@@ -13,7 +13,7 @@ import qs.services
 //   a  the plugin takes no layouts of the person's: nothing opens
 //   b  locked, then a security sheet: nothing opens
 //   c  open: the two surfaces are built, the editor starts with a copy of the display's layout, not stored
-//   d  the lock closes it with changes: they wait, the window goes
+//   d  the lock closes it with changes: they wait, the window goes; a security sheet the same
 //   e  open again: the changes are there; Save stores them and the window goes
 //   f  the person's layout is offered first; chosen for a desktop it is active there, and goes with the desktop
 //   g  without the plugin the built-in ones are active, and the choices of the person's layouts stay kept
@@ -87,10 +87,17 @@ ShellRoot {
                 Layouts.edit("", "");
                 break;
             case 3:
+                root.check(host.open && editor !== null && editor.changed, "d: open again");
+                SessionState.securityKeyboard = true;
+                root.check(!host.open && host.draft !== null, "d: a security sheet closed it, the changes wait");
+                SessionState.securityKeyboard = false;
+                Layouts.edit("", "");
+                break;
+            case 4:
                 root.check(host.open && editor !== null && editor.zones.length === 3 && editor.changed, "e: the changes are there again");
                 editor.save();
                 break;
-            case 4:
+            case 5:
                 root.check(!host.open && !host.built && host.draft === null, "e: saved, the window went");
                 root.check(Settings.windowLayouts.length === 1 && Settings.windowLayouts[0].zones.length === 3, "e: one layout stored with three zones");
                 root.check(Layouts.own.length === 1 && Layouts.layoutsOn("OFF-1")[0].id === Layouts.own[0].id && Layouts.layoutsOn("OFF-1").length > 1,
@@ -101,10 +108,10 @@ ShellRoot {
                 Layouts.choose(3, "no-such-layout");
                 root.check(Layouts.activeOn("OFF-1", 3) === Layouts.own[0].id, "f: an unknown layout is refused");
                 break;
-            case 5:
+            case 6:
                 Compositor.desktopRemoved(3);
                 break;
-            case 6:
+            case 7:
                 root.check(Layouts.activeOn("OFF-1", 3) === "left-right", "f: the choice went with the desktop");
                 Layouts.choose(4, Layouts.own[0].id);
                 // A desktop the person named is the same one when Hyprland makes it again: at the next login, or empty.
@@ -120,18 +127,18 @@ ShellRoot {
                 Layouts.choose(5, "quarters");
                 Compositor.desktopRemoved(5);
                 break;
-            case 7:
+            case 8:
                 Capabilities.features = root.features;
                 root.check(Layouts.activeOn("OFF-1", 4) === Layouts.own[0].id, "g: the plugin back, the choice is there again (" + Layouts.activeOn("OFF-1", 4) + ")");
                 root.kept = Settings.windowLayouts;
                 Settings.setWindowSets([{id: "set-1", name: "Work", windows: [{app: "web", display: "x", desktop: 1, frame: [0, 0, 500, 500], layout: root.kept[0].id, zone: 1}]}]);
                 Layouts.save([]);
                 break;
-            case 8:
+            case 9:
                 root.check(Layouts.own.length === 0 && Layouts.activeOn("OFF-1", 4) === "left-right", "h: a layout that is gone is no choice");
                 Settings.setWindowLayouts(root.kept);
                 break;
-            case 9:
+            case 10:
                 root.check(Layouts.own.length === 1 && Layouts.activeOn("OFF-1", 4) === "left-right", "h: a new one with its id takes nothing of it");
                 root.check(Settings.windowSets.length === 1 && Settings.windowSets[0].windows[0].layout === undefined, "h: nor in Mise en place");
                 root.finish();

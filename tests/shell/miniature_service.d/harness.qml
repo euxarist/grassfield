@@ -13,7 +13,7 @@ import qs.services
 //   b  a drag, the size from the buttons, a part
 //   c  locked: none shows, none reads its window; they come back after it
 //   d  closed: it stays mapped a moment, then goes; a place freed is taken again
-//   e  the part picker opens for no window that is not in view, and not over the lock
+//   e  the part picker opens for no window that is not in view, not over the lock, and closes for a security sheet
 // Prints "miniature-service: PASS" or FAIL and the first failure.
 ShellRoot {
     id: root
@@ -129,6 +129,10 @@ ShellRoot {
                 Miniatures.add(one, null);
                 picker.show(two);
                 root.check(!picker.open, "e: a window that is not in view has no part to draw over");
+                picker.toplevel = two;
+                SessionState.securityKeyboard = true;
+                root.check(!picker.open, "e: a security sheet closes the part picker");
+                SessionState.securityKeyboard = false;
                 break;
             case 6:
                 root.check(host.windows.length === 3, "d: another takes its place");

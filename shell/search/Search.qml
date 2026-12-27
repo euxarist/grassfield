@@ -2082,6 +2082,12 @@ Scope {
                 root.closeForLock();
         }
 
+        // A security sheet that may hold the keyboard comes: Search gives it back.
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard && root.open)
+                root.hide();
+        }
+
         // Search opened while the lock was unconfirmed (the security process down) closes once the lock is confirmed.
         function onLockConfirmedChanged(): void {
             if (SessionState.locked && SessionState.lockConfirmed && root.open)

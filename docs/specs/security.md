@@ -1523,6 +1523,9 @@ linger (at most 3 s) is covered, so the rest of a password never reaches the too
 UI learns of a sheet through the file's push (an inotify watch, milliseconds) and its own read every 2 s: a toolbar
 hand-over in that moment could still map as Exclusive over a sheet that has just appeared (residual, as narrow as a push's
 delivery). Nested: NOT VERIFIED.
+The other surfaces with a keyboard of their own and a use that takes typing or keys close when `SessionState.securityKeyboard`
+becomes true: Search, the Layout Editor (its changes wait), the part picker of Live Miniature, the frozen screen and Draw on
+Screen. `lock_surfaces.sh` pins each.
 
 **A device before the password (ADR-0045 OC-6, security review of the Settings setups, 2026-11-04).** Once Omarchy's
 fingerprint or security key setup ran, `/etc/pam.d/polkit-1` starts with `pam_fprintd` (behind Omarchy's lid-closed gate) or

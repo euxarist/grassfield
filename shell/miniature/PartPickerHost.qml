@@ -84,6 +84,16 @@ Scope {
         }
     }
 
+    // A security sheet that may hold the keyboard comes: it gives it back.
+    Connections {
+        target: SessionState
+
+        function onSecurityKeyboardChanged(): void {
+            if (SessionState.securityKeyboard)
+                root.hide();
+        }
+    }
+
     KeyboardRelease {
         id: release
         shown: root.open
