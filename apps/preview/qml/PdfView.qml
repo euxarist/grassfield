@@ -56,11 +56,18 @@ FocusScope {
     // Round and round, as a text's.
     function nextMatch(): void {
         if (root.matches > 0)
-            view.searchModel.currentResult = (view.searchModel.currentResult + 1) % root.matches;
+            root.showMatch((view.searchModel.currentResult + 1) % root.matches);
     }
     function previousMatch(): void {
         if (root.matches > 0)
-            view.searchModel.currentResult = (Math.max(view.searchModel.currentResult, 0) + root.matches - 1) % root.matches;
+            root.showMatch((Math.max(view.searchModel.currentResult, 0) + root.matches - 1) % root.matches);
+    }
+    // The page view puts off a jump to a page it does not hold, and forgets it when another one follows at once: laid out now.
+    function showMatch(index: int): void {
+        view.searchModel.currentResult = index;
+        const pages = root.pagesView as TableView;
+        if (pages)
+            pages.forceLayout();
     }
     function countMatches(): void {
         root.matches = root.searchText === "" ? 0 : view.searchModel.rowCount();
