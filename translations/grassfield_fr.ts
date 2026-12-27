@@ -3950,8 +3950,8 @@
         <translation>Omarchy ne crée pas d’instantanés sur cet ordinateur.</translation>
     </message>
     <message>
-        <source>Software is being installed or removed. Try again when it is over.</source>
-        <translation>Des logiciels sont en cours d’installation ou de suppression. Réessayez quand c’est fini.</translation>
+        <source>Software is being installed or removed. Try again when it is over. If nothing is running, an installation was cut short: type grassland doctor in a terminal.</source>
+        <translation>Des logiciels sont en cours d’installation ou de suppression. Réessayez quand c’est fini. Si rien n’est en cours, une installation a été interrompue&#xa0;: tapez grassland doctor dans un terminal.</translation>
     </message>
     <message>
         <source>This computer cannot start from this snapshot any more.</source>

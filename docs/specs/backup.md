@@ -134,7 +134,7 @@ System snapshots (ADR-0105)
   "Restore This System…" (`SnapshotNote.qml`): Omarchy's `omarchy-snapshot restore` in its terminal, behind the sheet that says why.
 - BK23. The root program is `packaging/pacman/grassfield-snapshot-helper`: `list`, `create`, `boot N`, `cancel`, nothing else. Its answer is JSON.
   `create` is refused while software is being installed or removed (pacman's lock, or the lock of the Store's and grassland's root programs): the
-  sheet says to try again when it is over.
+  sheet says to try again when it is over, and what to type when nothing is (`grassland doctor` offers to remove a lock that an installation cut short left).
   A dev session runs none of them; `GRASSFIELD_SNAPSHOT_FIXTURE` is then the list's answer.
 
 ## Without a connection, without the disk

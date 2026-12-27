@@ -203,6 +203,7 @@ TestCase {
         rows(s.item, "snapshotsCreate")[0].clicked();
         s.backend.answer("snapshots.act", false, '{"ok":false,"reason":"software"}');
         verify(s.item.errorText !== "" && s.item.errorText !== failed, "software is being installed: its own words");
+        verify(s.item.errorText.indexOf("grassland doctor") >= 0, "and what to type when a lock was left");
     }
 
     function test_start() {
