@@ -1061,6 +1061,8 @@ void FilesApp::keepTurned(quint64 serial, const QStringList &paths)
 {
     amendCustom(serial, [&paths](CustomCommand &command) {
         command.turned = paths;
+        // Named after those that are left.
+        command.text = UndoBook::words(UndoBook::Kind::Rotate, localUrls(paths));
         return !paths.isEmpty();
     });
 }
