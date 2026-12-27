@@ -157,7 +157,7 @@ TestCase {
     // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
     function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 70, "35, the six of Users (ADR-0077), the seven of Connect (ADR-0103), the question before a change of input (ADR-0079), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings…, the damaged file's Reset Everything…, the six of Backups (ADR-0104) and the two of its snapshots (ADR-0105)");
+        compare(t.win.sheets.length, 71, "35, the six of Users (ADR-0077), the seven of Connect (ADR-0103), the question before a change of input (ADR-0079), eleven of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut, two of Fonts, the shared connection), Restore Original Settings…, the damaged file's Reset Everything…, the six of Backups (ADR-0104), the two of its snapshots (ADR-0105) and the privacy notice (Q-153)");
         verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
         verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
 
@@ -176,7 +176,7 @@ TestCase {
             if (s.bodyComponent !== null)
                 lazy.push(s);
         }
-        compare(lazy.length, 45, "every sheet with content of its own builds it lazily (Users adds four, Connect four; the network, the proxy, a VPN’s sign-in, the licences and a shortcut five; Fonts two, the shared connection one, Backups five)");
+        compare(lazy.length, 46, "every sheet with content of its own builds it lazily (Users adds four, Connect four; the network, the proxy, a VPN’s sign-in, the licences and a shortcut five; Fonts two, the shared connection one, Backups five, the privacy notice one)");
         for (const s of lazy) {
             s.open();
             const made = s.bodyItem;
