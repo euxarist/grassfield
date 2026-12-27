@@ -26,7 +26,7 @@ the section id `software-update`, `SoftwareUpdatePage.qml`, `SoftwareUpdate` (th
   found in the background.
 - With automatic checks off, opening the pane still checks.
 - Measures and parity are taken in step 2 on the reference capture `General-Software-Update.png` (macOS 15; no macOS 26 or
-  27 capture exists, `docs/audits/settings-parity-2026-10-26.md`), with that audit's method and the macOS 27 panes' rows,
+  27 capture exists), with the method of the Settings review of 2026-10-26 and the macOS 27 panes' rows,
   groups and type. Visual NOT verified until then.
 
 ## Purpose and non-goals
@@ -61,7 +61,7 @@ Checker (`grassfield-update-check`, a one-shot child of the shell, ADR-0033 d)
   - `repair`: the file is there, the `[grassfield]` lines are not; or the lines are there twice, or without their file
     (every pacman command fails then);
   - `blocking`: two `[grassfield]`-only syncs in a row (15 minutes apart) failed while the network works, so every
-    `omarchy update` fails (U22);
+    `omarchy update` fails (U22); it still lists the system's updates when they can be read without `[grassfield]` (U47);
   - `up-to-date`, `available`;
   - `failed`, with `offline` or `unavailable` and the time of the last success;
   - `update-running`: Omarchy's update lock is held (U4).
@@ -138,7 +138,9 @@ Actions (never in a dev session)
   - `stable` and `beta` set up or switch: `pkexec grassfield-channel-helper set <channel>`, then the hook link;
   - `repair` runs the helper's `restore` in the `repair` state. In the `custom` state it runs `set <channel>` instead, the
     channel named by the Server's path (`/stable/$arch` or `/beta/$arch`), else `stable`. Then it makes the hook link;
-  - `off` runs the helper's `off`, then removes the hook link.
+  - `off` runs the helper's `off`, then removes the hook link;
+  - `--sudo` before `stable`, `beta`, `repair` or `off` runs the same helper through `/usr/bin/sudo` in the terminal instead of
+    polkit: the installation script has just asked for that password (one, not two), and it works over SSH. Not for the hold.
   Exit 0 on success; 1 on a refusal, a cancelled or refused authentication, or a failed step (the message names it).
 - U16. Two root programs over one library, `grassfield-channel.sh` (opus security review).
   - `grassfield-channel-helper`, the polkit action's program, accepts exactly `set stable`, `set beta`, `restore` and `off`.
@@ -157,7 +159,12 @@ Actions (never in a dev session)
        pinned one is trusted too (R3);
     4. the file from the packaged template (to `.new`, then a rename);
     5. the two lines if missing (temporary file in `/etc`, rename, mode kept);
-    6. drop pacman's synced `[grassfield]` files.
+    6. fetch `[grassfield]`'s database from the lines just written (pacman's own sync, of that repository alone: a copy of
+       `pacman.conf` cut to `[options]` and `[grassfield]`; at most 90 s). A repository pacman's configuration names and that
+       has no database makes every `pacman -S` fail, whatever the package: right after an installation nobody could install
+       an app. The files already there get the epoch as their time first, so another channel's database is never kept as
+       current (P7). A failure is said and does not undo the change: the next check or update fetches it. `restore` does the
+       same when the database is missing.
   - `off` and the scriptlet's `remove`: the two lines, then the file, then the synced files, then `pacman-key --delete` of every key
     in `grassfield-trusted` and of the pinned key (ADR-0033 b.8, Q6), skipping any empty fingerprint (an empty pin in
     `repository.conf` or an empty trusted list, as with the keyless keyring of U23).
@@ -165,14 +172,15 @@ Actions (never in a dev session)
     and drops the synced files; otherwise it does nothing (ADR-0033 h.3).
   - A step that fails stops the helper and leaves `pacman.conf` valid: the `[grassfield]` lines are never present without
     their file.
-  - It installs no package (`grassfield-keyring` comes as a dependency of `grassfield-desktop`), uses no network, reads no
-    environment variable and writes nothing in a user's home.
+  - It installs no package (`grassfield-keyring` comes as a dependency of `grassfield-desktop`), uses no network but pacman's
+    sync of step 6, reads no environment variable and writes nothing in a user's home.
 - U17. The hook `pre-refresh-pacman` (linked by `grassfield-channel-set`, owner decision O4) adds the two lines with `sudo tee
   -a` (Omarchy's warm sudo cache) when the file exists and `pacman.conf` has no `[grassfield]` line; otherwise it does
   nothing. It never writes the file.
 - U22. `blocking` (owner decision O18), only after two failures in a row (U3):
-  - the pane says that Grassfield's repository cannot be used and that this stops every system update, and offers "Turn Off
-    Grassfield Updates…" (U13);
+  - the pane says that Grassfield's repository cannot be used, and offers "Update Without Grassfield" when the system's
+    updates could be read without it (U47), with "Turn Off Grassfield Updates…" (U13) beside it; when they could not, it says
+    that this stops every system update and offers Turn Off… alone;
   - one notification per episode says the same, and its action opens the pane;
   - nothing is turned off without the user;
   - after "Turn Off…", `omarchy update` works again (ADR-0033 a2, Q1).
@@ -212,12 +220,16 @@ Pane (step 2; recomposed in Grassfield's form by owner decision Q-40 and the UI 
   No info buttons and no "More Info…" link. The primary action is Turn Off Grassfield Updates… while `blocking` (drawn
   destructive, never as the default), else Update Now when there is something to install and the runner is there, else the
   fix (Set Up…, Repair…); the fix stands beside Update Now as the other action. Up to date, the status's line gives the
-  installed versions. With Grassfield updates off (`not-set-up`), Omarchy's release and the other updates are listed with
+  installed versions. Updates that are neither Grassfield's nor Omarchy's count for no badge and no notice (owner decision O3),
+  but are never hidden: the sentence is then "System updates are available", they are listed ("Fixes and improvements for the
+  rest of the system.") and Update Now installs them. After a check that failed, "Check Now" is the primary action and Update
+  Now waits for a check that works (offline it could only ask for a password and fail); what was found stays listed. With
+  Grassfield updates off (`not-set-up`), Omarchy's release and the other updates are listed with
   Update Now, Set Up… beside it, and the badge counts Omarchy's release.
 
 Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 - U24. "Update Now" starts exactly `/usr/lib/grassfield/grassfield-update-run`, detached, with no argument (Settings'
-  `isLaunch`; never in a dev session). It runs only when the runner, `grassfield-update-helper` and `/usr/bin/pkexec` are
+  `isLaunch`; never in a dev session); its two other forms are `--without-grassfield` (U47) and `--startup-files` (U48). It runs only when the runner, `grassfield-update-helper` and `/usr/bin/pkexec` are
   installed; otherwise U11 applies. The runner (as the user) takes Omarchy's update lock for the whole run, lists the
   migrations already pending (`omarchy-migrate --pending`) and runs `pkexec /usr/lib/grassfield/grassfield-update-helper run
   <op-id> [<migration>...]`: Grassfield's own polkit dialog (`org.grassfield.packages.update-system`, an administrator's
@@ -248,6 +260,16 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   again right before `pacman -Su`, the helper re-hashes the system's sync databases against the checked copies (sha256):
   another `pacman -Sy` that replaced them after the swap ends the run with exit 9, nothing installed (`synced`), and the pane
   says "Another update is running." (the runner's `busy`): the transaction never installs a plan that was not checked.
+  - To read them, the helper downloads the new `grassfield-desktop` (U27) and `omarchy` (U28) alone, their dependencies left
+    aside (`-Sw --nodeps --nodeps`; signature and file checked as always): pacman otherwise asks what installing that package
+    alone would break, and Grassfield's compositor, Store and login themes need the desktop of exactly their own version, so
+    every new Grassfield was refused there. The transaction's plan keeps every dependency check. The published betas up to
+    1.0.0-rc15 have a helper without this: `grassfield-desktop` therefore also `provides` each version published before it,
+    which that helper's step accepts, and `conflicts` with an older compositor, Store or login themes, so that a partial
+    upgrade stays refused (`packaging/arch/PKGBUILD`, `tests/shell/update_own_release.sh`).
+  - With nothing to install, the checked databases still take the place of the system's when they differ or one is missing
+    (under pacman's lock, as `pacman -Sy` would leave them; no installed package is behind them): an app can then be
+    installed, by the Store or a terminal. "Update, then install" was no way out before.
 - U27. Compatibility (ADR-0033 s3.4). grassfield-desktop records the toolkit it was built with
   (`/usr/share/grassfield/BUILD-DEPS`: `qt6-base`, `quickshell`, `hyprland`, `aquamarine`, `kcoreaddons`). When the plan
   changes grassfield-desktop or one of them, every one installed after the transaction must match the record of the
@@ -255,14 +277,29 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   aquamarine and KF6 by major.minor, Quickshell by its whole version. A missing record fails closed. Otherwise nothing changes
   and the pane says "This update needs a newer version of Grassfield, which isn't available yet." and "Grassfield checks
   again later and tells you when it's ready.", with no technical step.
+  A patch release of Hyprland (0.57.2 to 0.57.3) passes: holding every update of the computer, security fixes included, until Grassfield
+  is rebuilt would cost more than what is lost, the title bars, which one click brings back. The way out, whoever ran the update
+  (Updates, `omarchy update`, pacman; audit of 2026-12-25, A3-33):
+  1. While the session goes on, the windows keep their title bars (the Hyprland that runs is the old one). When pacman's database has
+     settled (U31's watch), the shell asks `grassfield-compositor-rebuild --status`. When no extension is built for the Hyprland now installed,
+     a notice says it once per version: "Keep your window title bars", "Hyprland v0.57.3 was installed, and Grassfield's extension is not built
+     for it yet. Click to build it now: a few minutes, in the background. Otherwise windows have no title bar after you log out.". With Settings >
+     Windows > Rebuild the compositor extension on, the build starts by itself.
+  2. After a login without it, the notice names the cause and builds it on a click; it is loaded into the session at once, with no log out. It
+     also says how to close and minimize meanwhile (Super+W, Super+M: they need no title bar). The shell waits 3 s for the tool, then shows a
+     plain notice; an answer that comes later replaces it.
+  3. The build has all it needs: hyprwayland-scanner and wayland-protocols come with grassfield-compositor, the compiler with Omarchy. When it
+     fails all the same, the notice opens Settings > Windows, which installs the tools and tries again; no command to type.
 - U28. What needs a person (ADR-0033 s3.6, the prompt table): a pending migration that names `pkexec`, `su`, `run0`, `doas`,
   `gum`, `/dev/tty` or a `sudo` by its path, or an Omarchy command that does; a pending migration that needs root (it names
   `sudo`, or a command that does, or Omarchy's `requires-sudo` header) when U32's conditions do not hold (the command files of `usr/bin/omarchy-*` and
   `usr/share/omarchy/bin/`, Omarchy 4.x's layout); a pending migration the scan cannot read (not a regular file, no command
   file to read, a new package with no migration, a migration or file name outside the scan's forms, more than 64 pending,
   a name the helper refuses); Omarchy's key missing; a package conflict or files no
-  package owns (pacman stops before changing a package; a conflict pacman finds while it plans, too, Q-40). The update stops with nothing installed and the pane's terminal note (U46) says "This update asks
-  questions that need Omarchy's terminal." with why, and "Update in Terminal…" (U11's command). A migration that fails anyway leaves
+  package owns (pacman stops before changing a package; a conflict pacman finds while it plans, too, Q-40). The scans read code:
+  a line that is only a comment does not count (`GU_CODE_ONLY`; the first line's `#!`, Omarchy's `requires-sudo` header, a line
+  after a backslash, a line with a `$(` and a comment behind code do). The update stops with nothing installed and the pane's terminal note (U46) says "This update
+  runs in Omarchy's terminal." with why, and "Update in Terminal…" (U11's command). A migration that fails anyway leaves
   the update installed and says "Some of Omarchy's last steps need its terminal." with "Finish in Terminal…"
   (`omarchy-launch-floating-terminal-with-presentation omarchy-migrate`). When apps from the AUR are installed, the end says
   "Apps from the AUR are updated in Omarchy's terminal." with "Update in Terminal…". Orphans are kept (Omarchy's own
@@ -271,8 +308,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   `reboot-required` or a `restart-*-required` marker ask for a restart; grassfield-desktop alone asks for a log out. When the
   run ends while the window watches it, a sheet asks once: "Restart your computer to finish updating" with "Restart Later" and
   "Restart" (or "Log out to finish updating Grassfield" with "Log Out Later" and "Log Out"); Later keeps the pane's row.
-  Nothing restarts by itself. When the update could not prepare the startup files (Omarchy's initramfs check), the pane says
-  "Don't restart this computer yet" and offers no restart. While a run goes on, the pane's Restart… and Log Out… wait for
+  Nothing restarts by itself. When the update could not prepare the startup files (Omarchy's initramfs check), the status says
+  so and offers no restart (U48). While a run goes on, the pane's Restart… and Log Out… wait for
   its end (step 4).
 - U39. The update hold (ADR-0041 step 2a, SQ-3 option A, owner decision of 2026-11-08). `grassfield-desktop` depends on
   `grassfield-hold`: `depends` only, `quickshell=<the version BUILD-DEPS records, without its pkgrel>`, `qt6-base>=<major.minor>`
@@ -281,7 +318,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   Now), a transaction that moves either past them, unless the plan carries the `grassfield-desktop` built for the new toolkit.
   `grassfield-unhold` is its empty twin (`provides` and `conflicts` `grassfield-hold`, no `depends`). In Settings > Software Update
   a row "System updates Grassfield hasn't tested" shows the state `grassfield-channel-set hold-state` prints (read-only: `held`,
-  `allowed`, `allowed-moved`, `none`; `none` or an unreadable answer hides the row): held, "Allow…" runs `grassfield-channel-set
+  `allowed`, `allowed-moved`, `none`; `none` hides the row; no answer in time keeps the last one and is asked once more): held, "Allow…" runs `grassfield-channel-set
   unhold`; allowed, "Hold Again" runs `grassfield-channel-set hold`; allowed-moved (the installed Qt or Quickshell is no longer what
   the installed Grassfield was built for, the same comparison as U27 on the build's own BUILD-DEPS), "Hold Again" is disabled and
   the row says "Your system already moved past the versions this Grassfield was built for. Holding comes back with the next
@@ -316,7 +353,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   `%INSTALLDATE%`), the version this Grassfield was built with (`/usr/share/grassfield/BUILD-DEPS`) and whether it moved
   away from that record by U27's rule (`null` without a record, `true` when the record does not name it). A package
   installed at or after the session started (Hyprland's start, read from `HYPRLAND_INSTANCE_SIGNATURE`, so the same after a
-  crash and restart of the shell; a time that cannot be read counts as this session), whatever the record says, means the
+  crash and restart of the shell; dated by U50 on the clock as it is now; a time that cannot be read counts as this session),
+  whatever the record says, means the
   session runs on a file that was replaced under it: the shell posts "Log out to finish updating" once per session ("Some
   updates finish when you log out. Log out and back in to use them.", opening Software Update; no package name in a
   sentence, the journal names them) and writes U14's pending log out with its reason, so the pane shows "Log out to finish
@@ -333,7 +371,47 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   download, a plan pacman refuses or that cannot be read), with the sentence of its kind (U44); once the checked sync
   databases became the system's, it says "The update could not be installed." instead (and the terminal answer of U28 says
   "The updates were not installed."); one during the transaction "The update stopped before it finished.", and names the
-  snapshot only when one was taken. Update Now stays available to try again after every outcome.
+  snapshot only when one was taken. Update Now stays available to try again after every outcome. What the package manager
+  itself refused (`plan`, `config`, `pacman`) is not blamed on the connection and offers "Update in Terminal…", where its own
+  words show.
+- U47. Grassfield's server down holds back neither Omarchy's release nor a security fix.
+  - The checker's `blocking` answer reads the system with a copy of `pacman.conf` less its `[grassfield]` section, as
+    checkupdates does (its own databases, `fakeroot`), and lists what it finds (`systemListed`).
+  - "Update Without Grassfield" runs `grassfield-update-run --without-grassfield`, the helper's `run-without-grassfield`: the
+    same run, password, plan, checks and transaction, with pacman reading that copy instead. Grassfield's packages stay as they
+    are, and U27 compares with their record. Offered while `blocking`, and after an Update Now that found only that server gone
+    (`reason grassfield`: the copy's sync failed, then worked without it): "Only Grassfield's own server could not be reached.
+    The rest can be installed without it."
+  - Nothing is turned off: the next run uses the repository again.
+- U48. Startup files the update could not prepare are the gravest end of all: the computer may not start again.
+  - The status itself says it: "Don't restart this computer yet" with the warning symbol, Show Details, and "Try Again", which
+    runs `grassfield-update-run --startup-files` (the helper's `startup-files`: Omarchy's `omarchy-boot-rebuild` when it is
+    root's alone and Omarchy manages the boot loader (`omarchy-boot-backend --managed`), else `limine-mkinitcpio`, else
+    `mkinitcpio -P`; no package changes). It ends in "Restart to finish updating", only when mkinitcpio said that it made an image
+    and none failed, or in the same sentence.
+  - It is said until the files are ready or the computer restarts, through a log out and through a later run that installs
+    nothing (the helper's end of the newest run, `/run/grassfield-update/last`).
+  - Meanwhile the shell's confirmations of Restart and Shut Down say so and do not count down (`Popups.confirm`).
+- U49. An end that was dealt with another way is not said any more: a later check that worked and found nothing left (every
+  end but an installed update's and U48's); the lock an earlier pacman had left, gone; Omarchy's pending migrations at zero
+  (`grassfield-migrate-notify --pending`, asked when the pane opens, when a check ends and when the window comes back to the
+  front); the apps from the AUR after an update in Omarchy's terminal (`software-update-settled` beside the run's state names
+  that run).
+- U50. A clock that is or was wrong is named, and nothing else is concluded from it (usage audit of 24 December, A12-07: a dead clock
+  battery without a network, a clock left on local time by another system).
+  - The checker dates the session's start by how long ago its compositor started (`/proc/<pid>/stat` against the time since the
+    computer started, the pid from Hyprland's own `hyprland.lock`), on the clock the answer is made with, and gives it with the
+    instance signature it belongs to (`toolkit.session`). U31 compares the packages' dates with that time, never with a clock that
+    was corrected since; another session's reading, or none, leaves the time of the signature. The announcement keeps the signature's
+    time as the session's id: it never moves.
+  - A package dated more than 10 minutes later than the clock (`ahead`) was dated by another clock: nothing was replaced, nothing
+    is recorded as asked for.
+  - Servers that fail while the clock is more than a day before the build of the checker itself (its file's date, which is its
+    package's) are `failed` with `error` `clock`, asked again 15 minutes later, never counted towards `blocking`; without a network it is
+    `offline`. The pane says "The date of this computer is wrong. No secure connection works without the right date." with "Set the
+    Date…" (Date & Time) in the place of Check Now; the shell posts "The date of this computer is wrong" once per session, which opens the
+    same pane.
+  - A last check dated later than now holds back neither the automatic check nor the pane's.
 - U41. Update Now never waits without end (rc11 field report: "it spins but nothing happens"). Each wait has a bound, and
   each bound ends in a sentence with a next step; the run's state (`result`, `step`) and its log say which step stalled.
   Nothing installed and the order of the steps are unchanged; the run keeps Omarchy's update lock throughout.
@@ -386,8 +464,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
     decide. The pane never stops a process.
   - An `update-running` answer is only as good as Omarchy's lock behind it (a flock: its holder's end releases it). While
     the answer says so, the pane reads every 5 s whether a live process holds the lock, from `/proc/locks` without taking
-    it (`Backend.updateLockHeld`); when none does, the answer is stale: no spinner, Update Now available, "The update in
-    Omarchy's terminal has ended" / "Check for updates to see what is left to install.", and one check for that answer.
+    it (`Backend.updateLockHeld`); when none does, the answer is stale: no spinner, Update Now available, "The update has
+    ended" (true wherever it ran: here or in Omarchy's terminal) / "Check for updates to see what is left to install.", and one check for that answer.
   - A power cut leaves no stale state: the runtime folder, `/run/grassfield-update` and the flocks go with it; only
     pacman's `db.lck` stays, which U26 already says ("An earlier update stopped before it finished.").
 - U32. One password (owner decision SU-M2, ADR-0033 "Step 5"). When the migrations this update adds need root and nothing
@@ -405,7 +483,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
     root's alone; generated by `scripts/dev/omarchy-migrations-allow.py` from each supported Omarchy release, the trees of
     the drift review, and reviewed with it; a migration that reaches an excluded file, a source it cannot resolve, or that
     relies on its working folder is excluded; `tests/shell/omarchy_migrations_allow.sh` fails while a supported release is
-    not listed whole; rc7 audit R7-SEC-01 and its security reviews): this list is the guarantee, so a release not reviewed,
+    not listed whole; a migration a reviewer holds back, `HELD`, is excluded whatever the scan says; rc7 audit R7-SEC-01 and its
+    security reviews): this list is the guarantee, so a release not reviewed,
     a changed byte in a migration or in anything it reaches, or a missing list takes U28's terminal; the closure is hashed
     again in the installed tree (each file root's alone, the same Omarchy version) just before the migrations run; and a trial
     `sudo true` through the channel before any change. Otherwise U28's terminal, with nothing changed. Defence in depth
@@ -481,7 +560,10 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
     `securityKeyboard`: its window's layer takes the keyboard, and the rest of a password would reach it), and the session has
     settled (2 s after the shell starts, the lock goes or the sheet goes); never over the lock or a sheet. A rebuild of the running version (a new pkgrel) is not a new version: no window.
   - The three new things are the first three lines of the notes that say something, without a list mark (`-`, `*`, `•`, `1.`),
-    each cut at a word at 400 characters (code points, never half a pair) and shown on at most four lines; fewer lines, fewer things. French when the session is
+    each shown whole, wrapped (a line past 400 characters is cut at a word: code points, never half a pair); fewer lines, fewer things.
+    When the notes have more, **Show All** (beside Continue, reached with Tab) lists every line in place and goes away; a list
+    taller than half the display scrolls (the wheel, the arrows). A release's own notes keep each of these three lines to 80
+    characters, in English and in French, from 1.0.0-rc16 on (`tests/ci/release_notes.py`): they read at a glance. French when the session is
     French and the release has it, else English.
   - The window: a Highland Mist panel (class panel, the alert's shadow, `radius.panel`, `panel.dialogWidth` wide) centred on
     an overlay layer that holds the keyboard while it shows; each new thing follows a short horizon line (`accentLine`,
@@ -547,8 +629,12 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 - U46. The terminal is the exception the person chooses. When only Omarchy's terminal can do something, the status group shows
   a note (`UpdateNote.qml`: the shared state form, leading, a symbol, one sentence, why, the one button, Show Details for the
   run's text) with the button that opens it; nothing opens a terminal by itself. The steps that stay Omarchy's terminal's:
-  - a migration that asks a person (U28) or needs root this run cannot give it (U32): "One of Omarchy's steps in this update
-    asks questions, or needs your password there." (`need` `migration`);
+  - a migration that asks a person (U28): "One of Omarchy's steps in this update asks you questions." (`need` `migration`);
+  - one that needs root this run cannot give it (U32): "One of Omarchy's steps in this update needs your password there."
+    (`password`);
+  - one that needs root in an Omarchy release that is not on Grassfield's reviewed list yet: "This version of Omarchy is newer than
+    the ones Grassfield has checked, so its steps run where you can follow them." (`unreviewed`; the usage audit of 2026-12-24, T4:
+    the pane said that a step asked questions, which nothing had shown);
   - Omarchy's signing key missing (a trust decision Omarchy asks): "Omarchy's signing key has to be added first, and you
     confirm it there." (`keyring`);
   - a package conflict or files no package owns, in the plan or the transaction: "A package conflicts with one already
@@ -604,7 +690,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 | A5 | Omarchy's `omarchy-refresh-pacman` (v4.0.4 script) overwrites `pacman.conf`: with the hook `[grassfield]` survives; without, the checker says `repair` and `grassfield-channel-set` repairs | container test | L0 |
 | A6 | `grassfield-channel-set off` leaves a working pacman (no Include without its file) | container test | L0 |
 | A6b | the helper, run as root in the container: every verb, the refusals (verb, `db.lck`, missing or mismatching key file), atomic writes; `grassfield-channel-set` on a recording pkexec stand-in | container test | L0 |
-| A7 | channel switch drops the synced database (P7 case passes) | container test | L0 |
+| A7 | channel switch fetches the new channel's database and never keeps the other one (P7 case passes) | container test; `tests/shell/channel_sync.sh` | L0 |
 | A7b | layout against Omarchy's rewrites: the 3.x→4 awk, migrations 1787589206, 1788112314 (4.0.4) and 1791403252 (4.0.6) keep `[grassfield]` last (Q4, Q5) | container test | L0 |
 | A7c | `blocking`: an offline or badly signed `[grassfield]` is detected by the `[grassfield]`-only sync; "Turn Off" (`off`) makes `pacman -Syu` work again; a mirror covers an offline primary (Q1, Q3) | container test | L0 |
 | A7d | `off` and `pacman -Rns`: no `[grassfield]` line, no Grassfield key left, pacman works (Q6) | container test | L0 |
@@ -616,7 +702,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 | A8 | notes: good, rogue, changed, revoked signer, oversize, bad JSON | checker unit tests (Python, fixtures) | L0 |
 | A9 | checker output parsing, states, announced versions, schedule (fake clock), dev guard of the actions | `tests/unit/tst_softwareupdate.qml`; `tests/shell/software_update_service.sh` (the service under Quickshell with a fake checker, its IPC); `tests/unit/tst_settingssoftwareupdate.qml` (the dev guard) | L0 |
 | A10 | grassfield-packages' real packages: stable install, update, beta and back, bad signature, the client sees each update | grassfield-packages end-to-end (step 1b) | L0 |
-| A11 | pane, badge, menu count, notification, light and dark, en and fr, keyboard | `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`, `tst_dockmodel.qml`; the Backend's doors in `tests/unit/settings/tst_systemguard.cpp` and `tst_backend.cpp`; captures `docs/audits/settings-parity-2026-10-26/software-update*.png` (offscreen; nested: visual NOT verified) | L0/L1 |
+| A11 | pane, badge, menu count, notification, light and dark, en and fr, keyboard | `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`, `tst_dockmodel.qml`; the Backend's doors in `tests/unit/settings/tst_systemguard.cpp` and `tst_backend.cpp`; captures offscreen (nested: visual NOT verified) | L0/L1 |
 | A12 | real flows: the polkit dialog of Set Up…, the beta switch and Turn Off… (cancel once, a wrong password once, then accept), Update in Terminal… in Omarchy's floating terminal | owner, real session | L2 |
 | A13 | the update helper as root: usage and privilege refusals, a hostile environment dropped, up to date without touching the sync databases, a `db.lck` held (busy) or left behind (stale) before anything is read, its own lock busy, Omarchy's key missing (after an incompatible update is said so), a plan line it cannot read, pacman's lock taken for the swap and gone after it, Omarchy's 4.x layout (commands in `usr/bin`, links in `usr/share/omarchy/bin`), a migration reading `/dev/tty`, no command file to scan, a migration that is a link, more than 64 pending (the runner), an update through Omarchy's real guard hook, the compatibility check (a toolkit change refused; joined by a matching Grassfield build; major.minor; Quickshell whole; a build without a record), Omarchy's migrations (a new one that calls a `sudo` command through another; a plain one; one named pending), conflicts inside the transaction, the 16 newest operations kept; through real polkitd and pkexec (a password each time, a wrong one, a user refused); the runner as a user (its state file, migrations run as the user without a terminal, a pending one that asks, Omarchy's lock held) | `tests/integration/update_helper.sh` (throwaway Arch container) | L0 (container) |
 | A14 | the pane's run: Update Now's one launch, each phase and count, the bar, the pane opened again mid-run, a runner gone with or without its helper, a reused process id, each outcome's sentence and action, the end's sheet, no restart after a failed startup image, the dev guard | `tests/unit/tst_softwareupdate.qml` (the run's logic), `tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`; the launch vectors in `tst_systemguard.cpp`, `tst_backend.cpp`; captures `software-update-run.png` | L0/L1 |
@@ -624,7 +710,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 | A16 | one password (U32): the migrations' sudo inside its unit (root, input, folder, status, arguments, temporary files, options, lookup; other names, verbs and operations refused) and refused everywhere else without a dialog; the person's other processes kept out of the unit's `/proc` entries; the real helper from a runner through pkexec: a non-administrator, a group with a member, an older migration pending, a rule that grants nothing or none, all to the terminal; an administrator's migration as the person with its sudo as root, `migrations ran`, its output root's; a failed sudo left pending; `gum` to the terminal; `sudo` with `omarchy-hook` to the terminal, its sudo never run (R7-SEC-01); a migration on no list, and a listed one with a changed byte, to the terminal, their sudo never run; root commands from `/`; root without a person; the unit form outside the unit | `tests/integration/update_migrate.sh` (throwaway Arch container run by systemd); the user-code scan on a fixture and on the installed Omarchy: `tests/shell/update_scan.sh` | L0 (container), L0 |
 | A17 | staged rollout (U34-U38): the root enrollment (wariness drawn once, kept, a damaged one redrawn, a link refused; a link or another user's state folder refused; cohort bounds; marker present, absent, of another scheme, or no listing: pacman failing or no synced database (unchanged); plain↔cohort; a custom or administrator-changed file untouched; the synced files never deleted inside the transaction, their time set to the epoch on every change of form or cohort and a host migration (GF-045); a previous host's cohort form migrated); the descriptor's schema, bounds, freshness, anti-replay and signature; the reach formula and cohort offering; staged, withdrawn, security; the pane's rows; the battery gate; the Store's channel | `tests/shell/staged_rollout_root.sh`, `tests/shell/update_check.sh`, `tests/shell/channel_set_rule.sh`, `tests/fuzz/fuzz_helpers.py` (update-check), `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`, `tests/unit/store/tst_channel.cpp`; end to end with a publisher: NOT VERIFIED | L0 |
 | A15 | real flow: Update Now with a published test channel (the dialog once, the snapshot, the progress, closing and reopening Settings mid-run, Restart Later then Restart); a toolkit update without a matching build refused; an Omarchy release with a `sudo` migration sent to the terminal | owner, real session (the integrator's L2) | L2 |
-| A19 | What's New (U40): the notes kept while offered, shown once for the version running, never over the lock or a security sheet, the stored texts filtered, absent or invalid notes not shown, French when there is French, the alert's form, words, keys, screen reader names, entrance and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml` (no sprout), `tests/unit/tst_glassclasses.qml` (the alert frame); `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
+| A19 | What's New (U40): every line whole, Show All, the notes kept while offered, shown once for the version running, never over the lock or a security sheet, the stored texts filtered, absent or invalid notes not shown, French when there is French, the alert's form, words, keys, screen reader names, entrance and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml` (no sprout), `tests/unit/tst_glassclasses.qml` (the alert frame); `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
 | A20 | the run told in the pane (U44-U46, owner decision Q-40): the pane's form (no info button, no link, switch rows, Fraunces in the heading only); each phase's sentence, the step in plain words, the count and percentage on the ring and the line; each failure kind's sentence, never the programs' words; Show Details with the end of the two logs, read only when asked; Cancel while preparing only (the request file, the wait, too late, never in a dev session); the terminal note for each need, its button, none without the launcher, none while an update runs, no Update Now without the runner; the helper's `reason`, `cancelled` and `needs conflict` in the plan, the cancel file taken only from the person, for the operation, not a link | `tests/unit/tst_softwareupdate.qml` (test_runReasonNeedAndStep, test_runCancellable, test_logTail), `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsfinish.qml`; `tests/integration/update_helper.sh` (throwaway Arch container, run bare) | L0; the container cases: not verified on this branch |
 
 ## Interfaces / contracts (versions)
@@ -632,6 +718,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 - `grassfield-update-check` output, version 1: `{"version":1,"state":…,"channel":…,"checkedAt":…,"lastSuccessAt":…,
   "error":…,"grassfield":{"installed":…,"available":…,"notes":[…]},"omarchy":{"installed":…,"available":…},"others":N}`.
   Step 2 adds `otherPackages` (the list behind `others`), cut first when the output would pass 256 KiB (ADR-0033 d.3).
+  U50 adds `error` `clock`, `ahead` on an entry of `toolkit` and `toolkit.session` (`{"id","startedAt"}` or `null`).
   ADR-0041 step 2b adds `toolkit` (U31: `{"record":bool,"packages":[{"name","installed","installedAt","built","moved"}]}`,
   one entry per tracked package pacman names), in every state that runs the checker (not in `busy` or `update-running`,
   answered before it: the shell then keeps the file's).
@@ -671,7 +758,8 @@ owner decision O22). Omarchy's commands used:
 - The runner, its helper or pkexec missing: Update Now opens Omarchy's terminal (U11).
 - No systemd as the system's manager (a container): the helper runs in place, under pkexec.
 - snapper missing or unconfigured: the update goes on without a snapshot, as Omarchy's does; the failure sentence then names
-  none.
+  none, and the pane does not promise one: "… and saves a snapshot first." is said only when `SNAPPER_CONFIGS` in
+  `/etc/conf.d/snapper` names a configuration.
 - No shell (Settings alone): Settings runs the checker (U10); no badge, no banner.
 - Offline: automatic checks skipped; a manual check fails cleanly (U2, A4).
 
@@ -725,8 +813,8 @@ owner decision O22). Omarchy's commands used:
   - A process a migration leaves running ends with the migrations' unit.
   - The channel needs systemd ≥ 254, polkit with `system_unit` and a bus that hands polkit a pidfd (dbus-broker); without
     them, the trial fails and U28's terminal follows.
-  - Omarchy 4.0.4 → 4.0.6 still goes to the terminal: two of its migrations reach `gum` through Omarchy commands
-    (ADR-0033 s5.4).
+  - An update over several Omarchy releases usually meets a step that asks something (`gum`) and goes to the terminal: 4.0.4 →
+    4.0.6 (ADR-0033 s5.4), 4.5 → 4.6.3 and 4.6.0 → 4.6.3 do; 4.6.2 → 4.6.3 stays in the pane.
 - An Omarchy release whose new migrations use `sudo` runs them without a terminal, with the password of Update Now (U32),
   when nothing in them needs a person; otherwise it goes to Omarchy's terminal (U28, ADR-0033 s3.6, s5). Omarchy 4.0.4 →
   4.0.6 still does: two of its migrations reach `gum`.
@@ -751,17 +839,14 @@ owner decision O22). Omarchy's commands used:
   shell's connectivity, not an untrusted key from a corrupt database.
 - In a nested dev session the polkit agent cannot register (`docs/specs/security.md` L5); the actions are suppressed there
   anyway. In an Omarchy session the dialog is Omarchy's agent, not Grassfield's sheet.
-- Nothing is published: until the owner enables hosting, the base is the `.invalid` placeholder and "Set Up…" is hidden
-  (Refusals).
 - "Updates" (lot 6; "Software Update" before) is a descriptive name; it is on the legal review list with the pane
-  (`docs/legal/visual-review.md` E37, question 13).
+  (`docs/legal/d1c-review-packet.md`).
 - Without a shell, Settings runs the checker itself without `--offline` (it does not know the connectivity): a failure while
   offline then counts towards `blocking` like one online.
 - Measured parity with macOS is not verified: no capture of the pane is on the machine that built it.
 - The restart rule (U14) is close to Omarchy's `omarchy-update-restart`, not the same. Omarchy:
   - treats the kernel as updated when no package-owned `/usr/lib/modules/*/vmlinuz` belongs to the running release
     (`pacman -Qo`);
-  - also offers a reboot when the running Hyprland binary was replaced;
   - restarts the services its `restart-*-required` markers name;
   - clears its markers when it reboots.
   Grassfield's pane only reads Omarchy's `reboot-required` marker and whether the running kernel's modules folder is gone (no

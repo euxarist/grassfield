@@ -23,6 +23,8 @@ out=${WP_OUTPUT:-GF-REF}
 tol=24
 # shellcheck source=../../scripts/dev/pidfile.sh
 . "$root/scripts/dev/pidfile.sh"
+# shellcheck source=settled.sh
+. "$root/tests/compositor/settled.sh"
 dev_nested_target "$dev" || exit 2
 sock=$DEV_NESTED_SOCK
 
@@ -65,7 +67,7 @@ trap cleanup EXIT
 open_foot() { # <app-id> <title> <WxH>
   WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" foot --app-id "$1" --title "$2" -w "$3" sleep 600 >/dev/null 2>&1 </dev/null &
   pids+=("$!")
-  sleep 2
+  settled ".title == \"$2\""
 }
 geom() { # <title> -> "x y w h" relative to the output
   clients | jq -r --arg t "$1" --argjson mx "$mon_x" --argjson my "$mon_y" '.[] | select(.title == $t) | "\(.at[0] - $mx) \(.at[1] - $my) \(.size[0]) \(.size[1])"'

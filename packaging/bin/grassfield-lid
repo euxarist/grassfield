@@ -32,9 +32,13 @@
 #  - `reconcile` (the monitor events, the reloads) decides once the events have settled for SETTLE seconds, so a display that
 #    disappears for a moment during a resume does not end clamshell mode; the lid's own events decide at once.
 #
+# After each decision the displays the person turned off, or made mirrors, in Settings > Displays are applied again
+# (grassfield-display-use, ADR-0081): these are the same moments (a display added or removed, the configuration read again), and
+# which display may be off depends on the panel this script just switched.
+#
 # Test hooks (dev plumbing, ADR-0019): GRASSFIELD_LID_PROC (default /proc/acpi/button/lid), GRASSFIELD_DRM (default
 # /sys/class/drm), GRASSFIELD_LID_LOCK (the lock command), GRASSFIELD_LID_FALLBACK (the stand-in), GRASSFIELD_LID_SETTLE
-# (seconds, default 1.5), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
+# (seconds, default 1.5), GRASSFIELD_LID_USE (grassfield-display-use), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
 # it a stray value is ignored: the lid always asks the installed shell, falls back to the installed stand-in and reads the
 # real lid and display state, so the session environment cannot redirect or drop the lock request (follow-up of the
 # re-review of bf9e280; a fake "external display connected" would have skipped the fallback). XDG_RUNTIME_DIR holds the
@@ -55,11 +59,13 @@ STAMP=$RUNTIME/grassfield-lid.last
 LOCK_CMD="qs ipc -p /usr/share/grassfield/shell/security.qml call lock lid"
 FALLBACK=/usr/lib/grassfield/omarchy-shims/omarchy-shell
 SETTLE=1.5
+USE=/usr/lib/grassfield/grassfield-display-use
 if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 ]]; then
   LID_PROC=${GRASSFIELD_LID_PROC:-$LID_PROC}
   DRM=${GRASSFIELD_DRM:-$DRM}
   LOCK_CMD=${GRASSFIELD_LID_LOCK:-$LOCK_CMD}
   FALLBACK=${GRASSFIELD_LID_FALLBACK:-$FALLBACK}
+  USE=${GRASSFIELD_LID_USE:-$USE}
   [[ ${GRASSFIELD_LID_SETTLE:-} =~ ^[0-9]{1,2}(\.[0-9]{1,3})?$ ]] && SETTLE=$GRASSFIELD_LID_SETTLE
 fi
 
@@ -82,13 +88,31 @@ lock_on_close() {
   return 0
 }
 
+# Whether the lid is closed. ACPI's button says it on a PC. A machine without one (Apple Silicon, Snapdragon and other device-tree
+# laptops, a Chromebook) has no such file, so the lid counted as open for ever and the panel stayed on. There the newest event of
+# the switch says it (EVENTS: logind hears the same switch, and may not have it yet; a call that waited its turn reads the
+# newest one, not its own), and for a reconcile logind does (LidClosed, read only; no answer: the newest event).
+EVENTS=$RUNTIME/grassfield-lid.event
+EVENT=0
 lid_closed() {
-  local state
+  local state known=0
   for state in "$LID_PROC"/*/state; do
     [[ -r $state ]] || continue
+    known=1
     [[ $(<"$state") == *closed* ]] && return 0
   done
-  return 1
+  ((known)) && return 1
+  if ((!EVENT)); then
+    case $(timeout -k 1 3 busctl --system get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager LidClosed 2>/dev/null) in
+      "b true") return 0 ;;
+      "b false") return 1 ;;
+    esac
+  fi
+  [[ $(head -n 1 "$EVENTS" 2>/dev/null) == closed ]]
+}
+event() { # closed|opened
+  EVENT=1
+  { printf '%s\n' "$1" >"$EVENTS.$$" && mv -f "$EVENTS.$$" "$EVENTS"; } 2>/dev/null || true
 }
 
 # A connector of a built-in panel is eDP-N, LVDS-N or DSI-N (Hyprland uses the DRM connector names).
@@ -143,8 +167,12 @@ decide() {
   local internal
   (
     # Wait for the call that holds the lock instead of leaving (SS-04): it decided on the earlier lid and display state, so
-    # the last caller must look again (a lid closed then opened quickly left the panel off). Bounded: a stuck hyprctl.
-    flock -w 10 9 || exit 0
+    # the last caller must look again (a lid closed then opened quickly left the panel off). Bounded: a stuck hyprctl. Giving
+    # up on the panel never gives up on the lock: a lid closed with no external display is asked for all the same.
+    flock -w 10 9 || {
+      lid_closed && ! external_connected && lock_on_close
+      exit 0
+    }
     if lid_closed && external_connected && internal=$(internal_connector); then
       panel_off "$internal"
     elif internal=$(marked_panel); then
@@ -157,6 +185,14 @@ decide() {
       rm -f "$MARKER"
     fi
   ) 9>"$LOCKFILE"
+  # Out of the decision, with a lock file of its own: a stuck Hyprland (up to 15 s here) must not hold the next one, which may
+  # have to lock (R12 review of 2026-12-25: a dock unplugged meanwhile left the session unlocked under a closed lid).
+  [[ -x $USE ]] || return 0
+  (
+    flock -w 20 8 || exit 0
+    timeout -k 1 15 "$USE" 8>&-
+    :
+  ) 8>"$LOCKFILE.use"
 }
 
 # Monitor events come in bursts (a dock waking, a resume, a configuration reload): each call leaves its stamp and waits SETTLE
@@ -175,9 +211,11 @@ case ${1:-} in
     # keeps running and stays unlocked). Sent on every close, whatever /proc says (a lid that only reports
     # through the input switch still locks).
     lock_on_close
+    event closed
     decide
     ;;
   opened)
+    event opened
     decide
     ;;
   reconcile)

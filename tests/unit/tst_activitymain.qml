@@ -340,7 +340,7 @@ TestCase {
         const sheet = t.win.sheets.quitSheet;
         verify(sheet.shown);
         compare(sheet.title, "Are you sure you want to quit this process?");
-        compare(sheet.message, "“foot” (PID 2001)");
+        compare(sheet.message, "“foot” (PID 2001)\nStop ends it at once: work that isn’t saved is lost.");
         verify(buttonNamed(sheet, "Stop") && buttonNamed(sheet, "Cancel") && buttonNamed(sheet, "Quit"));
         keyClick(Qt.Key_Return);
         verify(!sheet.shown);
@@ -349,7 +349,8 @@ TestCase {
         t.backend.actions.sheet = Object.assign({}, t.backend.actions.sheet, {count: 3});
         keyClick(Qt.Key_Q, Qt.ControlModifier | Qt.AltModifier);
         compare(sheet.title, "Are you sure you want to quit these 3 processes?");
-        compare(sheet.message, "");
+        compare(sheet.message, "Stop ends them at once: work that isn’t saved is lost.");
+        verify(buttonNamed(sheet, "Stop").destructive, "drawn as the choice that loses something");
         mouseClick(buttonNamed(sheet, "Stop"));
         verify(!sheet.shown);
         compare(calls(t).slice(3), ["prepare:quit", "forceQuit", "release"]);
@@ -359,28 +360,41 @@ TestCase {
         compare(calls(t).slice(6), ["prepare:quit", "release"]);
     }
 
+    // AM80: with the Apps view the sheet names the app, not a process and its number.
+    function test_quitSheetOfAnApp() {
+        const t = make();
+        t.backend.view = "apps";
+        t.backend.actions.canQuit = true;
+        mouseClick(t.win.stopButton);
+        const sheet = t.win.sheets.quitSheet;
+        compare(sheet.title, "Are you sure you want to quit “foot”?");
+        compare(sheet.message, "Stop ends it at once: work that isn’t saved is lost.");
+        keyClick(Qt.Key_Escape);
+        verify(!sheet.shown);
+    }
+
     // AM52, AM53: Quit that cannot be done safely leaves Force Quit alone, which Return does not trigger; an error stays shown.
     function test_quitUnsafeLeavesForceQuit() {
         const t = make();
         t.backend.actions.canQuit = true;
-        t.backend.actions.quitResult = {done: false, unsafe: true, error: "The process couldn't be quit safely."};
+        t.backend.actions.quitResult = {done: false, unsafe: true, error: "The process couldn’t be quit safely."};
         mouseClick(t.win.stopButton);
         const sheet = t.win.sheets.quitSheet;
         keyClick(Qt.Key_Return);
         verify(sheet.shown);
-        compare(sheet.errorText, "The process couldn't be quit safely.");
+        compare(sheet.errorText, "The process couldn’t be quit safely.");
         compare(buttons(sheet).map(b => b.text).filter(x => x === "Quit").length, 0);
         verify(buttonNamed(sheet, "Stop") && buttonNamed(sheet, "Cancel"));
         keyClick(Qt.Key_Return); // cancels: a forced quit is never the default
         verify(!sheet.shown);
         compare(calls(t).indexOf("forceQuit"), -1);
         // Again, and Force Quit fails: its message is shown, the sheet stays.
-        t.backend.actions.forceQuitResult = {done: false, unsafe: false, error: "The process couldn't be quit."};
+        t.backend.actions.forceQuitResult = {done: false, unsafe: false, error: "The process couldn’t be quit."};
         mouseClick(t.win.stopButton);
         keyClick(Qt.Key_Return);
         mouseClick(buttonNamed(sheet, "Stop"));
         verify(sheet.shown);
-        compare(sheet.errorText, "The process couldn't be quit.");
+        compare(sheet.errorText, "The process couldn’t be quit.");
         verify(calls(t).indexOf("forceQuit") >= 0);
         keyClick(Qt.Key_Escape);
     }
@@ -460,6 +474,85 @@ TestCase {
         t.win.actionMenu.close();
     }
 
+    // The keyboard's way to the same menu (audit of 2026-12-26, A8-29): Shift+F10 and the Menu key, on the current row.
+    function test_rowContextMenuWithTheKeyboard() {
+        const t = make();
+        t.win.processList.forceActiveFocus();
+        keyClick(Qt.Key_Down);
+        for (const press of [() => keyClick(Qt.Key_F10, Qt.ShiftModifier), () => keyClick(Qt.Key_Menu)]) {
+            press();
+            tryVerify(() => t.win.actionMenu.opened, 1000);
+            verify(t.win.actionMenu.byKeyboard, "its first row is selected");
+            verify(t.win.actionMenu.y > t.win.processList.mapToItem(t.win.contentItem, 0, 0).y, "under its row");
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !t.win.actionMenu.opened, 1000);
+            verify(t.win.processList.activeFocus, "the list has the keyboard again");
+        }
+    }
+
+    // AM52 (audit of 2026-12-26, A5-57): what was asked to quit and is still there some seconds later is said, with the way to
+    // stop it; never the default.
+    function test_whatDidNotQuitIsSaid() {
+        const t = make();
+        const sheet = t.win.sheets.stillThereSheet;
+        t.backend.actions.stillThere();
+        verify(sheet.shown);
+        compare(sheet.title, "“foot” did not quit. Stop it?");
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown, "Return cancels");
+        compare(calls(t).indexOf("forceQuit"), -1);
+        // While another sheet is up it waits for it.
+        t.backend.actions.canQuit = true;
+        mouseClick(t.win.stopButton);
+        verify(t.win.sheets.quitSheet.shown);
+        t.backend.actions.stillThereResult = {ok: true, count: 2, name: "foot", pid: 2001};
+        t.backend.actions.stillThere();
+        verify(!sheet.shown);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => sheet.shown, 1000);
+        mouseClick(buttonNamed(sheet, "Stop"));
+        verify(!sheet.shown);
+        verify(calls(t).indexOf("forceQuit") >= 0);
+        // Ended meanwhile: nothing is said.
+        t.backend.actions.stillThereResult = {ok: false};
+        t.backend.actions.stillThere();
+        verify(!sheet.shown);
+    }
+
+    // AM80 (audit of 2026-12-26, A13-07): the view of apps says what it does not list, and leads to it.
+    function test_theOtherProgramsUnderTheApps() {
+        const t = make();
+        const other = findAll(t.win.contentItem, i => i.objectName === "othersRow")[0];
+        verify(other && !other.visible, "nothing in the other views");
+        t.backend.view = "apps";
+        const rows = t.backend.makeTable([t.backend.row("Firefox", "12.3", "1234")]);
+        rows.others = ["Other programs", "85.0", "", ""];
+        t.backend.table = rows;
+        tryVerify(() => other.visible, 1000);
+        verify(texts(other).indexOf("Other programs") >= 0 && texts(other).indexOf("85.0") >= 0);
+        compare(other.Accessible.name, "Other programs, % CPU 85.0");
+        const list = findAll(t.win.contentItem, i => i.objectName === "processRows")[0];
+        verify(list.y + list.height <= other.y, "under the rows, never over one");
+        mouseClick(other);
+        compare(t.backend.view, "all");
+        verify(t.win.processList.activeFocus);
+        t.backend.view = "apps";
+        other.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        compare(t.backend.view, "all", "with the keyboard too");
+    }
+
+    // The views do not change the window (audit of 2026-12-26, A5-57): one already shown is not shown again, which on Wayland
+    // asks the compositor for another size.
+    function test_theViewsKeepTheWindowAsItIs() {
+        const t = make();
+        t.win.visibility = Window.Maximized;
+        tryCompare(t.win, "visibility", Window.Maximized);
+        t.win.showPerformance();
+        t.win.showMain();
+        compare(t.win.visibility, Window.Maximized);
+    }
+
     // AM52, AM61 (step 3): Quit of a process that owns windows waits for the shell (at most a second): the sheet takes no
     // click or key meanwhile, then closes on the answer, or offers Force Quit alone.
     function test_quitWaitsForTheShell() {
@@ -480,9 +573,9 @@ TestCase {
         compare(calls(t), ["prepare:quit", "quit", "release"]);
         mouseClick(t.win.stopButton);
         keyClick(Qt.Key_Return);
-        t.backend.actions.quitFinished({done: false, unsafe: true, error: "The process couldn't be quit safely."});
+        t.backend.actions.quitFinished({done: false, unsafe: true, error: "The process couldn’t be quit safely."});
         verify(sheet.shown);
-        compare(sheet.errorText, "The process couldn't be quit safely.");
+        compare(sheet.errorText, "The process couldn’t be quit safely.");
         compare(sheet.confirmText, "Stop");
         keyClick(Qt.Key_Escape);
         verify(!sheet.shown);
@@ -522,9 +615,9 @@ TestCase {
         e.busy = true;
         verify(!item().enabled);
         e.busy = false;
-        e.finished("Efficiency Mode couldn't be turned off.");
+        e.finished("Efficiency Mode couldn’t be turned off.");
         tryVerify(() => t.win.sheets.efficiencyError.shown);
-        compare(t.win.sheets.efficiencyError.title, "Efficiency Mode couldn't be turned off.");
+        compare(t.win.sheets.efficiencyError.title, "Efficiency Mode couldn’t be turned off.");
         keyClick(Qt.Key_Return);
         verify(!t.win.sheets.efficiencyError.shown);
         // An answer from inside Turn On (the process ended meanwhile) shows once the first sheet has closed.
@@ -548,10 +641,10 @@ TestCase {
         compare(t.win.view, "processes");
         const group = t.win.viewGroup;
         const buttons = findAll(group, i => i.objectName && i.objectName.startsWith("view-"));
-        compare(buttons.map(b => b.Accessible.name), ["Processes", "Performance", "App History"]);
-        verify(buttons[0].checked && !buttons[1].checked && !buttons[2].checked);
+        compare(buttons.map(b => b.Accessible.name), ["Apps", "Processes", "Performance", "App History"]);
+        compare(buttons.map(b => b.checked), [false, true, false, false]);
         verify(t.win.tabs.visible && t.win.searchField.visible && t.win.stopButton.visible);
-        mouseClick(buttons[1]);
+        mouseClick(buttons[2]);
         compare(t.win.view, "performance");
         verify(t.win.performanceView !== null && t.win.performanceView.visible && !t.win.summary.visible && !t.win.processList.visible);
         compare(t.win.historyView, null, "a view not shown is not made");
@@ -570,6 +663,31 @@ TestCase {
         keyClick(Qt.Key_F, Qt.ControlModifier);
         compare(t.win.view, "processes");
         tryVerify(() => t.win.searchField.activeFocus);
+    }
+
+    // AM80 (audit of 2026-12-24, U14): Apps and Processes are one click apart, the two choices of one table; Processes comes back
+    // to the last view that lists processes, and with Apps the window speaks of apps.
+    function test_appsAndProcesses() {
+        const t = make();
+        const buttons = findAll(t.win.viewGroup, i => i.objectName && i.objectName.startsWith("view-"));
+        t.backend.view = "mine";
+        mouseClick(buttons[0]);
+        compare(t.backend.view, "apps");
+        verify(t.win.appsShown && t.win.processesShown && t.win.tabs.visible && t.win.searchField.visible);
+        compare(buttons.map(b => b.checked), [true, false, false, false]);
+        compare(t.win.stopButton.accessibleName, "Quit App");
+        compare(t.win.actionItems()[0].text, "Quit App");
+        compare(t.win.processList.headerOf({key: "name", title: "Process Name"}), "App");
+        compare(t.win.processList.headerOf({key: "cpuPercent", title: "% CPU"}), "% CPU");
+        mouseClick(buttons[3]);
+        compare(t.win.view, "history");
+        verify(!t.win.appsShown && !buttons[0].checked);
+        mouseClick(buttons[0]);
+        verify(t.win.appsShown, "back on the apps");
+        mouseClick(buttons[1]);
+        compare(t.backend.view, "mine", "the last view of the processes");
+        compare(t.win.stopButton.accessibleName, "Quit Process");
+        verify(!t.win.appsShown);
     }
 
     // AM67: View > App History (Ctrl+6): the view, read each time it shows; the period pop-up reads again; a header sorts; no
@@ -721,7 +839,7 @@ TestCase {
         verify(w.quitButton.enabled);
         mouseClick(w.quitButton);
         verify(w.sheets.quitSheet.shown);
-        compare(w.sheets.quitSheet.message, "“foot” (PID 2001)");
+        compare(w.sheets.quitSheet.message, "“foot” (PID 2001)\nStop ends it at once: work that isn’t saved is lost.");
         mouseClick(buttonNamed(w.sheets.quitSheet, "Quit"));
         verify(!w.sheets.quitSheet.shown);
         compare(calls(t).filter(c => c.startsWith("inspect-")), ["inspect-prepare:quit", "inspect-quit", "inspect-release"]);

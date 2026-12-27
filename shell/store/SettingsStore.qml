@@ -42,6 +42,14 @@ Scope {
     // Debounce for writes; tests use flush().
     property int saveDelay: 150
 
+    // Where the last file that could be used is kept, as settings-last.json ("" keeps none, a test's store): what Settings offers to go back
+    // to when the file is damaged (apps/settings/qml/ConfigStore.qml repair). Written once the settings have been still for keepDelay, and
+    // only when they differ from what is kept.
+    property string keepDir: ""
+    property int keepDelay: 5000
+    property string keepText: ""
+    property string keptText: ""
+
     // The most a grassfield.json may hold (a real one is a few KiB). A larger file, or one that is not a regular file, is
     // read as malformed without reading it: lock.* fails closed to its default and nothing is written back.
     readonly property int maxFileBytes: 1048576
@@ -125,6 +133,7 @@ Scope {
         property int capture: 0
         property int search: 0
         property int screensaver: 0
+        property int session: 0
         property int sound: 0
         property int store: 0
         property int updates: 0
@@ -133,7 +142,7 @@ Scope {
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
         "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
-        "pointer", "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
+        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
     function sectionOf(path: string): string {
@@ -334,6 +343,8 @@ Scope {
     // The Mist's level (Settings > Appearance > Material; cahier des charges Q-8, docs/design-system.md section 4.2): "opaque",
     // "mist" (the default) or "light" (Light Mist).
     readonly property string mistLevel: read("material.level")
+    // This computer draws without a graphics card and the shell lowered the effects once (services/Drawing.qml).
+    readonly property bool materialLowered: read("material.lowered")
     readonly property bool reduceTransparency: read("accessibility.reduceTransparency")
     readonly property bool reduceMotion: read("accessibility.reduceMotion")
     readonly property bool increaseContrast: read("accessibility.increaseContrast")
@@ -341,8 +352,21 @@ Scope {
     readonly property real textSize: read("accessibility.textSize")
     readonly property bool zoomOn: read("accessibility.zoom")
     readonly property real zoomLevel: read("accessibility.zoomLevel")
+    // A filter over every colour (Settings > Accessibility > Display > Colour Filters; platform/ColorFilter.qml).
+    readonly property bool colorFilterOn: read("accessibility.colorFilter")
+    readonly property string colorFilterKind: read("accessibility.colorFilterKind")
+    readonly property real colorFilterStrength: read("accessibility.colorFilterStrength")
+    // The picture turns with the computer (Settings > Displays), and the lock that keeps it as it is (Quick Settings).
+    readonly property bool autoRotate: read("displays.autoRotate")
+    readonly property bool rotationLocked: read("displays.rotationLocked")
+    // The apps of last time start again at login (Settings > General > Login Items).
+    readonly property bool reopenApps: read("session.reopenApps")
+    // The keyboard on the screen (Settings > Accessibility > Keyboard; services/OnScreenKeyboard.qml).
+    readonly property bool onScreenKeyboard: read("accessibility.onScreenKeyboard")
     // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
     readonly property bool visualAlert: read("accessibility.visualAlert")
+    // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
+    readonly property bool screenReader: read("accessibility.screenReader")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -383,6 +407,7 @@ Scope {
     readonly property string soundEffectsOutput: read("sound.effectsOutput")
     readonly property bool soundUiEffects: read("sound.uiEffects")
     readonly property bool soundVolumeFeedback: read("sound.volumeFeedback")
+    readonly property bool soundAbove100: read("sound.above100")
     // A sound when a notification banner is posted (Q-38).
     readonly property bool soundNotifications: read("sound.notifications")
     // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the
@@ -428,6 +453,10 @@ Scope {
     readonly property string notificationsHistory: read("notifications.history")
     readonly property string notificationsPreviews: read("notifications.previews")
     readonly property bool desktopShowIcons: read("desktop.showIcons")
+    readonly property string desktopIconSize: read("desktop.iconSize")
+    readonly property string desktopSortBy: read("desktop.sortBy")
+    readonly property bool desktopShowVolumes: read("desktop.showVolumes")
+    readonly property bool desktopGroupKinds: read("desktop.groupKinds")
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}, from the stored list [{id, name}] cleaned on read
     // (DesktopNames.fromStored: desktop ids only, one line of plain text of at most overview.desktopNameMax characters, at most 64
     // names). The shell owns the key.
@@ -445,6 +474,9 @@ Scope {
     readonly property bool menubarShowCalm: read("menubar.showCalm")
     // The Screen Capture item, off by default: it opens the capture toolbar.
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
+    // The World Clock item, and its cities besides your own (tzdata zone names, in order).
+    readonly property bool menubarShowWorldClock: read("menubar.showWorldClock")
+    readonly property var menubarWorldClockZones: stable("menubarWorldClockZones", read("menubar.worldClockZones"))
     // The desktop's name, leftmost in the status area (on by default; the owner may remove it).
     readonly property bool menubarShowDesktop: read("menubar.showDesktop")
     readonly property string menubarClockDate: read("menubar.clockDate")
@@ -462,6 +494,7 @@ Scope {
     readonly property bool terminalMatchAppearance: read("terminal.matchAppearance")
     readonly property string terminalLightTheme: read("terminal.lightTheme")
     readonly property string terminalDarkTheme: read("terminal.darkTheme")
+    readonly property string terminalTheme: read("terminal.theme")
     // automatic | mac | pc (Settings > Keyboard): how menus label shortcuts; "automatic" follows the device (MenuShortcut.style).
     readonly property string keyboardShortcutStyle: read("keyboard.shortcutStyle")
     // Settings > Keyboard > Input Sources: the Input menu of the menu bar (it exists from two input sources on).
@@ -478,6 +511,8 @@ Scope {
     readonly property int pointerSize: read("pointer.size")
     readonly property string pointerOutlineColor: read("pointer.outlineColor")
     readonly property string pointerFillColor: read("pointer.fillColor")
+    readonly property int doubleClickMs: read("pointer.doubleClickMs")
+    readonly property bool openWithOneClick: read("pointer.openWithOneClick")
     // The wallpaper settings, complete and valid (WallpaperConfig.normalize: an invalid field reads as its default).
     // The shell only reads them; the Settings app writes them.
     readonly property var wallpaper: stable("wallpaper", root.unsafeFile ? WallpaperConfig.normalize({}) : WallpaperConfig.normalize({
@@ -509,6 +544,8 @@ Scope {
     // On the power adapter (or without a battery) the computer does not sleep by itself once the displays are off
     // (Settings > Energy). Sleep only: never read by a lock decision (shell/security/idle).
     readonly property bool energyPreventSleep: read("energy.preventSleep")
+    // On battery: minutes without input before the computer sleeps; 0 = never. Sleep only, as above.
+    readonly property int energyBatterySleepMinutes: read("energy.batterySleepMinutes")
     // The kinds of results Search shows (Settings > Search > Search Results), and the last Delete Search History (milliseconds
     // since the epoch, 0 = never; a real: it does not fit an int).
     readonly property bool searchShowApps: read("search.showApps")
@@ -519,15 +556,9 @@ Scope {
     readonly property bool searchShowSettings: read("search.showSettings")
     readonly property bool searchShowCommands: read("search.showCommands")
     readonly property real searchHistoryResetAt: read("search.historyResetAt")
-    // The command palette (ADR-0067 D-8): menu items, system state and scripts in Search, the script folders the person added,
-    // and the local model (Settings > Search).
-    readonly property bool searchShowMenuItems: read("search.showMenuItems")
-    readonly property bool searchShowSystemState: read("search.showSystemState")
+    // The command palette (ADR-0067 D-8): scripts in Search and the script folders the person added (Settings > Search).
     readonly property bool searchShowScripts: read("search.showScripts")
     readonly property var searchScriptFolders: stable("searchScriptFolders", read("search.scriptFolders"))
-    readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
-    readonly property string searchLocalModelModel: read("search.localModel.model")
-    readonly property bool searchLocalModelKeepConversations: read("search.localModel.keepConversations")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the
     // slideshow's folder ("" = the Pictures folder).
     readonly property int screenSaverIdleMinutes: read("screensaver.idleMinutes")
@@ -538,7 +569,8 @@ Scope {
     readonly property string captureMode: read("capture.mode")
     // Save to (capture.location; capture.saveTo is the older key, read only while location is absent: CaptureLocation.effective,
     // which keeps its documents, clipboard and preview and moves its desktop, the old default, to the Screenshots folder).
-    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile)
+    readonly property string captureLocation: CaptureLocation.effective(rawValue("capture.location"), rawValue("capture.saveTo"), root.unsafeFile, captureFolder)
+    readonly property string captureFolder: read("capture.folder")
     // The older key as the contract reads it (the settings vectors; nothing else reads it).
     readonly property string captureSaveTo: read("capture.saveTo")
     readonly property string captureTimer: read("capture.timer")
@@ -552,14 +584,8 @@ Scope {
     readonly property bool captureShowThumbnail: read("capture.showThumbnail")
     readonly property int captureThumbnailSeconds: read("capture.thumbnailSeconds")
     readonly property string captureThumbnailSide: read("capture.thumbnailSide")
-    readonly property bool captureFreeze: read("capture.freeze")
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
-    readonly property bool captureSystemAudio: read("capture.systemAudio")
     readonly property bool captureRecordCalm: read("capture.recordCalm")
-    readonly property string captureHistoryRetention: read("capture.historyRetention")
-    readonly property string captureFormat: read("capture.format")
-    readonly property bool captureStandardResolution: read("capture.standardResolution")
-    readonly property int captureFps: read("capture.fps")
 
     readonly property string hotCornerTopLeft: read("hotCorners.topLeft")
     readonly property string hotCornerTopRight: read("hotCorners.topRight")
@@ -616,12 +642,47 @@ Scope {
         change("accessibility.reduceMotion", value);
     }
 
+    // What a computer without a graphics card gets, or gives back (services/DrawingLogic.js): only these three keys.
+    function applyDrawing(changes: var): void {
+        for (const key of ["material.lowered", "material.level", "accessibility.reduceMotion"]) {
+            if (changes[key] !== undefined)
+                change(key, SettingsContract.normalize(key, changes[key]));
+        }
+    }
+
+    // A picture as the wallpaper: of `screen` when it has one of its own (WallpaperConfig.sourceOverridden), else of every display.
+    function setWallpaperPicture(path: string, screen: var): void {
+        const display = screen ? DisplayScope.identity(screen) : null;
+        if (display !== null && WallpaperConfig.sourceOverridden(root.wallpaper.outputs, display)) {
+            change("wallpaper.outputs", WallpaperConfig.withOutput(root.wallpaper.outputs, display, {source: "file", path: path}));
+            return;
+        }
+        change("wallpaper.source", "file");
+        change("wallpaper.path", path);
+    }
+
+    function setScreenReader(value: bool): void {
+        change("accessibility.screenReader", value);
+    }
+
     function setIncreaseContrast(value: bool): void {
         change("accessibility.increaseContrast", value);
     }
 
     function setZoom(value: bool): void {
         change("accessibility.zoom", value);
+    }
+
+    function setOnScreenKeyboard(value: bool): void {
+        change("accessibility.onScreenKeyboard", value);
+    }
+
+    function setRotationLocked(value: bool): void {
+        change("displays.rotationLocked", value);
+    }
+
+    function setColorFilter(value: bool): void {
+        change("accessibility.colorFilter", value);
     }
 
     function setZoomLevel(value: real): void {
@@ -659,6 +720,14 @@ Scope {
 
     function setDockPinned(list: var): void {
         change("dock.pinned", list);
+    }
+
+    function setMenubarShowWorldClock(on: bool): void {
+        change("menubar.showWorldClock", on);
+    }
+
+    function setMenubarWorldClockZones(list: var): void {
+        change("menubar.worldClockZones", stringList(list));
     }
 
     function setDockRecent(list: var): void {
@@ -699,6 +768,18 @@ Scope {
 
     function setDesktopShowIcons(value: bool): void {
         change("desktop.showIcons", value);
+    }
+
+    function setDesktopIconSize(value: string): void {
+        change("desktop.iconSize", value);
+    }
+
+    function setDesktopSortBy(value: string): void {
+        change("desktop.sortBy", value);
+    }
+
+    function setDesktopGroupKinds(value: bool): void {
+        change("desktop.groupKinds", value);
     }
 
     function setMenubarShowBackground(value: bool): void {
@@ -925,6 +1006,46 @@ Scope {
         + 'rm -f -- "$t"\n'
         + 'exit 1\n'
 
+    // A file that was just read: kept when it is one Settings could write (validRead, not empty, the contract's version).
+    function keepLast(text: string): void {
+        if (root.keepDir === "" || !root.validRead || root.emptyFile || JSON.parse(text).version !== SettingsContract.VERSION)
+            return;
+        root.keepText = text;
+        if (text !== root.keptText)
+            keepTimer.restart();
+    }
+
+    Timer {
+        id: keepTimer
+        interval: root.keepDelay
+        onTriggered: {
+            if (keeper.running) {
+                keepTimer.restart();
+                return;
+            }
+            root.keptText = root.keepText;
+            keeper.command = ["sh", "-c", 'umask 077; mkdir -p -- "$1" && t=$(mktemp -- "$1/.settings-last.XXXXXX") || exit 1\n'
+                + 'if cat > "$t" && mv -fT -- "$t" "$1/settings-last.json"; then exit 0; fi\nrm -f -- "$t"; exit 1\n', "sh", root.keepDir];
+            keeper.stdinEnabled = true; // closed after the previous text: open it again
+            keeper.running = true;
+        }
+    }
+
+    Process {
+        id: keeper
+        stdinEnabled: true
+        onStarted: {
+            keeper.write(root.keptText);
+            keeper.stdinEnabled = false;
+        }
+        // qmllint disable signal-handler-parameters
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                root.keptText = "";
+        }
+        // qmllint enable signal-handler-parameters
+    }
+
     // The status, the signature, the folders of the links on the way and the text of a bounded read's output.
     function splitRead(output: string): var {
         const first = output.indexOf("\n");
@@ -1076,6 +1197,7 @@ Scope {
             root.lastSignature = read.signature;
             root.watchHops(read.hops);
             root.checkText(read.text);
+            root.keepLast(read.text);
             root.takeDocument(read.text);
             root.reapplyDirty();
             root.loaded = true;

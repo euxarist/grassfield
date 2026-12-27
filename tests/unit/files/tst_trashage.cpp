@@ -91,6 +91,9 @@ protected:
     {
         QFile::setPermissions(trashDir() + QStringLiteral("/files"), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         QDir(trashDir()).removeRecursively();
+        // KIO's worker makes the Trash when it starts, not again: the tests after these have one.
+        QDir().mkpath(trashDir() + QStringLiteral("/files"));
+        QDir().mkpath(trashDir() + QStringLiteral("/info"));
     }
 };
 } // namespace
