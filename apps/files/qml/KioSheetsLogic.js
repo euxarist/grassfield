@@ -3,7 +3,8 @@
 // What a sheet says and offers for one of KIO's questions in Files (ADR-0035 D-12 a; docs/specs/system-dialogs.md
 // section 9): `request` is FilesApp.prompts.current ({id, kind, ...}, src/kioprompts.cpp). Returns the sheet's texts and
 // buttons, each button with the id the reply carries ({button: id}, KioPromptLogic maps it to KIO's answer):
-// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, extras: [{id, text, destructive}],
+// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, consent (lets a program run or trusts a server:
+// Sheet.guard), extras: [{id, text, destructive}],
 // applyToAll}. Pure: tests/unit/tst_fileskiosheets.qml.
 
 // "An older item named “X” already exists": the destination older or newer than the item moved or copied.
