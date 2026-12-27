@@ -3,9 +3,12 @@
 #include "autoappearance.h"
 #include "controlsside.h"
 #include "density.h"
+#include "memotrash.h"
 #include "printdocument.h"
 #include "runmode.h"
+#include "shellcall.h"
 #include "shortcutstyle.h"
+#include "../../../ui/i18n/translationloader.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -16,6 +19,7 @@
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QQuickTextDocument>
+#include <QStandardPaths>
 #include <QTime>
 #include <QWindow>
 
@@ -48,7 +52,7 @@ MemosApp::MemosApp(const QString &storeDir, std::function<QHash<QString, Frame>(
     // without this the next attempt came only with the next edit, a focus loss or Quit.
     m_retryTimer.setSingleShot(true);
     connect(&m_retryTimer, &QTimer::timeout, this, [this] {
-        if (dirty())
+        if (dirty() || !m_saveError.isEmpty())
             save();
     });
     // Moving a window tells the client nothing on Wayland: its position is read now and then, and written when it changed.
@@ -103,18 +107,18 @@ QString MemosApp::failureText(WriteFailure failure)
 {
     switch (failure) {
     case WriteFailure::TooLarge:
-        return tr("There's too much text to save. Shorten a memo.");
+        return tr("There’s too much text to save. Shorten a memo.");
     case WriteFailure::NoSpace:
         return tr("The disk is full.");
     case WriteFailure::ReadOnly:
         return tr("The disk is read-only.");
     case WriteFailure::Denied:
-        return tr("You don't have permission to save the memos.");
+        return tr("You don’t have permission to save the memos.");
     case WriteFailure::None:
     case WriteFailure::Other:
         break;
     }
-    return tr("The memos couldn't be written.");
+    return tr("The memos couldn’t be written.");
 }
 
 QVariantList MemosApp::open(int defaultWidth, int defaultHeight)
@@ -132,6 +136,11 @@ QVariantList MemosApp::open(int defaultWidth, int defaultHeight)
     for (const Memo &m : std::as_const(m_memos))
         out.append(toMap(m));
     m_frameTimer.start();
+    if (m_store.lockDue()) {
+        m_saveError = failureText(m_store.whyNot());
+        m_retryTimer.start(m_retryMs);
+        emit saveStateChanged();
+    }
     return out;
 }
 
@@ -209,6 +218,18 @@ void MemosApp::remove(const QString &id)
     scheduleSave();
 }
 
+bool MemosApp::moveToTrash(const QString &title, const QString &text)
+{
+    QString folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (folder.isEmpty() || !QFileInfo(folder).isDir())
+        folder = QDir::homePath();
+    const bool ok = putInTrash(m_trashDir.isEmpty() ? trashDir() : m_trashDir, folder, trashFileName(title, tr("Memo")), text.toUtf8(),
+                               QDateTime::currentDateTime());
+    if (!ok)
+        qWarning("grassfield-memos: a deleted memo could not be written to the Trash; it is kept"); // never its text (ADR-0051)
+    return ok;
+}
+
 QString MemosApp::tagFor(const QString &id) const
 {
     const int i = indexOf(id);
@@ -216,6 +237,11 @@ QString MemosApp::tagFor(const QString &id) const
         return {};
     const Memo &m = m_memos.at(i);
     return memoTag(m.id, m.hasPosition, m.x, m.y);
+}
+
+void MemosApp::openEmojiPanel()
+{
+    grassfield::apps::openEmojiPanel();
 }
 
 void MemosApp::refreshFrames()
@@ -339,7 +365,7 @@ bool MemosApp::saveNow()
     // After any write already on the worker (the queue keeps the order), then this one; the caller waits (Quit, SIGTERM).
     QMetaObject::invokeMethod(m_worker, [this, &r, &snapshot, generation] { r = write(snapshot, generation); }, Qt::BlockingQueuedConnection);
     finishWrite(r, sequence);
-    return r.ok;
+    return r.ok || !dirty();
 }
 
 void MemosApp::finishWrite(const WriteResult &r, quint64 sequence)
@@ -454,6 +480,7 @@ void MemosApp::readAppearance()
     QFile f(configFile());
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
         const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+        grassfield::i18n::applyRegion(root); // the dates and the numbers of the region chosen in Settings
         const QString setting = root.value(QStringLiteral("appearance")).toString();
         m_autoAppearance = setting == QLatin1String("auto");
         dark = grassfield::apps::isDarkAppearance(setting, QTime::currentTime());

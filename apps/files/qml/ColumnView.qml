@@ -368,6 +368,10 @@ FocusScope {
             focus: col.active
             activeFocusOnTab: col.active
             keyNavigationEnabled: false
+            // The selected row holds the list's focus: a screen reader says it, and each one the arrows reach (R-8.2). The view itself
+            // is moved by what moves the selection, never by this.
+            currentIndex: col.model ? col.model.currentRow : -1
+            highlightFollowsCurrentItem: false
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
             // Rows scrolled out are kept in a pool and given the rows scrolled in (the entry's pooled protocol below).
@@ -419,7 +423,7 @@ FocusScope {
                 // The one selection rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent in
                 // the column the keyboard works in while the window is key; the path's folders in the other columns, and every
                 // selection of a window in the background, the inactive selection.
-                readonly property bool emphasized: entry.selected && col.active && Appearance.looksKey(entry.Window.window, entry.Window.active)
+                readonly property bool emphasized: entry.selected && !entry.renaming && col.active && Appearance.looksKey(entry.Window.window, entry.Window.active)
 
                 // Reused (reuseItems): in the pool a row is hidden but kept; a rename it showed is canceled (a field taken out
                 // of the view cancels, RenameField) and a click's pending collapse is dropped. Taken again, its required
@@ -442,11 +446,13 @@ FocusScope {
 
                 width: lv.width
                 height: Tokens.filesColumnRowHeight
+                z: entry.renaming ? 1 : 0 // the field's ring over the rows beside it
                 opacity: entry.dimmed ? Tokens.materialDisabledOpacity : entry.hidden || entry.cut ? Tokens.filesHiddenOpacity : 1
                 Accessible.role: Accessible.ListItem
                 Accessible.name: DisplayName.text(entry.name)
                 Accessible.selectable: true
                 Accessible.selected: entry.selected
+                Accessible.description: entryDots.names
 
                 Rectangle {
                     id: entryPlate
@@ -454,7 +460,7 @@ FocusScope {
                     anchors.leftMargin: Tokens.spacingXs
                     anchors.rightMargin: Tokens.spacingXs
                     radius: Tokens.radiusControl
-                    visible: entry.selected
+                    visible: entry.selected && !entry.renaming
                     color: entry.emphasized ? Appearance.colors.selection : Appearance.colors.inactiveSelection
                 }
 
@@ -519,6 +525,7 @@ FocusScope {
                     height: parent.height - Tokens.spacingXs / 2
                     sourceComponent: RenameField {
                         originalName: entry.name
+                        draft: root.tab.renameDraft ?? ""
                         baseLength: root.tab.app.baseNameLength(entry.name, entry.isDir)
                         onCommitted: name => root.tab.commitRename(name)
                         onCanceled: root.tab.cancelRename()
@@ -622,7 +629,14 @@ FocusScope {
                             dragSource.start(col.model);
                         }
                     }
+                    // Open with one click (Settings > Mouse): a file opens; a folder shows its column at the first click as always.
+                    onClicked: event => {
+                        if (root.tab.app.openWithOneClick && !entry.isDir && event.button === Qt.LeftButton && (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0)
+                            root.tab.activate(entry.index, col.model, event.modifiers);
+                    }
                     onDoubleClicked: event => {
+                        if (root.tab.app.openWithOneClick && !entry.isDir)
+                            return;
                         if (event.button === Qt.LeftButton && Nav.columnDoubleClickOpens(entry.isDir, (event.modifiers & Qt.ControlModifier) !== 0))
                             root.tab.activate(entry.index, col.model, event.modifiers);
                     }

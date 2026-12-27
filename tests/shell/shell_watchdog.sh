@@ -100,11 +100,11 @@ fresh; beat_on both; run 40 GRASSFIELD_WATCHDOG_PERIOD=0.2; beat_off
 desc="4.4: two processes that beat cost nothing: 40 looks start no command (not even sleep: none is on its PATH), kill nothing, exit 0"
 check test "$rc" = 0 -a "$(calls)" = 0 -a ! -s "$tmp/err"
 
-# 2. The shell stops beating.
-fresh; beat_on security; run 7; beat_off
+# 2. The shell stops beating. Looks of 0.2 s where nothing else may be asked: a beater stalled for 3 looks of 0.05 s has its own unit asked about.
+fresh; beat_on security; run 7 GRASSFIELD_WATCHDOG_PERIOD=0.2; beat_off
 desc="a shell whose beat stopped is not judged before its 8th look without a beat: nothing asked, nothing killed"
 check test "$(calls)" = 0 -a "$(kills grassfield-shell.service)" = 0
-fresh; beat_on security; run 9; beat_off
+fresh; beat_on security; run 9 GRASSFIELD_WATCHDOG_PERIOD=0.2; beat_off
 desc="at the 8th look without a beat (80 s in the session) the shell's main process is killed with SIGKILL through the user manager, once"
 check test "$(kills grassfield-shell.service)" = 1
 desc="the kill is logged with what the diagnostic report looks for (\"did not answer\", SIGKILL)"

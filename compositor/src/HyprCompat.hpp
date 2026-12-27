@@ -203,6 +203,34 @@ namespace gf::compat {
 #endif
     }
 
+    // A dialog its parent waits for: xdg-dialog-v1's modal or X11's _NET_WM_STATE_MODAL.
+    template <typename P>
+    bool modalDialog(const P& w) {
+#if GF_HYPRLAND_057
+        return w->backend().traits().modal;
+#else
+        return w->isModal();
+#endif
+    }
+
+    // An X11 window's process (XRes: the pid the kernel gave Xwayland for the client's connection) and window id; {0, 0} for a
+    // Wayland window or when unknown.
+    struct X11Client {
+        pid_t    pid = 0;
+        uint32_t id  = 0;
+    };
+    template <typename P>
+    X11Client x11Client(const P& w) {
+        if (!isX11(w))
+            return {};
+#if GF_HYPRLAND_057
+        return {.pid = w->backend().pid(), .id = static_cast<uint32_t>(w->backend().clientID().id)};
+#else
+        const auto xs = w->m_xwaylandSurface.lock();
+        return xs ? X11Client{.pid = w->getPID(), .id = xs->m_xID} : X11Client{};
+#endif
+    }
+
     // An X11 window Hyprland floats by kind: transient, with a parent, a dialog or pop-up role, or a floating window type
     // (0.56's CHyprXWaylandManager::shouldBeFloated X11 branch without its size test, read from the XWayland surface). 0.57
     // keeps that surface private to the X11 backend and exposes the whole test as the backend's suggestsFloat trait, which
@@ -249,6 +277,16 @@ namespace gf::compat {
         return w->backend().parent();
 #else
         return w->parent();
+#endif
+    }
+
+    // The process of the window's client (-1: unknown).
+    template <typename P>
+    pid_t pidOf(const P& w) {
+#if GF_HYPRLAND_057
+        return w->backend().pid();
+#else
+        return w->getPID();
 #endif
     }
 
@@ -498,11 +536,13 @@ namespace gf::compat {
     inline constexpr uint32_t kModShift = std::to_underlying(Input::HL_MODIFIER_SHIFT);
     inline constexpr uint32_t kModCtrl  = std::to_underlying(Input::HL_MODIFIER_CTRL);
     inline constexpr uint32_t kModAlt   = std::to_underlying(Input::HL_MODIFIER_ALT);
+    inline constexpr uint32_t kModSuper = std::to_underlying(Input::HL_MODIFIER_META);
     inline constexpr uint32_t kModMeta  = std::to_underlying(Input::HL_MODIFIER_META);
 #else
     inline constexpr uint32_t kModShift = HL_MODIFIER_SHIFT;
     inline constexpr uint32_t kModCtrl  = HL_MODIFIER_CTRL;
     inline constexpr uint32_t kModAlt   = HL_MODIFIER_ALT;
+    inline constexpr uint32_t kModSuper = HL_MODIFIER_META;
     inline constexpr uint32_t kModMeta  = HL_MODIFIER_META;
 #endif
 
@@ -951,6 +991,19 @@ namespace gf::compat {
 #endif
     }
 
+    // Whether Hyprland draws one window for a capture of it (a shared window, a picture of it in the Overview or in a widget): between
+    // RENDER_PRE_WINDOW and RENDER_POST_WINDOW of such a render (noteWindowRender, called for both).
+    inline bool& windowCapture() {
+        static bool capture = false;
+        return capture;
+    }
+
+    inline void noteWindowRender([[maybe_unused]] eRenderStage stage, [[maybe_unused]] RenderContext* ctx) {
+#if GF_HYPRLAND_057
+        windowCapture() = stage == RENDER_PRE_WINDOW && ctx && renderData(*ctx).projectionType == Render::RPT_EXPORT;
+#endif
+    }
+
     class CTransformerBase : public Render::IWindowTransformer {
       public:
         // Draws `in`; may return `in` itself (0.56: drawn as it is).
@@ -973,8 +1026,11 @@ namespace gf::compat {
                 return Render::SWindowTransformBuffer{.framebuffer = nullptr, .box = {}, .success = false};
             return Render::SWindowTransformBuffer{.framebuffer = out.fb, .box = out.box, .success = true};
         }
+        // Not while a window is drawn for a capture of its own (windowCapture): Hyprland 0.57 then draws a window that has a transformer
+        // through the window's place on the display, and cut away what of it lies above and left of there. Hyprland drops the inactive
+        // ones when a window moves, never while it draws one.
         bool active() const override {
-            return m_active;
+            return m_active && !windowCapture();
         }
         CBox transformedExtents(const CBox& currentBox) const override {
             return m_active ? extentsGf(currentBox) : currentBox;

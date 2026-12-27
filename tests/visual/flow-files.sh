@@ -100,8 +100,8 @@ fl_type Documents
 fl_appkey ctrl Down
 fl_check_wait "Ctrl+Down opens the Documents folder (title)" 10 title_is 'Documents'
 fl_shot documents >/dev/null
-fl_appkey ctrl Up
-fl_check_wait "Ctrl+Up goes back to the parent folder" 10 title_is '(^|[^a-z])top'
+fl_appkey logo Up # Ctrl+Up is the Overview's (config/hypr/grassfield/bindings.lua): Super+Up is sent to Files in its place
+fl_check_wait "Super+Up goes back to the parent folder" 10 title_is '(^|[^a-z])top'
 
 # 2. Get Info
 settle

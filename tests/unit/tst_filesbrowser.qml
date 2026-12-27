@@ -35,7 +35,7 @@ TestCase {
             property bool writable: true
             property bool isSearch: false
             property string searchLack: ""
-            property bool searchUnanswered: false
+            property bool searchContentsUnavailable: false
             property string filterText: ""
             property int groupBy: 0
             property var groups: []
@@ -50,6 +50,7 @@ TestCase {
             property string selectedSizeText: ""
             signal redirected(url url)
             signal selectionChanged
+            signal volumeGone(url root)
             function selectedRows(): var {
                 return folder.selected;
             }
@@ -80,7 +81,11 @@ TestCase {
             function findPrefix(prefix: string, from: int): int {
                 return -1;
             }
+            // Rows of the listing by address (the refused rename looks its item up).
+            property var rows: ({})
             function rowForUrl(target: url): int {
+                if (folder.rows[String(target)] !== undefined)
+                    return folder.rows[String(target)];
                 for (let i = 0; i < folder.count; i++)
                     if (folder.get(i).url === String(target))
                         return i;
@@ -104,7 +109,9 @@ TestCase {
             }
             function expectAlone(target: url): void {
             }
+            property int reloads: 0
             function reload(): void {
+                folder.reloads++;
             }
             function requestPreview(row: int, large: bool): void {
             }
@@ -145,6 +152,10 @@ TestCase {
         id: fakeApp
         // New Terminal at Folder: the folders a terminal was opened in.
         property var terminals: []
+        // Use as Wallpaper on one picture (Settings > Wallpaper takes the same kinds).
+        function isPicture(target: url): bool {
+            return /\.(jpg|png)$/.test(String(target));
+        }
         function openTerminal(target: url): void {
             fakeApp.terminals = fakeApp.terminals.concat([String(target)]);
         }
@@ -186,13 +197,9 @@ TestCase {
         property url newWindowUrl: "file:///sandbox"
         // Files' settings (FilesSettings.qml), and the renames asked.
         property bool restoresWindows: true
-        property bool warnsExtension: true
+        property bool warnsExtension: false
         property bool searchesFolder: false
         property bool removesOldTrash: false
-        property var renamed: []
-        function rename(target: url, newName: string, folder: var): void {
-            fakeApp.renamed = fakeApp.renamed.concat([newName]);
-        }
         function extensionChange(target: url, newName: string): var {
             return newName.endsWith(".md") ? {from: "txt", to: "md", kept: newName.slice(0, -2) + "txt"} : newName.endsWith(".txt") ? {} : {from: "txt", to: "", kept: newName + ".txt"};
         }
@@ -260,8 +267,17 @@ TestCase {
         // The views each folder was given (FilesApp.setFolderView), by url.
         property var folderViews: ({})
         signal prefsChanged
-        signal operationFailed(string message)
+        signal operationFailed(string message, string detail)
         signal noticed(string message)
+        signal undone(string what, var folders)
+        property var details: []
+        function tellDetails(message: string, detail: string): void {
+            fakeApp.details = fakeApp.details.concat([[message, detail]]);
+        }
+        // The Trash takes files of this computer only.
+        function hasTrash(urls: var): bool {
+            return urls.every(url => String(url).startsWith("file:"));
+        }
         // FilesApp's: a drag from another application left a window (Main.qml outsideDrags).
         signal outsideDragEnded(var window, bool dropped)
         function createFolderModel(owner: var): var {
@@ -293,10 +309,15 @@ TestCase {
             fakeApp.defaultView = {groupBy: view.groupBy, iconSize: view.iconSize, columns: view.columns};
         }
         function pathSegments(target: url): var {
-            return [{label: "sandbox", url: target}];
+            const path = decodeURI(String(target));
+            return [{label: path.startsWith("file:///run/media/") ? path.substring(path.lastIndexOf("/") + 1) : "sandbox", url: target}];
         }
         function sameUrl(a: url, b: url): bool {
             return String(a) === String(b);
+        }
+        function isInside(target: url, folder: url): bool {
+            const path = url => decodeURI(String(url)).replace(/\/+$/, "");
+            return path(target) === path(folder) || path(target).startsWith(path(folder) + "/");
         }
         function canonicalUrl(target: url): url {
             return target;
@@ -326,13 +347,22 @@ TestCase {
             return text;
         }
         function standardFolder(which: string): url {
-            return "";
+            return which === "home" ? "file:///home/awa" : "";
         }
         function placeShortcut(kind: string, target: url): string {
             return "";
         }
+        property string linkGoesTo: ""
         function linkTarget(target: url): url {
-            return "";
+            return fakeApp.linkGoesTo;
+        }
+        signal renameRefused(url target, string name, var folder)
+        property var renames: []
+        // "taken": refused at once, as FilesApp does for a name already there.
+        function rename(target: url, name: string, folder: var): void {
+            fakeApp.renames = fakeApp.renames.concat([name]);
+            if (name === "taken")
+                fakeApp.renameRefused(target, name, folder);
         }
         function isRecents(target: url): bool {
             return false;
@@ -346,7 +376,26 @@ TestCase {
         function formatSize(bytes: real): string {
             return String(bytes);
         }
+        signal windowSizeOwned(width: int, height: int)
         function rememberWindowSize(width: int, height: int): void {
+        }
+        property string renameMode_: "2"
+        function renameMode(): string {
+            return fakeApp.renameMode_;
+        }
+        function keepRenameMode(mode: string): void {
+            fakeApp.renameMode_ = mode;
+        }
+        function renamePreview(urls: var, options: var): var {
+            return urls.map((u, i) => options.customFormat + " " + (options.startAt + i) + ".jpg");
+        }
+        property var renamed: null
+        function renameItems(urls: var, options: var, folder: var): string {
+            fakeApp.renamed = options;
+            return "";
+        }
+        function searchCriterion(attribute: string): var {
+            return {attribute: attribute, op: "is", value: "any", unit: ""};
         }
         function reparent(object: var, parent: var): void {
         }
@@ -503,6 +552,9 @@ TestCase {
         }
         function baseNameLength(name: string, isDir: bool): int {
             return name.length;
+        }
+        function dragData(urls: var): var {
+            return {"text/uri-list": urls.join("\r\n")};
         }
         function uriList(urls: var): string {
             return "";
@@ -712,9 +764,9 @@ TestCase {
 
         folder.searchLack = "The search stopped.";
         compare(state.detail, "The search stopped.", "under No results");
-        folder.searchUnanswered = true;
-        compare(state.text, "The contents of files can’t be searched here.", "nothing was searched: never No results");
-        folder.searchUnanswered = false;
+        folder.searchContentsUnavailable = true;
+        compare(state.text, "Words inside documents can’t be searched yet.", "nothing was searched: never No results");
+        folder.searchContentsUnavailable = false;
 
         folder.append({name: "f", url: "file:///tmp/f", iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
                        folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
@@ -1034,7 +1086,7 @@ TestCase {
         verify(!background.some(i => i.id === "services"), "no Services submenu");
         const bgItem = background.find(i => i.id === "terminalHere");
         verify(bgItem !== undefined, "the background menu has New Terminal at Folder");
-        compare(bgItem.text, "New Terminal at Folder");
+        compare(bgItem.text, "Open Terminal Here");
         compare(bgItem.shortcut, "Ctrl+Alt+T");
         verify(bgItem.enabled);
         tab.runAction("terminalHere", folder);
@@ -1075,6 +1127,19 @@ TestCase {
         tab.runAction("terminalHere", folder);
         compare(fakeApp.terminals.length, 3, "nothing opens on a server");
         folder.url = before;
+    }
+
+    // grassfield-files --select (ADR-0053's report, and any app): a file that is not there, or that is hidden, is said by its name.
+    function test_aFileToShowThatIsNotThere() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const tab = win.tab;
+        const here = String(tab.folder.url).replace(/\/$/, "");
+        tab.showItems([here + "/caf%C3%A9.txt"]);
+        compare(win.bannerText, "“café.txt” isn’t in this folder.");
+        tab.showItems([here + "/.secret"]);
+        compare(win.bannerText, "“.secret” is hidden: Show Hidden Files shows it.");
+        compare(tab.wantedItems, []);
     }
 
     // Cut (owner request 2026-11-07, decision F-18, over the Finder's F-6): Cut before Copy in the item menu, Ctrl+X, and Esc
@@ -1163,6 +1228,67 @@ TestCase {
         tab.deleteImmediately();
         compare(test.shownSheet(browser.contentItem), null);
         compare(fakeApp.deleted.length, 1);
+    }
+
+    // Rename N Items opens on what people want most, a name and a number, its field ready to be typed in (A13-18), then on the kind used
+    // last; numbers alone are refused, so Return on the sheet as it opens renames nothing. Its texts stay inside the sheet, as the Tags
+    // sheet's field (A5-10).
+    function test_renameItemsOpensOnANameAndANumber() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        fakeApp.renameMode_ = "2";
+        fakeApp.renamed = null;
+        browser.renameItems(["file:///a.jpg", "file:///b.jpg", "file:///c.jpg"], browser.tab.folder);
+        const sheet = test.shownSheet(browser.contentItem);
+        verify(sheet !== null);
+        compare(sheet.confirmEnabled, false);
+        for (const c of "village")
+            keyClick(c);
+        compare(browser.renameOptions.customFormat, "village");
+        compare(sheet.confirmEnabled, true);
+        sheet.confirm();
+        compare(fakeApp.renamed.mode, 2);
+        compare(fakeApp.renamed.format, 0, "a number");
+        browser.renameItems(["file:///a.jpg", "file:///b.jpg"], browser.tab.folder);
+        fakeApp.renameMode_ = "0";
+        test.shownSheet(browser.contentItem).cancel();
+        browser.renameItems(["file:///a.jpg", "file:///b.jpg"], browser.tab.folder);
+        compare(browser.renameOptions.mode, 0, "the kind used last");
+        test.shownSheet(browser.contentItem).cancel();
+    }
+
+    function test_theTagsFieldStaysInItsSheet() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.editTags(["file:///a.jpg"]);
+        const sheet = test.shownSheet(browser.contentItem);
+        verify(sheet !== null);
+        const field = test.fieldNamed(sheet, "Add Tags");
+        verify(field !== null);
+        const left = field.mapToItem(sheet.body[0].parent, 0, 0).x;
+        verify(left >= 0 && left + field.width <= sheet.body[0].parent.width, "inside: " + (left + field.width) + " of " + sheet.body[0].parent.width);
+        sheet.cancel();
+    }
+
+    function fieldNamed(item: var, name: string): var {
+        if (item.accessibleName === name && item.cursorPosition !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const found = test.fieldNamed(item.children[i], name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // New Smart Folder: a window on a search that asks nothing yet, with a first rule and the field that takes the keyboard (A5-37).
+    function test_newSmartFolderIsReadyToBeTypedIn() {
+        const files = test.openFiles(false);
+        files.windows[0].newSmartFolder();
+        compare(files.windows.length, 2);
+        const w = files.windows[1];
+        tryVerify(() => w.activeFocusItem !== null && w.activeFocusItem.placeholderText === "Search", 2000, "the search field");
+        w.close();
     }
 
     function shownSheet(item: var): var {
@@ -1480,8 +1606,8 @@ TestCase {
         compare(entry.over, browser);
         verify(panel.transientParent === browser, "over the browser window");
         compare(panel.modality, Qt.WindowModal);
-        compare(panel.title, "Choose Application");
-        compare(panel.message, "Choose an application to open the document “notes.txt”.");
+        compare(panel.title, "Choose an App");
+        compare(panel.message, "Choose an app to open the document “notes.txt”.");
         tryVerify(() => panel.visible, 1000);
         verify(waitForRendering(panel.contentItem, 2000));
         wait(100);
@@ -1503,8 +1629,8 @@ TestCase {
         test.giveKeys(browser);
         tryCompare(files, "lastActiveWindow", over, 2000, "the panel has the keyboard again");
         browser.bannerText = "";
-        fakeApp.operationFailed("The application is no longer installed.");
-        compare(browser.bannerText, "The application is no longer installed.");
+        fakeApp.operationFailed("The app is no longer installed.", "");
+        compare(browser.bannerText, "The app is no longer installed.");
         // The same with another application's window in front: the browser window is no longer active (while the panel
         // was, Qt counted it active as the panel's transient parent), and the panel stays the window worked in.
         const elsewhere = createTemporaryQmlObject("import QtQuick; Window { width: 120; height: 80; visible: true }", test);
@@ -1512,7 +1638,7 @@ TestCase {
         verify(!browser.active, "the browser window is not active");
         compare(files.lastActiveWindow, over);
         browser.bannerText = "";
-        fakeApp.operationFailed("The document could not be opened.");
+        fakeApp.operationFailed("The document could not be opened.", "");
         compare(browser.bannerText, "The document could not be opened.");
         elsewhere.visible = false;
         // A panel asked for while a panel is the window worked in opens over the browser window under it.
@@ -1537,7 +1663,7 @@ TestCase {
             filename: "",
             count: 3
         }));
-        compare(files.applicationPanels[8].panel.message, "Choose an application to open the 3 selected documents.");
+        compare(files.applicationPanels[8].panel.message, "Choose an app to open the 3 selected documents.");
         fakeChooser.closed(8);
         compare(files.applicationPanels[8], undefined, "its request ended: the panel went");
         compare(fakeChooser.answers.length, 1);
@@ -1685,40 +1811,40 @@ TestCase {
         const browser = files.windows[0];
         const tab = browser.tab;
         const sheet = findChild(browser, "extensionSheet");
+        fakeApp.warnsExtension = true;
         const rename = (row, name) => {
-            fakeApp.renamed = [];
+            fakeApp.renames = [];
             tab.startRename(tab.folder, row);
             tab.commitRename(name);
         };
         rename(0, "note.txt");
-        compare(fakeApp.renamed, ["note.txt"], "the extension stays: no question");
+        compare(fakeApp.renames, ["note.txt"], "the extension stays: no question");
         // Return keeps the extension.
         rename(0, "note.md");
         verify(sheet.shown);
         verify(browser.sheetUp);
-        compare(fakeApp.renamed, []);
+        compare(fakeApp.renames, []);
         verify(sheet.title.indexOf(".txt") > 0 && sheet.title.indexOf(".md") > 0, sheet.title);
         wait(50);
         test.type(Qt.Key_Return, Qt.NoModifier);
         verify(!sheet.shown);
-        compare(fakeApp.renamed, ["note.txt"]);
+        compare(fakeApp.renames, ["note.txt"]);
         rename(0, "note.md");
         sheet.confirm();
-        compare(fakeApp.renamed, ["note.md"]);
+        compare(fakeApp.renames, ["note.md"]);
         rename(0, "note");
         verify(sheet.gone);
         test.type(Qt.Key_Escape, Qt.NoModifier);
-        compare(fakeApp.renamed, ["note.txt"]);
+        compare(fakeApp.renames, ["note.txt"]);
         // A folder has no extension; without the question, the name is taken as it is.
         tab.folder.dirRows = [0];
         rename(0, "note.md");
-        compare(fakeApp.renamed, ["note.md"]);
+        compare(fakeApp.renames, ["note.md"]);
         tab.folder.dirRows = [];
         fakeApp.warnsExtension = false;
         rename(0, "note.md");
-        compare(fakeApp.renamed, ["note.md"]);
+        compare(fakeApp.renames, ["note.md"]);
         verify(!sheet.shown);
-        fakeApp.warnsExtension = true;
     }
 
     // Where a search starts: the home folder, or the folder shown when the settings say so and it can be looked in.
@@ -1936,6 +2062,131 @@ TestCase {
         compare(files.promptWindow, null);
     }
 
+    // A question that comes while the progress window is up: that window stood right over the question's buttons and kept the
+    // keyboard. It hides, the question is in front, and it comes back after the answer.
+    function test_aQuestionComesBeforeTheProgressWindow() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        fakeApp.jobs = [{id: 3, title: "Copying 22 items", detail: "", percent: 10}];
+        tryVerify(() => files.progressWindow !== null && files.progressWindow.visible, Tokens.filesProgressShowDelay + 2000);
+        fakePrompts.current = {id: 6, kind: "notice", title: "A question", text: "Text."};
+        compare(files.promptWindow, files.windows[0]);
+        verify(!files.progressWindow.visible, "nothing over the question");
+        fakePrompts.current = ({});
+        tryVerify(() => files.progressWindow.visible, Tokens.filesProgressShowDelay + 2000, "back after the answer");
+        fakeApp.jobs = [];
+        tryVerify(() => !files.progressWindow.visible, 2000);
+    }
+
+    // A server has no Trash: the command asks, then deletes; it no longer fails on "trash:/".
+    function test_moveToTrashOnAServerAsksToDelete() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.deleted = [];
+        fakeApp.trashRefused = [];
+        tab.folder.url = "smb://nas/photos/a.jpg";
+        tab.folder.selected = [0];
+        tab.folder.selectedCount = 1;
+        verify(tab.withoutTrash);
+        tab.trashSelection();
+        compare(fakeApp.trashRefused, []);
+        const sheet = test.shownSheet(browser.contentItem);
+        verify(sheet !== null && sheet.destructive);
+        verify(sheet.message.indexOf("no Trash") > 0, sheet.message);
+        sheet.confirm();
+        compare(fakeApp.deleted.length, 1);
+        tab.folder.url = "file:///sandbox/a.jpg";
+        verify(!tab.withoutTrash);
+        tab.trashSelection();
+        compare(fakeApp.trashRefused.length, 1);
+    }
+
+    // The stick of the shown folder is gone: back to where the person was before it, and said; never to the folder above it.
+    function test_aVolumeThatGoesTakesTheTabBack() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.navigate("file:///home/awa/Documents", true);
+        tab.navigate("file:///run/media/awa/CLE%20AWA", true);
+        tab.navigate("file:///run/media/awa/CLE%20AWA/photos", true);
+        // As FilesApp gives them back (an address of C++ is not written as one of QML).
+        tab.history = tab.history.map(url => decodeURI(String(url)));
+        tab.folder.volumeGone("file:///run/media/awa/CLE%20AWA");
+        compare(String(tab.url), "file:///home/awa/Documents");
+        compare(browser.notice, "“CLE AWA” isn’t connected any more.");
+        verify(tab.history.every(url => String(url).indexOf("/run/media") < 0), "nothing of it to go back to");
+        tab.back();
+        compare(String(tab.url).indexOf("/run/media"), -1);
+    }
+
+    // A window opened on the stick itself has no folder before it: the home folder, never the folder that is gone.
+    function test_aWindowOpenedOnAVolumeThatGoesShowsHome() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.navigate("file:///run/media/awa/CLE%20AWA", true);
+        tab.history = ["file:///run/media/awa/CLE AWA"];
+        tab.historyIndex = 0;
+        tab.folder.volumeGone("file:///run/media/awa/CLE%20AWA");
+        compare(String(tab.url), "file:///home/awa");
+        compare(tab.history.length, 1);
+        compare(browser.notice, "“CLE AWA” isn’t connected any more.");
+    }
+
+    // A folder that can't be written says so when a key asks for a change there.
+    function test_aReadOnlyFolderSaysSo() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.trashRefused = [];
+        tab.folder.writable = false;
+        tab.folder.selected = [0];
+        tab.folder.selectedCount = 1;
+        verify(tab.readOnly);
+        for (const ask of [() => tab.newFolder(null), () => tab.renameSelection(), () => tab.trashSelection()]) {
+            browser.notice = "";
+            ask();
+            verify(browser.notice.indexOf("read-only") > 0, browser.notice);
+        }
+        compare(fakeApp.trashRefused, []);
+        tab.folder.writable = true;
+        verify(!tab.readOnly);
+    }
+
+    // An undo that changed a folder no window shows says what it did and where; the words of the system are behind Show Details.
+    function test_whatAnUndoDidElsewhere() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        test.giveKeys(browser);
+        browser.notice = "";
+        fakeApp.undone("Copy of “LISEZMOI.md”", [browser.tab.url]);
+        compare(browser.notice, "", "the shown folder: seen");
+        fakeApp.undone("Copy of “LISEZMOI.md”", ["file:///run/media/awa/CLE"]);
+        verify(browser.notice.indexOf("Copy of “LISEZMOI.md”") > 0, browser.notice);
+        fakeApp.operationFailed("There is no room left on “CLE”.", "kio: 125");
+        compare(browser.bannerText, "There is no room left on “CLE”.");
+        compare(browser.bannerDetails, "kio: 125");
+    }
+
+    // The progress window never opens over a question (seen on screen: it took the keyboard, and Return went to it instead of Keep
+    // Both); it waits its delay again once the question is answered.
+    function test_noProgressWindowOverAQuestion() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        fakeApp.jobs = [{id: 3, title: "Copying “a.txt”", detail: "", percent: 10}];
+        fakePrompts.current = {id: 6, kind: "notice", title: "A question", text: "Text."};
+        verify(files.promptWindow === files.windows[0]);
+        wait(Tokens.filesProgressShowDelay + 400);
+        verify(files.progressWindow === null || !files.progressWindow.visible, "nothing over the question");
+        fakePrompts.current = ({});
+        tryVerify(() => files.progressWindow !== null && files.progressWindow.visible, Tokens.filesProgressShowDelay + 2000, "the work goes on: its progress shows");
+        fakeApp.jobs = [];
+        tryVerify(() => !files.progressWindow.visible, 2000);
+    }
+
     // With no browser window left, a question gets its safe answer at once ("stop": Stop, Cancel, Don't Delete).
     function test_kioQuestionWithNoWindow() {
         fakePrompts.current = ({});
@@ -1957,6 +2208,122 @@ TestCase {
         };
         compare(fakePrompts.replies, [{id: 9, button: "stop"}]);
         compare(files.promptWindow, null);
+    }
+
+    // A refused name is not lost: the field opens again on it, on the same item; the view gets the keyboard only once a name is
+    // taken (audit of 2026-12-24, U13).
+    function test_aRefusedRenameKeepsTheTypedName() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const item = "file:///sandbox/a.txt";
+        tab.folder.rows = {[item]: 0};
+        fakeApp.renames = [];
+        tab.renameModel = tab.folder;
+        tab.renameTarget = item;
+        tab.commitRename("taken");
+        verify(tab.renameModel === tab.folder, "the field is open again");
+        compare(String(tab.renameTarget), item);
+        compare(tab.renameDraft, "taken");
+        wait(20);
+        verify(tab.renameModel === tab.folder, "and stays");
+        tab.commitRename("free");
+        verify(tab.renameModel === null, "accepted: the field is gone");
+        compare(fakeApp.renames, ["taken", "free"]);
+        // A refusal that comes later (the job failed) for an item no longer listed opens nothing.
+        fakeApp.renameRefused("file:///sandbox/gone.txt", "taken", tab.folder);
+        verify(tab.renameModel === null);
+    }
+
+    // F5 reads the folder again and stays in it, also with a link selected; Ctrl+R shows the link's original.
+    function test_f5StaysInTheFolder() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.linkGoesTo = "file:///elsewhere/original";
+        tab.folder.selected = [0];
+        const before = tab.folder.reloads;
+        test.type(Qt.Key_F5, Qt.NoModifier);
+        compare(tab.folder.reloads, before + 1);
+        compare(String(tab.url), "file:///sandbox");
+        fakeApp.linkGoesTo = "";
+    }
+
+    // The last window closes while a copy runs (audit of 2026-12-24, T7): the progress window shows at once and takes over. KIO's
+    // question and an error that comes later show there; it goes when the work has ended and nothing is left to answer.
+    function test_progressTakesOverAfterTheLastWindow() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        verify(files.progressWindow === null, "nothing runs");
+        fakeApp.activity = "Copying…";
+        files.windows[0].close();
+        tryCompare(files.windows, "length", 0);
+        const progress = files.progressWindow;
+        verify(progress !== null && progress.visible, "shown without the delay");
+        fakeApp.jobs = [{id: 3, title: "Copying “a.txt”", detail: "", percent: 10}];
+        const low = progress.height;
+        fakePrompts.current = {
+            id: 21,
+            kind: "conflict",
+            name: "a.txt",
+            folder: "dest",
+            mode: "copy",
+            merge: false,
+            replace: true,
+            keepBoth: true,
+            skip: false,
+            applyToAll: false
+        };
+        verify(files.promptWindow === progress, "the question comes to the progress window");
+        compare(fakePrompts.replies, [], "not answered for the user");
+        tryVerify(() => test.kioSheet(progress).visible, 1000);
+        verify(progress.height > low, "the window grows to hold the sheet");
+        test.kioSheet(progress).confirm();
+        compare(fakePrompts.replies, [{id: 21, button: "keepBoth"}]);
+        verify(progress.visible, "the copy still runs");
+        // An error of the job that ends: it stays until it is read.
+        fakeApp.operationFailed("The disk is full.", "");
+        fakeApp.activity = "";
+        fakeApp.jobs = [];
+        wait(50);
+        verify(progress.visible, "the error is still to be read");
+        compare(files.failures, ["The disk is full."]);
+        const alert = test.failureSheet(progress.contentItem);
+        verify(alert !== null && alert.visible);
+        compare(alert.message, "The disk is full.");
+        alert.confirm();
+        tryVerify(() => !progress.visible, 1000, "read: the window goes, and Files with it");
+        compare(files.failures, []);
+    }
+
+    // Closing the progress window with a question up gives the question its safe answer (Esc's).
+    function test_closingTheProgressWindowStopsItsQuestion() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        fakeApp.activity = "Copying…";
+        files.windows[0].close();
+        tryCompare(files.windows, "length", 0);
+        const progress = files.progressWindow;
+        fakePrompts.current = {id: 22, kind: "conflict", name: "a.txt", folder: "dest", mode: "copy", merge: false, replace: true, keepBoth: true, skip: false, applyToAll: false};
+        tryVerify(() => test.kioSheet(progress).visible, 1000);
+        progress.close();
+        tryCompare(fakePrompts, "replies", [{id: 22, button: "stop"}]);
+        verify(!progress.visible);
+        fakeApp.activity = "";
+    }
+
+    // The sheet of the progress window that shows an error (not KIO's questions).
+    function failureSheet(item: var): var {
+        for (let i = 0; i < item.children.length; i++) {
+            const child = item.children[i];
+            if (child instanceof Sheet)
+                return child;
+            const found = child instanceof KioSheets ? null : test.failureSheet(child);
+            if (found)
+                return found;
+        }
+        return null;
     }
 
     // One sheet at a time in a window (AppKit queues them): KIO's question waits while Go to Folder is open, out of sight and
@@ -2005,6 +2372,12 @@ TestCase {
         // What it gives for the next start, the tabs that sleep included.
         compare(browser.kept.current, 1);
         compare(browser.kept.tabs.map(t => t.url), ["file:///sandbox/one", "file:///sandbox/two", "file:///sandbox/three"]);
+        // Its size, once the session says that the person gave it: a zoomed or tiled window's never is.
+        compare(browser.kept.width, 0);
+        fakeApp.windowSizeOwned(640, 480);
+        compare(browser.kept.width, 0, "another window's");
+        fakeApp.windowSizeOwned(1000, 700);
+        compare([browser.kept.width, browser.kept.height], [1000, 700]);
         browser.selectTab(2);
         compare(String(browser.tabs[2].folder.url), "file:///sandbox/three");
         verify(browser.tabs[2].view !== null);
@@ -2078,7 +2451,7 @@ TestCase {
     }
 
     // Add to Sidebar (FP-27; owner report 2026-11-07, "there is no way to pin a folder in the sidebar"): the item menu of
-    // folders and File > Add to Sidebar (Ctrl+Super+T) add the selected folders, or the shown folder when nothing is selected;
+    // folders and File > Add to Sidebar (Super+Ctrl+T) add the selected folders, or the shown folder when nothing is selected;
     // the item is dimmed when they are all in the sidebar already, and a file has none.
     function test_addToSidebar() {
         const files = test.openFiles(false);
@@ -2093,7 +2466,7 @@ TestCase {
         const add = items.find(i => i.id === "addToSidebar");
         verify(add !== undefined, "Add to Sidebar in a folder's menu");
         verify(add.enabled);
-        compare(add.shortcut, "Ctrl+Super+T");
+        compare(add.shortcut, "Super+Ctrl+T");
         tab.runAction("addToSidebar", folder);
         compare(fakeApp.sidebarAdded, [{urls: [String(folder.urlAt(0))], position: -1}]);
         fakeApp.inSidebarUrls = [String(folder.urlAt(0))];
