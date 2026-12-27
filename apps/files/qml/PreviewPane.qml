@@ -46,7 +46,9 @@ Item {
         const m = root.model;
         if (!m || root.selectedCount > 1)
             return null;
-        return m.info(root.row);
+        // Nothing is said of an item the listing does not know yet (a server's folder that loads: "undefined – undefined").
+        const item = m.info(root.row);
+        return item && item.kind !== undefined ? item : null;
     }
     // A picture's size in pixels (FolderModel.dimensionsAt): read off the GUI thread, "" until it arrives (the row's
     // dataChanged then bumps the revision).
@@ -348,6 +350,8 @@ Item {
 
             Repeater {
                 model: !root.info ? [] : [
+                    {label: qsTr("Deleted"), value: root.info.deleted, more: false},
+                    {label: qsTr("Was in"), value: root.info.deleted !== undefined ? DisplayName.text(root.info.where) : "", more: false},
                     {label: qsTr("Created"), value: root.info.created, more: false},
                     {label: qsTr("Modified"), value: root.info.modified, more: false},
                     {label: qsTr("Dimensions"), value: root.dimensions, more: false},
@@ -355,7 +359,7 @@ Item {
                     {label: qsTr("Comment"), value: DisplayName.text(root.info.comment ?? ""), more: false},
                     {label: qsTr("Last opened"), value: root.info.accessed, more: true},
                     {label: qsTr("Size"), value: root.info.isDir ? "" : root.byteCount(root.info.size, root.info.bytes), more: true},
-                    {label: qsTr("Where"), value: DisplayName.text(root.info.where), more: true}
+                    {label: qsTr("Where"), value: root.info.deleted !== undefined ? "" : DisplayName.text(root.info.where), more: true}
                 ].filter(line => line.value !== undefined && line.value !== "" && (root.showMore || !line.more))
 
                 delegate: Item {
@@ -468,7 +472,8 @@ Item {
                         x: Tokens.spacingSm
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Tokens.spacingXs
-                        visible: tagDots.visible || tagNames.visible
+                        // From what they show, never from their own `visible`, which reads false while this row is hidden.
+                        visible: tagDots.colors.length > 0 || tagNames.text !== ""
 
                         TagDots {
                             id: tagDots
