@@ -119,6 +119,8 @@ Search does more, on this computer and with no model (docs/specs/search.md, docs
   what you changed since; Keep as a Command… gives it a name of yours, which runs it again.
 - “Why is it slow?” measures the computer for two seconds and says what slows it down, with each measure and its limit.
 - Dictation fills the field and never runs a result: only your own Return does, even when Voxtype presses Return after each sentence.
+- In a session that is not in English, Settings › Keyboard says when the speech model understands English only, and sets Voxtype to your language once the
+  model knows it.
 - Esc on a filter chip leaves the chips and keeps what you typed; Esc in the clipboard's preview closes the preview first.
 
 Ask your own model, with Ollama on this computer (without it, none of these rows shows; Settings › Search › Ask turns them off and chooses the model).

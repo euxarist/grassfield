@@ -521,7 +521,7 @@ bool isActionProgram(const QString &program)
         || program == QLatin1String("/usr/lib/grassfield/grassfield-connect-set")
         || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift") || program == QLatin1String("gio")
         || program == QLatin1String("busctl") || program == QLatin1String("fwupdmgr") || program == QLatin1String("omarchy-font-set")
-        || program == QLatin1String("omarchy-device-touchpad");
+        || program == QLatin1String("omarchy-device-touchpad") || program == QLatin1String("voxtype") || program == QLatin1String("systemctl");
 }
 
 bool isSoundPreview(const QStringList &argv)
@@ -859,6 +859,14 @@ bool isAllowedAction(const QStringList &argv)
     // Trackpad: Omarchy's own switch of it, on or off (never its toggle: the page says which).
     if (argv.first() == QLatin1String("omarchy-device-touchpad"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
+    // Keyboard > Dictation: the language Voxtype listens for, by its own command, then its restart, which reads it (qml/Dictation.js).
+    if (argv.first() == QLatin1String("voxtype")) {
+        static const QRegularExpression code(QRegularExpression::anchoredPattern(QStringLiteral("[a-z]{2,3}")));
+        return argv.size() == 5 && argv.mid(1, 3) == QStringList{QStringLiteral("config"), QStringLiteral("set"), QStringLiteral("whisper.language")}
+            && code.match(argv.at(4)).hasMatch();
+    }
+    if (argv.first() == QLatin1String("systemctl"))
+        return argv == QStringList{QStringLiteral("systemctl"), QStringLiteral("--user"), QStringLiteral("restart"), QStringLiteral("voxtype.service")};
     // General > Fonts > Terminal and code: Omarchy's command writes the family in the terminals' files and in fontconfig's "monospace".
     if (argv.first() == QLatin1String("omarchy-font-set")) {
         static const QRegularExpression family(QRegularExpression::anchoredPattern(QStringLiteral("[\\p{L}\\p{N}][\\p{L}\\p{N} ._+&'()-]{0,99}")), QRegularExpression::UseUnicodePropertiesOption);

@@ -245,6 +245,29 @@ TEST(SystemGuard, MonospaceFont)
     EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-font-set")}));
 }
 
+// Keyboard > Dictation: the language Voxtype listens for and its restart, nothing else of either program.
+TEST(SystemGuard, DictationLanguage)
+{
+    const auto set = [](const char *key, const char *value) {
+        return isAllowedAction({QStringLiteral("voxtype"), QStringLiteral("config"), QStringLiteral("set"), QString::fromUtf8(key), QString::fromUtf8(value)});
+    };
+    EXPECT_TRUE(set("whisper.language", "fr"));
+    EXPECT_TRUE(set("whisper.language", "haw"));
+    for (const char *value : {"", "f", "FR", "fr,en", "--help", "fr\n", "fr_FR"})
+        EXPECT_FALSE(set("whisper.language", value)) << value;
+    for (const char *key : {"output.post_process.command", "whisper.remote_endpoint", "whisper.model", "engine"})
+        EXPECT_FALSE(set(key, "fr")) << key;
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("voxtype"), QStringLiteral("daemon")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("voxtype"), QStringLiteral("config"), QStringLiteral("set"), QStringLiteral("whisper.language"), QStringLiteral("fr"), QStringLiteral("x")}));
+    const auto unit = [](const char *verb, const char *name) {
+        return isAllowedAction({QStringLiteral("systemctl"), QStringLiteral("--user"), QString::fromUtf8(verb), QString::fromUtf8(name)});
+    };
+    EXPECT_TRUE(unit("restart", "voxtype.service"));
+    EXPECT_FALSE(unit("stop", "voxtype.service"));
+    EXPECT_FALSE(unit("restart", "grassfield-shell.service"));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("systemctl"), QStringLiteral("restart"), QStringLiteral("voxtype.service")}));
+}
+
 // Updates > Firmware (audit 2, A11-41): what fwupd knows is a question, bringing its list up to date an action, and nothing else of it
 // passes; installing is Omarchy's command in its terminal.
 TEST(SystemGuard, SharedConnectionRules)

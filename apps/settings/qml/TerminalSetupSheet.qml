@@ -1,5 +1,6 @@
 import QtQuick
 import Grassfield.Ui
+import "Dictation.js" as Dictation
 import "Setups.js" as Setups
 
 // The sheet before a setup that only Omarchy's terminal can do (ADR-0045 OC-0.4, OC-0.7: installing a package, editing the
@@ -20,6 +21,8 @@ Sheet {
     // The setup started (the pane may say that it waits for the terminal).
     signal launched(string setupId)
 
+    // The session's language when it is not English (KeyboardPage.qml): Voxtype lists the models that understand English only beside the others.
+    readonly property string spoken: Dictation.spoken(root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name)
     readonly property string inputText: qsTr("Omarchy installs the input method in a Terminal window and asks for your password there. Then Ctrl+Space changes from your keyboard to it and back, and the menu bar shows which one is in use.")
 
     readonly property var texts: ({
@@ -42,7 +45,9 @@ Sheet {
             "dictation-setup": {title: qsTr("Set Up Dictation"),
                 message: qsTr("Omarchy installs Voxtype and its speech model, about 150 MB, in a Terminal window. Speech is recognised on this computer: nothing is sent elsewhere.")},
             "dictation-model": {title: qsTr("Choose a Speech Model"),
-                message: qsTr("Voxtype lists its speech models in a Terminal window: larger ones recognise more and are slower. The one you choose is downloaded and used from then on.")},
+                message: qsTr("Voxtype lists its speech models in a Terminal window: larger ones recognise more and are slower. The one you choose is downloaded and used from then on.")
+                    + (root.spoken !== "" ? " " + qsTr("For %1, choose one whose name does not end in “.en”, such as base or small.", "%1: a language's own name")
+                        .arg(Qt.locale(root.spoken).nativeLanguageName || root.spoken) : "")},
             "dictation-remove": {title: qsTr("Remove Dictation"),
                 message: qsTr("Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.")},
             "openvpn-setup": {title: qsTr("Install OpenVPN"),

@@ -17925,8 +17925,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Utilisez la dictée partout où vous pouvez saisir du texte. Pour commencer et arrêter la dictée, utilisez le raccourci. La parole est reconnue sur cet ordinateur.</translation>
     </message>
     <message>
+        <source>Dictation could not be set to %1. Log out and in again, or choose the language in Voxtype.</source>
+        <comment>%1: a language&apos;s own name</comment>
+        <translation>La dictée n’a pas pu passer en %1. Fermez puis rouvrez la session, ou choisissez la langue dans Voxtype.</translation>
+    </message>
+    <message>
         <source>Dictation needs Voxtype, which Omarchy installs with its speech model.</source>
         <translation>La dictée nécessite Voxtype, qu’Omarchy installe avec son modèle vocal.</translation>
+    </message>
+    <message>
+        <source>Dictation needs Voxtype. Omarchy installs it with a speech model that understands English only: for %1, choose another one here afterwards.</source>
+        <comment>%1: a language&apos;s own name</comment>
+        <translation>La dictée nécessite Voxtype. Omarchy l’installe avec un modèle vocal qui ne comprend que l’anglais&#xa0;: pour dicter en %1, choisissez-en un autre ici ensuite.</translation>
     </message>
     <message>
         <source>Set Up…</source>
@@ -17949,8 +17959,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Modèle vocal</translation>
     </message>
     <message>
+        <source>The one in use understands English only. For %1, choose one whose name does not end in “.en”.</source>
+        <comment>%1: a language&apos;s own name</comment>
+        <translation>Le modèle utilisé ne comprend que l’anglais. Pour dicter en %1, choisissez-en un dont le nom ne finit pas par «&#xa0;.en&#xa0;».</translation>
+    </message>
+    <message>
         <source>Speech Model…</source>
         <translation>Modèle vocal…</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Langue</translation>
+    </message>
+    <message>
+        <source>Voxtype still takes what you say for another language.</source>
+        <translation>Voxtype prend encore ce que vous dites pour une autre langue.</translation>
+    </message>
+    <message>
+        <source>Dictate in %1</source>
+        <comment>%1: a language&apos;s own name</comment>
+        <translation>Dicter en %1</translation>
     </message>
     <message>
         <source>Remove…</source>
@@ -32803,6 +32831,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Voxtype lists its speech models in a Terminal window: larger ones recognise more and are slower. The one you choose is downloaded and used from then on.</source>
         <translation>Voxtype présente ses modèles vocaux dans une fenêtre du Terminal&#xa0;: les plus grands reconnaissent mieux et sont plus lents. Celui que vous choisissez est téléchargé puis utilisé.</translation>
+    </message>
+    <message>
+        <source>For %1, choose one whose name does not end in “.en”, such as base or small.</source>
+        <comment>%1: a language&apos;s own name</comment>
+        <translation>Pour dicter en %1, choisissez-en un dont le nom ne finit pas par «&#xa0;.en&#xa0;», comme base ou small.</translation>
     </message>
     <message>
         <source>Remove Dictation</source>
