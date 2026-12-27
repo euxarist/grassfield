@@ -147,15 +147,16 @@ first.
   Not verified here: the theme in Plymouth on real hardware (the throbber's pace is Plymouth's own; the frames were rendered
   and looked at in the container).
 
-## Amendment, 2026-12-27: Omarchy 4.6.3 draws the start screen itself
+## Amendment, 2026-12-27: Omarchy 4.6 draws the start screen itself
 
-Found by installing on a computer that Omarchy 4.6.3's own image had just set up. `omarchy-settings` puts the hook `omarchy-splash` in the boot image in
-Plymouth's place when sway, seatd and Quickshell are installed, which `omarchy` now requires; such a computer starts with systemd-boot, without Limine and
-without a preset for `mkinitcpio -P`. The Plymouth theme of this ADR is then drawn by nothing, and the installation stopped on its last step ("No
-presets found").
+Found by installing on a computer that Omarchy 4.6.3's own image had just set up. Since 4.6.0, `omarchy-settings` puts the hook `omarchy-splash` in the
+boot image in Plymouth's place when sway, seatd and Quickshell are installed, and a migration brings it to computers installed earlier. Grassfield needs
+Omarchy 4.6.0, so the theme of this ADR is no longer seen at start on almost any computer it supports; Plymouth still draws shutting down and
+restarting. A computer installed with 4.6 also starts with systemd-boot, without Limine and without a preset for `mkinitcpio -P`, and the
+installation stopped there on its last step ("No presets found").
 
-- The installation script reads the hooks as mkinitcpio does. Without Plymouth among them it sets no theme and rebuilds no boot image, says that Omarchy
-  draws the start screen, and does not promise a new one. Its removal only names the previous theme again.
+- The installation script reads mkinitcpio's hooks. Without Plymouth among them it sets no theme and rebuilds no boot image, says that the start screen is
+  Omarchy's, and does not promise a new one. Its removal only names the previous theme again.
 - With Plymouth, the boot images are rebuilt with `omarchy-boot-rebuild` for the boot loader Omarchy manages, as `grassfield-update-helper startup-files`
-  does; `limine-mkinitcpio` and `mkinitcpio -P` stay for an older Omarchy.
+  does; `limine-mkinitcpio` and `mkinitcpio -P` stay for the others. This replaces the choice of ADR-0043's step 7.
 - The start screen of these computers is therefore Omarchy's until the owner decides otherwise (Q-142).

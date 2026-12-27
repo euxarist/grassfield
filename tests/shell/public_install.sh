@@ -804,7 +804,7 @@ has 'that case says the previous theme could NOT be set back' 'could NOT be set 
 hasnt 'that case never says the boot theme is active' 'boot theme active' "$W/out"
 expect 'that case ran one rebuild only' "$(grep -c '^limine-mkinitcpio' "$S/calls")" 1
 
-# Omarchy 4.6.3's own command, for the boot loaders Omarchy manages. On a computer installed with it (systemd-boot) there is no Limine
+# Omarchy's own command (4.6), for the boot loaders Omarchy manages. On a computer installed with it (systemd-boot) there is no Limine
 # and no preset: `mkinitcpio -P` fails there ("No presets found"), so it must not be what runs.
 mk_omarchy_boot() { # <what omarchy-boot-backend prints>
   stub omarchy-boot-backend <<EOF
@@ -835,7 +835,7 @@ fresh; mk_omarchy_boot none; run '' --yes
 has 'Omarchy manages no boot loader here: limine-mkinitcpio, as before' 'sudo limine-mkinitcpio' "$S/calls"
 hasnt 'Omarchy manages no boot loader here: its rebuild, which would build nothing, is not run' 'omarchy-boot-rebuild' "$S/calls"
 # The start screen is Omarchy's own splash (its hook in place of Plymouth's): nothing draws a Plymouth theme, so none is set, no boot image is
-# rebuilt, and nothing says that a new start screen comes. The hooks are read as mkinitcpio reads them, the drop-ins last.
+# rebuilt, and nothing says that a new start screen comes. The drop-ins' hooks win, as for mkinitcpio.
 mk_splash() { # <the drop-in's splash hook>
   mkdir -p "$R/etc/mkinitcpio.conf.d"
   echo 'HOOKS=(base udev plymouth block filesystems)' >"$R/etc/mkinitcpio.conf"
@@ -844,20 +844,24 @@ mk_splash() { # <the drop-in's splash hook>
 }
 fresh; rm -f "$BIN/limine-mkinitcpio"; mk_omarchy_boot systemd-boot; mk_splash omarchy-splash; run '' --yes
 expect 'Omarchy'"'"'s splash: exits 0' "$rc" 0
-has 'Omarchy'"'"'s splash: it is said' 'Omarchy draws it itself on this computer' "$W/out"
+has 'Omarchy'"'"'s splash: it is said' "this computer's is Omarchy's own" "$W/out"
 hasnt 'Omarchy'"'"'s splash: no boot theme is set' 'plymouth-set-default-theme grassfield' "$S/calls"
-hasnt 'Omarchy'"'"'s splash: no boot image is rebuilt' 'omarchy-boot-rebuild' "$S/calls"
+hasnt 'Omarchy'"'"'s splash: no boot image is rebuilt' 'boot-rebuild' "$S/calls"
+hasnt 'Omarchy'"'"'s splash: nor by mkinitcpio' 'mkinitcpio' "$S/calls"
 hasnt 'Omarchy'"'"'s splash: no new start screen is promised' 'new boot screen' "$W/out"
 expect 'Omarchy'"'"'s splash: the boot theme is left' "$(cat "$S/plymouth")" omarchy
 fresh; mk_omarchy_boot systemd-boot; mk_splash omarchy-splash; run '' --dry-run --yes
-has 'Omarchy'"'"'s splash: the plan has nothing to do for the start screen' 'nothing to do: Omarchy draws the start screen' "$W/out"
+has 'Omarchy'"'"'s splash: the plan has nothing to do for the start screen' 'nothing to do: the start screen of this computer' "$W/out"
+hasnt 'Omarchy'"'"'s splash: the short plan promises no start screen' 'startup screen takes' "$W/out"
 fresh; mk_omarchy_boot systemd-boot; mk_splash plymouth; run '' --yes
 has 'Plymouth'"'"'s hook in the drop-in: the boot theme is set' 'sudo plymouth-set-default-theme grassfield' "$S/calls"
+has 'Plymouth'"'"'s hook in the drop-in: the short plan names the start screen' 'startup screen takes' "$W/out"
 has 'Plymouth'"'"'s hook in the drop-in: the new start screen is announced' 'new boot screen' "$W/out"
 mk_splash omarchy-splash; : >"$S/calls"; run '' --uninstall --yes
 expect 'uninstall under Omarchy'"'"'s splash: exits 0' "$rc" 0
 expect 'uninstall under Omarchy'"'"'s splash: the previous theme is named again' "$(cat "$S/plymouth")" omarchy
-hasnt 'uninstall under Omarchy'"'"'s splash: no boot image is rebuilt' 'omarchy-boot-rebuild' "$S/calls"
+hasnt 'uninstall under Omarchy'"'"'s splash: no boot image is rebuilt' 'boot-rebuild' "$S/calls"
+hasnt 'uninstall under Omarchy'"'"'s splash: nor by mkinitcpio' 'mkinitcpio' "$S/calls"
 rm -f "$BIN/omarchy-boot-backend" "$BIN/omarchy-boot-rebuild"; mk_rebuild
 
 # ---- 9. snapshot ---------------------------------------------------------------------------------------------------

@@ -98,7 +98,7 @@ confirmation (`--yes` skips it; `--dry-run` stops there; `--channel stable|beta`
 7. **Themes** (root, unless `--without-login-themes`): `/etc/sddm.conf.d/zz-grassfield-theme.conf` (`[Theme] Current=grassfield`,
    the guide's one file; `/etc/sddm.conf` with its own `Current=` is reported, not edited); the boot theme as Omarchy does
    (`omarchy-plymouth-set`): `plymouth-set-default-theme grassfield`, then `limine-mkinitcpio` when present, else
-   `mkinitcpio -P`. The previous theme name is remembered in the state folder. **The snapshot does not cover boot images**:
+   `mkinitcpio -P` (since 2026-12-27, Omarchy's own `omarchy-boot-rebuild` first, and nothing where Omarchy draws the start screen: ADR-0042, amendment). The previous theme name is remembered in the state folder. **The snapshot does not cover boot images**:
    `/boot` is the vfat ESP, outside the btrfs snapshot, so no snapshot can bring a boot image back. **No boot image is copied or
    restored** by the script: Limine records each installed image's BLAKE2 checksum in `limine.conf` (UKIs and hash checks are on
    in Omarchy), and `limine-mkinitcpio` installs each good kernel's image and its checksum but, when another kernel fails,

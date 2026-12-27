@@ -26,7 +26,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Checksum: `SHA256: 8ba03a7d26d84de47988ed970ac176acc900226c612cc168a1702f4da812c02a` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256` and on the Download page of the site.
+Checksum: `SHA256: 5d199ec74b044fae0d3f7874038ace2360b5e1fa55f6ded83300918b0735b46d` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256` and on the Download page of the site.
 
 **What each form protects against, and what it does not**
 - *The one line* runs whatever the host serves at that moment. You rely on the TLS connection to the host and on the host
@@ -59,7 +59,7 @@ Checksum: `SHA256: 8ba03a7d26d84de47988ed970ac176acc900226c612cc168a1702f4da812c
    previous boot theme back and runs Omarchy's rebuild again; if that fails too it stops and tells you the exact command to
    retry. In that case the computer may start the previous entry, and you can pick a snapshot entry in Limine's menu at start.
    A boot problem found later is handled with Esc at the disk prompt, Limine's menu, or `--uninstall`. On a computer where Omarchy
-   draws the start screen itself (Omarchy 4.6.3 and later), the script leaves that screen and the boot image as they are.
+   draws the start screen itself, as Omarchy 4.6 does by default, the script leaves that screen and the boot image as they are.
 4. **If anything fails between adding the repository and installing the packages, the script puts everything back** (the
    repository lines, its file, the key, the downloaded package lists) and tells you how to retry.
 5. Everything is logged to `~/.local/state/grassfield/install.log`.
@@ -176,7 +176,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Somme de contrôle : `SHA256: 8ba03a7d26d84de47988ed970ac176acc900226c612cc168a1702f4da812c02a` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) et sur la page Télécharger du site.
+Somme de contrôle : `SHA256: 5d199ec74b044fae0d3f7874038ace2360b5e1fa55f6ded83300918b0735b46d` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) et sur la page Télécharger du site.
 
 **Ce que chaque forme protège, et ce qu'elle ne protège pas**
 - *La ligne unique* exécute ce que l'hôte sert à cet instant. Vous vous appuyez sur la connexion TLS vers l'hôte et sur l'hôte
@@ -210,8 +210,8 @@ Somme de contrôle : `SHA256: 8ba03a7d26d84de47988ed970ac176acc900226c612cc168a1
    reconstruction échoue, le script remet l'ancien thème de démarrage et relance la reconstruction d'Omarchy ; si elle échoue
    aussi, il s'arrête et donne la commande exacte pour réessayer. Dans ce cas l'ordinateur peut démarrer l'entrée précédente, et
    vous pouvez choisir un instantané dans le menu de Limine au démarrage. Un problème de démarrage découvert plus tard se
-   règle avec Échap à l'invite du disque, le menu de Limine, ou `--uninstall`. Quand Omarchy dessine lui-même l'écran de démarrage
-   (Omarchy 4.6.3 et plus récent), le script laisse cet écran et l'image de démarrage comme ils sont.
+   règle avec Échap à l'invite du disque, le menu de Limine, ou `--uninstall`. Quand Omarchy dessine lui-même l'écran de
+   démarrage, comme le fait d'office Omarchy 4.6, le script laisse cet écran et l'image de démarrage comme ils sont.
 4. **Si quelque chose échoue entre l'ajout du dépôt et l'installation des paquets, le script remet tout** (les lignes du
    dépôt, son fichier, la clé, les listes de paquets téléchargées) et vous explique comment réessayer.
 5. Tout est écrit dans `~/.local/state/grassfield/install.log`.

@@ -32,9 +32,9 @@ behind, delete it (`sudo rm /etc/sddm.conf.d/zz-grassfield-theme.conf`); `grassf
 
 ## 2. The boot theme (Plymouth)
 
-**Omarchy 4.6.3 and later draw the start screen with their own splash**, which takes Plymouth's place in the boot image (the hook
-`omarchy-splash` of `/etc/mkinitcpio.conf.d/00-omarchy-hooks.conf`): a Plymouth theme shows nothing there, and this section does not apply. The
-installation script checks it and leaves such a computer as it is.
+**Omarchy 4.6 draws the start screen with its own splash**, which takes Plymouth's place in the boot image (the hook `omarchy-splash` of
+`/etc/mkinitcpio.conf.d/00-omarchy-hooks.conf`, used when sway, seatd and Quickshell are installed). A Plymouth theme then shows only while the
+computer shuts down or restarts, and step 2's rebuild changes nothing. The installation script checks it and leaves such a computer as it is.
 
 1. See the current theme and Omarchy's way of applying one:
    ```bash
