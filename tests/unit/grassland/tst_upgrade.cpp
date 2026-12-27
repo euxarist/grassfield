@@ -81,13 +81,13 @@ TEST_F(Upgrade, WhatNeedsATerminalIsOmarchys)
     nothingFromOutside();
     ends("\"result\":\"terminal\",\"need\":\"conflict\"");
     EXPECT_EQ(go("upgrade -y"), exits::Done) << qPrintable(wrong);
-    EXPECT_EQ(asked, QStringLiteral("grassfield-update-run\nomarchy-update -y"));
+    EXPECT_EQ(asked, QStringLiteral("grassfield-update-run\nomarchy-update -y\nsudo -k"));
     EXPECT_TRUE(said.contains(QStringLiteral("conflicts with one"))) << qPrintable(said);
     // Without Grassfield's runner (over SSH, another session): Omarchy's update alone, which asks by itself.
     ASSERT_TRUE(QFile::remove(fixture + QStringLiteral("/bin/grassfield-update-run")));
     updates();
     EXPECT_EQ(go("upgrade -y"), exits::Done) << qPrintable(wrong);
-    EXPECT_EQ(asked, QStringLiteral("omarchy-update -y"));
+    EXPECT_EQ(asked, QStringLiteral("omarchy-update -y\nsudo -k"));
     updates();
     touch("omarchy-fails");
     EXPECT_EQ(go("upgrade -y"), exits::Failed);
@@ -103,6 +103,7 @@ TEST_F(Upgrade, WhatOmarchysUpdateTakesFromTheAurIsAgreedTo)
     EXPECT_EQ(asked, QStringLiteral("grassfield-update-run"));
     EXPECT_TRUE(said.contains(QStringLiteral("(3): grassfield-desktop, kio-extras, some-aur-tool"))) << qPrintable(said);
     EXPECT_TRUE(wrong.contains(QStringLiteral("Only a person answers this question, in a terminal: grassland upgrade"))) << qPrintable(wrong);
+    EXPECT_TRUE(said.simplified().contains(QStringLiteral("could not be checked (grassfield-desktop)"))) << qPrintable(said); // the AUR does not answer here
     ASSERT_TRUE(QFile::remove(fixture + QStringLiteral("/bin/grassfield-update-run")));
     updates();
     EXPECT_EQ(go("upgrade -y"), exits::Failed);

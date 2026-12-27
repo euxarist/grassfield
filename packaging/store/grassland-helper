@@ -542,6 +542,9 @@ case $verb in
     assumed=() removal=-Rs
     inhibit "Replacing software"
     fetch_plan swap "$new"
+    # Renewed lists may name another conflict for the same versions, and the question below is answered for any.
+    again=$(in_the_way "${!url[@]}") || finish 5 "cannot read what $new conflicts with: nothing changed"
+    [[ $(sort -u <<<"$again") == "$(sort -u <<<"$names")" ]] || finish 5 "what $new conflicts with changed during the download: nothing changed"
     now_changing
     if ((takes)); then
       # Question 4 of libalpm (a package in conflict), whose default is No: Yes, now that the only package it can be about is known.

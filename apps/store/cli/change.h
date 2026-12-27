@@ -90,13 +90,15 @@ PageFacts pageFacts(const QByteArray &html, const QUrl &page);
 // The updates (commands_update.cpp, commands_upgrade.cpp).
 struct Update {
     QString name, installed, available, source;
+    bool unread = false; // the AUR has it, in a form that is not read here: `available` is "?"
     bool operator==(const Update &o) const { return name == o.name && installed == o.installed && available == o.available && source == o.source; }
 };
 // The system's, by Grassfield's own checker or by checkupdates: both read a fresh copy of the lists. "" or why they could not be read.
 QString systemUpdates(QList<Update> &updates);
 // The installed packages no repository has, as `pacman -Qm`: all of them are updated when the AUR is (yay -Sua), whatever their name.
 QStringList outsideRepositories();
-// Those of `names` with a newer version on the AUR; nullopt when it did not answer for all.
+// Those of `names` that yay would take from the AUR: a newer version there, or one that cannot be compared. nullopt when it did not
+// answer for all.
 std::optional<QList<Update>> aurUpdates(const QStringList &names);
 // Why these are not built, or "": a package of the AUR that has a name of Grassfield's or Omarchy's is somebody else's.
 QString foreignName(const QList<Update> &updates);

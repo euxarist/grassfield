@@ -233,6 +233,8 @@ AurAnswer parseAurAnswer(const QByteArray &json, const QString &expectedType)
         if (out.packages.size() >= 5000)
             break;
         const std::optional<AurPackage> p = readPackage(v.toObject());
+        if (const QString name = v.toObject().value(QStringLiteral("Name")).toString(); !p && isPackageName(name))
+            out.unread.insert(name, v.toObject().value(QStringLiteral("Version")).toString());
         if (p && !seen.contains(p->name)) {
             seen.insert(p->name);
             out.packages.append(*p);
@@ -346,6 +348,10 @@ AurAnswer aurInfo(const AurConfig &config, const QStringList &names)
         for (const AurPackage &p : answer.packages) {
             if (chunk.contains(p.name))
                 found.insert(p.name, p);
+        }
+        for (const QString &n : chunk) {
+            if (answer.unread.contains(n))
+                out.unread.insert(n, answer.unread.value(n));
         }
     }
     for (const QString &n : asked) {

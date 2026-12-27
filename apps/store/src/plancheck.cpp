@@ -633,7 +633,7 @@ InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswe
         QStringList dependencies;
         for (const QString &n : pending) {
             const auto it = std::find_if(answer.packages.cbegin(), answer.packages.cend(), [&n](const AurPackage &p) { return p.name == n; });
-            if (it == answer.packages.cend()) {
+            if (it == answer.packages.cend() && !answer.unread.contains(n)) {
                 plan.refusal = Refusal::NotOnAur;
                 plan.detail = n;
                 return plan;
@@ -641,6 +641,11 @@ InstallPlan checkAurBuild(const QStringList &names, const std::function<AurAnswe
             if (!names.contains(n) && protection(n, deny) != Protection::None) {
                 plan.refusal = Refusal::Protected;
                 plan.protectedPackage = n;
+                return plan;
+            }
+            if (it == answer.packages.cend()) {
+                plan.refusal = Refusal::Failed;
+                plan.detail = QStringLiteral("aur.archlinux.org: the version of %1 cannot be read").arg(n);
                 return plan;
             }
             PlannedPackage built;

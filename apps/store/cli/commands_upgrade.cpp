@@ -141,14 +141,16 @@ int omarchyUpdate(const Invocation &in, const QString &question = QString())
     if (!outside.isEmpty()) {
         QStringList names = outside;
         names.removeIf([](const QString &n) { return !n.startsWith(QLatin1String("grassfield")) && !n.startsWith(QLatin1String("omarchy")); });
-        const QString why = names.isEmpty() ? QString() : foreignName(aurUpdates(names).value_or(QList<Update>()));
-        if (!why.isEmpty()) {
+        const std::optional<QList<Update>> taken = names.isEmpty() ? QList<Update>() : aurUpdates(names);
+        if (const QString why = foreignName(taken.value_or(QList<Update>())); !why.isEmpty()) {
             out().error(why);
             out().error(Grassland::tr("Omarchy’s update would build it, so it does not start."));
             return exits::Failed;
         }
         out().paragraph(Grassland::tr("Omarchy’s update also takes the new versions the AUR has of what comes from no repository (%1): %2. Anyone may publish on the AUR, and nobody checks it for you: "
                                       "they are built with your account, and their install scripts run as root.").arg(outside.size()).arg(outside.join(QStringLiteral(", "))));
+        if (!taken)
+            out().paragraph(Grassland::tr("The AUR did not answer: whether somebody took one of these names there could not be checked (%1).").arg(names.join(QStringLiteral(", "))));
         if (!agreed(in, Grassland::tr("Start it with them?"), true, QStringLiteral("grassland upgrade")))
             return exits::Failed;
     } else if (!question.isEmpty() && !agreed(in, question)) {
@@ -158,8 +160,7 @@ int omarchyUpdate(const Invocation &in, const QString &question = QString())
         const Interrupts interrupts;
         return runHere(argv.constFirst(), argv.mid(1));
     }();
-    if (!outside.isEmpty())
-        forgetSudo(); // what comes next in this terminal does not get the password given now
+    forgetSudo(); // what comes next in this terminal does not get the password given now
     sys().changed();
     if (code != exits::Stopped) // stopped, it may have changed nothing: `doctor` is what tells
         noteChange();

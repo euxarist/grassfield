@@ -26,8 +26,9 @@ case "$1" in
     [ "${1:-}" != -- ] || shift
     [ $# -eq 0 ] || { records "$here/local.txt" "$@" >/dev/null; exit $bad; }
     sed -n 's/^Name            : //p' "$here/local.txt" ;;
-  -T) # the needs that are not met
+  -T) # the needs that are not met; the AUR stops answering when the one of aur-silent-after is looked for
     shift
+    [ ! -f "$here/aur-silent-after" ] || case " $* " in *" $(cat "$here/aur-silent-after") "*) rm -f "$here/aur/info.json" ;; esac
     [ "${1:-}" != -- ] || shift
     for n in "$@"; do has "$here/local.txt" "${n%%[<>=]*}" || { echo "$n"; missing=127; }; done
     bad=${missing:-0} ;;

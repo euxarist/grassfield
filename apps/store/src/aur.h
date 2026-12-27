@@ -10,6 +10,7 @@
 
 #include <QByteArray>
 #include <QDateTime>
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -43,6 +44,9 @@ struct AurAnswer {
     bool ok = false; // the answer parsed as RPC v5 of the type asked
     QList<AurPackage> packages;
     QString error; // why not ok: unavailable (no answer), malformed, or the AUR's own error
+    // The packages it has whose version or base this reader does not accept, so not in `packages`: the name, and the version as it came
+    // (for vercmp, never shown). To leave them out in silence would say that the AUR does not have them.
+    QHash<QString, QString> unread{};
 };
 
 // An RPC v5 answer of type "multiinfo" (info) or "search": anything else, or a malformed one, is not ok; a result whose Name,

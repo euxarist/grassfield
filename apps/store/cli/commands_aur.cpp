@@ -5,6 +5,7 @@
 #include "change.h"
 
 #include "aur.h"
+#include "childprocess.h"
 #include "operations.h"
 #include "storeenv.h"
 #include "words.h"
@@ -199,7 +200,12 @@ int installFromAur(const Invocation &in, const QString &name)
     if (plan.built.size() > 1) { // what it needs is somebody's too
         QStringList others = namesOf(plan.built);
         others.removeAll(name);
-        built += aurNow(others).packages;
+        const store::AurAnswer theirs = aurNow(others);
+        if (!theirs.ok) { // nothing is built without what the AUR says of it
+            out().error(Grassland::tr("The AUR did not answer. Try again later."));
+            return exits::Failed;
+        }
+        built += theirs.packages;
     }
     out().line(Grassland::tr("%1: %2").arg(out().bold(p.name), p.description));
     for (const store::AurPackage &b : std::as_const(built)) {
@@ -255,6 +261,7 @@ store::AurAnswer aurNow(const QStringList &names)
         all.ok = some.ok;
         all.error = some.error;
         all.packages += some.packages;
+        all.unread.insert(some.unread);
     }
     return all;
 }
@@ -365,16 +372,31 @@ int upgradeAur(const Invocation &in, const QList<Update> &updates)
         out().error(why);
         return exits::Failed;
     }
-    QStringList names;
+    QStringList names, unread;
     for (const Update &u : updates)
-        names.append(u.name);
-    // What their new versions need besides, read as an install's.
-    const auto read = [&names] { return store::checkAurBuild(names, aurNow, sys().deny(), sys().planToolsAgain(), sys().online()); };
+        (u.unread ? unread : names).append(u.name);
+    // What their new versions need besides, read as an install's, and as an install never while an update of the system is unfinished: yay
+    // would bring it from lists newer than the system.
+    const auto read = [&names] {
+        store::InstallPlan plan;
+        plan.unfinished = store::unfinishedUpdates(store::runChild(env::pacman(), {QStringLiteral("-Qu")}).out);
+        if (!plan.unfinished.isEmpty()) {
+            plan.refusal = store::Refusal::Unfinished;
+            return plan;
+        }
+        return store::checkAurBuild(names, aurNow, sys().deny(), sys().planToolsAgain(), sys().online());
+    };
     out().progress(Grassland::tr("Reading the AUR"), -1, QString());
     const store::InstallPlan plan = read();
     out().endProgress();
-    if (plan.refusal == store::Refusal::Protected) {
+    // It would bring a name that is never built from there, or change an installed package alone.
+    if (plan.refusal == store::Refusal::Unfinished || plan.refusal == store::Refusal::Protected || plan.refusal == store::Refusal::Outdated) {
         out().error(refusalText(plan));
+        return exits::Failed;
+    }
+    const store::AurAnswer answer = aurNow(names + namesOf(plan.built));
+    if (!answer.ok) { // nothing is built without what the AUR says of it
+        out().error(Grassland::tr("The AUR did not answer: its packages are not updated. Try again later."));
         return exits::Failed;
     }
     QStringList all = namesOf(plan.built);
@@ -385,12 +407,13 @@ int upgradeAur(const Invocation &in, const QList<Update> &updates)
         out().fact(Grassland::tr("From Arch"), Grassland::tr("%1 (to download: %2)").arg(namesOf(plan.packages).join(QStringLiteral(", ")), sizeText(plan.downloadSize)));
     if (plan.refusal != store::Refusal::None || plan.incomplete)
         out().paragraph(Grassland::tr("One of the things they need could not be read: they may bring more than this."));
-    const QList<store::AurPackage> built = aurNow(names + all).packages;
-    for (const store::AurPackage &p : built) {
+    for (const QString &name : std::as_const(unread))
+        out().paragraph(QStringLiteral("! ") + Grassland::tr("%1: what the AUR says of it cannot be read here: neither its new version, nor what it needs, nor who maintains it.").arg(name));
+    for (const store::AurPackage &p : answer.packages) {
         for (const QString &w : warningsOf(p))
             out().paragraph(QStringLiteral("! ") + w);
     }
-    if (!agreedToBuild(in, basesOf(built), Grassland::tr("Build and update them?"), QStringLiteral("grassland upgrade")))
+    if (!agreedToBuild(in, basesOf(answer.packages), Grassland::tr("Build and update them?"), QStringLiteral("grassland upgrade")))
         return exits::Failed;
     int code = 0;
     {

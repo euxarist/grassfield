@@ -8,6 +8,7 @@
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 
 using namespace grassfield::land;
 
@@ -223,8 +224,8 @@ TEST_F(Aur, ANameOfGrassfieldsOrOmarchysIsNeverUpdatedFromThere)
 {
     aurOn();
     append("local.txt", "\nName            : omarchy-thing\nVersion         : 1-1\nInstall Reason  : Explicitly installed\n");
-    for (const char *name : {"grassfield-desktop", "omarchy-thing"}) {
-        packages({{QStringLiteral("some-aur-tool"), one(400, "alice", "alice")}, {QString::fromLatin1(name), at("99-1")}});
+    for (const auto &[name, version] : {std::pair{"grassfield-desktop", "99-1"}, std::pair{"omarchy-thing", "99-1"}, std::pair{"grassfield-desktop", "99@1-1"}}) {
+        packages({{QStringLiteral("some-aur-tool"), one(400, "alice", "alice")}, {QString::fromLatin1(name), at(version)}});
         EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed) << name;
         EXPECT_TRUE(wrong.simplified().contains(QStringLiteral("somebody took the name"))) << name << qPrintable(wrong);
         EXPECT_EQ(asked, QString()) << name;
@@ -264,6 +265,63 @@ TEST_F(Aur, WhatAnUpdateNeedsIsShownToo)
     EXPECT_EQ(asked, QString());
 }
 
+TEST_F(Aur, AVersionThatIsNotReadIsShown)
+{
+    aurOn();
+    append("local.txt", "\nName            : omarchy-thing\nVersion         : 1-1\nInstall Reason  : Explicitly installed\n");
+    const QByteArray longest(65, '9');
+    for (const char *version : {"3.0@1-1", longest.constData()}) {
+        packages({{QStringLiteral("some-aur-tool"), at(version)}});
+        EXPECT_EQ(answer("upgrade some-aur-tool", "n\nn\n"), exits::Failed) << version;
+        EXPECT_TRUE(said.contains(QStringLiteral("some-aur-tool")) && said.simplified().contains(QStringLiteral("some-aur-tool: what the AUR says of it cannot be read here"))) << qPrintable(said + wrong);
+        EXPECT_FALSE(said.contains(QLatin1String(version))) << version;
+        EXPECT_EQ(go("check-upgrade"), exits::Updates) << version;
+        EXPECT_TRUE(QRegularExpression(QStringLiteral("some-aur-tool +\\S+ +\\? ")).match(said).hasMatch()) << qPrintable(said);
+        // A name that is not somebody's to take is refused all the same, updated or brought by another.
+        for (const char *name : {"grassfield-desktop", "omarchy-thing"}) {
+            packages({{QString::fromLatin1(name), at(version)}});
+            EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Done) << name; // it has no update
+            EXPECT_EQ(answer("upgrade grassfield-desktop omarchy-thing", "n\ny\n"), exits::Failed) << name;
+            EXPECT_TRUE(wrong.simplified().contains(QStringLiteral("somebody took the name"))) << name << qPrintable(said + wrong);
+        }
+        QJsonObject tool = at("3.0-1");
+        tool.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("grassfield-extra")});
+        packages({{QStringLiteral("some-aur-tool"), tool}, {QStringLiteral("grassfield-extra"), at(version)}});
+        EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed);
+        EXPECT_TRUE(wrong.contains(QStringLiteral("grassfield-extra is part of Grassfield"))) << qPrintable(said + wrong);
+        EXPECT_EQ(asked, QString());
+    }
+    // One that is not read hides nothing of the others, and the same version, or an older one, is no update.
+    QJsonObject tuned = at("6.2-1");
+    tuned.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("some-lib")});
+    append("local.txt", "\nName            : linux-tuned\nVersion         : 6.1-1\nInstall Reason  : Explicitly installed\n");
+    packages({{QStringLiteral("some-aur-tool"), at("3.0@1-1")}, {QStringLiteral("linux-tuned"), tuned}, {QStringLiteral("some-lib"), at("1-1")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\nn\n"), exits::Failed);
+    EXPECT_TRUE(said.contains(QStringLiteral("Built with them    some-lib"))) << qPrintable(said);
+    packages({{QStringLiteral("some-aur-tool"), at("0@1-1")}});
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_TRUE(said.contains(QStringLiteral("Already up to date"))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
+}
+
+TEST_F(Aur, NeverWhileAnUpdateOfTheSystemIsUnfinished)
+{
+    aurOn();
+    packages({{QStringLiteral("some-aur-tool"), at("2.0-1")}});
+    touch("outdated.txt", "glibc 2.42-1 -> 2.43-1\n");
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("grassland upgrade"))) << qPrintable(wrong);
+    EXPECT_FALSE(said.contains(QStringLiteral("Build and update them?"))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
+    // Another terminal renews the lists while the question waits.
+    QFile::remove(fixture + QStringLiteral("/outdated.txt"));
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n", {}, [&] { touch("outdated.txt", "glibc 2.42-1 -> 2.43-1\n"); }), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("no longer what was shown"))) << qPrintable(wrong);
+    EXPECT_EQ(asked, QString());
+    QFile::remove(fixture + QStringLiteral("/outdated.txt"));
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Done) << qPrintable(said + wrong);
+}
+
 TEST_F(Aur, WhatWasShownIsWhatIsBuilt)
 {
     aurOn();
@@ -292,6 +350,27 @@ TEST_F(Aur, WhenItDoesNotAnswer)
     QFile::remove(fixture + QStringLiteral("/updates.json"));
     EXPECT_EQ(go("check-upgrade"), exits::Failed);
     EXPECT_FALSE(said.contains(QStringLiteral("Everything is up to date"))) << qPrintable(said);
+    EXPECT_EQ(asked, QString());
+}
+
+TEST_F(Aur, WhenItStopsAnswering)
+{
+    // The versions were read, but not who maintains the packages: nothing is asked without it.
+    aurOn();
+    QJsonObject tool = at("2.0-1");
+    tool.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("openssl")});
+    packages({{QStringLiteral("some-aur-tool"), tool}});
+    touch("aur-silent-after", "openssl");
+    EXPECT_EQ(answer("upgrade some-aur-tool", "n\ny\n"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("The AUR did not answer"))) << qPrintable(said + wrong);
+    EXPECT_FALSE(said.contains(QStringLiteral("Build and update them?"))) << qPrintable(said);
+    QJsonObject editor = at("2.0-1"), lib = at("1-1");
+    editor.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("some-lib")});
+    lib.insert(QStringLiteral("Depends"), QJsonArray{QStringLiteral("openssl")});
+    packages({{QStringLiteral("some-editor-bin"), editor}, {QStringLiteral("some-lib"), lib}});
+    EXPECT_EQ(answer("install some-editor-bin", "n\ny\n"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("The AUR did not answer"))) << qPrintable(said + wrong);
+    EXPECT_FALSE(said.contains(QStringLiteral("Build and install it?"))) << qPrintable(said);
     EXPECT_EQ(asked, QString());
 }
 

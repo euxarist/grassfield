@@ -62,6 +62,8 @@ case "\$1" in
   -Slq) printf '%s\n' gl-app gl-dep gl-old gl-new gl-held gl-up gl-swap gl-beside gl-maria gl-else hyprland glibc ;;
   -Si) while [[ \${1-} != -- ]]; do shift; done; shift
        for n in "\$@"; do c=None; [[ \$n == gl-swap ]] && c='gl-old>=1'; [[ \$n == gl-beside ]] && c='gl-old gl-user'
+         [[ \$n == gl-swap && -e $work/new-conflict && -e $work/cache/gl-swap-1-1-any.pkg.tar.zst ]] && c='gl-old gl-user'
+         [[ \$n == gl-new && -e $work/new-conflict && -e $work/cache/gl-new-1-1-any.pkg.tar.zst ]] && c='gl-app'
          p=None; [[ \$n == gl-maria ]] && p='sql=12  libsql.so=3-64'; [[ \$n == gl-else ]] && p='gl-tool=2'
          printf '%s\n' "Name            : \$n" "Provides        : \$p" "Conflicts With  : \$c" 'Replaces        : None'; done ;;
   -R | -Rs) if [[ \$2 == --print ]]; then
@@ -222,6 +224,16 @@ rm -f "$work/renewed"
 is 5 "the lists were renewed during the download: reinstall" reinstall gl-app
 [[ ! -e $run/$id.changing ]] && ok "… and nothing was installed" || bad "… and something was"
 rm -f "$work/renew" "$work/renewed"
+# The same versions, but the lists say another conflict once they are downloaded: with a third package, or with the old one after all.
+touch "$work/new-conflict"
+for what in "swap gl-old gl-swap" "swap gl-app gl-new"; do
+  rm -f "$work/cache"/*
+  # shellcheck disable=SC2086
+  is 5 "another conflict after the download: $what" $what
+  expect "… says so" grep -qF "conflicts with changed during the download" <<<"$log"
+  [[ ! -e $run/$id.changing ]] && ! grep -qE '^pacman (-S |-Rs )' <(grep -v -- --print "$calls") && ok "… and nothing was installed" || bad "… and something was"
+done
+rm -f "$work/new-conflict"
 
 # Before anything: a system that is ready.
 touch "$work/unfinished"

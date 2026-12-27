@@ -3950,10 +3950,6 @@
         <translation>Omarchy ne crée pas d’instantanés sur cet ordinateur.</translation>
     </message>
     <message>
-        <source>Software is being installed or removed. Try again when it is over. If nothing is running, an installation was cut short: type grassland doctor in a terminal.</source>
-        <translation>Des logiciels sont en cours d’installation ou de suppression. Réessayez quand c’est fini. Si rien n’est en cours, une installation a été interrompue&#xa0;: tapez grassland doctor dans un terminal.</translation>
-    </message>
-    <message>
         <source>This computer cannot start from this snapshot any more.</source>
         <translation>Cet ordinateur ne peut plus démarrer sur cet instantané.</translation>
     </message>
@@ -4121,6 +4117,10 @@
     <message>
         <source>yesterday, %1</source>
         <translation>hier, %1</translation>
+    </message>
+    <message>
+        <source>Software is being installed or removed. Try again when it is over. If nothing is running, an installation was cut short: type grassland doctor in a terminal.</source>
+        <translation>Des logiciels sont en cours d’installation ou de suppression. Réessayez quand c’est fini. Si rien n’est en cours, une installation a été interrompue&#xa0;: tapez grassland doctor dans un terminal.</translation>
     </message>
     <message>
         <source>This address isn’t encrypted: someone on the way could see and change what is sent. Use https:// if you can.</source>
@@ -16694,6 +16694,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Une des choses dont ils ont besoin n’a pas pu être lue&#xa0;: ils peuvent en apporter d’autres.</translation>
     </message>
     <message>
+        <source>%1: what the AUR says of it cannot be read here: neither its new version, nor what it needs, nor who maintains it.</source>
+        <translation>%1&#xa0;: ce que l’AUR en dit ne peut pas être lu ici&#xa0;: ni sa nouvelle version, ni ce dont il a besoin, ni qui le maintient.</translation>
+    </message>
+    <message>
         <source>Build and update them?</source>
         <translation>Les construire et les mettre à jour&#xa0;?</translation>
     </message>
@@ -18154,12 +18158,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>le paquet pacman-contrib n’est pas installé</translation>
     </message>
     <message>
-        <source>The AUR has a newer %1, and it is not Grassfield’s: somebody took the name. Nothing is updated from there. Turn Grassfield’s own updates on first: grassland channel stable</source>
-        <translation>L’AUR a un %1 plus récent, et ce n’est pas celui de Grassfield&#xa0;: quelqu’un a pris ce nom. Rien n’est mis à jour depuis l’AUR. Activez d’abord les mises à jour de Grassfield&#xa0;: grassland channel stable</translation>
+        <source>The AUR has a %1 that is not Grassfield’s: somebody took the name. Nothing is updated from there. Turn Grassfield’s own updates on first: grassland channel stable</source>
+        <translation>L’AUR a un %1 qui n’est pas celui de Grassfield&#xa0;: quelqu’un a pris ce nom. Rien n’est mis à jour depuis l’AUR. Activez d’abord les mises à jour de Grassfield&#xa0;: grassland channel stable</translation>
     </message>
     <message>
-        <source>The AUR has a newer %1, and it is not Omarchy’s: somebody took the name. Nothing is updated from there. Put Omarchy’s own source back in /etc/pacman.conf first, or remove the package: sudo pacman -Rs %1</source>
-        <translation>L’AUR a un %1 plus récent, et ce n’est pas celui d’Omarchy&#xa0;: quelqu’un a pris ce nom. Rien n’est mis à jour depuis l’AUR. Remettez d’abord la source d’Omarchy dans /etc/pacman.conf, ou supprimez le paquet&#xa0;: sudo pacman -Rs %1</translation>
+        <source>The AUR has a %1 that is not Omarchy’s: somebody took the name. Nothing is updated from there. Put Omarchy’s own source back in /etc/pacman.conf first.</source>
+        <translation>L’AUR a un %1 qui n’est pas celui d’Omarchy&#xa0;: quelqu’un a pris ce nom. Rien n’est mis à jour depuis l’AUR. Remettez d’abord la source d’Omarchy dans /etc/pacman.conf.</translation>
     </message>
     <message>
         <source>Available</source>
@@ -18280,6 +18284,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Omarchy’s update also takes the new versions the AUR has of what comes from no repository (%1): %2. Anyone may publish on the AUR, and nobody checks it for you: they are built with your account, and their install scripts run as root.</source>
         <translation>La mise à jour d’Omarchy prend aussi sur l’AUR les nouvelles versions de ce qui ne vient d’aucun dépôt (%1)&#xa0;: %2. N’importe qui peut publier sur l’AUR, et personne ne vérifie pour vous&#xa0;: elles sont construites avec votre compte, et leurs scripts d’installation s’exécutent en root.</translation>
+    </message>
+    <message>
+        <source>The AUR did not answer: whether somebody took one of these names there could not be checked (%1).</source>
+        <translation>L’AUR n’a pas répondu&#xa0;: impossible de vérifier que personne n’y a pris un de ces noms (%1).</translation>
     </message>
     <message>
         <source>Start it with them?</source>

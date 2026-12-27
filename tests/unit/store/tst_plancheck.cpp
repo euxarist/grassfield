@@ -680,6 +680,16 @@ TEST(PlanCheck, AurPlans)
     p = checkAurInstall(QStringLiteral("example-app-bin"), setup, info, lib, f.tools, true, false);
     EXPECT_EQ(p.refusal, Refusal::Protected);
     EXPECT_EQ(p.protectedPackage, QStringLiteral("example-lib")) << "a dependency the AUR would build";
+    // The same when the AUR has it with a version that is not read here; an ordinary name is then no plan either, and not one the AUR lacks.
+    const auto unreadLib = [&info](const QStringList &n) {
+        AurAnswer a = info(n);
+        a.packages.removeIf([](const AurPackage &p) { return p.name == QLatin1String("example-lib"); });
+        if (n.contains(QStringLiteral("example-lib")))
+            a.unread.insert(QStringLiteral("example-lib"), QStringLiteral("1@2-1"));
+        return a;
+    };
+    EXPECT_EQ(checkAurInstall(QStringLiteral("example-app-bin"), setup, unreadLib, lib, f.tools, true, false).refusal, Refusal::Protected);
+    EXPECT_EQ(checkAurInstall(QStringLiteral("example-app-bin"), setup, unreadLib, deny, f.tools, true, false).refusal, Refusal::Failed);
 
     // The AUR does not answer; offline; the pins; the last update unfinished; an unread dependency marks the plan.
     const auto silent = [](const QStringList &) { return AurAnswer{false, {}, QStringLiteral("unavailable")}; };

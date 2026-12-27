@@ -107,12 +107,23 @@ std::optional<QList<Update>> aurUpdates(const QStringList &names)
     const store::AurAnswer answer = aurNow(names);
     if (!answer.ok)
         return std::nullopt;
+    // yay compares them so. Only a clear "the same" or "older" leaves a package out.
+    const auto newer = [](const QString &there, const Package *own) {
+        const store::ChildResult r = store::runChild(QStringLiteral("/usr/bin/vercmp"), {there, own->version});
+        return !r.ok() || (r.out.trimmed() != "0" && r.out.trimmed() != "-1");
+    };
     QList<Update> updates;
-    for (const store::AurPackage &p : answer.packages) {
-        const Package *own = sys().packages().installedPackage(p.name);
-        const store::ChildResult r = store::runChild(QStringLiteral("/usr/bin/vercmp"), {p.version, own ? own->version : QString()});
-        if (own && r.ok() && r.out.trimmed() == "1")
-            updates.append({p.name, own->version, p.version, QStringLiteral("aur")});
+    for (const QString &name : names) {
+        const Package *own = sys().packages().installedPackage(name);
+        if (!own)
+            continue;
+        const auto p = std::find_if(answer.packages.cbegin(), answer.packages.cend(), [&name](const store::AurPackage &a) { return a.name == name; });
+        if (p != answer.packages.cend()) {
+            if (newer(p->version, own))
+                updates.append({name, own->version, p->version, QStringLiteral("aur")});
+        } else if (answer.unread.contains(name) && newer(answer.unread.value(name), own)) {
+            updates.append({name, own->version, QStringLiteral("?"), QStringLiteral("aur"), true});
+        }
     }
     return updates;
 }
@@ -121,9 +132,9 @@ QString foreignName(const QList<Update> &updates)
 {
     for (const Update &u : updates) {
         if (u.name.startsWith(QLatin1String("grassfield")))
-            return Grassland::tr("The AUR has a newer %1, and it is not Grassfield’s: somebody took the name. Nothing is updated from there. Turn Grassfield’s own updates on first: grassland channel stable").arg(u.name);
+            return Grassland::tr("The AUR has a %1 that is not Grassfield’s: somebody took the name. Nothing is updated from there. Turn Grassfield’s own updates on first: grassland channel stable").arg(u.name);
         if (u.name.startsWith(QLatin1String("omarchy")))
-            return Grassland::tr("The AUR has a newer %1, and it is not Omarchy’s: somebody took the name. Nothing is updated from there. Put Omarchy’s own source back in /etc/pacman.conf first, or remove the package: sudo pacman -Rs %1").arg(u.name);
+            return Grassland::tr("The AUR has a %1 that is not Omarchy’s: somebody took the name. Nothing is updated from there. Put Omarchy’s own source back in /etc/pacman.conf first.").arg(u.name);
     }
     return {};
 }

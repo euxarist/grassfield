@@ -70,7 +70,7 @@ Continue? [y/N]:
 - **GL20.** [2] A package already there as a dependency and asked for by name becomes the person's own, so `autoremove` keeps it.
 - **GL21.** [2] Ctrl+C stops a download, and nothing has changed. Once pacman changes packages, the command says that it goes on to the end; closing the terminal does not stop it.
 - **GL21b.** [2] `swap <old> <new>`: when the two cannot live together, pacman replaces one by the other in one change, and nothing else leaves. When they can, the new one is installed, then the old one leaves with what nothing else needs, which is
-  listed before the question. It is refused, before anything changes, when the new one is in the way of a third package, whichever of the two says so, when something needs the old one and the new one does not provide it, or when a package never removed would leave. `download` brings the package's file, and its signature, checked by pacman, to this folder and changes nothing installed.
+  listed before the question. It is refused, before anything changes, when the new one is in the way of a third package, whichever of the two says so (read again after the download), when something needs the old one and the new one does not provide it, or when a package never removed would leave. `download` brings the package's file, and its signature, checked by pacman, to this folder and changes nothing installed.
 
 ## Flathub and web apps
 
@@ -85,7 +85,7 @@ Continue? [y/N]:
 
 - **GL27.** [4] `upgrade`: the system, then Flathub's apps, then the AUR's when it is on. `update` and `up` are the same command.
 - **GL28.** [4] In a Grassfield session it starts `/usr/lib/grassfield/grassfield-update-run` and follows its state; the password sheet is the desktop's. When that run needs a terminal, and everywhere else, it asks, then runs `omarchy-update` here. That update has a step that builds the AUR's new versions of
-  every package no repository has, without a question and whether the AUR is on in Grassfield or not: when there are such packages, they are named and the question is one `-y` does not answer; when one of them has a name of Grassfield's or Omarchy's and the AUR has a newer one, it does not start (GL45b; when the AUR does not answer, the person's yes decides). The first Ctrl+C asks the run to stop, which it does only before pacman changes packages; the second leaves it running and says so.
+  every package no repository has, without a question and whether the AUR is on in Grassfield or not: when there are such packages, they are named and the question is one `-y` does not answer; when one of them has a name of Grassfield's or Omarchy's and the AUR has a newer one, it does not start (GL45b; when the AUR does not answer, a sentence says that this could not be checked, and the person's yes decides). The first Ctrl+C asks the run to stop, which it does only before pacman changes packages; the second leaves it running and says so.
   Flathub's apps are listed, then asked for in one question; an app that asks for more access has its own, and a yes to it is no yes to the others.
 - **GL29.** [4] `upgrade <names>`: Flatpaks are updated alone. For a package of a repository it says that Arch updates the whole system together, and offers that.
 - **GL30.** [4] An install the system is too old for offers "Update, then install" (ADR-0080), and says that two passwords will be asked for. After the update everything that was asked for follows, the apps of Flathub, the AUR's and the setups too, with the same options. Not offered to `--downloadonly`.
@@ -131,16 +131,20 @@ Continue? [y/N]:
 
 ## The AUR and Omarchy's setups
 
-- **GL43.** [7] `repo enable aur` explains in three sentences what the AUR is, and asks. Off: nothing is asked of its site and no result mentions it.
-- **GL44.** [7] Every AUR install shows who maintains the package, whether that is still who created it, its last change, its votes, whether it is out of date or orphaned, what will be built, and offers the build script. It says that the package's install script runs as root, and that the build script shown is the PKGBUILD alone. What it shows is asked of
+- **GL43.** [7] `repo enable aur` explains in three sentences what the AUR is, and asks. Off: no result mentions it, and nothing is asked of its site but one thing: before Omarchy's own update, whether a package of
+  this computer that has a name of Grassfield's or Omarchy's and comes from no repository has a newer version there (GL28). Those names alone are sent.
+- **GL44.** [7] Every AUR install shows who maintains the package, whether that is still who created it, its last change, its votes, whether it is out of date or orphaned, what will be built, and offers the build script. It says that the package's install script runs as root, and that the build script shown is the PKGBUILD alone. When the AUR stops answering before all of this is
+  read, for an install or an update, nothing is built. What it shows is asked of
   the AUR at that moment, never read from the answers kept for an hour. The question's default is No and `-y` does not answer it.
   An orphaned package, or one that changed hands or changed in the last 14 days, says so first; so does each package of the AUR that it needs. Anyone may publish there, so a name of the system's, Omarchy's
   or Grassfield's is refused.
 - **GL45.** [7] It runs `grassfield-store-run` in this terminal, with the Store's pins, refusals and codes (ADR-0037 b.2). The same path runs Omarchy's setups (`--from-repo=setup`), which the signed catalogue names; `-y` answers for those.
-  Before a recipe of the AUR runs, for an install or an update, `sudo -k` drops the ticket of this terminal: a password given a moment ago for Arch's packages is not the recipe's to use. yay asks again. `sudo -k` runs again when it is over, so what comes next in the terminal does not get that one. Between the two, see "Known limits".
+  Before a recipe of the AUR runs, for an install or an update, `sudo -k` drops the ticket of this terminal: a password given a moment ago for Arch's packages is not the recipe's to use. yay asks again. `sudo -k` runs again when it is over, and after Omarchy's own update, so what comes next in the terminal does not get that one. Between the two, see "Known limits".
 - **GL45b.** [7] The AUR's updates come together, by `omarchy-update-aur-pkgs`, after the same warnings and a question that `-y` does not answer. That command updates every package no repository has, so the list has all of them, whatever their name, with what their new
   versions need besides (from the AUR and from Arch, read as for an install); it says when that could not be read whole. When one has a name of Grassfield's or Omarchy's (their repository is off or missing), it is somebody else's package: nothing is updated from
-  the AUR, and it says how to put the source back. When the AUR does not answer, nothing is updated and nothing is called up to date. `repo disable aur` removes nothing, names what comes from no repository, and says that Omarchy's own update still updates it.
+  the AUR, and it says how to put the source back. A package whose version there is not read here (a character other than letters, digits
+  and `:._+~-`, or more than 64) is listed all the same, with the version `?` and a line that says so, unless it is clearly not newer. As an install, it does not start while an update of the system is unfinished, nor when what they need would change an installed
+  package. When the AUR does not answer, nothing is updated and nothing is called up to date. `repo disable aur` removes nothing, names what comes from no repository, and says that Omarchy's own update still updates it.
 
 ## Every command of `dnf`
 
@@ -209,5 +213,7 @@ to Flathub. Passed when four of the five do all eight, and nobody has typed `pac
 - `sudo dnf …` answers "command not found": `sudo` looks for commands itself. So does `dnf` in a script, on purpose (GL41), and where a handler of the person's own is in place.
 - A recipe of the AUR runs in the terminal where yay asks for the password, so it can use a password given there while it runs: the one given for the package built before it, or for its own. It is yay's own way, the Store's too. A package of the AUR that was agreed to also runs its install
   script as root in any case: the yes is what protects, not the ticket.
+- A package that the repositories drop during Omarchy's own update (GL28) comes from no repository from then on, and the same run's later step takes its new version from the AUR when there is one: it was not in the list a person agreed to. The next
+  update names it. `grassland upgrade` in a Grassfield session has no such step.
 - Between the plan read again (GL3b) and the root program's own reading, `sudo` may wait for the password: a list renewed then is seen by the root program's checks (no package changed, no update unfinished), not compared with what was shown.
 - The missing-command help needs `bash-completion` in bash; zsh takes one line in the person's own file, which `grassland help zsh` gives.
