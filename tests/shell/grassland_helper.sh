@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # grassland-helper, the WHOLE script in its own order, against stub pacman, pacman-conf, logger, systemd-run and systemd-inhibit programs and a
-# fake root (docs/specs/grassland.md GL16 to GL21, GL37; ADR-0107): the copy has only its fixed places replaced, as
+# fake root (docs/specs/grassland.md GL16 to GL21, GL37; ADR-0108): the copy has only its fixed places replaced, as
 # tests/shell/store_helper_e2e.sh does for its sibling. Its list of what is never removed is the sibling's, word for word, and answers the
 # same vectors as the C++ rule. Nothing is installed or removed: the stubs write a line. The real root, sudo and pacman:
 # tests/integration/grassland.sh, in a container.

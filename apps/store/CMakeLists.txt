@@ -54,7 +54,7 @@ target_link_libraries(grassfield-store PRIVATE grassfield-store-backend Qt6::Gui
     Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus)
 target_compile_definitions(grassfield-store PRIVATE GRASSFIELD_STORE_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/store/qml")
 
-# grassland (ADR-0107, docs/specs/grassland.md): the Store's command in the terminal, on the same backend; its
+# grassland (ADR-0108, docs/specs/grassland.md): the Store's command in the terminal, on the same backend; its
 # modules are a library of their own, for the unit tests.
 add_library(grassland-commands STATIC
     cli/apps.cpp cli/apps.h
@@ -90,7 +90,7 @@ install(FILES org.grassfield.Store.desktop DESTINATION share/applications)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../branding/icons/apps/org.grassfield.Store.svg DESTINATION share/icons/hicolor/scalable/apps)
 # The root helper of repository installs and removals and its polkit action (ADR-0037 b.1): the only root code of the Store.
 install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/grassfield-store-helper DESTINATION lib/grassfield)
-# grassland's own (ADR-0107), started by sudo: no polkit action names it.
+# grassland's own (ADR-0108), started by sudo: no polkit action names it.
 install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/grassland-helper DESTINATION lib/grassfield)
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/org.grassfield.store.policy DESTINATION share/polkit-1/actions)
 # The script an Omarchy setup runs through in Omarchy's terminal, as the user (ADR-0037 b.2).

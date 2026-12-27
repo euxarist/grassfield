@@ -1,6 +1,6 @@
-# `grassland` spec · apps-engineer, platform-engineer, security-engineer · ADR-0107 (Accepted)
+# `grassland` spec · apps-engineer, platform-engineer, security-engineer · ADR-0108 (Accepted)
 
-Status: built for the 1.1, steps 1 to 7 (the number in brackets is the ADR's step). The trial of step 8 and the security review (R12) of steps 2, 4, 5 and 7 are still to be done. Reasons, measures and steps: `docs/decisions/ADR-0107-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
+Status: built for the 1.0, steps 1 to 7 (the number in brackets is the ADR's step). The trial of step 8 and the security review (R12) of steps 2, 4, 5 and 7 are still to be done. Reasons, measures and steps: `docs/decisions/ADR-0108-grassland.md`. Rules: cahier des charges § 6.17. The sources, the plan
 checks and the installs are the Store's (`docs/specs/store.md`); the system's update is the one of `docs/specs/updates.md`.
 
 ## Purpose and non-goals

@@ -373,7 +373,7 @@ gtest_suite tests/unit/settings "apps/settings/build-direct.sh --tests >/dev/nul
 # scratch paths), the merged model and search, the child-process limits. Built twice: plain, then with ASan and UBSan.
 gtest_suite tests/unit/store "apps/store/build-direct.sh --tests >/dev/null && apps/store/build-direct.sh --tests --asan" \
   ".dev/build/store-unit-tests --gtest_brief=1" ".dev/build/store-unit-tests-asan --gtest_brief=1"
-# grassland, the Store's command in the terminal (ADR-0107): the command line and every command of dnf, Fedora's names, the sources of
+# grassland, the Store's command in the terminal (ADR-0108): the command line and every command of dnf, Fedora's names, the sources of
 # a name, the plans and refusals, what it writes; on fixtures (a fake pacman and flatpak). Built twice, as the Store's.
 gtest_suite tests/unit/grassland "apps/store/cli/build-direct.sh --tests >/dev/null && apps/store/cli/build-direct.sh --tests --asan >/dev/null" \
   ".dev/build/grassland-unit-tests --gtest_brief=1" ".dev/build/grassland-unit-tests-asan --gtest_brief=1"

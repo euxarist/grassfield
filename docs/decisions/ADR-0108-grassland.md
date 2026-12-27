@@ -1,9 +1,9 @@
-# ADR-0107: `grassland`, software from the terminal with the habits of `dnf`
+# ADR-0108: `grassland`, software from the terminal with the habits of `dnf`
 
-Status: Accepted · Date: 2026-12-27 · Decider: owner, the whole plan, on 2026-12-27 (cahier des charges, section 13, Q-143 to Q-146) · Related: cahier des charges § 6.17; ADR-0037 (the Store: sources, plan checks, its root
+Status: Accepted · Date: 2026-12-27 · Decider: owner, the whole plan, on 2026-12-27 (cahier des charges, section 13, Q-148 to Q-151) · Related: cahier des charges § 6.17; ADR-0037 (the Store: sources, plan checks, its root
 helper), ADR-0033 (updates), ADR-0046 (what may be removed), ADR-0049 (what a Flatpak can reach), ADR-0080 (update, then install),
 ADR-0019 (run mode), R12 · Amends: ADR-0037 SD1, for the terminal only (point 4) · Behaviour: `docs/specs/grassland.md` ·
-Number: 0107 (0102 to 0106 are used by open pull requests on 2026-12-27)
+Number: 0108 (0102 to 0107 are used by open pull requests on 2026-12-27)
 
 **Security-sensitive (R12).** Steps 2, 4, 5 and 7 add or drive programs that run as root. Each needs the dedicated security review before it
 merges.
@@ -80,7 +80,8 @@ Grassfield computer; Omarchy's repository could not be reached.
    - `webapp` gives Omarchy's command an icon file every time: without one, that command can ask a third party's icon service for the site's address.
 9. **In the terminal, `dnf` answers.** At a prompt of a Grassfield session, `dnf` shows the same command with `grassland` and offers to run it. The help for a missing command does it, so a real `dnf`
    (Arch has the package) runs instead when installed. No program named `dnf` is put in `PATH`: a script of the web that looks for one would take this system for Fedora and use Fedora's names. The help for a missing command does nothing outside a Grassfield session: Omarchy's stays as it is.
-10. **After the 1.0**: in the 1.1. The work can start before; it does not hold the 1.0.
+10. **With the 1.0** (owner, 2026-12-27; the plan first said the 1.1). The security review comes before the merge and the trial of step 8 before the release, so both now
+    come before the 1.0.
 
 ## Steps
 

@@ -1,5 +1,5 @@
 // grassland: install, update, look for and remove software from the terminal, with the gestures of Fedora's dnf and Grassfield Store's
-// sources and checks (docs/specs/grassland.md, ADR-0107). It runs as the person and asks for the password only when a package of the
+// sources and checks (docs/specs/grassland.md, ADR-0108). It runs as the person and asks for the password only when a package of the
 // repositories is changed (packaging/store/grassland-helper).
 #include "commands.h"
 

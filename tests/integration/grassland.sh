@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# grassland on a real Arch system (docs/specs/grassland.md GL3, GL12 to GL21, GL37; ADR-0107): built from this tree in a throwaway container, with
+# grassland on a real Arch system (docs/specs/grassland.md GL3, GL12 to GL21, GL37; ADR-0108): built from this tree in a throwaway container, with
 # the real pacman, the real sudo asking for a password, the real mirrors and small packages of Arch's own; the questions answered in a
 # pseudo-terminal. There is no systemd there, so the root program runs in place: its unit is tests/shell/grassland_helper.sh's and
 # the owner's machine. The refusals on fixtures: tests/unit/grassland. Flathub: tests/integration/store_flatpak.sh runs the same Store commands.

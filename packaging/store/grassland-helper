@@ -1,5 +1,5 @@
 #!/bin/bash -p
-# grassland-helper: the program `grassland` starts with sudo to change the packages of the repositories (ADR-0107;
+# grassland-helper: the program `grassland` starts with sudo to change the packages of the repositories (ADR-0108;
 # docs/specs/grassland.md GL16 to GL21, GL34, GL37). SECURITY REVIEW REQUIRED (R12): it runs as root.
 # Started only as `sudo -- /usr/lib/grassfield/grassland-helper <verb> <op-id> [package]...` by grassland, as the person, in
 # their terminal: sudo asks for the password, no polkit action names this program. It gives no right sudo does not give
@@ -29,7 +29,7 @@
 # answers) and the way it runs: its only input is its argument vector; -p and `env -i` leave no variable of the caller's; its
 # descriptors are /dev/null and the log; under systemd it runs again as a transient unit of its own (grassland-helper.service),
 # so that neither a closed terminal nor a log out can cut pacman in the middle.
-# What differs: no app is asked for (every package of the repositories may be installed, owner decision Q-144; SD1 stays the
+# What differs: no app is asked for (every package of the repositories may be installed, owner decision Q-149; SD1 stays the
 # Store's), a package need not have been asked for by name to be removed, and the stop comes from the terminal: Ctrl+C (SIGINT)
 # to this program, which asks the unit to stop. It stops at once while pacman downloads (exit 130, nothing changed); from pacman's
 # transaction on, the run goes on to its end.

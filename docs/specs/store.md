@@ -582,7 +582,7 @@ installed on Omarchy), Omarchy 4.0.4's commands, `pacman` 7.1, `yay` (Omarchy's,
 - "Uninstall…" only for apps the user installed: never for Omarchy's, Grassfield's or the system's packages, a dependency, or
   an app whose removal would take one of them along (SR22); those stay removable outside the Store.
 - Apps outside AppStream and our catalog show pacman's one-line description and a generic icon.
-- Packages that are not apps are installed from the terminal, by `grassland` (`docs/specs/grassland.md`, ADR-0107). It shares the Store's sources, settings
+- Packages that are not apps are installed from the terminal, by `grassland` (`docs/specs/grassland.md`, ADR-0108). It shares the Store's sources, settings
   and checks; Flathub or the AUR turned on in one is on in the other.
 - Omarchy's recipes are Omarchy's: their effects are those of the installed Omarchy release; our catalog's text describes the
   release it was written against (4.0.4), and CI checks the names, not the behaviour. The files that run are the ones Grassfield

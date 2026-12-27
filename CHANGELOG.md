@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-For the 1.1 (cahier des charges, Q-146). Software from the terminal, with the habits of Fedora's `dnf`:
+For the 1.0 (cahier des charges, Q-151). Software from the terminal, with the habits of Fedora's `dnf`:
 
 - `grassland install firefox` shows the version, the size and the source of each copy, recommends one and lets you choose; it installs every package of
   Arch's and Omarchy's repositories, the apps of Flathub, and the AUR's packages once you turn the AUR on.

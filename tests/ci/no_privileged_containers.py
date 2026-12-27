@@ -76,7 +76,7 @@ ALLOW = {
     ("tests/shell/container_wrapper.sh", "cat >\"$W/bin/docker\" <<'EOF'"),
     ("tests/shell/container_wrapper.sh", 'chmod +x "$W/bin/docker"'),
     ("tests/shell/update_migrate_refusal.sh", "cat >\"$W/bin/docker\" <<'EOF'"),
-    # names of packages in the table of Fedora's names (grassland, ADR-0107) and in the list it is made from: data, nothing is run
+    # names of packages in the table of Fedora's names (grassland, ADR-0108) and in the list it is made from: data, nothing is run
     ("packaging/store/fedora-names.json", '"docker-ce": "docker",'),
     ("packaging/store/fedora-names.json", '"docker-ce-cli": "docker",'),
     ("packaging/store/fedora-names.json", '"docker-buildx-plugin": "docker-buildx",'),

@@ -1,6 +1,6 @@
 # The trial of `grassland` with people who use Fedora
 
-Step 8 of ADR-0107. It answers one question of the cahier des charges (R-6.17.1): does a person who comes from Fedora find their way without help? The eight tasks and the threshold are those of
+Step 8 of ADR-0108. It answers one question of the cahier des charges (R-6.17.1): does a person who comes from Fedora find their way without help? The eight tasks and the threshold are those of
 `docs/specs/grassland.md`; the rest of this page is the integrator's proposal, which the owner can change before the first person sits down.
 
 **Passed** when four of the five people do the eight tasks, and nobody has typed `pacman`, `yay` or `flatpak`.
