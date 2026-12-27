@@ -328,6 +328,29 @@ TestCase {
         tryCompare(combo, "open", false);
     }
 
+    // A row picked with the keyboard: the button has the keyboard and its ring again, but was not reached with Tab (AnswerGuard counts that).
+    // What the pick itself does with the keyboard stays: a host moves it to a field.
+    function test_comboGivesTheKeyboardBack() {
+        const pick = () => {
+            keyClick(Qt.Key_Space);
+            tryCompare(combo, "open", true);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Return);
+            tryCompare(combo, "open", false);
+        };
+        combo.value = "x";
+        combo.forceActiveFocus(Qt.TabFocusReason);
+        pick();
+        compare(tc.picks, ["y"]);
+        verify(combo.activeFocus && combo.visualFocus);
+        verify([Qt.TabFocusReason, Qt.BacktabFocusReason].indexOf(combo.focusReason) < 0);
+        const toSlider = () => slider.forceActiveFocus();
+        combo.picked.connect(toSlider);
+        pick();
+        combo.picked.disconnect(toSlider);
+        verify(slider.activeFocus && !combo.activeFocus);
+    }
+
     // The open list keeps the size its rows need (a Popup that resizes its content collapsed it to a 10 px strip).
     function test_comboListKeepsItsSizeAndShowsAllRows() {
         combo.model = [{id: "a", text: "Always"}, {id: "b", text: "On Desktop Only"}, {id: "c", text: "In Full Screen Only, a longer label"}, {id: "d", text: "Never"}];

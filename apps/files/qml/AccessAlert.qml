@@ -14,13 +14,14 @@ import "IconSource.js" as IconSource
 // - Return and Space press the button the person reached with Tab, whichever is drawn as the default (neither is for the camera and
 //   screen capture, AC2). The keyboard starts on the alert, never on a button: a Return or a Space typed for another window
 //   answers nothing (ADR-0035 5a-5 and its amendment). The frontend keeps a "no" as it keeps a "yes": both buttons wait alike.
-// - Esc, or the window closed by the compositor, is "Don't Allow".
-// - Each time the alert becomes the active window, no click, key or close answers it for panelAlertArmMs, and a key pressed
+// - Esc is "Don't Allow", at any time; so is the window closed by the compositor, once the alert is armed.
+// - Each time the alert becomes the active window, no click, other key or close answers it for panelAlertArmMs, and a key pressed
 //   meanwhile starts that time again (a click or a key meant for what was there before never answers it). So does, at any time,
 //   a key that is not the alert's own: the alert is then as it opened, its choices too (Grassfield.Ui's AnswerGuard). An alert that gets
 //   the keyboard late, the first time (it opened behind the lock, AC3, or under another window) or after a long time away
-//   (the lock, the screen saver or another window came in front of it), takes keys only after a click in it, and that click
-//   only ends the hold; the hint takes the buttons' place meanwhile, so the alert never changes size.
+//   (the lock, the screen saver or another window came in front of it), takes the other keys only after a click in it, Tab once it
+//   is armed, or a screen reader's press, which only ends the hold; the hint takes the buttons' place meanwhile, so the alert never
+//   changes size.
 Window {
     id: alert
 
@@ -83,7 +84,7 @@ Window {
 
     // A choice changed in its control. One that does not count yet leaves the values as they were: given again, the control shows them.
     function choose(id: string, value: string): void {
-        const counts = guard.answers();
+        const counts = guard.chooses();
         const next = Object.assign({}, alert.choiceValues);
         if (counts)
             next[id] = value;
@@ -133,7 +134,7 @@ Window {
         // A click or a key that made it the active window is not an answer, and the keyboard starts on the alert again (a
         // button that had it before would take a Space).
         guard.start();
-        // Away long enough (since it opened, or since it was last active) and keys wait for a click: a Return meant for the
+        // Away long enough (since it opened, or since it was last active) and keys wait for a click or Tab: a Return meant for the
         // lock or for another window does not answer it once it is back (integrator review of e24ea5c, MINOR 1). A press in it
         // that made it active is that click, whether it came just before the activation or after (integrator nested pass of
         // 1745c0c, MINOR 2).
@@ -144,6 +145,21 @@ Window {
             alert.keysHeld = true;
         if (!alert.keysHeld)
             alert.focusStart();
+    }
+
+    // Its time starts again, while it is the active window.
+    function rearm(): void {
+        if (alert.active)
+            guard.start();
+        else
+            guard.stop();
+    }
+
+    // The hold ends, and only that: the buttons are back, none has the keyboard, and the alert is armed again from there.
+    function endHold(): void {
+        alert.keysHeld = false;
+        alert.focusStart();
+        alert.rearm();
     }
 
     // Closed by the compositor (no answer yet): "Don't Allow"; not yet armed, the close is refused (one meant for the window
@@ -192,10 +208,7 @@ Window {
                 guard.moved();
             return true;
         }
-        Keys.onEscapePressed: {
-            if (!guard.early())
-                alert.answer(false);
-        }
+        Keys.onEscapePressed: alert.answer(false)
         Keys.onPressed: event => {
             if (guard.refuses(event))
                 event.accepted = true;
@@ -372,7 +385,8 @@ Window {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     textFormat: Text.PlainText
-                    text: qsTr("Click the alert before you answer it.")
+                    text: qsTr("Click here or press Tab to answer.")
+                    Accessible.ignored: true
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -394,8 +408,20 @@ Window {
         z: 10
         visible: !alert.armed || alert.keysHeld
         focus: alert.keysHeld
+        Accessible.ignored: !alert.keysHeld
+        Accessible.role: Accessible.Button // button-ok: the whole alert, while its keys are held
+        Accessible.name: hint.text
+        Accessible.focusable: true
+        Accessible.focused: hold.activeFocus
+        Accessible.onPressAction: if (alert.keysHeld)
+            alert.endHold()
+        // Esc refuses, held or not. Tab ends the hold once the alert is armed; any other key is for another window.
         Keys.onPressed: event => {
             event.accepted = true;
+            if (event.key === Qt.Key_Escape)
+                alert.answer(false);
+            else if (!guard.early() && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0)
+                alert.endHold();
         }
 
         // Taken, never passed on: a click that ends the hold or comes before the alert is armed is not an answer.
@@ -404,14 +430,10 @@ Window {
             acceptedButtons: Qt.AllButtons
             onPressed: {
                 alert.pressedAt = Date.now();
-                if (alert.keysHeld) {
-                    alert.keysHeld = false;
-                    alert.focusStart();
-                }
-                if (alert.active)
-                    guard.start();
+                if (alert.keysHeld)
+                    alert.endHold();
                 else
-                    guard.stop();
+                    alert.rearm();
             }
         }
     }
