@@ -492,6 +492,7 @@ TestCase {
         verify(sheet.shown);
         compare([sheet.stage, sheet.code, sheet.showCancel, sheet.confirmText], ["confirming", "D8A69204", true, "Pair"]);
         verify(says(sheet, "Pair only if both devices show this code."));
+        tryCompare(sheet, "holdInput", false);
         sheet.handleKey(Qt.Key_Return, false);
         compare(lastOp(t), {op: "connect.answer", id: phone, on: false});
         sheet.openFor(phone);
@@ -524,11 +525,33 @@ TestCase {
         verify(!sheet.shown);
     }
 
+    // The other device chooses when it accepts: a click or a key that was on its way to Cancel does not become Pair.
+    function test_anAnswerThatArrivesUnderTheClickPairsNothing_data() {
+        return [{tag: "accepted there", from: "asked", to: "confirming"}, {tag: "the sheet that opens by itself", from: "", to: "asking"}];
+    }
+    function test_anAnswerThatArrivesUnderTheClickPairsNothing(data) {
+        const name = "A telephone with quite a long name, 36";
+        const t = make("on open", [device(phone, name, {pairing: data.from || data.to, code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        t.backend.ops = [];
+        sheet.openFor(phone);
+        if (data.from !== "")
+            t.backend.finished("connect.state", true, stateOf([device(phone, name, {pairing: data.to, code: "D8A69204"})]));
+        compare([sheet.stage, sheet.confirmText, sheet.holdInput], [data.to, "Pair", true]);
+        sheet.handleKey(Qt.Key_Return, false);
+        verify(sheet.shown, "nothing answers yet");
+        compare(t.backend.ops, []);
+        tryCompare(sheet, "holdInput", false);
+        sheet.confirm();
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+    }
+
     function test_answeringADeviceThatAsks() {
         const t = make("on open", [device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
         const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
         sheet.openFor(phone);
         verify(sheet.showCancel);
+        tryCompare(sheet, "holdInput", false);
         sheet.handleKey(Qt.Key_Return, false);
         compare(lastOp(t), {op: "connect.answer", id: phone, on: false}, "Return never pairs");
         sheet.openFor(phone);

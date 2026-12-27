@@ -41,7 +41,17 @@ Sheet {
         const d = root.device;
         root.name = d ? d.name : "";
         root.ask();
+        root.hold();
         root.open();
+    }
+
+    // Pair takes the place of Cancel when the other device accepts, and that device chooses the moment: for the time of a double click
+    // nothing answers, so that a click or a key meant for the sentence before never pairs unseen.
+    function hold(): void {
+        if (!root.choice)
+            return;
+        root.holdInput = true;
+        inputHold.restart();
     }
 
     // Asks the device, unless a question is under way already.
@@ -51,6 +61,13 @@ Sheet {
         root.page.pair(root.deviceId);
     }
 
+    Timer {
+        id: inputHold
+        interval: Application.styleHints.mouseDoubleClickInterval
+        onTriggered: root.holdInput = false
+    }
+
+    onChoiceChanged: root.hold()
     onStageChanged: {
         // Paired, or the device took its question back: nothing is left to say here.
         if (root.shown && (root.stage === "paired" || root.stage === "over"))

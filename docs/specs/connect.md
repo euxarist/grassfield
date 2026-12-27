@@ -355,8 +355,10 @@ refuses; it writes it to its journal and does not say so on the bus.
   (`connectbus.cpp`, `Connect.js`), shown as plain text, with no markup and no link. At most 32 devices that are not paired are listed.
 - The list of the engine's plugins is pinned by a test: a new one is written closed, and the test fails until someone reviews it.
 - The root helper takes `on` or `off` and nothing else, from an active local session; its package, ports and networks are constants.
-- A sender's request to open its file is refused; a link it sends does open in the browser, by the engine, while files and links are allowed and the session is unlocked.
-- A notice about a received file is shown only for a regular file that has just been written in the folder where the engine puts them (Downloads, or `incoming_path` of KDE Connect's own settings), read by its real path.
+- A sender's request to open its file is refused; a link it sends does open (`http` and `https` in the browser, `mailto` in the mail app; no other kind), by the engine, while files and links are allowed and the session is unlocked.
+- A notice about a received file is shown only for a regular file that has just been written in the folder where the engine puts them (Downloads, or `incoming_path` of KDE Connect's own settings), read by its real path. A device that names a file of yours that changed there in the last minute has it
+  announced as received from it: a wrong sender, nothing more (accepted).
+- **Pair takes the place of Cancel** in the sheet when the other device accepts, at a moment that device chooses: for the time of a double click no click and no key answers.
 - **A shell that is not there is a locked session**: no copy, no file and no link leaves or arrives, and nothing is told of what is open here, until the shell says "unlocked".
 - **While a password is asked for** (polkit, the secrets, the screen that locks) no device moves the pointer or types here, and this mouse and keyboard stay here: the shell says it beside the lock.
 - A device asked from here gets nothing before the person has said here that the two codes match: every plugin is written closed first, and "Don't Pair" unpairs it.

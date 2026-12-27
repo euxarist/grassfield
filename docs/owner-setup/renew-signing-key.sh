@@ -135,7 +135,7 @@ fail_step() {
 gpgp() { gpg --batch --no-tty --yes --homedir "$gh" "$@"; }
 gpgs() { printf '%s\n' "$pass" | gpg --batch --no-tty --yes --homedir "$gh" --pinentry-mode loopback --passphrase-fd 0 "$@"; }
 gpgv_() { printf '%s\n' "$pass" | gpg --batch --no-tty --yes --homedir "$vh" --pinentry-mode loopback --passphrase-fd 0 "$@"; }
-fpr_of() { awk -F: '$1 == "fpr" { print toupper($10); exit }'; }
+fpr_of() { awk -F: '$1 == "fpr" && !n++ { print toupper($10) }'; } # reads to the end: gpg never writes to a closed pipe
 
 # ---- the passphrase --------------------------------------------------------------------------------------------------
 if ((fr)); then printf 'Phrase secrete de la cle : ' >&2; else printf 'Passphrase of the key: ' >&2; fi

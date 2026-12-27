@@ -23,7 +23,6 @@ Sheet {
     }
 
     readonly property bool held: sheet.holders !== null && sheet.holders.length > 0
-    readonly property bool windowActive: sheet.Window.active
     onWindowActiveChanged: {
         if (sheet.windowActive && sheet.shown)
             sheet.app.readUsedBy(sheet.url);
@@ -63,7 +62,7 @@ Sheet {
                 width: list.rowWidth
                 height: Tokens.filesGoRowHeight
                 Accessible.role: Accessible.ListItem
-                Accessible.name: holder.modelData.name + ", " + pid.text
+                Accessible.name: DisplayName.text(holder.modelData.name) + ", " + pid.text
 
                 ElidedText {
                     textFormat: Text.PlainText
