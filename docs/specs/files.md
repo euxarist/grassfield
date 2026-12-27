@@ -1543,7 +1543,8 @@ R-6.13.3, R-6.13.9, R-6.13.10 (audit of 2026-12-25, E3.5; ADR-0029 as amended). 
   need an application to open such a zip, and that Files doesn't keep the password.
 
 **Expand** asks for the password of an archive that has one, again if it isn't the one; Cancel leaves nothing behind. A 7z under a password, and a damaged archive, are
-said in those words. An archive under a password is not opened as a folder: the view offers to expand it.
+said in those words. An archive under a password is not opened as a folder: the view offers to expand it. A `.rar` never is (KIO has no
+worker for it): Open expands it whatever the setting says, and Open as Folder is not offered.
 
 ## Phones
 
