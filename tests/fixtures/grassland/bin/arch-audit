@@ -1,0 +1,5 @@
+#!/bin/sh
+# Arch's list of flaws: flaws.json, or no network.
+here=$(cd "$(dirname "$0")/.." && pwd)
+[ -f "$here/flaws.json" ] || { echo "Error: failed to get AVG json" >&2; exit 1; }
+cat "$here/flaws.json"

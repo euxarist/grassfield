@@ -62,6 +62,7 @@ add_library(grassland-commands STATIC
     cli/commands.cpp cli/commands.h
     cli/change.h
     cli/commands_aur.cpp
+    cli/commands_care.cpp
     cli/commands_flathub.cpp
     cli/commands_help.cpp
     cli/commands_install.cpp
@@ -131,6 +132,7 @@ if(GTest_FOUND)
     target_compile_definitions(store-unit-tests PRIVATE STORE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/store")
     add_test(NAME store-unit-tests COMMAND store-unit-tests)
     add_executable(grassland-unit-tests
+        ../../tests/unit/grassland/tst_care.cpp
         ../../tests/unit/grassland/tst_change.cpp
         ../../tests/unit/grassland/tst_cli.cpp
         ../../tests/unit/grassland/tst_files.cpp

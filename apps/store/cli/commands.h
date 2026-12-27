@@ -44,6 +44,9 @@ int runWebapp(const Invocation &in);
 int runUpgrade(const Invocation &in);
 int runNeedsRestarting(const Invocation &in);
 int runChannel(const Invocation &in);
+int runDoctor(const Invocation &in);
+int runAudit(const Invocation &in);
+int runHistory(const Invocation &in);
 // The words about the commands themselves (commands_help.cpp).
 int runHelp(const Invocation &in);
 int runExplained(const Invocation &in);
