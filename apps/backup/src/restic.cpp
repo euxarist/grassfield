@@ -25,7 +25,10 @@ constexpr int kAnswerMs = 10000; // rclone, asked something it knows by itself
 constexpr int kGiveUpMs = 3000; // after a server's first refusal: one more try, not a quarter of an hour of them
 constexpr int kRefusedMs = 15000; // a backup under way: refusals that still come after this are no passing trouble
 constexpr int kErrorBytes = 32 * 1024;
-constexpr int kAwayMs = 5 * 60 * 1000; // no answer once in this time: the other places have waited enough, and the next run goes on from there
+// No answer in this time, once restic says so: the other places have waited enough. It says so at once when the network does (no server at
+// this address); of one that only falls silent, rclone says nothing for about a quarter of an hour, so that takes about twenty minutes. The next
+// run sends again what restic had not written in its lists.
+constexpr int kAwayMs = 5 * 60 * 1000;
 constexpr int kEndMs = 20000; // restic, asked to stop, takes its lock away, or tries to: the server may be gone
 
 // The read end of a pipe that already holds `key` (a pipe takes 64 KB: no writer has to wait). -1 when it failed.

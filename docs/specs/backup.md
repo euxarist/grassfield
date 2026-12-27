@@ -81,8 +81,9 @@ Backing up
   before it had the identifier, or of another program (restic itself, Déjà Dup), are listed ("from “moss”"), restored like the others, and never removed here. A home copied to a
   second computer makes an identifier of its own there: `backup.json` also names the computer that wrote it, by a value made from
   `/etc/machine-id`. Not covered: a disk cloned whole, `/etc/machine-id` with it, whose two copies count as one.
-- BK26. A server that goes away during a backup has five minutes to come back; then it is `offline`, the other places have their turn, and the
-  next run goes on from what was sent. One that refuses (full, the password, the share) is told after a quarter of a minute of refusals.
+- BK26. A server that goes away during a backup has time to come back: five minutes when the network says that it is not there, about twenty
+  when it only falls silent (rclone says nothing of that for a quarter of an hour). Then it is `offline`, the other places have their turn,
+  and the next run goes on; what restic had not yet written in its lists there is sent again. One that refuses (full, the password, the share) is told after a quarter of a minute of refusals.
   Stop ends a run within 20 seconds, the server there or not.
 - BK11. A full place is tidied (the remains of a failed backup, what is no longer kept) and tried once more. No kept backup is ever
   removed to make room, unless everything is kept: then this account's oldest go first, a quarter at a time, never the newest, and none at
@@ -153,6 +154,7 @@ By hand on 2026-12-26, in a container, with restic 0.20.0:
 |---|---|
 | An ext4 file system on a loop device: not mounted, mounted elsewhere, full, taken away during a backup, back | waits and writes nothing in the empty folder; found again; tidied and tried again, `full`; `absent`; the next backup works |
 | An S3 server (moto): set-up, copy, direct backup, server gone | works; `offline` in 3 s |
+| A WebDAV server frozen, not stopped, in the middle of a backup (2026-12-27) | `offline` after 1221 s; the next backup works once it answers |
 | An SFTP server (OpenSSH): unknown host, known host with a key, no key | `hostkey`; works; `login` |
 | Déjà Dup 50.2 in its own window: a backup of its own opened here; a backup made here opened there | versions and a full restore; its dates are listed, a file read through the same `restic mount` |
 | gnome-keyring on a private bus: the key kept, read, removed | works; the key is in no file but the sheet |

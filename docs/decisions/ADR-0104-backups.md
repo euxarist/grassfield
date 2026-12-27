@@ -190,8 +190,9 @@ child and speaks to it through pipes. That gives these places with the same form
   encrypted whatever the way.
 - **A cloud of the person's own rclone** keeps its account in rclone's own settings, which Grassfield reads the names of and never
   writes. When these settings are locked with a password, an automatic backup cannot use them: said so, not worked around.
-- rclone tries a request three times and waits 15 s for a connection; restic tries again above that. For every server, a run gives up after five minutes without an answer, or
-  a quarter of a minute of refusals (`docs/specs/backup.md` BK26): the next place has its turn.
+- rclone tries a request three times and waits 15 s for a connection; restic tries again above that. For every server, a run
+  gives up five minutes after rclone first says that nobody answers (at once when nothing listens there, after a quarter of an hour when the
+  server is only silent), or after a quarter of a minute of refusals (`docs/specs/backup.md` BK26): the next place has its turn.
 
 **Next step, not in this version: "Sign in with Google" and "Sign in with Microsoft".** Without them, Drive and OneDrive ask for
 `rclone config` in a terminal. A button needs an application registered with each company in the owner's name. rclone's own Google
