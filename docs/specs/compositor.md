@@ -1481,7 +1481,8 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
 - **HV4** Known differences on 0.57 (the data is gone, not a choice): an X11 window's resize increments are no longer
   readable (only min and max sizes are exposed), so X11 tiles are not snapped to them; an X11 window of fixed size counts as
   floated by Hyprland (0.57's `suggestsFloat` trait includes the size test) and is never tiled, where 0.56 refused it by
-  its size. A layer's "mapped" is 0.57's `mapped()` (0.56's `m_mapped` plus its surface checks).
+  its size. A layer's "mapped" is 0.57's `mapped()` (0.56's `m_mapped` plus its surface checks). 0.57 no longer says which output
+  a workspace left: a display that comes back on another connector does not get its Desktops back there (`tiling.md` TL41, 2).
 - **HV5** Runtime on 0.57 is NOT VERIFIED (docs/compat.md): no 0.57 session has run the plugin. What only a session can show
   is listed in docs/compat.md "Hyprland 0.57".
 
