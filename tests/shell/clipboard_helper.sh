@@ -962,7 +962,7 @@ asked=$(count "$tmp/kh.out" '^G\|')
 srv kc CLEAR
 waitline_nth "$tmp/kh.out" '^G\|' $((asked + 1)) 3 >/dev/null
 hlp kh G "$app" 0
-sleep 11 # the 10 s of a timer that Qt lets come up to 5 % late
+sleep 13 # the helper looks for 10 s, counted from when it reads the answer: late on a busy computer
 end_app
 sleep 0.5
 check "kept: also by one that has no window and stays" "$n" "$(selections)"

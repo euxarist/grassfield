@@ -1978,7 +1978,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | (index("tiling-layouts
   # ADR-0036 D69 (capture defect of 2026-10-30: Quarters at 1440 x 900 with a window taller than a quarter came out with
   # shifted rows): a window is placed only in a zone it fits. An xdgact window at least half the output plus 200 px wide fits
   # the top and bottom halves (the whole width) and no quarter nor left or right half: the popover's event lists those zones;
-  # a quarter is refused and moves nothing, the top half places it; Quarters asked by it is refused; Quarters asked by an
+  # a quarter is refused (unfit) and moves nothing, the top half places it; Quarters asked by it is refused; Quarters asked by an
   # ordinary window leaves it out (each zone takes the topmost window that fits it) and comes out aligned; the reply lists it.
   tile_ipc "$addr" previous
   tile_ipc "$addr2" previous
@@ -2001,7 +2001,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | (index("tiling-layouts
     wb=$(xdg_box)
     mark_events
     tile_ipc "$xdg_addr" top-left
-    check "fit wide: tile to a quarter is refused (reason invalid)" event_came '.type == "tiling" and .reason == "invalid"'
+    check "fit wide: tile to a quarter is refused (reason unfit: the shell says why)" event_came '.type == "tiling" and .reason == "unfit"'
     check "fit wide: the refusal moved nothing (was $wb)" test "$(xdg_box)" = "$wb"
     check "fit wide: the refusal left no record" test "$(record_of "$xdg_addr")" = null
     mark_events

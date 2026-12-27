@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reduce Motion reaches the animations Hyprland runs itself (audit A11Y-06; cahier des charges R-7.2, R-7.3): with it on, a
 # window's sprout and its closing are fades in place of at most 100 ms, the Spaces slide a crossfade, and moves do not animate;
-# off again, the config's own values are back (the sprout: popin 85% on gfSprout, tests/unit/tst_sprout.qml). Read from the nested
+# off again, the config's own values are back (a window fades in at its size). Read from the nested
 # compositor's animation table (`hyprctl animations -j`), through the shell's setting (controlcenter IPC), never by a raw change.
 # Usage (bare command): tests/visual/reduce-motion-compositor.sh
 source "$(dirname "$0")/lib.sh"
@@ -43,7 +43,7 @@ check "Reduce Motion: moving a window does not animate" test "$(leaf windowsMove
 vs_ipc controlcenter reduceMotion false >/dev/null
 wait_leaf workspaces style slide || true
 check "Reduce Motion off: the Spaces slide is back" test "$(leaf workspaces style)" = slide
-check "Reduce Motion off: the sprout is back" test "$(leaf windowsIn style)" = "popin 85%"
+check "Reduce Motion off: a window fades in at its size, over its normal time" bash -c '[[ $1 == "popin 100%" ]] && awk -v s="$2" "BEGIN { exit !(s > 1) }"' _ "$(leaf windowsIn style)" "$(leaf windowsIn speed)"
 check "no QML error in the shell log" test "$(grep -cE 'TypeError|ReferenceError|Binding loop' "$VS_DEV/shell.log")" = 0
 vs_ipc controlcenter reduceMotion true >/dev/null
 exit $fail
