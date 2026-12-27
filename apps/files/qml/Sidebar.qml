@@ -371,19 +371,10 @@ FocusScope {
                     }
                 }
 
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.left: parent.left
-                    anchors.leftMargin: Tokens.spacingSm
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: Tokens.spacingXs
+                // The apps' one sidebar header (docs/design-system.md section 12.9).
+                SidebarHeader {
+                    anchors.fill: parent
                     text: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                    font.weight: Tokens.typographyTitleWeight
-                    Accessible.role: Accessible.Heading
-                    Accessible.name: text
                 }
             }
 

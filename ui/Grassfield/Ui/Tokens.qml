@@ -193,6 +193,19 @@ QtObject {
         lake: "#2F5878"  // section 9, palette v2 (owner, 2026-12-01): brand kit colour [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
 
+    // color roles, category appearance
+    readonly property var colorCategory: ({
+        productivity: "#2F5878",  // R-5.5.3, Q-143: the ground of the Store’s category productivity: Lac, the brand kit’s (color.brand.lake); white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        graphics: "#9B4A35",  // R-5.5.3, Q-143: the ground of the Store’s category graphics: Terre, the brand kit’s (color.brand.terre); white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        photoVideo: "#4F4A7A",  // R-5.5.3, Q-143: the ground of the Store’s category photoVideo: Bilberry, the moor’s berry, new with ADR-0107; white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        musicAudio: "#7A4668",  // R-5.5.3, Q-143: the ground of the Store’s category musicAudio: Heather, new with ADR-0107; white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        developerTools: "#173C2B",  // R-5.5.3, Q-143: the ground of the Store’s category developerTools: Forêt, the brand kit’s (color.brand.forest); white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        games: "#27723F",  // R-5.5.3, Q-143: the ground of the Store’s category games: Vert Grassfield, the brand kit’s (color.brand.green); white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        internet: "#1F6B6B",  // R-5.5.3, Q-143: the ground of the Store’s category internet: Loch, new with ADR-0107; white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        education: "#836431",  // R-5.5.3, Q-143: the ground of the Store’s category education: Ocre, the brand kit’s (color.brand.ochre); white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+        utilities: "#5E4A3C"  // R-5.5.3, Q-143: the ground of the Store’s category utilities: Peat, new with ADR-0107; white text on it at 4.5:1 or more, on its far hill too (A2, tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 2.5 Category grounds]
+    })
+
     // the generic monospace family: code and plain-text views (Viewer) and figures that must line up; the fontconfig default; no alias borrows another system's font names (R-4.6.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property string typographyMonoFamily: "monospace"
     // ADR-0003 candidate (OFL); owner installs it
@@ -3691,6 +3704,8 @@ QtObject {
     readonly property int storeSidebarLabelX: 49
     // the Store: the sidebar labels, px: Body (typography.bodySize), as every app's sidebar (owner decision Q-50; UI audit of 2026-12-12, T6: it was 14, off the scale) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 5. Typography]
     readonly property int storeSidebarLabelSize: typographyBodySize
+    // Q-143: a header over the sidebar’s groups (Categories, On This Computer), as tall as Files’ [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.9 Sidebars and toolbars]
+    readonly property int storeSidebarHeaderHeight: filesSidebarHeaderHeight
     // the Store: the page's content sits this far from the sidebar's edge and from the window's right edge, px: on the spacing scale's 4 px grid (8 x 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/store.md § Functional requirements]
     readonly property int storeContentMargin: 40
     // the Store: the content's width at the default window: two cards per row from there [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
@@ -3781,8 +3796,8 @@ QtObject {
     readonly property int storePagerShown: horizonPagerDashShown
     // the pager's lines as thick as the Dock's line indicator [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int storePagerThickness: horizonPagerThickness
-    // estimate: an app's icon in a row or a list [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeLockupIconSize: 64
+    // Q-143: an app’s icon in a row or a list: 48, the Dock’s size at rest, beside three lines of text (it was 64, taller than its text) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeLockupIconSize: 48
     // estimate: a row item's space above and below [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeLockupPadding: spacingMd
     // estimate: between a row item's icon, texts and button [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3839,20 +3854,66 @@ QtObject {
     readonly property int storeSheetRowHeight: Math.round(20 * Appearance.textScale)
     // estimate: the line under an app's button saying how its last operation ended [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeResultGap: 6
-    // estimate: a category tile [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryHeight: 64
-    // estimate: a column of category tiles: three at the reference width [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryMinWidth: 240
-    // estimate: between category tiles [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryGap: spacingLg
-    // the card role (docs/design-system.md section 6.1): a category tile [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
-    readonly property int storeCategoryRadius: radiusGroup
-    // estimate: a category tile's glyph and name inset [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryInset: spacingLg
-    // estimate: a category tile's glyph [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryIconSize: 28
-    // estimate: a category tile's name [ref: docs/audits/store-2026-10-27/parity.md]
-    readonly property int storeCategoryTextSize: typographyTitleSize
+    // Q-143: the least a column of category cards is: four at the reference width (880), two at the smallest window; three 44 px plates, their gaps and the insets fit in it [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicMinWidth: 200
+    // Q-143: the most columns of category cards: with the large card on two by two, nine categories fill 2, 3 or 4 columns without a hole [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicMaxColumns: 4
+    // Q-143: a row of category cards: the name and the count, then the plates, still apart at Text Size 1.3; on the 4 px grid [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicRowHeight: 124
+    // Q-143: between two category cards, both ways [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicGap: spacingLg
+    // the card role (docs/design-system.md section 6.1): a category card and a category page’s banner [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeGroundRadius: radiusGroup
+    // Gate A2: the text on a category’s ground, 4.5:1 or more on the nine and on their far hill (tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property string storeGroundText: "#FFFFFF"
+    // Q-143: the far hill of a category’s ground, white at the ladder’s faintest step: text may lie on it; none under Increase Contrast [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property real storeGroundHillFarOpacity: Appearance.increaseContrast ? 0 : opacityO05
+    // Q-143: the near hill, white at the ladder’s quiet step over the far one: drawn under the text, never behind it (Ground.qml); none under Increase Contrast [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property real storeGroundHillNearOpacity: Appearance.increaseContrast ? 0 : opacityO10
+    // Q-46: the pointer over a category card: a veil of the brand ink at the ladder’s pressed step; it darkens in both appearances, so the white text gains contrast [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property real storeGroundHoverOpacity: opacityO20
+    // Q-143, gate A2: how far down a category card the near hill’s crest is at its highest, a share of the height: under the card’s text at Text Size 1.3 too [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property real storeGroundNearCrest: 0.62
+    // Q-143: a category card’s text from its left edge [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicInset: spacingLg
+    // Q-143: a category card’s name from its top edge [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicTextTop: spacingMd
+    // Q-143: a category card’s name: Title [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicNameSize: typographyTitleSize
+    // Q-143: the number of apps under it: Callout [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicCountSize: typographyCalloutSize
+    // Q-143: the plate of an app’s icon on a category card, three on a card of mosaicMinWidth [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicPlate: 44
+    // Q-143: between two plates [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicPlateGap: spacingSm
+    // Q-143: the plates from the card’s right and bottom edges [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeMosaicPlateInset: spacingMd
+    // Q-143: an app’s icon as a share of its plate: 32 on 44, 53 on 72; third-party icons of every shape keep an even margin [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property real storePlateIconShare: 0.74
+    // Q-143: the large card’s text and plates from its edges [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeFeatureInset: spacingXl
+    // Q-143: the large card’s name: the scale’s 26 in Inter Display, a card title and not a page title (R-5.3.2) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeFeatureNameSize: typographyHeadingSmall
+    // Q-143: the large card’s sentence wraps at this width, two lines in French [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeFeatureTextWidth: 300
+    // Q-143: between the large card’s name, its sentence and its count [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeFeatureLineGap: spacingSm
+    // Q-143: the plates of the large card and of a category page’s banner [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeFeaturePlate: 72
+    // Q-143: the large card’s first app, larger than its neighbours [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeFeaturePlateMain: 116
+    // Q-143: between the plates of the large card and of a banner [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeFeaturePlateGap: spacingMd
+    // Q-143: a category page’s banner: its page title, its sentence and a 72 px plate with even room above and below [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeBannerHeight: 148
+    // Q-143: the banner’s text and plates from its edges, the hero card’s text inset [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeBannerInset: storeHeroTextInset
+    // Q-143, gate A2: the same on a category page’s banner, whose title and sentence stand in its middle [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property real storeBannerNearCrest: 0.82
+    // Q-143: the room the banner keeps for its title before its plates: the plates that do not fit are left out [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeBannerTextMinWidth: 260
+    // Q-143: between the banner’s title and its sentence [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    readonly property int storeBannerLineGap: spacingXs
     // estimate: a product page's header under the toolbar [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeProductTop: 72
     // estimate: a product page's icon [ref: docs/audits/store-2026-10-27/parity.md]
@@ -3869,6 +3930,36 @@ QtObject {
     readonly property int storeProductButtonGap: spacingSm
     // estimate: between the button, the source and the licence [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeProductButtonRowGap: spacingMd
+    // Q-143: the band behind a product page’s header ends this far under it: the room between two blocks of a page [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeProductBandBottom: storeBlockGap
+    // Q-143: the band is the ground of the app’s category at the ladder’s material step on the window’s paper: the page’s text and secondary text keep 4.5:1 on it (tests/visual/test_contrast_tokens.py) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property real storeProductBandOpacity: opacityO14
+    // Q-143: the same in the dark appearance, at the ladder’s neutral step: the grounds are deep, 0.14 would not show on the dark paper [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property real storeProductBandOpacityDark: opacityO25
+    // Q-143: between the four fact cards of a product page [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeFactGap: spacingMd
+    // Q-143: the least a fact card is: four in a row at the reference width, two at the smallest window [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeFactMinWidth: 180
+    // the card role (docs/design-system.md section 6.1): a fact card [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeFactRadius: radiusGroup
+    // Q-143: a fact card’s text from its side edges [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeFactInset: spacingLg
+    // Q-143: a fact card’s text from its top and bottom edges [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeFactPadding: spacingMd
+    // Q-143: a fact’s label: Callout [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeFactLabelSize: typographyCalloutSize
+    // Q-143: a fact’s value: Title [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeFactValueSize: typographyTitleSize
+    // Q-143: an app in the Updates page’s system card: its 32 px icon with half a spacing step above and below; on the 4 px grid [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeUpdateRowHeight: 48
+    // Q-143: its icon: smaller than a row’s that has a button, the system updates them all together [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeUpdateRowIconSize: 32
+    // the card role (docs/design-system.md section 6.1): the Updates page’s system card [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeGroupRadius: radiusGroup
+    // Q-143: inside the Updates page’s system card [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeGroupPadding: spacingLg
+    // Q-143: the line that says an operation ended (SaidCapsule) from the bottom of the page [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/specs/store.md § Functional requirements]
+    readonly property int storeSaidBottom: spacingXl
     // estimate: the screenshots' height [ref: docs/audits/store-2026-10-27/parity.md]
     readonly property int storeScreenshotHeight: 300
     // estimate: between screenshots [ref: docs/audits/store-2026-10-27/parity.md]
@@ -4759,6 +4850,8 @@ QtObject {
     readonly property int sidebarMaxWidth: 296
     // the row role (docs/design-system.md section 6.1): the selection plate of a sidebar or list row (SidebarRow) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/testing/ui-audit-2026-12-12.md]
     readonly property int sidebarRowRadius: radiusHighlight
+    // a sidebar’s section header (SidebarHeader): 11/600 in capitals, spaced by this share of its size, so the capitals do not touch [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars]
+    readonly property real sidebarHeaderTracking: 0.06
 
     // Q-53: the horizon line as the form of every progress and wait (a copy, a download, a page loading, a slider's track, a spring-loaded drop target): the Dock's 2 px line, drawn in whole device pixels with round ends, never along the top of a window (Q-44) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.22 Horizon line; ADR-0068]
     readonly property int horizonThickness: windowActiveLineHeight

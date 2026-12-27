@@ -263,18 +263,28 @@ TestCase {
         compare(Store.groupTitle("foreign"), "Not from a Repository");
     }
 
-    function test_updatesStatus() {
-        compare(Store.updatesStatus({state: "up-to-date", checkedAt: "9:12"}), "Your apps are up to date. Last checked 9:12.");
-        compare(Store.updatesStatus({state: "failed", error: "offline"}), "Updates could not be checked: this computer is offline.");
-        compare(Store.updatesStatus({state: "busy"}), "Update in progress");
-        compare(Store.updatesStatus({state: "unknown"}), "Grassfield has not checked for updates yet.");
-        compare(Store.updatesStatus(null), "Grassfield has not checked for updates yet.");
+    // The system card's two lines (SR24): what there is, then when it was checked; what runs, is asked or went wrong stands alone.
+    function test_updatesState() {
+        const lines = u => {
+            const s = Store.updatesState(u);
+            return [s.title, s.detail];
+        };
+        compare(lines({state: "up-to-date", checkedAt: "9:12"}), ["Your apps are up to date.", "Last checked 9:12."]);
+        compare(lines({state: "up-to-date"}), ["Your apps are up to date.", ""]);
+        compare(lines({state: "available", checkedAt: "9:12", others: 3, count: 1, apps: [{}]}), ["1 app has an update.", "Last checked 9:12."]);
+        compare(lines({state: "available", checkedAt: "9:12", others: 3, count: 2, apps: [{}, {}]}), ["2 apps have an update.", "Last checked 9:12."]);
+        compare(lines({state: "available", checkedAt: "9:12", others: 3}), ["The system has an update.", "Last checked 9:12."]);
+        // Only Flathub's apps have one: the system's card speaks of the system.
+        compare(lines({state: "up-to-date", checkedAt: "9:12", count: 1}), ["The system is up to date.", "Last checked 9:12."]);
+        compare(lines({state: "failed", error: "offline"}), ["Updates could not be checked: this computer is offline.", ""]);
+        compare(lines({state: "busy"}), ["Update in progress", ""]);
+        compare(lines({state: "unknown"}), ["Grassfield has not checked for updates yet.", ""]);
+        compare(lines(null), ["Grassfield has not checked for updates yet.", ""]);
         // Step 4: what runs or is asked comes first.
-        compare(Store.updatesStatus({state: "available", running: true}), "Update in progress");
-        compare(Store.updatesStatus({state: "available", checking: true}), "Checking for updates…");
-        compare(Store.updatesStatus({state: "up-to-date", unfinished: 3}), "The last system update did not finish.");
-        compare(Store.updatesStatus({state: "up-to-date", checkedAt: "9:12", count: 1}), "Last checked 9:12.");
-        compare(Store.updatesStatus({state: "unknown", askFailed: true}), "Grassfield couldn’t check for updates. Open Updates in Settings to check.");
+        compare(lines({state: "available", running: true}), ["Update in progress", ""]);
+        compare(lines({state: "available", checking: true}), ["Checking for updates…", ""]);
+        compare(lines({state: "up-to-date", unfinished: 3}), ["The last system update did not finish.", ""]);
+        compare(lines({state: "unknown", askFailed: true}), ["Grassfield couldn’t check for updates. Open Updates in Settings to check.", ""]);
     }
 
     // The system's button on Updates (SD32): Update All… opens Software Update; Software Update… when only it can act.

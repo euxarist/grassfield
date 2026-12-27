@@ -64,10 +64,12 @@ TestCase {
         return out;
     }
 
-    // The sidebar: Discover, then the catalog's other sections, Categories, Updates and Installed; Discover selected first.
+    // The sidebar's three groups (SR1, ADR-0107): Discover and the catalog's other sections, the categories, this computer; Discover
+    // selected first.
     function test_sidebar() {
         const t = make();
-        compare(t.win.sidebarItems.map(i => i.key), ["section:discover", "section:play", "categories", "updates", "installed"]);
+        compare(t.win.sidebarItems.map(i => i.key), ["section:discover", "section:play", "category:graphics", "category:games", "updates", "installed"]);
+        compare(t.win.sidebarItems.map(i => i.group), ["", "", "categories", "categories", "computer", "computer"]);
         compare(t.win.sidebarItems[0].icon, "sparkle");
         compare(t.win.sidebarItems[1].icon, "gamecontroller");
         compare(t.win.pageKind, "section");
@@ -104,7 +106,7 @@ TestCase {
         t.backend.dataChanged();
         compare(t.win.sidebarItems[0].title, "Discover");
         compare(t.win.page.title, "Discover");
-        compare(t.win.sidebarItems.length, 4, "Discover, Categories, Updates and Installed");
+        compare(t.win.sidebarItems.map(i => i.key), ["section:discover", "category:graphics", "category:games", "updates", "installed"]);
     }
 
     // SU-06: a large category makes delegates only for what shows (and a screen around it), not one per app; a new snapshot
@@ -121,7 +123,7 @@ TestCase {
         const grid = find(page, i => i.byKey !== undefined && i.rowCount !== undefined);
         verify(grid);
         tryCompare(grid, "count", 400);
-        const lockups = () => findAll(grid, i => i.app !== undefined && i.separator !== undefined && i.visible && i.app.id !== "");
+        const lockups = () => findAll(grid, i => i.app !== undefined && i.openable !== undefined && i.visible && i.app.id !== "");
         tryVerify(() => lockups().length > 0);
         verify(lockups().length < 200, "delegates for what shows only: " + lockups().length + " of 400");
         verify(grid.height > page.flickable.height * 3, "the grid is as tall as all its rows");
@@ -349,7 +351,8 @@ TestCase {
                                                     permissions: [{key: "network", name: "", level: 1, detail: ""},
                                                                   {key: "folders", name: "xdg-download", level: 2, detail: ""}]});
         compare(value("Version"), "1.2");
-        compare(value("Download Size"), "1.5 MB");
+        compare(value("Download"), "1.5 MB");
+        compare(value("Download Size"), undefined, "the card says it: never twice");
         compare(value("Installed Size"), "4.0 MB");
         tryVerify(() => cards().visible);
         compare(cards().cards.map(c => c.title), ["Files and Folders", "Network"]);
@@ -589,9 +592,9 @@ TestCase {
     function test_openPage() {
         const t = make({startPage: "category:graphics"});
         compare(t.win.pageKind, "category");
-        compare(t.win.page.title, "Graphics");
+        compare(t.win.page.category.title, "Graphics");
         compare(t.win.page.apps.length, 2);
-        compare(t.win.current.tab, "categories");
+        compare(t.win.current.tab, "category:graphics", "its own row in the sidebar");
         t.win.openPage("app:org.example.Paint");
         compare(t.win.pageKind, "app");
         compare(t.win.page.app.name, "Paint");
@@ -609,8 +612,9 @@ TestCase {
         t.win.openPage("search:photo");
         compare(t.win.pageKind, "search");
         compare(t.win.searchField.text, "photo");
-        t.win.openPage("categories");
-        compare(t.win.pageKind, "categories");
+        t.win.openPage("categories"); // the page of before ADR-0107: Discover has the categories now
+        compare(t.win.pageKind, "section");
+        compare(t.win.page.section.id, "discover");
         compare(t.win.page.categories.length, 2);
         t.win.openPage("section:play");
         compare(t.win.page.section.id, "play");
@@ -649,16 +653,21 @@ TestCase {
     // The keyboard (spec "Keyboard").
     function test_shortcuts() {
         const t = make();
+        // Three keys for the three places of every day, whatever the catalogue adds between them (Q-144).
         keyClick(Qt.Key_2, Qt.ControlModifier);
-        compare(t.win.page.section.id, "play");
+        compare(t.win.pageKind, "updates");
         keyClick(Qt.Key_3, Qt.ControlModifier);
-        compare(t.win.pageKind, "categories");
+        compare(t.win.pageKind, "installed");
+        keyClick(Qt.Key_4, Qt.ControlModifier);
+        compare(t.win.pageKind, "installed", "no fourth key");
         keyClick(Qt.Key_BracketLeft, Qt.ControlModifier);
-        compare(t.win.page.section.id, "play");
+        compare(t.win.pageKind, "updates");
         keyClick(Qt.Key_Left, Qt.AltModifier);
         compare(t.win.page.section.id, "discover");
         keyClick(Qt.Key_Right, Qt.AltModifier);
-        compare(t.win.page.section.id, "play");
+        compare(t.win.pageKind, "updates");
+        keyClick(Qt.Key_1, Qt.ControlModifier);
+        compare(t.win.page.section.id, "discover");
         keyClick(Qt.Key_R, Qt.ControlModifier);
         verify(t.backend.calls.indexOf("refresh") >= 0);
         keyClick(Qt.Key_F, Qt.ControlModifier);
@@ -708,7 +717,7 @@ TestCase {
         t.backend.online = false;
         verify(notice.visible);
         verify(t.win.page.bottomInset > notice.height, "the last row scrolls clear of the notice");
-        t.win.openPage("categories");
+        t.win.openPage("category:graphics");
         tryVerify(() => t.win.page.bottomInset > notice.height, 2000, "on every page");
         notice.acted("close");
         verify(!notice.visible);
@@ -757,8 +766,13 @@ TestCase {
         t.win.page.app = Object.assign({}, app, {launcherKnown: true});
         verify(line.visible);
         t.win.page.facts = {licenses: "GPL-2.0-or-later"};
-        verify(find(t.win.page, i => i.text === "Licence: GPL-2.0-or-later" && i.visible));
-        compare(find(t.win.page, i => i.text === "Licence not stated"), null);
+        const licences = () => findAll(t.win.page, i => i.label === "Licence").map(i => i.value);
+        compare(licences(), ["GPL-2.0-or-later"], "said once, in its card");
+        // "Not stated" is the source's answer, never what the page says while it waits for it.
+        t.win.page.facts = {};
+        compare(licences(), [""]);
+        t.win.page.facts = {version: "1-1"};
+        compare(licences(), ["Not stated"]);
     }
 
     // The product page's links go to the backend (which opens https only, never in a dev session).
@@ -780,7 +794,7 @@ TestCase {
         const t = make({startPage: "category:graphics"});
         t.backend.dataChanged();
         compare(t.win.pageKind, "category");
-        compare(t.win.page.title, "Graphics");
+        compare(t.win.page.category.title, "Graphics");
         t.win.openPage("app:org.example.Gone");
         compare(t.win.pageKind, "app");
         compare(Object.keys(t.win.page.app).length, 0);
@@ -850,7 +864,7 @@ TestCase {
     }
 
     // With the global menu (a registrar on the bus), its items and the window's shortcuts carry the same keys: each press
-    // still acts once (Ctrl+, opens the settings window, Ctrl+2 picks the second sidebar item).
+    // still acts once (Ctrl+, opens the settings window, Ctrl+2 opens Updates).
     function test_keysWithTheGlobalMenu() {
         const t = make({globalMenu: true});
         keyClick(Qt.Key_Comma, Qt.ControlModifier);
@@ -859,7 +873,7 @@ TestCase {
         t.win.requestActivate();
         tryVerify(() => t.win.active, 2000);
         keyClick(Qt.Key_2, Qt.ControlModifier);
-        compare(t.win.current.tab, t.win.sidebarItems[1].key);
+        compare(t.win.current.tab, "updates");
     }
 
     // A key belongs to the key window alone (Files' rule): Ctrl+W typed in the settings window closes it, not the Store
@@ -896,6 +910,8 @@ TestCase {
         t.backend.catalog = {inUse: false, problem: "untrusted", channel: "stable", date: "", old: false};
         t.backend.appData = {origin: "none", problem: ""};
         t.backend.sectionList = [{id: "discover", builtIn: true, blocks: []}];
+        const categories = t.backend.categoryList;
+        t.backend.categoryList = [];
         t.backend.dataChanged();
         tryVerify(() => find(t.win.page, i => i.text === "The Store Isn’t Available Right Now" && i.visible) !== null);
         const reason = find(t.win.page, i => typeof i.text === "string" && i.text.indexOf("no trusted Grassfield key") >= 0);
@@ -932,6 +948,7 @@ TestCase {
         t.backend.appData = {origin: "installed", problem: ""};
         t.backend.sectionList = [{id: "discover", builtIn: true, blocks: [{kind: "row", title: "Graphics", category: "graphics",
                                                                             apps: [t.backend.apps[0]]}]}];
+        t.backend.categoryList = categories;
         t.backend.dataChanged();
         tryVerify(() => find(t.win.contentItem, i => i.text === "The Grassfield catalogue isn’t available: Arch’s apps are shown.") !== null);
         verify(!find(t.win.page, i => i.text === "The Store Isn’t Available Right Now" && i.visible));
@@ -954,7 +971,8 @@ TestCase {
     function test_largeText() {
         const t = make();
         t.backend.textScale = 1.3;
-        const titles = findAll(t.win.page, i => i.lineHeightMode === Text.FixedHeight && i.visible && i.text !== "");
+        const titles = findAll(t.win.page, i => i.lineHeightMode === Text.FixedHeight && i.visible && i.text !== ""
+                               && i.parent.children.some(s => s.objectName === "eyebrow"));
         verify(titles.length > 1);
         for (const title of titles) {
             verify(title.lineHeight >= title.font.pixelSize * 1.05, "line height " + title.lineHeight + " for " + title.font.pixelSize);

@@ -7510,14 +7510,17 @@
     </message>
 </context>
 <context>
-    <name>CategoriesPage</name>
-    <message>
-        <source>Categories</source>
-        <translation>Catégories</translation>
-    </message>
+    <name>CategoryCard</name>
     <message>
         <source>%1, apps: %2</source>
         <translation>%1, apps&#xa0;: %2</translation>
+    </message>
+</context>
+<context>
+    <name>CategoryMosaic</name>
+    <message>
+        <source>Categories</source>
+        <translation>Catégories</translation>
     </message>
 </context>
 <context>
@@ -11356,6 +11359,13 @@
     <message>
         <source>Keep “.%1”</source>
         <translation>Garder «&#xa0;.%1&#xa0;»</translation>
+    </message>
+</context>
+<context>
+    <name>FactCards</name>
+    <message>
+        <source>Not known</source>
+        <translation>Non connue</translation>
     </message>
 </context>
 <context>
@@ -20254,10 +20264,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Découvrir</translation>
     </message>
     <message>
-        <source>Categories</source>
-        <translation>Catégories</translation>
-    </message>
-    <message>
         <source>Updates</source>
         <translation>Mises à jour</translation>
     </message>
@@ -24847,14 +24853,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Désinstaller…</translation>
     </message>
     <message>
-        <source>Licence: %1</source>
-        <translation>Licence&#xa0;: %1</translation>
-    </message>
-    <message>
-        <source>Licence not stated</source>
-        <translation>Licence non indiquée</translation>
-    </message>
-    <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
     </message>
@@ -24907,10 +24905,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Informations</translation>
     </message>
     <message>
-        <source>Source</source>
-        <translation>Source</translation>
-    </message>
-    <message>
         <source>Developer</source>
         <translation>Développeur</translation>
     </message>
@@ -24939,20 +24933,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Vérifié par Flathub</translation>
     </message>
     <message>
-        <source>Version</source>
-        <translation>Version</translation>
-    </message>
-    <message>
         <source>Maintainer</source>
         <translation>Mainteneur</translation>
     </message>
     <message>
         <source>Orphaned</source>
         <translation>Orphelin</translation>
-    </message>
-    <message>
-        <source>Votes</source>
-        <translation>Votes</translation>
     </message>
     <message>
         <source>Popularity</source>
@@ -24991,24 +24977,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Classification du contenu</translation>
     </message>
     <message>
-        <source>Licence</source>
-        <translation>Licence</translation>
-    </message>
-    <message>
-        <source>Not stated</source>
-        <translation>Non indiquée</translation>
-    </message>
-    <message>
         <source>What This Setup Changes</source>
         <translation>Ce que change cette configuration</translation>
     </message>
     <message>
         <source>Setup</source>
         <translation>Configuration</translation>
-    </message>
-    <message>
-        <source>Address</source>
-        <translation>Adresse</translation>
     </message>
     <message>
         <source>Homepage</source>
@@ -25202,10 +25176,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Trouver des apps pour Grassfield, les découvrir et les ouvrir.</translation>
     </message>
     <message>
-        <source>Open this page first: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed, updates or translations.</source>
-        <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed, updates ou translations.</translation>
-    </message>
-    <message>
         <source>Print, as JSON, the installed apps by app entry and whether the Store may uninstall each.</source>
         <translation>Affiche, en JSON, les apps installées par fiche d’app et si le Store peut désinstaller chacune.</translation>
     </message>
@@ -25252,6 +25222,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Open each location as a double-click does.</source>
         <translation>Ouvrir chaque emplacement comme le ferait un double-clic.</translation>
+    </message>
+    <message>
+        <source>Open this page first: discover, section:&lt;id&gt;, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed, updates or translations.</source>
+        <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed, updates ou translations.</translation>
     </message>
 </context>
 <context>
@@ -29154,6 +29128,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Open Beside</source>
         <translation>Ouvrir à côté</translation>
     </message>
+    <message>
+        <source>Categories</source>
+        <translation>Catégories</translation>
+    </message>
+    <message>
+        <source>On This Computer</source>
+        <translation>Sur cet ordinateur</translation>
+    </message>
 </context>
 <context>
     <name>SleepBlock</name>
@@ -30998,10 +30980,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Hors dépôts</translation>
     </message>
     <message>
-        <source>Your apps are up to date. Last checked %1.</source>
-        <translation>Vos apps sont à jour. Dernière vérification&#xa0;: %1.</translation>
-    </message>
-    <message>
         <source>Your apps are up to date.</source>
         <translation>Vos apps sont à jour.</translation>
     </message>
@@ -31569,6 +31547,144 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>1 runtime has an update.</source>
         <translation>1 environnement d’exécution a une mise à jour.</translation>
+    </message>
+    <message>
+        <source>Write, count, get organised.</source>
+        <translation>Écrire, compter, s’organiser.</translation>
+    </message>
+    <message>
+        <source>Retouch a photo, draw, paint, develop your pictures.</source>
+        <translation>Retoucher une photo, dessiner, peindre, développer ses images.</translation>
+    </message>
+    <message>
+        <source>Edit, convert, watch, broadcast.</source>
+        <translation>Monter, convertir, regarder, diffuser.</translation>
+    </message>
+    <message>
+        <source>Listen, record, compose, mix.</source>
+        <translation>Écouter, enregistrer, composer, mixer.</translation>
+    </message>
+    <message>
+        <source>Write code, compare, debug.</source>
+        <translation>Écrire du code, comparer, déboguer.</translation>
+    </message>
+    <message>
+        <source>Races, strategy, puzzles.</source>
+        <translation>Courses, stratégie, réflexion.</translation>
+    </message>
+    <message>
+        <source>Mail, transfers, remote desktops.</source>
+        <translation>Courrier, transferts, bureaux à distance.</translation>
+    </message>
+    <message>
+        <source>Learn, calculate, watch the sky.</source>
+        <translation>Apprendre, calculer, observer le ciel.</translation>
+    </message>
+    <message>
+        <source>Back up, protect, look after the computer.</source>
+        <translation>Sauvegarder, protéger, entretenir.</translation>
+    </message>
+    <message>
+        <source>1 app</source>
+        <translation>1 app</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n apps</source>
+        <translation>
+            <numerusform>%n app</numerusform>
+            <numerusform>%n apps</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Recently Updated</source>
+        <translation>Mises à jour récemment</translation>
+    </message>
+    <message>
+        <source>Version %1 · %2</source>
+        <translation>Version %1 · %2</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <source>Not stated</source>
+        <translation>Non indiquée</translation>
+    </message>
+    <message>
+        <source>Opens In</source>
+        <translation>S’ouvre dans</translation>
+    </message>
+    <message>
+        <source>Your browser</source>
+        <translation>Votre navigateur</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <source>Votes</source>
+        <translation>Votes</translation>
+    </message>
+    <message>
+        <source>Packages</source>
+        <translation>Paquets</translation>
+    </message>
+    <message>
+        <source>Installed Size</source>
+        <translation>Taille installée</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Téléchargement</translation>
+    </message>
+    <message>
+        <source>Your Flatpak apps are updated</source>
+        <translation>Vos apps Flatpak sont à jour</translation>
+    </message>
+    <message>
+        <source>The translations are installed</source>
+        <translation>Les traductions sont installées</translation>
+    </message>
+    <message>
+        <source>“%1” is uninstalled</source>
+        <translation>«&#xa0;%1&#xa0;» est désinstallée</translation>
+    </message>
+    <message>
+        <source>“%1” is updated</source>
+        <translation>«&#xa0;%1&#xa0;» est à jour</translation>
+    </message>
+    <message>
+        <source>“%1” is installed</source>
+        <translation>«&#xa0;%1&#xa0;» est installée</translation>
+    </message>
+    <message>
+        <source>1 app has an update.</source>
+        <translation>1 app a une mise à jour.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n apps have an update.</source>
+        <translation>
+            <numerusform>%n app a une mise à jour.</numerusform>
+            <numerusform>%n apps ont une mise à jour.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The system has an update.</source>
+        <translation>Le système a une mise à jour.</translation>
+    </message>
+    <message>
+        <source>The system is up to date.</source>
+        <translation>Le système est à jour.</translation>
     </message>
 </context>
 <context>
@@ -33603,6 +33719,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>UpdateRow</name>
+    <message>
+        <source>%1 → %2</source>
+        <translation>%1 →&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Updates with the system</source>
+        <translation>Mise à jour avec le système</translation>
+    </message>
+</context>
+<context>
     <name>UpdateStatus</name>
     <message>
         <source>Hide Details</source>
@@ -33650,14 +33777,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1 %2 is available (installed: %3).</source>
         <translation>%1 %2 est disponible (installée&#xa0;: %3).</translation>
-    </message>
-    <message>
-        <source>Updates with the system</source>
-        <translation>Mise à jour avec le système</translation>
-    </message>
-    <message>
-        <source>%1 → %2</source>
-        <translation>%1 → %2</translation>
     </message>
     <message>
         <source>Other system packages: %1</source>

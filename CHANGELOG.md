@@ -43,6 +43,19 @@ Finding and doing:
   and Get Flatpak are accepted on every Omarchy from 4.6.0 to 4.6.3.
 - Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
 
+The Store, by its categories (ADR-0107, Q-143 to Q-147):
+
+- Discover opens on nine coloured cards, one per category, each with three of its apps, then "Recently Updated", then games. It stands on its own
+  while the Grassfield catalogue is not published; with it, the catalogue's cards come first.
+- The categories are in the sidebar, above "On This Computer" (Updates, Installed). The page of categories is gone. **Changed keys**: in the Store, Ctrl+1, 2
+  and 3 open Discover, Updates and Installed.
+- A category opens on its colour, with its name and a sentence. An app's page opens on a light band of that colour, with one filled button and four
+  cards: source, version, download size, licence.
+- Updates: what the system updates is on one card with one button; Check Now is beside the title.
+- An installation, a removal or an update that ends well is said for a moment at the foot of the window.
+- Lists of apps are lighter: icons of 48, no rules between them.
+- A link keeps its last letter at every text size (“Close” lost its “e” at the largest one).
+
 The browser and the notebook, installed with this update:
 
 - Sanaga 0.7.0: downloads never replace a file and can be opened from the list; a page's question stays on its tab; what is chosen in a private tab is

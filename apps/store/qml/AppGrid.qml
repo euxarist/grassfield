@@ -3,8 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // Apps in columns (a row block of Discover, a category, the search results, Installed: spec SR4, SR6, SR8, SR23): as many
-// columns of AppLockups as the width holds at their minimum width, filled row by row, a separator under each but the last
-// row. The arrows move between items.
+// columns of AppLockups as the width holds at their minimum width, filled row by row. The arrows move between items.
 // Virtualized (SU-06): the grid is as tall as all its rows, but only the rows the page shows (and one screen around them)
 // have delegates: a GridView the size of the visible part of the page's Flickable, following its scroll, its delegates
 // reused. Its model is keyed by app id (KeyedModel) and changed in place: a new list of the same apps (a new snapshot, a
@@ -143,7 +142,6 @@ Item {
         width: root.cellWidth
         app: ({id: "", name: "X", summary: "X", icon: "", kind: "repo", repo: "extra", page: false})
         showButton: root.showButtons
-        separator: false
     }
 
     GridView {
@@ -168,7 +166,6 @@ Item {
             // activeFocusOnTab taken from it).
             app: root.byKey[lockup.key] || ({id: "", name: "", summary: "", icon: "", kind: "", repo: ""})
             showButton: root.showButtons
-            separator: Math.floor(lockup.index / root.columns) < root.rowCount - 1
             onOpened: id => root.opened(id)
             Keys.onLeftPressed: root.focusItem(lockup.index - 1)
             Keys.onRightPressed: root.focusItem(lockup.index + 1)

@@ -132,6 +132,8 @@ add OwnShortcuts
 add GrassfieldMark
 add TextArea
 add AnswerGuard
+add SidebarHeader
+add SaidCapsule
 ```
 
 ## Property changes of public types
@@ -462,6 +464,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   Files' questions before a program runs, the Terminal's clipboard question, the shell's request of an agent and screen-sharing picker.
   Tests: `tests/unit/tst_accessalert.qml`, `tst_fileskiosheets.qml`, `tst_terminalwindow.qml`; `tests/shell/agent_request`,
   `share_picker_panel`.
+- 2026-12-27 `SidebarHeader` added: the header over a sidebar's group of rows (docs/design-system.md section 12.9): `text`; in capitals
+  on screen, in its own case for a screen reader. Used by Files' and the Store's sidebars; Files drew it in sentence case, against
+  section 12.9 (ADR-0107). `SaidCapsule` added, moved from the Viewer: `text` ("" hides it) and `maximumWidth`; the Viewer and the Store.
+  Tests: `tests/unit/tst_sidebarheader.qml`, `tst_glassclasses.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads at its start is `Grassfield.I18n` (`ui/i18n`), so a compiled

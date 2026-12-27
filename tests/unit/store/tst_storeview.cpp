@@ -1,5 +1,5 @@
 // What the Store's QML shows (spec SR1-SR12, SR23, SR24): the merged model made into plain values, the catalog's sections
-// with what the model does not offer left out, the built-in Discover and categories, the hero tint (A2), Omarchy's web app
+// with what the model does not offer left out, the built-in categories, the hero tint (A2), Omarchy's web app
 // launchers, the account's initials and software-update.json read for the Updates list. Pure: fixtures in, maps out.
 #include "storemodel.h"
 #include "storetest.h"
@@ -112,6 +112,7 @@ TEST(StoreView, SetupWebAppAndCategories)
     EXPECT_EQ(setup.value(QStringLiteral("changes")), QStringLiteral("Installe Steam et ses pilotes."));
     EXPECT_EQ(setup.value(QStringLiteral("removes")), QStringLiteral("Your Steam folders.")); // no French: the English
     EXPECT_EQ(steam.value(QStringLiteral("categories")).toStringList().size(), 1);
+    EXPECT_EQ(steam.value(QStringLiteral("categorySymbol")), QStringLiteral("category-games"));
     const QVariantMap mail = view::detail(f.app(QStringLiteral("org.example.Mail")), nullptr, f.catalog.categories, QStringLiteral("en"), en);
     EXPECT_EQ(mail.value(QStringLiteral("webUrl")), QStringLiteral("https://mail.example.com/"));
 }
@@ -176,23 +177,12 @@ TEST(StoreView, SectionsLeaveOutWhatIsNotOffered)
     EXPECT_EQ(ids(view::sections(without.catalog, without.apps, without.index, {}, QStringLiteral("en"))), QStringList{QStringLiteral("discover")});
 }
 
-TEST(StoreView, BuiltInDiscoverAndCategories)
+TEST(StoreView, BuiltInCategories)
 {
     const QList<CatalogCategory> categories = view::builtInCategories();
     EXPECT_EQ(categories.size(), 9);
     EXPECT_EQ(categories.at(0).id, QStringLiteral("productivity"));
     EXPECT_EQ(categories.at(1).title.fr, QStringLiteral("Graphisme"));
-    const Fixture f(false);
-    const QVariantMap discover = view::builtInDiscover(f.apps, categories, QStringLiteral("en"), 1);
-    EXPECT_EQ(discover.value(QStringLiteral("id")), QStringLiteral("discover"));
-    EXPECT_TRUE(discover.value(QStringLiteral("builtIn")).toBool());
-    const QVariantList rows = discover.value(QStringLiteral("blocks")).toList();
-    ASSERT_FALSE(rows.isEmpty());
-    for (const QVariant &r : rows) {
-        EXPECT_EQ(r.toMap().value(QStringLiteral("kind")), QStringLiteral("row"));
-        EXPECT_EQ(r.toMap().value(QStringLiteral("apps")).toList().size(), 1); // perRow
-    }
-    EXPECT_EQ(rows.at(0).toMap().value(QStringLiteral("category")), QStringLiteral("graphics")); // productivity has no app here
 }
 
 // A2: white text on the tint holds 4.5:1; a grey icon gives no tint.

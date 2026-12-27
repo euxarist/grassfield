@@ -5,6 +5,7 @@
 #include "clockhours.h"
 #include "controlsside.h"
 #include "density.h"
+#include "discover.h"
 #include "catalog.h"
 #include "childprocess.h"
 #include "chromecaps.h"
@@ -1003,7 +1004,13 @@ void StoreBackend::apply(std::shared_ptr<const Snapshot> snapshot)
     m_jobRunning = false;
     m_addingFlathub = false;
     // What ended before this read began now shows in it: its button says so (SR19).
-    const bool settled = m_settling.removeIf([this](const std::pair<const QString &, Settling &> &s) { return s.second.job <= m_jobs; }) > 0;
+    QList<std::pair<QString, Settling>> done;
+    m_settling.removeIf([this, &done](const std::pair<const QString &, Settling &> &s) {
+        if (s.second.job > m_jobs)
+            return false;
+        done.append({s.first, s.second});
+        return true;
+    });
     m_executable.clear(); // per snapshot (SU-12): a tool installed or removed meanwhile is seen with the system's new state
     rebuildAurApps();
     // `--removable` prints and leaves: nothing asks the network after its one read (no AUR, no Flatpak check, no fetch).
@@ -1014,8 +1021,10 @@ void StoreBackend::apply(std::shared_ptr<const Snapshot> snapshot)
     m_loading = false;
     m_refreshing = false;
     emit dataChanged();
-    if (settled)
+    if (!done.isEmpty())
         emit operationsChanged();
+    for (const auto &d : std::as_const(done))
+        emit operationDone(d.first, d.second.kind, d.second.name);
     emit sourcesChanged(); // Flathub added, flatpak installed: what the settings say comes from the system read again
     emit updatesChanged(); // the apps the updates name, Flathub on or off
     if (m_afterUpdate && m_afterUpdate->planning)
@@ -1145,25 +1154,23 @@ QVariantList StoreBackend::sections() const
     QVariantList out = s.catalog ? view::sections(*s.catalog, s.apps, s.index, s.tints, m_language) : QVariantList();
     const bool hasDiscover = !out.isEmpty() && out.constFirst().toMap().value(QStringLiteral("id")) == QLatin1String("discover");
     if (!hasDiscover)
-        out.prepend(view::builtInDiscover(s.apps, s.categories(), m_language));
+        out.prepend(discover::builtIn(s.apps, s.categories(), m_language));
     return out;
 }
 
 QVariantList StoreBackend::categories() const
 {
-    QVariantList out;
     if (!m_snapshot)
-        return out;
-    for (const CatalogCategory &c : m_snapshot->categories()) {
-        const int count = int(appsInCategory(m_snapshot->apps, c.id).size());
-        if (count == 0)
-            continue;
-        out.append(QVariantMap{{QStringLiteral("id"), c.id},
-                               {QStringLiteral("title"), c.title.pick(m_language)},
-                               {QStringLiteral("symbol"), c.symbol},
-                               {QStringLiteral("count"), count}});
-    }
-    return out;
+        return {};
+    return discover::categoryCards(m_snapshot->apps, m_snapshot->categories(), m_language);
+}
+
+QVariantList StoreBackend::recentApps() const
+{
+    if (!m_snapshot)
+        return {};
+    return discover::recentlyUpdated(m_snapshot->apps, m_snapshot->appstream.components, m_snapshot->flathub.components, QDate::currentDate(),
+                                     m_language, m_formats);
 }
 
 QVariantList StoreBackend::categoryApps(const QString &id, const QString &kind) const

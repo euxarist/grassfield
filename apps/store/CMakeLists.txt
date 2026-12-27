@@ -24,6 +24,7 @@ add_library(grassfield-store-backend STATIC
     src/catalogstore.cpp src/catalogstore.h
     src/channel.cpp src/channel.h
     src/childprocess.cpp src/childprocess.h
+    src/discover.cpp src/discover.h
     src/fetch.cpp src/fetch.h
     src/flatpak.cpp src/flatpak.h
     src/flatpakpermissions.cpp src/flatpakpermissions.h
@@ -77,6 +78,7 @@ if(GTest_FOUND)
         ../../tests/unit/store/tst_catalogstore.cpp
         ../../tests/unit/store/tst_channel.cpp
         ../../tests/unit/store/tst_childprocess.cpp
+        ../../tests/unit/store/tst_discover.cpp
         ../../tests/unit/store/tst_fetch.cpp
         ../../tests/unit/store/tst_flatpak.cpp
         ../../tests/unit/store/tst_flatpakpermissions.cpp

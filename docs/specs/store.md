@@ -18,6 +18,9 @@ icons in our catalog for apps without metadata.
 Decisions and evidence: `docs/decisions/ADR-0037-store.md` (probes S0 to S18). App id `org.grassfield.Store`, binary `grassfield-store`, package `grassfield-store`.
 Name: "Grassfield Store" in both languages (a product name). Never "App Store" or "Arcade" (§14). The name and the
 sidebar's structure need legal review (ADR-0037 e.10).
+The Store by its categories (ADR-0107, owner decisions Q-143 to Q-147, 2026-12-27): the categories in the sidebar and as coloured cards on
+Discover, "Recently Updated", a category's banner, an app's band and four facts, Updates on one card, three keys, and the end of an
+operation said in the window (SR1, SR2, SR4, SR4b, SR8, SR9, SR11, SR19, SR24, Keyboard).
 
 ## macOS reference behavior (described in words; no Apple image committed)
 - One window with the macOS 27 unified sidebar: the search field at the top of the sidebar, then Discover, Arcade, Create,
@@ -49,14 +52,17 @@ Non-goals:
 
 ## Functional requirements
 Window and navigation (step 2)
-- SR1. One window `org.grassfield.Store` (first height: the token's (`store.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5)): the sidebar edge to edge in Mist, the search field at its top, the sections, then
-  Categories, Updates and **Installed**, a row like the others (there is no account: the user's picture and name at the
-  bottom, which opened Installed, were another store's form; the UI audit of 2026-12-09, 5.12). Tokens only (`ui/Grassfield/Ui/Tokens.qml`,
+- SR1. One window `org.grassfield.Store` (first height: the token's (`store.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5)): the sidebar edge to edge in Mist, the search field at its top, then three groups (ADR-0107): Discover and the catalog's sections;
+  under the header "Categories" (« Catégories »), one row per category that has an app (Discover, Updates and Installed are there from the first moment, before the lists are read); under "On This Computer" (« Sur cet ordinateur »), Updates and
+  **Installed**, a row like the others (there is no account: the user's picture and name at the
+  bottom, which opened Installed, were another store's form; the UI audit of 2026-12-09, 5.12). The headers are Grassfield.Ui's
+  `SidebarHeader`, Files' own; a category's page and the apps opened from it keep that category's row selected. In a low window the
+  list scrolls and the selected row stays in sight. Tokens only (`ui/Grassfield/Ui/Tokens.qml`,
   new `store.*` tokens with their source note); the shared components first (`SearchField`, `Material`, `Button`,
   `ProgressBar`, `Sheet`, `PopupMenu`, `ScrollBar`, `Tooltip`, the sidebar rows of Settings and Files); light and dark;
   Reduce Transparency and Reduce Motion honoured. F1 strict (ADR-0024): geometry ±1 pt, tints ±0.1, A2 contrast.
-- SR2. The sections between Discover and Categories come from the verified catalog (ADR-0037 g), in its order, with its
-  titles (en, fr) and symbols. Without a catalog only Discover (AppStream-based, no editorial block), Categories, Updates
+- SR2. The sections after Discover come from the verified catalog (ADR-0037 g), in its order, with its
+  titles (en, fr) and symbols. Without a catalog only Discover (AppStream-based, no editorial block), the categories, Updates
   and Installed are shown.
 - SR3. Back and forward in the toolbar capsule (as Settings): a product page or a category list pushes; Back returns with the
   scroll position kept.
@@ -84,6 +90,17 @@ Discover and sections (step 2)
   takes the lines it needs, up to three: French is a third longer, R-8.5; audit 2, A6-07), `row` (a titled horizontal list of apps: icon,
   name, summary, button). Widths follow the window: the content keeps 40 pt margins; below the reference width the cards
   become one per row.
+- SR4b. Discover's order (ADR-0107; `Store.discoverBlocks`): the catalog's opening blocks (`hero`, `cards`) when it has some; the categories
+  (`CategoryMosaic`, docs/design-system.md section 12.29); "Recently Updated" (« Mises à jour récemment »); the catalog's other blocks, or,
+  without a catalog, one row, Games, with "See All". A category's card (`CategoryCard`): its ground (`color.category`, two hills;
+  Increase Contrast: no hill, an outline), its name, its number of apps and three of its apps on light plates. Graphics is the large
+  one, on two columns and two rows, with its sentence; the others follow in the catalog's order, on two, three or four columns
+  (`store.mosaicMinWidth`), and nine cards leave no hole on any of them. At the larger text sizes the rows grow with the large card's words.
+  A click, Return or Space opens the category; the arrows go from card to card. Which apps stand on a card
+  (`apps/store/src/discover.cpp`, Q-147): the catalog's own entries, then a short list of well-known free applications by AppStream id,
+  then the category's by name; only apps offered here, with an icon, none on two cards. "Recently Updated": up to six apps by the date
+  of the newest release in their AppStream data, the latest first, "Version 5.3 · December 8", none older than 120 days nor dated after
+  today, one for apps of one project released together; no such date, no section. Nothing is counted or sent for any of it.
 - SR5. Every card and list item shows the app's source badge; a click opens the product page; the item's button acts as on
   the product page.
 
@@ -123,18 +140,26 @@ Search (step 2)
 - SR7b. Flathub apps (only when Flathub is turned on, ST2) are part of the local search (their AppStream is in the user's
   installation), each with the "Flathub" badge.
 
-Categories (step 2)
-- SR8. A grid of the catalog's categories (symbol, name); a category opens its list, sorted by name, with a source filter
-  (All, and one per enabled source). Apps that our catalog does not list are placed by their AppStream categories.
+Categories (step 2; ADR-0107)
+- SR8. The catalog's categories, in the sidebar and on Discover (SR4b); there is no page of categories any more, and `--page=categories`, which
+  versions before it opened, is Discover. A category's page opens on its ground (`CategoryBanner`): its name, the page's title in
+  Fraunces, its sentence and up to three of its apps on plates, those that fit beside the title; then its apps, sorted by name, with a
+  source filter (All, and one per enabled source) when there is more than one. Apps that our catalog does not list are placed by their
+  AppStream categories. A list of apps has no rules between its rows: the space parts them.
 
 Product page (step 2)
-- SR9. Header: icon, name, summary, developer, the button (SR13), source badge and licence ("Licence not stated" when none).
-- SR10. Screenshots (when AppStream has them; loaded when the page opens unless turned off, ST6), a gallery with arrows; description (plain text,
+- SR9. Header: icon, name, summary, developer and the button (SR13), on a band of its category's ground, light, from the window's top
+  (`store.productBandOpacity`, `store.productBandOpacityDark`; the brand's slate for an app without a category). The button is the page's one
+  filled button (the accent fill), "Install", "Open" or "Update"; a list's stays grey. Under the header, four cards (`FactCards`, Q-145):
+  source, version, download size (an installed Flatpak's: its installed size, it has no download any more) and licence; a web app's say "Opens In" your browser and its address, an AUR package's its votes, a setup of several packages how
+  many. A value not known yet is a dash, read out as "Not known"; "Not stated" (« Non indiquée ») only once the source has answered and gives
+  no licence (the AUR's search gives none: its full answer does). The cards are four in a row, two and two, or one under the other, never three and one.
+- SR10. Screenshots (when AppStream has them; loaded when the page opens unless turned off, ST6), a gallery with the pager's lines (Q-53); description (plain text,
   paragraphs and bullets); What's New (AppStream releases, else the version and the package's build date).
-- SR11. Information: Source (with the repository, e.g. "Arch Linux · extra", "Omarchy", "Omarchy setup", "Web app", "AUR"),
-  Package, Version, Download size, Installed size, Category, Languages (AppStream), Content rating (OARS, else "Not rated"),
-  Licence, Homepage and Bug tracker (buttons that open the browser on click, https only). For an Omarchy setup: "What this
-  setup changes" (our catalog's text) and the recipe's name. For the AUR: Maintainer (or "Orphaned"), Votes, Popularity, Last
+- SR11. Information, what the cards do not say (the source is there with its repository, e.g. "Arch Linux · extra", "Omarchy", "Omarchy
+  setup", "Web app", "AUR"): Package, Installed size when no card has it, Category, Languages (AppStream), Content rating (OARS, else "Not rated"),
+  Download size when no card has it, Homepage and Bug tracker (buttons that open the browser on click, https only). For an Omarchy setup: "What this
+  setup changes" (our catalog's text) and the recipe's name. For the AUR: Maintainer (or "Orphaned"), Popularity, Last
   updated, "Flagged out of date" when so, and "View Build Script" (the PKGBUILD as plain text in a sheet, fetched on click).
   For a Flatpak: the app id, the runtime and
   Flathub's verified-developer flag when its AppStream carries one; then, under Information, "Permissions"
@@ -146,7 +171,7 @@ Product page (step 2)
   Window and Files" only when nothing more is granted; nothing when its metadata could not be read (ADR-0037 SD25).
 - SR12. An app with several launchers names the one "Open" uses; an app with none (a command-line tool) says so and has no
   "Open"; only when that is known (its AppStream has none, or its installed package): before Arch's list is read, nothing is
-  said (audit 2, A6-05). The licence under the button is AppStream's, else the package's own, as in Information.
+  said (audit 2, A6-05). The licence is AppStream's, else the package's own, said once, in its card.
 
 Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR13. The button (Grassfield's push button: `radius.control`, `control.buttonHeight`, the secondary fill, the label in the
@@ -247,7 +272,7 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   the download ("Downloading: 45 MB of 312 MB", « Téléchargement : 45 Mo sur 312 Mo »; the helper says how much, `<op>.received`,
   since pacman's download folder is closed to users; before it "Preparing the installation…", after it "Checking what was
   downloaded…"), then "n of N" from pacman's log; one ring for both, the download being its
-  first 70 %. On the app's page the words stand beside the ring, in the source badge's place (audit 2, A6-09); in Omarchy's terminal it also says so ("Opening Terminal…" « Ouverture du
+  first 70 %. On the app's page the words stand beside the ring, on the button's line (audit 2, A6-09); in Omarchy's terminal it also says so ("Opening Terminal…" « Ouverture du
   Terminal… » until the script started, then "Installing in Terminal…" « Installation dans le Terminal… » or "Uninstalling
   in Terminal…" until pacman's log counts). While an operation runs, Omarchy's update lock is held, by the Store for the
   helper's and by `grassfield-store-run` for a setup's (ADR-0037 b.2; the Store only checks it is free before it asks for
@@ -260,7 +285,9 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   A6-08); a request that was refused or dismissed reads nothing again. A full disk says "There is not enough room on the disk to
   install it." (« Il n’y a pas assez de place sur le disque pour l’installer. ») with "See Storage", a download cut "The connection
   was lost during the download. Check it, then try again." (« La connexion a été coupée pendant le téléchargement. Vérifiez-la,
-  puis réessayez. »; A6-19). Otherwise one line under the button and a "Details" popover (pacman's message from the helper's log or the
+  puis réessayez. »; A6-19). While the window is open, a success is said for a moment in one line at its foot, above the notices
+  (`SaidCapsule`, Q-146): "“Krita” is installed", "is uninstalled", "is updated", "Your Flatpak apps are updated", "The translations are
+  installed"; the backend's `operationDone`, sent once the new state is read. Otherwise one line under the button and a "Details" popover (pacman's message from the helper's log or the
   terminal, and what to do; it opens at the end, where the reason is); "Try Again" re-runs the same plan. The helper's exit code says which line (ADR-0037 b.1): 3
   another installation or an update is running, 4 finish the system update first, 5 update your system first, 6 the app
   can't be uninstalled from the Store, 7 the package isn't an app, 1 the installation failed, 130 stopped before anything changed (nothing said); pkexec's 126 is a dismissed
@@ -318,11 +345,13 @@ Installed (step 2 read-only, step 3 actions)
   protected (SR22), Uninstall…. Grouped by source, sorted by name.
 
 Updates (step 4; ADR-0037 d, owner ST8)
-- SR24. From ADR-0033's result (`software-update.json`, watched): the installed apps with an update, each marked "Updates
-  with the system" (« Mise à jour avec le système »), then "N other system packages", the Grassfield and Omarchy releases as
-  Software Update names them, and "Update All…" (« Tout mettre à jour… »), which opens Updates (Settings > General),
+- SR24. From ADR-0033's result (`software-update.json`, watched), on one card (ADR-0107): how many apps have an update ("3 apps have an
+  update."), else "The system has an update.", "The system is up to date." or "Your apps are up to date.", with the last check under it, and at its right
+  "Update All…" (« Tout mettre à jour… »), the page's filled button, which opens Updates (Settings > General),
   where Update Now updates the whole system with its password and its progress (SD32); "Updates…" (« Mises à jour… »)
-  instead when only it can act (updates blocked, not set up). "Check Now" (« Vérifier maintenant ») asks the
+  instead when only it can act (updates blocked, not set up). Then the Grassfield and Omarchy releases as Software Update names them, the installed apps with
+  an update (`UpdateRow`: icon, name, "1.4.2-1 → 1.4.3-1", "Updates with the system", « Mise à jour avec le système »; a row opens the app's page, and has the context menu of SR22), and
+  "Other system packages: N". "Check Now" (« Vérifier maintenant »), on the title's line, asks the
   shell to check (`qs ipc … update check user`, ADR-0033 d.7), reads `pacman -Qu` and checks Flathub; the page checks
   likewise when it opens, unless a check finished less than a minute ago, and follows Omarchy's update lock every 2 s while
   shown. States, first that applies: "Update in progress" (the lock held by another program, or the checker says so),
@@ -333,7 +362,7 @@ Updates (step 4; ADR-0037 d, owner ST8)
   Flatpaks (Flathub on) form their own group, "Flatpak Apps" (« Apps Flatpak »): Flathub's updates of the user's
   installation (`flatpak remote-ls --user --updates`, S31; another remote's are the user's own), checked when the Store
   opens, on "Check Now", when the page opens (unless checked less than a minute ago) and after each Flatpak operation; each
-  app with "Update" (« Mettre à jour »), the runtimes counted, and "Update All" (« Tout mettre à jour ») for the group. An
+  app with "Update" (« Mettre à jour »), one per line, as wide as the page (what an update asks for is read there), the runtimes counted, and "Update All" (« Tout mettre à jour ») for the group. An
   update starts at once, unless it lets an app reach more than the installed version can, or that could not be read: then
   a sheet says what it adds first (SD33, SD25 for an update); while its plan reads each app's commit and access, the
   group's line says "Checking what the updates change: N of M apps…" ("Checking what the update changes…" for one app) and
@@ -415,19 +444,19 @@ Dev sessions (ADR-0019)
 ## Keyboard
 | Keys | Action |
 |---|---|
-| Ctrl+1 … Ctrl+n | the sidebar items in order (Discover, the sections, Categories, Updates) |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Discover, Updates, Installed, whatever the catalog adds between them (Q-144); a section or a category has no key |
 | Ctrl+F | focus the search field |
 | Ctrl+R | refresh the catalog (and the page) |
 | Ctrl+[ / Ctrl+] , Alt+Left / Alt+Right | back / forward |
 | Ctrl+, | the Store's settings |
 | Ctrl+W, Ctrl+Q | close the window, quit (a running operation goes on, ADR-0037 f) |
 | Tab / Shift+Tab | sidebar → content → toolbar; inside the content, the cards and buttons in reading order, each scrolled into view below the toolbar |
-| Arrows | inside a carousel or a grid, move between items; Up/Down in the sidebar |
+| Arrows | inside a carousel, a grid or the categories' cards, move between items; Up/Down in the sidebar |
 | Return / Space | open the focused item / press the focused button |
 | Esc | close a sheet or popover (Cancel); in the search field, clear then leave |
 Shortcuts are shown in the menus in the user's shortcut style (`apps/shortcutstyle.h`). The menus are exported to the menu bar
 (T1, as the other apps), between the shell's app menu (About, Quit) and Window (T0, ADR-0008): File (Settings…, Close
-Window), Edit (for the search field, and Find), View (the sidebar items, Back, Forward, Refresh). "Settings…" is in File
+Window), Edit (for the search field, and Find), View (Discover, Updates and Installed with their keys, the catalog's sections, the categories, Back, Forward, Refresh). "Settings…" is in File
 because the app menu is the shell's (ADR-0037 SD6); without a global menu bar the toolbar shows a gear for it.
 
 ## Accessibility
@@ -435,6 +464,9 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
   sidebar rows, cards ("<app>, <source>, <summary>"), buttons ("Get <app>", "Open <app>", "Uninstall <app>"), the progress ring
   (value and "n of N"), the badges and the warning (role alert).
 - Progress and results are announced (live region) when they change state; never more often than once a second.
+- A category's card says its name and its number of apps, the large one its sentence as its description; the icons on it are decoration. White text
+  on every category's ground, and on its far hill, meets A2, and no text lies on the near hill (`tests/visual/test_contrast_tokens.py` StoreGrounds,
+  `tests/unit/tst_storediscover.qml`).
 - Text over the hero tint meets A2 (≥ 4.5:1) in both appearances: the tint is darkened as needed, never the text lightened.
 - Reduce Motion: the carousel does not auto-advance (it never does by default) and page pushes cross-fade (≤ 100 ms).
 - Screenshots have their caption (AppStream) as accessible text, else "Screenshot n of N of <app>".
@@ -495,7 +527,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 | A6b | `grassfield-store-helper`: verbs, name patterns, refusals (`-Qu`, `db.lck`), the `remove` rule with S16's cases (system packages, a tool without an entry, a dependency, an Omarchy app, a plan taking a boot tool, Omarchy's lists missing, a plan that does not resolve), the policy's `auth_admin` and message, descriptors not on the caller's pipe, status files; `grassfield-store-run`: arguments, deadline, Omarchy's lock on its own descriptor (closed for the recipe), re-check, the pins, Ctrl+C, exit file | container tests, fake pacman and the real one (step 3: `tests/integration/store_helper.sh`, the deny list on `tests/fixtures/store/removal-vectors.json` for the helper and `tst_removal.cpp`; `tests/integration/store_run.sh` for `grassfield-store-run`, step 3b1) | L1 (container) |
 | A7 | recovery: each start case of SR20 | unit with recorded `store.json` (`tst_operations.cpp` RecoveryAtStart; the real helper's files: `store_helper.sh`) | L0 |
 | A8 | real install, open (`uwsm-app` argv; a web app by `omarchy-launch-webapp`), uninstall of a repository package (helper), a web app, a setup and an AUR package (terminal script), a small Flatpak (`--user`); a cancelled Flatpak install measured | throwaway Arch container with Omarchy's scripts (step 3; `tests/integration/store_helper.sh`; the AUR with a stand-in yay, since yay's binary comes from GitHub, which the container's network refuses: yay against the real AUR is the owner's A12) | L1 (container) |
-| A9 | Discover, a product page, search, Categories, Installed, Updates, sheets, offline bar; light and dark; en and fr | offscreen captures with the fake backend, then a nested shot by the integrator | L0/L1 |
+| A9 | Discover, a product page, search, a category, Installed, Updates, sheets, offline bar; light and dark; en and fr | offscreen captures with the fake backend, then a nested shot by the integrator | L0/L1 |
 | A10 | F1 geometry and tints against the parity matrix | measurement script on the captures | L1 |
 | A11 | keyboard paths and accessible names | QML tests + checklist | L0/L1 |
 | A12 | the real polkit dialog of the helper, sudo's prompt in Omarchy's terminal, a terminal closed during an install (SIGHUP through sudo, NOT VERIFIED in S6), the absence of a Store badge, an AUR package installed and removed with Omarchy's own yay against the real AUR | owner, real session | L2 |
@@ -521,7 +553,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
   `GRASSFIELD_STORE_CATALOG_URL`, `GRASSFIELD_STORE_KEYRING`, `GRASSFIELD_STORE_FIXTURE`, `GRASSFIELD_STORE_OFFLINE` (`1`:
   offline whatever the network says; tested in `tst_storebackend.cpp` StoreEnv.OfflineOnlyInADevSession; step 3b2:
   `metered` online on a metered connection, `0` online and unmetered, used by StoreBackend.TheAur). Command line:
-  `--page` (`discover`, `section:<id>`, `categories`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`, `translations`); `--translations` prints the installed apps whose translation can be
+  `--page` (`discover`, `section:<id>`, `category:<id>`, `app:<id>`, `search:<words>`, `installed`, `updates`, `translations`; `categories`, of versions before ADR-0107, opens Discover); `--translations` prints the installed apps whose translation can be
   added, for Settings (SR14b).
   Step 3a adds `GRASSFIELD_STORE_PKEXEC` (the program run in pkexec's place for the helper's operations) and
   `GRASSFIELD_STORE_INSTALLER` (the program run in place of Omarchy's commands and of Open's launchers: it gets the command's
@@ -536,7 +568,7 @@ installed on Omarchy), Omarchy 4.0.4's commands, `pacman` 7.1, `yay` (Omarchy's,
 
 ## Degraded behavior
 - No catalog (no hosting yet, offline at first start, verification failed): no editorial sections; AppStream and pacman still
-  give Discover's lists, Categories and search, and a notice says "The Grassfield catalog isn't available: Arch's apps are
+  give Discover's cards, its "Recently Updated", the categories and search, and a notice says "The Grassfield catalog isn't available: Arch's apps are
   shown."
 - No catalog and no app data from Arch either (both missing, or offline at first start): Discover says "The Store Isn't
   Available Right Now" (« Le Store n’est pas disponible pour le moment »), why in plain words (offline; no trusted key yet;
