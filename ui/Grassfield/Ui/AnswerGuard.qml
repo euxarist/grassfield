@@ -1,9 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Grassfield.Ui
 
-// Which keys and clicks answer a panel that opened by itself (AgentRequestPanel, SharePickerPanel): only the person's own, never what was
-// meant for another window.
+// Which keys and clicks answer a panel that opened by itself (an agent's request, the screen-sharing picker, the portal's permission
+// alert, Files' questions before a program runs): only the person's own, never what was meant for another window.
 // - Nothing counts until panel.alertArmMs after the panel showed; a key or a click meanwhile starts that time again.
 // - Then Tab, the arrows, Return and Space are the panel's. Any other key was typed for another window, whenever it comes: `strayed`, the panel
 //   goes back to how it opened, and the time starts again.
@@ -12,25 +11,48 @@ import Grassfield.Ui
 QtObject {
     id: root
 
+    property int armMs: Tokens.panelAlertArmMs
+    // The panel is there to be answered. One that is not on screen from the start gives false, then start() and stop().
+    property bool active: true
     property bool armed: false
 
-    // The panel goes back to how it opened: the focus on what refuses, nothing chosen.
+    // The panel goes back to how it opened: the focus on what refuses, or on nothing that answers; nothing chosen.
     signal strayed
 
     readonly property Timer arm: Timer {
-        interval: Tokens.panelAlertArmMs
-        running: true
-        onTriggered: root.armed = true
+        interval: root.armMs
+        onTriggered: root.armed = root.active
     }
     readonly property Timer settle: Timer {
-        interval: Tokens.panelAlertArmMs
+        interval: root.armMs
+    }
+
+    Component.onCompleted: {
+        if (root.active)
+            root.start();
+    }
+
+    // The panel shows (again): the time starts.
+    function start(): void {
+        root.active = true;
+        root.armed = false;
+        root.settle.stop();
+        root.arm.restart();
+    }
+
+    // The panel is gone, or another window is in front of it: nothing answers it.
+    function stop(): void {
+        root.active = false;
+        root.armed = false;
+        root.arm.stop();
     }
 
     // Whether nothing counts yet; the time then starts again.
     function early(): bool {
         if (root.armed)
             return false;
-        root.arm.restart();
+        if (root.active)
+            root.arm.restart();
         return true;
     }
 
@@ -39,9 +61,16 @@ QtObject {
         root.settle.restart();
     }
 
+    // `control` may have the keyboard now: moved, when a key gave it. (A control takes Tab before the panel sees it.)
+    function reached(control: var): void {
+        if (control && control.activeFocus && (control.focusReason === Qt.TabFocusReason || control.focusReason === Qt.BacktabFocusReason))
+            root.moved();
+    }
+
     function stray(): void {
         root.armed = false;
-        root.arm.restart();
+        if (root.active)
+            root.arm.restart();
         root.strayed();
     }
 
@@ -57,6 +86,8 @@ QtObject {
 
     // A key that no control of the panel took: true when it is not for the panel.
     function refuses(event: var): bool {
+        if (event.key === Qt.Key_Escape)
+            return false;
         if (root.early())
             return true;
         // A modifier alone is the start of a key.

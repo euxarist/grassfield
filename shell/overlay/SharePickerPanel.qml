@@ -17,7 +17,7 @@ import "DisplayLabel.js" as DisplayLabel
 // choice.
 // Remember this choice (the portal's restore token) opens unticked (owner decision Q14) and the user may tick it; opening it
 // as xdph's --allow-token says (ticked with Omarchy's xdph.conf, so a browser asks once) waits for the owner's agreement to the
-// amendment (followAllowToken). What was typed for another window chooses and shares nothing, whenever it comes (7-8, AnswerGuard). The
+// amendment (followAllowToken). What was typed for another window chooses, ticks and shares nothing, whenever it comes (7-8, AnswerGuard). The
 // picker cannot name the app (xdph does not pass it). Keys: arrows move in the grid, Return shares,
 // Esc cancels, Cmd-1, Cmd-2 and Cmd-3 (Super, forwarded as Ctrl) switch the tabs. Captures stop when the panel goes (the Overlay's
 // Loader unloads it).
@@ -33,6 +33,7 @@ Dialog {
     // 2026-11-07 after the rc6 report: open as xdph's --allow-token says, so a browser asks once). The stand-in passes
     // --allow-token and SharePicker keeps it; only this switch decides whether the box opens ticked.
     readonly property bool followAllowToken: false
+    readonly property bool opensTicked: root.followAllowToken && SharePicker.allowToken
     // Whether keys and clicks count (AnswerGuard): keys typed for another window (Up then Return in a terminal) choose and share nothing,
     // and leave nothing chosen. Esc and Cancel always cancel.
     readonly property bool armed: guard.armed
@@ -53,7 +54,10 @@ Dialog {
 
     AnswerGuard {
         id: guard
-        onStrayed: root.show(root.tab)
+        onStrayed: {
+            root.remember = root.opensTicked;
+            root.show(root.tab);
+        }
     }
 
     function choose(index: int): void {
@@ -126,7 +130,7 @@ Dialog {
     panelWidth: Tokens.panelSharePickerWidth
 
     onRejected: SharePicker.cancel()
-    Component.onCompleted: root.remember = root.followAllowToken && SharePicker.allowToken
+    Component.onCompleted: root.remember = root.opensTicked
     // The keys that the box, the tabs and the buttons leave.
     Keys.onPressed: event => {
         if (guard.refuses(event))
@@ -474,12 +478,14 @@ Dialog {
             }
         },
         CheckBox {
+            id: rememberBox
             objectName: "sharepicker-remember"
             text: qsTr("Remember this choice")
             checked: root.remember
-            // A click before the panel is armed changes nothing (7-8): the box shows root.remember again.
+            onActiveFocusChanged: guard.reached(rememberBox)
+            // What does not count changes nothing (7-8): the box shows root.remember again.
             onToggled: {
-                if (!guard.early())
+                if (guard.answers())
                     root.remember = checked;
                 else
                     checked = Qt.binding(() => root.remember);
@@ -509,15 +515,12 @@ Dialog {
             onClicked: SharePicker.cancel()
         },
         Button {
+            id: shareButton
             objectName: "sharepicker-share"
             text: qsTr("Share")
             primary: true
             enabled: root.armed && root.hasChoice
-            // Reached with Tab: Return and Space wait, as after an arrow.
-            onActiveFocusChanged: {
-                if (activeFocus && (focusReason === Qt.TabFocusReason || focusReason === Qt.BacktabFocusReason))
-                    guard.moved();
-            }
+            onActiveFocusChanged: guard.reached(shareButton)
             Accessible.description: SharePicker.keptUntilQuit ? root.untilQuitText : ""
             onClicked: root.shareCurrent()
         }

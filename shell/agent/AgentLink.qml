@@ -38,8 +38,12 @@ Singleton {
             c.end();
     }
 
-    onEnabledChanged: if (!root.enabled)
-        root.closeAll()
+    onEnabledChanged: {
+        if (root.enabled)
+            return;
+        root.closeAll();
+        Agreement.forget();
+    }
 
     Connections {
         target: SessionState
@@ -66,7 +70,7 @@ Singleton {
         // The lines taken since `second`.
         property double second: 0
         property int taken: 0
-        // The windows this channel was told of, {handle: {address, app}}; whether the person agreed to what it asks until it ends, with the entry
+        // The windows this channel was told of, {handle: {address, app, top}}; whether the person agreed to what it asks until it ends, with the entry
         // of In Progress that says so (Agreement).
         property var handles: ({})
         property bool agreed: false

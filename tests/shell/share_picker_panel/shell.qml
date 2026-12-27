@@ -129,9 +129,24 @@ ShellRoot {
         }, past);
         step(() => {
             const box = root.find(root.panel, "sharepicker-remember") as CheckBox;
-            keys.keyClick(Qt.Key_Down);
+            for (let i = 0; i < 8 && !box.activeFocus; i++)
+                keys.keyClick(Qt.Key_Tab);
+            root.check("Tab reaches Remember this choice", box.activeFocus);
+            root.typed("Space on the heels of Tab", [Qt.Key_Space]);
+            root.check("and ticks nothing", !root.panel.remember && !box.checked);
+        }, past);
+        step(() => {
+            const box = root.find(root.panel, "sharepicker-remember") as CheckBox;
             keys.mouseClick(box);
-            root.check("a click counts once the panel is armed", root.panel.remember && root.panel.chosen !== "");
+            root.check("a click counts once the panel is armed", root.panel.remember && box.checked);
+            keys.keyClick(Qt.Key_X);
+            root.check("what is typed for another window unticks it", !root.panel.remember && !box.checked);
+        }, past);
+        step(() => keys.keyClick(Qt.Key_Down), past);
+        step(() => {
+            const box = root.find(root.panel, "sharepicker-remember") as CheckBox;
+            keys.mouseClick(box);
+            root.check("a click keeps the choice", root.panel.remember && root.panel.chosen !== "");
         }, past);
         step(() => {
             keys.keyClick(Qt.Key_Return);
@@ -152,6 +167,14 @@ ShellRoot {
         step(() => {
             keys.keyClick(Qt.Key_Escape);
             root.check("Esc cancels at once", root.shared.length === 0 && Popups.kind === "" && SharePicker.current === null);
+            root.open();
+        }, 50);
+        // A sheet that asks for a password takes the keyboard.
+        step(() => {
+            root.check("the panel is there", Popups.kind === "sharePicker");
+            SessionState.securityKeyboard = true;
+            root.check("a password sheet takes it away", root.shared.length === 0 && Popups.kind === "" && SharePicker.current === null);
+            SessionState.securityKeyboard = false;
         }, 1);
     }
 

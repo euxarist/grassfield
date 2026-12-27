@@ -43,6 +43,11 @@ Item {
     // True while the sheet takes no click and no key (Files' KIO question that just replaced another one: the second click
     // of a double click, or a repeated Return, meant for that one must not answer this one).
     property bool holdInput: false
+    // The rule for a question that may come by itself and lets something run or be trusted (Files' "Open anyway"): the confirm and the
+    // extra buttons wait for a key or a click that is the person's own, and Return on the sheet itself never confirms. null for every other sheet.
+    property AnswerGuard guard: null
+    // The control with the keyboard while such a question shows: reached with Tab, its answer waits.
+    readonly property Item guardedItem: root.guard !== null && root.visible ? root.Window.activeFocusItem : null
     // Content between the text and the buttons.
     default property alias body: bodySlot.data
     // A body made the first time the sheet opens, and kept (instead of inline children): a window that declares many sheets
@@ -58,6 +63,29 @@ Item {
     signal accepted
     signal canceled
     signal extra(string id)
+
+    onGuardedItemChanged: if (root.guard !== null)
+        root.guard.reached(root.guardedItem)
+    // The window is the active one again: the click or the key that made it so answers nothing, and no button keeps the keyboard.
+    readonly property bool windowActive: root.Window.active
+    onWindowActiveChanged: {
+        if (root.guard === null || !root.visible || !root.windowActive)
+            return;
+        root.guard.start();
+        keySink.forceActiveFocus(Qt.OtherFocusReason);
+    }
+
+    Connections {
+        target: root.guard
+        function onStrayed(): void {
+            keySink.forceActiveFocus(Qt.OtherFocusReason);
+        }
+    }
+
+    // Whether a click or a key on something else than Cancel counts now.
+    function counts(): bool {
+        return root.guard === null || root.guard.answers();
+    }
 
     anchors.fill: parent
     visible: false
@@ -83,6 +111,8 @@ Item {
         const wasVisible = root.visible;
         // Visible first: a bodyComponent is built now, so the drop-in's travel counts its height.
         root.visible = true;
+        if (root.guard !== null)
+            root.guard.start();
         if (!wasVisible && !replacing)
             enter.restart();
         if (root.withField) {
@@ -112,6 +142,8 @@ Item {
         if (root.visible)
             root.leave();
         root.visible = false;
+        if (root.guard !== null)
+            root.guard.stop();
     }
 
     // The leaving image, in the window's content beside the sheet (the hidden sheet draws nothing); it takes no input.
@@ -163,7 +195,7 @@ Item {
     }
 
     function confirm(): void {
-        if (!root.confirmEnabled)
+        if (!root.confirmEnabled || !root.counts())
             return;
         const cb = root.confirmHandler;
         const error = cb ? cb(field.text) : "";
@@ -207,7 +239,7 @@ Item {
         }
 
         Keys.onPressed: event => {
-            if (root.handleKey(event.key, event.isAutoRepeat)) {
+            if ((root.guard !== null && root.guard.refuses(event)) || root.handleKey(event.key, event.isAutoRepeat)) {
                 event.accepted = true;
                 return;
             }
@@ -402,7 +434,8 @@ Item {
                                 destructive: modelData.destructive === true
                                 // A click leaves the keyboard where it was: Return stays the default button's.
                                 focusPolicy: Qt.TabFocus
-                                onClicked: root.extra(modelData.id)
+                                onClicked: if (root.counts())
+                                    root.extra(modelData.id)
                             }
                         }
                     }

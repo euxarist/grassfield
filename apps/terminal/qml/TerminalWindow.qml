@@ -150,7 +150,7 @@ Window {
     // Questions --------------------------------------------------------------------------------
 
     // One question at a time, over the window: {title, message?, text? (what would be pasted), field?, confirm, destructive?, cancels?
-    // (Return cancels), yes(field), no?}. A question that comes while another is shown is answered no.
+    // (Return cancels), consent? (a program asks it, by itself: AnswerGuard's rule), yes(field), no?}. A question that comes while another is shown is answered no.
     function ask(question: var): void {
         if (sheet.shown) {
             question.no?.();
@@ -223,6 +223,7 @@ Window {
             message: qsTr("What you copied last will be sent to this program, this once."),
             confirm: qsTr("Allow"),
             cancels: true,
+            consent: true,
             yes: () => session.answerClipboardRead(root.backend.clipboardText())
         });
     }
@@ -705,10 +706,17 @@ Window {
         onPicked: id => root.run(id)
     }
 
+    AnswerGuard {
+        id: consent
+        active: false
+    }
+
     Sheet {
         id: sheet
 
         property var question: null
+
+        guard: sheet.question?.consent ? consent : null
 
         // Its answer, once; the sheet may ask the next one meanwhile.
         function answer(yes: bool): void {

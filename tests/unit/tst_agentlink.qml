@@ -35,7 +35,11 @@ TestCase {
     function test_nameKeepsToItsPlace() {
         for (const mark of ["\"", "\u201c", "\u201d", "\u00ab", "\u00bb", "\u201e", "\u2039", "\u203a", "\u300c", "\uff02", "\u275d", "\ud83d\ude76"])
             compare(Link.cleanName("a" + mark + "b"), "a b", mark);
+        // What looks like one: double primes, gershayim, the ditto mark, two single marks side by side (Greek ones become an accent).
+        for (const mark of ["\u2033", "\u2034", "\u2036", "\u02ba", "\u05f4", "\u3003", "\u02dd", "''", "\u2018\u2019", "\u2032\u2032", "\u02bc\u2019", "``", "\u1ffd\u1ffd", "'" + "''"])
+            compare(Link.cleanName("a" + mark + "b"), "a b", escape(mark));
         compare(Link.cleanName("L\u2019agent"), "L'agent");
+        compare(Link.cleanName("Hawai\u02bbi O\u2032"), "Hawai\u02bbi O\u2032");
         // What draws nothing: Hangul fillers, the grapheme joiner, variation selectors, tags.
         for (const blank of ["\u3164", "\u115f", "\uffa0", "\u034f", "\ufe0f", "\u2800", "\udb40\udc41", "\udb40\udd00"]) {
             compare(Link.cleanName("a" + blank + "b"), "a b", escape(blank));
@@ -43,8 +47,13 @@ TestCase {
         }
         const piled = Link.cleanName("Z" + "\u0335".repeat(40) + "a");
         compare(piled, "Z\u0335\u0335\u0335a", "three marks on a letter at most");
+        // Every mark of every script, those past U+FFFF too.
+        for (const mark of ["\u0951", "\u1cd0", "\u2de0", "\ua670", "\u0308", "\ua6f0", "\u0fb0", "\ud834\udd65", "\ud804\udf66"])
+            compare(Link.cleanName("Z" + mark.repeat(9) + "a"), "Z" + mark.repeat(3) + "a", escape(mark));
+        compare(Link.cleanName("Z" + "\u0308\u0951\u2de0\ua670".repeat(5)), "Z\u0308\u0951\u2de0", "of several scripts");
+        compare(Link.cleanName("\u1019" + "\u103c\u102d\u102f\u1037".repeat(5)), "\u1019\u103c\u102d\u102f\u1037", "four in Burmese, as in the word for a town");
         compare(Link.cleanName("x".repeat(3000)).length, 64);
-        for (const kept of ["Tr\u1ee3 l\u00fd Vi\u1ec7t", "\u0e1c\u0e39\u0e49\u0e0a\u0e48\u0e27\u0e22", "\u0939\u093f\u0928\u094d\u0926\u0940", "\u30a8\u30fc\u30b8\u30a7\u30f3\u30c8", "Agent 007 (b\u00eata)"])
+        for (const kept of ["Tr\u1ee3 l\u00fd Vi\u1ec7t", "Nguy\u1ec5n Th\u1ecb Ng\u1ecdc \u00c1nh", "\u0e1c\u0e39\u0e49\u0e43\u0e2b\u0e0d\u0e48 \u0e17\u0e35\u0e48\u0e19\u0e35\u0e48", "\u0e1c\u0e39\u0e49\u0e0a\u0e48\u0e27\u0e22", "\u0939\u093f\u0928\u094d\u0926\u0940", "\u0932\u0915\u094d\u0937\u094d\u092e\u0940 \u0936\u094d\u0930\u0940\u0902", "\u304c\u304e\u3050 \u30d1\u30d4", "\u30a8\u30fc\u30b8\u30a7\u30f3\u30c8", "Agent 007 (b\u00eata)"])
             compare(Link.cleanName(kept), kept);
     }
 

@@ -104,9 +104,17 @@ Item {
         }
     }
 
+    // For a question that lets a program run or trusts a server (KioSheetsLogic's `consent`).
+    AnswerGuard {
+        id: consent
+        active: false
+        onStrayed: root.alwaysTrust = false
+    }
+
     Sheet {
         id: sheet
         keepsKeyboard: true
+        guard: root.spec !== null && root.spec.consent === true ? consent : null
         withField: root.asksPassword
         fieldPassword: true
         placeholder: root.asksPassword ? root.spec.password : ""
@@ -225,7 +233,12 @@ Item {
             visible: root.detailsShown && root.request && root.request.kind === "certificate"
             text: qsTr("Always trust “%1”").arg(root.request && root.request.host ? root.request.host : "")
             checked: root.alwaysTrust
-            onToggled: root.alwaysTrust = checked
+            onToggled: {
+                if (sheet.counts())
+                    root.alwaysTrust = checked;
+                else
+                    checked = Qt.binding(() => root.alwaysTrust);
+            }
         }
     }
 }

@@ -237,6 +237,7 @@ function message(request) {
         // A warning's action is never the default (common rule 3; KDE's own box defaults to Cancel): Return gives Cancel,
         // or the secondary action where there is no Cancel (an sftp host key that changed: "Connect Anyway" is not Return).
         returnCancels: request.warning === true && !request.okOnly && showCancel,
+        consent: request.warning === true && !request.okOnly && showCancel,
         extras: extras,
         applyToAll: false
     };
@@ -255,6 +256,7 @@ function certificate(request) {
         cancelText: qsTr("Cancel"),
         cancelId: "cancel",
         returnCancels: true,
+        consent: true,
         extras: [{id: "certificate", text: qsTr("Show Certificate")}],
         applyToAll: false
     };
@@ -404,6 +406,7 @@ function openProgram(request) {
         cancelText: qsTr("Cancel"),
         cancelId: "cancel",
         returnCancels: true,
+        consent: true,
         extras: [],
         applyToAll: false
     };
@@ -438,6 +441,7 @@ function foreignProgram(request) {
         cancelText: qsTr("Cancel"),
         cancelId: handler !== "" ? "cancel" : "ok",
         returnCancels: handler !== "",
+        consent: handler !== "",
         extras: [],
         applyToAll: false
     };

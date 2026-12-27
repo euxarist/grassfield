@@ -56,7 +56,7 @@ ShellRoot {
         root.agent = agentComponent.createObject(root);
         root.answers = [];
         // The time after a refusal is over.
-        Agreement.refusedUntil = Math.min(Agreement.refusedUntil, Date.now() - 1);
+        Agreement.refusedUntil = Math.min(Agreement.refusedUntil, Agreement.clock.elapsedMs() - 1);
         Agreement.givenUp = 0;
         const said = Agreement.ask(root.agent, {n: 1, tool: tool, args: args});
         root.check(tool + ": the person is asked", said === null && Popups.kind === "agentRequest");
@@ -206,12 +206,12 @@ ShellRoot {
         step(() => {
             const other = agentComponent.createObject(root, {name: "Other"});
             const call = {n: 1, tool: "set_calm", args: off};
-            const wait = () => Math.round((Agreement.refusedUntil - Date.now()) / 1000);
+            const wait = () => Math.round((Agreement.refusedUntil - Agreement.clock.elapsedMs()) / 1000);
             Agreement.refusals = 0;
             root.ask("set_calm", off);
             Agreement.answer("no");
             const first = wait();
-            root.check("refused: another program is too", Agreement.ask(other, call) === "declined" && Agreement.current === null);
+            root.check("refused: no other program is asked for, and it is not told it was refused", Agreement.ask(other, call) === "paused" && Agreement.ask(root.agent, call) === "declined" && Agreement.current === null);
             root.ask("set_calm", off);
             Agreement.answer("no");
             root.check("longer after each refusal: " + [first, wait()], first === 30 && wait() === 60);
@@ -220,13 +220,21 @@ ShellRoot {
             root.check("an agreement ends that", Agreement.refusals === 0 && root.agent.agreed);
             Notifications.setCalm(false);
             Agreement.stop(root.agent);
-            root.check("Stop is a refusal", Agreement.ask(other, call) === "declined" && wait() === 30);
+            root.check("Stop is a refusal", Agreement.ask(root.agent, call) === "declined" && Agreement.ask(other, call) === "paused" && wait() === 30);
+            // No answer in time refuses nothing, but no program is asked for either.
+            root.ask("set_calm", off);
+            Agreement.refuse(Agreement.current, "unanswered");
+            Agreement.finish();
+            root.check("unanswered: not asked for now", Agreement.ask(root.agent, call) === "paused" && Agreement.ask(other, call) === "paused");
+            Agreement.forget();
+            root.check("all that is forgotten when the switch goes off", Agreement.ask(other, call) === null);
+            Agreement.finish();
             // A program that gives up just before the person answers, again and again.
             root.ask("set_calm", off);
             Agreement.ended(root.agent);
             root.check("one request given up: the next is asked", Agreement.ask(other, call) === null);
             root.check("and goes when it is given up", !Agreement.cancelled(other, 2) && Agreement.cancelled(other, 1) && Agreement.current === null && Popups.kind === "");
-            root.check("two in a row are a refusal", Agreement.ask(other, call) === "declined");
+            root.check("two in a row: no program is asked for a while", Agreement.ask(other, call) === "paused");
         }, 1);
         // A password is being typed, or may be.
         step(() => {
