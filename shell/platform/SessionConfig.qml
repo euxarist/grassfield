@@ -43,8 +43,11 @@ Singleton {
     // A command of the person's has another name, or is gone (""): its keys follow it, or are free again.
     function renameCommand(id: string, title: string): void {
         const next = OwnShortcuts.renameCommand(root.ownShortcuts, id, title);
-        if (JSON.stringify(next) !== JSON.stringify(root.ownShortcuts))
-            ownFile.setText(OwnShortcuts.serialize(next));
+        if (JSON.stringify(next) === JSON.stringify(root.ownShortcuts))
+            return;
+        // Known at once: the watch below can miss a change that comes from here.
+        root.ownShortcuts = next;
+        ownFile.setText(OwnShortcuts.serialize(next));
     }
 
     // Hyprland's answer to a request reload() made: its ticket (what reload() returned) and whether it said "ok" (it answers
@@ -195,6 +198,12 @@ Singleton {
         }
         onLoaded: root.ownShortcuts = OwnShortcuts.parse(text())
         onLoadFailed: root.ownShortcuts = []
+        // What was written from here is read back, and what could not be written is as it was.
+        onSaved: {
+            reload();
+            inputSettle.restart();
+        }
+        onSaveFailed: reload()
     }
 
     // One connection per request: it sends `reload` and collects the answer until Hyprland closes the connection (or the
