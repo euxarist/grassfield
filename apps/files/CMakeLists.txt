@@ -10,7 +10,7 @@ set(CMAKE_AUTOMOC ON)
 # Everything but main() is the Files library (files-core.cmake), shared with grassfield-portal's panels.
 include(${CMAKE_CURRENT_SOURCE_DIR}/files-core.cmake)
 
-add_executable(grassfield-files src/main.cpp)
+add_executable(grassfield-files src/main.cpp src/serverdocumentsmain.cpp src/serverdocumentsmain.h)
 target_link_libraries(grassfield-files PRIVATE grassfield-files-core)
 target_compile_definitions(grassfield-files PRIVATE
     GRASSFIELD_FILES_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/files/qml")
@@ -31,7 +31,7 @@ find_package(GTest)
 if(GTest_FOUND)
     enable_testing()
     add_executable(files-unit-tests ../../tests/unit/files/tst_filelogic.cpp ../../tests/unit/files/tst_previewqueue.cpp
-        ../../tests/unit/files/tst_appicons.cpp ../../tests/unit/files/tst_imageproviders.cpp ../../tests/unit/files/tst_tags.cpp ../../tests/unit/files/tst_folderstyle.cpp ../../tests/unit/files/tst_folderviews.cpp ../../tests/unit/files/tst_imagerotate.cpp ../../tests/unit/files/tst_imagesize.cpp ../../tests/unit/files/tst_foldercount.cpp ../../tests/unit/files/tst_recents.cpp ../../tests/unit/files/tst_appscope.cpp ../../tests/unit/files/tst_runmode.cpp ../../tests/unit/files/tst_applications.cpp ../../tests/unit/files/tst_autoappearance.cpp ../../tests/unit/files/tst_launchguard.cpp ../../tests/unit/files/tst_programlaunch.cpp ../../tests/unit/files/tst_menushortcuts.cpp ../../tests/unit/files/tst_navlogic.cpp ../../tests/unit/files/tst_revealrequest.cpp src/revealrequest.cpp ../../tests/unit/files/tst_renamelogic.cpp ../../tests/unit/files/tst_permissionlogic.cpp ../../tests/unit/files/tst_sharedlogic.cpp ../../tests/unit/files/tst_batchops.cpp ../../tests/unit/files/tst_placesymbols.cpp src/placesymbols.cpp src/batchops.cpp src/navlogic.cpp src/renamelogic.cpp src/permissionlogic.cpp src/sharedlogic.cpp src/filelogic.cpp src/taglogic.cpp src/tagstore.cpp src/launchguard.cpp src/programlaunch.cpp
+        ../../tests/unit/files/tst_appicons.cpp ../../tests/unit/files/tst_imageproviders.cpp ../../tests/unit/files/tst_tags.cpp ../../tests/unit/files/tst_folderstyle.cpp ../../tests/unit/files/tst_folderviews.cpp ../../tests/unit/files/tst_imagerotate.cpp ../../tests/unit/files/tst_imagesize.cpp ../../tests/unit/files/tst_foldercount.cpp ../../tests/unit/files/tst_recents.cpp ../../tests/unit/files/tst_appscope.cpp ../../tests/unit/files/tst_runmode.cpp ../../tests/unit/files/tst_applications.cpp ../../tests/unit/files/tst_autoappearance.cpp ../../tests/unit/files/tst_launchguard.cpp ../../tests/unit/files/tst_programlaunch.cpp ../../tests/unit/files/tst_menushortcuts.cpp ../../tests/unit/files/tst_navlogic.cpp ../../tests/unit/files/tst_revealrequest.cpp src/revealrequest.cpp ../../tests/unit/files/tst_renamelogic.cpp ../../tests/unit/files/tst_permissionlogic.cpp ../../tests/unit/files/tst_sharedlogic.cpp ../../tests/unit/files/tst_batchops.cpp ../../tests/unit/files/tst_placesymbols.cpp ../../tests/unit/files/tst_textrender.cpp ../../tests/unit/files/tst_region.cpp src/placesymbols.cpp src/batchops.cpp src/navlogic.cpp src/renamelogic.cpp src/permissionlogic.cpp src/sharedlogic.cpp src/filelogic.cpp src/taglogic.cpp src/tagstore.cpp src/launchguard.cpp src/programlaunch.cpp
         src/applicationslogic.cpp src/appicons.cpp src/imageproviders.cpp src/folderstylelogic.cpp src/folderstylestore.cpp src/folderviews.cpp src/imagerotate.cpp src/imagesize.cpp src/foldercount.h src/foldercount.cpp src/glancelink.h src/glancelink.cpp ../../tests/unit/files/tst_glancelink.cpp src/filesinstance.h ../../tests/unit/files/tst_filesinstance.cpp src/windowsstore.cpp ../../tests/unit/files/tst_windowsstore.cpp src/templates.h src/templates.cpp ../../tests/unit/files/tst_templates.cpp src/transferqueue.cpp ../../tests/unit/files/tst_transferqueue.cpp src/recents.cpp src/recents.h ../../tests/unit/files/tst_volumelogic.cpp src/volumelogic.cpp
         # The tests build-direct.sh --tests also runs (searches, archives, staging prune) and what they need.
         ../../tests/unit/files/tst_tagsearch.cpp ../../tests/unit/files/tst_folderprune.cpp ../../tests/unit/files/tst_search.cpp ../../tests/unit/files/tst_archive.cpp
@@ -66,9 +66,10 @@ if(GTest_FOUND)
     add_executable(files-kio-tests ../../tests/unit/files/tst_kioprompts.cpp ../../tests/unit/files/tst_kiodialogs.cpp
         ../../tests/unit/files/tst_folderchooser.cpp ../../tests/unit/files/tst_diskprobe.cpp
         ../../tests/unit/files/tst_applicationchooser.cpp ../../tests/unit/files/tst_fileops.cpp ../../tests/unit/files/tst_fileslaunch.cpp
-        ../../tests/unit/files/tst_expandinplace.cpp ../../tests/unit/files/tst_largefolder.cpp ../../tests/unit/files/tst_trashlisting.cpp ../../tests/unit/files/tst_trashage.cpp ../../tests/unit/files/tst_volumeactions.cpp ../../tests/unit/files/tst_picturejob.cpp ../../tests/unit/files/tst_runaction.cpp)
+        ../../tests/unit/files/tst_expandinplace.cpp ../../tests/unit/files/tst_largefolder.cpp ../../tests/unit/files/tst_trashlisting.cpp ../../tests/unit/files/tst_trashage.cpp ../../tests/unit/files/tst_volumeactions.cpp ../../tests/unit/files/tst_picturejob.cpp ../../tests/unit/files/tst_runaction.cpp
+        ../../tests/unit/files/tst_operationerror.cpp ../../tests/unit/files/tst_serverdocuments.cpp ../../tests/unit/files/tst_undo.cpp ../../tests/unit/files/tst_filesaway.cpp ../../tests/unit/files/tst_shownnames.cpp)
     add_dependencies(files-kio-tests launch-probe launch-fuse launch-stay launch-needs-library)
     target_compile_definitions(files-kio-tests PRIVATE FILES_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src" FILES_LAUNCH_FIXTURES="${GF_LAUNCH_FIXTURES}")
-    target_link_libraries(files-kio-tests PRIVATE grassfield-files-core GTest::gtest)
+    target_link_libraries(files-kio-tests PRIVATE grassfield-files-core Qt6::Test GTest::gtest)
     add_test(NAME files-kio-tests COMMAND files-kio-tests)
 endif()

@@ -31,16 +31,6 @@ namespace gf::theme::tokens {
     inline constexpr double kTitlebarPreviewRimOpacity = 0.22;
     // the tiling preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8): the selection ring's family, a 2 px line [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     inline constexpr int kTitlebarPreviewRimWidth = 2;
-    // the hairline under the bar, light appearance: the apps' toolbar rule (color.light.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr uint32_t kTitlebarRuleLight = 0x000000;
-    // its opacity: the apps' separator opacity in the light appearance (material.separatorOpacityLight) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr double kTitlebarRuleOpacityLight = 0.08;
-    // the hairline under the bar, dark appearance (color.dark.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr uint32_t kTitlebarRuleDark = 0xFFFFFF;
-    // its opacity: the apps' separator opacity in the dark appearance (material.separatorOpacity) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr double kTitlebarRuleOpacityDark = 0.16;
-    // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr int kTitlebarRuleWidth = 1;
     // the unified toolbar row, px: the capsule and the toolbar's groups in one 52 px row (docs/design-system.md sections 3 and 12.1: window unified toolbar 52 px; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr int kWindowUnifiedHeight = 52;
     // ADR-0015: titlebar-only style, the plugin's kTitlebarHeight (32); also overview.windowTitlebarHeight
@@ -193,6 +183,8 @@ namespace gf::theme::tokens {
     inline constexpr double kTilingGlyphOtherOpacity = 0.35;
     // the Center glyph's window, in twelfths of the miniature screen, one zone [x, y, w, h] (a window smaller than the screen, in its middle) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphCenter[][4] = {{3, 3, 6, 6}};
+    // the Floating row's window, in twelfths of the miniature screen, one zone [x, y, w, h]: a window off every edge and off the middle, told apart from the Center glyph (audit of 2026-12-25, A3-15: a symbol says its action, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/tiling.md § Popover and Window menu]
+    inline constexpr int kTilingGlyphFloating[][4] = {{2, 4, 7, 6}};
     // estimate until measured: a row of glyphs in the popover (pt; 251 pt in all for two headed rows, Full Screen and the separators, parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphRowHeight = 44;
     // estimate until measured in nested: a layout of the popover's Layouts section, the miniature screen's width (pt; larger than the 26-pt glyphs so that each zone is a target, a four-column layout keeping zones about 9 pt wide; Windows also draws its snap layouts larger than icons, parity row W02; the height follows glyphHeight / glyphWidth) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]

@@ -23,7 +23,7 @@
     <name>AboutPage</name>
     <message>
         <source>About</source>
-        <translation>Informations</translation>
+        <translation>À propos</translation>
     </message>
     <message>
         <source>%1 × %2</source>
@@ -86,6 +86,19 @@
         <translation>Qt</translation>
     </message>
     <message>
+        <source>Graphics card</source>
+        <translation>Carte graphique</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Écran</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>a fact about the computer: its value</comment>
+        <translation>%1&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
         <source>Displays</source>
         <translation>Écrans</translation>
     </message>
@@ -94,12 +107,40 @@
         <translation>Stockage</translation>
     </message>
     <message>
-        <source>Startup Disk</source>
+        <source>%1 available of %2</source>
+        <translation>%1 disponibles sur %2</translation>
+    </message>
+    <message>
+        <source>Start-up Disk</source>
         <translation>Disque de démarrage</translation>
     </message>
     <message>
-        <source>%1 available of %2</source>
-        <translation>%1 disponibles sur %2</translation>
+        <source>About this computer</source>
+        <translation>Cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Copied: paste it where you ask for help.</source>
+        <translation>Copié&#xa0;: collez le texte là où vous demandez de l’aide.</translation>
+    </message>
+    <message>
+        <source>The versions and the parts of this page, as text.</source>
+        <translation>Les versions et les composants de cette page, en texte.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the facts about this computer</source>
+        <translation>Copier les informations sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Licences</source>
+        <translation>Licences</translation>
+    </message>
+    <message>
+        <source>Grassfield’s own, and those of the typefaces, icons, pictures and software it uses.</source>
+        <translation>Celle de Grassfield, et celles des polices, icônes, images et logiciels qu’il utilise.</translation>
     </message>
     <message>
         <source>Diagnostic Report</source>
@@ -133,10 +174,6 @@
         <source>Memory</source>
         <translation>Mémoire</translation>
     </message>
-    <message>
-        <source>Graphics</source>
-        <translation>Graphismes</translation>
-    </message>
 </context>
 <context>
     <name>AboutWindow</name>
@@ -169,8 +206,8 @@
         <translation>Mémoire</translation>
     </message>
     <message>
-        <source>Graphics</source>
-        <translation>Graphismes</translation>
+        <source>Graphics card</source>
+        <translation>Carte graphique</translation>
     </message>
     <message>
         <source>Details in Settings</source>
@@ -184,7 +221,7 @@
 <context>
     <name>AccessAlert</name>
     <message>
-        <source>Don&apos;t Allow</source>
+        <source>Don’t Allow</source>
         <translation>Ne pas autoriser</translation>
     </message>
     <message>
@@ -197,11 +234,11 @@
     </message>
     <message>
         <source>Allow Apps to Use the Camera?</source>
-        <translation>Autoriser les applications à utiliser la caméra&#xa0;?</translation>
+        <translation>Autoriser les apps à utiliser la caméra&#xa0;?</translation>
     </message>
     <message>
         <source>An app wants to access the camera</source>
-        <translation>Une application souhaite accéder à la caméra</translation>
+        <translation>Une app souhaite accéder à la caméra</translation>
     </message>
     <message>
         <source>This permission can be changed at any time from the privacy settings</source>
@@ -209,11 +246,11 @@
     </message>
     <message>
         <source>Allow Apps to Access Your Location?</source>
-        <translation>Autoriser les applications à accéder à votre position&#xa0;?</translation>
+        <translation>Autoriser les apps à accéder à votre position&#xa0;?</translation>
     </message>
     <message>
         <source>An app wants to use your location</source>
-        <translation>Une application souhaite utiliser votre position</translation>
+        <translation>Une app souhaite utiliser votre position</translation>
     </message>
     <message>
         <source>Location access can be changed at any time from the privacy settings</source>
@@ -221,7 +258,7 @@
     </message>
     <message>
         <source>Allow Apps to Take Screenshots?</source>
-        <translation>Autoriser les applications à faire des captures d’écran&#xa0;?</translation>
+        <translation>Autoriser les apps à faire des captures d’écran&#xa0;?</translation>
     </message>
     <message>
         <source>Allow to Take a Screenshot?</source>
@@ -229,23 +266,23 @@
     </message>
     <message>
         <source>An app wants to take screenshots at any time</source>
-        <translation>Une application souhaite faire des captures d’écran à tout moment</translation>
+        <translation>Une app souhaite faire des captures d’écran à tout moment</translation>
     </message>
     <message>
         <source>An app wants to take a screenshot</source>
-        <translation>Une application souhaite faire une capture d’écran</translation>
+        <translation>Une app souhaite faire une capture d’écran</translation>
     </message>
     <message>
         <source>Allow Apps to Set Backgrounds?</source>
-        <translation>Autoriser les applications à changer le fond d’écran&#xa0;?</translation>
+        <translation>Autoriser les apps à changer le fond d’écran&#xa0;?</translation>
     </message>
     <message>
         <source>An app wants to change the background image</source>
-        <translation>Une application souhaite changer le fond d’écran</translation>
+        <translation>Une app souhaite changer le fond d’écran</translation>
     </message>
     <message>
         <source>The ‘run in background’ permission can be changed at any time from the app settings</source>
-        <translation>Vous pouvez modifier l’autorisation «&#xa0;exécution en arrière-plan&#xa0;» à tout moment dans les réglages de l’application</translation>
+        <translation>Vous pouvez modifier l’autorisation «&#xa0;exécution en arrière-plan&#xa0;» à tout moment dans les réglages de l’app</translation>
     </message>
     <message>
         <source>Allow %1 to Use the Camera?</source>
@@ -398,12 +435,64 @@
         <translation>Surfaces opaques au lieu de translucides.</translation>
     </message>
     <message>
-        <source>Text</source>
-        <translation>Texte</translation>
+        <source>Colour Filters</source>
+        <translation>Filtres de couleur</translation>
     </message>
     <message>
-        <source>Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.</source>
-        <translation>La taille du texte agrandit le texte des panneaux du shell et de Réglages&#xa0;; la barre des menus et les menus gardent leur taille.</translation>
+        <source>Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.</source>
+        <translation>Super + Alt + 9 coupe et remet le filtre, où que vous soyez. Le noir, le blanc et les gris ne changent jamais. Les captures et les écrans partagés gardent les vraies couleurs.</translation>
+    </message>
+    <message>
+        <source>Colour filter</source>
+        <translation>Filtre de couleur</translation>
+    </message>
+    <message>
+        <source>Changes the colours of the whole screen, so that those you confuse look different.</source>
+        <translation>Change les couleurs de tout l’écran, pour que celles que vous confondez se distinguent.</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filtre</translation>
+    </message>
+    <message>
+        <source>Green and red (deuteranopia)</source>
+        <translation>Vert et rouge (deutéranopie)</translation>
+    </message>
+    <message>
+        <source>Red and green (protanopia)</source>
+        <translation>Rouge et vert (protanopie)</translation>
+    </message>
+    <message>
+        <source>Blue and yellow (tritanopia)</source>
+        <translation>Bleu et jaune (tritanopie)</translation>
+    </message>
+    <message>
+        <source>Greyscale</source>
+        <translation>Niveaux de gris</translation>
+    </message>
+    <message>
+        <source>Strength</source>
+        <translation>Intensité</translation>
+    </message>
+    <message>
+        <source>Strength of the filter</source>
+        <translation>Intensité du filtre</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Légère</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Complète</translation>
+    </message>
+    <message>
+        <source>Colours to compare</source>
+        <translation>Couleurs à comparer</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
     </message>
     <message>
         <source>Text size</source>
@@ -430,6 +519,10 @@
         <translation>Le remplissage et le contour ont une luminosité trop proche (%1:1, sous %2:1)&#xa0;: le pointeur risque d’être difficile à voir. Vos couleurs sont conservées.</translation>
     </message>
     <message>
+        <source>The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield window extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.</source>
+        <translation>Le pointeur change pendant que vous faites glisser, et les apps qui utilisent le pointeur du système le suivent. Sans l’extension de compositeur Grassfield, le pointeur change à son prochain changement de forme. Les apps qui dessinent leur propre pointeur gardent l’ancienne taille et les anciennes couleurs jusqu’à ce que vous les quittiez et les rouvriez.</translation>
+    </message>
+    <message>
         <source>Pointer</source>
         <translation>Pointeur</translation>
     </message>
@@ -438,8 +531,8 @@
         <translation>Application des nouvelles couleurs du pointeur…</translation>
     </message>
     <message>
-        <source>The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.</source>
-        <translation>Le pointeur change pendant que vous faites glisser, et les apps qui utilisent le pointeur du système le suivent. Sans l’extension de compositeur Grassfield, le pointeur change à son prochain changement de forme. Les apps qui dessinent leur propre pointeur gardent l’ancienne taille et les anciennes couleurs jusqu’à ce que vous les quittiez et les rouvriez.</translation>
+        <source>Text size makes text larger everywhere: the menu bar, menus, Settings and apps.</source>
+        <translation>La taille du texte agrandit le texte partout&#xa0;: la barre des menus, les menus, Réglages et les apps.</translation>
     </message>
     <message>
         <source>Pointer size</source>
@@ -473,24 +566,80 @@
         <translation>Clavier</translation>
     </message>
     <message>
-        <source>Hardware</source>
-        <translation>Matériel</translation>
+        <source>One key at a time</source>
+        <translation>Une touche à la fois</translation>
     </message>
     <message>
-        <source>Sticky Keys and Slow Keys need support from the compositor, which Hyprland does not have yet.</source>
-        <translation>Les touches rémanentes et les touches lentes demandent une prise en charge par le compositeur, que Hyprland n’a pas encore.</translation>
+        <source>The change could not be saved: %1.</source>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>Press Shift, let it go, then press a letter: it is a capital. Press Shift twice and it stays, until you press it again. The menu bar shows which key is held.</source>
+        <translation>Appuyez sur Maj, relâchez, puis tapez une lettre&#xa0;: c’est une majuscule. Appuyez deux fois sur Maj et elle reste, jusqu’à ce que vous appuyiez encore. La barre des menus montre la touche retenue.</translation>
     </message>
     <message>
         <source>Sticky Keys</source>
         <translation>Touches rémanentes</translation>
     </message>
     <message>
-        <source>Not available</source>
-        <translation>Indisponible</translation>
+        <source>Press Shift, Ctrl, Alt, AltGr or Super first, then the other key, instead of holding them together.</source>
+        <translation>Appuyez d’abord sur Maj, Ctrl, Alt, AltGr ou Super, puis sur l’autre touche, au lieu de les tenir ensemble.</translation>
+    </message>
+    <message>
+        <source>Without a keyboard</source>
+        <translation>Sans clavier</translation>
+    </message>
+    <message>
+        <source>Quick Settings shows it and puts it away too. It does not come up by itself, and it is not on the lock and login screens: keep a keyboard at hand for your password.</source>
+        <translation>Les Réglages rapides le montrent et le rangent aussi. Il ne vient pas tout seul, et il n’est pas sur les écrans de verrouillage et de connexion&#xa0;: gardez un clavier sous la main pour votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>On-screen keyboard</source>
+        <translation>Clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>A keyboard at the foot of the screen, to type with the pointer or a finger, in your own layout.</source>
+        <translation>Un clavier en bas de l’écran, pour écrire avec le pointeur ou un doigt, dans votre disposition.</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the on-screen keyboard</source>
+        <translation>Installer le clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>Typing</source>
+        <translation>Saisie</translation>
+    </message>
+    <message>
+        <source>Key repeat and delay</source>
+        <translation>Répétition des touches et délai</translation>
+    </message>
+    <message>
+        <source>Slow the repeat down, turn it off, or wait longer before it starts.</source>
+        <translation>Ralentissez la répétition, désactivez-la ou allongez l’attente avant qu’elle commence.</translation>
+    </message>
+    <message>
+        <source>Zoom from the keyboard</source>
+        <translation>Zoom au clavier</translation>
+    </message>
+    <message>
+        <source>Make the picture larger without the pointer.</source>
+        <translation>Agrandissez l’image sans le pointeur.</translation>
+    </message>
+    <message>
+        <source>Not available yet</source>
+        <translation>Pas encore disponible</translation>
     </message>
     <message>
         <source>Slow Keys</source>
         <translation>Touches lentes</translation>
+    </message>
+    <message>
+        <source>Grassfield cannot ignore keys that are pressed too briefly yet.</source>
+        <translation>Grassfield ne sait pas encore ignorer les touches effleurées.</translation>
     </message>
 </context>
 <context>
@@ -515,8 +664,20 @@
         <translation>Accessibilité</translation>
     </message>
     <message>
+        <source>Adapt this computer to the way you see, hear and move: a screen reader, zoom, text size, motion, alerts and the keyboard.</source>
+        <translation>Adaptez cet ordinateur à votre façon de voir, d’entendre et de bouger&#xa0;: lecteur d’écran, zoom, taille du texte, animations, alertes et clavier.</translation>
+    </message>
+    <message>
         <source>Vision</source>
         <translation>Vue</translation>
+    </message>
+    <message>
+        <source>Screen Reader</source>
+        <translation>Lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>Contrast, colour filters, text and pointer</source>
+        <translation>Contraste, filtres de couleur, texte et pointeur</translation>
     </message>
     <message>
         <source>Motion</source>
@@ -527,12 +688,24 @@
         <translation>Physique et motricité</translation>
     </message>
     <message>
-        <source>Display</source>
-        <translation>Affichage</translation>
+        <source>Sticky keys, on-screen keyboard</source>
+        <translation>Touches rémanentes, clavier à l’écran</translation>
     </message>
     <message>
-        <source>Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.</source>
-        <translation>Adaptez cet ordinateur à votre vue, à votre audition et à vos mouvements&#xa0;: zoom, affichage, mouvement, alertes et clavier.</translation>
+        <source>Not Available Yet</source>
+        <translation>Pas encore disponible</translation>
+    </message>
+    <message>
+        <source>Nothing here writes down what is said, as it is said. A video’s own captions work in its app.</source>
+        <translation>Rien ici n’écrit ce qui se dit pendant que cela se dit. Les sous-titres d’une vidéo marchent dans son app.</translation>
+    </message>
+    <message>
+        <source>Live captions</source>
+        <translation>Sous-titres en direct</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Affichage</translation>
     </message>
     <message>
         <source>Zoom</source>
@@ -549,6 +722,81 @@
     <message>
         <source>Keyboard</source>
         <translation>Clavier</translation>
+    </message>
+</context>
+<context>
+    <name>AccessibilityScreenReaderPage</name>
+    <message>
+        <source>Screen Reader</source>
+        <translation>Lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>A voice reads what is on the screen as you move with the keyboard or the pointer.</source>
+        <translation>Une voix lit ce qui est à l’écran quand vous vous déplacez avec le clavier ou le pointeur.</translation>
+    </message>
+    <message>
+        <source>Orca</source>
+        <translation>Orca</translation>
+    </message>
+    <message>
+        <source>Installing… This can take a few minutes.</source>
+        <translation>Installation… Cela peut prendre quelques minutes.</translation>
+    </message>
+    <message>
+        <source>The screen reader is not installed. Installing it needs the internet and an administrator’s password.</source>
+        <translation>Le lecteur d’écran n’est pas installé. Pour l’installer, il faut Internet et le mot de passe d’un administrateur.</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the screen reader</source>
+        <translation>Installer le lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>The screen reader could not be installed</source>
+        <translation>Le lecteur d’écran n’a pas pu être installé</translation>
+    </message>
+    <message>
+        <source>Super + F5 turns the screen reader on or off from anywhere.</source>
+        <translation>Super + F5 allume ou éteint le lecteur d’écran, où que vous soyez.</translation>
+    </message>
+    <message>
+        <source>Screen reader</source>
+        <translation>Lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>It starts at once, and with each session.</source>
+        <translation>Il démarre tout de suite, puis à chaque ouverture de session.</translation>
+    </message>
+    <message>
+        <source>Voice, speed and keys</source>
+        <translation>Voix, vitesse et touches</translation>
+    </message>
+    <message>
+        <source>Orca Settings…</source>
+        <translation>Réglages d’Orca…</translation>
+    </message>
+    <message>
+        <source>What It Does Not Read Yet</source>
+        <translation>Ce qu’il ne lit pas encore</translation>
+    </message>
+    <message>
+        <source>The login screen</source>
+        <translation>L’écran de connexion</translation>
+    </message>
+    <message>
+        <source>It has no voice: the screen reader starts once you are logged in.</source>
+        <translation>Il n’a pas de voix&#xa0;: le lecteur d’écran démarre une fois votre session ouverte.</translation>
+    </message>
+    <message>
+        <source>Some apps</source>
+        <translation>Certaines apps</translation>
+    </message>
+    <message>
+        <source>An app is read only as far as its makers described it. Terminal is not read.</source>
+        <translation>Une app n’est lue que si ses auteurs l’ont prévu. Le Terminal n’est pas lu.</translation>
     </message>
 </context>
 <context>
@@ -592,6 +840,13 @@
         <source>Change Password</source>
         <translation>Modifier le mot de passe</translation>
     </message>
+    <message numerus="yes">
+        <source>The new password is too short: use at least %n characters.</source>
+        <translation>
+            <numerusform>Le nouveau mot de passe est trop court&#xa0;: il faut au moins&#xa0;%n caractère.</numerusform>
+            <numerusform>Le nouveau mot de passe est trop court&#xa0;: il faut au moins&#xa0;%n caractères.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Not applied in a dev session.</source>
         <translation>Non appliqué dans une session de développement.</translation>
@@ -620,6 +875,13 @@
         <source>New password</source>
         <translation>Nouveau mot de passe</translation>
     </message>
+    <message numerus="yes">
+        <source>At least %n characters. Avoid a name, a common word or a series such as 12345678.</source>
+        <translation>
+            <numerusform>Au moins&#xa0;%n caractère. Évitez un nom, un mot courant ou une suite comme 12345678.</numerusform>
+            <numerusform>Au moins&#xa0;%n caractères. Évitez un nom, un mot courant ou une suite comme 12345678.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Verify</source>
         <translation>Confirmer</translation>
@@ -631,6 +893,10 @@
     <message>
         <source>The new passwords do not match.</source>
         <translation>Les nouveaux mots de passe ne correspondent pas.</translation>
+    </message>
+    <message>
+        <source>Changing the password…</source>
+        <translation>Changement du mot de passe…</translation>
     </message>
 </context>
 <context>
@@ -655,7 +921,7 @@
     <name>AccountSheet</name>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>The change was not made: %1.</source>
@@ -742,7 +1008,7 @@
         <translation>Cette personne a une session ouverte. Elle doit d’abord la fermer.</translation>
     </message>
     <message>
-        <source>Whether this person is logged in cannot be read.</source>
+        <source>Can’t tell whether this person is logged in.</source>
         <translation>Impossible de savoir si cette personne a une session ouverte.</translation>
     </message>
     <message>
@@ -837,7 +1103,7 @@
         <translation>le service des mots de passe n’a pas répondu à temps</translation>
     </message>
     <message>
-        <source>the password service said too much</source>
+        <source>the password service answered in an unexpected way</source>
         <translation>le service des mots de passe a répondu de façon inattendue</translation>
     </message>
     <message>
@@ -888,8 +1154,23 @@
         <translation>Continuer</translation>
     </message>
     <message>
+        <source>Stop ends it at once: work that isn’t saved is lost.</source>
+        <translation>Arrêter y met fin aussitôt&#xa0;: le travail non enregistré est perdu.</translation>
+    </message>
+    <message>
         <source>Are you sure you want to quit this process?</source>
         <translation>Voulez-vous vraiment quitter ce processus&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to quit “%1”?</source>
+        <translation>Voulez-vous vraiment quitter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Are you sure you want to quit these %n apps?</source>
+        <translation>
+            <numerusform>Voulez-vous vraiment quitter cette app&#xa0;?</numerusform>
+            <numerusform>Voulez-vous vraiment quitter ces %n apps&#xa0;?</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Are you sure you want to quit these %n processes?</source>
@@ -897,6 +1178,10 @@
             <numerusform>Voulez-vous vraiment quitter ce processus&#xa0;?</numerusform>
             <numerusform>Voulez-vous vraiment quitter ces %n processus&#xa0;?</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Stop ends them at once: work that isn’t saved is lost.</source>
+        <translation>Arrêter y met fin aussitôt&#xa0;: le travail non enregistré est perdu.</translation>
     </message>
     <message>
         <source>“%1” (PID %2)</source>
@@ -909,6 +1194,17 @@
     <message>
         <source>Quit</source>
         <translation>Quitter</translation>
+    </message>
+    <message>
+        <source>“%1” did not quit. Stop it?</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas quitté. L’arrêter&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n programs did not quit. Stop them?</source>
+        <translation>
+            <numerusform>%n programme n’a pas quitté. L’arrêter&#xa0;?</numerusform>
+            <numerusform>%n programmes n’ont pas quitté. Les arrêter&#xa0;?</numerusform>
+        </translation>
     </message>
     <message>
         <source>Turn on Efficiency Mode for “%1”?</source>
@@ -962,12 +1258,12 @@
         <translation>Réseau</translation>
     </message>
     <message>
-        <source>Show Application Icon</source>
-        <translation>Afficher l’icône de l’application</translation>
-    </message>
-    <message>
         <source>Show Network Usage</source>
         <translation>Afficher l’utilisation du réseau</translation>
+    </message>
+    <message>
+        <source>Show App Icon</source>
+        <translation>Afficher l’icône de l’app</translation>
     </message>
     <message>
         <source>Show Disk Activity</source>
@@ -1066,7 +1362,7 @@
     </message>
     <message>
         <source>Preventing Sleep</source>
-        <translation>Empêche la suspension</translation>
+        <translation>Empêche la veille</translation>
     </message>
     <message>
         <source>Bytes Written</source>
@@ -1128,12 +1424,12 @@
         <translation>%1 octets</translation>
     </message>
     <message>
-        <source>%1 KB</source>
-        <translation>%1 Ko</translation>
-    </message>
-    <message>
         <source>%1 MB</source>
         <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1 ko</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -1194,6 +1490,10 @@
         <source>No</source>
         <translation>Non</translation>
     </message>
+    <message>
+        <source>Other programs</source>
+        <translation>Autres programmes</translation>
+    </message>
 </context>
 <context>
     <name>ActivityType</name>
@@ -1224,6 +1524,10 @@
 </context>
 <context>
     <name>ActivityView</name>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
     <message>
         <source>All Processes</source>
         <translation>Tous les processus</translation>
@@ -1287,6 +1591,13 @@
         <source>Create Account</source>
         <translation>Créer le compte</translation>
     </message>
+    <message numerus="yes">
+        <source>The password is too short: use at least %n characters.</source>
+        <translation>
+            <numerusform>Le mot de passe est trop court&#xa0;: il faut au moins&#xa0;%n caractère.</numerusform>
+            <numerusform>Le mot de passe est trop court&#xa0;: il faut au moins&#xa0;%n caractères.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Not applied in a dev session.</source>
         <translation>Non appliqué dans une session de développement.</translation>
@@ -1331,6 +1642,13 @@
         <source>Password</source>
         <translation>Mot de passe</translation>
     </message>
+    <message numerus="yes">
+        <source>At least %n characters. Avoid a name, a common word or a series such as 12345678.</source>
+        <translation>
+            <numerusform>Au moins&#xa0;%n caractère. Évitez un nom, un mot courant ou une suite comme 12345678.</numerusform>
+            <numerusform>Au moins&#xa0;%n caractères. Évitez un nom, un mot courant ou une suite comme 12345678.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Verify</source>
         <translation>Confirmer</translation>
@@ -1350,6 +1668,14 @@
     <message>
         <source>Administrator</source>
         <translation>Administrateur</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Langue</translation>
+    </message>
+    <message>
+        <source>Creating the account… This can take a minute.</source>
+        <translation>Création du compte… Cela peut prendre une minute.</translation>
     </message>
     <message>
         <source>An administrator can install apps, change system settings and manage these accounts.</source>
@@ -1392,6 +1718,17 @@
     </message>
 </context>
 <context>
+    <name>AirplaneGroup</name>
+    <message>
+        <source>Airplane Mode</source>
+        <translation>Mode avion</translation>
+    </message>
+    <message>
+        <source>Turns Wi-Fi, Bluetooth and mobile data off. Turning it off brings back what was on.</source>
+        <translation>Coupe le Wi-Fi, le Bluetooth et les données mobiles. Quand vous l’éteignez, ce qui était allumé revient.</translation>
+    </message>
+</context>
+<context>
     <name>AlertDetails</name>
     <message>
         <source>Details</source>
@@ -1428,7 +1765,7 @@
         <translation>Type&#xa0;: %1</translation>
     </message>
     <message>
-        <source>Application ID: %1</source>
+        <source>App ID: %1</source>
         <translation>Identifiant de l’app&#xa0;: %1</translation>
     </message>
     <message>
@@ -1494,7 +1831,7 @@
         <translation>Menu Fenêtre</translation>
     </message>
     <message>
-        <source>Application menu</source>
+        <source>App menu</source>
         <translation>Menu de l’app</translation>
     </message>
 </context>
@@ -1503,6 +1840,14 @@
     <message>
         <source>Super+H</source>
         <translation>Super+H</translation>
+    </message>
+    <message>
+        <source>Super+Q</source>
+        <translation>Super+Q</translation>
+    </message>
+    <message>
+        <source>Super+W</source>
+        <translation>Super+W</translation>
     </message>
     <message>
         <source>Super+M</source>
@@ -1591,6 +1936,10 @@
     <message>
         <source>Super+Ctrl+Alt+Shift+Down</source>
         <translation>Super+Ctrl+Alt+Maj+Bas</translation>
+    </message>
+    <message>
+        <source>Centre</source>
+        <translation>Centrer</translation>
     </message>
     <message>
         <source>Left &amp; Right</source>
@@ -1697,20 +2046,24 @@
         <translation>Écran entier</translation>
     </message>
     <message>
+        <source>New Folder</source>
+        <translation>Nouveau dossier</translation>
+    </message>
+    <message>
+        <source>Change Wallpaper…</source>
+        <translation>Changer le fond d’écran…</translation>
+    </message>
+    <message>
+        <source>Edit Widgets…</source>
+        <translation>Modifier les widgets…</translation>
+    </message>
+    <message>
         <source>About %1</source>
         <translation>À propos de %1</translation>
     </message>
     <message>
-        <source>About Desktop</source>
-        <translation>À propos du bureau</translation>
-    </message>
-    <message>
         <source>Hide %1</source>
         <translation>Masquer %1</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation>Masquer</translation>
     </message>
     <message>
         <source>Hide Others</source>
@@ -1723,10 +2076,6 @@
     <message>
         <source>Quit %1</source>
         <translation>Quitter %1</translation>
-    </message>
-    <message>
-        <source>Quit</source>
-        <translation>Quitter</translation>
     </message>
     <message>
         <source>New Window</source>
@@ -1743,10 +2092,6 @@
     <message>
         <source>Fill</source>
         <translation>Remplir</translation>
-    </message>
-    <message>
-        <source>Center</source>
-        <translation>Centrer</translation>
     </message>
     <message>
         <source>Move &amp; Resize</source>
@@ -1805,20 +2150,16 @@
         <translation>Réduire</translation>
     </message>
     <message>
-        <source>Unzoom</source>
-        <translation>Rétablir la taille</translation>
-    </message>
-    <message>
-        <source>Zoom</source>
-        <translation>Zoom</translation>
-    </message>
-    <message>
         <source>Exit Full Screen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
         <source>Enter Full Screen</source>
         <translation>Passer en plein écran</translation>
+    </message>
+    <message>
+        <source>Fill the Screen</source>
+        <translation>Remplir l’écran</translation>
     </message>
     <message>
         <source>Move to Desktop</source>
@@ -1829,6 +2170,10 @@
         <translation>Tout ramener au premier plan</translation>
     </message>
     <message>
+        <source>Close Window</source>
+        <translation>Fermer la fenêtre</translation>
+    </message>
+    <message>
         <source>%1 (minimized)</source>
         <translation>%1 (réduite)</translation>
     </message>
@@ -1837,11 +2182,11 @@
     <name>AppPickerSheet</name>
     <message>
         <source>Add a Login Item</source>
-        <translation>Ajouter un élément de connexion</translation>
+        <translation>Ajouter une app à l’ouverture de session</translation>
     </message>
     <message>
-        <source>Choose an application to open when you log in.</source>
-        <translation>Choisissez une application à ouvrir lors de la connexion.</translation>
+        <source>Choose an app to open when you log in.</source>
+        <translation>Choisissez une app à ouvrir lors de la connexion.</translation>
     </message>
     <message>
         <source>Add</source>
@@ -1852,16 +2197,34 @@
         <translation>Rechercher</translation>
     </message>
     <message>
-        <source>Choose an application.</source>
-        <translation>Choisissez une application.</translation>
+        <source>Choose an app.</source>
+        <translation>Choisissez une app.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
-        <source>No applications</source>
-        <translation>Aucune application</translation>
+        <source>No apps</source>
+        <translation>Aucune app</translation>
+    </message>
+</context>
+<context>
+    <name>AppVolumeRow</name>
+    <message>
+        <source>Unmute %1</source>
+        <comment>an app</comment>
+        <translation>Réactiver le son de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Mute %1</source>
+        <comment>an app</comment>
+        <translation>Couper le son de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Volume of %1</source>
+        <comment>an app</comment>
+        <translation>Volume de&#xa0;%1</translation>
     </message>
 </context>
 <context>
@@ -1931,6 +2294,10 @@
         <translation>Matériau</translation>
     </message>
     <message>
+        <source>This computer draws without a graphics card. Opaque and reduced motion keep it smooth.</source>
+        <translation>Cet ordinateur affiche sans carte graphique. Opaque et les animations réduites le gardent fluide.</translation>
+    </message>
+    <message>
         <source>Opaque</source>
         <translation>Opaque</translation>
     </message>
@@ -1941,6 +2308,10 @@
     <message>
         <source>Light Mist</source>
         <translation>Brume légère</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
         <source>Text highlight colour</source>
@@ -1957,14 +2328,6 @@
     <message>
         <source>Icon theme</source>
         <translation>Thème d’icônes</translation>
-    </message>
-    <message>
-        <source>Live previews</source>
-        <translation>Aperçus en direct</translation>
-    </message>
-    <message>
-        <source>Full keeps window previews and moving wallpapers live, Balanced refreshes them less often, Reduced shows still images.</source>
-        <translation>Complet garde les aperçus des fenêtres et les fonds d’écran animés en direct, Équilibré les actualise moins souvent, Réduit affiche des images fixes.</translation>
     </message>
     <message>
         <source>Density</source>
@@ -2035,6 +2398,14 @@
         <translation>Transparence</translation>
     </message>
     <message>
+        <source>Effects</source>
+        <translation>Effets</translation>
+    </message>
+    <message>
+        <source>Full keeps window previews and moving wallpapers live and blurs the most. Balanced refreshes them less often. Reduced shows still images and does not blur.</source>
+        <translation>Complet garde en direct les aperçus de fenêtres et les fonds animés, avec le flou le plus doux. Équilibré les rafraîchit moins souvent. Réduit montre des images fixes, sans flou.</translation>
+    </message>
+    <message>
         <source>Full</source>
         <translation>Complet</translation>
     </message>
@@ -2059,7 +2430,7 @@
     </message>
     <message>
         <source>Auto</source>
-        <translation>Automatique</translation>
+        <translation>Auto</translation>
     </message>
     <message>
         <source>Transparency</source>
@@ -2079,7 +2450,34 @@
     </message>
 </context>
 <context>
+    <name>Apps</name>
+    <message>
+        <source>New Window</source>
+        <translation>Nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>New Tab</source>
+        <translation>Nouvel onglet</translation>
+    </message>
+    <message>
+        <source>New Terminal</source>
+        <translation>Nouveau terminal</translation>
+    </message>
+    <message>
+        <source>New Private Window</source>
+        <translation>Nouvelle fenêtre privée</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Réglages</translation>
+    </message>
+</context>
+<context>
     <name>AppsCell</name>
+    <message>
+        <source>%1, folder</source>
+        <translation>%1, dossier</translation>
+    </message>
     <message>
         <source>Remove</source>
         <translation>Retirer</translation>
@@ -2115,12 +2513,95 @@
         <source>Other</source>
         <translation>Autres</translation>
     </message>
+    <message numerus="yes">
+        <source>%n app(s)</source>
+        <translation>
+            <numerusform>%n app</numerusform>
+            <numerusform>%n apps</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation>Nouveau dossier</translation>
+    </message>
+    <message>
+        <source>As Icons</source>
+        <translation>En icônes</translation>
+    </message>
+    <message>
+        <source>As a List</source>
+        <translation>En liste</translation>
+    </message>
+    <message>
+        <source>Arrange by Name</source>
+        <translation>Ranger par nom</translation>
+    </message>
+    <message>
+        <source>Move to the Top</source>
+        <translation>Mettre en premier</translation>
+    </message>
+    <message>
+        <source>Ctrl+Home</source>
+        <translation>Ctrl+Début</translation>
+    </message>
+    <message>
+        <source>Move Before</source>
+        <translation>Avancer d’une place</translation>
+    </message>
+    <message>
+        <source>Ctrl+Left</source>
+        <translation>Ctrl+Gauche</translation>
+    </message>
+    <message>
+        <source>Move After</source>
+        <translation>Reculer d’une place</translation>
+    </message>
+    <message>
+        <source>Ctrl+Right</source>
+        <translation>Ctrl+Droite</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Remove from Dock</source>
+        <translation>Retirer du Dock</translation>
+    </message>
+    <message>
+        <source>Keep in Dock</source>
+        <translation>Garder dans le Dock</translation>
+    </message>
+    <message>
+        <source>Move to Folder</source>
+        <translation>Mettre dans un dossier</translation>
+    </message>
+    <message>
+        <source>New Folder…</source>
+        <translation>Nouveau dossier…</translation>
+    </message>
+    <message>
+        <source>Take out of “%1”</source>
+        <translation>Sortir de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Uninstall…</source>
+        <translation>Désinstaller…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Take All Apps Out</source>
+        <translation>Sortir toutes les apps</translation>
+    </message>
 </context>
 <context>
     <name>AppsGrid</name>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
 </context>
 <context>
@@ -2134,16 +2615,36 @@
         <translation>Recherche</translation>
     </message>
     <message>
-        <source>Type to filter applications</source>
-        <translation>Saisissez pour filtrer les applications</translation>
+        <source>Type to filter apps</source>
+        <translation>Tapez pour trouver une app</translation>
     </message>
     <message>
         <source>Categories</source>
         <translation>Catégories</translation>
     </message>
     <message>
+        <source>All Apps</source>
+        <translation>Toutes les apps</translation>
+    </message>
+    <message>
+        <source>Folder name</source>
+        <translation>Nom du dossier</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Présentation</translation>
+    </message>
+    <message>
         <source>No results</source>
         <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>Search the Store</source>
+        <translation>Rechercher dans le Store</translation>
+    </message>
+    <message>
+        <source>Search the Web</source>
+        <translation>Rechercher sur Internet</translation>
     </message>
 </context>
 <context>
@@ -2177,8 +2678,20 @@
         <translation>«&#xa0;%1&#xa0;» est protégé par un mot de passe&#xa0;: Fichiers ne peut pas le décompresser.</translation>
     </message>
     <message>
+        <source>“%1” is damaged or incomplete, or isn’t an archive. If you downloaded it, download it again.</source>
+        <translation>«&#xa0;%1&#xa0;» est abîmé ou incomplet, ou n’est pas une archive. Si vous l’avez téléchargé, téléchargez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough space on the disk to create “%1”.</source>
+        <translation>Il n’y a pas assez de place sur le disque pour créer «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
         <source>There isn’t enough space on the disk to expand “%1”.</source>
         <translation>Il n’y a pas assez d’espace sur le disque pour décompresser «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>You don’t have permission to write in this folder, or to read one of the items.</source>
+        <translation>Vous n’avez pas le droit d’écrire dans ce dossier, ou de lire l’un des éléments.</translation>
     </message>
     <message>
         <source>“%1” can’t be expanded here.</source>
@@ -2205,7 +2718,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Display arrangement</source>
@@ -2214,6 +2727,11 @@
     <message>
         <source>Built-in Display</source>
         <translation>Écran intégré</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a display&apos;s model (its connector)</comment>
+        <translation>%1 (%2)</translation>
     </message>
     <message>
         <source>At %1, %2</source>
@@ -2289,12 +2807,8 @@
         <translation>Authentification requise</translation>
     </message>
     <message>
-        <source>An application wants to make changes.</source>
-        <translation>Une application souhaite effectuer des modifications.</translation>
-    </message>
-    <message>
-        <source>Enter your password to allow this.</source>
-        <translation>Saisissez votre mot de passe pour l’autoriser.</translation>
+        <source>An app wants to make changes.</source>
+        <translation>Une app souhaite effectuer des modifications.</translation>
     </message>
     <message>
         <source>Follow the instruction below, or wait for the password field.</source>
@@ -2307,10 +2821,6 @@
     <message>
         <source>Authenticate as %1</source>
         <translation>S’authentifier en tant que %1</translation>
-    </message>
-    <message>
-        <source>Password</source>
-        <translation>Mot de passe</translation>
     </message>
     <message>
         <source>Action</source>
@@ -2332,12 +2842,32 @@
 <context>
     <name>AuthDialogModel</name>
     <message>
+        <source>Run “%1” with administrator rights</source>
+        <translation>Lancer «&#xa0;%1&#xa0;» avec les droits d’administrateur</translation>
+    </message>
+    <message>
         <source>Grassfield Store installs them with administrator rights.</source>
         <translation>Grassfield Store les installe avec les droits d’administrateur.</translation>
     </message>
     <message>
         <source>Grassfield Store removes them with administrator rights.</source>
         <translation>Grassfield Store les supprime avec les droits d’administrateur.</translation>
+    </message>
+    <message>
+        <source>An administrator’s password is needed: %1.</source>
+        <translation>Il faut le mot de passe d’un administrateur&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>Enter your password to allow this.</source>
+        <translation>Saisissez votre mot de passe pour l’autoriser.</translation>
+    </message>
+    <message>
+        <source>Password of %1</source>
+        <translation>Mot de passe de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
     </message>
     <message>
         <source>This request arrived at %1, while the screen was locked. Click the alert to answer it.</source>
@@ -2358,6 +2888,17 @@
     <message>
         <source>This request arrived at %1, just as the screen was unlocked. Click the alert to answer it.</source>
         <translation>Cette demande est arrivée à %1, au moment où l’écran a été déverrouillé. Cliquez sur l’alerte pour y répondre.</translation>
+    </message>
+    <message>
+        <source>Too many wrong passwords. Try again in 1 minute.</source>
+        <translation>Trop de mots de passe incorrects. Réessayez dans 1 minute.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Too many wrong passwords. Try again in %n minutes.</source>
+        <translation>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minute.</numerusform>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minutes.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Install %1</source>
@@ -2402,7 +2943,7 @@
 <context>
     <name>BatteryChart</name>
     <message>
-        <source>%1 %</source>
+        <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
 </context>
@@ -2430,27 +2971,27 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Maximum capacity</source>
         <translation>Capacité maximale</translation>
     </message>
     <message>
-        <source>%1 %</source>
-        <translation>%1&#xa0;%</translation>
+        <source>Limit charging to %1%</source>
+        <translation>Limiter la charge à %1&#xa0;%</translation>
     </message>
     <message>
         <source>Unknown</source>
         <translation>Inconnue</translation>
     </message>
     <message>
-        <source>Cycle count</source>
-        <translation>Nombre de cycles</translation>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
-        <source>Limit charging to %1 %</source>
-        <translation>Limiter la charge à %1&#xa0;%</translation>
+        <source>Cycle count</source>
+        <translation>Nombre de cycles</translation>
     </message>
     <message>
         <source>Limit charging</source>
@@ -2521,6 +3062,14 @@
     <message>
         <source>Battery: %1</source>
         <translation>Batterie&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Low Power Mode</source>
+        <translation>Mode économie d’énergie</translation>
+    </message>
+    <message>
+        <source>Battery Settings…</source>
+        <translation>Réglages Batterie…</translation>
     </message>
 </context>
 <context>
@@ -2620,7 +3169,7 @@
     </message>
     <message>
         <source>Last 24 Hours</source>
-        <translation>Dernières 24 heures</translation>
+        <translation>24 dernières heures</translation>
     </message>
     <message>
         <source>Last 10 Days</source>
@@ -2645,6 +3194,14 @@
     <message>
         <source>This computer has no battery.</source>
         <translation>Cet ordinateur n’a pas de batterie.</translation>
+    </message>
+    <message>
+        <source>The energy mode could not be changed</source>
+        <translation>Le mode d’énergie n’a pas pu être modifié</translation>
+    </message>
+    <message>
+        <source>The charge limit could not be changed</source>
+        <translation>La limite de charge n’a pas pu être modifiée</translation>
     </message>
 </context>
 <context>
@@ -2710,6 +3267,14 @@
         <translation>Supprimer</translation>
     </message>
     <message>
+        <source>,</source>
+        <translation>,</translation>
+    </message>
+    <message>
+        <source>/</source>
+        <translation>/</translation>
+    </message>
+    <message>
         <source>[</source>
         <translation>[</translation>
     </message>
@@ -2722,40 +3287,12 @@
         <translation>Touche au-dessus de Tab</translation>
     </message>
     <message>
-        <source>8</source>
-        <translation>8</translation>
-    </message>
-    <message>
         <source>=</source>
         <translation>=</translation>
     </message>
     <message>
         <source>-</source>
         <translation>-</translation>
-    </message>
-    <message>
-        <source>U</source>
-        <translation>U</translation>
-    </message>
-    <message>
-        <source>I</source>
-        <translation>I</translation>
-    </message>
-    <message>
-        <source>J</source>
-        <translation>J</translation>
-    </message>
-    <message>
-        <source>K</source>
-        <translation>K</translation>
-    </message>
-    <message>
-        <source>L</source>
-        <translation>L</translation>
-    </message>
-    <message>
-        <source>5</source>
-        <translation>5</translation>
     </message>
     <message>
         <source>Left Mouse Button</source>
@@ -2772,10 +3309,6 @@
     <message>
         <source>Close window</source>
         <translation>Fermer la fenêtre</translation>
-    </message>
-    <message>
-        <source>Toggle floating/tiling</source>
-        <translation>Basculer flottante/mosaïque</translation>
     </message>
     <message>
         <source>Full screen</source>
@@ -2810,6 +3343,82 @@
         <translation>Placer la fenêtre sur le quart supérieur gauche</translation>
     </message>
     <message>
+        <source>;</source>
+        <translation>;</translation>
+    </message>
+    <message>
+        <source>Print Screen</source>
+        <translation>Impr. écran</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Début</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Fin</translation>
+    </message>
+    <message>
+        <source>Page Up</source>
+        <translation>Page préc.</translation>
+    </message>
+    <message>
+        <source>Page Down</source>
+        <translation>Page suiv.</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nouveau</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>New tab</source>
+        <translation>Nouvel onglet</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Rechercher</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>Imprimer</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>Desktops</source>
+        <translation>Bureaux</translation>
+    </message>
+    <message>
+        <source>Go to Desktop 1 to 9</source>
+        <translation>Aller au Bureau 1 à 9</translation>
+    </message>
+    <message>
+        <source>Move the window to Desktop 1 to 9</source>
+        <translation>Envoyer la fenêtre au Bureau 1 à 9</translation>
+    </message>
+    <message>
+        <source>Bring plateau 1 to 4 forward</source>
+        <translation>Amener le plateau 1 à 4 devant</translation>
+    </message>
+    <message>
+        <source>Tiling</source>
+        <translation>Mosaïque</translation>
+    </message>
+    <message>
         <source>Tile the window to the top-right quarter</source>
         <translation>Placer la fenêtre sur le quart supérieur droit</translation>
     </message>
@@ -2824,10 +3433,6 @@
     <message>
         <source>Fill the screen with the window</source>
         <translation>Remplir l’écran avec la fenêtre</translation>
-    </message>
-    <message>
-        <source>Center the window</source>
-        <translation>Centrer la fenêtre</translation>
     </message>
     <message>
         <source>Arrange the windows left and right</source>
@@ -2890,22 +3495,6 @@
         <translation>Fenêtre précédente</translation>
     </message>
     <message>
-        <source>Raise window</source>
-        <translation>Mettre la fenêtre au premier plan</translation>
-    </message>
-    <message>
-        <source>Switch application</source>
-        <translation>Changer d’application</translation>
-    </message>
-    <message>
-        <source>Switch to the previous application</source>
-        <translation>Passer à l’application précédente</translation>
-    </message>
-    <message>
-        <source>Next window of the application</source>
-        <translation>Fenêtre suivante de l’application</translation>
-    </message>
-    <message>
         <source>Move window</source>
         <translation>Déplacer la fenêtre</translation>
     </message>
@@ -2935,7 +3524,7 @@
     </message>
     <message>
         <source>Focus the status menus</source>
-        <translation>Activer les menus d’état</translation>
+        <translation>Aller aux menus d’état</translation>
     </message>
     <message>
         <source>Turn Dock hiding on or off</source>
@@ -2975,7 +3564,7 @@
     </message>
     <message>
         <source>Grassfield Settings</source>
-        <translation>Réglages Grassfield</translation>
+        <translation>Réglages</translation>
     </message>
     <message>
         <source>Music</source>
@@ -3058,8 +3647,16 @@
         <translation>Précédent</translation>
     </message>
     <message>
+        <source>In the App</source>
+        <translation>Dans l’app</translation>
+    </message>
+    <message>
         <source>Forward</source>
         <translation>Suivant</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
     </message>
     <message>
         <source>Beginning of the line</source>
@@ -3098,12 +3695,128 @@
         <translation>Supprimer jusqu’au début de la ligne</translation>
     </message>
     <message>
+        <source>System</source>
+        <translation>Système</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>Screenshot of the screen</source>
+        <translation>Capture de tout l’écran</translation>
+    </message>
+    <message>
+        <source>Screenshot of a selection</source>
+        <translation>Capture d’une partie de l’écran</translation>
+    </message>
+    <message>
+        <source>Capture text from the screen</source>
+        <translation>Copier le texte affiché à l’écran</translation>
+    </message>
+    <message>
+        <source>Stop the screen recording</source>
+        <translation>Arrêter l’enregistrement de l’écran</translation>
+    </message>
+    <message>
+        <source>Turn the screen reader on or off</source>
+        <translation>Allumer ou éteindre le lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>Turn the colour filter on or off</source>
+        <translation>Couper ou remettre le filtre de couleur</translation>
+    </message>
+    <message>
+        <source>Displays</source>
+        <translation>Écrans</translation>
+    </message>
+    <message>
+        <source>Mute the microphone</source>
+        <translation>Couper le micro</translation>
+    </message>
+    <message>
+        <source>Play or pause</source>
+        <translation>Lecture ou pause</translation>
+    </message>
+    <message>
+        <source>Next track</source>
+        <translation>Piste suivante</translation>
+    </message>
+    <message>
+        <source>Previous track</source>
+        <translation>Piste précédente</translation>
+    </message>
+    <message>
+        <source>Keyboard light</source>
+        <translation>Éclairage du clavier</translation>
+    </message>
+    <message>
+        <source>Turn the trackpad on or off</source>
+        <translation>Activer ou couper le pavé tactile</translation>
+    </message>
+    <message>
+        <source>Power button</source>
+        <translation>Bouton d’alimentation</translation>
+    </message>
+    <message>
         <source>Next Desktop</source>
         <translation>Bureau suivant</translation>
     </message>
     <message>
+        <source>Move the window to the previous Desktop</source>
+        <translation>Déplacer la fenêtre vers le bureau précédent</translation>
+    </message>
+    <message>
+        <source>Move the window to the next Desktop</source>
+        <translation>Déplacer la fenêtre vers le bureau suivant</translation>
+    </message>
+    <message>
         <source>Previous Desktop</source>
         <translation>Bureau précédent</translation>
+    </message>
+    <message>
+        <source>Centre the window</source>
+        <translation>Centrer la fenêtre</translation>
+    </message>
+    <message>
+        <source>Switch between floating and tiled</source>
+        <translation>Passer la fenêtre en flottante ou en mosaïque</translation>
+    </message>
+    <message>
+        <source>Quit the app</source>
+        <translation>Quitter l’app</translation>
+    </message>
+    <message>
+        <source>Switch app</source>
+        <translation>Changer d’app</translation>
+    </message>
+    <message>
+        <source>Switch to the previous app</source>
+        <translation>Passer à l’app précédente</translation>
+    </message>
+    <message>
+        <source>Settings of the app</source>
+        <translation>Réglages de l’app</translation>
+    </message>
+    <message>
+        <source>Zoom in in the app</source>
+        <translation>Agrandir dans l’app</translation>
+    </message>
+    <message>
+        <source>Zoom out in the app</source>
+        <translation>Réduire dans l’app</translation>
+    </message>
+    <message>
+        <source>Actual size in the app</source>
+        <translation>Taille réelle dans l’app</translation>
+    </message>
+    <message>
+        <source>Tab or view 1 to 9 in the app</source>
+        <translation>Onglet ou vue 1 à 9 dans l’app</translation>
+    </message>
+    <message>
+        <source>Next window of the app</source>
+        <translation>Fenêtre suivante de l’app</translation>
     </message>
     <message>
         <source>Overview</source>
@@ -3119,27 +3832,11 @@
     </message>
     <message>
         <source>Focus the menu bar</source>
-        <translation>Activer la barre des menus</translation>
+        <translation>Aller à la barre des menus</translation>
     </message>
     <message>
         <source>Focus the Dock</source>
-        <translation>Activer le Dock</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 1 forward</source>
-        <translation>Mettre le plateau 1 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 2 forward</source>
-        <translation>Mettre le plateau 2 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 3 forward</source>
-        <translation>Mettre le plateau 3 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 4 forward</source>
-        <translation>Mettre le plateau 4 au premier plan</translation>
+        <translation>Aller au Dock</translation>
     </message>
     <message>
         <source>Move the window to a plateau of its own</source>
@@ -3147,7 +3844,7 @@
     </message>
     <message>
         <source>Focus the plateaus</source>
-        <translation>Activer les plateaux</translation>
+        <translation>Aller aux plateaux</translation>
     </message>
     <message>
         <source>Mute</source>
@@ -3173,7 +3870,7 @@
 <context>
     <name>BluetoothDeviceRow</name>
     <message>
-        <source>Battery %1 %</source>
+        <source>Battery %1%</source>
         <translation>Batterie %1&#xa0;%</translation>
     </message>
     <message>
@@ -3197,7 +3894,7 @@
     <name>BluetoothDeviceSheet</name>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Address</source>
@@ -3208,7 +3905,7 @@
         <translation>Batterie</translation>
     </message>
     <message>
-        <source>%1 %</source>
+        <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
     <message>
@@ -3239,6 +3936,10 @@
 <context>
     <name>BluetoothList</name>
     <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
         <source>Bluetooth is not available</source>
         <translation>Le Bluetooth n’est pas disponible</translation>
     </message>
@@ -3265,6 +3966,10 @@
     <message>
         <source>not connected</source>
         <translation>non connecté</translation>
+    </message>
+    <message>
+        <source>Battery %1</source>
+        <translation>Batterie&#xa0;: %1</translation>
     </message>
     <message>
         <source>Bluetooth Settings…</source>
@@ -3302,8 +4007,12 @@
         <translation>Connectez à cet ordinateur des accessoires comme des écouteurs, des claviers, des souris et des manettes de jeu.</translation>
     </message>
     <message>
-        <source>Other devices see this computer as “%1”.</source>
-        <translation>Les autres appareils voient cet ordinateur sous le nom «&#xa0;%1&#xa0;».</translation>
+        <source>While this page is open, other devices see this computer as “%1”.</source>
+        <translation>Tant que cette page est ouverte, les autres appareils voient cet ordinateur sous le nom «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>This computer’s Bluetooth name is “%1”.</source>
+        <translation>Le nom Bluetooth de cet ordinateur est «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>My Devices</source>
@@ -3324,6 +4033,14 @@
     <message>
         <source>No devices found</source>
         <translation>Aucun appareil trouvé</translation>
+    </message>
+    <message>
+        <source>The Bluetooth change could not be made</source>
+        <translation>La modification du Bluetooth n’a pas pu être faite</translation>
+    </message>
+    <message>
+        <source>Check that the device is on and near, then try again.</source>
+        <translation>Vérifiez que l’appareil est allumé et tout près, puis réessayez.</translation>
     </message>
 </context>
 <context>
@@ -3387,7 +4104,7 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>The original item can’t be found.</source>
@@ -3453,6 +4170,57 @@
         <source>With two folders the preview has no room. The selection card shows the same (Ctrl+Alt+I).</source>
         <translation>Avec deux dossiers, l’aperçu n’a pas la place. La fiche de la sélection montre la même chose (Ctrl+Alt+I).</translation>
     </message>
+    <message>
+        <source>“%1” is hidden: Show Hidden Files shows it.</source>
+        <translation>«&#xa0;%1&#xa0;» est masqué&#xa0;: «&#xa0;Afficher les fichiers masqués&#xa0;» le montre.</translation>
+    </message>
+    <message>
+        <source>“%1” isn’t in this folder.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>Rotate Left</source>
+        <translation>Pivoter à gauche</translation>
+    </message>
+    <message>
+        <source>Rotate Right</source>
+        <translation>Pivoter à droite</translation>
+    </message>
+    <message>
+        <source>Annotate a Copy</source>
+        <translation>Annoter une copie</translation>
+    </message>
+    <message>
+        <source>Convert or Resize…</source>
+        <translation>Convertir ou réduire…</translation>
+    </message>
+    <message>
+        <source>Create PDF</source>
+        <translation>Créer un PDF</translation>
+    </message>
+    <message>
+        <source>Open Actions Folder</source>
+        <translation>Ouvrir le dossier Actions</translation>
+    </message>
+    <message>
+        <source>“%1” isn’t connected any more.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>This folder is read-only: you can open and copy its items, not change them.</source>
+        <translation>Ce dossier est en lecture seule&#xa0;: vous pouvez ouvrir et copier ses éléments, pas les modifier.</translation>
+    </message>
+    <message>
+        <source>This place has no Trash: “%1” will be deleted at once, and can’t be brought back.</source>
+        <translation>Cet endroit n’a pas de corbeille&#xa0;: «&#xa0;%1&#xa0;» sera supprimé tout de suite, et ne pourra pas être récupéré.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This place has no Trash: %n items will be deleted at once, and can’t be brought back.</source>
+        <translation>
+            <numerusform>Cet endroit n’a pas de corbeille&#xa0;:&#xa0;%n élément sera supprimé tout de suite, et ne pourra pas être récupéré.</numerusform>
+            <numerusform>Cet endroit n’a pas de corbeille&#xa0;:&#xa0;%n éléments seront supprimés tout de suite, et ne pourront pas être récupérés.</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>%n items will be deleted immediately. You can’t undo this action.</source>
         <translation>
@@ -3488,38 +4256,6 @@
         <translation>Regard montre %1 des %2 éléments sélectionnés.</translation>
     </message>
     <message>
-        <source>“%1” is hidden: Show Hidden Files shows it.</source>
-        <translation>«&#xa0;%1&#xa0;» est caché&#xa0;: Afficher les fichiers cachés le montre.</translation>
-    </message>
-    <message>
-        <source>“%1” isn’t in this folder.</source>
-        <translation>«&#xa0;%1&#xa0;» n’est pas dans ce dossier.</translation>
-    </message>
-    <message>
-        <source>Rotate Left</source>
-        <translation>Pivoter à gauche</translation>
-    </message>
-    <message>
-        <source>Rotate Right</source>
-        <translation>Pivoter à droite</translation>
-    </message>
-    <message>
-        <source>Annotate a Copy</source>
-        <translation>Annoter une copie</translation>
-    </message>
-    <message>
-        <source>Convert or Resize…</source>
-        <translation>Convertir ou réduire…</translation>
-    </message>
-    <message>
-        <source>Create PDF</source>
-        <translation>Créer un PDF</translation>
-    </message>
-    <message>
-        <source>Open Actions Folder</source>
-        <translation>Ouvrir le dossier Actions</translation>
-    </message>
-    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
     </message>
@@ -3551,12 +4287,20 @@
         <translation>Ctrl+Alt+T</translation>
     </message>
     <message>
+        <source>Open Terminal Here</source>
+        <translation>Ouvrir un terminal ici</translation>
+    </message>
+    <message>
+        <source>Use as Wallpaper</source>
+        <translation>Utiliser comme fond d’écran</translation>
+    </message>
+    <message>
         <source>Add to Sidebar</source>
         <translation>Ajouter à la barre latérale</translation>
     </message>
     <message>
-        <source>Ctrl+Super+T</source>
-        <translation>Ctrl+Super+T</translation>
+        <source>Delete…</source>
+        <translation>Supprimer…</translation>
     </message>
     <message numerus="yes">
         <source>Rename %n Items…</source>
@@ -3564,6 +4308,10 @@
             <numerusform>Renommer %n élément…</numerusform>
             <numerusform>Renommer %n éléments…</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Décompresser</translation>
     </message>
     <message numerus="yes">
         <source>Compress %n Items</source>
@@ -3583,6 +4331,10 @@
     <message>
         <source>Make Link</source>
         <translation>Créer un lien</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+A</source>
+        <translation>Super+Ctrl+A</translation>
     </message>
     <message>
         <source>Glance at “%1”</source>
@@ -3610,18 +4362,15 @@
             <numerusform>Nouveau dossier avec la sélection (%n éléments)</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Super+Ctrl+N</source>
+        <translation>Super+Ctrl+N</translation>
+    </message>
     <message numerus="yes">
         <source>Cut %n Items</source>
         <translation>
             <numerusform>Couper %n élément</numerusform>
             <numerusform>Couper %n éléments</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>Copy %n Items as Pathnames</source>
-        <translation>
-            <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
-            <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
         </translation>
     </message>
     <message>
@@ -3665,6 +4414,14 @@
         <translation>Nouveau fichier</translation>
     </message>
     <message>
+        <source>Paste Picture</source>
+        <translation>Coller l’image</translation>
+    </message>
+    <message>
+        <source>Paste Text</source>
+        <translation>Coller le texte</translation>
+    </message>
+    <message>
         <source>Ctrl+V</source>
         <translation>Ctrl+V</translation>
     </message>
@@ -3673,6 +4430,17 @@
         <translation>
             <numerusform>Coller %n élément</numerusform>
             <numerusform>Coller %n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy the Path of “%1”</source>
+        <translation>Copier le chemin de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy the Paths of %n Items</source>
+        <translation>
+            <numerusform>Copier le chemin de %n élément</numerusform>
+            <numerusform>Copier le chemin de %n éléments</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -3687,16 +4455,16 @@
         <translation>Utiliser les groupes</translation>
     </message>
     <message>
-        <source>Ctrl+Super+0</source>
-        <translation>Ctrl+Super+0</translation>
-    </message>
-    <message>
         <source>List Columns</source>
         <translation>Colonnes de la liste</translation>
     </message>
     <message>
         <source>Show Hidden Files</source>
         <translation>Afficher les fichiers cachés</translation>
+    </message>
+    <message>
+        <source>Ctrl+H</source>
+        <translation>Ctrl+H</translation>
     </message>
     <message>
         <source>Ctrl+Shift+P</source>
@@ -3759,6 +4527,18 @@
         <translation>Super+4</translation>
     </message>
     <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <source>Original Location</source>
+        <translation>Emplacement d’origine</translation>
+    </message>
+    <message>
+        <source>Deleted</source>
+        <translation>Supprimé le</translation>
+    </message>
+    <message>
         <source>Send with LocalSend…</source>
         <translation>Envoyer avec LocalSend…</translation>
     </message>
@@ -3783,6 +4563,10 @@
         <translation>Liste</translation>
     </message>
     <message>
+        <source>Was in</source>
+        <translation>Venait de</translation>
+    </message>
+    <message>
         <source>%1 (default)</source>
         <translation>%1 (par défaut)</translation>
     </message>
@@ -3795,20 +4579,12 @@
         <translation>Compresser «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Ctrl+Super+A</source>
-        <translation>Ctrl+Super+A</translation>
-    </message>
-    <message>
         <source>Show Original</source>
         <translation>Afficher l’original</translation>
     </message>
     <message>
         <source>Ctrl+R</source>
         <translation>Ctrl+R</translation>
-    </message>
-    <message>
-        <source>Ctrl+Super+N</source>
-        <translation>Ctrl+Super+N</translation>
     </message>
     <message>
         <source>Cut “%1”</source>
@@ -3819,16 +4595,8 @@
         <translation>Ctrl+X</translation>
     </message>
     <message>
-        <source>Copy “%1” as Pathname</source>
-        <translation>Copier «&#xa0;%1&#xa0;» en tant que chemin d’accès</translation>
-    </message>
-    <message>
         <source>Ctrl+Alt+C</source>
         <translation>Ctrl+Alt+C</translation>
-    </message>
-    <message>
-        <source>New Terminal at Folder</source>
-        <translation>Nouveau terminal au dossier</translation>
     </message>
     <message>
         <source>Paste Item</source>
@@ -3845,10 +4613,6 @@
     <message>
         <source>Ctrl+Alt+V</source>
         <translation>Ctrl+Alt+V</translation>
-    </message>
-    <message>
-        <source>Ctrl+Shift+.</source>
-        <translation>Ctrl+Maj+.</translation>
     </message>
     <message>
         <source>Hide Preview</source>
@@ -3875,10 +4639,6 @@
         <translation>Aucun</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
-    </message>
-    <message>
         <source>Date Last Opened</source>
         <translation>Date de dernière ouverture</translation>
     </message>
@@ -3893,6 +4653,14 @@
     <message>
         <source>Name</source>
         <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+T</source>
+        <translation>Super+Ctrl+T</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+0</source>
+        <translation>Super+Ctrl+0</translation>
     </message>
     <message>
         <source>Kind</source>
@@ -3931,11 +4699,11 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>Tags…</source>
-        <translation>Tags…</translation>
+        <translation>Étiquettes…</translation>
     </message>
     <message>
         <source>Action</source>
@@ -3971,23 +4739,23 @@
     </message>
     <message>
         <source>Tags of “%1”</source>
-        <translation>Tags de «&#xa0;%1&#xa0;»</translation>
+        <translation>Étiquettes de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Add Tags…</source>
-        <translation>Ajouter des tags…</translation>
+        <translation>Ajouter des étiquettes…</translation>
     </message>
     <message>
         <source>Add Tags</source>
-        <translation>Ajouter des tags</translation>
+        <translation>Ajouter des étiquettes</translation>
     </message>
     <message>
         <source>Remove the tag %1</source>
-        <translation>Retirer le tag %1</translation>
+        <translation>Retirer l’étiquette&#xa0;%1</translation>
     </message>
     <message numerus="yes">
         <source>%n items</source>
@@ -4008,6 +4776,22 @@
         <source>Paused</source>
         <translation>En pause</translation>
     </message>
+    <message>
+        <source>Undone in “%1”: %2</source>
+        <translation>Annulé dans «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Read-only folder</source>
+        <translation>Dossier en lecture seule</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
+    </message>
     <message numerus="yes">
         <source>%n of %1 selected</source>
         <translation>
@@ -4023,8 +4807,8 @@
     <message numerus="yes">
         <source>Tags of %n Items</source>
         <translation>
-            <numerusform>Tags de %n élément</numerusform>
-            <numerusform>Tags de %n éléments</numerusform>
+            <numerusform>Étiquettes de&#xa0;%n élément</numerusform>
+            <numerusform>Étiquettes de&#xa0;%n éléments</numerusform>
         </translation>
     </message>
     <message>
@@ -4139,6 +4923,26 @@
         <translation>masquer toutes les fenêtres</translation>
     </message>
     <message>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
+    </message>
+    <message>
+        <source>emoji</source>
+        <translation>émoji</translation>
+    </message>
+    <message>
+        <source>smiley</source>
+        <translation>smiley</translation>
+    </message>
+    <message>
+        <source>symbol</source>
+        <translation>symbole</translation>
+    </message>
+    <message>
+        <source>special characters</source>
+        <translation>caractères spéciaux</translation>
+    </message>
+    <message>
         <source>Volume Up</source>
         <translation>Augmenter le volume</translation>
     </message>
@@ -4236,7 +5040,7 @@
     </message>
     <message>
         <source>Arrange Windows: %1</source>
-        <translation>Organiser les fenêtres&#xa0;: %1</translation>
+        <translation>Disposer les fenêtres&#xa0;: %1</translation>
     </message>
     <message>
         <source>Left</source>
@@ -4275,12 +5079,12 @@
         <translation>Remplir</translation>
     </message>
     <message>
-        <source>Center</source>
-        <translation>Centrer</translation>
-    </message>
-    <message>
         <source>Return to Previous Size</source>
         <translation>Revenir à la taille précédente</translation>
+    </message>
+    <message>
+        <source>Centre</source>
+        <translation>Centrer</translation>
     </message>
     <message>
         <source>Left &amp; Right</source>
@@ -4459,6 +5263,66 @@
         <translation>calme</translation>
     </message>
     <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>time in other cities</source>
+        <translation>heure dans d’autres villes</translation>
+    </message>
+    <message>
+        <source>time zones</source>
+        <translation>fuseaux horaires</translation>
+    </message>
+    <message>
+        <source>Time and weather of your cities (weather from wttr.in)</source>
+        <translation>Heure et météo de vos villes (météo demandée à wttr.in)</translation>
+    </message>
+    <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
+    </message>
+    <message>
+        <source>hibernation</source>
+        <translation>hibernation</translation>
+    </message>
+    <message>
+        <source>Turn Trackpad On</source>
+        <translation>Allumer le trackpad</translation>
+    </message>
+    <message>
+        <source>Turn Trackpad Off</source>
+        <translation>Éteindre le trackpad</translation>
+    </message>
+    <message>
+        <source>trackpad</source>
+        <translation>trackpad</translation>
+    </message>
+    <message>
+        <source>touchpad</source>
+        <translation>pavé tactile</translation>
+    </message>
+    <message>
+        <source>New Timer or Reminder</source>
+        <translation>Nouveau minuteur ou rappel</translation>
+    </message>
+    <message>
+        <source>timer</source>
+        <translation>minuteur</translation>
+    </message>
+    <message>
+        <source>reminder</source>
+        <translation>rappel</translation>
+    </message>
+    <message>
+        <source>alarm</source>
+        <translation>alarme</translation>
+    </message>
+    <message>
+        <source>Or type it here: “timer 10 min”, “reminder 3 pm call Awa”</source>
+        <translation>Ou écrivez ici&#xa0;: «&#xa0;minuteur 10&#xa0;min&#xa0;», «&#xa0;rappel 15&#xa0;h appeler Awa&#xa0;»</translation>
+    </message>
+    <message>
         <source>Turn Night Light On</source>
         <translation>Activer l’éclairage nocturne</translation>
     </message>
@@ -4491,6 +5355,17 @@
     </message>
 </context>
 <context>
+    <name>CaptureCountdown</name>
+    <message>
+        <source>%1 to cancel</source>
+        <translation>%1 pour annuler</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+Esc</source>
+        <translation>Super+Ctrl+Échap</translation>
+    </message>
+</context>
+<context>
     <name>CaptureThumbnailCard</name>
     <message>
         <source>Screen recording</source>
@@ -4519,6 +5394,10 @@
     <message>
         <source>Opens it in Viewer</source>
         <translation>L’ouvre dans la Visionneuse</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation>Enregistrement</translation>
     </message>
     <message>
         <source>Close</source>
@@ -4568,6 +5447,10 @@
         <translation>Destination</translation>
     </message>
     <message>
+        <source>Other Folder…</source>
+        <translation>Autre dossier…</translation>
+    </message>
+    <message>
         <source>Delay</source>
         <translation>Délai</translation>
     </message>
@@ -4594,6 +5477,10 @@
     <message>
         <source>Default Input</source>
         <translation>Entrée par défaut</translation>
+    </message>
+    <message>
+        <source>Default Input (%1)</source>
+        <translation>Entrée par défaut (%1)</translation>
     </message>
     <message>
         <source>Options</source>
@@ -4653,7 +5540,7 @@
     </message>
     <message>
         <source>Record</source>
-        <translation>Enregistrer</translation>
+        <translation>Filmer</translation>
     </message>
     <message>
         <source>Capture</source>
@@ -4667,8 +5554,8 @@
         <translation>Groupe</translation>
     </message>
     <message>
-        <source>Privilege of %1</source>
-        <translation>Privilège de %1</translation>
+        <source>Permission of %1</source>
+        <translation>Autorisation de %1</translation>
     </message>
 </context>
 <context>
@@ -4753,10 +5640,18 @@
     </message>
 </context>
 <context>
+    <name>ChooseFolder</name>
+    <message>
+        <source>Choose a folder for your captures</source>
+        <translation>Choisissez un dossier pour vos captures</translation>
+    </message>
+</context>
+<context>
     <name>CityField</name>
     <message>
-        <source>%1 - %2</source>
-        <translation>%1 - %2</translation>
+        <source>%1, %2</source>
+        <comment>a city, its country</comment>
+        <translation>%1,&#xa0;%2</translation>
     </message>
     <message>
         <source>Closest city</source>
@@ -4765,6 +5660,81 @@
     <message>
         <source>Cities</source>
         <translation>Villes</translation>
+    </message>
+</context>
+<context>
+    <name>ClickGroup</name>
+    <message>
+        <source>Open: that was a double click.</source>
+        <translation>Ouvert&#xa0;: c’était un double-clic.</translation>
+    </message>
+    <message>
+        <source>Closed: that was a double click.</source>
+        <translation>Fermé&#xa0;: c’était un double-clic.</translation>
+    </message>
+    <message>
+        <source>Two clicks, too far apart for this speed. Choose a slower one.</source>
+        <translation>Deux clics, trop éloignés pour cette vitesse. Choisissez plus lent.</translation>
+    </message>
+    <message>
+        <source>One click. Click again.</source>
+        <translation>Un clic. Cliquez encore.</translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <translation>Clics</translation>
+    </message>
+    <message>
+        <source>Main button</source>
+        <translation>Bouton principal</translation>
+    </message>
+    <message>
+        <source>The right button chooses and opens; the left one shows the menu.</source>
+        <translation>Le bouton droit choisit et ouvre&#xa0;; le gauche montre le menu.</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droit</translation>
+    </message>
+    <message>
+        <source>Double-click speed</source>
+        <translation>Vitesse du double-clic</translation>
+    </message>
+    <message>
+        <source>Slow</source>
+        <translation>Lente</translation>
+    </message>
+    <message>
+        <source>Fast</source>
+        <translation>Rapide</translation>
+    </message>
+    <message>
+        <source>Try it on this folder</source>
+        <translation>Essayez sur ce dossier</translation>
+    </message>
+    <message>
+        <source>Double-click it: it opens when the speed suits you.</source>
+        <translation>Double-cliquez dessus&#xa0;: il s’ouvre quand la vitesse vous convient.</translation>
+    </message>
+    <message>
+        <source>Folder to try, open</source>
+        <translation>Dossier d’essai, ouvert</translation>
+    </message>
+    <message>
+        <source>Folder to try, closed</source>
+        <translation>Dossier d’essai, fermé</translation>
+    </message>
+    <message>
+        <source>Open with one click</source>
+        <translation>Ouvrir d’un seul clic</translation>
+    </message>
+    <message>
+        <source>In Files and on the desktop. To choose an item without opening it, hold Ctrl.</source>
+        <translation>Dans Fichiers et sur le bureau. Pour choisir un élément sans l’ouvrir, tenez Ctrl.</translation>
     </message>
 </context>
 <context>
@@ -4936,6 +5906,14 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
+        <source>A command is still running in a terminal: %1. It will be stopped.</source>
+        <translation>Une commande tourne encore dans un terminal&#xa0;:&#xa0;%1. Elle sera arrêtée.</translation>
+    </message>
+    <message>
+        <source>Commands are still running in terminals: %1. They will be stopped.</source>
+        <translation>Des commandes tournent encore dans des terminaux&#xa0;:&#xa0;%1. Elles seront arrêtées.</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -4971,19 +5949,19 @@
         <translation>Effacer les serveurs récents</translation>
     </message>
     <message>
-        <source>Favorite Servers:</source>
+        <source>Favourite Servers:</source>
         <translation>Serveurs favoris&#xa0;:</translation>
     </message>
     <message>
-        <source>Favorite Servers</source>
+        <source>Favourite Servers</source>
         <translation>Serveurs favoris</translation>
     </message>
     <message>
-        <source>Add to Favorite Servers</source>
+        <source>Add to Favourite Servers</source>
         <translation>Ajouter aux serveurs favoris</translation>
     </message>
     <message>
-        <source>Remove from Favorite Servers</source>
+        <source>Remove from Favourite Servers</source>
         <translation>Retirer des serveurs favoris</translation>
     </message>
     <message>
@@ -4996,7 +5974,42 @@
     </message>
 </context>
 <context>
+    <name>ConnectedDetails</name>
+    <message>
+        <source>Details of %1</source>
+        <translation>Détails de %1</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Se déconnecter de %1</translation>
+    </message>
+</context>
+<context>
     <name>Connectivity</name>
+    <message>
+        <source>“%1” needs you to sign in</source>
+        <translation>«&#xa0;%1&#xa0;» vous demande de vous identifier</translation>
+    </message>
+    <message>
+        <source>This network needs you to sign in</source>
+        <translation>Ce réseau vous demande de vous identifier</translation>
+    </message>
+    <message>
+        <source>You have no internet until then. Click to open the network’s page.</source>
+        <translation>Pas d’accès à Internet avant. Cliquez pour ouvrir la page du réseau.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Sign-in needed</source>
+        <translation>Identifiez-vous</translation>
+    </message>
     <message>
         <source>Wired connection</source>
         <translation>Connexion filaire</translation>
@@ -5047,6 +6060,98 @@
     </message>
 </context>
 <context>
+    <name>Countdowns</name>
+    <message>
+        <source>Timer</source>
+        <translation>Minuteur</translation>
+    </message>
+    <message>
+        <source>Reminder</source>
+        <translation>Rappel</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <comment>hours</comment>
+        <translation>%1&#xa0;h</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <comment>minutes</comment>
+        <translation>%1&#xa0;min</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <comment>seconds</comment>
+        <translation>%1&#xa0;s</translation>
+    </message>
+    <message>
+        <source>%1 h %2</source>
+        <comment>hours and minutes, 1 h 05</comment>
+        <translation>%1&#xa0;h&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>tomorrow %1</source>
+        <comment>a time</comment>
+        <translation>demain à&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Timer: %1, until %2</source>
+        <translation>Minuteur&#xa0;:&#xa0;%1, jusqu’à&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Reminder: %1</source>
+        <translation>Rappel&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>Jusqu’à&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>For %1</source>
+        <comment>an hour</comment>
+        <translation>Pour&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Time is up: %1. It ended at %2.</source>
+        <translation>Temps écoulé&#xa0;:&#xa0;%1. C’était fini à&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Time is up: %1.</source>
+        <translation>Temps écoulé&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>Late: this reminder was for %1.</source>
+        <translation>En retard&#xa0;: ce rappel était pour&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>It is %1.</source>
+        <translation>Il est&#xa0;%1.</translation>
+    </message>
+</context>
+<context>
+    <name>CropLayer</name>
+    <message>
+        <source>Part to keep, %1 by %2 pixels</source>
+        <translation>Partie à garder, %1 sur %2 pixels</translation>
+    </message>
+    <message>
+        <source>The arrow keys move it, with Shift they change its size. Return keeps it, Escape gives it up.</source>
+        <translation>Les flèches la déplacent&#xa0;; avec Maj, elles changent sa taille. Entrée la garde, Échap abandonne.</translation>
+    </message>
+    <message>
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+</context>
+<context>
     <name>CurrentNetworkRow</name>
     <message>
         <source>Secured</source>
@@ -5057,8 +6162,12 @@
         <translation>Ouvert</translation>
     </message>
     <message>
-        <source>Signal %1 %</source>
+        <source>Signal %1%</source>
         <translation>Signal %1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Sign In…</source>
+        <translation>Se connecter…</translation>
     </message>
     <message>
         <source>Details…</source>
@@ -5286,23 +6395,106 @@
         <translation>Ouvrir les documents avec</translation>
     </message>
     <message>
-        <source>You can also choose the app for one kind of document in Files: Show Card &gt; Open with &gt; Change All…</source>
-        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers&#xa0;: Afficher la fiche &gt; Ouvrir avec &gt; Tout modifier…</translation>
+        <source>You can also choose the app for one kind of document in Files: Show Card › Open with › Change All…</source>
+        <translation>Vous pouvez aussi choisir l’app d’un type de document dans Fichiers&#xa0;: Afficher la fiche › Ouvrir avec › Tout modifier…</translation>
     </message>
 </context>
 <context>
     <name>DesktopFiles</name>
     <message>
-        <source>Could not rename &quot;%1&quot;.</source>
-        <translation>Impossible de renommer «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
         <source>untitled folder</source>
         <translation>dossier sans titre</translation>
+    </message>
+    <message>
+        <source>“%1” already has an item named “%2”</source>
+        <translation>«&#xa0;%1&#xa0;» contient déjà un élément nommé «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>“%1” already has items with %n of these names</source>
+        <translation>
+            <numerusform>«&#xa0;%1&#xa0;» contient déjà un élément qui porte l’un de ces noms</numerusform>
+            <numerusform>«&#xa0;%1&#xa0;» contient déjà des éléments qui portent&#xa0;%n de ces noms</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing is replaced. With Keep Both, a number is added to the new name.</source>
+        <translation>Rien n’est remplacé. Avec «&#xa0;Garder les deux&#xa0;», un numéro est ajouté au nouveau nom.</translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
+        <translation>Garder les deux</translation>
+    </message>
+    <message>
+        <source>Open “%1”?</source>
+        <translation>Ouvrir «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>This shortcut starts a program: %1</source>
+        <translation>Ce raccourci lance un programme&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>This shortcut starts a program in the Terminal: %1</source>
+        <translation>Ce raccourci lance un programme dans le Terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The program works in the folder “%1”.</source>
+        <translation>Ce programme travaille dans le dossier «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>This file was downloaded from %1.</source>
+        <translation>Ce fichier a été téléchargé depuis %1.</translation>
+    </message>
+    <message>
+        <source>This file was downloaded from the Internet.</source>
+        <translation>Ce fichier a été téléchargé sur Internet.</translation>
+    </message>
+    <message>
+        <source>Open it only if you know where it comes from. You are asked once.</source>
+        <translation>Ne l’ouvrez que si vous savez d’où il vient. La question n’est posée qu’une fois.</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>%1 Volume</source>
+        <translation>Volume de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Pasted picture</source>
+        <translation>Image collée</translation>
+    </message>
+    <message>
+        <source>Pasted text</source>
+        <translation>Texte collé</translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <translation>copie</translation>
+    </message>
+    <message>
+        <source>%1 link</source>
+        <translation>%1 (lien)</translation>
+    </message>
+    <message>
+        <source>Archive.zip</source>
+        <translation>Archive.zip</translation>
     </message>
 </context>
 <context>
     <name>DesktopIcon</name>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
     <message>
         <source>Rename %1</source>
         <translation>Renommer %1</translation>
@@ -5326,6 +6518,17 @@
     <message>
         <source>Rename failed</source>
         <translation>Échec du renommage</translation>
+    </message>
+</context>
+<context>
+    <name>DesktopNotice</name>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Fichiers</translation>
     </message>
 </context>
 <context>
@@ -5359,20 +6562,8 @@
         <translation>Droite</translation>
     </message>
     <message>
-        <source>Minimize windows into application icon</source>
-        <translation>Réduire les fenêtres dans l’icône de l’application</translation>
-    </message>
-    <message>
         <source>Click an open app’s icon to minimize its windows</source>
         <translation>Cliquer sur l’icône d’une app ouverte réduit ses fenêtres</translation>
-    </message>
-    <message>
-        <source>Animate opening applications</source>
-        <translation>Animer l’ouverture des applications</translation>
-    </message>
-    <message>
-        <source>Show indicators for open applications</source>
-        <translation>Afficher les indicateurs des applications ouvertes</translation>
     </message>
     <message>
         <source>Show only the windows of the current desktop</source>
@@ -5385,10 +6576,6 @@
     <message>
         <source>Apps you quit that are not kept in the Dock stay in their own section until newer ones replace them.</source>
         <translation>Les apps que vous quittez et qui ne sont pas gardées dans le Dock restent dans leur propre section jusqu’à ce que de plus récentes les remplacent.</translation>
-    </message>
-    <message>
-        <source>Show End Task in Dock menus</source>
-        <translation>Afficher Fin de tâche dans les menus du Dock</translation>
     </message>
     <message>
         <source>Dock form</source>
@@ -5419,6 +6606,22 @@
         <translation>Comportement</translation>
     </message>
     <message>
+        <source>Minimize windows into app icon</source>
+        <translation>Réduire les fenêtres dans l’icône de l’app</translation>
+    </message>
+    <message>
+        <source>Off: there is one Dock, on the display in use.</source>
+        <translation>Désactivé&#xa0;: il y a un seul Dock, sur l’écran que vous utilisez.</translation>
+    </message>
+    <message>
+        <source>Animate opening apps</source>
+        <translation>Animer l’ouverture des apps</translation>
+    </message>
+    <message>
+        <source>Show indicators for open apps</source>
+        <translation>Afficher les indicateurs des apps ouvertes</translation>
+    </message>
+    <message>
         <source>Choose a folder for the Dock</source>
         <translation>Choisir un dossier pour le Dock</translation>
     </message>
@@ -5427,24 +6630,12 @@
         <translation>Dossiers dans le Dock</translation>
     </message>
     <message>
+        <source>Show “Stop” in Dock menus</source>
+        <translation>Afficher «&#xa0;Arrêter&#xa0;» dans les menus du Dock</translation>
+    </message>
+    <message>
         <source>A folder in the Dock opens as a stack. You can also drag a folder to the right of the divider in the Dock.</source>
         <translation>Un dossier du Dock s’ouvre comme une pile. Vous pouvez aussi faire glisser un dossier à droite du séparateur dans le Dock.</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Retirer</translation>
-    </message>
-    <message>
-        <source>Remove %1 from the Dock</source>
-        <translation>Retirer %1 du Dock</translation>
-    </message>
-    <message>
-        <source>Add a folder</source>
-        <translation>Ajouter un dossier</translation>
-    </message>
-    <message>
-        <source>Add Folder…</source>
-        <translation>Ajouter un dossier…</translation>
     </message>
     <message>
         <source>Desktop</source>
@@ -5453,6 +6644,38 @@
     <message>
         <source>Show items on the desktop</source>
         <translation>Afficher les éléments sur le bureau</translation>
+    </message>
+    <message>
+        <source>Show drives</source>
+        <translation>Afficher les disques</translation>
+    </message>
+    <message>
+        <source>Show memory sticks and external drives on the desktop</source>
+        <translation>Afficher les clés USB et les disques externes sur le bureau</translation>
+    </message>
+    <message>
+        <source>Group files</source>
+        <translation>Grouper les fichiers</translation>
+    </message>
+    <message>
+        <source>By Kind</source>
+        <translation>Par type</translation>
+    </message>
+    <message>
+        <source>Group the desktop’s files by kind</source>
+        <translation>Grouper les fichiers du bureau par type</translation>
+    </message>
+    <message>
+        <source>Icon size</source>
+        <translation>Taille des icônes</translation>
+    </message>
+    <message>
+        <source>Icon size on the desktop</source>
+        <translation>Taille des icônes du bureau</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Moyenne</translation>
     </message>
     <message>
         <source>Screen corners</source>
@@ -5477,10 +6700,6 @@
     <message>
         <source>Show the Dock on all displays</source>
         <translation>Afficher le Dock sur tous les écrans</translation>
-    </message>
-    <message>
-        <source>Off: the Dock is on one display at a time, the one where the pointer last reached its edge.</source>
-        <translation>Désactivé&#xa0;: le Dock est sur un seul écran à la fois, celui dont le pointeur a touché le bord en dernier.</translation>
     </message>
     <message>
         <source>Show recent apps in Dock</source>
@@ -5596,6 +6815,11 @@
         <translation>Écran intégré</translation>
     </message>
     <message>
+        <source>%1 (%2)</source>
+        <comment>a display&apos;s model (its connector)</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
         <source>Displays</source>
         <translation>Écrans</translation>
     </message>
@@ -5644,16 +6868,40 @@
         <source>%1 Hz</source>
         <translation>%1&#xa0;Hz</translation>
     </message>
+    <message>
+        <source>the file cannot be read</source>
+        <translation>le fichier ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>it is not the colour profile of a display</source>
+        <translation>ce n’est pas le profil de couleur d’un écran</translation>
+    </message>
+    <message>
+        <source>your colour profiles folder cannot be written</source>
+        <translation>votre dossier de profils de couleur ne peut pas être modifié</translation>
+    </message>
 </context>
 <context>
     <name>DisplaysPage</name>
     <message>
         <source>Displays</source>
-        <translation>Moniteurs</translation>
+        <translation>Écrans</translation>
+    </message>
+    <message>
+        <source>Mirror of %1</source>
+        <translation>Miroir de&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Éteint</translation>
+    </message>
+    <message>
+        <source>Built-in Display</source>
+        <translation>Écran intégré</translation>
     </message>
     <message>
         <source>The change could not be tried: %1</source>
-        <translation>Le changement n’a pas pu être essayé&#xa0;: %1</translation>
+        <translation>La modification n’a pas pu être essayée&#xa0;: %1</translation>
     </message>
     <message>
         <source>The display settings could not be saved for the next login: %1</source>
@@ -5664,24 +6912,84 @@
         <translation>Les réglages d’affichage ont été rétablis avant d’être conservés.</translation>
     </message>
     <message>
-        <source>The display settings were not kept: the Grassfield shell did not answer.</source>
-        <translation>Les réglages d’affichage n’ont pas été conservés&#xa0;: le shell Grassfield n’a pas répondu.</translation>
+        <source>“%1” was not used: %2.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été utilisé&#xa0;:&#xa0;%2.</translation>
     </message>
     <message>
         <source>The change was not applied: the Grassfield shell did not answer.</source>
-        <translation>Le changement n’a pas été appliqué&#xa0;: le shell Grassfield n’a pas répondu.</translation>
+        <translation>La modification n’a pas été appliquée&#xa0;: le bureau Grassfield n’a pas répondu.</translation>
     </message>
     <message>
         <source>Display settings are not available: the Grassfield shell has not described the displays.</source>
         <translation>Les réglages des écrans ne sont pas disponibles&#xa0;: le shell Grassfield n’a pas décrit les écrans.</translation>
     </message>
     <message>
+        <source>Off or mirrored</source>
+        <translation>Éteints ou en miroir</translation>
+    </message>
+    <message>
+        <source>A display that is off comes on by itself when no other one is lit.</source>
+        <translation>Un écran éteint se rallume tout seul quand aucun autre n’est allumé.</translation>
+    </message>
+    <message>
+        <source>Use as a Display</source>
+        <translation>Utiliser comme écran</translation>
+    </message>
+    <message>
+        <source>Use %1 as a display</source>
+        <translation>Utiliser %1 comme écran</translation>
+    </message>
+    <message>
         <source>Brightness</source>
         <translation>Luminosité</translation>
     </message>
     <message>
-        <source>This display has no name Grassfield can keep its settings under.</source>
-        <translation>Cet écran n’a pas de nom sous lequel Grassfield puisse conserver ses réglages.</translation>
+        <source>Turn the picture with the computer</source>
+        <translation>Tourner l’image avec l’ordinateur</translation>
+    </message>
+    <message>
+        <source>Quick Settings has Rotation Lock, which keeps the picture as it is.</source>
+        <translation>Les Réglages rapides ont le Verrou de rotation, qui garde l’image comme elle est.</translation>
+    </message>
+    <message>
+        <source>For a computer that is also held as a tablet. Nothing turns while another display is connected.</source>
+        <translation>Pour un ordinateur que l’on tient aussi comme une tablette. Rien ne tourne tant qu’un autre écran est branché.</translation>
+    </message>
+    <message>
+        <source>For exact colours, with the file the maker of the display or a measuring probe gave you. HDR has no setting here yet.</source>
+        <translation>Pour des couleurs exactes, avec le fichier donné par le fabricant de l’écran ou par une sonde de mesure. Le HDR n’a pas encore de réglage ici.</translation>
+    </message>
+    <message>
+        <source>Colour profile</source>
+        <translation>Profil de couleur</translation>
+    </message>
+    <message>
+        <source>None: the display’s own colours</source>
+        <translation>Aucun&#xa0;: les couleurs propres à l’écran</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove the colour profile</source>
+        <translation>Retirer le profil de couleur</translation>
+    </message>
+    <message>
+        <source>Choose a File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>Choose a colour profile</source>
+        <translation>Choisir un profil de couleur</translation>
+    </message>
+    <message>
+        <source>Colour profiles (*.icc *.icm)</source>
+        <translation>Profils de couleur (*.icc *.icm)</translation>
+    </message>
+    <message>
+        <source>The brightness could not be changed</source>
+        <translation>La luminosité n’a pas pu être modifiée</translation>
     </message>
     <message>
         <source>Use as</source>
@@ -5698,6 +7006,19 @@
     <message>
         <source>Extended display</source>
         <translation>Écran étendu</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a display&apos;s model (its connector)</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>The Grassfield shell has not answered yet: the display settings are kept as soon as it does.</source>
+        <translation>Le bureau Grassfield n’a pas encore répondu&#xa0;: les réglages de l’écran seront conservés dès qu’il le fera.</translation>
+    </message>
+    <message>
+        <source>Grassfield can’t recognise this display the next time, so its settings aren’t kept.</source>
+        <translation>Grassfield ne peut pas reconnaître cet écran d’une fois à l’autre&#xa0;: ses réglages ne seront pas gardés.</translation>
     </message>
     <message>
         <source>Refresh rate</source>
@@ -5724,6 +7045,18 @@
         <translation>270°</translation>
     </message>
     <message>
+        <source>Night Light</source>
+        <translation>Éclairage nocturne</translation>
+    </message>
+    <message>
+        <source>Warmer colours, easier on the eyes in the evening.</source>
+        <translation>Des couleurs plus chaudes, plus reposantes pour les yeux le soir.</translation>
+    </message>
+    <message>
+        <source>Night Light could not be switched</source>
+        <translation>L’éclairage nocturne n’a pas pu être allumé ou éteint</translation>
+    </message>
+    <message>
         <source>Arrange…</source>
         <translation>Disposer…</translation>
     </message>
@@ -5737,6 +7070,11 @@
     <message>
         <source>Apps</source>
         <translation>Apps</translation>
+    </message>
+    <message>
+        <source>%1% done</source>
+        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
+        <translation>terminé à %1&#xa0;%</translation>
     </message>
     <message>
         <source>Trash, empty</source>
@@ -5763,9 +7101,28 @@
         <translation>%1, dossier</translation>
     </message>
     <message>
-        <source>%1 % done</source>
-        <comment>a Dock item&apos;s progress; %1 is a whole percentage</comment>
-        <translation>terminé à %1&#xa0;%</translation>
+        <source>Desktop</source>
+        <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
     </message>
     <message>
         <source>%1, minimized windows only</source>
@@ -5805,6 +7162,11 @@
         <source>%1, %2</source>
         <comment>a Dock item&apos;s name and state, then one more thing it says</comment>
         <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>an app&apos;s name, then what kind of app it is</comment>
+        <translation>%1 ·&#xa0;%2</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -5849,6 +7211,10 @@
     <message>
         <source>Empty Trash…</source>
         <translation>Vider la corbeille…</translation>
+    </message>
+    <message>
+        <source>App Not Responding</source>
+        <translation>L’app ne répond pas</translation>
     </message>
     <message>
         <source>Options</source>
@@ -5915,16 +7281,12 @@
         <translation>Ouvrir dans Fichiers</translation>
     </message>
     <message>
-        <source>Application Not Responding</source>
-        <translation>L’application ne répond pas</translation>
-    </message>
-    <message>
         <source>Recent Documents</source>
         <translation>Documents récents</translation>
     </message>
     <message>
-        <source>End Task</source>
-        <translation>Fin de tâche</translation>
+        <source>Window Layout…</source>
+        <translation>Disposition de la fenêtre…</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -5943,12 +7305,12 @@
         <translation>Vider la corbeille</translation>
     </message>
     <message>
-        <source>Unsaved changes in this application will be lost.</source>
-        <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
-    </message>
-    <message>
         <source>Stop “%1”?</source>
         <translation>Arrêter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Unsaved changes in this app will be lost.</source>
+        <translation>Les modifications non enregistrées de cette app seront perdues.</translation>
     </message>
     <message>
         <source>The document can’t be opened</source>
@@ -5985,6 +7347,25 @@
     <message>
         <source>Quit</source>
         <translation>Quitter</translation>
+    </message>
+</context>
+<context>
+    <name>DocumentIndex</name>
+    <message>
+        <source>The password was not accepted.</source>
+        <translation>Le mot de passe n’a pas été accepté.</translation>
+    </message>
+    <message>
+        <source>Another installation is still in progress. Try again in a moment.</source>
+        <translation>Une autre installation est encore en cours. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>The system needs its updates first: in Settings, open Updates and install them, then try again.</source>
+        <translation>Le système a d’abord besoin de ses mises à jour&#xa0;: dans Réglages, ouvrez Mises à jour et installez-les, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The search index could not be downloaded or installed. Look at your internet connection, then try again.</source>
+        <translation>L’index de recherche n’a pas pu être téléchargé ou installé. Vérifiez votre connexion à Internet, puis réessayez.</translation>
     </message>
 </context>
 <context>
@@ -6098,15 +7479,55 @@
     </message>
     <message>
         <source>Redo (%1)</source>
-        <translation>Refaire (%1)</translation>
+        <translation>Rétablir (%1)</translation>
     </message>
     <message>
         <source>Ctrl+Shift+Z</source>
         <translation>Ctrl+Maj+Z</translation>
     </message>
     <message>
+        <source>Put the picture back as it was captured. Undo brings your drawings back.</source>
+        <translation>Remettre l’image comme elle a été capturée. «&#xa0;Annuler&#xa0;» ramène vos dessins.</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the picture (%1)</source>
+        <translation>Copier l’image (%1)</translation>
+    </message>
+    <message>
+        <source>Ctrl+C</source>
+        <translation>Ctrl+C</translation>
+    </message>
+    <message>
+        <source>Delete the original of “%1”?</source>
+        <translation>Supprimer l’original de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The picture as it was captured, without your drawings, is removed from this computer. The saved picture stays as it is and can no longer be changed back.</source>
+        <translation>L’image telle qu’elle a été capturée, sans vos dessins, est enlevée de cet ordinateur. L’image enregistrée reste comme elle est&#xa0;; on ne pourra plus revenir en arrière.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
         <source>The capture was saved, but the clipboard could not be updated, so it was emptied. Choose Done again to try once more.</source>
         <translation>La capture a été enregistrée, mais le presse-papiers n’a pas pu être mis à jour&#xa0;: il a été vidé. Choisissez de nouveau Terminé pour réessayer.</translation>
+    </message>
+    <message>
+        <source>The picture could not be copied. Try once more.</source>
+        <translation>L’image n’a pas pu être copiée. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The original could not be deleted. It is still on this computer.</source>
+        <translation>L’original n’a pas pu être supprimé. Il est toujours sur cet ordinateur.</translation>
     </message>
     <message>
         <source>The picture file was changed by another app after it was opened. Your edits are still here.</source>
@@ -6118,7 +7539,14 @@
     </message>
     <message>
         <source>Redo</source>
-        <translation>Refaire</translation>
+        <translation>Rétablir</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n days</source>
+        <translation>
+            <numerusform>%n jour</numerusform>
+            <numerusform>%n jours</numerusform>
+        </translation>
     </message>
     <message>
         <source>Capture</source>
@@ -6139,10 +7567,6 @@
     <message>
         <source>Revert to the original</source>
         <translation>Revenir à l’original</translation>
-    </message>
-    <message>
-        <source>Put the picture back as it was captured</source>
-        <translation>Remettre l’image telle qu’elle a été capturée</translation>
     </message>
     <message>
         <source>Done</source>
@@ -6200,6 +7624,22 @@
         <translation>Drapeaux</translation>
     </message>
     <message>
+        <source>Letters</source>
+        <translation>Lettres</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>Ponctuation</translation>
+    </message>
+    <message>
+        <source>Currencies</source>
+        <translation>Monnaies</translation>
+    </message>
+    <message>
+        <source>Arrows &amp; Mathematics</source>
+        <translation>Flèches et mathématiques</translation>
+    </message>
+    <message>
         <source>All</source>
         <translation>Tous</translation>
     </message>
@@ -6215,12 +7655,45 @@
         <translation>Rechercher</translation>
     </message>
     <message>
+        <source>no skin tone</source>
+        <translation>aucune</translation>
+    </message>
+    <message>
+        <source>light skin</source>
+        <translation>claire</translation>
+    </message>
+    <message>
+        <source>medium-light skin</source>
+        <translation>assez claire</translation>
+    </message>
+    <message>
+        <source>medium skin</source>
+        <translation>moyenne</translation>
+    </message>
+    <message>
+        <source>medium-dark skin</source>
+        <translation>assez foncée</translation>
+    </message>
+    <message>
+        <source>dark skin</source>
+        <translation>foncée</translation>
+    </message>
+    <message>
+        <source>Skin tone: %1 (%2)</source>
+        <comment>the tone, then its shortcut</comment>
+        <translation>Couleur de peau&#xa0;:&#xa0;%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Ctrl+T</source>
+        <translation>Ctrl+T</translation>
+    </message>
+    <message>
         <source>Emoji grid</source>
-        <translation>Grille d’emojis</translation>
+        <translation>Grille d’émojis</translation>
     </message>
     <message>
         <source>Emoji list not available</source>
-        <translation>Liste d’emojis indisponible</translation>
+        <translation>Liste d’émojis indisponible</translation>
     </message>
     <message>
         <source>No Results</source>
@@ -6229,6 +7702,10 @@
     <message>
         <source>Categories</source>
         <translation>Catégories</translation>
+    </message>
+    <message>
+        <source>Letters and Signs</source>
+        <translation>Lettres et signes</translation>
     </message>
 </context>
 <context>
@@ -6255,7 +7732,7 @@
     </message>
     <message>
         <source>The display turns off and the session locks as set in Lock Screen, whether or not the computer sleeps.</source>
-        <translation>L’écran s’éteint et la session se verrouille selon les réglages d’Écran verrouillé, que l’ordinateur suspende son activité ou non.</translation>
+        <translation>L’écran s’éteint et la session se verrouille selon les réglages d’Écran verrouillé, que l’ordinateur se mette en veille ou non.</translation>
     </message>
     <message>
         <source>Energy Mode</source>
@@ -6263,22 +7740,34 @@
     </message>
     <message>
         <source>Prevent automatic sleeping when the display is off</source>
-        <translation>Empêcher la suspension d’activité automatique lorsque l’écran est éteint</translation>
+        <translation>Empêcher la mise en veille automatique quand l’écran est éteint</translation>
+    </message>
+    <message>
+        <source>The energy mode could not be changed</source>
+        <translation>Le mode d’énergie n’a pas pu être modifié</translation>
     </message>
 </context>
 <context>
     <name>ErrorNote</name>
     <message>
-        <source>The action failed.</source>
-        <translation>L’action a échoué.</translation>
+        <source>The change could not be made</source>
+        <translation>La modification n’a pas pu être faite</translation>
+    </message>
+    <message>
+        <source>Try again in a moment.</source>
+        <translation>Réessayez dans un instant.</translation>
     </message>
     <message>
         <source>Another change is still in progress. Try again when it is done.</source>
         <translation>Une autre modification est encore en cours. Réessayez quand elle sera terminée.</translation>
     </message>
     <message>
-        <source>The action failed: %1</source>
-        <translation>L’action a échoué&#xa0;: %1</translation>
+        <source>%1.</source>
+        <translation>%1.</translation>
+    </message>
+    <message>
+        <source>%1: %2.</source>
+        <translation>%1&#xa0;:&#xa0;%2.</translation>
     </message>
 </context>
 <context>
@@ -6292,8 +7781,8 @@
         <translation>Remplacer l’extension «&#xa0;.%1&#xa0;» par «&#xa0;.%2&#xa0;»&#xa0;?</translation>
     </message>
     <message>
-        <source>The file’s content stays the same, but it may open with another application.</source>
-        <translation>Le contenu du fichier ne change pas, mais il s’ouvrira peut-être avec une autre application.</translation>
+        <source>The file’s content stays the same, but it may open with another app.</source>
+        <translation>Le contenu du fichier ne change pas, mais il s’ouvrira peut-être avec une autre app.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -6311,6 +7800,130 @@
 <context>
     <name>FailureNotice</name>
     <message>
+        <source>“%1” could not be put back</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être remis en place</translation>
+    </message>
+    <message>
+        <source>The last change could not be undone</source>
+        <translation>La dernière modification n’a pas pu être annulée</translation>
+    </message>
+    <message>
+        <source>Its name is in use again, or it is no longer in the Trash. Nothing was changed.</source>
+        <translation>Son nom est de nouveau utilisé, ou l’élément n’est plus dans la corbeille. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be moved to the Trash</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu aller à la corbeille</translation>
+    </message>
+    <message>
+        <source>The items could not be moved to the Trash</source>
+        <translation>Les éléments n’ont pas pu aller à la corbeille</translation>
+    </message>
+    <message>
+        <source>It is still where it was. It may belong to someone else, or its disk may have no Trash.</source>
+        <translation>Rien n’a bougé. Le fichier est peut-être à quelqu’un d’autre, ou son disque n’a pas de corbeille.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be moved</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être déplacé</translation>
+    </message>
+    <message>
+        <source>Some items could not be moved</source>
+        <translation>Certains éléments n’ont pas pu être déplacés</translation>
+    </message>
+    <message>
+        <source>“%1” could not be copied</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être copié</translation>
+    </message>
+    <message>
+        <source>Some items could not be copied</source>
+        <translation>Certains éléments n’ont pas pu être copiés</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or an item of that name is already there. Nothing was replaced.</source>
+        <translation>Le disque est peut-être plein, ou un élément porte déjà ce nom. Rien n’a été remplacé.</translation>
+    </message>
+    <message>
+        <source>The folder could not be created</source>
+        <translation>Le dossier n’a pas pu être créé</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or the desktop’s folder may not be yours to change.</source>
+        <translation>Le disque est peut-être plein, ou vous n’avez pas le droit de modifier le dossier du bureau.</translation>
+    </message>
+    <message>
+        <source>No link to “%1” could be made</source>
+        <translation>Aucun lien vers «&#xa0;%1&#xa0;» n’a pu être créé</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or it may not take links.</source>
+        <translation>Le disque est peut-être plein, ou il n’accepte pas les liens.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be compressed</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être compressé</translation>
+    </message>
+    <message>
+        <source>The items could not be compressed</source>
+        <translation>Les éléments n’ont pas pu être compressés</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or an item may not be yours to read.</source>
+        <translation>Le disque est peut-être plein, ou vous n’avez pas le droit de lire un des éléments.</translation>
+    </message>
+    <message>
+        <source>What you copied could not be pasted</source>
+        <translation>Ce que vous avez copié n’a pas pu être collé</translation>
+    </message>
+    <message>
+        <source>Copy it again, then paste it while its app is still open.</source>
+        <translation>Copiez-le de nouveau, puis collez-le pendant que son app est encore ouverte.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be opened</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouvert</translation>
+    </message>
+    <message>
+        <source>No app may be set for it. Right-click it and choose Open With.</source>
+        <translation>Aucune app n’est peut-être prévue pour lui. Faites un clic droit dessus et choisissez Ouvrir avec.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be taken out yet</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas encore être retiré</translation>
+    </message>
+    <message>
+        <source>One of its files is still in use. Close the app that uses it, then eject it again.</source>
+        <translation>Un de ses fichiers est encore utilisé. Fermez l’app qui s’en sert, puis éjectez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be inserted</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être inséré</translation>
+    </message>
+    <message>
+        <source>The app did not take it. Click where you type, then choose it again.</source>
+        <translation>L’app ne l’a pas pris. Cliquez là où vous écrivez, puis choisissez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>The folder may be full, or you may not be allowed to change it. Nothing was replaced.</source>
+        <translation>Le dossier est peut-être plein, ou vous n’avez pas le droit de le modifier. Rien n’a été remplacé.</translation>
+    </message>
+    <message>
+        <source>The computer could not hibernate</source>
+        <translation>L’ordinateur n’a pas pu passer en veille prolongée</translation>
+    </message>
+    <message>
+        <source>Nothing was lost. Close a few large apps and try again, or choose Sleep.</source>
+        <translation>Rien n’est perdu. Fermez quelques grosses apps et réessayez, ou choisissez Mettre en veille.</translation>
+    </message>
+    <message>
+        <source>The file could not be dropped</source>
+        <translation>Le fichier n’a pas pu être déposé</translation>
+    </message>
+    <message>
+        <source>It is still where it was. Drag it again.</source>
+        <translation>Il est toujours à sa place. Faites-le glisser de nouveau.</translation>
+    </message>
+    <message>
         <source>The Trash could not be emptied</source>
         <translation>La corbeille n’a pas pu être vidée</translation>
     </message>
@@ -6320,7 +7933,7 @@
     </message>
     <message>
         <source>Night Light could not be changed</source>
-        <translation>La lumière nocturne n’a pas pu être modifiée</translation>
+        <translation>L’éclairage nocturne n’a pas pu être modifié</translation>
     </message>
     <message>
         <source>The screen’s colours stay as they were. Try again in a moment.</source>
@@ -6350,6 +7963,14 @@
         <source>Try again, or turn the device off.</source>
         <translation>Réessayez, ou éteignez l’appareil.</translation>
     </message>
+    <message>
+        <source>The screen is not locked</source>
+        <translation>L’écran n’est pas verrouillé</translation>
+    </message>
+    <message>
+        <source>The system file that checks your password is missing, so the lock could not be opened again. Click to repair it, then lock again.</source>
+        <translation>Le fichier système qui vérifie votre mot de passe manque&#xa0;: l’écran verrouillé ne pourrait plus s’ouvrir. Cliquez pour le réparer, puis verrouillez de nouveau.</translation>
+    </message>
 </context>
 <context>
     <name>Feed</name>
@@ -6367,10 +7988,46 @@
     </message>
 </context>
 <context>
+    <name>FeedCountdowns</name>
+    <message>
+        <source>Timers and Reminders</source>
+        <translation>Minuteurs et rappels</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <comment>a timer or a reminder</comment>
+        <translation>Supprimer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>New timer or reminder</source>
+        <translation>Nouveau minuteur ou rappel</translation>
+    </message>
+    <message>
+        <source>The list is full: delete one first.</source>
+        <translation>La liste est pleine&#xa0;: supprimez-en un d’abord.</translation>
+    </message>
+    <message>
+        <source>%1. Return sets it.</source>
+        <translation>%1. Entrée pour valider.</translation>
+    </message>
+    <message>
+        <source>For example: 10 min pasta, or 3 pm call Awa</source>
+        <translation>Par exemple&#xa0;: 10&#xa0;min pâtes, ou 15&#xa0;h appeler Awa</translation>
+    </message>
+</context>
+<context>
     <name>FeedHead</name>
     <message>
         <source>The Feed</source>
         <translation>Le Fil</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
     </message>
     <message>
         <source>Calm</source>
@@ -6455,6 +8112,10 @@
 <context>
     <name>FileList</name>
     <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
         <source>Files</source>
         <translation>Fichiers</translation>
     </message>
@@ -6469,18 +8130,6 @@
     <message>
         <source>Date Last Opened</source>
         <translation>Date de dernière ouverture</translation>
-    </message>
-    <message>
-        <source>Tags</source>
-        <translation>Tags</translation>
-    </message>
-    <message>
-        <source>Application</source>
-        <translation>Application</translation>
-    </message>
-    <message>
-        <source>Comment</source>
-        <translation>Commentaire</translation>
     </message>
     <message>
         <source>Date Modified</source>
@@ -6515,12 +8164,28 @@
         <translation>Afficher le contenu</translation>
     </message>
     <message>
+        <source>Deleted</source>
+        <translation>Supprimé le</translation>
+    </message>
+    <message>
         <source>Size</source>
         <translation>Taille</translation>
     </message>
     <message>
         <source>Kind</source>
         <translation>Type</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation>Étiquettes</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Commentaire</translation>
+    </message>
+    <message>
+        <source>Was in</source>
+        <translation>Venait de</translation>
     </message>
 </context>
 <context>
@@ -6546,16 +8211,8 @@
         <translation>Images</translation>
     </message>
     <message>
-        <source>Movies</source>
-        <translation>Vidéos</translation>
-    </message>
-    <message>
         <source>Music</source>
         <translation>Musique</translation>
-    </message>
-    <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
     </message>
     <message>
         <source>Archives</source>
@@ -6598,14 +8255,6 @@
         <translation>1 Mo à 100 Mo</translation>
     </message>
     <message>
-        <source>100 KB to 1 MB</source>
-        <translation>100 Ko à 1 Mo</translation>
-    </message>
-    <message>
-        <source>Less than 100 KB</source>
-        <translation>Moins de 100 Ko</translation>
-    </message>
-    <message>
         <source>Zero bytes</source>
         <translation>Zéro octet</translation>
     </message>
@@ -6631,6 +8280,134 @@
         </translation>
     </message>
     <message>
+        <source>Desktop</source>
+        <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
+        <source>100 kB to 1 MB</source>
+        <translation>100 ko à 1 Mo</translation>
+    </message>
+    <message>
+        <source>Less than 100 kB</source>
+        <translation>Moins de 100 ko</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1 ko</translation>
+    </message>
+    <message>
+        <source>Templates</source>
+        <translation>Modèles</translation>
+    </message>
+    <message>
+        <source>Public</source>
+        <translation>Public</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
+        <source>Contact card</source>
+        <translation>Carte de contact</translation>
+    </message>
+    <message>
+        <source>Calendar event</source>
+        <translation>Événement d’agenda</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>Livre numérique</translation>
+    </message>
+    <message>
+        <source>App launcher</source>
+        <translation>Lanceur d’app</translation>
+    </message>
+    <message>
+        <source>AppImage app</source>
+        <translation>App AppImage</translation>
+    </message>
+    <message>
+        <source>Disk image</source>
+        <translation>Image de disque</translation>
+    </message>
+    <message>
+        <source>TAR archive</source>
+        <translation>Archive TAR</translation>
+    </message>
+    <message>
+        <source>ODS spreadsheet</source>
+        <translation>Classeur ODS</translation>
+    </message>
+    <message>
+        <source>Excel spreadsheet</source>
+        <translation>Classeur Excel</translation>
+    </message>
+    <message>
+        <source>PowerPoint slides</source>
+        <translation>Diapos PowerPoint</translation>
+    </message>
+    <message>
+        <source>Word document</source>
+        <translation>Document Word</translation>
+    </message>
+    <message>
+        <source>you don’t have permission</source>
+        <translation>vous n’en avez pas le droit</translation>
+    </message>
+    <message>
+        <source>the disk is read-only</source>
+        <translation>le disque est en lecture seule</translation>
+    </message>
+    <message>
+        <source>the disk is full</source>
+        <translation>le disque est plein</translation>
+    </message>
+    <message>
+        <source>the item isn’t there any more</source>
+        <translation>l’élément n’est plus là</translation>
+    </message>
+    <message>
+        <source>another item has this name</source>
+        <translation>un autre élément porte ce nom</translation>
+    </message>
+    <message>
+        <source>an app is using it</source>
+        <translation>une app l’utilise</translation>
+    </message>
+    <message>
+        <source>the name is too long</source>
+        <translation>le nom est trop long</translation>
+    </message>
+    <message>
+        <source>this disk can’t do it</source>
+        <translation>ce disque ne le permet pas</translation>
+    </message>
+    <message>
+        <source>the disk has a problem, or was taken out</source>
+        <translation>le disque a un problème, ou a été retiré</translation>
+    </message>
+    <message>
+        <source>the disk refused it</source>
+        <translation>le disque l’a refusé</translation>
+    </message>
+    <message>
         <source>%1 “%2”</source>
         <translation>%1 «&#xa0;%2&#xa0;»</translation>
     </message>
@@ -6644,15 +8421,11 @@
     </message>
     <message>
         <source>No Tags</source>
-        <translation>Sans tag</translation>
+        <translation>Sans étiquette</translation>
     </message>
     <message>
         <source>1 byte</source>
         <translation>1 octet</translation>
-    </message>
-    <message>
-        <source>%1 KB</source>
-        <translation>%1 Ko</translation>
     </message>
     <message>
         <source>%1 MB</source>
@@ -6691,6 +8464,13 @@
     <message>
         <source>About 1 minute</source>
         <translation>Environ 1 minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>About %n hours</source>
+        <translation>
+            <numerusform>Environ&#xa0;%n heure</numerusform>
+            <numerusform>Environ&#xa0;%n heures</numerusform>
+        </translation>
     </message>
     <message>
         <source>Preparing…</source>
@@ -6791,18 +8571,6 @@
 <context>
     <name>FilePanel</name>
     <message>
-        <source>Choose an application to open the document “%1”.</source>
-        <translation>Choisissez une application pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Choose an application to open “%1”.</source>
-        <translation>Choisissez une application pour ouvrir «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Choose an application.</source>
-        <translation>Choisissez une application.</translation>
-    </message>
-    <message>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
@@ -6811,20 +8579,12 @@
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <source>Choose Application</source>
-        <translation>Choisir une application</translation>
-    </message>
-    <message>
         <source>This location can’t be used</source>
         <translation>Cet emplacement ne peut pas être utilisé</translation>
     </message>
     <message>
         <source>“%1” can only use items on this computer. Choose an item in a folder on this computer.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut utiliser que des éléments de cet ordinateur. Choisissez un élément dans un dossier de cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>The application can only use items on this computer. Choose an item in a folder on this computer.</source>
-        <translation>L’app ne peut utiliser que des éléments de cet ordinateur. Choisissez un élément dans un dossier de cet ordinateur.</translation>
     </message>
     <message>
         <source>The name “%1” can’t be used.</source>
@@ -6858,13 +8618,6 @@
         <source>A folder in “%1” has the name of an item to save.</source>
         <translation>Un dossier de «&#xa0;%1&#xa0;» porte le nom d’un élément à enregistrer.</translation>
     </message>
-    <message numerus="yes">
-        <source>Choose an application to open the %n selected documents.</source>
-        <translation>
-            <numerusform>Choisissez une application pour ouvrir le document sélectionné.</numerusform>
-            <numerusform>Choisissez une application pour ouvrir les %n documents sélectionnés.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Recommended</source>
         <translation>Recommandées</translation>
@@ -6872,6 +8625,33 @@
     <message>
         <source>Other apps</source>
         <translation>Autres apps</translation>
+    </message>
+    <message>
+        <source>Choose an app to open the document “%1”.</source>
+        <translation>Choisissez une app pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Choose an app to open “%1”.</source>
+        <translation>Choisissez une app pour ouvrir «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message numerus="yes">
+        <source>Choose an app to open the %n selected documents.</source>
+        <translation>
+            <numerusform>Choisissez une app pour ouvrir le document sélectionné.</numerusform>
+            <numerusform>Choisissez une app pour ouvrir les %n documents sélectionnés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose an app.</source>
+        <translation>Choisissez une app.</translation>
+    </message>
+    <message>
+        <source>Choose an App</source>
+        <translation>Choisir une app</translation>
+    </message>
+    <message>
+        <source>The app can only use items on this computer. Choose an item in a folder on this computer.</source>
+        <translation>L’app ne peut utiliser que des éléments de cet ordinateur. Choisissez un élément dans un dossier de cet ordinateur.</translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
@@ -7019,14 +8799,6 @@
         <translation>Le lien web n’a pas été ouvert&#xa0;: aucun navigateur web par défaut n’est défini.</translation>
     </message>
     <message>
-        <source>An application is not a file: it cannot be opened with another application.</source>
-        <translation>Une application n’est pas un fichier&#xa0;: elle ne peut pas être ouverte avec une autre application.</translation>
-    </message>
-    <message>
-        <source>The application is no longer installed.</source>
-        <translation>L’application n’est plus installée.</translation>
-    </message>
-    <message>
         <source>“%1” could not be started.</source>
         <translation>Impossible de démarrer «&#xa0;%1&#xa0;».</translation>
     </message>
@@ -7089,10 +8861,6 @@
     <message>
         <source>The terminal couldn’t be started (xdg-terminal-exec).</source>
         <translation>Le terminal n’a pas pu être démarré (xdg-terminal-exec).</translation>
-    </message>
-    <message>
-        <source>Applications can’t be renamed here.</source>
-        <translation>Les applications ne peuvent pas être renommées ici.</translation>
     </message>
     <message>
         <source>The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.</source>
@@ -7173,14 +8941,6 @@
     <message>
         <source>Copying</source>
         <translation>Copie</translation>
-    </message>
-    <message>
-        <source>The Store can’t uninstall this application.</source>
-        <translation>Le Store ne peut pas désinstaller cette application.</translation>
-    </message>
-    <message>
-        <source>%1 items were not opened.</source>
-        <translation>%1 éléments n’ont pas été ouverts.</translation>
     </message>
     <message>
         <source>“%1” can’t be opened because it isn’t made for this computer.</source>
@@ -7292,7 +9052,7 @@
     </message>
     <message>
         <source>New Folder with Selection</source>
-        <translation>Nouveau dossier avec la sélection</translation>
+        <translation>le nouveau dossier avec la sélection</translation>
     </message>
     <message>
         <source>These items can’t be sent with LocalSend.</source>
@@ -7316,7 +9076,7 @@
     </message>
     <message>
         <source>Rename 1 Item</source>
-        <translation>Renommer 1 élément</translation>
+        <translation>le renommage de 1 élément</translation>
     </message>
     <message>
         <source>Files couldn’t keep the mark that says its contents came from the Internet on every file it holds, so nothing was expanded.</source>
@@ -7325,10 +9085,6 @@
     <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
-    </message>
-    <message>
-        <source>The default application couldn’t be changed.</source>
-        <translation>L’application par défaut n’a pas pu être modifiée.</translation>
     </message>
     <message>
         <source>copy</source>
@@ -7350,20 +9106,27 @@
         <source>Glance could not be started.</source>
         <translation>Impossible d’ouvrir Regard.</translation>
     </message>
+    <message>
+        <source>Files is waiting for your answer</source>
+        <translation>Fichiers attend votre réponse</translation>
+    </message>
+    <message>
+        <source>The “%1” that was replaced is still in the Trash: another item has its name.</source>
+        <translation>Le «&#xa0;%1&#xa0;» qui avait été remplacé est encore dans la corbeille&#xa0;: un autre élément a pris son nom.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n replaced items are still in the Trash: other items have their names.</source>
+        <translation>
+            <numerusform>%n élément remplacé est encore dans la corbeille&#xa0;: un autre a pris son nom.</numerusform>
+            <numerusform>%n éléments remplacés sont encore dans la corbeille&#xa0;: d’autres ont pris leurs noms.</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source> and %n more</source>
         <translation>
             <numerusform> et %n autre</numerusform>
             <numerusform> et %n autres</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Rotate Right</source>
-        <translation>Pivoter à droite</translation>
-    </message>
-    <message>
-        <source>Rotate Left</source>
-        <translation>Pivoter à gauche</translation>
     </message>
     <message>
         <source>Pictures</source>
@@ -7385,40 +9148,6 @@
         </translation>
     </message>
     <message>
-        <source>Create PDF</source>
-        <translation>Créer un PDF</translation>
-    </message>
-    <message>
-        <source>Convert or Resize</source>
-        <translation>Convertir ou réduire</translation>
-    </message>
-    <message>
-        <source>Annotate a Copy</source>
-        <translation>Annoter une copie</translation>
-    </message>
-    <message>
-        <source>“%1” stays: it has changed since it was created.</source>
-        <translation>«&#xa0;%1&#xa0;» reste là&#xa0;: le fichier a changé depuis sa création.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n files stay: they have changed since they were created.</source>
-        <translation>
-            <numerusform>%n fichier reste là&#xa0;: il a changé depuis sa création.</numerusform>
-            <numerusform>%n fichiers restent là&#xa0;: ils ont changé depuis leur création.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>“%1” stays: its original is gone.</source>
-        <translation>«&#xa0;%1&#xa0;» reste là&#xa0;: son original n’existe plus.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n files stay: their originals are gone.</source>
-        <translation>
-            <numerusform>%n fichier reste là&#xa0;: son original n’existe plus.</numerusform>
-            <numerusform>%n fichiers restent là&#xa0;: leurs originaux n’existent plus.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Home</source>
         <translation>Dossier personnel</translation>
     </message>
@@ -7432,6 +9161,81 @@
             <numerusform>Regard ne peut pas montrer %n de ces éléments là où il est. Copiez-le d’abord dans un dossier de cet ordinateur.</numerusform>
             <numerusform>Regard ne peut pas montrer %n de ces éléments là où ils sont. Copiez-les d’abord dans un dossier de cet ordinateur.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>These kept the change: %1. Choose “Undo” to put them back.</source>
+        <translation>Ces éléments ont gardé la modification&#xa0;: %1. Choisissez «&#xa0;Annuler&#xa0;» pour les remettre comme avant.</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items were not opened. Open them one by one to see why.</source>
+        <translation>
+            <numerusform>%n élément n’a pas été ouvert. Ouvrez-les un par un pour savoir pourquoi.</numerusform>
+            <numerusform>%n éléments n’ont pas été ouverts. Ouvrez-les un par un pour savoir pourquoi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This isn’t in the Trash any more.</source>
+        <translation>Cet élément n’est plus dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>Opening “%1”…</source>
+        <translation>Ouverture de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Opening</source>
+        <translation>Ouverture de</translation>
+    </message>
+    <message>
+        <source>There may not be enough space on the disk. Free some, then open it again.</source>
+        <translation>Il n’y a peut-être plus assez de place sur le disque. Libérez-en, puis ouvrez-la de nouveau.</translation>
+    </message>
+    <message>
+        <source>Its file may be damaged. Download it again, or look for the app in Grassfield Store.</source>
+        <translation>Son fichier est peut-être abîmé. Téléchargez-le de nouveau, ou cherchez l’app dans Grassfield Store.</translation>
+    </message>
+    <message>
+        <source>An app is not a file: it cannot be opened with another app.</source>
+        <translation>Une app n’est pas un fichier&#xa0;: elle ne peut pas être ouverte avec une autre app.</translation>
+    </message>
+    <message>
+        <source>The app is no longer installed.</source>
+        <translation>L’app n’est plus installée.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be started. Open it from Apps to see whether it still works, or choose another app with Open With.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouverte. Ouvrez-la depuis Apps pour voir si elle marche encore, ou choisissez une autre app avec «&#xa0;Ouvrir avec&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” could not be started. Installing it again from Grassfield Store may repair it.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouverte. La réinstaller depuis Grassfield Store peut la réparer.</translation>
+    </message>
+    <message>
+        <source>The Store can’t uninstall this app.</source>
+        <translation>Le Store ne peut pas désinstaller cette app.</translation>
+    </message>
+    <message>
+        <source>What was copied is no longer there. Copy it again, then paste.</source>
+        <translation>Ce qui avait été copié n’est plus là. Copiez-le de nouveau, puis collez-le.</translation>
+    </message>
+    <message>
+        <source>Pasted picture</source>
+        <translation>Image collée</translation>
+    </message>
+    <message>
+        <source>Pasted text</source>
+        <translation>Texte collé</translation>
     </message>
     <message numerus="yes">
         <source>Moving %n items…</source>
@@ -7453,6 +9257,14 @@
             <numerusform>Mise à la corbeille de %n élément…</numerusform>
             <numerusform>Mise à la corbeille de %n éléments…</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Détails</translation>
+    </message>
+    <message>
+        <source>The folder “%1” can’t be made again: the disk it was on isn’t there, or you don’t have permission. Drag the items out of the Trash to another folder.</source>
+        <translation>Le dossier «&#xa0;%1&#xa0;» ne peut pas être recréé&#xa0;: le disque où il était n’est pas là, ou vous n’en avez pas le droit. Faites glisser les éléments de la corbeille vers un autre dossier.</translation>
     </message>
     <message numerus="yes">
         <source>Putting back %n items…</source>
@@ -7595,22 +9407,34 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Make Link</source>
-        <translation>Créer un lien</translation>
+        <translation>le lien</translation>
     </message>
     <message>
         <source>Make Links</source>
-        <translation>Créer des liens</translation>
+        <translation>les liens</translation>
+    </message>
+    <message>
+        <source>Apps can’t be renamed here.</source>
+        <translation>Les apps ne peuvent pas être renommées ici.</translation>
     </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
         <translation>
-            <numerusform>Renommer %n élément</numerusform>
-            <numerusform>Renommer %n éléments</numerusform>
+            <numerusform>le renommage de&#xa0;%n élément</numerusform>
+            <numerusform>le renommage de&#xa0;%n éléments</numerusform>
         </translation>
     </message>
     <message>
         <source>Some of these items are no longer there.</source>
         <translation>Certains de ces éléments ne sont plus là.</translation>
+    </message>
+    <message>
+        <source>Files could not finish</source>
+        <translation>Fichiers n’a pas pu terminer</translation>
+    </message>
+    <message>
+        <source>“%1” is only one part of an archive made in several: Files can’t put the parts together. Ask for it in one piece, or look for an app that does in Grassfield Store.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est qu’un morceau d’une archive en plusieurs parties&#xa0;: Fichiers ne sait pas les réunir. Demandez-la en un seul fichier, ou cherchez une app qui le fait dans Grassfield Store.</translation>
     </message>
     <message>
         <source>A link keeps its own permissions: change the original item’s.</source>
@@ -7656,6 +9480,33 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Les éléments d’un dossier en lecture seule ne peuvent pas être renommés.</translation>
     </message>
     <message>
+        <source>Waiting for your answer</source>
+        <translation>En attente de votre réponse</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %n items</source>
+        <translation>
+            <numerusform>%1 sur&#xa0;%n élément</numerusform>
+            <numerusform>%1 sur&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The default app couldn’t be changed.</source>
+        <translation>L’app par défaut n’a pas pu être modifiée.</translation>
+    </message>
+    <message>
+        <source>The item couldn’t be dropped: its app didn’t say in time which one it is. Drag it again.</source>
+        <translation>L’élément n’a pas pu être déposé&#xa0;: son app n’a pas dit à temps duquel il s’agit. Faites-le glisser de nouveau.</translation>
+    </message>
+    <message>
+        <source>%1 can’t be undone: its items aren’t there any more.</source>
+        <translation>Impossible d’annuler&#xa0;%1&#xa0;: ses éléments ne sont plus là.</translation>
+    </message>
+    <message>
+        <source>This can’t be done again: the item it replaces can’t be moved to the Trash.</source>
+        <translation>Impossible de rétablir&#xa0;: l’élément à remplacer ne peut pas être mis à la corbeille.</translation>
+    </message>
+    <message>
         <source>Only files and folders can be tagged.</source>
         <translation>Seuls les fichiers et les dossiers peuvent recevoir des étiquettes.</translation>
     </message>
@@ -7665,11 +9516,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Items in the Trash can’t be tagged.</source>
-        <translation>Les éléments de la corbeille ne peuvent pas recevoir de tags.</translation>
+        <translation>Les éléments de la corbeille ne peuvent pas recevoir d’étiquettes.</translation>
     </message>
     <message>
         <source>Tags are available for files on this computer only.</source>
-        <translation>Les tags ne sont disponibles que pour les fichiers de cet ordinateur.</translation>
+        <translation>Les étiquettes ne sont disponibles que pour les fichiers de cet ordinateur.</translation>
     </message>
     <message>
         <source>Add Tag “%1”</source>
@@ -7715,6 +9566,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Change Comment</source>
         <translation>Modifier le commentaire</translation>
     </message>
+    <message numerus="yes">
+        <source>The tags of %n items couldn’t be changed: %1</source>
+        <translation>
+            <numerusform>Impossible de modifier les étiquettes de&#xa0;%n élément&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>Impossible de modifier les étiquettes de&#xa0;%n éléments&#xa0;:&#xa0;%1</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Nothing is selected.</source>
         <translation>Rien n’est sélectionné.</translation>
@@ -7739,9 +9597,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>The look of “%1” couldn’t be changed: %2</source>
         <translation>L’apparence de «&#xa0;%1&#xa0;» n’a pas pu être modifiée&#xa0;: %2</translation>
     </message>
-    <message>
-        <source>The look of %1 folders couldn’t be changed: %2</source>
-        <translation>L’apparence de %1 dossiers n’a pas pu être modifiée&#xa0;: %2</translation>
+    <message numerus="yes">
+        <source>The look of %n folders couldn’t be changed: %1</source>
+        <translation>
+            <numerusform>L’apparence de&#xa0;%n dossier n’a pas pu être modifiée&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>L’apparence de&#xa0;%n dossiers n’a pas pu être modifiée&#xa0;:&#xa0;%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>Kind</source>
@@ -7773,7 +9634,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>is</source>
@@ -7796,8 +9657,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>se termine par</translation>
     </message>
     <message>
-        <source>is within last</source>
-        <translation>date de moins de</translation>
+        <source>is within the last</source>
+        <translation>est dans les derniers</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Vidéo</translation>
     </message>
     <message>
         <source>is exactly</source>
@@ -7856,10 +9725,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>ans</translation>
     </message>
     <message>
-        <source>KB</source>
-        <translation>Ko</translation>
-    </message>
-    <message>
         <source>MB</source>
         <translation>Mo</translation>
     </message>
@@ -7868,12 +9733,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Go</translation>
     </message>
     <message>
-        <source>Any</source>
-        <translation>Tous</translation>
+        <source>kB</source>
+        <translation>ko</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
+        <source>Any</source>
+        <translation>Tous</translation>
     </message>
     <message>
         <source>Archive</source>
@@ -7890,10 +9755,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Image</source>
         <translation>Image</translation>
-    </message>
-    <message>
-        <source>Movie</source>
-        <translation>Vidéo</translation>
     </message>
     <message>
         <source>Music</source>
@@ -7944,20 +9805,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>«&#xa0;%1&#xa0;» ne peut pas être copié ou déplacé ici&#xa0;: le dossier contient «&#xa0;%2&#xa0;», qui a le même nom une fois les accents composés. Renommez l’un des deux d’abord.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
-    </message>
-    <message>
         <source>“%1” couldn’t be turned: %2.</source>
-        <translation>Impossible de faire pivoter «&#xa0;%1&#xa0;»&#xa0;: %2.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu pivoter&#xa0;: %2.</translation>
     </message>
     <message>
         <source>Nothing was changed.</source>
         <translation>Rien n’a été modifié.</translation>
-    </message>
-    <message>
-        <source>These stayed changed: %1. Undo puts them back.</source>
-        <translation>Ces éléments sont restés modifiés&#xa0;: %1. Annuler les remet en place.</translation>
     </message>
     <message>
         <source>Recents</source>
@@ -7981,23 +9834,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Links can’t carry tags.</source>
-        <translation>Les liens ne peuvent pas recevoir de tags.</translation>
+        <translation>Les liens ne peuvent pas recevoir d’étiquettes.</translation>
     </message>
     <message>
         <source>This volume can’t store tags.</source>
-        <translation>Ce volume ne peut pas enregistrer de tags.</translation>
+        <translation>Ce volume ne peut pas enregistrer d’étiquettes.</translation>
     </message>
     <message>
         <source>The tags of “%1” couldn’t be read: %2</source>
-        <translation>Impossible de lire les tags de «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
+        <translation>Impossible de lire les étiquettes de «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
     </message>
     <message>
         <source>The tags of “%1” couldn’t be changed: %2</source>
-        <translation>Impossible de modifier les tags de «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
-    </message>
-    <message>
-        <source>The tags of %1 items couldn’t be changed: %2</source>
-        <translation>Impossible de modifier les tags de %1 éléments&#xa0;: %2</translation>
+        <translation>Impossible de modifier les étiquettes de «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
     </message>
 </context>
 <context>
@@ -8148,16 +9997,68 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ajouter une empreinte digitale</translation>
     </message>
     <message>
+        <source>Set Up Fingerprint</source>
+        <translation>Configurer l’empreinte</translation>
+    </message>
+    <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Open Terminal…</source>
+        <translation>Ouvrir le Terminal…</translation>
     </message>
     <message>
         <source>Another enrolment is still running.</source>
         <translation>Un autre enregistrement est encore en cours.</translation>
+    </message>
+    <message>
+        <source>Installing the reader’s software. An administrator’s password is asked first.</source>
+        <translation>Installation du logiciel du lecteur. Le mot de passe d’un administrateur est demandé d’abord.</translation>
+    </message>
+    <message>
+        <source>One more touch, to check that it is recognised.</source>
+        <translation>Posez le doigt encore une fois, pour vérifier qu’il est reconnu.</translation>
+    </message>
+    <message>
+        <source>That touch was not recognised. Rest the same finger on the sensor again.</source>
+        <translation>Le doigt n’a pas été reconnu. Reposez le même doigt sur le capteur.</translation>
+    </message>
+    <message>
+        <source>A little slower: rest your finger on the sensor again.</source>
+        <translation>Un peu moins vite&#xa0;: reposez le doigt sur le capteur.</translation>
+    </message>
+    <message>
+        <source>Turning your fingerprint on…</source>
+        <translation>Activation de votre empreinte…</translation>
+    </message>
+    <message>
+        <source>Your fingerprint is ready: it unlocks this computer and approves administrator prompts.</source>
+        <translation>Votre empreinte est prête&#xa0;: elle déverrouille cet ordinateur et valide les demandes d’administrateur.</translation>
+    </message>
+    <message>
+        <source>No fingerprint reader answers on this computer.</source>
+        <translation>Aucun lecteur d’empreintes ne répond sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The reader’s software could not be installed. Check the internet connection and install the waiting updates first.</source>
+        <translation>Le logiciel du lecteur n’a pas pu être installé. Vérifiez la connexion à Internet et installez d’abord les mises à jour en attente.</translation>
+    </message>
+    <message>
+        <source>The finger was not recognised, so nothing was turned on.</source>
+        <translation>Le doigt n’a pas été reconnu&#xa0;: rien n’a été activé.</translation>
+    </message>
+    <message>
+        <source>The fingerprint is enrolled, but it could not be turned on. Your password still works everywhere.</source>
+        <translation>L’empreinte est enregistrée, mais elle n’a pas pu être activée. Votre mot de passe marche toujours partout.</translation>
+    </message>
+    <message>
+        <source>This computer keeps its reader off until you agree in Omarchy’s own set-up, which runs in Terminal.</source>
+        <translation>Cet ordinateur garde son lecteur éteint tant que vous n’avez pas donné votre accord dans la configuration d’Omarchy, qui s’ouvre dans le Terminal.</translation>
     </message>
     <message>
         <source>Getting the fingerprint reader ready…</source>
@@ -8172,8 +10073,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Soulevez votre doigt et posez-le de nouveau sur le capteur, un peu différemment à chaque fois.</translation>
     </message>
     <message>
-        <source>Adjust your grip to capture the edges of your fingerprint.</source>
-        <translation>Ajustez votre prise pour capturer les bords de votre empreinte.</translation>
+        <source>Tilt your finger a little so its edges are read too.</source>
+        <translation>Inclinez un peu le doigt pour enregistrer les bords de l’empreinte.</translation>
     </message>
     <message>
         <source>That touch was not read. Rest your finger on the sensor again.</source>
@@ -8287,6 +10188,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucun lecteur d’empreintes n’a été trouvé.</translation>
     </message>
     <message>
+        <source>No fingerprint reader was found on this computer.</source>
+        <translation>Aucun lecteur d’empreintes n’a été trouvé sur cet ordinateur.</translation>
+    </message>
+    <message>
         <source>Omarchy’s setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.</source>
         <translation>La configuration d’Omarchy les active ensemble. Quand le lecteur n’est pas disponible (écran rabattu), le mot de passe est demandé à la place.</translation>
     </message>
@@ -8342,6 +10247,80 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Set up a security key</source>
         <translation>Configurer une clé de sécurité</translation>
     </message>
+    <message>
+        <source>The fingerprints could not be changed</source>
+        <translation>Les empreintes n’ont pas pu être modifiées</translation>
+    </message>
+</context>
+<context>
+    <name>FirmwareGroup</name>
+    <message>
+        <source>Firmware</source>
+        <translation>Micrologiciels</translation>
+    </message>
+    <message>
+        <source>Firmware is the small program inside a part of the computer: what starts it, its battery, a dock, a mouse. Not every maker offers it here.</source>
+        <translation>Un micrologiciel est le petit programme placé dans une pièce de l’ordinateur&#xa0;: ce qui le démarre, sa batterie, une station d’accueil, une souris. Tous les fabricants ne le proposent pas ici.</translation>
+    </message>
+    <message>
+        <source>Firmware updates</source>
+        <translation>Mises à jour des micrologiciels</translation>
+    </message>
+    <message>
+        <source>Looking for firmware updates…</source>
+        <translation>Recherche des mises à jour des micrologiciels…</translation>
+    </message>
+    <message>
+        <source>Firmware updates could not be read</source>
+        <translation>Les mises à jour des micrologiciels n’ont pas pu être lues</translation>
+    </message>
+    <message>
+        <source>No firmware update is waiting</source>
+        <translation>Aucune mise à jour de micrologiciel n’attend</translation>
+    </message>
+    <message>
+        <source>1 firmware update is waiting</source>
+        <translation>1 mise à jour de micrologiciel attend</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n firmware updates are waiting</source>
+        <translation>
+            <numerusform>%n mise à jour de micrologiciel attend</numerusform>
+            <numerusform>%n mises à jour de micrologiciels attendent</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The first check installs one piece of software, then looks for updates.</source>
+        <translation>La première vérification installe un logiciel, puis cherche les mises à jour.</translation>
+    </message>
+    <message>
+        <source>Check again. If it goes on, restart the computer.</source>
+        <translation>Vérifiez de nouveau. Si cela continue, redémarrez l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>Check Now</source>
+        <translation>Vérifier maintenant</translation>
+    </message>
+    <message>
+        <source>Check…</source>
+        <translation>Vérifier…</translation>
+    </message>
+    <message>
+        <source>Check for firmware updates</source>
+        <translation>Chercher les mises à jour des micrologiciels</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the firmware updates</source>
+        <translation>Installer les mises à jour des micrologiciels</translation>
+    </message>
+    <message>
+        <source>%1 → %2</source>
+        <translation>%1 →&#xa0;%2</translation>
+    </message>
 </context>
 <context>
     <name>FocusPage</name>
@@ -8351,15 +10330,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Calm holds back banners and alert sounds, except critical ones and those of the apps you allow. Notifications still collect in the Feed. Calm is also in Quick Settings and, while it is on, in the menu bar.</source>
-        <translation>Calme retient les bannières et les sons d’alerte, sauf les critiques et ceux des apps que vous autorisez. Les notifications s’accumulent toujours dans Le Fil. Calme est aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
+        <translation>Calme retient les bannières et les sons d’alerte, sauf les critiques et ceux des apps que vous autorisez. Les notifications s’accumulent toujours dans le Fil. Calme est aussi dans les Réglages rapides et, quand il est activé, dans la barre des menus.</translation>
     </message>
     <message>
         <source>Schedule</source>
         <translation>Horaire</translation>
     </message>
     <message>
-        <source>Turned off during its hours, Calm stays off until they start again.</source>
-        <translation>Désactivé pendant ses heures, Calme le reste jusqu’à leur prochain début.</translation>
+        <source>If you turn Calm off during its hours, it stays off until the next ones.</source>
+        <translation>Si vous désactivez Calme pendant la plage prévue, il ne reviendra qu’à la prochaine.</translation>
     </message>
     <message>
         <source>Turn on automatically</source>
@@ -8419,22 +10398,65 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>FolderList</name>
+    <message>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>“%1” is already in the list.</source>
+        <translation>«&#xa0;%1&#xa0;» est déjà dans la liste.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the list</source>
+        <translation>Retirer&#xa0;%1 de la liste</translation>
+    </message>
+    <message>
+        <source>Add a folder</source>
+        <translation>Ajouter un dossier</translation>
+    </message>
+    <message>
+        <source>The list holds %1 folders at most. Remove one to add another.</source>
+        <translation>La liste contient&#xa0;%1 dossiers au maximum. Retirez-en un pour en ajouter un autre.</translation>
+    </message>
+    <message>
+        <source>Add Folder…</source>
+        <translation>Ajouter un dossier…</translation>
+    </message>
+</context>
+<context>
     <name>FolderModel</name>
     <message>
         <source>This folder can’t be shown: Files is expanding or compressing items in it.</source>
         <translation>Ce dossier ne peut pas être affiché&#xa0;: Fichiers y décompresse ou y compresse des éléments.</translation>
-    </message>
-    <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
-    </message>
-    <message>
-        <source>Text files can be searched in a folder. In the whole home folder, it needs the search index (localsearch), which isn’t available.</source>
-        <translation>Les fichiers texte peuvent être cherchés dans un dossier. Dans tout le dossier personnel, il faut l’index de recherche (localsearch), qui n’est pas disponible.</translation>
-    </message>
-    <message>
-        <source>Searching the contents of files needs the search index (localsearch), which isn’t available.</source>
-        <translation>Chercher dans le contenu des fichiers demande l’index de recherche (localsearch), qui n’est pas disponible.</translation>
     </message>
     <message>
         <source>Only the first %1 results are shown: add words or rules to narrow the search.</source>
@@ -8445,8 +10467,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>La recherche s’est arrêtée avant la fin, il y a trop d’éléments ici&#xa0;: cherchez dans un dossier plus petit pour tout voir.</translation>
     </message>
     <message>
-        <source>Only text files were read: other documents need the search index (localsearch).</source>
-        <translation>Seuls les fichiers texte ont été lus&#xa0;: les autres documents demandent l’index de recherche (localsearch).</translation>
+        <source>The connection was cancelled.</source>
+        <translation>La connexion a été annulée.</translation>
+    </message>
+    <message>
+        <source>Until then, text files can be searched in a folder.</source>
+        <translation>En attendant, les fichiers texte peuvent être cherchés dans un dossier.</translation>
+    </message>
+    <message>
+        <source>Only text files were read: the other documents need document search.</source>
+        <translation>Seuls les fichiers texte ont été lus&#xa0;: les autres documents demandent la recherche dans les documents.</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Recents</source>
@@ -8467,10 +10501,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Trash</source>
         <translation>Corbeille</translation>
-    </message>
-    <message>
-        <source>Application</source>
-        <translation>Application</translation>
     </message>
     <message numerus="yes">
         <source>Over %Ln items</source>
@@ -8495,12 +10525,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 sans les dossiers</translation>
     </message>
     <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
     </message>
     <message>
         <source>Tags are only searched in local folders.</source>
-        <translation>Les tags ne sont recherchés que dans les dossiers locaux.</translation>
+        <translation>Les étiquettes ne sont recherchées que dans les dossiers locaux.</translation>
     </message>
     <message>
         <source>This search can’t be read.</source>
@@ -8531,12 +10565,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le serveur est introuvable.</translation>
     </message>
     <message>
+        <source>The server “%1” can’t be found. Check its name and your network connection.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» est introuvable. Vérifiez son nom et votre connexion au réseau.</translation>
+    </message>
+    <message>
         <source>The server isn’t responding.</source>
         <translation>Le serveur ne répond pas.</translation>
     </message>
     <message>
+        <source>The server “%1” isn’t responding. It may be off, or on another network.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» ne répond pas. Il est peut-être éteint, ou sur un autre réseau.</translation>
+    </message>
+    <message>
         <source>The server didn’t accept the name or the password.</source>
         <translation>Le serveur n’a pas accepté le nom ou le mot de passe.</translation>
+    </message>
+    <message>
+        <source>The server “%1” didn’t accept the name or the password.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» n’a pas accepté le nom ou le mot de passe.</translation>
     </message>
     <message>
         <source>The disk can’t be opened.</source>
@@ -8566,8 +10612,36 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce dossier est vide.</translation>
     </message>
     <message>
-        <source>The contents of files can’t be searched here.</source>
-        <translation>Le contenu des fichiers ne peut pas être cherché ici.</translation>
+        <source>What are you looking for?</source>
+        <translation>Que cherchez-vous&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Turning on document search…</source>
+        <translation>Activation de la recherche dans les documents…</translation>
+    </message>
+    <message>
+        <source>Words inside documents can’t be searched yet.</source>
+        <translation>Les mots écrits dans les documents ne peuvent pas encore être cherchés.</translation>
+    </message>
+    <message>
+        <source>Type a word, or choose a rule above.</source>
+        <translation>Tapez un mot, ou choisissez une règle au-dessus.</translation>
+    </message>
+    <message>
+        <source>Your documents have to be read once for that. It happens on this computer, and nothing is sent.</source>
+        <translation>Pour cela, vos documents doivent d’abord être lus une fois. Tout se passe sur cet ordinateur, rien n’est envoyé.</translation>
+    </message>
+    <message>
+        <source>Your documents are being read for the first time. Search again in a few minutes.</source>
+        <translation>Vos documents sont lus pour la première fois. Cherchez de nouveau dans quelques minutes.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Turn On Document Search…</source>
+        <translation>Activer la recherche dans les documents…</translation>
     </message>
 </context>
 <context>
@@ -8608,11 +10682,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>une autre fenêtre de Fichiers enregistre ses réglages de présentation</translation>
     </message>
     <message>
-        <source>the view settings lock file can&apos;t be created</source>
+        <source>the view settings lock file can’t be created</source>
         <translation>le fichier de verrou des réglages de présentation ne peut pas être créé</translation>
     </message>
     <message>
-        <source>the view settings file can&apos;t be read, so it is left as it is</source>
+        <source>the view settings file can’t be read, so it is left as it is</source>
         <translation>le fichier des réglages de présentation est illisible, il est laissé tel quel</translation>
     </message>
     <message>
@@ -8621,11 +10695,182 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
-    <name>ForceQuitPanel</name>
+    <name>FontListSheet</name>
     <message>
-        <source>Unsaved changes in this application will be lost.</source>
-        <translation>Les modifications non enregistrées de cette application seront perdues.</translation>
+        <source>All Fonts</source>
+        <translation>Toutes les polices</translation>
     </message>
+    <message>
+        <source>1 font family is installed.</source>
+        <translation>1 famille de polices est installée.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n font families are installed.</source>
+        <translation>
+            <numerusform>%n famille de polices est installée.</numerusform>
+            <numerusform>%n familles de polices sont installées.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Rechercher</translation>
+    </message>
+    <message>
+        <source>Font families</source>
+        <translation>Familles de polices</translation>
+    </message>
+    <message>
+        <source>No font has this name</source>
+        <translation>Aucune police ne porte ce nom</translation>
+    </message>
+</context>
+<context>
+    <name>FontSheet</name>
+    <message>
+        <source>Not a Font</source>
+        <translation>Pas une police</translation>
+    </message>
+    <message>
+        <source>Install “%1”?</source>
+        <translation>Installer «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Install this font?</source>
+        <translation>Installer cette police&#xa0;?</translation>
+    </message>
+    <message>
+        <source>It is added for your account only. Apps that are open can use it once you open them again.</source>
+        <translation>Elle est ajoutée pour votre compte seulement. Les apps déjà ouvertes l’auront quand vous les rouvrirez.</translation>
+    </message>
+    <message>
+        <source>“%1” is not a font that can be installed. Fonts are .ttf and .otf files.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas une police que l’on peut installer. Les polices sont des fichiers .ttf et .otf.</translation>
+    </message>
+    <message>
+        <source>Install</source>
+        <translation>Installer</translation>
+    </message>
+    <message>
+        <source>The font was not installed: %1.</source>
+        <translation>La police n’a pas été installée&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>The quick brown fox jumps over the lazy dog.</source>
+        <translation>Voix ambiguë d’un cœur qui préfère les jattes de kiwis.</translation>
+    </message>
+    <message>
+        <source>A sentence written with this font</source>
+        <translation>Une phrase écrite avec cette police</translation>
+    </message>
+</context>
+<context>
+    <name>Fonts</name>
+    <message>
+        <source>the file cannot be read</source>
+        <translation>le fichier ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>it is not a TrueType or OpenType font</source>
+        <translation>ce n’est pas une police TrueType ou OpenType</translation>
+    </message>
+    <message>
+        <source>your fonts folder cannot be written</source>
+        <translation>votre dossier de polices ne peut pas être modifié</translation>
+    </message>
+    <message>
+        <source>it is not one of your own fonts</source>
+        <translation>ce n’est pas une de vos polices</translation>
+    </message>
+    <message>
+        <source>the Trash did not take it</source>
+        <translation>la Corbeille ne l’a pas acceptée</translation>
+    </message>
+</context>
+<context>
+    <name>FontsPage</name>
+    <message>
+        <source>Fonts</source>
+        <translation>Polices</translation>
+    </message>
+    <message>
+        <source>“%1” is in the Trash. Apps that are open keep it until you open them again.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans la Corbeille. Les apps déjà ouvertes la gardent jusqu’à ce que vous les rouvriez.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be removed: %2.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être retirée&#xa0;:&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Every letter of these fonts has the same width. Windows of the terminal that are open change once you open them again.</source>
+        <translation>Toutes les lettres de ces polices ont la même largeur. Les fenêtres du terminal déjà ouvertes changent quand vous les rouvrez.</translation>
+    </message>
+    <message>
+        <source>Terminal and code</source>
+        <translation>Terminal et code</translation>
+    </message>
+    <message>
+        <source>Font of the terminal and of code</source>
+        <translation>Police du terminal et du code</translation>
+    </message>
+    <message>
+        <source>The font could not be changed</source>
+        <translation>La police n’a pas pu être changée</translation>
+    </message>
+    <message>
+        <source>Your fonts</source>
+        <translation>Vos polices</translation>
+    </message>
+    <message>
+        <source>A font you add is for your account only. A font that belongs to an app or to the system is not in this list.</source>
+        <translation>Une police que vous ajoutez est pour votre compte seulement. Les polices d’une app ou du système ne sont pas dans cette liste.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>You have not added any font</source>
+        <translation>Vous n’avez ajouté aucune police</translation>
+    </message>
+    <message>
+        <source>Reading your fonts…</source>
+        <translation>Lecture de vos polices…</translation>
+    </message>
+    <message>
+        <source>Add a font</source>
+        <translation>Ajouter une police</translation>
+    </message>
+    <message>
+        <source>A .ttf or .otf file. You see it before it is installed.</source>
+        <translation>Un fichier .ttf ou .otf. Vous la voyez avant de l’installer.</translation>
+    </message>
+    <message>
+        <source>Choose a File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>Choose a font file</source>
+        <translation>Choisir un fichier de police</translation>
+    </message>
+    <message>
+        <source>All fonts on this computer</source>
+        <translation>Toutes les polices de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Fonts (*.ttf *.otf *.ttc *.otc)</source>
+        <translation>Polices (*.ttf *.otf *.ttc *.otc)</translation>
+    </message>
+</context>
+<context>
+    <name>ForceQuitPanel</name>
     <message>
         <source>Stop an App</source>
         <translation>Arrêter une app</translation>
@@ -8642,13 +10887,35 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
+    <message numerus="yes">
+        <source>Its %n windows will close, and unsaved changes in them will be lost.</source>
+        <translation>
+            <numerusform>Sa fenêtre se fermera, et ce qui n’y est pas enregistré sera perdu.</numerusform>
+            <numerusform>Ses&#xa0;%n fenêtres se fermeront, et ce qui n’y est pas enregistré sera perdu.</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>Open applications</source>
-        <translation>Applications ouvertes</translation>
+        <source>Unsaved changes in this app will be lost.</source>
+        <translation>Les modifications non enregistrées de cette app seront perdues.</translation>
+    </message>
+    <message>
+        <source>Open apps</source>
+        <translation>Apps ouvertes</translation>
+    </message>
+    <message>
+        <source>No open app</source>
+        <translation>Aucune app ouverte</translation>
     </message>
     <message>
         <source>%1 (Not Responding)</source>
         <translation>%1 (ne répond pas)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n windows</source>
+        <translation>
+            <numerusform>%n fenêtre</numerusform>
+            <numerusform>%n fenêtres</numerusform>
+        </translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -8681,6 +10948,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Cet ordinateur ne rejoindra plus ce réseau de lui-même, et son mot de passe enregistré est supprimé.</translation>
     </message>
     <message>
+        <source>This computer will no longer join this network on its own.</source>
+        <translation>Cet ordinateur ne rejoindra plus ce réseau tout seul.</translation>
+    </message>
+    <message>
         <source>Forget</source>
         <translation>Oublier</translation>
     </message>
@@ -8704,7 +10975,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>About</source>
-        <translation>Informations</translation>
+        <translation>À propos</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -8724,15 +10995,35 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Login Items</source>
-        <translation>Ouverture</translation>
+        <translation>Ouverture de session</translation>
     </message>
     <message>
         <source>Default Apps</source>
         <translation>Apps par défaut</translation>
     </message>
     <message>
+        <source>Fonts</source>
+        <translation>Polices</translation>
+    </message>
+    <message>
         <source>Sharing</source>
         <translation>Partage</translation>
+    </message>
+    <message>
+        <source>To come back, choose “Grassfield at the Next Login” among Omarchy’s apps, then log out.</source>
+        <translation>Pour revenir, choisissez «&#xa0;Grassfield à la prochaine connexion&#xa0;» parmi les apps d’Omarchy, puis fermez la session.</translation>
+    </message>
+    <message>
+        <source>At the Next Login</source>
+        <translation>À la prochaine connexion</translation>
+    </message>
+    <message>
+        <source>Omarchy opens once you log out and back in. Grassfield stays installed.</source>
+        <translation>Omarchy s’ouvrira quand vous aurez fermé puis rouvert la session. Grassfield reste installé.</translation>
+    </message>
+    <message>
+        <source>The session that opens when you log in.</source>
+        <translation>La session qui s’ouvrira la prochaine fois.</translation>
     </message>
 </context>
 <context>
@@ -8882,7 +11173,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <source>New Saved Search</source>
+        <translation>Nouvelle recherche enregistrée</translation>
+    </message>
+    <message>
+        <source>Open Terminal Here</source>
+        <translation>Ouvrir un terminal ici</translation>
     </message>
     <message numerus="yes">
         <source>Glance at %n Items</source>
@@ -8942,6 +11245,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Quit Process</source>
         <translation>Quitter le processus</translation>
+    </message>
+    <message>
+        <source>Quit App</source>
+        <translation>Quitter l’app</translation>
     </message>
     <message>
         <source>Inspect Process</source>
@@ -9040,10 +11347,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Type</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
-    </message>
-    <message>
         <source>Date Modified</source>
         <translation>Date de modification</translation>
     </message>
@@ -9075,14 +11378,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message>
-        <source>New Smart Folder</source>
-        <translation>Nouveau dossier intelligent</translation>
-    </message>
-    <message>
-        <source>New Terminal at Folder</source>
-        <translation>Nouveau terminal au dossier</translation>
-    </message>
-    <message>
         <source>%1 (default)</source>
         <translation>%1 (par défaut)</translation>
     </message>
@@ -9096,7 +11391,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Tags…</source>
-        <translation>Tags…</translation>
+        <translation>Étiquettes…</translation>
     </message>
     <message>
         <source>Compress “%1”</source>
@@ -9117,10 +11412,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Cut “%1”</source>
         <translation>Couper «&#xa0;%1&#xa0;»</translation>
-    </message>
-    <message>
-        <source>Copy as Pathname</source>
-        <translation>Copier en tant que chemin d’accès</translation>
     </message>
     <message>
         <source>Paste Item</source>
@@ -9161,6 +11452,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Quick Actions</source>
         <translation>Actions rapides</translation>
     </message>
+    <message>
+        <source>Delete…</source>
+        <translation>Supprimer…</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n Items</source>
         <translation>
@@ -9169,11 +11464,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message numerus="yes">
-        <source>Copy %n Items as Pathnames</source>
+        <source>Copy the Paths of %n Items</source>
         <translation>
-            <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
-            <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
+            <numerusform>Copier le chemin de %n élément</numerusform>
+            <numerusform>Copier le chemin de %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Copy Path</source>
+        <translation>Copier le chemin</translation>
     </message>
     <message numerus="yes">
         <source>Paste %n Items</source>
@@ -9181,6 +11480,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <numerusform>Coller %n élément</numerusform>
             <numerusform>Coller %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Paste Picture</source>
+        <translation>Coller l’image</translation>
+    </message>
+    <message>
+        <source>Paste Text</source>
+        <translation>Coller le texte</translation>
     </message>
     <message>
         <source>Move Item Here</source>
@@ -9378,6 +11685,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aller</translation>
     </message>
     <message>
+        <source>Open With…</source>
+        <translation>Ouvrir avec…</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Send with LocalSend…</source>
+        <translation>Envoyer avec LocalSend…</translation>
+    </message>
+    <message>
+        <source>Save a Copy…</source>
+        <translation>Enregistrer une copie…</translation>
+    </message>
+    <message>
+        <source>Use as Wallpaper</source>
+        <translation>Utiliser comme fond d’écran</translation>
+    </message>
+    <message>
         <source>Hide Thumbnails</source>
         <translation>Masquer les vignettes</translation>
     </message>
@@ -9446,6 +11773,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Pivoter à droite</translation>
     </message>
     <message>
+        <source>Crop…</source>
+        <translation>Recadrer…</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
@@ -9458,6 +11789,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nouveau mémo</translation>
     </message>
     <message>
+        <source>Show All Memos</source>
+        <translation>Afficher tous les mémos</translation>
+    </message>
+    <message>
         <source>Print…</source>
         <translation>Imprimer…</translation>
     </message>
@@ -9468,6 +11803,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Cut</source>
         <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Delete Memo…</source>
+        <translation>Supprimer le mémo…</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters…</source>
+        <translation>Émojis et caractères…</translation>
     </message>
     <message>
         <source>Font</source>
@@ -9498,7 +11841,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Liste à puces</translation>
     </message>
     <message>
-        <source>Color</source>
+        <source>Colour</source>
         <translation>Couleur</translation>
     </message>
     <message>
@@ -9564,6 +11907,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Revert to Original</source>
         <translation>Revenir à l’original</translation>
+    </message>
+    <message>
+        <source>Delete the Kept Original…</source>
+        <translation>Supprimer l’original gardé…</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -9670,6 +12017,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>GrassfieldAskUserAction</name>
+    <message>
+        <source>Its name can’t be used there</source>
+        <translation>Son nom n’y est pas possible</translation>
+    </message>
+    <message>
+        <source>“%1” can’t have this name there.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas garder ce nom à cet endroit.</translation>
+    </message>
+</context>
+<context>
     <name>GrassfieldAskpass</name>
     <message>
         <source>Enter a password to unlock the disk.</source>
@@ -9728,6 +12086,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Se connecter</translation>
     </message>
     <message>
+        <source>The keyboard is set to %1.</source>
+        <translation>Le clavier est réglé sur&#xa0;%1.</translation>
+    </message>
+    <message>
         <source>Hide Details</source>
         <translation>Masquer les détails</translation>
     </message>
@@ -9742,6 +12104,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Show the login service’s details</source>
         <translation>Afficher les détails du service de connexion</translation>
+    </message>
+    <message>
+        <source>Keyboard: %1</source>
+        <translation>Clavier&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
         <source>Change User</source>
@@ -9784,8 +12150,293 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Éteindre maintenant&#xa0;? Appuyez de nouveau pour éteindre l’ordinateur.</translation>
     </message>
     <message>
+        <source>A session is open: the computer cannot be shut down from here.</source>
+        <translation>Une session est ouverte&#xa0;: l’ordinateur ne peut pas être éteint d’ici.</translation>
+    </message>
+    <message>
         <source>Keyboard layout: %1. Press to switch.</source>
         <translation>Disposition du clavier&#xa0;: %1. Appuyez pour changer.</translation>
+    </message>
+</context>
+<context>
+    <name>HelpPages</name>
+    <message>
+        <source>First steps</source>
+        <translation>Premiers pas</translation>
+    </message>
+    <message>
+        <source>The bar at the top holds the menus of the app in front. At its right end are the network, the sound, the battery and the clock.</source>
+        <translation>La barre du haut contient les menus de l’app au premier plan. À droite se trouvent le réseau, le son, la batterie et l’heure.</translation>
+    </message>
+    <message>
+        <source>The Dock, at the bottom, holds your apps and your folders. Right-click an icon to keep it there.</source>
+        <translation>Le Dock, en bas, contient vos apps et vos dossiers. Un clic droit sur une icône permet de l’y garder.</translation>
+    </message>
+    <message>
+        <source>The Super key, next to Alt, gives the commands: hold it and press C to copy, V to paste, S to save.</source>
+        <translation>La touche Super, à côté d’Alt, donne les commandes&#xa0;: gardez-la enfoncée et appuyez sur C pour copier, V pour coller, S pour enregistrer.</translation>
+    </message>
+    <message>
+        <source>help, guide, start, menu bar, Dock, Super key</source>
+        <translation>aide, guide, débuter, barre des menus, Dock, touche Super</translation>
+    </message>
+    <message>
+        <source>Find and open</source>
+        <translation>Trouver et ouvrir</translation>
+    </message>
+    <message>
+        <source>Open Search and type a few letters: it finds apps, files and settings, and it calculates. Return opens the first answer.</source>
+        <translation>Ouvrez la Recherche et tapez quelques lettres&#xa0;: elle trouve les apps, les fichiers et les réglages, et elle calcule. Entrée ouvre la première réponse.</translation>
+    </message>
+    <message>
+        <source>The Apps icon of the Dock shows every app of this computer.</source>
+        <translation>L’icône Apps du Dock montre toutes les apps de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>search, find, open, app, file</source>
+        <translation>recherche, chercher, trouver, ouvrir, app, fichier</translation>
+    </message>
+    <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>At the top left of a window, three buttons close it, put it away in the Dock and make it fill the screen.</source>
+        <translation>En haut à gauche d’une fenêtre, trois boutons servent à la fermer, à la ranger dans le Dock et à lui faire remplir l’écran.</translation>
+    </message>
+    <message>
+        <source>Rest the pointer on the third one to give the window half of the screen or a quarter. Or drag the window to an edge of the screen.</source>
+        <translation>Laissez la souris sur le troisième pour donner à la fenêtre la moitié ou le quart de l’écran. Ou faites glisser la fenêtre vers un bord de l’écran.</translation>
+    </message>
+    <message>
+        <source>A window put away waits at the right of the Dock: click it to bring it back.</source>
+        <translation>Une fenêtre rangée attend à droite du Dock&#xa0;: cliquez dessus pour la faire revenir.</translation>
+    </message>
+    <message>
+        <source>window, half, split, close, minimize, full screen</source>
+        <translation>fenêtre, moitié, partager l’écran, fermer, réduire, plein écran</translation>
+    </message>
+    <message>
+        <source>Overview and desktops</source>
+        <translation>Vue d’ensemble et bureaux</translation>
+    </message>
+    <message>
+        <source>The Overview shows all your open windows at once. Click one to go to it. On a trackpad, slide three fingers up.</source>
+        <translation>La Vue d’ensemble montre toutes vos fenêtres ouvertes. Cliquez sur l’une d’elles pour y aller. Sur un pavé tactile, glissez trois doigts vers le haut.</translation>
+    </message>
+    <message>
+        <source>At its top are your desktops. Add one for each thing you do, give it a name, and drag windows onto it.</source>
+        <translation>En haut se trouvent vos bureaux. Ajoutez-en un pour chaque activité, donnez-lui un nom et faites-y glisser des fenêtres.</translation>
+    </message>
+    <message>
+        <source>Slide three fingers left or right to go from one desktop to the next.</source>
+        <translation>Glissez trois doigts vers la gauche ou la droite pour passer d’un bureau à l’autre.</translation>
+    </message>
+    <message>
+        <source>overview, desktop, workspace, gesture, three fingers</source>
+        <translation>vue d’ensemble, bureau, espace de travail, geste, trois doigts</translation>
+    </message>
+    <message>
+        <source>Plateaus</source>
+        <translation>Plateaux</translation>
+    </message>
+    <message>
+        <source>With Plateaus, the window you work in stays in the middle, and the others wait in small at the side. Click one to change.</source>
+        <translation>Avec les Plateaux, la fenêtre où vous travaillez reste au milieu et les autres attendent en petit sur le côté. Cliquez sur l’une d’elles pour changer.</translation>
+    </message>
+    <message>
+        <source>Turn Plateaus on or off in Quick Settings, at the right end of the bar.</source>
+        <translation>Activez ou désactivez les Plateaux dans les Réglages rapides, à droite de la barre.</translation>
+    </message>
+    <message>
+        <source>plateaus, stages, group windows</source>
+        <translation>plateaux, grouper les fenêtres</translation>
+    </message>
+    <message>
+        <source>The Feed and Calm</source>
+        <translation>Le Fil et le mode Calme</translation>
+    </message>
+    <message>
+        <source>Notifications show at the top right, then stay in the Feed. Click the clock to open it.</source>
+        <translation>Les notifications apparaissent en haut à droite, puis restent dans le Fil. Cliquez sur l’heure pour l’ouvrir.</translation>
+    </message>
+    <message>
+        <source>Calm holds them back while you work or show your screen. Turn it on in Quick Settings; the Feed keeps everything.</source>
+        <translation>Le mode Calme les retient pendant que vous travaillez ou montrez votre écran. Activez-le dans les Réglages rapides&#xa0;; le Fil garde tout.</translation>
+    </message>
+    <message>
+        <source>notifications, feed, calm, do not disturb</source>
+        <translation>notifications, fil, calme, ne pas déranger</translation>
+    </message>
+    <message>
+        <source>Quick Settings</source>
+        <translation>Réglages rapides</translation>
+    </message>
+    <message>
+        <source>The sliders at the right end of the bar open Quick Settings: Wi-Fi, Bluetooth, sound, brightness, dark appearance.</source>
+        <translation>L’icône des curseurs, à droite de la barre, ouvre les Réglages rapides&#xa0;: Wi-Fi, Bluetooth, son, luminosité, apparence sombre.</translation>
+    </message>
+    <message>
+        <source>Everything else is in Settings, in the menu at the left end of the bar.</source>
+        <translation>Tout le reste est dans Réglages, dans le menu à gauche de la barre.</translation>
+    </message>
+    <message>
+        <source>Wi-Fi, Bluetooth, sound, volume, brightness, dark mode, settings</source>
+        <translation>Wi-Fi, Bluetooth, son, volume, luminosité, mode sombre, réglages</translation>
+    </message>
+    <message>
+        <source>Files and Glance</source>
+        <translation>Fichiers et Regard</translation>
+    </message>
+    <message>
+        <source>Select a file, in Files or on the desktop, and press Space: Glance shows it without opening an app.</source>
+        <translation>Sélectionnez un fichier, dans Fichiers ou sur le bureau, et appuyez sur Espace&#xa0;: Regard le montre sans ouvrir d’app.</translation>
+    </message>
+    <message>
+        <source>Return renames the file. Ctrl+Z takes back the last change.</source>
+        <translation>Entrée renomme le fichier. Ctrl+Z annule le dernier changement.</translation>
+    </message>
+    <message>
+        <source>Right-click a file to open it with another app, compress it, or see its card.</source>
+        <translation>Un clic droit sur un fichier permet de l’ouvrir avec une autre app, de le compresser ou de voir sa fiche.</translation>
+    </message>
+    <message>
+        <source>files, glance, preview, rename, trash, undo</source>
+        <translation>fichiers, regard, aperçu, renommer, corbeille, annuler</translation>
+    </message>
+    <message>
+        <source>Capture the screen</source>
+        <translation>Capturer l’écran</translation>
+    </message>
+    <message>
+        <source>Capture takes a picture or a video of the screen, of a window, or of a part you draw.</source>
+        <translation>Capture prend une image ou une vidéo de l’écran, d’une fenêtre ou d’une partie que vous tracez.</translation>
+    </message>
+    <message>
+        <source>The picture shows for a moment in a corner: click it to write on it, or leave it, and it is saved.</source>
+        <translation>L’image reste un moment dans un coin&#xa0;: cliquez dessus pour écrire dessus, ou laissez-la et elle est enregistrée.</translation>
+    </message>
+    <message>
+        <source>screenshot, capture the screen, picture of the screen, record a video</source>
+        <translation>capture d’écran, capturer l’écran, photo de l’écran, impression écran, filmer l’écran</translation>
+    </message>
+    <message>
+        <source>Copy, paste, characters</source>
+        <translation>Copier, coller, caractères</translation>
+    </message>
+    <message>
+        <source>What you copy stays in the clipboard history: open it to paste something older.</source>
+        <translation>Ce que vous copiez reste dans l’historique du presse-papiers&#xa0;: ouvrez-le pour coller quelque chose de plus ancien.</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters puts a smiley, an arrow or a sign in the text you are typing.</source>
+        <translation>Émojis et caractères ajoute un visage, une flèche ou un signe au texte que vous tapez.</translation>
+    </message>
+    <message>
+        <source>copy, paste, clipboard, history, emoji, special characters</source>
+        <translation>copier, coller, presse-papiers, historique, émoji, caractères spéciaux</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <translation>Signaler un problème</translation>
+    </message>
+    <message>
+        <source>If an app no longer answers, stop it with Stop an App, in the menu at the left end of the bar.</source>
+        <translation>Si une app ne répond plus, arrêtez-la avec «&#xa0;Arrêter une app&#xa0;», dans le menu à gauche de la barre.</translation>
+    </message>
+    <message>
+        <source>For a fault of Grassfield: in Settings, open About and choose Create Diagnostic Report. It writes a file in your Downloads. Your name and your documents are not in it; read it before you send it.</source>
+        <translation>Pour un défaut de Grassfield&#xa0;: dans Réglages, ouvrez À propos et créez un rapport de diagnostic. C’est un fichier, dans vos Téléchargements. Il ne contient ni votre nom ni vos documents&#xa0;; lisez-le avant de l’envoyer.</translation>
+    </message>
+    <message>
+        <source>Then say on the project’s page what you did, what you saw and what you expected, and add the file.</source>
+        <translation>Dites ensuite sur la page du projet ce que vous avez fait, vu et attendu, et joignez le fichier.</translation>
+    </message>
+    <message>
+        <source>problem, bug, report, crash, support, stop an app</source>
+        <translation>problème, bogue, rapport, plantage, assistance, arrêter une app</translation>
+    </message>
+    <message>
+        <source>Go back to Omarchy</source>
+        <translation>Revenir à Omarchy</translation>
+    </message>
+    <message>
+        <source>Omarchy’s own desktop is still on this computer, unchanged. Your files are the same in both.</source>
+        <translation>Le bureau d’Omarchy est toujours sur cet ordinateur, inchangé. Vos fichiers sont les mêmes dans les deux.</translation>
+    </message>
+    <message>
+        <source>Choose it here, then log out: it opens the next time you log in, and stays until you change it.</source>
+        <translation>Choisissez-le ici, puis fermez la session&#xa0;: il s’ouvrira à la prochaine connexion, et ainsi de suite jusqu’à ce que vous en changiez.</translation>
+    </message>
+    <message>
+        <source>To come back, open a terminal in Omarchy, type “grassfield-login set grassfield”, then log out.</source>
+        <translation>Pour revenir ici, ouvrez un terminal dans Omarchy, tapez «&#xa0;grassfield-login set grassfield&#xa0;», puis fermez la session.</translation>
+    </message>
+    <message>
+        <source>Omarchy, go back, leave Grassfield, uninstall, session</source>
+        <translation>Omarchy, revenir, quitter Grassfield, désinstaller, session</translation>
+    </message>
+</context>
+<context>
+    <name>HelpPanel</name>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <translation>Ouvrir Réglages</translation>
+    </message>
+    <message>
+        <source>Open About</source>
+        <translation>Ouvrir À propos</translation>
+    </message>
+    <message>
+        <source>Open the Project’s Page</source>
+        <translation>Ouvrir la page du projet</translation>
+    </message>
+    <message>
+        <source>Keep Grassfield</source>
+        <translation>Garder Grassfield</translation>
+    </message>
+    <message>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
+    </message>
+    <message>
+        <source>Open Omarchy at the Next Login</source>
+        <translation>Ouvrir Omarchy à la prochaine connexion</translation>
+    </message>
+    <message>
+        <source>Topics</source>
+        <translation>Sujets</translation>
+    </message>
+    <message>
+        <source>Omarchy opens at the next login.</source>
+        <translation>Omarchy s’ouvrira à la prochaine connexion.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+</context>
+<context>
+    <name>HelperAppRow</name>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>See in the Store</source>
+        <translation>Voir dans le Store</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Ouvrir&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>See %1 in the Store</source>
+        <translation>Voir&#xa0;%1 dans le Store</translation>
     </message>
 </context>
 <context>
@@ -9835,6 +12486,155 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1 %2 of %3</source>
         <translation>%1 %2 sur %3</translation>
+    </message>
+</context>
+<context>
+    <name>HotspotGroup</name>
+    <message>
+        <source>The network service does not answer.</source>
+        <translation>Le service réseau ne répond pas.</translation>
+    </message>
+    <message>
+        <source>This computer has no Wi-Fi card that can share its connection.</source>
+        <translation>Cet ordinateur n’a pas de carte Wi-Fi qui puisse partager sa connexion.</translation>
+    </message>
+    <message>
+        <source>Changing…</source>
+        <translation>Changement…</translation>
+    </message>
+    <message>
+        <source>On, but this computer has no internet to share now.</source>
+        <translation>Activé, mais cet ordinateur n’a pas de connexion Internet à partager pour l’instant.</translation>
+    </message>
+    <message numerus="yes">
+        <source>On. %n devices are joined.</source>
+        <translation>
+            <numerusform>Activé.&#xa0;%n appareil est connecté.</numerusform>
+            <numerusform>Activé.&#xa0;%n appareils sont connectés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On. 1 device is joined.</source>
+        <translation>Activé. 1 appareil est connecté.</translation>
+    </message>
+    <message>
+        <source>On. Choose “%1” on the other device.</source>
+        <translation>Activé. Choisissez «&#xa0;%1&#xa0;» sur l’autre appareil.</translation>
+    </message>
+    <message>
+        <source>This computer reaches the internet by Wi-Fi and leaves “%1” when it shares. Plug in a cable or a phone first.</source>
+        <translation>Cet ordinateur va sur Internet par le Wi-Fi et quitte «&#xa0;%1&#xa0;» quand il partage. Branchez d’abord un câble ou un téléphone.</translation>
+    </message>
+    <message>
+        <source>Other devices use the internet of this computer by Wi-Fi.</source>
+        <translation>D’autres appareils utilisent la connexion Internet de cet ordinateur, par le Wi-Fi.</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 vers %2</translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>Wi-Fi access point</source>
+        <translation>Point d’accès Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Share the connection</source>
+        <translation>Partager la connexion</translation>
+    </message>
+    <message>
+        <source>Name and password</source>
+        <translation>Nom et mot de passe</translation>
+    </message>
+    <message>
+        <source>Show or Change…</source>
+        <translation>Voir ou changer…</translation>
+    </message>
+    <message>
+        <source>Show or change the name and the password</source>
+        <translation>Voir ou changer le nom et le mot de passe</translation>
+    </message>
+    <message>
+        <source>The devices join but have no internet?</source>
+        <translation>Les appareils se connectent mais n’ont pas Internet&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The firewall stops them. You can let them through to “%1”.</source>
+        <translation>Le pare-feu les arrête. Vous pouvez les laisser passer vers «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The firewall lets the shared connection through</source>
+        <translation>Le pare-feu laisse passer la connexion partagée</translation>
+    </message>
+    <message>
+        <source>From %1. It stays so until you take it away.</source>
+        <translation>De %1. Cela reste ainsi jusqu’à ce que vous le retiriez.</translation>
+    </message>
+    <message>
+        <source>From %1, though sharing is off. Take it away if you no longer share.</source>
+        <translation>De %1, alors que le partage est coupé. Retirez-le si vous ne partagez plus.</translation>
+    </message>
+    <message>
+        <source>Take Away…</source>
+        <translation>Retirer…</translation>
+    </message>
+    <message>
+        <source>Take away the way through the firewall</source>
+        <translation>Retirer le passage dans le pare-feu</translation>
+    </message>
+    <message>
+        <source>Let Them Through…</source>
+        <translation>Laisser passer…</translation>
+    </message>
+</context>
+<context>
+    <name>HotspotSheet</name>
+    <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>Name and Password</source>
+        <translation>Nom et mot de passe</translation>
+    </message>
+    <message>
+        <source>The other devices see this name in their list of Wi-Fi networks, and ask for this password.</source>
+        <translation>Les autres appareils voient ce nom dans leur liste de réseaux Wi-Fi et demandent ce mot de passe.</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Partager</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Give a name of 1 to 32 characters.</source>
+        <translation>Donnez un nom de 1 à 32 caractères.</translation>
+    </message>
+    <message>
+        <source>The password needs 8 to 63 letters, figures or signs, without accents.</source>
+        <translation>Il faut 8 à 63 lettres, chiffres ou signes, sans accents.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Name of the network</source>
+        <translation>Nom du réseau</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Password of the network</source>
+        <translation>Mot de passe du réseau</translation>
     </message>
 </context>
 <context>
@@ -9908,8 +12708,52 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Mettre à la corbeille</translation>
     </message>
     <message>
+        <source>Undo Rename</source>
+        <translation>Annuler le renommage</translation>
+    </message>
+    <message>
+        <source>Undo Move to Trash</source>
+        <translation>Annuler la mise à la corbeille</translation>
+    </message>
+    <message>
+        <source>Undo Move</source>
+        <translation>Annuler le déplacement</translation>
+    </message>
+    <message>
+        <source>Undo New Folder</source>
+        <translation>Annuler le nouveau dossier</translation>
+    </message>
+    <message>
+        <source>Undo Duplicate</source>
+        <translation>Annuler la duplication</translation>
+    </message>
+    <message>
+        <source>Undo Make Link</source>
+        <translation>Annuler la création du lien</translation>
+    </message>
+    <message>
+        <source>Undo Compress</source>
+        <translation>Annuler la compression</translation>
+    </message>
+    <message>
+        <source>Undo Paste</source>
+        <translation>Annuler le collage</translation>
+    </message>
+    <message>
+        <source>No app</source>
+        <translation>Aucune app</translation>
+    </message>
+    <message>
+        <source>Ctrl+Backspace</source>
+        <translation>Ctrl+Retour arrière</translation>
+    </message>
+    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Entrée</translation>
     </message>
     <message numerus="yes">
         <source>Compress %n Items</source>
@@ -9933,6 +12777,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <numerusform>Regard sur %n éléments</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Space</source>
+        <translation>Espace</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n Items</source>
         <translation>
@@ -9941,8 +12789,48 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message>
+        <source>Eject “%1”</source>
+        <translation>Éjecter «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Group by Kind</source>
+        <translation>Grouper par type</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Paste Picture</source>
+        <translation>Coller l’image</translation>
+    </message>
+    <message>
+        <source>Paste Text</source>
+        <translation>Coller le texte</translation>
+    </message>
+    <message>
         <source>New Folder</source>
         <translation>Nouveau dossier</translation>
+    </message>
+    <message>
+        <source>Keep This Order</source>
+        <translation>Garder cet ordre</translation>
+    </message>
+    <message>
+        <source>Icon Size</source>
+        <translation>Taille des icônes</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <translation>Petite</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Moyenne</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <translation>Grande</translation>
     </message>
     <message numerus="yes">
         <source>Paste %n Items</source>
@@ -9985,16 +12873,70 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Desktop</source>
         <translation>Bureau</translation>
     </message>
+    <message>
+        <source>PDF Documents</source>
+        <translation>Documents PDF</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Spreadsheets</source>
+        <translation>Feuilles de calcul</translation>
+    </message>
+    <message>
+        <source>Presentations</source>
+        <translation>Présentations</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Autres</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files</source>
+        <translation>
+            <numerusform>%n fichier</numerusform>
+            <numerusform>%n fichiers</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more items</source>
+        <translation>
+            <numerusform>%n autre élément</numerusform>
+            <numerusform>%n autres éléments</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ImageRotate</name>
     <message>
         <source>its tags could not be read, so it was left as it is</source>
-        <translation>ses tags n’ont pas pu être lus, elle a été laissée telle quelle</translation>
+        <translation>ses étiquettes n’ont pas pu être lues, elle a été laissée telle quelle</translation>
     </message>
     <message>
         <source>its tags could not be kept, so it was left as it is</source>
-        <translation>ses tags n’auraient pas pu être conservés, elle a été laissée telle quelle</translation>
+        <translation>ses étiquettes n’auraient pas pu être conservées, elle a été laissée telle quelle</translation>
     </message>
     <message>
         <source>only pictures themselves can be turned, not links to them</source>
@@ -10007,6 +12949,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>this kind of picture can’t be turned without losing quality</source>
         <translation>ce type d’image ne peut pas pivoter sans perte de qualité</translation>
+    </message>
+    <message>
+        <source>it could not be written, so it was left as it is</source>
+        <translation>elle n’a pas pu être écrite, elle est donc restée telle quelle</translation>
     </message>
     <message>
         <source>its group could not be kept, so it was left as it is</source>
@@ -10064,16 +13010,40 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Image %1</translation>
     </message>
     <message>
+        <source>Crop…</source>
+        <translation>Recadrer…</translation>
+    </message>
+    <message>
+        <source>Save a Copy…</source>
+        <translation>Enregistrer une copie…</translation>
+    </message>
+    <message>
+        <source>Use as Wallpaper</source>
+        <translation>Utiliser comme fond d’écran</translation>
+    </message>
+    <message>
         <source>Copy Text</source>
         <translation>Copier le texte</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Turned on the screen only: this file can’t be changed.</source>
+        <translation>Tournée à l’écran seulement&#xa0;: ce fichier ne peut pas être modifié.</translation>
+    </message>
+    <message>
+        <source>Copy Picture</source>
+        <translation>Copier l’image</translation>
     </message>
     <message>
         <source>Select All Text</source>
         <translation>Sélectionner tout le texte</translation>
     </message>
     <message>
-        <source>Text in image</source>
-        <translation>Texte de l’image</translation>
+        <source>Picture</source>
+        <translation>Image</translation>
     </message>
     <message>
         <source>Pause</source>
@@ -10150,7 +13120,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Sharing &amp; Permissions</source>
-        <translation>Partage et permissions</translation>
+        <translation>Partage et autorisations</translation>
     </message>
     <message>
         <source>You can:</source>
@@ -10171,6 +13141,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1:</source>
         <translation>%1&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Was in:</source>
+        <translation>Venait de&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Name on disk:</source>
+        <translation>Nom sur le disque&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Deleted:</source>
+        <translation>Supprimé le&#xa0;:</translation>
     </message>
     <message>
         <source>Created:</source>
@@ -10217,8 +13199,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Autre…</translation>
     </message>
     <message>
-        <source>Use this application to open all documents like this one.</source>
-        <translation>Utiliser cette application pour ouvrir tous les documents de ce type.</translation>
+        <source>Use this app to open all documents like this one.</source>
+        <translation>Utiliser cette app pour ouvrir tous les documents de ce type.</translation>
+    </message>
+    <message>
+        <source>The default app couldn’t be changed.</source>
+        <translation>L’app par défaut n’a pas pu être modifiée.</translation>
+    </message>
+    <message>
+        <source>Everything in the folder gets the same permissions. What belongs to someone else stays as it is.</source>
+        <translation>Tout le contenu du dossier reçoit les mêmes autorisations. Ce qui appartient à quelqu’un d’autre ne change pas.</translation>
     </message>
     <message>
         <source>Change All…</source>
@@ -10253,16 +13243,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Continuer</translation>
     </message>
     <message>
-        <source>The default application couldn’t be changed.</source>
-        <translation>L’application par défaut n’a pas pu être modifiée.</translation>
-    </message>
-    <message>
         <source>Apply these permissions to the items in “%1”?</source>
         <translation>Appliquer ces autorisations aux éléments de «&#xa0;%1&#xa0;»&#xa0;?</translation>
-    </message>
-    <message>
-        <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
-        <translation>Les privilèges du propriétaire, du groupe et de tout le monde sont donnés à tout le contenu du dossier. Les dossiers, et les fichiers déjà exécutables par l’un d’eux, peuvent être ouverts ou exécutés par ceux qui peuvent les lire. Les éléments qui appartiennent à quelqu’un d’autre restent tels quels.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -10285,22 +13267,61 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>InputMethods</name>
+    <message>
+        <source>Japanese (Mozc)</source>
+        <translation>Japonais (Mozc)</translation>
+    </message>
+    <message>
+        <source>Chinese, simplified (Pinyin)</source>
+        <translation>Chinois simplifié (pinyin)</translation>
+    </message>
+    <message>
+        <source>Chinese, traditional (Zhuyin)</source>
+        <translation>Chinois traditionnel (zhuyin)</translation>
+    </message>
+    <message>
+        <source>Chinese, traditional (Cangjie)</source>
+        <translation>Chinois traditionnel (cangjie)</translation>
+    </message>
+    <message>
+        <source>Korean (Hangul)</source>
+        <translation>Coréen (hangeul)</translation>
+    </message>
+</context>
+<context>
     <name>InputSourcesSheet</name>
     <message>
         <source>Input Sources</source>
         <translation>Méthodes de saisie</translation>
     </message>
     <message>
-        <source>Add an input source to type in another layout.</source>
-        <translation>Ajoutez une méthode de saisie pour écrire avec une autre disposition.</translation>
+        <source>The input method could not be removed.</source>
+        <translation>La méthode de saisie n’a pas pu être retirée.</translation>
     </message>
     <message>
-        <source>Drag an input source to change the order: the first one is used at login. Press Control-Space to select the next input source.</source>
-        <translation>Faites glisser une méthode de saisie pour changer l’ordre&#xa0;: la première est utilisée à l’ouverture de session. Appuyez sur Contrôle-Espace pour sélectionner la méthode de saisie suivante.</translation>
+        <source>Drag an input source to change the order: the first one is used at login. Press Ctrl+Space to select the next input source.</source>
+        <translation>Faites glisser une méthode de saisie pour changer l’ordre&#xa0;: la première est utilisée à l’ouverture de session. Appuyez sur Ctrl+Espace pour passer à la suivante.</translation>
+    </message>
+    <message>
+        <source>Press Ctrl+Space to select the next input source.</source>
+        <translation>Appuyez sur Ctrl+Espace pour passer à la méthode de saisie suivante.</translation>
+    </message>
+    <message>
+        <source>Add an input source to type in another layout or another language.</source>
+        <translation>Ajoutez une méthode de saisie pour écrire avec une autre disposition ou dans une autre langue.</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>The login screen was not changed: %1.</source>
+        <translation>L’écran de connexion n’a pas été modifié&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The login screen was not changed.</source>
+        <translation>L’écran de connexion n’a pas été modifié.</translation>
     </message>
     <message>
         <source>Add an input source</source>
@@ -10309,6 +13330,56 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Remove the selected input source</source>
         <translation>Supprimer la méthode de saisie sélectionnée</translation>
+    </message>
+    <message>
+        <source>Japanese, Chinese and Korean</source>
+        <translation>Japonais, chinois et coréen</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Login screen</source>
+        <translation>Écran de connexion</translation>
+    </message>
+    <message>
+        <source>Uses these input sources</source>
+        <translation>Utilise ces méthodes de saisie</translation>
+    </message>
+    <message>
+        <source>Use These There Too…</source>
+        <translation>Les y utiliser aussi…</translation>
+    </message>
+</context>
+<context>
+    <name>InputUse</name>
+    <message>
+        <source>A program</source>
+        <translation>Un programme</translation>
+    </message>
+</context>
+<context>
+    <name>InputUseMenu</name>
+    <message>
+        <source>Microphone and Camera</source>
+        <translation>Micro et caméra</translation>
+    </message>
+    <message>
+        <source>Microphone in use</source>
+        <translation>Micro en cours d’utilisation</translation>
+    </message>
+    <message>
+        <source>Camera in use</source>
+        <translation>Caméra en cours d’utilisation</translation>
+    </message>
+    <message>
+        <source>To stop, use the app that listens or films.</source>
+        <translation>Pour arrêter, passez par l’app qui écoute ou qui filme.</translation>
     </message>
 </context>
 <context>
@@ -10434,6 +13505,149 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>JoinNetworkSheet</name>
+    <message>
+        <source>Sign in to “%1”</source>
+        <translation>Se connecter à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Join another network</source>
+        <translation>Rejoindre un autre réseau</translation>
+    </message>
+    <message>
+        <source>This network asks for an account. Its administrator gives you the name, the password and how to check the server.</source>
+        <translation>Ce réseau demande un compte. Son administrateur vous donne le nom, le mot de passe et la façon de vérifier le serveur.</translation>
+    </message>
+    <message>
+        <source>For a network that does not show its name. Type it exactly, capitals included.</source>
+        <translation>Pour un réseau qui n’affiche pas son nom. Tapez-le exactement, majuscules comprises.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>“%1” was not joined: %2</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été rejoint&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Network name</source>
+        <translation>Nom du réseau</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Sécurité</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Password (WPA2 or WPA3)</source>
+        <translation>Mot de passe (WPA2 ou WPA3)</translation>
+    </message>
+    <message>
+        <source>Account (802.1X)</source>
+        <translation>Compte (802.1X)</translation>
+    </message>
+    <message>
+        <source>Account name</source>
+        <translation>Nom du compte</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>A Wi-Fi password has 8 to 63 characters (letters, digits and symbols), or 64 hexadecimal digits.</source>
+        <translation>Un mot de passe Wi-Fi a de 8 à 63 caractères (lettres, chiffres et symboles), ou 64 chiffres hexadécimaux.</translation>
+    </message>
+    <message>
+        <source>Check the server with</source>
+        <translation>Vérifier le serveur avec</translation>
+    </message>
+    <message>
+        <source>Its name</source>
+        <translation>Son nom</translation>
+    </message>
+    <message>
+        <source>A certificate file</source>
+        <translation>Un fichier de certificat</translation>
+    </message>
+    <message>
+        <source>Nothing (not safe)</source>
+        <translation>Rien (pas sûr)</translation>
+    </message>
+    <message>
+        <source>Choose File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>No file chosen</source>
+        <translation>Aucun fichier choisi</translation>
+    </message>
+    <message>
+        <source>Server name, for example radius.example.org</source>
+        <translation>Nom du serveur, par exemple radius.example.org</translation>
+    </message>
+    <message>
+        <source>Server name (optional)</source>
+        <translation>Nom du serveur (facultatif)</translation>
+    </message>
+    <message>
+        <source>Server name</source>
+        <translation>Nom du serveur</translation>
+    </message>
+    <message>
+        <source>Anyone nearby can make a network with this name and receive your password. Use it only if the administrator says there is no other way.</source>
+        <translation>N’importe qui à proximité peut créer un réseau de ce nom et recevoir votre mot de passe. À n’utiliser que si l’administrateur dit qu’il n’y a pas d’autre moyen.</translation>
+    </message>
+    <message>
+        <source>The certificate the administrator gives, a .pem, .crt or .cer file. Keep it where it is. Give the server’s name too: without it, your password can go to any server with a certificate of the same authority.</source>
+        <translation>Le certificat donné par l’administrateur, un fichier .pem, .crt ou .cer. Laissez-le où il est. Indiquez aussi le nom du serveur&#xa0;: sans lui, votre mot de passe peut partir vers n’importe quel serveur certifié par la même autorité.</translation>
+    </message>
+    <message>
+        <source>The certificate the administrator gives, a .pem, .crt or .cer file. Keep it where it is: this computer reads it each time it joins.</source>
+        <translation>Le certificat que donne l’administrateur, un fichier .pem, .crt ou .cer. Laissez-le où il est&#xa0;: cet ordinateur le lit à chaque connexion.</translation>
+    </message>
+    <message>
+        <source>Your password is sent only to a server of this name that this computer’s certificates vouch for.</source>
+        <translation>Votre mot de passe n’est envoyé qu’à un serveur de ce nom, garanti par les certificats de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Plus d’options</translation>
+    </message>
+    <message>
+        <source>Sign-in method</source>
+        <translation>Méthode de connexion</translation>
+    </message>
+    <message>
+        <source>Name shown before the sign-in (optional)</source>
+        <translation>Nom montré avant la connexion (facultatif)</translation>
+    </message>
+    <message>
+        <source>Name shown before the sign-in</source>
+        <translation>Nom montré avant la connexion</translation>
+    </message>
+    <message>
+        <source>A network that signs in with a certificate of your own (EAP-TLS) is not set up here: install nm-connection-editor from the Store, then add the network in it. It shows here once it is saved.</source>
+        <translation>Un réseau où l’on se connecte avec un certificat personnel (EAP-TLS) ne se configure pas ici&#xa0;: installez nm-connection-editor depuis le Store, puis ajoutez-y le réseau. Il apparaît ici une fois enregistré.</translation>
+    </message>
+    <message>
+        <source>Choose the certificate</source>
+        <translation>Choisir le certificat</translation>
+    </message>
+    <message>
+        <source>Certificates (*.pem *.crt *.cer *.der)</source>
+        <translation>Certificats (*.pem *.crt *.cer *.der)</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPage</name>
     <message>
         <source>Keyboard</source>
@@ -10441,7 +13655,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
-        <translation>Le changement n’a pas pu être enregistré&#xa0;: %1.</translation>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Key repeat rate</source>
@@ -10492,6 +13706,38 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Symboles</translation>
     </message>
     <message>
+        <source>Open Apps with the Super key</source>
+        <translation>Ouvrir Apps avec la touche Super</translation>
+    </message>
+    <message>
+        <source>Press Super alone and let go.</source>
+        <translation>Appuyez sur Super seule, puis relâchez.</translation>
+    </message>
+    <message>
+        <source>Not while Sticky Keys is on: Super then waits for the next key.</source>
+        <translation>Sans effet avec les touches rémanentes&#xa0;: Super attend alors la touche suivante.</translation>
+    </message>
+    <message>
+        <source>Shortcuts as on Windows</source>
+        <translation>Raccourcis comme sous Windows</translation>
+    </message>
+    <message>
+        <source>Super+L locks the screen, Super+D shows the desktop, Super+E opens Files, Super+V shows what you copied, and Super with an arrow places the window. In the apps, use Ctrl instead of Super.</source>
+        <translation>Super+L verrouille l’écran, Super+D montre le bureau, Super+E ouvre Fichiers, Super+V montre ce que vous avez copié, et Super avec une flèche place la fenêtre. Dans les apps, utilisez Ctrl au lieu de Super.</translation>
+    </message>
+    <message>
+        <source>Change Desktop with Ctrl</source>
+        <translation>Changer de bureau avec Ctrl</translation>
+    </message>
+    <message>
+        <source>Ctrl+Left, Ctrl+Right and Ctrl+1 to 9 change Desktop. In the apps, use Alt+Left and Alt+Right to move by word.</source>
+        <translation>Ctrl+Gauche, Ctrl+Droite et Ctrl+1 à 9 changent de bureau. Dans les apps, Alt+Gauche et Alt+Droite déplacent le curseur mot par mot.</translation>
+    </message>
+    <message>
+        <source>Off: Ctrl+Left and Ctrl+Right move by word in the apps. To change Desktop, use Super+Alt+Left and Super+Alt+Right.</source>
+        <translation>Désactivé&#xa0;: Ctrl+Gauche et Ctrl+Droite déplacent le curseur mot par mot dans les apps. Pour changer de bureau, utilisez Super+Alt+Gauche et Super+Alt+Droite.</translation>
+    </message>
+    <message>
         <source>Keyboard Shortcuts…</source>
         <translation>Raccourcis clavier…</translation>
     </message>
@@ -10540,8 +13786,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Raccourci</translation>
     </message>
     <message>
-        <source>Ctrl+Super+X</source>
-        <translation>Ctrl+Super+X</translation>
+        <source>Super+Ctrl+X</source>
+        <translation>Super+Ctrl+X</translation>
     </message>
     <message>
         <source>Speech model</source>
@@ -10567,16 +13813,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>Shortcuts are read-only here. They are defined in %1.</source>
-        <translation>Les raccourcis sont en lecture seule ici. Ils sont définis dans %1.</translation>
+        <source>The list of shortcuts could not be read.</source>
+        <translation>La liste des raccourcis n’a pas pu être lue.</translation>
     </message>
     <message>
-        <source>The shortcuts file could not be read: %1</source>
-        <translation>Le fichier des raccourcis n’a pas pu être lu&#xa0;: %1</translation>
+        <source>%1 shows this list from anywhere.</source>
+        <translation>%1 affiche cette liste à tout moment.</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Put All Back</source>
+        <translation>Tout remettre</translation>
+    </message>
+    <message>
+        <source>The change could not be saved: %1.</source>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;:&#xa0;%1.</translation>
     </message>
 </context>
 <context>
@@ -10588,6 +13842,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Hide Details</source>
         <translation>Masquer les détails</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1&#xa0;:&#xa0;%2</translation>
     </message>
     <message>
         <source>Apply to All</source>
@@ -10609,20 +13867,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un dossier nommé «&#xa0;%1&#xa0;» existe déjà à cet emplacement.</translation>
     </message>
     <message>
-        <source>An older item named “%1” already exists in this location.</source>
-        <translation>Un élément plus ancien nommé «&#xa0;%1&#xa0;» existe déjà à cet emplacement.</translation>
-    </message>
-    <message>
-        <source>A newer item named “%1” already exists in this location.</source>
-        <translation>Un élément plus récent nommé «&#xa0;%1&#xa0;» existe déjà à cet emplacement.</translation>
-    </message>
-    <message>
         <source>An item named “%1” already exists in this location.</source>
         <translation>Un élément nommé «&#xa0;%1&#xa0;» existe déjà à cet emplacement.</translation>
     </message>
     <message>
         <source>Do you want to keep both items?</source>
-        <translation>Voulez-vous conserver les deux éléments&#xa0;?</translation>
+        <translation>Voulez-vous garder les deux éléments&#xa0;?</translation>
     </message>
     <message>
         <source>Do you want to merge it with the one you’re moving? Items with the same name are asked about one by one.</source>
@@ -10631,34 +13881,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Do you want to merge it with the one you’re copying? Items with the same name are asked about one by one.</source>
         <translation>Voulez-vous le fusionner avec celui que vous copiez&#xa0;? Les éléments de même nom vous seront demandés un par un.</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the newer one you’re moving?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus récent que vous déplacez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the older one you’re moving?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus ancien que vous déplacez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the one you’re moving?</source>
-        <translation>Voulez-vous le remplacer par celui que vous déplacez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the newer one you’re copying?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus récent que vous copiez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the older one you’re copying?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus ancien que vous copiez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the one you’re copying?</source>
-        <translation>Voulez-vous le remplacer par celui que vous copiez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it?</source>
-        <translation>Voulez-vous le remplacer&#xa0;?</translation>
     </message>
     <message>
         <source>Merge</source>
@@ -10670,7 +13892,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Keep Both</source>
-        <translation>Conserver les deux</translation>
+        <translation>Garder les deux</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -10699,10 +13921,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Rename</source>
         <translation>Renommer</translation>
-    </message>
-    <message>
-        <source>Rename replaces the characters the destination doesn’t allow with “_”.</source>
-        <translation>Renommer remplace par «&#xa0;_&#xa0;» les caractères que la destination n’accepte pas.</translation>
     </message>
     <message>
         <source>Try Again</source>
@@ -10813,20 +14031,66 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Afficher le certificat</translation>
     </message>
     <message>
-        <source>There is no application set to open the document “%1”.</source>
-        <translation>Aucune application n’est définie pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
+        <source>The folder “%1” isn’t there any more.</source>
+        <translation>Le dossier «&#xa0;%1&#xa0;» n’existe plus.</translation>
     </message>
     <message>
-        <source>Search Grassfield Store for an app that opens it, or choose an application on this computer.</source>
-        <translation>Recherchez dans Grassfield Store une app qui l’ouvre, ou choisissez une application de cet ordinateur.</translation>
+        <source>“%1” was in this folder, in “%2”. Make the folder again and put it back there?</source>
+        <translation>«&#xa0;%1&#xa0;» était dans ce dossier, dans «&#xa0;%2&#xa0;». Recréer le dossier et l’y remettre&#xa0;?</translation>
     </message>
     <message>
-        <source>Choose an application on this computer to open it.</source>
-        <translation>Choisissez une application de cet ordinateur pour l’ouvrir.</translation>
+        <source>These items were in this folder, in “%1”. Make the folder again and put them back there?</source>
+        <translation>Ces éléments étaient dans ce dossier, dans «&#xa0;%1&#xa0;». Recréer le dossier et les y remettre&#xa0;?</translation>
     </message>
     <message>
-        <source>Choose Application…</source>
-        <translation>Choisir une application…</translation>
+        <source>Make the Folder</source>
+        <translation>Recréer le dossier</translation>
+    </message>
+    <message>
+        <source>“%1” is in the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans la corbeille.</translation>
+    </message>
+    <message numerus="yes">
+        <source>These %n items are in the Trash.</source>
+        <translation>
+            <numerusform>Cet élément est dans la corbeille.</numerusform>
+            <numerusform>Ces&#xa0;%n éléments sont dans la corbeille.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Its folder “%1” is in the Trash too. Put the folder back in its place to open the document?</source>
+        <translation>Son dossier «&#xa0;%1&#xa0;» est lui aussi dans la corbeille. Remettre le dossier à sa place pour ouvrir le document&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Put it back in its place to open it? What you change in the Trash is erased with it.</source>
+        <translation>Le remettre à sa place pour l’ouvrir&#xa0;? Ce que vous changez dans la corbeille est effacé avec elle.</translation>
+    </message>
+    <message>
+        <source>Put them back in their places to open them? What you change in the Trash is erased with it.</source>
+        <translation>Les remettre à leur place pour les ouvrir&#xa0;? Ce que vous changez dans la corbeille est effacé avec elle.</translation>
+    </message>
+    <message>
+        <source>Put Back and Open</source>
+        <translation>Remettre et ouvrir</translation>
+    </message>
+    <message>
+        <source>Undo can’t bring back the “%1” that was replaced.</source>
+        <translation>«&#xa0;Annuler&#xa0;» ne peut pas rendre le «&#xa0;%1&#xa0;» qui a été remplacé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Undo can’t bring back the %n items that were replaced.</source>
+        <translation>
+            <numerusform>«&#xa0;Annuler&#xa0;» ne peut pas rendre l’élément qui a été remplacé.</numerusform>
+            <numerusform>«&#xa0;Annuler&#xa0;» ne peut pas rendre les&#xa0;%n éléments qui ont été remplacés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>It would only delete the copy, and nothing would be left of either one.</source>
+        <translation>Il ne resterait ni l’ancien ni le nouveau&#xa0;: seule la copie serait supprimée.</translation>
+    </message>
+    <message>
+        <source>Delete the Copy</source>
+        <translation>Supprimer la copie</translation>
     </message>
     <message>
         <source>Search the Store</source>
@@ -10933,6 +14197,70 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ouvrir avec %1</translation>
     </message>
     <message>
+        <source>“%2” already has a folder named “%1”.</source>
+        <translation>«&#xa0;%2&#xa0;» contient déjà un dossier nommé «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%2” already has an item named “%1”.</source>
+        <translation>«&#xa0;%2&#xa0;» contient déjà un élément nommé «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Do you want to keep both, or replace it with the one you’re moving?</source>
+        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous déplacez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Do you want to keep both, or replace it with the one you’re copying?</source>
+        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous copiez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Do you want to replace it with the one you’re moving?</source>
+        <translation>Voulez-vous le remplacer par celui que vous déplacez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Do you want to replace it with the one you’re copying?</source>
+        <translation>Voulez-vous le remplacer par celui que vous copiez&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The replaced item goes to the Trash.</source>
+        <translation>L’élément remplacé va à la corbeille.</translation>
+    </message>
+    <message>
+        <source>The replaced item can’t be recovered.</source>
+        <translation>L’élément remplacé ne pourra pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>%1 (newer)</source>
+        <translation>%1 (plus récent)</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>Déjà là</translation>
+    </message>
+    <message>
+        <source>The one you’re moving</source>
+        <translation>Celui que vous déplacez</translation>
+    </message>
+    <message>
+        <source>The one you’re copying</source>
+        <translation>Celui que vous copiez</translation>
+    </message>
+    <message>
+        <source>There is no app set to open the document “%1”.</source>
+        <translation>Aucune app n’est définie pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Search Grassfield Store for an app that opens it, or choose an app on this computer.</source>
+        <translation>Recherchez dans Grassfield Store une app qui l’ouvre, ou choisissez une app de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Choose an app on this computer to open it.</source>
+        <translation>Choisissez une app de cet ordinateur pour l’ouvrir.</translation>
+    </message>
+    <message>
+        <source>Choose an App…</source>
+        <translation>Choisir une app…</translation>
+    </message>
+    <message>
         <source>This file contains an app made for another operating system, which can’t work on Linux.</source>
         <translation>Ce fichier contient une app conçue pour un autre système d’exploitation, qui ne peut pas fonctionner sous Linux.</translation>
     </message>
@@ -10972,6 +14300,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Langue et région</translation>
     </message>
     <message>
+        <source>simplified %1</source>
+        <comment>Chinese, by its writing</comment>
+        <translation>%1 simplifié</translation>
+    </message>
+    <message>
+        <source>traditional %1</source>
+        <comment>Chinese, by its writing</comment>
+        <translation>%1 traditionnel</translation>
+    </message>
+    <message>
         <source>Preferred Languages</source>
         <translation>Langues préférées</translation>
     </message>
@@ -10988,8 +14326,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>La langue n’a pas pu être modifiée&#xa0;: %1.</translation>
     </message>
     <message>
+        <source>Log out and back in: your other apps will be in %1. Grassfield is not translated into it yet and will be in English.</source>
+        <translation>Fermez la session puis ouvrez-la&#xa0;: vos autres apps seront en&#xa0;%1. Grassfield n’est pas encore traduit dans cette langue et sera en anglais.</translation>
+    </message>
+    <message>
         <source>Log out and back in to use %1 everywhere.</source>
         <translation>Langue choisie&#xa0;: %1. Fermez la session puis rouvrez-la pour l’utiliser partout.</translation>
+    </message>
+    <message>
+        <source>Grassfield speaks %1. With another language, your other apps follow it and Grassfield is in English.</source>
+        <translation>Grassfield est traduit dans ces langues&#xa0;:&#xa0;%1. Avec une autre langue, vos autres apps la suivent et Grassfield est en anglais.</translation>
     </message>
     <message>
         <source>Primary language</source>
@@ -11002,6 +14348,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1 — %2</source>
         <translation>%1 — %2</translation>
+    </message>
+    <message>
+        <source>The new language needs a new session</source>
+        <translation>La nouvelle langue demande une nouvelle session</translation>
+    </message>
+    <message>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
     </message>
     <message>
         <source>%1 at %2</source>
@@ -11047,6 +14401,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Choisissez une disposition de clavier.</translation>
     </message>
     <message>
+        <source>Choose a keyboard layout, or an input method to write Japanese, Chinese or Korean.</source>
+        <translation>Choisissez une disposition de clavier, ou de quoi écrire en japonais, en chinois ou en coréen.</translation>
+    </message>
+    <message>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
@@ -11059,8 +14417,47 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Dispositions de clavier</translation>
     </message>
     <message>
+        <source>Input method</source>
+        <translation>Système d’écriture</translation>
+    </message>
+    <message>
         <source>No layouts</source>
         <translation>Aucune disposition</translation>
+    </message>
+</context>
+<context>
+    <name>LicencesSheet</name>
+    <message>
+        <source>Licences</source>
+        <translation>Licences</translation>
+    </message>
+    <message>
+        <source>Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Grassfield also uses the work of others: the Inter and Fraunces typefaces (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT).</source>
+        <translation>Le code de Grassfield est libre&#xa0;: chacun peut l’utiliser, l’étudier, le modifier et le partager (licence MIT). Grassfield utilise aussi le travail d’autres personnes&#xa0;: les polices Inter et Fraunces (Open Font License), des icônes d’apps de Vince Liuice et d’autres (GPL 3), des photographies dont les auteurs sont nommés dans Fond d’écran, et des parties d’Omarchy (MIT).</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>Other software</source>
+        <translation>Autres logiciels</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>This file is not installed on this computer.</source>
+        <translation>Ce fichier n’est pas installé sur cet ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -11068,6 +14465,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Weather location</source>
         <translation>Lieu de la météo</translation>
+    </message>
+    <message>
+        <source>Place not found. Check its spelling, or add its country: “Lyon, France”.</source>
+        <translation>Lieu introuvable. Vérifiez l’orthographe, ou ajoutez le pays&#xa0;: «&#xa0;Lyon, France&#xa0;».</translation>
     </message>
     <message>
         <source>Location</source>
@@ -11089,9 +14490,21 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Done</source>
         <translation>Terminé</translation>
     </message>
+    <message>
+        <source>Looking…</source>
+        <translation>Vérification…</translation>
+    </message>
 </context>
 <context>
     <name>Lock</name>
+    <message>
+        <source>Fingerprint not recognised. Try again, or enter your password.</source>
+        <translation>Empreinte non reconnue. Réessayez, ou saisissez votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Fingerprint not recognised. Enter your password.</source>
+        <translation>Empreinte non reconnue. Saisissez votre mot de passe.</translation>
+    </message>
     <message>
         <source>Authentication service unavailable. The session stays locked.</source>
         <translation>Service d’authentification indisponible. La session reste verrouillée.</translation>
@@ -11105,8 +14518,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>dev&#xa0;: vérification du mot de passe désactivée</translation>
     </message>
     <message>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
+        <source>The login screen for another person could not be opened. This session stays locked.</source>
+        <translation>L’écran de connexion pour une autre personne n’a pas pu s’ouvrir. Cette session reste verrouillée.</translation>
     </message>
 </context>
 <context>
@@ -11131,16 +14544,27 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Mot de passe incorrect. Réessayez.</translation>
     </message>
     <message>
+        <source>Too many wrong passwords. Try again in 1 minute.</source>
+        <translation>Trop de mots de passe incorrects. Réessayez dans 1 minute.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Too many wrong passwords. Try again in %n minutes.</source>
+        <translation>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minute.</numerusform>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minutes.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Too many attempts. Try again later.</source>
         <translation>Trop de tentatives. Réessayez plus tard.</translation>
     </message>
     <message>
-        <source>Authentication timed out</source>
-        <translation>Délai d’authentification dépassé</translation>
+        <source>The password check didn’t answer. Try again.</source>
+        <translation>La vérification du mot de passe n’a pas répondu. Réessayez.</translation>
     </message>
     <message>
-        <source>Authentication error</source>
-        <translation>Erreur d’authentification</translation>
+        <source>The password could not be checked. Try again.</source>
+        <translation>Le mot de passe n’a pas pu être vérifié. Réessayez.</translation>
     </message>
 </context>
 <context>
@@ -11181,11 +14605,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>For 1 hour</source>
-        <translation>Pendant 1 heure</translation>
+        <translation>Après 1 heure</translation>
     </message>
     <message>
         <source>For 1 minute</source>
-        <translation>Pendant 1 minute</translation>
+        <translation>Après 1 minute</translation>
     </message>
     <message>
         <source>After 1 hour</source>
@@ -11198,15 +14622,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message numerus="yes">
         <source>For %n hours</source>
         <translation>
-            <numerusform>Pendant %n heure</numerusform>
-            <numerusform>Pendant %n heures</numerusform>
+            <numerusform>Après&#xa0;%n heure</numerusform>
+            <numerusform>Après&#xa0;%n heures</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>For %n minutes</source>
         <translation>
-            <numerusform>Pendant %n minute</numerusform>
-            <numerusform>Pendant %n minutes</numerusform>
+            <numerusform>Après&#xa0;%n minute</numerusform>
+            <numerusform>Après&#xa0;%n minutes</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -11301,6 +14725,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>LockView</name>
+    <message>
+        <source>Keyboard layout: %1. Press to switch.</source>
+        <translation>Disposition du clavier&#xa0;:&#xa0;%1. Appuyez pour changer.</translation>
+    </message>
+    <message>
+        <source>Or touch the fingerprint reader</source>
+        <translation>Ou posez le doigt sur le lecteur d’empreintes</translation>
+    </message>
+    <message>
+        <source>Change user: another person opens their session, this one stays locked</source>
+        <translation>Changer d’utilisateur&#xa0;: une autre personne ouvre sa session, celle-ci reste verrouillée</translation>
+    </message>
+    <message>
+        <source>Opening the login screen…</source>
+        <translation>Ouverture de l’écran de connexion…</translation>
+    </message>
+    <message>
+        <source>Change User</source>
+        <translation>Changer d’utilisateur</translation>
+    </message>
+</context>
+<context>
     <name>Login</name>
     <message>
         <source>Incorrect password. Try again.</source>
@@ -11323,8 +14770,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le service de connexion a demandé autre chose que le mot de passe. Cet écran ne peut pas y répondre.</translation>
     </message>
     <message>
-        <source>No account was given to this screen. Nothing can be signed in.</source>
-        <translation>Aucun compte n’a été donné à cet écran. Aucune session ne peut être ouverte.</translation>
+        <source>This screen doesn’t know which account to open. Restart the computer.</source>
+        <translation>Cet écran ne sait pas quel compte ouvrir. Redémarrez l’ordinateur.</translation>
     </message>
     <message>
         <source>Signing in was refused for this account. Try again later, or ask the computer’s administrator.</source>
@@ -11343,15 +14790,23 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <name>LoginItemsPage</name>
     <message>
         <source>Login Items</source>
-        <translation>Ouverture</translation>
+        <translation>Ouverture de session</translation>
+    </message>
+    <message>
+        <source>Reopen the apps that were open</source>
+        <translation>Rouvrir les apps qui étaient ouvertes</translation>
+    </message>
+    <message>
+        <source>The apps you leave open when you log out, restart or shut down start again at your next login. Each app chooses what it shows: save your documents before you leave.</source>
+        <translation>Les apps laissées ouvertes quand vous fermez la session, redémarrez ou éteignez se rouvrent à votre prochaine connexion. Chaque app choisit ce qu’elle montre&#xa0;: enregistrez vos documents avant de partir.</translation>
     </message>
     <message>
         <source>Open at Login</source>
-        <translation>Ouvrir à la connexion</translation>
+        <translation>Apps ouvertes à la connexion</translation>
     </message>
     <message>
         <source>These items open automatically when you log in.</source>
-        <translation>Ces éléments s’ouvrent automatiquement lorsque vous vous connectez.</translation>
+        <translation>Ces éléments s’ouvrent tout seuls à l’ouverture de la session.</translation>
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -11363,23 +14818,35 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>No login items</source>
-        <translation>Aucun élément de connexion</translation>
+        <translation>Aucune app ne s’ouvre à la connexion</translation>
     </message>
     <message>
         <source>Add a login item</source>
-        <translation>Ajouter un élément de connexion</translation>
+        <translation>Ajouter une app ouverte à la connexion</translation>
     </message>
     <message>
         <source>Remove the selected login item</source>
-        <translation>Retirer l’élément de connexion sélectionné</translation>
+        <translation>Retirer l’app sélectionnée</translation>
     </message>
     <message>
         <source>Allow in the Background</source>
         <translation>Autoriser en arrière-plan</translation>
     </message>
     <message>
-        <source>Your own services keep running in the background after you log in.</source>
-        <translation>Vos propres services continuent de fonctionner en arrière-plan après la connexion.</translation>
+        <source>Your own services, which run in the background after you log in. A switch starts or stops its service at once.</source>
+        <translation>Vos propres services, qui tournent en arrière-plan une fois la session ouverte. Un interrupteur démarre ou arrête son service tout de suite.</translation>
+    </message>
+    <message>
+        <source>The list could not be read.</source>
+        <translation>La liste n’a pas pu être lue.</translation>
+    </message>
+    <message>
+        <source>The computer may be busy.</source>
+        <translation>L’ordinateur est peut-être occupé.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
     </message>
     <message>
         <source>The change could not be made: %1.</source>
@@ -11410,7 +14877,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>devices headphones pair connect</source>
-        <translation>appareils casque associer connecter</translation>
+        <translation>appareils casque jumeler associer connecter</translation>
     </message>
     <message>
         <source>Sound</source>
@@ -11418,7 +14885,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Displays</source>
-        <translation>Moniteurs</translation>
+        <translation>Écrans</translation>
     </message>
     <message>
         <source>Appearance</source>
@@ -11479,6 +14946,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Menu Bar</source>
         <translation>Barre des menus</translation>
+    </message>
+    <message>
+        <source>menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing background transparent</source>
+        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage son calme concentration en cours de lecture arrière-plan transparent</translation>
     </message>
     <message>
         <source>search results history calculator conversions documents commands clipboard copy paste</source>
@@ -11545,10 +15016,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
     </message>
     <message>
-        <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
-        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme concentration en cours de lecture arrière-plan transparent</translation>
-    </message>
-    <message>
         <source>the feed calm do not disturb previews banners</source>
         <translation>le fil calme ne pas déranger aperçus bannières</translation>
     </message>
@@ -11602,7 +15069,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>About</source>
-        <translation>Informations</translation>
+        <translation>À propos</translation>
     </message>
     <message>
         <source>software update upgrade new version release notes beta omarchy packages automatic</source>
@@ -11626,11 +15093,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Login Items</source>
-        <translation>Ouverture</translation>
+        <translation>Ouverture de session</translation>
     </message>
     <message>
         <source>login items startup autostart open at login background services</source>
-        <translation>éléments de connexion ouverture démarrage automatique ouvrir à la connexion arrière-plan services</translation>
+        <translation>ouverture de session apps au démarrage démarrage automatique lancer ouvrir à la connexion arrière-plan services</translation>
     </message>
     <message>
         <source>Language &amp; Region</source>
@@ -11643,6 +15110,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code</source>
         <translation>apps par défaut navigateur web e-mail courrier lecteur terminal ouvrir documents avec tableurs présentations pdf images musique vidéos archives texte code</translation>
+    </message>
+    <message>
+        <source>Fonts</source>
+        <translation>Polices</translation>
+    </message>
+    <message>
+        <source>fonts font typeface install remove terminal monospace letters</source>
+        <translation>polices police caractères typographie installer supprimer terminal lettres</translation>
     </message>
     <message>
         <source>Sharing</source>
@@ -11689,6 +15164,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>accessibilité touches rémanentes touches lentes</translation>
     </message>
     <message>
+        <source>Screen Reader</source>
+        <translation>Lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>accessibility screen reader speech voice read aloud blind orca</source>
+        <translation>accessibilité lecteur d’écran voix parole lire à voix haute aveugle orca</translation>
+    </message>
+    <message>
         <source>Location Services</source>
         <translation>Service de localisation</translation>
     </message>
@@ -11706,11 +15189,27 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Camera</source>
-        <translation>Appareil photo</translation>
+        <translation>Caméra</translation>
     </message>
     <message>
         <source>privacy camera webcam video apps allow</source>
         <translation>confidentialité caméra appareil photo webcam vidéo apps autoriser</translation>
+    </message>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
+    </message>
+    <message>
+        <source>privacy screenshots capture screen at any time apps allow</source>
+        <translation>confidentialité captures d’écran capturer à tout moment apps autoriser</translation>
+    </message>
+    <message>
+        <source>Wallpaper Changes</source>
+        <translation>Changement du fond d’écran</translation>
+    </message>
+    <message>
+        <source>privacy change wallpaper apps allow</source>
+        <translation>confidentialité changer fond d’écran apps autoriser</translation>
     </message>
     <message>
         <source>Remote Desktop</source>
@@ -11729,16 +15228,180 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>confidentialité partage d’écran enregistrement fenêtre choix enregistrés</translation>
     </message>
     <message>
-        <source>grassfield.json cannot be used: %1. Settings are read-only until the file is fixed; the file has not been changed.</source>
-        <translation>grassfield.json est inutilisable&#xa0;: %1. Les réglages sont en lecture seule jusqu’à la correction du fichier&#xa0;; le fichier n’a pas été modifié.</translation>
+        <source>Airplane Mode</source>
+        <translation>Mode avion</translation>
+    </message>
+    <message>
+        <source>airplane flight mode turn radios off</source>
+        <translation>avion mode vol couper radios</translation>
+    </message>
+    <message>
+        <source>Screen Saver</source>
+        <translation>Économiseur d’écran</translation>
+    </message>
+    <message>
+        <source>screen saver pictures clouds clock when inactive</source>
+        <translation>économiseur écran images nuages horloge inactivité</translation>
+    </message>
+    <message>
+        <source>Clipboard History</source>
+        <translation>Historique du presse-papiers</translation>
+    </message>
+    <message>
+        <source>clipboard history copied items copy paste</source>
+        <translation>presse-papiers historique éléments copiés copier coller</translation>
+    </message>
+    <message>
+        <source>Change My Password</source>
+        <translation>Changer mon mot de passe</translation>
+    </message>
+    <message>
+        <source>change my password login new password</source>
+        <translation>changer modifier mot de passe session nouveau</translation>
+    </message>
+    <message>
+        <source>Add an Account</source>
+        <translation>Ajouter un compte</translation>
+    </message>
+    <message>
+        <source>add account new user person</source>
+        <translation>ajouter compte nouvel utilisateur personne</translation>
+    </message>
+    <message>
+        <source>Scan a Document</source>
+        <translation>Numériser un document</translation>
+    </message>
+    <message>
+        <source>scan scanner document paper pdf</source>
+        <translation>numériser scanner document papier pdf</translation>
+    </message>
+    <message>
+        <source>Mail and Calendars</source>
+        <translation>Courrier et calendriers</translation>
+    </message>
+    <message>
+        <source>internet accounts google microsoft nextcloud mail calendar</source>
+        <translation>comptes internet google microsoft nextcloud courrier calendrier</translation>
+    </message>
+    <message>
+        <source>Remote Screen</source>
+        <translation>Bureau à distance</translation>
+    </message>
+    <message>
+        <source>remote desktop screen control another computer vnc rdp</source>
+        <translation>bureau à distance écran contrôler autre ordinateur vnc rdp</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Téléphone</translation>
+    </message>
+    <message>
+        <source>phone messages sms notices files</source>
+        <translation>téléphone messages sms notifications fichiers</translation>
+    </message>
+    <message>
+        <source>Pen Tablet</source>
+        <translation>Tablette graphique</translation>
+    </message>
+    <message>
+        <source>pen tablet drawing stylus pressure</source>
+        <translation>tablette graphique dessin stylet pression</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sauvegarde</translation>
+    </message>
+    <message>
+        <source>backup copy documents save elsewhere restore file</source>
+        <translation>sauvegarde copier documents enregistrer ailleurs retrouver fichier</translation>
+    </message>
+    <message>
+        <source>Reopen My Apps</source>
+        <translation>Rouvrir mes apps</translation>
+    </message>
+    <message>
+        <source>reopen apps windows last session at login</source>
+        <translation>rouvrir apps fenêtres dernière session à la connexion</translation>
+    </message>
+    <message>
+        <source>Colour Profile</source>
+        <translation>Profil de couleur</translation>
+    </message>
+    <message>
+        <source>colour profile icc calibration exact colours display</source>
+        <translation>profil de couleur icc étalonnage couleurs exactes écran</translation>
+    </message>
+    <message>
+        <source>Screen Rotation</source>
+        <translation>Rotation de l’écran</translation>
+    </message>
+    <message>
+        <source>screen rotation rotate turn portrait landscape tablet</source>
+        <translation>rotation écran tourner pivoter portrait paysage tablette</translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>share internet connection wi-fi hotspot access point other devices</source>
+        <translation>partager internet connexion wi-fi point d’accès autres appareils</translation>
+    </message>
+    <message>
+        <source>Firmware</source>
+        <translation>Micrologiciels</translation>
+    </message>
+    <message>
+        <source>firmware update bios uefi fwupd</source>
+        <translation>micrologiciel firmware mise à jour bios uefi fwupd</translation>
+    </message>
+    <message>
+        <source>System Snapshots</source>
+        <translation>Instantanés du système</translation>
+    </message>
+    <message>
+        <source>system snapshot restore go back before an update</source>
+        <translation>système instantané restaurer revenir en arrière avant une mise à jour</translation>
+    </message>
+    <message>
+        <source>On-Screen Keyboard</source>
+        <translation>Clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>on-screen keyboard virtual touch type with the pointer</source>
+        <translation>clavier écran virtuel tactile écrire avec le pointeur</translation>
+    </message>
+    <message>
+        <source>Live Captions</source>
+        <translation>Sous-titres en direct</translation>
+    </message>
+    <message>
+        <source>live captions subtitles speech deaf</source>
+        <translation>sous-titres direct parole sourd malentendant</translation>
+    </message>
+    <message>
+        <source>Colour Filters</source>
+        <translation>Filtres de couleur</translation>
+    </message>
+    <message>
+        <source>colour filters color blind blindness greyscale red green blue yellow</source>
+        <translation>filtres de couleur daltonien daltonisme niveaux de gris rouge vert bleu jaune</translation>
+    </message>
+    <message>
+        <source>Text Size</source>
+        <translation>Taille du texte</translation>
+    </message>
+    <message>
+        <source>text size larger bigger letters</source>
+        <translation>taille texte plus grand lettres caractères</translation>
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
         <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>Grassfield Settings</source>
-        <translation>Réglages Grassfield</translation>
+        <source>Settings</source>
+        <translation>Réglages</translation>
     </message>
     <message>
         <source>Search settings</source>
@@ -11747,6 +15410,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1, in %2</source>
         <translation>%1, dans %2</translation>
+    </message>
+    <message>
+        <source>No settings for “%1”</source>
+        <translation>Aucun réglage pour «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Try another word, or fewer letters.</source>
+        <translation>Essayez un autre mot, ou moins de lettres.</translation>
+    </message>
+    <message>
+        <source>Go Back to My Last Settings</source>
+        <translation>Reprendre mes derniers réglages</translation>
+    </message>
+    <message>
+        <source>Reset Everything…</source>
+        <translation>Tout remettre d’origine…</translation>
+    </message>
+    <message>
+        <source>Hide Details</source>
+        <translation>Masquer les détails</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
     </message>
     <message>
         <source>Delete the fingerprint “%1”?</source>
@@ -11777,6 +15464,42 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Saisissez un nom.</translation>
     </message>
     <message>
+        <source>Rename “%1”</source>
+        <translation>Renommer «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Remove the VPN “%1”?</source>
+        <translation>Supprimer le VPN «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Its settings and passwords are removed from this computer. To use it again, add its file again.</source>
+        <translation>Ses réglages et ses mots de passe sont supprimés de cet ordinateur. Pour l’utiliser encore, ajoutez de nouveau son fichier.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>The account of %1 is ready.</source>
+        <translation>Le compte «&#xa0;%1&#xa0;» est prêt.</translation>
+    </message>
+    <message>
+        <source>Your password was changed.</source>
+        <translation>Votre mot de passe a été changé.</translation>
+    </message>
+    <message>
+        <source>The password of %1 was changed.</source>
+        <translation>Le mot de passe de&#xa0;%1 a été changé.</translation>
+    </message>
+    <message>
         <source>This name is too long.</source>
         <translation>Ce nom est trop long.</translation>
     </message>
@@ -11805,16 +15528,88 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Rendre standard</translation>
     </message>
     <message>
-        <source>Are you sure you want to quit all applications and log out now?</source>
-        <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session maintenant&#xa0;?</translation>
+        <source>Are you sure you want to quit all apps and log out now?</source>
+        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session maintenant&#xa0;?</translation>
     </message>
     <message>
-        <source>Open applications will be closed.</source>
-        <translation>Les applications ouvertes seront fermées.</translation>
+        <source>Open apps will be closed.</source>
+        <translation>Les apps ouvertes seront fermées.</translation>
+    </message>
+    <message>
+        <source>The updates are installed. Open apps will be closed when the computer restarts.</source>
+        <translation>Les mises à jour sont installées. Les apps ouvertes seront fermées au redémarrage de l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>The new version of Grassfield starts when you log in again. Open apps will be closed.</source>
+        <translation>La nouvelle version de Grassfield démarre à votre prochaine connexion. Les apps ouvertes seront fermées.</translation>
+    </message>
+    <message>
+        <source>Empty the Trash?</source>
+        <translation>Vider la corbeille&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The items in the Trash are deleted for good. You cannot get them back.</source>
+        <translation>Les éléments de la corbeille sont supprimés pour toujours. Vous ne pourrez pas les récupérer.</translation>
+    </message>
+    <message>
+        <source>Empty the Trash</source>
+        <translation>Vider la corbeille</translation>
+    </message>
+    <message>
+        <source>Restore all the original settings?</source>
+        <translation>Rétablir tous les réglages d’origine&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Restore the original settings of “%1”?</source>
+        <translation>Rétablir les réglages d’origine de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock, the clipboard history and the screen reader stay as they are.</source>
+        <translation>Les réglages de l’ordinateur (réseau, écrans, clavier, date, comptes), les apps et les dossiers du Dock, l’historique du presse-papiers et le lecteur d’écran ne changent pas.</translation>
+    </message>
+    <message>
+        <source>The apps and folders in the Dock stay.</source>
+        <translation>Les apps et les dossiers du Dock restent.</translation>
+    </message>
+    <message>
+        <source>The clipboard history stays as it is.</source>
+        <translation>L’historique du presse-papiers ne change pas.</translation>
+    </message>
+    <message>
+        <source>What you chose in every pane goes back to how it was at first.</source>
+        <translation>Ce que vous avez choisi dans toutes les pages redevient comme au début.</translation>
+    </message>
+    <message>
+        <source>What you chose in this pane goes back to how it was at first.</source>
+        <translation>Ce que vous avez choisi dans cette page redevient comme au début.</translation>
+    </message>
+    <message>
+        <source>You can undo it at the end of the pane.</source>
+        <translation>Vous pourrez l’annuler en bas de la page.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Reset every setting of Grassfield?</source>
+        <translation>Remettre tous les réglages de Grassfield d’origine&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Everything goes back to how it was at first, the apps in the Dock too. The damaged file is kept beside the new one.</source>
+        <translation>Tout redevient comme au début, les apps du Dock aussi. Le fichier abîmé est gardé à côté du nouveau.</translation>
+    </message>
+    <message>
+        <source>Reset Everything</source>
+        <translation>Tout remettre d’origine</translation>
     </message>
     <message>
         <source>Log Out</source>
         <translation>Fermer la session</translation>
+    </message>
+    <message>
+        <source>Your settings file is damaged, so nothing can be changed here for now. Your desktop keeps the last settings it could read.</source>
+        <translation>Votre fichier de réglages est abîmé&#xa0;: rien ne peut être changé ici pour l’instant. Votre bureau garde les derniers réglages qu’il a pu lire.</translation>
     </message>
     <message>
         <source>Are you sure you want to restart your computer now?</source>
@@ -11831,14 +15626,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Log out to finish updating Grassfield</source>
         <translation>Fermez la session pour terminer la mise à jour de Grassfield</translation>
-    </message>
-    <message>
-        <source>The updates are installed. Open applications will be closed when the computer restarts.</source>
-        <translation>Les mises à jour sont installées. Les applications ouvertes seront fermées au redémarrage de l’ordinateur.</translation>
-    </message>
-    <message>
-        <source>The new version of Grassfield starts when you log in again. Open applications will be closed.</source>
-        <translation>La nouvelle version de Grassfield démarre à votre prochaine connexion. Les applications ouvertes seront fermées.</translation>
     </message>
     <message>
         <source>Restart Later</source>
@@ -11930,7 +15717,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The build script could not be fetched. Try again later.</source>
-        <translation>Le script de construction n&apos;a pas pu être récupéré. Réessayez plus tard.</translation>
+        <translation>Le script de construction n’a pas pu être récupéré. Réessayez plus tard.</translation>
     </message>
     <message>
         <source>Build Script of “%1”</source>
@@ -11965,12 +15752,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Chargement des apps…</translation>
     </message>
     <message>
+        <source>The Store doesn’t have this app.</source>
+        <translation>Le Store n’a pas cette app.</translation>
+    </message>
+    <message>
+        <source>“%1”: %2</source>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
         <source>A package manager stopped mid-way and left its lock: nothing installs until it goes.</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route et a laissé son verrou&#xa0;: rien ne s’installe tant qu’il est là.</translation>
     </message>
     <message>
-        <source>Update Now…</source>
-        <translation>Mettre à jour maintenant…</translation>
+        <source>See Storage</source>
+        <translation>Voir le stockage</translation>
     </message>
     <message>
         <source>Try Again</source>
@@ -11982,19 +15777,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>pacman’s lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:</source>
-        <translation>Le fichier de verrou de pacman est toujours là, mais aucun pacman ne tourne. Si rien n’est en cours d’installation ni de mise à jour (Mises à jour, dans les Réglages, comprises), supprimez le verrou dans un terminal, puis réessayez&#xa0;:</translation>
-    </message>
-    <message>
-        <source>This computer is offline. The catalog is from %1.</source>
-        <translation>Cet ordinateur est hors ligne. Le catalogue date du %1.</translation>
+        <translation>Le fichier de verrou de pacman est toujours là, mais aucun pacman ne tourne. Si rien n’est en cours d’installation ni de mise à jour (Mises à jour, dans Réglages, comprises), supprimez le verrou dans un terminal, puis réessayez&#xa0;:</translation>
     </message>
     <message>
         <source>This computer is offline.</source>
         <translation>Cet ordinateur est hors ligne.</translation>
-    </message>
-    <message>
-        <source>The Grassfield catalog isn’t available: Arch’s apps are shown.</source>
-        <translation>Le catalogue Grassfield n’est pas disponible&#xa0;: les apps d’Arch sont affichées.</translation>
     </message>
     <message>
         <source>Loading</source>
@@ -12021,16 +15808,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le Store ne peut pas désinstaller cette app.</translation>
     </message>
     <message>
+        <source>Translations</source>
+        <translation>Traductions</translation>
+    </message>
+    <message>
         <source>The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package’s other files, such as a script run with administrator rights when it is installed, are not shown here.</source>
-        <translation>Le script que yay exécute pour construire ce paquet, tel que l&apos;AUR le fournit maintenant. Lisez-le avant de l&apos;installer&#xa0;: yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d&apos;administrateur lors de son installation, ne sont pas montrés ici.</translation>
+        <translation>Le script que yay exécute pour construire ce paquet, tel que l’AUR le fournit maintenant. Lisez-le avant de l’installer&#xa0;: yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d’administrateur lors de son installation, ne sont pas montrés ici.</translation>
     </message>
     <message>
         <source>A package manager stopped mid-way</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route</translation>
     </message>
     <message>
-        <source>The catalog is from %1 and may be out of date.</source>
-        <translation>Le catalogue date du %1 et n’est peut-être plus à jour.</translation>
+        <source>This computer is offline. The catalogue is from %1.</source>
+        <translation>Cet ordinateur est hors ligne. Le catalogue date du %1.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue isn’t available: Arch’s apps are shown.</source>
+        <translation>Le catalogue Grassfield n’est pas disponible&#xa0;: les apps d’Arch sont affichées.</translation>
     </message>
     <message>
         <source>Installations: %1</source>
@@ -12065,6 +15860,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Quitter le processus</translation>
     </message>
     <message>
+        <source>Quit App</source>
+        <translation>Quitter l’app</translation>
+    </message>
+    <message>
         <source>Inspect Process</source>
         <translation>Inspecter le processus</translation>
     </message>
@@ -12083,6 +15882,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>View</source>
         <translation>Présentation</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Processes</source>
@@ -12105,6 +15908,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Actions</translation>
     </message>
     <message>
+        <source>Search apps</source>
+        <translation>Rechercher des apps</translation>
+    </message>
+    <message>
         <source>Resource</source>
         <translation>Ressource</translation>
     </message>
@@ -12125,8 +15932,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Rechercher des processus par nom, utilisateur, commande ou PID</translation>
     </message>
     <message>
+        <source>Search apps by name, or by one of their processes</source>
+        <translation>Rechercher des apps par leur nom ou par l’un de leurs processus</translation>
+    </message>
+    <message>
         <source>Quit the selected processes</source>
         <translation>Quitter les processus sélectionnés</translation>
+    </message>
+    <message>
+        <source>Quit the selected apps</source>
+        <translation>Quitter les apps sélectionnées</translation>
     </message>
     <message>
         <source>Inspect the selected process</source>
@@ -12211,16 +16026,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Supprimer ce mémo&#xa0;?</translation>
     </message>
     <message>
-        <source>Its text can’t be recovered.</source>
-        <translation>Son texte ne pourra pas être récupéré.</translation>
-    </message>
-    <message>
         <source>Your latest changes couldn’t be saved.</source>
         <translation>Vos dernières modifications n’ont pas pu être enregistrées.</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>It couldn’t be moved to the Trash. Its text can’t be recovered.</source>
+        <translation>Il n’a pas pu aller dans la corbeille. Son texte ne pourra pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>Its text goes to the Trash.</source>
+        <translation>Son texte va dans la corbeille.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -12250,6 +16069,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
         <source>%1, done</source>
         <translation>%1, terminé</translation>
     </message>
@@ -12258,12 +16081,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1, arrêté</translation>
     </message>
     <message>
-        <source>Grassfield menu</source>
-        <translation>Menu Grassfield</translation>
+        <source>Microphone in use: %1</source>
+        <translation>Micro utilisé par&#xa0;%1</translation>
     </message>
     <message>
-        <source>Application menu: %1</source>
-        <translation>Menu de l’app&#xa0;: %1</translation>
+        <source>Camera in use: %1</source>
+        <translation>Caméra utilisée par&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>Grassfield menu</source>
+        <translation>Menu Grassfield</translation>
     </message>
     <message>
         <source>%1 menu</source>
@@ -12314,12 +16145,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>En cours de lecture</translation>
     </message>
     <message>
+        <source>App menu: %1</source>
+        <translation>Menu de l’app&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>More status items</source>
+        <translation>Autres icônes d’état</translation>
+    </message>
+    <message>
         <source>Calm is on</source>
         <translation>Calme est activé</translation>
     </message>
     <message>
         <source>Date and time: %1. Open the Feed</source>
         <translation>Date et heure&#xa0;: %1. Ouvrir le Fil</translation>
+    </message>
+    <message>
+        <source>Date and time: %1. Notifications you have not seen. Open the Feed</source>
+        <translation>Date et heure&#xa0;: %1. Des notifications n’ont pas été vues. Ouvrir le Fil</translation>
     </message>
     <message>
         <source>Input source: %1</source>
@@ -12393,6 +16236,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Jamais</translation>
     </message>
     <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>Weather from wttr.in, for the place of each city, asked only while the list is open.</source>
+        <translation>Météo de wttr.in, pour le lieu de chaque ville, demandée seulement pendant que la liste est ouverte.</translation>
+    </message>
+    <message>
+        <source>Choosing which app may show an item is not available: this switch covers all of them.</source>
+        <translation>Choisir app par app n’est pas possible&#xa0;: cet interrupteur les couvre toutes.</translation>
+    </message>
+    <message>
+        <source>Items from apps</source>
+        <translation>Éléments des apps</translation>
+    </message>
+    <message>
+        <source>Show status items of apps in the menu bar</source>
+        <translation>Afficher les éléments d’état des apps dans la barre des menus</translation>
+    </message>
+    <message>
         <source>The wallpaper is too busy under the menu bar for its text to be read, so a background is shown.</source>
         <translation>Le fond d’écran est trop chargé sous la barre des menus pour que son texte reste lisible&#xa0;: un arrière-plan est donc affiché.</translation>
     </message>
@@ -12403,10 +16266,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Battery Options…</source>
         <translation>Options de la batterie…</translation>
-    </message>
-    <message>
-        <source>Recent documents and applications</source>
-        <translation>Documents et apps récents</translation>
     </message>
     <message>
         <source>None</source>
@@ -12445,6 +16304,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Recherche</translation>
     </message>
     <message>
+        <source>Recent documents and apps</source>
+        <translation>Documents et apps récents</translation>
+    </message>
+    <message>
         <source>Desktop Name</source>
         <translation>Nom du bureau</translation>
     </message>
@@ -12459,18 +16322,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Allow in the Menu Bar</source>
         <translation>Autoriser dans la barre des menus</translation>
-    </message>
-    <message>
-        <source>Choosing which application may show an item is not available: this switch covers all of them.</source>
-        <translation>Choisir application par application n’est pas disponible&#xa0;: cet interrupteur les couvre toutes.</translation>
-    </message>
-    <message>
-        <source>Items from applications</source>
-        <translation>Éléments des applications</translation>
-    </message>
-    <message>
-        <source>Show status items of applications in the menu bar</source>
-        <translation>Afficher les éléments d’état des applications dans la barre des menus</translation>
     </message>
     <message>
         <source>Menu Bar settings for</source>
@@ -12576,6 +16427,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>Model</name>
+    <message>
+        <source>btop (terminal)</source>
+        <comment>the system monitor btop, which runs in the terminal</comment>
+        <translation>btop (terminal)</translation>
+    </message>
+    <message>
+        <source>Coding Agent</source>
+        <comment>an AI agent that writes code in the terminal</comment>
+        <translation>Agent de programmation</translation>
+    </message>
+</context>
+<context>
     <name>MousePage</name>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -12584,6 +16448,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Content tracks finger movement</source>
         <translation>Le contenu suit le mouvement des doigts</translation>
+    </message>
+    <message>
+        <source>Pen tablets</source>
+        <translation>Tablettes graphiques</translation>
+    </message>
+    <message>
+        <source>A pen tablet works as soon as it is plugged in, with the pressure of the pen, over all the displays. Its buttons and the part of the screen it covers have no setting yet.</source>
+        <translation>Une tablette graphique marche dès qu’elle est branchée, avec la pression du stylet, sur tous les écrans. Ses boutons et la partie de l’écran qu’elle couvre n’ont pas encore de réglage.</translation>
     </message>
     <message>
         <source>Set Up Bluetooth Mouse…</source>
@@ -12611,6 +16483,125 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Forward</source>
         <translation>Suivant</translation>
+    </message>
+</context>
+<context>
+    <name>NetworkAddressSheet</name>
+    <message>
+        <source>Keep these settings?</source>
+        <translation>Conserver ces réglages&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Address and DNS servers of “%1”</source>
+        <translation>Adresse et serveurs DNS de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The computer is connected, but the internet does not answer with these settings. Keep them only if this network has no internet.</source>
+        <translation>L’ordinateur est connecté, mais Internet ne répond pas avec ces réglages. Conservez-les seulement si ce réseau n’a pas Internet.</translation>
+    </message>
+    <message>
+        <source>Putting the previous settings back…</source>
+        <translation>Retour aux réglages d’avant…</translation>
+    </message>
+    <message>
+        <source>Trying these settings… The connection stops for a few seconds.</source>
+        <translation>Essai de ces réglages… La connexion s’arrête quelques secondes.</translation>
+    </message>
+    <message>
+        <source>Keep</source>
+        <translation>Conserver</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Appliquer</translation>
+    </message>
+    <message>
+        <source>Put Back</source>
+        <translation>Remettre</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Type the address as four numbers, for example 192.168.1.40.</source>
+        <translation>Écrivez l’adresse en quatre nombres, par exemple 192.168.1.40.</translation>
+    </message>
+    <message>
+        <source>Type the mask as four numbers, for example 255.255.255.0.</source>
+        <translation>Écrivez le masque en quatre nombres, par exemple 255.255.255.0.</translation>
+    </message>
+    <message>
+        <source>Type the router’s address as four numbers, for example 192.168.1.1.</source>
+        <translation>Écrivez l’adresse du routeur en quatre nombres, par exemple 192.168.1.1.</translation>
+    </message>
+    <message>
+        <source>Type at least one DNS server: a fixed address does not get one from the network.</source>
+        <translation>Écrivez au moins un serveur DNS&#xa0;: avec une adresse fixe, le réseau n’en donne pas.</translation>
+    </message>
+    <message>
+        <source>Type the DNS servers as addresses, four at most, with commas between them.</source>
+        <translation>Écrivez les adresses des serveurs DNS, quatre au plus, séparées par des virgules.</translation>
+    </message>
+    <message>
+        <source>This connection is no longer there.</source>
+        <translation>Cette connexion n’existe plus.</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>Another change is still in progress. Try again when it is done.</source>
+        <translation>Une autre modification est encore en cours. Réessayez quand elle sera terminée.</translation>
+    </message>
+    <message>
+        <source>The previous settings could not be put back: %1</source>
+        <translation>Les réglages d’avant n’ont pas pu être remis&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>The settings were not applied: %1</source>
+        <translation>Les réglages n’ont pas été appliqués&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>Adresse</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation>Fixe</translation>
+    </message>
+    <message>
+        <source>IP address</source>
+        <translation>Adresse IP</translation>
+    </message>
+    <message>
+        <source>Subnet mask</source>
+        <translation>Masque de sous-réseau</translation>
+    </message>
+    <message>
+        <source>Router</source>
+        <translation>Routeur</translation>
+    </message>
+    <message>
+        <source>A DNS server finds the address of a site from its name. Put a comma between two servers.</source>
+        <translation>Un serveur DNS trouve l’adresse d’un site à partir de son nom. Mettez une virgule entre deux serveurs.</translation>
+    </message>
+    <message>
+        <source>DNS servers</source>
+        <translation>Serveurs DNS</translation>
+    </message>
+    <message>
+        <source>My own</source>
+        <translation>Les miens</translation>
+    </message>
+    <message>
+        <source>Servers</source>
+        <translation>Serveurs</translation>
     </message>
 </context>
 <context>
@@ -12672,6 +16663,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucune adresse&#xa0;: non connecté</translation>
     </message>
     <message>
+        <source>Disconnect</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Address and DNS…</source>
+        <translation>Adresse et DNS…</translation>
+    </message>
+    <message>
         <source>Forget This Network…</source>
         <translation>Oublier ce réseau…</translation>
     </message>
@@ -12682,6 +16681,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 </context>
 <context>
     <name>NetworkMenu</name>
+    <message>
+        <source>Connecting</source>
+        <translation>Connexion</translation>
+    </message>
+    <message>
+        <source>Not secured</source>
+        <translation>Non sécurisé</translation>
+    </message>
     <message>
         <source>Network</source>
         <translation>Réseau</translation>
@@ -12699,12 +16706,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le réseau n’est pas disponible</translation>
     </message>
     <message>
+        <source>Open the Sign-In Page…</source>
+        <translation>Ouvrir la page du réseau…</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Networks</source>
+        <translation>Réseaux Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Searching for networks…</source>
+        <translation>Recherche de réseaux…</translation>
+    </message>
+    <message>
+        <source>No networks found</source>
+        <translation>Aucun réseau trouvé</translation>
+    </message>
+    <message>
+        <source>More Networks…</source>
+        <translation>Autres réseaux…</translation>
+    </message>
+    <message>
         <source>Wi-Fi Settings…</source>
-        <translation>Réglages Wi-Fi…</translation>
+        <translation>Réglages du Wi-Fi…</translation>
     </message>
     <message>
         <source>Network Settings…</source>
-        <translation>Réglages Réseau…</translation>
+        <translation>Réglages du réseau…</translation>
     </message>
     <message>
         <source>Ethernet: connected</source>
@@ -12750,8 +16777,25 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Non connecté</translation>
     </message>
     <message>
+        <source>Without a firewall, the other devices of a network can reach the apps of this computer that wait for connections. Turn it on when you use networks you do not know.</source>
+        <translation>Sans pare-feu, les autres appareils d’un réseau peuvent atteindre les apps de cet ordinateur qui attendent des connexions. Activez-le si vous utilisez des réseaux que vous ne connaissez pas.</translation>
+    </message>
+    <message>
+        <source>Proxy</source>
+        <translation>Proxy</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>no proxy</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>By a configuration file</source>
+        <translation>Par un fichier de configuration</translation>
+    </message>
+    <message>
         <source>Firewall</source>
-        <translation>Coupe-feu</translation>
+        <translation>Pare-feu</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -12764,6 +16808,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Inactive</source>
         <translation>Inactif</translation>
+    </message>
+    <message>
+        <source>Turn On…</source>
+        <translation>Activer…</translation>
+    </message>
+    <message>
+        <source>Turn the firewall on…</source>
+        <translation>Activer le pare-feu…</translation>
     </message>
     <message>
         <source>Other Services</source>
@@ -12864,9 +16916,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
-    <message>
-        <source>%1 notifications</source>
-        <translation>%1 notifications</translation>
+    <message numerus="yes">
+        <source>%n notifications</source>
+        <translation>
+            <numerusform>%n notification</numerusform>
+            <numerusform>%n notifications</numerusform>
+        </translation>
     </message>
     <message>
         <source>Show Less</source>
@@ -12959,8 +17014,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>1 jour</translation>
     </message>
     <message>
-        <source>Application Notifications</source>
-        <translation>Notifications des applications</translation>
+        <source>App Notifications</source>
+        <translation>Notifications des apps</translation>
     </message>
     <message>
         <source>Apps appear here after they send a notification.</source>
@@ -12994,8 +17049,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ouvrir l’app en cours de lecture</translation>
     </message>
     <message>
-        <source>Not playing</source>
-        <translation>Pas de lecture</translation>
+        <source>Nothing playing</source>
+        <translation>Aucune lecture en cours</translation>
     </message>
     <message>
         <source>Previous track</source>
@@ -13016,10 +17071,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Now Playing, %1, %2</source>
         <translation>En cours de lecture, %1, %2</translation>
-    </message>
-    <message>
-        <source>Not Playing</source>
-        <translation>Pas de lecture</translation>
     </message>
 </context>
 <context>
@@ -13106,6 +17157,317 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>OperationError</name>
+    <message>
+        <source>Try again in a moment.</source>
+        <translation>Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>Files moved before that: %1 of %2; the others are still in their folder.</source>
+        <translation>Fichiers déplacés avant cela&#xa0;:&#xa0;%1 sur&#xa0;%2&#xa0;; les autres sont toujours dans leur dossier.</translation>
+    </message>
+    <message>
+        <source>Files copied before that: %1 of %2.</source>
+        <translation>Fichiers copiés avant cela&#xa0;:&#xa0;%1 sur&#xa0;%2.</translation>
+    </message>
+    <message>
+        <source>Nothing was copied.</source>
+        <translation>Rien n’a été copié.</translation>
+    </message>
+    <message>
+        <source>What wasn’t moved is still in its folder.</source>
+        <translation>Ce qui n’a pas été déplacé est toujours dans son dossier.</translation>
+    </message>
+    <message>
+        <source>“%1” was taken out, so the move stopped.</source>
+        <translation>«&#xa0;%1&#xa0;» a été retiré&#xa0;: le déplacement s’est arrêté.</translation>
+    </message>
+    <message>
+        <source>“%1” was taken out, so this stopped.</source>
+        <translation>«&#xa0;%1&#xa0;» a été retiré&#xa0;: l’opération s’est arrêtée.</translation>
+    </message>
+    <message>
+        <source>“%1” was taken out, so the copy stopped.</source>
+        <translation>«&#xa0;%1&#xa0;» a été retiré&#xa0;: la copie s’est arrêtée.</translation>
+    </message>
+    <message>
+        <source>Your originals are all still here.</source>
+        <translation>Vos originaux sont tous là.</translation>
+    </message>
+    <message>
+        <source>Plug it in again, then press Try Again.</source>
+        <translation>Rebranchez ce disque, puis choisissez Réessayer.</translation>
+    </message>
+    <message>
+        <source>Plug it in again and start over; next time, eject it before you take it out.</source>
+        <translation>Rebranchez ce disque et recommencez&#xa0;; la prochaine fois, éjectez-le avant de le retirer.</translation>
+    </message>
+    <message>
+        <source>This disk lacks %1 to hold these items (%2 in all).</source>
+        <translation>Il manque&#xa0;%1 sur ce disque pour contenir ces éléments (%2 en tout).</translation>
+    </message>
+    <message>
+        <source>“%3” lacks %1 to hold these items (%2 in all).</source>
+        <translation>Il manque&#xa0;%1 sur «&#xa0;%3&#xa0;» pour contenir ces éléments (%2 en tout).</translation>
+    </message>
+    <message>
+        <source>There is no room left on this disk.</source>
+        <translation>Il n’y a plus de place sur ce disque.</translation>
+    </message>
+    <message>
+        <source>There is no room left on “%1”.</source>
+        <translation>Il n’y a plus de place sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Free some space there, then start over.</source>
+        <translation>Libérez-y de la place, puis recommencez.</translation>
+    </message>
+    <message>
+        <source>“%1” is larger than 4 GB: this disk can’t hold a file of that size.</source>
+        <translation>«&#xa0;%1&#xa0;» dépasse 4 Go&#xa0;: ce disque ne peut pas contenir un fichier de cette taille.</translation>
+    </message>
+    <message>
+        <source>“%1” is larger than 4 GB: “%2” can’t hold a file of that size.</source>
+        <translation>«&#xa0;%1&#xa0;» dépasse 4 Go&#xa0;: «&#xa0;%2&#xa0;» ne peut pas contenir un fichier de cette taille.</translation>
+    </message>
+    <message>
+        <source>Use another disk, or one in the exFAT format.</source>
+        <translation>Utilisez un autre disque, ou un disque au format exFAT.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be read: you don’t have permission, or the disk has a problem.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être lu&#xa0;: vous n’en avez pas le droit, ou le disque a un problème.</translation>
+    </message>
+    <message>
+        <source>You don’t have permission to do this here.</source>
+        <translation>Vous n’avez pas le droit de faire cela ici.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be written there: the place is read-only, or you don’t have permission.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être écrit à cet endroit&#xa0;: il est en lecture seule, ou vous n’en avez pas le droit.</translation>
+    </message>
+    <message>
+        <source>Nothing can be written there: the place is read-only, or you don’t have permission.</source>
+        <translation>Rien ne peut être écrit à cet endroit&#xa0;: il est en lecture seule, ou vous n’en avez pas le droit.</translation>
+    </message>
+    <message>
+        <source>Choose another folder.</source>
+        <translation>Choisissez un autre dossier.</translation>
+    </message>
+    <message>
+        <source>“%1” isn’t there any more: it was moved, renamed or deleted.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus là&#xa0;: cet élément a été déplacé, renommé ou supprimé.</translation>
+    </message>
+    <message>
+        <source>An item isn’t there any more: it was moved, renamed or deleted.</source>
+        <translation>Un élément n’est plus là&#xa0;: il a été déplacé, renommé ou supprimé.</translation>
+    </message>
+    <message>
+        <source>The folder already has an item named “%1”.</source>
+        <translation>Le dossier contient déjà un élément nommé «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The folder already has an item of that name.</source>
+        <translation>Le dossier contient déjà un élément de ce nom.</translation>
+    </message>
+    <message>
+        <source>Rename one of the two, then start over.</source>
+        <translation>Renommez l’un des deux, puis recommencez.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be deleted: you don’t have permission, or an app uses it.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être supprimé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>An item can’t be deleted: you don’t have permission, or an app uses it.</source>
+        <translation>Un élément ne peut pas être supprimé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be renamed or moved: you don’t have permission, or an app uses it.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être renommé ou déplacé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>An item can’t be renamed or moved: you don’t have permission, or an app uses it.</source>
+        <translation>Un élément ne peut pas être renommé ou déplacé&#xa0;: vous n’en avez pas le droit, ou une app l’utilise.</translation>
+    </message>
+    <message>
+        <source>This disk can’t hold links.</source>
+        <translation>Ce disque ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t hold links.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>A folder can’t be moved or copied into itself.</source>
+        <translation>Un dossier ne peut pas être déplacé ou copié dans lui-même.</translation>
+    </message>
+    <message>
+        <source>The item is already in this folder.</source>
+        <translation>L’élément est déjà dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>“%1” is too large for the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» est trop gros pour la corbeille.</translation>
+    </message>
+    <message>
+        <source>This item is too large for the Trash.</source>
+        <translation>Cet élément est trop gros pour la corbeille.</translation>
+    </message>
+    <message>
+        <source>File › Delete Immediately deletes it without the Trash.</source>
+        <translation>Fichier › Supprimer immédiatement le supprime sans passer par la corbeille.</translation>
+    </message>
+    <message>
+        <source>This disk has no Trash.</source>
+        <translation>Ce disque n’a pas de corbeille.</translation>
+    </message>
+    <message>
+        <source>The server can’t be found.</source>
+        <translation>Le serveur est introuvable.</translation>
+    </message>
+    <message>
+        <source>The server “%1” can’t be found.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» est introuvable.</translation>
+    </message>
+    <message>
+        <source>Check its name and your network connection.</source>
+        <translation>Vérifiez son nom et votre connexion au réseau.</translation>
+    </message>
+    <message>
+        <source>The server isn’t responding.</source>
+        <translation>Le serveur ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The server “%1” isn’t responding.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The server didn’t accept the name or the password.</source>
+        <translation>Le serveur n’a pas accepté le nom ou le mot de passe.</translation>
+    </message>
+    <message>
+        <source>Try again, and check them.</source>
+        <translation>Réessayez en les vérifiant.</translation>
+    </message>
+    <message>
+        <source>This can’t be done in this place.</source>
+        <translation>Ce n’est pas possible à cet endroit.</translation>
+    </message>
+    <message>
+        <source>The app could not be started.</source>
+        <translation>L’app n’a pas pu être ouverte.</translation>
+    </message>
+    <message>
+        <source>Open it from Apps to see whether it still works.</source>
+        <translation>Ouvrez-la depuis Apps pour voir si elle marche encore.</translation>
+    </message>
+    <message>
+        <source>Something went wrong with “%1”.</source>
+        <translation>Un problème est survenu avec «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Something went wrong, and the operation stopped.</source>
+        <translation>Un problème est survenu et l’opération s’est arrêtée.</translation>
+    </message>
+    <message>
+        <source>This disk</source>
+        <translation>Ce disque</translation>
+    </message>
+    <message>
+        <source>“%1”</source>
+        <translation>«&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>%1 was not opened: an administrator’s password is needed.</source>
+        <translation>%1 n’a pas été ouvert&#xa0;: il faut le mot de passe d’un administrateur.</translation>
+    </message>
+    <message>
+        <source>%1 can’t be opened: its format isn’t known here. Another computer may read it.</source>
+        <translation>%1 ne peut pas être ouvert&#xa0;: son format n’est pas connu ici. Un autre ordinateur saura peut-être le lire.</translation>
+    </message>
+    <message>
+        <source>%1 can’t be opened: it seems damaged. Nothing on it was changed. Unplug it, plug it in again, or try it on another computer before you erase it.</source>
+        <translation>%1 ne peut pas être ouvert&#xa0;: ce disque semble abîmé. Rien n’y a été changé. Débranchez-le et rebranchez-le, ou essayez-le sur un autre ordinateur avant de l’effacer.</translation>
+    </message>
+    <message>
+        <source>%1 can’t be opened. Unplug it, plug it in again, then try once more.</source>
+        <translation>%1 ne peut pas être ouvert. Débranchez ce disque, rebranchez-le, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>%1 is still in use: close the documents and the Terminal windows open on it, then eject it again.</source>
+        <translation>%1 est encore utilisé&#xa0;: fermez les documents et les fenêtres du Terminal ouverts dessus, puis éjectez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>%1 could not be ejected. Wait a moment, then try again; don’t pull it out before.</source>
+        <translation>%1 n’a pas pu être éjecté. Attendez un instant, puis réessayez&#xa0;; ne débranchez rien avant.</translation>
+    </message>
+    <message>
+        <source>%1 is still in use: close the documents and the Terminal windows open on it, then unmount it again.</source>
+        <translation>%1 est encore utilisé&#xa0;: fermez les documents et les fenêtres du Terminal ouverts dessus, puis démontez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>%1 could not be unmounted. Wait a moment, then try again.</source>
+        <translation>%1 n’a pas pu être démonté. Attendez un instant, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>%1 stays locked. Check its password, then try again.</source>
+        <translation>%1 reste verrouillé. Vérifiez son mot de passe, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The disk was taken out</source>
+        <translation>Le disque a été débranché</translation>
+    </message>
+    <message>
+        <source>Can’t be read</source>
+        <translation>Ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>Can’t be written there</source>
+        <translation>Ne peut pas être écrit là-bas</translation>
+    </message>
+    <message>
+        <source>Isn’t there any more</source>
+        <translation>N’est plus là</translation>
+    </message>
+    <message>
+        <source>No room left</source>
+        <translation>Plus de place</translation>
+    </message>
+    <message>
+        <source>Links can’t be kept there</source>
+        <translation>Les liens n’y sont pas possibles</translation>
+    </message>
+    <message>
+        <source>The original can’t be deleted</source>
+        <translation>L’original ne peut pas être supprimé</translation>
+    </message>
+    <message>
+        <source>Something went wrong</source>
+        <translation>Un problème est survenu</translation>
+    </message>
+    <message>
+        <source>%1 doesn’t accept a character of this name. Use “_” in its place?</source>
+        <translation>%1 n’accepte pas un des caractères de ce nom. Mettre «&#xa0;_&#xa0;» à la place&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 doesn’t accept %2 in a name. Use the name “%3” there?</source>
+        <translation>%1 n’accepte pas&#xa0;%2 dans un nom. Utiliser le nom «&#xa0;%3&#xa0;» à cet endroit&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 can’t hold links.</source>
+        <translation>%1 ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>“%1” is a link, and %2 can’t hold links.</source>
+        <translation>«&#xa0;%1&#xa0;» est un lien, et&#xa0;%2 ne peut pas contenir de liens.</translation>
+    </message>
+    <message>
+        <source>Copy the item it leads to instead.</source>
+        <translation>Copiez plutôt l’élément auquel il mène.</translation>
+    </message>
+</context>
+<context>
     <name>OperationSheet</name>
     <message>
         <source>Uninstall “%1”?</source>
@@ -13172,10 +17534,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>«&#xa0;%1&#xa0;» est dans un dépôt</translation>
     </message>
     <message>
-        <source>What this update lets %1 reach could not be read.</source>
-        <translation>Ce à quoi cette mise à jour permet à %1 d’accéder n’a pas pu être lu.</translation>
-    </message>
-    <message>
         <source>Flatpak installs the apps of Flathub in your own folder, for you alone.</source>
         <translation>Flatpak installe les apps de Flathub dans votre propre dossier, pour vous uniquement.</translation>
     </message>
@@ -13225,7 +17583,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Some of what the AUR lists for it could not be read: the build may install more than this.</source>
-        <translation>Une partie de ce que l&apos;AUR indique pour lui n&apos;a pas pu être lue&#xa0;: la construction peut installer davantage.</translation>
+        <translation>Une partie de ce que l’AUR indique pour lui n’a pas pu être lue&#xa0;: la construction peut installer davantage.</translation>
+    </message>
+    <message>
+        <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings › General › Updates, then try again.</source>
+        <translation>La dernière mise à jour du système n’est pas terminée&#xa0;: des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Réglages › Général › Mises à jour, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Your system needs to be updated before you can install apps. Update it in Settings › General › Updates, then get the app again.</source>
+        <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages › Général › Mises à jour, puis obtenez de nouveau l’app.</translation>
     </message>
     <message>
         <source>Try again when it has finished.</source>
@@ -13245,15 +17611,23 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>A repository has this package, or one that provides it: the Store installs it from there, without building it.</source>
-        <translation>Un dépôt propose ce paquet, ou un autre qui le fournit&#xa0;: le Store l&apos;installe depuis ce dépôt, sans le construire.</translation>
+        <translation>Un dépôt propose ce paquet, ou un autre qui le fournit&#xa0;: le Store l’installe depuis ce dépôt, sans le construire.</translation>
     </message>
     <message>
         <source>It needs %1, which neither the repositories nor the AUR have.</source>
-        <translation>Il a besoin de %1, que ni les dépôts ni l&apos;AUR ne proposent.</translation>
+        <translation>Il a besoin de %1, que ni les dépôts ni l’AUR ne proposent.</translation>
     </message>
     <message>
         <source>The Store could not read what this would change.</source>
         <translation>Le Store n’a pas pu lire ce que cela changerait.</translation>
+    </message>
+    <message>
+        <source>You are asked for your password for the update. The Store then shows what the AUR builds, for you to confirm.</source>
+        <translation>Votre mot de passe est demandé pour la mise à jour. Le Store montre ensuite ce qui sera construit depuis l’AUR, pour que vous confirmiez.</translation>
+    </message>
+    <message>
+        <source>You are asked for your password for the update, then for the app. You can go on using this computer meanwhile.</source>
+        <translation>Votre mot de passe est demandé pour la mise à jour, puis pour l’app. Vous pouvez continuer à utiliser cet ordinateur pendant ce temps.</translation>
     </message>
     <message>
         <source>The Flatpak apps can’t be updated now</source>
@@ -13268,8 +17642,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Installer Flatpak&#xa0;?</translation>
     </message>
     <message>
+        <source>Install the translations of your apps?</source>
+        <translation>Installer les traductions de vos apps&#xa0;?</translation>
+    </message>
+    <message>
         <source>This computer is offline</source>
         <translation>Cet ordinateur est hors ligne</translation>
+    </message>
+    <message>
+        <source>There isn’t enough room on the disk</source>
+        <translation>Il n’y a pas assez de place sur le disque</translation>
+    </message>
+    <message>
+        <source>There is nothing to translate</source>
+        <translation>Il n’y a rien à traduire</translation>
     </message>
     <message>
         <source>“%1” can’t be uninstalled</source>
@@ -13308,6 +17694,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Elle ne pourra plus accéder à&#xa0;:</translation>
     </message>
     <message>
+        <source>Can’t tell what “%1” can reach after this update.</source>
+        <translation>Impossible de savoir à quoi «&#xa0;%1&#xa0;» pourra accéder après cette mise à jour.</translation>
+    </message>
+    <message>
         <source>They’re updated in your own folder, for you alone, without administrator rights.</source>
         <translation>Elles sont mises à jour dans votre propre dossier, pour vous seul, sans droits d’administrateur.</translation>
     </message>
@@ -13328,20 +17718,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Attention&#xa0;:</translation>
     </message>
     <message>
-        <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings &gt; General &gt; Updates, then try again.</source>
-        <translation>La dernière mise à jour du système n’est pas terminée&#xa0;: des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Réglages &gt; Général &gt; Mises à jour, puis réessayez.</translation>
+        <source>They will be in your language the next time you open them.</source>
+        <translation>Elles seront dans votre langue la prochaine fois que vous les ouvrirez.</translation>
     </message>
     <message>
-        <source>Your system needs to be updated before you can install apps. Update it in Settings &gt; General &gt; Updates, then get the app again.</source>
-        <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages &gt; Général &gt; Mises à jour, puis obtenez de nouveau l’app.</translation>
+        <source>Its translation into your language comes with it.</source>
+        <translation>Sa traduction dans votre langue est comprise.</translation>
+    </message>
+    <message>
+        <source>Some packages are newer in the repositories than on this computer, and installing one of them alone could break the others. Grassfield updates your system first, as Settings does, then installs “%1”.</source>
+        <translation>Des paquets sont plus récents dans les dépôts que sur cet ordinateur, et en installer un seul pourrait casser les autres. Grassfield met d’abord votre système à jour, comme le font les Réglages, puis installe «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The version of “%1” your system knows is no longer in the repositories. Grassfield updates your system first, as Settings does, then installs it.</source>
+        <translation>La version de «&#xa0;%1&#xa0;» que votre système connaît n’est plus dans les dépôts. Grassfield met d’abord votre système à jour, comme le font les Réglages, puis l’installe.</translation>
+    </message>
+    <message>
+        <source>It needs %1, and %2 are free. Make room, then try again.</source>
+        <translation>Il faut&#xa0;%1 et il reste&#xa0;%2. Faites de la place, puis réessayez.</translation>
     </message>
     <message>
         <source>It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn’t install it.</source>
-        <translation>Elle compilerait %1 depuis l’AUR, un nom qu’utilise le système, Omarchy ou Grassfield. Le Store ne l’installe pas.</translation>
+        <translation>Elle construirait %1 depuis l’AUR, un nom qu’utilise le système, Omarchy ou Grassfield. Le Store ne l’installe pas.</translation>
     </message>
     <message>
         <source>The AUR doesn’t have this package (anymore).</source>
-        <translation>L&apos;AUR ne propose pas (ou plus) ce paquet.</translation>
+        <translation>L’AUR ne propose pas (ou plus) ce paquet.</translation>
     </message>
     <message>
         <source>Update</source>
@@ -13357,7 +17759,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Install from the AUR</source>
-        <translation>Installer depuis l&apos;AUR</translation>
+        <translation>Installer depuis l’AUR</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -13370,6 +17772,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Update Now…</source>
         <translation>Mettre à jour maintenant…</translation>
+    </message>
+    <message>
+        <source>Update, Then Install</source>
+        <translation>Mettre à jour, puis installer</translation>
+    </message>
+    <message>
+        <source>See Storage</source>
+        <translation>Voir le stockage</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -13413,6 +17823,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>Osd</name>
+    <message>
+        <source>Not available with Plateaus</source>
+        <translation>Indisponible avec les Plateaux</translation>
+    </message>
+</context>
+<context>
     <name>OsdWindow</name>
     <message>
         <source>Brightness %1%</source>
@@ -13428,7 +17845,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Input source %1</source>
-        <translation>Source de saisie&#xa0;: %1</translation>
+        <translation>Méthode de saisie&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Microphone off</source>
+        <translation>Micro coupé</translation>
+    </message>
+    <message>
+        <source>Microphone on</source>
+        <translation>Micro activé</translation>
     </message>
     <message>
         <source>Keyboard Brightness</source>
@@ -13443,8 +17868,51 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Volume</translation>
     </message>
     <message>
+        <source>%1 is too large for that place</source>
+        <translation>%1 est trop grand pour cette place</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation>Micro</translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Coupé</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+</context>
+<context>
+    <name>OverrideNote</name>
+    <message>
+        <source>The choices of this page come first</source>
+        <translation>Les choix de cette page passent d’abord</translation>
+    </message>
+    <message>
+        <source>Your Omarchy file decides</source>
+        <translation>Votre fichier Omarchy décide</translation>
+    </message>
+    <message>
+        <source>Those of your file ~/.config/hypr/input.lua are not used here.</source>
+        <translation>Ceux de votre fichier ~/.config/hypr/input.lua ne servent pas ici.</translation>
+    </message>
+    <message>
+        <source>Your file ~/.config/hypr/input.lua sets other values, so some choices of this page do nothing.</source>
+        <translation>Votre fichier ~/.config/hypr/input.lua donne d’autres valeurs&#xa0;: certains choix de cette page ne font donc rien.</translation>
+    </message>
+    <message>
+        <source>Use My File</source>
+        <translation>Suivre mon fichier</translation>
+    </message>
+    <message>
+        <source>Use This Page</source>
+        <translation>Suivre cette page</translation>
     </message>
 </context>
 <context>
@@ -13460,6 +17928,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Current desktop</source>
         <translation>Bureau actuel</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Supprimer %1</translation>
     </message>
     <message>
         <source>Rename %1</source>
@@ -13515,16 +17987,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Document %1</translation>
     </message>
     <message>
-        <source>Password protected</source>
-        <translation>Protégé par mot de passe</translation>
-    </message>
-    <message>
         <source>This PDF cannot be opened.</source>
         <translation>Ce PDF ne peut pas être ouvert.</translation>
     </message>
     <message>
-        <source>Encrypted documents are not supported yet.</source>
-        <translation>Les documents chiffrés ne sont pas encore pris en charge.</translation>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
         <source>The file is damaged or not a PDF document.</source>
@@ -13536,6 +18004,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <numerusform>La première page est affichée.</numerusform>
             <numerusform>Les %n premières pages sont affichées.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This document is protected by a password</source>
+        <translation>Ce document est protégé par un mot de passe</translation>
+    </message>
+    <message>
+        <source>This password does not open it. Try again.</source>
+        <translation>Ce mot de passe ne l’ouvre pas. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Password of the document</source>
+        <translation>Mot de passe du document</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
     </message>
     <message>
         <source>Loading…</source>
@@ -13731,8 +18215,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Vidéos</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Computer</source>
@@ -13745,26 +18229,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Trash</source>
         <translation>Corbeille</translation>
-    </message>
-    <message>
-        <source>The volume could not be mounted.</source>
-        <translation>Le volume n’a pas pu être monté.</translation>
-    </message>
-    <message>
-        <source>“%1” is in use. Close what uses it, then try again.</source>
-        <translation>«&#xa0;%1&#xa0;» est utilisé. Fermez ce qui l’utilise, puis réessayez.</translation>
-    </message>
-    <message>
-        <source>“%1” stays locked. Check its password, then try again.</source>
-        <translation>«&#xa0;%1&#xa0;» reste verrouillé. Vérifiez son mot de passe, puis réessayez.</translation>
-    </message>
-    <message>
-        <source>The volume could not be unmounted.</source>
-        <translation>Le volume n’a pas pu être démonté.</translation>
-    </message>
-    <message>
-        <source>The volume could not be ejected.</source>
-        <translation>Le volume n’a pas pu être éjecté.</translation>
     </message>
     <message>
         <source>Volume</source>
@@ -13809,6 +18273,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>
             <numerusform>%n fenêtre</numerusform>
             <numerusform>%n fenêtres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shows every window in the Overview</source>
+        <translation>Montre toutes les fenêtres dans la Vue d’ensemble</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et&#xa0;%n autre</numerusform>
+            <numerusform>et&#xa0;%n autres</numerusform>
         </translation>
     </message>
 </context>
@@ -13879,14 +18354,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>Popups</name>
+    <message>
+        <source>The last update could not prepare the start-up files, so this computer may not start again. Open Settings › General › Updates and choose Try Again first.</source>
+        <translation>La dernière mise à jour n’a pas pu préparer les fichiers de démarrage&#xa0;: cet ordinateur risque de ne plus démarrer. Ouvrez d’abord Réglages › Général › Mises à jour et choisissez Réessayer.</translation>
+    </message>
+</context>
+<context>
     <name>Power</name>
     <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
+    </message>
+    <message>
+        <source>Development session: Hibernate is disabled here so it cannot turn off your real computer.</source>
+        <translation>Session de développement&#xa0;: la veille prolongée est désactivée ici pour ne pas éteindre votre vrai ordinateur.</translation>
+    </message>
+    <message>
         <source>Sleep</source>
-        <translation>Suspendre l’activité</translation>
+        <translation>Mettre en veille</translation>
     </message>
     <message>
         <source>Development session: Sleep is disabled here so it cannot suspend your real computer.</source>
-        <translation>Session de développement&#xa0;: la suspension est désactivée ici pour ne pas mettre en veille votre vrai ordinateur.</translation>
+        <translation>Session de développement&#xa0;: la mise en veille est désactivée ici pour ne pas toucher à votre vrai ordinateur.</translation>
     </message>
     <message>
         <source>Restart</source>
@@ -13909,8 +18399,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Arrêter une app</translation>
     </message>
     <message>
-        <source>The application had already quit.</source>
-        <translation>L’application s’était déjà fermée.</translation>
+        <source>The app had already quit.</source>
+        <translation>L’app s’était déjà fermée.</translation>
+    </message>
+</context>
+<context>
+    <name>PowerDialog</name>
+    <message>
+        <source>What should the computer do?</source>
+        <translation>Que doit faire l’ordinateur&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
     </message>
 </context>
 <context>
@@ -13924,12 +18425,42 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Terminé</translation>
     </message>
     <message>
-        <source>Applies on battery and on power adapter. The display turns off and the session locks as set in Lock Screen.</source>
-        <translation>S’applique sur batterie et sur adaptateur secteur. L’écran s’éteint et la session se verrouille selon les réglages d’Écran verrouillé.</translation>
+        <source>After 1 hour</source>
+        <translation>Après 1 heure</translation>
+    </message>
+    <message numerus="yes">
+        <source>After %n hours</source>
+        <translation>
+            <numerusform>Après %n heure</numerusform>
+            <numerusform>Après %n heures</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Prevent automatic sleeping when the display is off</source>
-        <translation>Empêcher la suspension d’activité automatique lorsque l’écran est éteint</translation>
+        <source>After 1 minute</source>
+        <translation>Après 1 minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>After %n minutes</source>
+        <translation>
+            <numerusform>Après %n minute</numerusform>
+            <numerusform>Après %n minutes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The display turns off and the session locks as set in Lock Screen. A video that plays, or an app that asks the system to stay awake, keeps the computer from sleeping.</source>
+        <translation>L’écran s’éteint et la session se verrouille selon les réglages de l’écran verrouillé. Une vidéo en cours, ou une app qui demande au système de rester éveillé, empêche la mise en veille.</translation>
+    </message>
+    <message>
+        <source>Sleep on battery</source>
+        <translation>Veille sur batterie</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>Prevent automatic sleeping on power adapter when the display is off</source>
+        <translation>Empêcher la mise en veille automatique sur secteur quand l’écran est éteint</translation>
     </message>
     <message>
         <source>Slow down apps you can’t see while on battery</source>
@@ -13963,20 +18494,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce fichier ne peut pas être lu.</translation>
     </message>
     <message>
-        <source>This image cannot be decoded.</source>
-        <translation>Cette image ne peut pas être décodée.</translation>
-    </message>
-    <message>
         <source>This image is too large to preview (%1 × %2 pixels; limit %3 per side and %4 MB in memory).</source>
         <translation>Cette image est trop grande pour l’aperçu (%1 × %2 pixels&#xa0;; limite de %3 par côté et de %4 Mo en mémoire).</translation>
     </message>
     <message>
-        <source>This file is too large to preview (%1; limit %2).</source>
-        <translation>Ce fichier est trop volumineux pour l’aperçu (%1&#xa0;; limite de %2).</translation>
+        <source>This file can’t be found. It may have been moved or deleted.</source>
+        <translation>Ce fichier est introuvable. Il a peut-être été déplacé ou supprimé.</translation>
+    </message>
+    <message>
+        <source>This file is empty.</source>
+        <translation>Ce fichier est vide.</translation>
     </message>
     <message>
         <source>This file is too large to preview.</source>
         <translation>Ce fichier est trop volumineux pour l’aperçu.</translation>
+    </message>
+    <message>
+        <source>This picture can’t be read. The file may be damaged.</source>
+        <translation>Cette image ne peut pas être lue. Le fichier est peut-être abîmé.</translation>
+    </message>
+    <message>
+        <source>This picture is damaged: the end of the file is missing.</source>
+        <translation>Cette image est abîmée&#xa0;: il manque la fin du fichier.</translation>
+    </message>
+    <message>
+        <source>Only the beginning is shown: %1 of %2.</source>
+        <translation>Seul le début est affiché&#xa0;: %1 sur %2.</translation>
     </message>
     <message>
         <source>This file is not text.</source>
@@ -13985,6 +18528,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>There is no preview for this kind of file.</source>
         <translation>Aucun aperçu n’est disponible pour ce type de fichier.</translation>
+    </message>
+    <message>
+        <source>Only the files of this computer can be shown here.</source>
+        <translation>Seuls les fichiers de cet ordinateur peuvent être affichés ici.</translation>
+    </message>
+    <message>
+        <source>This is not a file that can be shown.</source>
+        <translation>Ce n’est pas un fichier que l’on peut afficher.</translation>
+    </message>
+    <message>
+        <source>A film or a slideshow is playing</source>
+        <translation>Un film ou un diaporama est en cours</translation>
     </message>
 </context>
 <context>
@@ -14008,6 +18563,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Show More</source>
         <translation>Afficher plus</translation>
+    </message>
+    <message>
+        <source>Deleted</source>
+        <translation>Supprimé le</translation>
+    </message>
+    <message>
+        <source>Was in</source>
+        <translation>Venait de</translation>
     </message>
     <message>
         <source>Created</source>
@@ -14058,15 +18621,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>Add Tags</source>
-        <translation>Ajouter des tags</translation>
+        <translation>Ajouter des étiquettes</translation>
     </message>
     <message>
         <source>Add Tags…</source>
-        <translation>Ajouter des tags…</translation>
+        <translation>Ajouter des étiquettes…</translation>
     </message>
     <message>
         <source>More…</source>
@@ -14256,6 +18819,214 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Bac de sortie</translation>
     </message>
     <message>
+        <source>Automatic</source>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>Plain paper</source>
+        <translation>Papier ordinaire</translation>
+    </message>
+    <message>
+        <source>Thin paper</source>
+        <translation>Papier fin</translation>
+    </message>
+    <message>
+        <source>Thick paper</source>
+        <translation>Papier épais</translation>
+    </message>
+    <message>
+        <source>Recycled paper</source>
+        <translation>Papier recyclé</translation>
+    </message>
+    <message>
+        <source>Coated paper</source>
+        <translation>Papier couché</translation>
+    </message>
+    <message>
+        <source>Inkjet paper</source>
+        <translation>Papier jet d’encre</translation>
+    </message>
+    <message>
+        <source>Letterhead</source>
+        <translation>Papier à en-tête</translation>
+    </message>
+    <message>
+        <source>Preprinted paper</source>
+        <translation>Papier préimprimé</translation>
+    </message>
+    <message>
+        <source>Punched paper</source>
+        <translation>Papier perforé</translation>
+    </message>
+    <message>
+        <source>Coloured paper</source>
+        <translation>Papier de couleur</translation>
+    </message>
+    <message>
+        <source>Bond paper</source>
+        <translation>Papier à lettres</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Carton</translation>
+    </message>
+    <message>
+        <source>Photo paper</source>
+        <translation>Papier photo</translation>
+    </message>
+    <message>
+        <source>Glossy photo paper</source>
+        <translation>Papier photo brillant</translation>
+    </message>
+    <message>
+        <source>High-gloss photo paper</source>
+        <translation>Papier photo très brillant</translation>
+    </message>
+    <message>
+        <source>Semi-gloss photo paper</source>
+        <translation>Papier photo semi-brillant</translation>
+    </message>
+    <message>
+        <source>Satin photo paper</source>
+        <translation>Papier photo satiné</translation>
+    </message>
+    <message>
+        <source>Matte photo paper</source>
+        <translation>Papier photo mat</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>Enveloppe</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Planche d’étiquettes</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>CD or DVD</source>
+        <translation>CD ou DVD</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Autre</translation>
+    </message>
+    <message>
+        <source>Main tray</source>
+        <translation>Bac principal</translation>
+    </message>
+    <message>
+        <source>Other tray</source>
+        <translation>Autre bac</translation>
+    </message>
+    <message>
+        <source>Manual feed</source>
+        <translation>Alimentation manuelle</translation>
+    </message>
+    <message>
+        <source>Multipurpose tray</source>
+        <translation>Bac multi-usage</translation>
+    </message>
+    <message>
+        <source>Top tray</source>
+        <translation>Bac du haut</translation>
+    </message>
+    <message>
+        <source>Middle tray</source>
+        <translation>Bac du milieu</translation>
+    </message>
+    <message>
+        <source>Bottom tray</source>
+        <translation>Bac du bas</translation>
+    </message>
+    <message>
+        <source>Left tray</source>
+        <translation>Bac de gauche</translation>
+    </message>
+    <message>
+        <source>Right tray</source>
+        <translation>Bac de droite</translation>
+    </message>
+    <message>
+        <source>Side tray</source>
+        <translation>Bac de côté</translation>
+    </message>
+    <message>
+        <source>Rear tray</source>
+        <translation>Bac arrière</translation>
+    </message>
+    <message>
+        <source>Envelope tray</source>
+        <translation>Bac à enveloppes</translation>
+    </message>
+    <message>
+        <source>Photo tray</source>
+        <translation>Bac à photos</translation>
+    </message>
+    <message>
+        <source>Large tray</source>
+        <translation>Grand bac</translation>
+    </message>
+    <message>
+        <source>Disc tray</source>
+        <translation>Tiroir à disques</translation>
+    </message>
+    <message>
+        <source>Main roll</source>
+        <translation>Rouleau principal</translation>
+    </message>
+    <message>
+        <source>Other roll</source>
+        <translation>Autre rouleau</translation>
+    </message>
+    <message>
+        <source>Printed side down</source>
+        <translation>Face imprimée dessous</translation>
+    </message>
+    <message>
+        <source>Printed side up</source>
+        <translation>Face imprimée dessus</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Haut</translation>
+    </message>
+    <message>
+        <source>Middle</source>
+        <translation>Milieu</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Bas</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Côté</translation>
+    </message>
+    <message>
+        <source>Rear</source>
+        <translation>Arrière</translation>
+    </message>
+    <message>
+        <source>Tray %1</source>
+        <translation>Bac&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Roll %1</source>
+        <translation>Rouleau&#xa0;%1</translation>
+    </message>
+    <message>
         <source>Preparing preview…</source>
         <translation>Préparation de l’aperçu…</translation>
     </message>
@@ -14304,6 +19075,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Numéros de page</translation>
     </message>
     <message>
+        <source>Type the pages to print, for example 1-3, 5.</source>
+        <translation>Tapez les pages à imprimer, par exemple 1-3, 5.</translation>
+    </message>
+    <message>
         <source>Layout</source>
         <translation>Disposition</translation>
     </message>
@@ -14347,12 +19122,85 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
+    <message>
+        <source>US Letter</source>
+        <translation>Lettre US</translation>
+    </message>
+    <message>
+        <source>US Legal</source>
+        <translation>Légal US</translation>
+    </message>
+    <message>
+        <source>Tabloid</source>
+        <translation>Tabloïd</translation>
+    </message>
+    <message>
+        <source>Executive</source>
+        <translation>Executive</translation>
+    </message>
+    <message>
+        <source>Statement</source>
+        <translation>Demi-lettre US</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <translation>Photo</translation>
+    </message>
+    <message>
+        <source>Postcard</source>
+        <translation>Carte postale</translation>
+    </message>
+    <message>
+        <source>Index card</source>
+        <translation>Fiche</translation>
+    </message>
+    <message>
+        <source>DL envelope</source>
+        <translation>Enveloppe DL</translation>
+    </message>
+    <message>
+        <source>C4 envelope</source>
+        <translation>Enveloppe C4</translation>
+    </message>
+    <message>
+        <source>C5 envelope</source>
+        <translation>Enveloppe C5</translation>
+    </message>
+    <message>
+        <source>C6 envelope</source>
+        <translation>Enveloppe C6</translation>
+    </message>
+    <message>
+        <source>US envelope</source>
+        <translation>Enveloppe US</translation>
+    </message>
+    <message>
+        <source>%1 × %2 in</source>
+        <translation>%1 ×&#xa0;%2 po</translation>
+    </message>
+    <message>
+        <source>%1 × %2 mm</source>
+        <translation>%1 ×&#xa0;%2 mm</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a paper and its size</comment>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>PrinterSheet</name>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>A document of another person</source>
+        <translation>Un document d’une autre personne</translation>
+    </message>
+    <message>
+        <source>Test page</source>
+        <translation>Page de test</translation>
     </message>
     <message>
         <source>Status</source>
@@ -14374,6 +19222,42 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Queue</source>
         <translation>File d’attente</translation>
+    </message>
+    <message>
+        <source>Waiting documents</source>
+        <translation>Documents en attente</translation>
+    </message>
+    <message>
+        <source>The test page was sent to the printer.</source>
+        <translation>La page de test a été envoyée à l’imprimante.</translation>
+    </message>
+    <message>
+        <source>Printing</source>
+        <translation>Impression en cours</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>En attente</translation>
+    </message>
+    <message>
+        <source>Cancel Printing</source>
+        <translation>Annuler l’impression</translation>
+    </message>
+    <message>
+        <source>Cancel the printing of “%1”</source>
+        <translation>Annuler l’impression de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Nothing is waiting to be printed</source>
+        <translation>Rien n’attend d’être imprimé</translation>
+    </message>
+    <message>
+        <source>Reading the queue…</source>
+        <translation>Lecture de la file d’attente…</translation>
+    </message>
+    <message>
+        <source>Print Test Page</source>
+        <translation>Imprimer une page de test</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -14408,7 +19292,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Idle</source>
-        <translation>En veille</translation>
+        <translation>Au repos</translation>
     </message>
     <message>
         <source>%1, Default</source>
@@ -14467,6 +19351,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Format de papier par défaut</translation>
     </message>
     <message>
+        <source>None</source>
+        <comment>a paper size</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
         <source>No printers</source>
         <translation>Aucune imprimante</translation>
     </message>
@@ -14474,21 +19363,33 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Add Printer…</source>
         <translation>Ajouter une imprimante…</translation>
     </message>
+    <message>
+        <source>The printers could not be changed</source>
+        <translation>Les imprimantes n’ont pas pu être modifiées</translation>
+    </message>
+    <message>
+        <source>Check that the printer is on and connected, then try again.</source>
+        <translation>Vérifiez que l’imprimante est allumée et connectée, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Scanners</source>
+        <translation>Numérisation</translation>
+    </message>
+    <message>
+        <source>Scan a document</source>
+        <translation>Numériser un document</translation>
+    </message>
+    <message>
+        <source>Document Scanner finds the scanners and the printers that scan, and saves a PDF or a picture.</source>
+        <translation>Numériseur de documents trouve les scanners et les imprimantes qui numérisent, et enregistre un PDF ou une image.</translation>
+    </message>
+    <message>
+        <source>Document Scanner, a free app, does it with a scanner or a printer that scans, and saves a PDF or a picture.</source>
+        <translation>Numériseur de documents, une app gratuite, le fait avec un scanner ou une imprimante qui numérise, et enregistre un PDF ou une image.</translation>
+    </message>
 </context>
 <context>
     <name>PrivacyCategoryPage</name>
-    <message>
-        <source>Apps you allow can find out where this computer is when they ask the desktop portal. When an app you do not allow asks, the portal refuses without a prompt; for an app not listed, you are asked the first time.</source>
-        <translation>Les apps que vous autorisez peuvent savoir où se trouve cet ordinateur quand elles le demandent au portail de bureau. Quand une app que vous n’autorisez pas le demande, le portail refuse sans rien vous demander&#xa0;; pour une app absente de la liste, la question vous est posée la première fois.</translation>
-    </message>
-    <message>
-        <source>Apps you allow may run in the background when they ask the desktop portal. An app you do not allow is refused when it asks; an app not listed is allowed the first time it asks.</source>
-        <translation>Les apps que vous autorisez peuvent s’exécuter en arrière-plan quand elles le demandent au portail de bureau. Une app que vous n’autorisez pas est refusée quand elle le demande&#xa0;; une app absente de la liste est autorisée la première fois qu’elle le demande.</translation>
-    </message>
-    <message>
-        <source>Apps you allow can use the camera when they ask the desktop portal. When an app you do not allow asks, the portal refuses without a prompt; for an app not listed, you are asked the first time. An app that can open the camera itself does not ask, and its switch does not limit it.</source>
-        <translation>Les apps que vous autorisez peuvent utiliser l’appareil photo quand elles le demandent au portail de bureau. Quand une app que vous n’autorisez pas le demande, le portail refuse sans rien vous demander&#xa0;; pour une app absente de la liste, la question vous est posée la première fois. Une app qui peut ouvrir l’appareil photo elle-même ne demande rien, et son interrupteur ne la limite pas.</translation>
-    </message>
     <message>
         <source>These apps can start a remote session again with the screens and devices you chose for them, without asking. Remove an app to be asked next time; if it is in a session now, end the session first.</source>
         <translation>Ces apps peuvent ouvrir de nouveau une session à distance avec les écrans et les appareils que vous avez choisis pour elles, sans demander. Supprimez une app pour que la question vous soit posée la prochaine fois&#xa0;; si elle est en session, terminez d’abord la session.</translation>
@@ -14503,23 +19404,47 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The change could not be made: %1.</source>
-        <translation>La modification n’a pas pu être effectuée&#xa0;: %1.</translation>
+        <translation>La modification n’a pas pu être faite&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>This system’s desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.</source>
-        <translation>Les portails de bureau de ce système ne fournissent pas cette autorisation&#xa0;: aucune app ne peut la demander, et ce qui est listé ici ne change rien sur ce système.</translation>
+        <source>Apps that ask where this computer is are listed here. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Les apps qui demandent où se trouve cet ordinateur sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
     </message>
     <message>
-        <source>Not sandboxed: not limited</source>
-        <translation>Non isolée&#xa0;: pas limitée</translation>
+        <source>Apps that ask to stay open in the background are listed here. An app that is off is refused without a question. A new app is allowed the first time it asks.</source>
+        <translation>Les apps qui demandent à rester ouvertes en arrière-plan sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app est autorisée la première fois qu’elle le demande.</translation>
     </message>
     <message>
-        <source>Not sandboxed: may use the camera directly</source>
-        <translation>Non isolée&#xa0;: peut utiliser l’appareil photo directement</translation>
+        <source>Apps that ask to use the camera are listed here. An app that is off is refused without a question. A new app asks you the first time. An app that can open the camera without asking is not limited by its switch.</source>
+        <translation>Les apps qui demandent la caméra sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois. Une app qui peut ouvrir la caméra sans demander n’est pas limitée par son interrupteur.</translation>
     </message>
     <message>
-        <source>All devices: may use the camera directly</source>
-        <translation>Tous les périphériques&#xa0;: peut utiliser l’appareil photo directement</translation>
+        <source>Apps that ask to take pictures of the screen at any time are listed here. An app that is on can capture the whole screen without telling you. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Les apps qui demandent à prendre des images de l’écran à tout moment sont dans cette liste. Une app activée peut capturer tout l’écran sans vous le dire. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
+    </message>
+    <message>
+        <source>Apps that ask to change the wallpaper at any time are listed here. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Les apps qui demandent à changer le fond d’écran à tout moment sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
+    </message>
+    <message>
+        <source>No app can ask for this on this computer: what is listed here changes nothing.</source>
+        <translation>Aucune app ne peut demander cela sur cet ordinateur&#xa0;: ce qui est dans cette liste ne change rien.</translation>
+    </message>
+    <message>
+        <source>Can use the camera without asking</source>
+        <translation>Peut utiliser la caméra sans demander</translation>
+    </message>
+    <message>
+        <source>Can capture the screen without asking</source>
+        <translation>Peut capturer l’écran sans demander</translation>
+    </message>
+    <message>
+        <source>Can change the wallpaper without asking</source>
+        <translation>Peut changer le fond d’écran sans demander</translation>
+    </message>
+    <message>
+        <source>Not limited by this setting</source>
+        <translation>Pas limitée par ce réglage</translation>
     </message>
     <message>
         <source>No apps have asked</source>
@@ -14556,24 +19481,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Confidentialité et sécurité</translation>
     </message>
     <message>
-        <source>Not used on this system</source>
-        <translation>Non utilisé sur ce système</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>Aucune</translation>
-    </message>
-    <message>
         <source>1 app</source>
         <translation>1 app</translation>
-    </message>
-    <message>
-        <source>Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.</source>
-        <translation>Choisissez ce que peuvent faire les apps qui passent par le portail de bureau&#xa0;: utiliser votre position et votre appareil photo, continuer à s’exécuter en arrière-plan et partager un écran choisi auparavant.</translation>
-    </message>
-    <message>
-        <source>These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.</source>
-        <translation>Ces autorisations s’appliquent quand une app passe par le portail de bureau, comme le font les apps isolées (Flatpak, Snap). Elles ne limitent ni les apps non isolées, ni les apps isolées qui ont un accès direct aux périphériques.</translation>
     </message>
     <message>
         <source>Security</source>
@@ -14607,6 +19516,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Location Services</source>
         <translation>Service de localisation</translation>
     </message>
+    <message>
+        <source>Choose which apps may use your location and your camera, capture or share your screen, or stay open in the background.</source>
+        <translation>Choisissez les apps qui peuvent utiliser votre position et votre caméra, capturer ou partager votre écran, ou rester ouvertes en arrière-plan.</translation>
+    </message>
     <message numerus="yes">
         <source>%n apps</source>
         <translation>
@@ -14615,8 +19528,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message>
+        <source>No apps</source>
+        <translation>Aucune app</translation>
+    </message>
+    <message>
         <source>The permissions cannot be read: %1.</source>
         <translation>Les autorisations ne peuvent pas être lues&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Isolated apps (Flatpak, Snap) must ask before they do any of this. The other apps do not have to ask: these settings do not limit them.</source>
+        <translation>Les apps isolées (Flatpak, Snap) doivent demander avant de faire tout cela. Les autres apps n’ont pas à demander&#xa0;: ces réglages ne les limitent pas.</translation>
+    </message>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
+    </message>
+    <message>
+        <source>Wallpaper Changes</source>
+        <translation>Changement du fond d’écran</translation>
     </message>
     <message>
         <source>Background Apps</source>
@@ -14624,7 +19553,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Camera</source>
-        <translation>Appareil photo</translation>
+        <translation>Caméra</translation>
     </message>
     <message>
         <source>Remote Desktop</source>
@@ -14645,6 +19574,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>ProcessList</name>
     <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
         <source>Sorted descending</source>
         <translation>Tri décroissant</translation>
     </message>
@@ -14661,8 +19594,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucun résultat</translation>
     </message>
     <message>
+        <source>No app is open</source>
+        <translation>Aucune app n’est ouverte</translation>
+    </message>
+    <message>
         <source>Processes</source>
         <translation>Processus</translation>
+    </message>
+    <message>
+        <source>Shows all the processes</source>
+        <translation>Affiche tous les processus</translation>
     </message>
 </context>
 <context>
@@ -14686,10 +19627,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
-    </message>
-    <message>
-        <source>Update Now…</source>
-        <translation>Mettre à jour maintenant…</translation>
     </message>
     <message>
         <source>Details…</source>
@@ -14718,6 +19655,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Screenshots are not loaded while this computer is offline.</source>
         <translation>Les captures d’écran ne sont pas chargées tant que cet ordinateur est hors ligne.</translation>
+    </message>
+    <message>
+        <source>See Storage</source>
+        <translation>Voir le stockage</translation>
     </message>
     <message>
         <source>What’s New</source>
@@ -14805,7 +19746,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Installed Size</source>
-        <translation>Taille une fois installée</translation>
+        <translation>Taille installée</translation>
     </message>
     <message>
         <source>Category</source>
@@ -14853,15 +19794,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The AUR doesn’t have this package anymore.</source>
-        <translation>L&apos;AUR ne propose plus ce paquet.</translation>
+        <translation>L’AUR ne propose plus ce paquet.</translation>
     </message>
 </context>
 <context>
     <name>ProgressWindow</name>
-    <message>
-        <source>Copy</source>
-        <translation>Copie</translation>
-    </message>
     <message>
         <source>Move Up</source>
         <translation>Faire monter</translation>
@@ -14877,6 +19814,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Resume</source>
         <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>In Progress</source>
+        <translation>En cours</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -14902,6 +19843,91 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>One at a time</source>
         <translation>Un à la fois</translation>
     </message>
+    <message>
+        <source>The operation can’t be completed.</source>
+        <translation>L’opération ne peut pas être effectuée.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+</context>
+<context>
+    <name>ProxySheet</name>
+    <message>
+        <source>Proxy</source>
+        <translation>Proxy</translation>
+    </message>
+    <message>
+        <source>Some companies and schools ask that the internet be reached through a server of theirs. They give its address.</source>
+        <translation>Certaines entreprises et écoles demandent de passer par leur propre serveur pour aller sur Internet. Elles donnent son adresse.</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Appliquer</translation>
+    </message>
+    <message>
+        <source>Type the server’s name or address, for example proxy.example.org.</source>
+        <translation>Écrivez le nom ou l’adresse du serveur, par exemple proxy.example.org.</translation>
+    </message>
+    <message>
+        <source>Type the port, a number from 1 to 65535.</source>
+        <translation>Écrivez le port, un nombre de 1 à 65535.</translation>
+    </message>
+    <message>
+        <source>Type the file’s whole address, for example http://proxy.example.org/proxy.pac.</source>
+        <translation>Écrivez l’adresse complète du fichier, par exemple http://proxy.example.org/proxy.pac.</translation>
+    </message>
+    <message>
+        <source>Type names or addresses with commas between them, for example localhost, *.example.org.</source>
+        <translation>Écrivez des noms ou des adresses séparés par des virgules, par exemple localhost, *.example.org.</translation>
+    </message>
+    <message>
+        <source>The proxy was not changed: %1</source>
+        <translation>Le proxy n’a pas été modifié&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Firefox and many apps use it as soon as they are opened again. The others use it after you log out and back in. Updates of the computer do not go through it.</source>
+        <translation>Firefox et beaucoup d’apps l’utilisent dès qu’elles sont rouvertes. Les autres l’utilisent quand vous rouvrez votre session. Les mises à jour de l’ordinateur ne passent pas par lui.</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>no proxy</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Configuration file</source>
+        <translation>Fichier de configuration</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>File’s address</source>
+        <translation>Adresse du fichier</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <comment>a proxy server’s name</comment>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Port</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <source>Without the proxy</source>
+        <translation>Sans le proxy</translation>
+    </message>
+    <message>
+        <source>Sites reached directly</source>
+        <translation>Sites joints directement</translation>
+    </message>
+    <message>
+        <source>Sites reached without the proxy</source>
+        <translation>Sites joints sans le proxy</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -14923,11 +19949,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Show each location selected in its folder.</source>
-        <translation>Afficher chaque emplacement sélectionné dans son dossier.</translation>
+        <translation>Montrer chaque emplacement, sélectionné dans son dossier.</translation>
     </message>
     <message>
         <source>Open each location as a double-click does.</source>
         <translation>Ouvrir chaque emplacement comme le ferait un double-clic.</translation>
+    </message>
+    <message>
+        <source>Show each location, and open no file.</source>
+        <translation>Montrer chaque emplacement, sans ouvrir aucun fichier.</translation>
     </message>
     <message>
         <source>View images, PDF documents, text, audio and video (read only)</source>
@@ -14950,12 +19980,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Trouver des apps pour Grassfield, les découvrir et les ouvrir.</translation>
     </message>
     <message>
-        <source>Open this page first: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed or updates.</source>
-        <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed ou updates.</translation>
+        <source>Open this page first: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed, updates or translations.</source>
+        <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed, updates ou translations.</translation>
     </message>
     <message>
-        <source>Print, as JSON, the installed apps by application entry and whether the Store may uninstall each.</source>
-        <translation>Affiche, en JSON, les apps installées par entrée d’application et si le Store peut désinstaller chacune.</translation>
+        <source>Print, as JSON, the installed apps by app entry and whether the Store may uninstall each.</source>
+        <translation>Affiche, en JSON, les apps installées par fiche d’app et si le Store peut désinstaller chacune.</translation>
+    </message>
+    <message>
+        <source>Print, as JSON, the installed apps whose translation into this language can be installed.</source>
+        <translation>Afficher, en JSON, les apps installées dont la traduction dans cette langue peut être installée.</translation>
     </message>
     <message>
         <source>See the processes and the resources they use.</source>
@@ -14970,6 +20004,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Modifier et annoter une capture d’écran</translation>
     </message>
     <message>
+        <source>Ask for the folder captures go to, and print it.</source>
+        <translation>Demander le dossier où vont les captures, et l’écrire.</translation>
+    </message>
+    <message>
         <source>A local PNG file or a file: URL.</source>
         <translation>Un fichier PNG local ou une URL file:.</translation>
     </message>
@@ -14979,6 +20017,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>dev: not applied</source>
         <translation>dév.&#xa0;: non appliqué</translation>
+    </message>
+    <message>
+        <source>Built-in Display</source>
+        <translation>Écran intégré</translation>
     </message>
     <message>
         <source>Wi-Fi</source>
@@ -15005,8 +20047,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Désactivé</translation>
     </message>
     <message>
+        <source>Sign-in needed</source>
+        <translation>Identifiez-vous</translation>
+    </message>
+    <message>
         <source>Not connected</source>
         <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Wired network</source>
+        <translation>Réseau filaire</translation>
     </message>
     <message>
         <source>Calm</source>
@@ -15026,7 +20076,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Auto</source>
-        <translation>Automatique</translation>
+        <translation>Auto</translation>
     </message>
     <message>
         <source>Airplane Mode</source>
@@ -15037,16 +20087,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Éclairage nocturne</translation>
     </message>
     <message>
+        <source>On-Screen Keyboard</source>
+        <translation>Clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>Rotation Lock</source>
+        <translation>Verrou de rotation</translation>
+    </message>
+    <message>
         <source>Low Power Mode</source>
-        <translation>Mode économie d’énergie</translation>
+        <translation>Économie d’énergie</translation>
     </message>
     <message>
         <source>Display brightness</source>
         <translation>Luminosité de l’écran</translation>
     </message>
     <message>
+        <source>Brightness of %1</source>
+        <comment>a display&apos;s name</comment>
+        <translation>Luminosité de&#xa0;%1</translation>
+    </message>
+    <message>
         <source>Keyboard brightness</source>
-        <translation>Rétroéclairage du clavier</translation>
+        <translation>Luminosité du clavier</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -15072,8 +20135,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>RecentItems</name>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Documents</source>
@@ -15082,6 +20145,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Clear Menu</source>
         <translation>Effacer le menu</translation>
+    </message>
+    <message>
+        <source>Nothing Recent Yet</source>
+        <translation>Rien de récent pour l’instant</translation>
     </message>
 </context>
 <context>
@@ -15340,8 +20407,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nom et date de prise de vue</translation>
     </message>
     <message>
-        <source>Custom Format</source>
-        <translation>Format personnalisé</translation>
+        <source>New Name</source>
+        <translation>Nouveau nom</translation>
+    </message>
+    <message>
+        <source>1 extension changes: its file may open with another app.</source>
+        <translation>1 extension change&#xa0;: son fichier s’ouvrira peut-être avec une autre app.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n extensions change: these files may open with another app.</source>
+        <translation>
+            <numerusform>%n extension change&#xa0;: ce fichier s’ouvrira peut-être avec une autre app.</numerusform>
+            <numerusform>%n extensions changent&#xa0;: ces fichiers s’ouvriront peut-être avec une autre app.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Start at</source>
@@ -15384,6 +20462,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 garde son nom</translation>
     </message>
     <message>
+        <source>Type the name the items share: Village gives Village 1, Village 2…</source>
+        <translation>Tapez le nom commun des éléments&#xa0;: Village donne Village 1, Village 2…</translation>
+    </message>
+    <message>
         <source>Reading the dates of the pictures…</source>
         <translation>Lecture des dates des images…</translation>
     </message>
@@ -15400,17 +20482,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>
             <numerusform>%n nom change.</numerusform>
             <numerusform>%n noms changent.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>1 extension changes: its file may open with another application.</source>
-        <translation>1 extension change&#xa0;: son fichier peut s’ouvrir avec une autre application.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n extensions change: these files may open with another application.</source>
-        <translation>
-            <numerusform>%n extension change&#xa0;: ce fichier peut s’ouvrir avec une autre application.</numerusform>
-            <numerusform>%n extensions changent&#xa0;: ces fichiers peuvent s’ouvrir avec une autre application.</numerusform>
         </translation>
     </message>
     <message>
@@ -15446,6 +20517,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>More room</source>
         <translation>Plus de place</translation>
+    </message>
+</context>
+<context>
+    <name>RestoreFoot</name>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Restore All Original Settings…</source>
+        <translation>Rétablir tous les réglages d’origine…</translation>
+    </message>
+    <message>
+        <source>Restore Original Settings…</source>
+        <translation>Rétablir les réglages d’origine…</translation>
+    </message>
+    <message>
+        <source>All the original settings are back.</source>
+        <translation>Tous les réglages d’origine sont revenus.</translation>
+    </message>
+    <message>
+        <source>The original settings are back.</source>
+        <translation>Les réglages d’origine sont revenus.</translation>
     </message>
 </context>
 <context>
@@ -15485,6 +20579,53 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
+    <name>SaveCopySheet</name>
+    <message>
+        <source>Save this part of “%1” as a copy</source>
+        <translation>Enregistrer cette partie de «&#xa0;%1&#xa0;» dans une copie</translation>
+    </message>
+    <message>
+        <source>Save a copy of “%1”</source>
+        <translation>Enregistrer une copie de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The copy is put beside it. The picture itself stays as it is.</source>
+        <translation>La copie est placée à côté. L’image elle-même reste comme elle est.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Largeur</translation>
+    </message>
+    <message>
+        <source>Width in pixels</source>
+        <translation>Largeur en pixels</translation>
+    </message>
+    <message>
+        <source>× %1 pixels</source>
+        <translation>× %1 pixels</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>JPEG (small, for photos)</source>
+        <translation>JPEG (léger, pour les photos)</translation>
+    </message>
+    <message>
+        <source>PNG (exact)</source>
+        <translation>PNG (exact)</translation>
+    </message>
+    <message>
+        <source>WebP (smallest)</source>
+        <translation>WebP (le plus léger)</translation>
     </message>
 </context>
 <context>
@@ -15568,7 +20709,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Tag name</source>
-        <translation>Nom du tag</translation>
+        <translation>Nom de l’étiquette</translation>
     </message>
     <message>
         <source>Unit</source>
@@ -15657,7 +20798,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Never</source>
@@ -15665,33 +20806,33 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>For 1 hour</source>
-        <translation>Pendant 1 heure</translation>
+        <translation>Après 1 heure</translation>
     </message>
     <message>
         <source>For 1 minute</source>
-        <translation>Pendant 1 minute</translation>
+        <translation>Après 1 minute</translation>
     </message>
     <message numerus="yes">
         <source>For %n hours</source>
         <translation>
-            <numerusform>Pendant %n heure</numerusform>
-            <numerusform>Pendant %n heures</numerusform>
+            <numerusform>Après&#xa0;%n heure</numerusform>
+            <numerusform>Après&#xa0;%n heures</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>For %n minutes</source>
         <translation>
-            <numerusform>Pendant %n minute</numerusform>
-            <numerusform>Pendant %n minutes</numerusform>
+            <numerusform>Après&#xa0;%n minute</numerusform>
+            <numerusform>Après&#xa0;%n minutes</numerusform>
         </translation>
     </message>
     <message>
         <source>The session locks before the screen saver starts. You can change the timing in Lock Screen settings.</source>
-        <translation>La session se verrouille avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans les réglages Écran verrouillé.</translation>
+        <translation>La session se verrouille avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans Réglages › Écran verrouillé.</translation>
     </message>
     <message>
         <source>The display turns off before the screen saver starts. You can change the timing in Lock Screen settings.</source>
-        <translation>L’écran s’éteint avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans les réglages Écran verrouillé.</translation>
+        <translation>L’écran s’éteint avant que l’économiseur d’écran ne démarre. Vous pouvez modifier les délais dans Réglages › Écran verrouillé.</translation>
     </message>
     <message>
         <source>Screen saver</source>
@@ -15761,8 +20902,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Une fenêtre</translation>
     </message>
     <message>
-        <source>Part of %1</source>
-        <translation>Une partie de %1</translation>
+        <source>Part of the display: %1</source>
+        <translation>Une partie de l’écran&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
         <source>Entire screen: %1</source>
@@ -15814,36 +20955,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Verrouiller l’écran</translation>
     </message>
     <message>
-        <source>Mouse</source>
-        <translation>Souris</translation>
-    </message>
-    <message>
-        <source>quiet</source>
-        <translation>silence</translation>
-    </message>
-    <message>
-        <source>Trackpad</source>
-        <translation>Trackpad</translation>
-    </message>
-    <message>
-        <source>gestures</source>
-        <translation>gestes</translation>
-    </message>
-    <message>
-        <source>Updates</source>
-        <translation>Mises à jour</translation>
-    </message>
-    <message>
-        <source>software update</source>
-        <translation>mise à jour de logiciels</translation>
-    </message>
-    <message>
         <source>lock</source>
         <translation>verrouiller</translation>
     </message>
     <message>
         <source>Sleep</source>
-        <translation>Suspendre l’activité</translation>
+        <translation>Mettre en veille</translation>
     </message>
     <message>
         <source>suspend</source>
@@ -15882,12 +20999,33 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>fermer la session</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
-    </message>
-    <message>
         <source>System command</source>
         <translation>Commande système</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to quit all apps and log out?</source>
+        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Search the Store</source>
+        <translation>Rechercher dans le Store</translation>
+    </message>
+    <message>
+        <source>Apps to install</source>
+        <translation>Des apps à installer</translation>
+    </message>
+    <message>
+        <source>Search the Web</source>
+        <translation>Rechercher sur Internet</translation>
+    </message>
+    <message>
+        <source>In your browser</source>
+        <translation>Dans votre navigateur</translation>
+    </message>
+    <message>
+        <source>%1 copies the result</source>
+        <comment>a key: Return</comment>
+        <translation>%1 copie le résultat</translation>
     </message>
     <message>
         <source>Calculator</source>
@@ -15896,10 +21034,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Conversion</source>
         <translation>Conversion</translation>
-    </message>
-    <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
     </message>
     <message>
         <source>Commands</source>
@@ -15914,491 +21048,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Documents</translation>
     </message>
     <message>
-        <source>Wi-Fi</source>
-        <translation>Wi-Fi</translation>
-    </message>
-    <message>
-        <source>wireless</source>
-        <translation>sans fil</translation>
-    </message>
-    <message>
-        <source>network</source>
-        <translation>réseau</translation>
-    </message>
-    <message>
-        <source>internet</source>
-        <translation>internet</translation>
-    </message>
-    <message>
-        <source>Bluetooth</source>
-        <translation>Bluetooth</translation>
-    </message>
-    <message>
-        <source>devices</source>
-        <translation>appareils</translation>
-    </message>
-    <message>
-        <source>headphones</source>
-        <translation>casque</translation>
-    </message>
-    <message>
-        <source>pair</source>
-        <translation>associer</translation>
-    </message>
-    <message>
-        <source>Sound</source>
-        <translation>Son</translation>
-    </message>
-    <message>
-        <source>volume</source>
-        <translation>volume</translation>
-    </message>
-    <message>
-        <source>output</source>
-        <translation>sortie</translation>
-    </message>
-    <message>
-        <source>input</source>
-        <translation>entrée</translation>
-    </message>
-    <message>
-        <source>microphone</source>
-        <translation>microphone</translation>
-    </message>
-    <message>
-        <source>mute</source>
-        <translation>muet</translation>
-    </message>
-    <message>
-        <source>alert sound</source>
-        <translation>son d’alerte</translation>
-    </message>
-    <message>
-        <source>sound effects</source>
-        <translation>effets sonores</translation>
-    </message>
-    <message>
-        <source>Displays</source>
-        <translation>Moniteurs</translation>
-    </message>
-    <message>
-        <source>monitor</source>
-        <translation>moniteur</translation>
-    </message>
-    <message>
-        <source>screen</source>
-        <translation>écran</translation>
-    </message>
-    <message>
-        <source>resolution</source>
-        <translation>résolution</translation>
-    </message>
-    <message>
-        <source>scale</source>
-        <translation>échelle</translation>
-    </message>
-    <message>
-        <source>Appearance</source>
-        <translation>Apparence</translation>
-    </message>
-    <message>
-        <source>dark</source>
-        <translation>sombre</translation>
-    </message>
-    <message>
-        <source>light</source>
-        <translation>clair</translation>
-    </message>
-    <message>
-        <source>auto</source>
-        <translation>automatique</translation>
-    </message>
-    <message>
-        <source>theme</source>
-        <translation>thème</translation>
-    </message>
-    <message>
-        <source>accent</source>
-        <translation>accent</translation>
-    </message>
-    <message>
-        <source>transparency</source>
-        <translation>transparence</translation>
-    </message>
-    <message>
-        <source>icons</source>
-        <translation>icônes</translation>
-    </message>
-    <message>
-        <source>Wallpaper</source>
-        <translation>Fond d’écran</translation>
-    </message>
-    <message>
-        <source>background</source>
-        <translation>arrière-plan</translation>
-    </message>
-    <message>
-        <source>picture</source>
-        <translation>image</translation>
-    </message>
-    <message>
-        <source>shuffle</source>
-        <translation>aléatoire</translation>
-    </message>
-    <message>
-        <source>Accessibility</source>
-        <translation>Accessibilité</translation>
-    </message>
-    <message>
-        <source>pointer</source>
-        <translation>pointeur</translation>
-    </message>
-    <message>
-        <source>cursor</source>
-        <translation>curseur</translation>
-    </message>
-    <message>
-        <source>contrast</source>
-        <translation>contraste</translation>
-    </message>
-    <message>
-        <source>reduce motion</source>
-        <translation>réduire les animations</translation>
-    </message>
-    <message>
-        <source>text size</source>
-        <translation>taille du texte</translation>
-    </message>
-    <message>
-        <source>Desktop &amp; Dock</source>
-        <translation>Bureau et Dock</translation>
-    </message>
-    <message>
-        <source>dock</source>
-        <translation>dock</translation>
-    </message>
-    <message>
-        <source>screen corners</source>
-        <translation>coins de l’écran</translation>
-    </message>
-    <message>
-        <source>tile</source>
-        <translation>mosaïque</translation>
-    </message>
-    <message>
-        <source>tiling</source>
-        <translation>disposer</translation>
-    </message>
-    <message>
-        <source>layouts</source>
-        <translation>dispositions</translation>
-    </message>
-    <message>
-        <source>dock form</source>
-        <translation>forme du dock</translation>
-    </message>
-    <message>
-        <source>horizon line</source>
-        <translation>ligne d’horizon</translation>
-    </message>
-    <message>
-        <source>mist shelf</source>
-        <translation>étagère en brume</translation>
-    </message>
-    <message>
-        <source>plateaus</source>
-        <translation>plateaux</translation>
-    </message>
-    <message>
-        <source>window groups</source>
-        <translation>groupes de fenêtres</translation>
-    </message>
-    <message>
-        <source>Windows</source>
-        <translation>Fenêtres</translation>
-    </message>
-    <message>
-        <source>window controls</source>
-        <translation>commandes des fenêtres</translation>
-    </message>
-    <message>
-        <source>minimize animation</source>
-        <translation>animation de réduction</translation>
-    </message>
-    <message>
-        <source>Menu Bar</source>
-        <translation>Barre des menus</translation>
-    </message>
-    <message>
-        <source>clock</source>
-        <translation>horloge</translation>
-    </message>
-    <message>
-        <source>menu bar background</source>
-        <translation>arrière-plan de la barre des menus</translation>
-    </message>
-    <message>
-        <source>status items</source>
-        <translation>éléments d’état</translation>
-    </message>
-    <message>
-        <source>hide menu bar</source>
-        <translation>masquer la barre des menus</translation>
-    </message>
-    <message>
-        <source>battery percentage</source>
-        <translation>pourcentage de la batterie</translation>
-    </message>
-    <message>
-        <source>Search</source>
-        <translation>Recherche</translation>
-    </message>
-    <message>
-        <source>search results</source>
-        <translation>résultats de recherche</translation>
-    </message>
-    <message>
-        <source>search history</source>
-        <translation>historique de recherche</translation>
-    </message>
-    <message>
-        <source>Notifications</source>
-        <translation>Notifications</translation>
-    </message>
-    <message>
-        <source>do not disturb</source>
-        <translation>ne pas déranger</translation>
-    </message>
-    <message>
-        <source>previews</source>
-        <translation>aperçus</translation>
-    </message>
-    <message>
-        <source>banners</source>
-        <translation>bannières</translation>
-    </message>
-    <message>
-        <source>calm</source>
-        <translation>calme</translation>
-    </message>
-    <message>
-        <source>silence</source>
-        <translation>silence</translation>
-    </message>
-    <message>
-        <source>Calm</source>
-        <translation>Calme</translation>
-    </message>
-    <message>
-        <source>focus</source>
-        <translation>concentration</translation>
-    </message>
-    <message>
-        <source>schedule</source>
-        <translation>horaire</translation>
-    </message>
-    <message>
-        <source>idle</source>
-        <translation>inactivité</translation>
-    </message>
-    <message>
-        <source>password</source>
-        <translation>mot de passe</translation>
-    </message>
-    <message>
-        <source>Lock Screen</source>
-        <comment>Settings page</comment>
-        <translation>Écran verrouillé</translation>
-    </message>
-    <message>
-        <source>Privacy &amp; Security</source>
-        <translation>Confidentialité et sécurité</translation>
-    </message>
-    <message>
-        <source>permissions</source>
-        <translation>autorisations</translation>
-    </message>
-    <message>
-        <source>location</source>
-        <translation>localisation</translation>
-    </message>
-    <message>
-        <source>camera</source>
-        <translation>appareil photo</translation>
-    </message>
-    <message>
-        <source>screen sharing</source>
-        <translation>partage d’écran</translation>
-    </message>
-    <message>
-        <source>disk encryption</source>
-        <translation>chiffrement du disque</translation>
-    </message>
-    <message>
-        <source>disk password</source>
-        <translation>mot de passe du disque</translation>
-    </message>
-    <message>
-        <source>Fingerprint &amp; Key</source>
-        <translation>Empreinte et clé</translation>
-    </message>
-    <message>
-        <source>fingerprint</source>
-        <translation>empreinte digitale</translation>
-    </message>
-    <message>
-        <source>security key</source>
-        <translation>clé de sécurité</translation>
-    </message>
-    <message>
-        <source>unlock</source>
-        <translation>déverrouiller</translation>
-    </message>
-    <message>
-        <source>sign in</source>
-        <translation>connexion</translation>
-    </message>
-    <message>
-        <source>Users</source>
-        <translation>Utilisateurs</translation>
-    </message>
-    <message>
-        <source>accounts</source>
-        <translation>comptes</translation>
-    </message>
-    <message>
-        <source>add account</source>
-        <translation>ajouter un compte</translation>
-    </message>
-    <message>
-        <source>administrator</source>
-        <translation>administrateur</translation>
-    </message>
-    <message>
-        <source>change password</source>
-        <translation>modifier le mot de passe</translation>
-    </message>
-    <message>
-        <source>account picture</source>
-        <translation>photo du compte</translation>
-    </message>
-    <message>
-        <source>Sharing</source>
-        <translation>Partage</translation>
-    </message>
-    <message>
-        <source>remote login</source>
-        <translation>connexion à distance</translation>
-    </message>
-    <message>
-        <source>ssh</source>
-        <translation>ssh</translation>
-    </message>
-    <message>
-        <source>Default Apps</source>
-        <translation>Apps par défaut</translation>
-    </message>
-    <message>
-        <source>default apps</source>
-        <translation>apps par défaut</translation>
-    </message>
-    <message>
-        <source>web browser</source>
-        <translation>navigateur web</translation>
-    </message>
-    <message>
-        <source>email</source>
-        <translation>e-mail</translation>
-    </message>
-    <message>
-        <source>terminal</source>
-        <translation>terminal</translation>
-    </message>
-    <message>
-        <source>open with</source>
-        <translation>ouvrir avec</translation>
-    </message>
-    <message>
-        <source>tracking speed</source>
-        <translation>vitesse de déplacement</translation>
-    </message>
-    <message>
-        <source>scrolling</source>
-        <translation>défilement</translation>
-    </message>
-    <message>
-        <source>tap to click</source>
-        <translation>toucher pour cliquer</translation>
-    </message>
-    <message>
-        <source>touchpad</source>
-        <translation>pavé tactile</translation>
-    </message>
-    <message>
-        <source>Printers</source>
-        <translation>Imprimantes</translation>
-    </message>
-    <message>
-        <source>printer</source>
-        <translation>imprimante</translation>
-    </message>
-    <message>
-        <source>paper size</source>
-        <translation>format de papier</translation>
-    </message>
-    <message>
-        <source>print</source>
-        <translation>imprimer</translation>
-    </message>
-    <message>
-        <source>Keyboard</source>
-        <translation>Clavier</translation>
-    </message>
-    <message>
-        <source>shortcuts</source>
-        <translation>raccourcis</translation>
-    </message>
-    <message>
-        <source>keys</source>
-        <translation>touches</translation>
-    </message>
-    <message>
-        <source>dictation</source>
-        <translation>dictée</translation>
-    </message>
-    <message>
-        <source>About</source>
-        <translation>À propos</translation>
-    </message>
-    <message>
-        <source>version</source>
-        <translation>version</translation>
-    </message>
-    <message>
-        <source>system</source>
-        <translation>système</translation>
-    </message>
-    <message>
-        <source>hardware</source>
-        <translation>matériel</translation>
-    </message>
-    <message>
-        <source>update</source>
-        <translation>mise à jour</translation>
-    </message>
-    <message>
-        <source>upgrade</source>
-        <translation>mettre à niveau</translation>
-    </message>
-    <message>
-        <source>new version</source>
-        <translation>nouvelle version</translation>
-    </message>
-    <message>
-        <source>beta</source>
-        <translation>bêta</translation>
-    </message>
-    <message>
         <source>Are you sure you want to restart your computer now?</source>
         <translation>Voulez-vous vraiment redémarrer votre ordinateur maintenant&#xa0;?</translation>
     </message>
@@ -16407,13 +21056,41 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Voulez-vous vraiment éteindre votre ordinateur maintenant&#xa0;?</translation>
     </message>
     <message>
-        <source>Are you sure you want to quit all applications and log out %1?</source>
-        <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
-        <source>%1 (Return copies the result)</source>
-        <comment>the typed expression, then a hint</comment>
-        <translation>%1 (Retour copie le résultat)</translation>
+        <source>New Window</source>
+        <translation>Nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <source>Settings › %1</source>
+        <translation>Réglages › %1</translation>
+    </message>
+    <message>
+        <source>The list is full: delete one first.</source>
+        <translation>La liste est pleine&#xa0;: supprimez-en un d’abord.</translation>
+    </message>
+    <message>
+        <source>%1 (%2 sets it)</source>
+        <comment>what is set; a key: Return</comment>
+        <translation>%1 (%2 pour valider)</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Timer</source>
+        <translation>Minuteur</translation>
+    </message>
+    <message>
+        <source>Reminder</source>
+        <translation>Rappel</translation>
     </message>
     <message>
         <source>Best Result</source>
@@ -16424,15 +21101,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Récents</translation>
     </message>
     <message>
-        <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
-        <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
+        <source>No Results for “%1”</source>
+        <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>This script was refused by the runner</source>
         <translation>Ce script a été refusé par l’exécuteur</translation>
     </message>
     <message>
-        <source>This script can&apos;t run: its sandbox isn&apos;t installed</source>
+        <source>This script can’t run: the script runner isn’t connected</source>
+        <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
+    </message>
+    <message>
+        <source>This script can’t run: its sandbox isn’t installed</source>
         <translation>Ce script ne peut pas s’exécuter&#xa0;: son bac à sable n’est pas installé</translation>
     </message>
     <message>
@@ -16462,6 +21143,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Ctrl+Return</source>
         <translation>Ctrl+Entrée</translation>
+    </message>
+    <message>
+        <source>Shift+Return</source>
+        <translation>Maj+Entrée</translation>
+    </message>
+    <message>
+        <source>Ctrl+Backspace</source>
+        <translation>Ctrl+Retour arrière</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Image</translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -16522,11 +21215,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Show %1 in Search</source>
-        <translation>Afficher %1 dans Recherche</translation>
+        <translation>Afficher %1 dans la Recherche</translation>
     </message>
     <message>
         <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type never leaves this computer.</source>
-        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez ne quitte jamais cet ordinateur.</translation>
+        <translation>La Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez ne quitte jamais cet ordinateur.</translation>
     </message>
     <message>
         <source>Search History</source>
@@ -16542,11 +21235,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Allows these results to appear in Search.</source>
-        <translation>Permet à ces résultats d’apparaître dans Recherche.</translation>
+        <translation>Permet à ces résultats d’apparaître dans la Recherche.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Calculator</source>
@@ -16598,7 +21291,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Keep clipboard history after logging out</source>
-        <translation>Conserver l’historique après la déconnexion</translation>
+        <translation>Conserver l’historique après la fermeture de la session</translation>
     </message>
     <message>
         <source>The items you did not pin are kept on this computer, readable only by you, until they are no longer available.</source>
@@ -16618,11 +21311,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Press Return to search the AUR too.</source>
-        <translation>Appuyez sur Entrée pour chercher aussi dans l&apos;AUR.</translation>
+        <translation>Appuyez sur Entrée pour chercher aussi dans l’AUR.</translation>
     </message>
     <message>
         <source>Searching the AUR…</source>
-        <translation>Recherche dans l&apos;AUR…</translation>
+        <translation>Recherche dans l’AUR…</translation>
     </message>
     <message>
         <source>The AUR cannot be searched while this computer is offline.</source>
@@ -16630,27 +21323,55 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Type at least two characters to search the AUR.</source>
-        <translation>Tapez au moins deux caractères pour chercher dans l&apos;AUR.</translation>
+        <translation>Tapez au moins deux caractères pour chercher dans l’AUR.</translation>
     </message>
     <message>
         <source>The AUR has too many results for “%1”: type more of the name.</source>
-        <translation>L&apos;AUR a trop de résultats pour «&#xa0;%1&#xa0;»&#xa0;: tapez une plus grande partie du nom.</translation>
+        <translation>L’AUR a trop de résultats pour «&#xa0;%1&#xa0;»&#xa0;: tapez une plus grande partie du nom.</translation>
     </message>
     <message>
         <source>The AUR could not be searched. Try again later.</source>
-        <translation>La recherche dans l&apos;AUR a échoué. Réessayez plus tard.</translation>
+        <translation>La recherche dans l’AUR a échoué. Réessayez plus tard.</translation>
     </message>
     <message>
         <source>The AUR has nothing for “%1”.</source>
-        <translation>L&apos;AUR n&apos;a rien pour «&#xa0;%1&#xa0;».</translation>
+        <translation>L’AUR n’a rien pour «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Loading apps…</source>
+        <translation>Chargement des apps…</translation>
+    </message>
+    <message>
+        <source>This computer is offline</source>
+        <translation>Cet ordinateur est hors ligne</translation>
+    </message>
+    <message>
+        <source>The list of apps could not be downloaded</source>
+        <translation>La liste des apps n’a pas pu être téléchargée</translation>
     </message>
     <message>
         <source>No Results for “%1”</source>
         <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
+        <source>The results for “%1” show here once the list of apps is on this computer.</source>
+        <translation>Les résultats pour «&#xa0;%1&#xa0;» s’affichent ici dès que la liste des apps est sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The list of apps isn’t on this computer yet. Connect to the internet, then try again.</source>
+        <translation>La liste des apps n’est pas encore sur cet ordinateur. Connectez-vous à Internet, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Check the spelling, or try a word that says what the app does.</source>
+        <translation>Vérifiez l’orthographe, ou essayez un mot qui dit ce que fait l’app.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
         <source>From the AUR (not reviewed)</source>
-        <translation>Depuis l&apos;AUR (non vérifié)</translation>
+        <translation>Depuis l’AUR (non vérifié)</translation>
     </message>
 </context>
 <context>
@@ -16692,14 +21413,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Texte mis en forme</translation>
     </message>
     <message>
-        <source>%1 image</source>
-        <translation>Image %1</translation>
-    </message>
-    <message>
-        <source>Image</source>
-        <translation>Image</translation>
-    </message>
-    <message>
         <source>Files</source>
         <translation>Fichiers</translation>
     </message>
@@ -16723,6 +21436,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Clear History…</source>
         <translation>Effacer l’historique…</translation>
     </message>
+    <message numerus="yes">
+        <source>%n result(s)</source>
+        <translation>
+            <numerusform>%n résultat</numerusform>
+            <numerusform>%n résultats</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Clipboard history isn’t available in this session</source>
         <translation>L’historique du presse-papiers n’est pas disponible dans cette session</translation>
@@ -16744,12 +21464,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Presse-papiers</translation>
     </message>
     <message>
-        <source>Type to search applications, files, calculations and commands</source>
-        <translation>Saisissez pour rechercher des applications, des fichiers, des calculs et des commandes</translation>
+        <source>Type to search the clipboard history</source>
+        <translation>Tapez pour rechercher dans l’historique du presse-papiers</translation>
     </message>
     <message>
-        <source>Type to search the clipboard history</source>
-        <translation>Saisissez pour rechercher dans l’historique du presse-papiers</translation>
+        <source>Type to search apps, files, calculations and commands</source>
+        <translation>Tapez pour rechercher des apps, des fichiers, des calculs et des commandes</translation>
     </message>
     <message>
         <source>More</source>
@@ -16758,10 +21478,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Filters</source>
         <translation>Filtres</translation>
-    </message>
-    <message>
-        <source>The search stopped before the end: search in a folder with Files.</source>
-        <translation>La recherche s’est arrêtée avant la fin&#xa0;: cherchez dans un dossier avec Fichiers.</translation>
     </message>
     <message>
         <source>Allow results from the clipboard in Search?</source>
@@ -16937,10 +21653,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Cette demande est arrivée à %1, juste après une autre. Cliquez sur l’alerte pour y répondre.</translation>
     </message>
     <message>
-        <source>This request arrived at %1. Click the alert to answer it: no key answers a confirmation before that.</source>
-        <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre&#xa0;: aucune touche ne répond à une confirmation avant cela.</translation>
-    </message>
-    <message>
         <source>This request arrived at %1. Click the alert to type the password: nothing typed elsewhere goes into it.</source>
         <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour saisir le mot de passe&#xa0;: rien de ce qui est tapé ailleurs n’y entre.</translation>
     </message>
@@ -16951,10 +21663,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>This request arrived at %1. Click the alert to type the code: nothing typed elsewhere goes into it.</source>
         <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour saisir le code&#xa0;: rien de ce qui est tapé ailleurs n’y entre.</translation>
-    </message>
-    <message>
-        <source>This request arrived at %1. Click the alert to answer it: no key answers it before that.</source>
-        <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre&#xa0;: aucune touche n’y répond avant cela.</translation>
     </message>
     <message>
         <source>This request arrived at %1, just as the screen was unlocked. Click the alert to answer it.</source>
@@ -16989,6 +21697,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>L’appareil Bluetooth «&#xa0;%1&#xa0;» demande à se connecter</translation>
     </message>
     <message>
+        <source>This request arrived at %1. Click the alert to answer it: the keyboard doesn’t answer it before that.</source>
+        <translation>Cette demande est arrivée à %1. Cliquez sur l’alerte pour y répondre&#xa0;: le clavier n’y répond pas avant.</translation>
+    </message>
+    <message>
         <source>Vault</source>
         <translation>Coffre</translation>
     </message>
@@ -17015,10 +21727,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
-    </message>
-    <message>
-        <source>Enter the device&apos;s PIN code.</source>
-        <translation>Saisissez le code PIN de l’appareil.</translation>
     </message>
     <message>
         <source>Enter the code shown on the device.</source>
@@ -17091,14 +21799,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>a Bluetooth service</source>
         <translation>un service Bluetooth</translation>
-    </message>
-    <message>
-        <source>Enter your password for the server “%1”.</source>
-        <translation>Saisissez votre mot de passe pour le serveur «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Enter your name and password for the server “%1”.</source>
-        <translation>Saisissez votre nom et votre mot de passe pour le serveur «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>Asked by the file service for an app.</source>
@@ -17178,11 +21878,31 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>A WPA2 password has 8 to 63 characters, or 64 hexadecimal digits.</source>
-        <translation>Un mot de passe WPA2 compte de 8 à 63 caractères, ou 64 chiffres hexadécimaux.</translation>
+        <translation>Un mot de passe WPA2 a de 8 à 63 caractères, ou 64 chiffres hexadécimaux.</translation>
+    </message>
+    <message>
+        <source>The network’s server could not be verified, or it refused this account.</source>
+        <translation>Le serveur du réseau n’a pas pu être vérifié, ou il a refusé ce compte.</translation>
+    </message>
+    <message>
+        <source>The password was not accepted. Type it again.</source>
+        <translation>Le mot de passe n’a pas été accepté. Tapez-le de nouveau.</translation>
     </message>
     <message>
         <source>The passwords do not match. Type the new password again in both fields.</source>
         <translation>Les mots de passe ne correspondent pas. Tapez à nouveau le nouveau mot de passe dans les deux champs.</translation>
+    </message>
+    <message>
+        <source>Enter the device’s PIN code.</source>
+        <translation>Saisissez le code PIN de l’appareil.</translation>
+    </message>
+    <message>
+        <source>Enter your password for this server.</source>
+        <translation>Saisissez votre mot de passe pour ce serveur.</translation>
+    </message>
+    <message>
+        <source>Enter your name and password for this server.</source>
+        <translation>Saisissez votre nom et votre mot de passe pour ce serveur.</translation>
     </message>
     <message>
         <source>The name or password was not accepted. Try again.</source>
@@ -17244,6 +21964,77 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>ServerDocuments</name>
+    <message>
+        <source>Document of a device</source>
+        <translation>Document d’un appareil</translation>
+    </message>
+    <message>
+        <source>Document of the server “%1”</source>
+        <translation>Document du serveur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>%1 (my version of %2)</source>
+        <translation>%1 (ma version du&#xa0;%2)</translation>
+    </message>
+    <message>
+        <source>the device</source>
+        <translation>l’appareil</translation>
+    </message>
+    <message>
+        <source>The server “%1” has a question for you: open it in Files to answer.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» a une question à vous poser&#xa0;: ouvrez-le dans Fichiers pour répondre.</translation>
+    </message>
+    <message>
+        <source>Not saved on the server yet</source>
+        <translation>Pas encore enregistré sur le serveur</translation>
+    </message>
+    <message>
+        <source>“%1” is safe on this computer: Files sends it as soon as it can.</source>
+        <translation>«&#xa0;%1&#xa0;» est à l’abri sur cet ordinateur&#xa0;: Fichiers l’enverra dès que possible.</translation>
+    </message>
+    <message>
+        <source>Show Document</source>
+        <translation>Afficher le document</translation>
+    </message>
+    <message>
+        <source>Open the Server</source>
+        <translation>Ouvrir le serveur</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Waiting for its own network</source>
+        <translation>En attente de son réseau</translation>
+    </message>
+    <message>
+        <source>On this network, another computer could pass for “%1”. “%2” waits, safe on this computer, until you are back on its network.</source>
+        <translation>Sur ce réseau, un autre ordinateur peut se faire passer pour «&#xa0;%1&#xa0;». «&#xa0;%2&#xa0;» reste à l’abri ici jusqu’à votre retour sur son réseau.</translation>
+    </message>
+    <message>
+        <source>Send to %1 Anyway</source>
+        <translation>Envoyer à&#xa0;%1 quand même</translation>
+    </message>
+    <message>
+        <source>Someone else changed this document</source>
+        <translation>Quelqu’un d’autre a modifié ce document</translation>
+    </message>
+    <message>
+        <source>Both versions of “%1” are on the server “%2”. Yours is “%3”.</source>
+        <translation>Les deux versions de «&#xa0;%1&#xa0;» sont sur le serveur «&#xa0;%2&#xa0;». La vôtre est «&#xa0;%3&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Saved on the server</source>
+        <translation>Enregistré sur le serveur</translation>
+    </message>
+    <message>
+        <source>The server “%1” has your last version of “%2”.</source>
+        <translation>Le serveur «&#xa0;%1&#xa0;» a votre dernière version de «&#xa0;%2&#xa0;».</translation>
+    </message>
+</context>
+<context>
     <name>SetDateTimeSheet</name>
     <message>
         <source>Set the date and time</source>
@@ -17293,30 +22084,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Réglages de Grassfield Store</translation>
     </message>
     <message>
-        <source>No catalog yet: this version of Grassfield has no catalog host.</source>
-        <translation>Pas encore de catalogue&#xa0;: cette version de Grassfield n’a pas d’hôte pour le catalogue.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be verified: no trusted Grassfield key is installed yet.</source>
-        <translation>Le catalogue n’a pas pu être vérifié&#xa0;: aucune clé Grassfield de confiance n’est encore installée.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be verified.</source>
-        <translation>Le catalogue n’a pas pu être vérifié.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be fetched; the copy from %1 is in use.</source>
-        <translation>Le catalogue n’a pas pu être récupéré&#xa0;; la copie du %1 est utilisée.</translation>
-    </message>
-    <message>
-        <source>The catalog could not be fetched.</source>
-        <translation>Le catalogue n’a pas pu être récupéré.</translation>
-    </message>
-    <message>
-        <source>The catalog from %1, verified.</source>
-        <translation>Le catalogue du %1, vérifié.</translation>
-    </message>
-    <message>
         <source>Sources</source>
         <translation>Sources</translation>
     </message>
@@ -17353,6 +22120,34 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>dév.&#xa0;: non appliqué</translation>
     </message>
     <message>
+        <source>The catalogue isn’t online yet.</source>
+        <translation>Le catalogue n’est pas encore en ligne.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be verified: no trusted Grassfield key is installed yet.</source>
+        <translation>Le catalogue n’a pas pu être vérifié&#xa0;: aucune clé Grassfield de confiance n’est encore installée.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be verified.</source>
+        <translation>Le catalogue n’a pas pu être vérifié.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be fetched; the copy from %1 is in use.</source>
+        <translation>Le catalogue n’a pas pu être récupéré&#xa0;; la copie du %1 est utilisée.</translation>
+    </message>
+    <message>
+        <source>The catalogue could not be fetched.</source>
+        <translation>Le catalogue n’a pas pu être récupéré.</translation>
+    </message>
+    <message>
+        <source>The catalogue from %1, verified. It may be out of date.</source>
+        <translation>Le catalogue du&#xa0;%1, vérifié. Il n’est peut-être plus à jour.</translation>
+    </message>
+    <message>
+        <source>The catalogue from %1, verified.</source>
+        <translation>Le catalogue du %1, vérifié.</translation>
+    </message>
+    <message>
         <source>Flathub needs the flatpak package.</source>
         <translation>Flathub a besoin du paquet flatpak.</translation>
     </message>
@@ -17385,6 +22180,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Les données d’apps d’Arch ne sont pas encore disponibles&#xa0;: les apps affichent la description de leur paquet.</translation>
     </message>
     <message>
+        <source>Adding Flathub…</source>
+        <translation>Ajout de Flathub…</translation>
+    </message>
+    <message>
         <source>Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again.</source>
         <translation>Flathub n’a pas pu être joint. Le Store l’ajoute dès que vous êtes en ligne&#xa0;; Actualiser réessaie.</translation>
     </message>
@@ -17401,12 +22200,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Afficher les captures d’écran</translation>
     </message>
     <message>
-        <source>What the Store fetches</source>
-        <translation>Ce que le Store récupère</translation>
+        <source>Catalogue</source>
+        <translation>Catalogue</translation>
     </message>
     <message>
-        <source>The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
-        <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield&#xa0;: à l’ouverture du Store, au plus toutes les 6&#xa0;heures, et avec Actualiser.</translation>
+        <source>What the Store fetches</source>
+        <translation>Ce que le Store récupère</translation>
     </message>
     <message>
         <source>Arch’s app data, from your package mirror, when it is not installed.</source>
@@ -17419,10 +22218,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>From Flathub (dl.flathub.org, through flatpak), while it is on: its app data, when the Store opens at most every 6 hours and on Refresh; an app’s details when its page or install sheet opens; and the apps you install.</source>
         <translation>Depuis Flathub (dl.flathub.org, par flatpak), tant qu’il est activé&#xa0;: ses données d’apps, à l’ouverture du Store au plus toutes les 6 heures et sur Actualiser&#xa0;; les détails d’une app quand sa page ou sa fenêtre d’installation s’ouvre&#xa0;; et les apps que vous installez.</translation>
-    </message>
-    <message>
-        <source>Catalog</source>
-        <translation>Catalogue</translation>
     </message>
     <message>
         <source>Channel: %1</source>
@@ -17445,20 +22240,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Actualiser</translation>
     </message>
     <message>
+        <source>The Grassfield catalogue, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.</source>
+        <translation>Le catalogue Grassfield, depuis l’hôte des paquets de Grassfield&#xa0;: à l’ouverture du Store, au plus toutes les 6&#xa0;heures, et avec Actualiser.</translation>
+    </message>
+    <message>
         <source>From the AUR (aur.archlinux.org), while it is on: what you search for after Return, the pages you open, the names of the packages installed from outside the repositories, and a build script when you ask to see it.</source>
-        <translation>Depuis l&apos;AUR (aur.archlinux.org), tant qu&apos;il est activé&#xa0;: ce que vous cherchez après avoir appuyé sur Entrée, les pages que vous ouvrez, les noms des paquets installés hors des dépôts, et un script de construction lorsque vous demandez à le voir.</translation>
+        <translation>Depuis l’AUR (aur.archlinux.org), tant qu’il est activé&#xa0;: ce que vous cherchez après avoir appuyé sur Entrée, les pages que vous ouvrez, les noms des paquets installés hors des dépôts, et un script de construction lorsque vous demandez à le voir.</translation>
     </message>
     <message>
         <source>Nothing on a metered connection unless you choose Refresh, press Return in the search field or open an AUR page. What you search for stays on this computer until you press Return, which sends it to the AUR.</source>
-        <translation>Rien sur une connexion limitée, sauf si vous choisissez Actualiser, appuyez sur Entrée dans le champ de recherche ou ouvrez une page de l&apos;AUR. Ce que vous recherchez reste sur cet ordinateur jusqu&apos;à ce que vous appuyiez sur Entrée, qui l&apos;envoie à l&apos;AUR.</translation>
+        <translation>Rien sur une connexion limitée, sauf si vous choisissez «&#xa0;Actualiser&#xa0;», appuyez sur Entrée dans le champ de recherche ou ouvrez une page de l’AUR. Ce que vous recherchez reste sur cet ordinateur jusqu’à ce que vous appuyiez sur Entrée, qui l’envoie à l’AUR.</translation>
     </message>
     <message>
         <source>Nothing on a metered connection unless you choose Refresh. What you search for stays on this computer.</source>
-        <translation>Rien sur une connexion limitée, sauf si vous choisissez Actualiser. Ce que vous recherchez reste sur cet ordinateur.</translation>
+        <translation>Rien sur une connexion limitée, sauf si vous choisissez «&#xa0;Actualiser&#xa0;». Ce que vous recherchez reste sur cet ordinateur.</translation>
     </message>
     <message>
         <source>This setting could not be saved (%1).</source>
-        <translation>Ce réglage n&apos;a pas pu être enregistré (%1).</translation>
+        <translation>Ce réglage n’a pas pu être enregistré (%1).</translation>
     </message>
 </context>
 <context>
@@ -17473,7 +22272,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>The code was made for another network.</source>
@@ -17494,6 +22293,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 </context>
 <context>
     <name>SharePickerPanel</name>
+    <message>
+        <source>This app can share your choice again without asking until you quit it.</source>
+        <translation>Cette app peut partager de nouveau votre choix sans demander, jusqu’à ce que vous la quittiez.</translation>
+    </message>
     <message>
         <source>Share Your Screen</source>
         <translation>Partager votre écran</translation>
@@ -17639,6 +22442,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Plusieurs dossiers</translation>
     </message>
     <message>
+        <source>Was in:</source>
+        <translation>Venait de&#xa0;:</translation>
+    </message>
+    <message>
         <source>Created:</source>
         <translation>Création&#xa0;:</translation>
     </message>
@@ -17664,7 +22471,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Sharing &amp; Permissions</source>
-        <translation>Partage et permissions</translation>
+        <translation>Partage et autorisations</translation>
     </message>
     <message>
         <source>Several owners</source>
@@ -17749,8 +22556,40 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Activée, mais le serveur SSH ne fonctionne pas.</translation>
     </message>
     <message>
+        <source>Starting…</source>
+        <translation>Démarrage…</translation>
+    </message>
+    <message>
         <source>Running, but not started with the computer.</source>
         <translation>En fonctionnement, mais non démarrée avec l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>Remote Login could not be switched</source>
+        <translation>La session à distance n’a pas pu être activée ou désactivée</translation>
+    </message>
+    <message>
+        <source>The connection could not be shared</source>
+        <translation>La connexion n’a pas pu être partagée</translation>
+    </message>
+    <message>
+        <source>Not Available Yet</source>
+        <translation>Pas encore disponible</translation>
+    </message>
+    <message>
+        <source>This computer’s screen from another one</source>
+        <translation>L’écran de cet ordinateur depuis un autre</translation>
+    </message>
+    <message>
+        <source>Nobody can see or use this screen from elsewhere yet. The other way round, Remmina, a free app, shows the screen of a Windows computer or of a server here.</source>
+        <translation>Personne ne peut encore voir ou utiliser cet écran à distance. Dans l’autre sens, Remmina, une app gratuite, montre ici l’écran d’un ordinateur Windows ou d’un serveur.</translation>
+    </message>
+    <message>
+        <source>Your phone’s messages and notices</source>
+        <translation>Les messages et les notifications de votre téléphone</translation>
+    </message>
+    <message>
+        <source>Grassfield does not show them yet. For files, LocalSend sends them between a phone and this computer.</source>
+        <translation>Grassfield ne les montre pas encore. Pour les fichiers, LocalSend les envoie entre un téléphone et cet ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -17765,6 +22604,99 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>ShortcutChangeSheet</name>
+    <message>
+        <source>Hold Super, or Ctrl and Alt together: a key alone could not be typed any more, and Ctrl with a letter belongs to the apps.</source>
+        <translation>Tenez Super, ou Ctrl et Alt ensemble&#xa0;: une touche seule ne pourrait plus s’écrire, et Ctrl avec une lettre appartient aux apps.</translation>
+    </message>
+    <message>
+        <source>%1 is already “%2”, which keeps its keys. Choose others.</source>
+        <translation>%1 est déjà «&#xa0;%2&#xa0;», qui garde ses touches. Choisissez-en d’autres.</translation>
+    </message>
+    <message>
+        <source>%1 is already “%2”, which will have no shortcut.</source>
+        <translation>%1 est déjà «&#xa0;%2&#xa0;», qui n’aura plus de raccourci.</translation>
+    </message>
+    <message>
+        <source>%1 is a command of some apps: they will not receive it any more.</source>
+        <translation>%1 est une commande de certaines apps&#xa0;: elles ne la recevront plus.</translation>
+    </message>
+    <message>
+        <source>%1 is free.</source>
+        <translation>%1 est libre.</translation>
+    </message>
+    <message>
+        <source>Tick the keys to hold, then type the last key alone.</source>
+        <translation>Cochez les touches à tenir, puis tapez seule la dernière touche.</translation>
+    </message>
+    <message>
+        <source>Use This Shortcut</source>
+        <translation>Utiliser ce raccourci</translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Désactiver</translation>
+    </message>
+    <message>
+        <source>Put Back</source>
+        <translation>Remettre</translation>
+    </message>
+    <message>
+        <source>The last key</source>
+        <translation>La dernière touche</translation>
+    </message>
+    <message>
+        <source>Type a key</source>
+        <translation>Tapez une touche</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutList</name>
+    <message>
+        <source>Search shortcuts</source>
+        <translation>Rechercher un raccourci</translation>
+    </message>
+    <message>
+        <source>The list of shortcuts could not be read.</source>
+        <translation>La liste des raccourcis n’a pas pu être lue.</translation>
+    </message>
+    <message>
+        <source>No results for “%1”</source>
+        <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>No shortcut</source>
+        <translation>Aucun raccourci</translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation>Modifier…</translation>
+    </message>
+    <message>
+        <source>Change the shortcut of %1</source>
+        <translation>Modifier le raccourci de&#xa0;%1</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutsPanel</name>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>Super with a letter is the command of the app in front: Super+S saves, Super+F finds.</source>
+        <translation>Super avec une lettre commande l’app au premier plan&#xa0;: Super+S enregistre, Super+F recherche.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+</context>
+<context>
     <name>Sidebar</name>
     <message>
         <source>Sidebar</source>
@@ -17772,11 +22704,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Show Hidden Tag</source>
-        <translation>Afficher un tag masqué</translation>
-    </message>
-    <message>
-        <source>Favorites</source>
-        <translation>Favoris</translation>
+        <translation>Afficher une étiquette masquée</translation>
     </message>
     <message>
         <source>Locations</source>
@@ -17788,7 +22716,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>Unmount</source>
@@ -17801,6 +22729,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1, locked</source>
         <translation>%1, verrouillé</translation>
+    </message>
+    <message>
+        <source>Favourites</source>
+        <translation>Favoris</translation>
     </message>
     <message>
         <source>Eject %1</source>
@@ -17844,22 +22776,84 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>SleepBlock</name>
+    <message>
+        <source>Files</source>
+        <translation>Fichiers</translation>
+    </message>
+    <message>
+        <source>Files is still working on your items</source>
+        <translation>Fichiers travaille encore sur vos éléments</translation>
+    </message>
+</context>
+<context>
     <name>SleepInhibitor</name>
     <message>
         <source>The screen may not lock before sleep</source>
         <translation>L’écran risque de ne pas se verrouiller avant la mise en veille</translation>
     </message>
     <message>
-        <source>Grassfield cannot see when the computer goes to sleep. Lock the screen yourself (Super+Control+Q) before you leave the computer.</source>
-        <translation>Grassfield ne voit pas quand l’ordinateur se met en veille. Verrouillez l’écran vous-même (Super+Contrôle+Q) avant de quitter l’ordinateur.</translation>
+        <source>Grassfield cannot see when the computer goes to sleep. Lock the screen yourself (Super+Ctrl+Q) before you leave the computer.</source>
+        <translation>Grassfield ne voit pas quand l’ordinateur se met en veille. Verrouillez l’écran vous-même (Super+Ctrl+Q) avant de quitter l’ordinateur.</translation>
     </message>
     <message>
-        <source>Grassfield cannot delay sleep until the screen is locked. Lock the screen yourself (Super+Control+Q) before you close the lid.</source>
-        <translation>Grassfield ne peut pas retarder la mise en veille jusqu’au verrouillage de l’écran. Verrouillez l’écran vous-même (Super+Contrôle+Q) avant de fermer le capot.</translation>
+        <source>Grassfield cannot delay sleep until the screen is locked. Lock the screen yourself (Super+Ctrl+Q) before you close the lid.</source>
+        <translation>Grassfield ne peut pas retarder la mise en veille jusqu’au verrouillage de l’écran. Verrouillez l’écran vous-même (Super+Ctrl+Q) avant de fermer le capot.</translation>
     </message>
     <message>
         <source>Lock the screen before sleep</source>
         <translation>Verrouiller l’écran avant la mise en veille</translation>
+    </message>
+</context>
+<context>
+    <name>SnapshotGroup</name>
+    <message>
+        <source>System Snapshots</source>
+        <translation>Instantanés du système</translation>
+    </message>
+    <message>
+        <source>Saved snapshots</source>
+        <translation>Instantanés enregistrés</translation>
+    </message>
+    <message>
+        <source>A picture of the system and its apps, saved before each update; the last five are kept. Your documents are not in it.</source>
+        <translation>Une image du système et de ses apps, enregistrée avant chaque mise à jour&#xa0;; les cinq dernières sont gardées. Vos documents n’y sont pas.</translation>
+    </message>
+    <message>
+        <source>This computer saves no snapshots: its start-up disk was not prepared for them when Omarchy was installed.</source>
+        <translation>Cet ordinateur n’enregistre pas d’instantanés&#xa0;: son disque de démarrage n’a pas été préparé pour cela à l’installation d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>Show…</source>
+        <translation>Voir…</translation>
+    </message>
+    <message>
+        <source>Show the snapshots</source>
+        <translation>Voir les instantanés</translation>
+    </message>
+    <message>
+        <source>Make One…</source>
+        <translation>En faire un…</translation>
+    </message>
+    <message>
+        <source>Make a snapshot now</source>
+        <translation>Faire un instantané maintenant</translation>
+    </message>
+    <message>
+        <source>Go back after a bad update</source>
+        <translation>Revenir en arrière après une mauvaise mise à jour</translation>
+    </message>
+    <message>
+        <source>Restart, and choose a snapshot in the start-up menu. When everything works again, come back here to keep it for good.</source>
+        <translation>Redémarrez et choisissez un instantané dans le menu de démarrage. Quand tout remarche, revenez ici pour le garder pour de bon.</translation>
+    </message>
+    <message>
+        <source>Restore…</source>
+        <translation>Restaurer…</translation>
+    </message>
+    <message>
+        <source>Restore a snapshot</source>
+        <translation>Restaurer un instantané</translation>
     </message>
 </context>
 <context>
@@ -17920,7 +22914,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Check that this computer is online, then try Update Now again.</source>
-        <translation>Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Vérifiez que cet ordinateur est connecté, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -17937,10 +22931,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Updating the signing keys…</source>
         <translation>Mise à jour des clés de signature…</translation>
-    </message>
-    <message>
-        <source>%1 of %2 packages, %3%</source>
-        <translation>%1 paquets sur %2, %3&#x202f;%</translation>
     </message>
     <message>
         <source>Stopping before anything changes…</source>
@@ -17961,10 +22951,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The keys that check where packages come from are brought up to date first.</source>
         <translation>Les clés qui vérifient la provenance des paquets sont d’abord mises à jour.</translation>
-    </message>
-    <message>
-        <source>Running the last steps, such as preparing the startup files.</source>
-        <translation>Dernières étapes, comme la préparation des fichiers de démarrage.</translation>
     </message>
     <message>
         <source>Running Omarchy’s steps for this update.</source>
@@ -17991,10 +22977,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Certaines mises à jour demandent des paquets que les serveurs ne proposent pas encore. Cela se règle en général dans la journée&#xa0;; réessayez plus tard.</translation>
     </message>
     <message>
-        <source>The package manager could not work out this update. Try again later.</source>
-        <translation>Le gestionnaire de paquets n’a pas pu préparer cette mise à jour. Réessayez plus tard.</translation>
-    </message>
-    <message>
         <source>A package could not be downloaded. Check that this computer is online, then try again.</source>
         <translation>Un paquet n’a pas pu être téléchargé. Vérifiez que cet ordinateur est en ligne, puis réessayez.</translation>
     </message>
@@ -18011,12 +22993,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>L’espace libre ne suffit pas pour les paquets. Libérez de l’espace, puis réessayez.</translation>
     </message>
     <message>
-        <source>The system’s package settings could not be read.</source>
-        <translation>Les réglages de paquets du système n’ont pas pu être lus.</translation>
-    </message>
-    <message>
         <source>The update was stopped before it changed anything. You can try again.</source>
         <translation>La mise à jour a été arrêtée avant de modifier quoi que ce soit. Vous pouvez réessayer.</translation>
+    </message>
+    <message>
+        <source>The package manager refused it. Try again later, or update in Omarchy’s terminal, which shows why.</source>
+        <translation>Le gestionnaire de paquets l’a refusée. Réessayez plus tard, ou faites la mise à jour dans le terminal d’Omarchy, qui dit pourquoi.</translation>
     </message>
     <message>
         <source>Omarchy’s signing key has to be added first, and you confirm it there.</source>
@@ -18025,14 +23007,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>A package conflicts with one already installed, and you choose what to do there.</source>
         <translation>Un paquet entre en conflit avec un paquet installé&#xa0;; vous choisissez quoi faire dans le terminal.</translation>
-    </message>
-    <message>
-        <source>One of Omarchy’s steps in this update asks questions, or needs your password there.</source>
-        <translation>Une étape d’Omarchy de cette mise à jour pose des questions ou demande votre mot de passe dans le terminal.</translation>
-    </message>
-    <message>
-        <source>Omarchy’s update asks them there and installs everything listed here.</source>
-        <translation>La mise à jour d’Omarchy les pose dans le terminal et installe tout ce qui est listé ici.</translation>
     </message>
     <message>
         <source>The update is taking much longer than expected.</source>
@@ -18056,7 +23030,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Nothing was changed. Log out and back in, then try Update Now again.</source>
-        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>The update is not responding.</source>
@@ -18080,7 +23054,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Nothing was changed. Log out and back in, then try Update Now again, or update in Omarchy’s terminal.</source>
-        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis réessayez Mettre à jour maintenant, ou mettez à jour dans le terminal d’Omarchy.</translation>
+        <translation>Rien n’a été modifié. Fermez la session puis rouvrez-la, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;», ou mettez à jour dans le terminal d’Omarchy.</translation>
     </message>
     <message>
         <source>The update could not start.</source>
@@ -18100,11 +23074,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The updates were not installed. Check that this computer is online, then try Update Now again.</source>
-        <translation>Les mises à jour n’ont pas été installées. Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Les mises à jour n’ont pas été installées. Vérifiez que cet ordinateur est connecté, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>Nothing was changed. Check that this computer is online, then try Update Now again.</source>
-        <translation>Rien n’a été modifié. Vérifiez que cet ordinateur est connecté, puis réessayez Mettre à jour maintenant.</translation>
+        <translation>Rien n’a été modifié. Vérifiez que cet ordinateur est connecté, puis choisissez de nouveau «&#xa0;Mettre à jour maintenant&#xa0;».</translation>
     </message>
     <message>
         <source>The update ended without saying how it went.</source>
@@ -18147,6 +23121,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Réessayez quand elle sera terminée.</translation>
     </message>
     <message>
+        <source>This update runs in Omarchy’s terminal.</source>
+        <translation>Cette mise à jour s’exécute dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
         <source>The updates were not installed.</source>
         <translation>Les mises à jour n’ont pas été installées.</translation>
     </message>
@@ -18171,8 +23149,28 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Recherche de mises à jour…</translation>
     </message>
     <message>
+        <source>The firmware updates could not be looked for</source>
+        <translation>Les mises à jour des micrologiciels n’ont pas pu être cherchées</translation>
+    </message>
+    <message>
         <source>This computer is up to date</source>
         <translation>Cet ordinateur est à jour</translation>
+    </message>
+    <message>
+        <source>One of Omarchy’s steps in this update asks you questions.</source>
+        <translation>Une étape d’Omarchy dans cette mise à jour vous pose des questions.</translation>
+    </message>
+    <message>
+        <source>One of Omarchy’s steps in this update needs your password there.</source>
+        <translation>Une étape d’Omarchy dans cette mise à jour a besoin de votre mot de passe dans ce terminal.</translation>
+    </message>
+    <message>
+        <source>This version of Omarchy is newer than the ones Grassfield has checked, so its steps run where you can follow them.</source>
+        <translation>Cette version d’Omarchy est plus récente que celles que Grassfield a vérifiées&#xa0;: ses étapes s’exécutent là où vous pouvez les suivre.</translation>
+    </message>
+    <message>
+        <source>The update has ended</source>
+        <translation>La mise à jour est terminée</translation>
     </message>
     <message>
         <source>Updates are available</source>
@@ -18185,6 +23183,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Grassfield updates are not set up</source>
         <translation>Les mises à jour de Grassfield ne sont pas configurées</translation>
+    </message>
+    <message>
+        <source>Update Now installs everything listed below. It asks for an administrator’s password.</source>
+        <translation>«&#xa0;Mettre à jour maintenant&#xa0;» installe tout ce qui est listé ci-dessous. Le mot de passe d’un administrateur est demandé.</translation>
     </message>
     <message>
         <source>Grassfield %1, Omarchy %2</source>
@@ -18216,11 +23218,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>System updates were not allowed: %1</source>
-        <translation>Les mises à jour du système n&apos;ont pas été autorisées&#xa0;: %1</translation>
+        <translation>Les mises à jour du système n’ont pas été autorisées&#xa0;: %1</translation>
     </message>
     <message>
         <source>System updates were not held back: %1</source>
-        <translation>Les mises à jour du système n&apos;ont pas été retenues&#xa0;: %1</translation>
+        <translation>Les mises à jour du système n’ont pas été retenues&#xa0;: %1</translation>
     </message>
     <message>
         <source>Grassfield updates were not turned off: %1</source>
@@ -18251,8 +23253,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Fermez la session pour terminer la mise à jour</translation>
     </message>
     <message>
+        <source>Package %1 of %2, %3%</source>
+        <translation>Paquet&#xa0;%1 sur&#xa0;%2,&#xa0;%3&#xa0;%</translation>
+    </message>
+    <message>
         <source>Enter an administrator’s password to start the update.</source>
         <translation>Saisissez le mot de passe d’un administrateur pour lancer la mise à jour.</translation>
+    </message>
+    <message>
+        <source>Running the last steps, such as preparing the start-up files.</source>
+        <translation>Dernières étapes, comme la préparation des fichiers de démarrage.</translation>
+    </message>
+    <message>
+        <source>Only Grassfield’s own server could not be reached. The rest can be installed without it.</source>
+        <translation>Seul le serveur de Grassfield n’a pas répondu. Le reste peut être installé sans lui.</translation>
+    </message>
+    <message>
+        <source>The package manager could not work out this update. Try again later, or update in Omarchy’s terminal.</source>
+        <translation>Le gestionnaire de paquets n’a pas pu préparer cette mise à jour. Réessayez plus tard, ou faites-la dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
+        <source>The system’s package settings could not be read. Omarchy’s update in its terminal says what is wrong with them.</source>
+        <translation>Les réglages des paquets du système n’ont pas pu être lus. La mise à jour d’Omarchy, dans son terminal, dit ce qui ne va pas.</translation>
+    </message>
+    <message>
+        <source>Omarchy asks questions during this update, so it runs in its terminal and installs everything listed here.</source>
+        <translation>Omarchy pose des questions pendant cette mise à jour&#xa0;: elle se fait dans son terminal et installe tout ce qui est listé ici.</translation>
     </message>
     <message>
         <source>This update needs a newer version of Grassfield, which isn’t available yet.</source>
@@ -18264,15 +23290,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>It’s taking longer than expected. You can allow system updates Grassfield hasn’t tested.</source>
-        <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n&apos;a pas testées.</translation>
+        <translation>Cela prend plus de temps que prévu. Vous pouvez autoriser les mises à jour du système que Grassfield n’a pas testées.</translation>
     </message>
     <message>
         <source>A compatible Grassfield update is expected soon. You’ll be told when it’s ready.</source>
-        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
+        <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Grassfield vous préviendra quand elle sera prête.</translation>
     </message>
     <message>
-        <source>This update asks questions that need Omarchy’s terminal.</source>
-        <translation>Cette mise à jour pose des questions qui nécessitent le terminal d’Omarchy.</translation>
+        <source>The updates are installed, but the start-up files could not be prepared: this computer may not start again. Try Again prepares them; it asks for an administrator’s password.</source>
+        <translation>Les mises à jour sont installées, mais les fichiers de démarrage n’ont pas pu être préparés&#xa0;: cet ordinateur risque de ne plus démarrer. Réessayer les prépare&#xa0;; le mot de passe d’un administrateur est demandé.</translation>
     </message>
     <message>
         <source>Nothing was changed. Omarchy’s update in its terminal shows how to finish it.</source>
@@ -18287,12 +23313,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy.</translation>
     </message>
     <message>
-        <source>The update in Omarchy’s terminal has ended</source>
-        <translation>La mise à jour dans le terminal d’Omarchy est terminée</translation>
-    </message>
-    <message>
         <source>An update is running in Omarchy’s terminal</source>
         <translation>Une mise à jour est en cours dans le terminal d’Omarchy</translation>
+    </message>
+    <message>
+        <source>System updates are available</source>
+        <translation>Des mises à jour du système sont disponibles</translation>
     </message>
     <message>
         <source>Grassfield’s package repository cannot be used</source>
@@ -18307,12 +23333,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>«&#xa0;Mettre à jour maintenant&#xa0;» demande l’assistant de mise à jour de Grassfield, absent de ce système.</translation>
     </message>
     <message>
+        <source>The date of this computer is wrong. No secure connection works without the right date.</source>
+        <translation>La date de cet ordinateur est fausse. Sans la bonne date, aucune connexion sécurisée ne marche.</translation>
+    </message>
+    <message>
+        <source>The system’s own updates, listed below, can be installed here without it. In a terminal they stop until it works again, or until you turn Grassfield updates off.</source>
+        <translation>Les mises à jour du système, listées plus bas, peuvent être installées ici sans lui. Dans un terminal, elles restent bloquées jusqu’à ce qu’il fonctionne de nouveau, ou jusqu’à ce que vous désactiviez les mises à jour de Grassfield.</translation>
+    </message>
+    <message>
         <source>Omarchy rewrote the system’s package configuration, or it was changed by hand. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
-        <translation>Omarchy a réécrit la configuration des paquets du système, ou elle a été modifiée à la main. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+        <translation>Omarchy a réécrit la configuration des paquets du système, ou elle a été modifiée à la main. «&#xa0;Réparer&#xa0;» remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
     </message>
     <message>
         <source>Set Up adds Grassfield’s package repository to the system; it asks for an administrator’s password.</source>
-        <translation>Configurer ajoute le dépôt de paquets de Grassfield au système&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+        <translation>«&#xa0;Configurer&#xa0;» ajoute le dépôt de paquets de Grassfield au système&#xa0;; un mot de passe d’administrateur est demandé.</translation>
     </message>
     <message>
         <source>Grassfield’s own updates are not available in this build: it has no package repository or signing key yet.</source>
@@ -18320,7 +23354,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The system’s package configuration points Grassfield updates elsewhere. Repair puts Grassfield’s repository back; it asks for an administrator’s password.</source>
-        <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. Réparer remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+        <translation>La configuration des paquets du système dirige les mises à jour de Grassfield ailleurs. «&#xa0;Réparer&#xa0;» remet le dépôt de Grassfield en place&#xa0;; un mot de passe d’administrateur est demandé.</translation>
+    </message>
+    <message>
+        <source>Update Without Grassfield</source>
+        <translation>Mettre à jour sans Grassfield</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Set the Date…</source>
+        <translation>Régler la date…</translation>
     </message>
     <message>
         <source>Cancelling…</source>
@@ -18357,10 +23403,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Don’t restart this computer yet</source>
         <translation>Ne redémarrez pas encore cet ordinateur</translation>
-    </message>
-    <message>
-        <source>The update could not prepare the computer’s startup files. Get help before restarting.</source>
-        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Demandez de l’aide avant de redémarrer.</translation>
     </message>
     <message>
         <source>Restart…</source>
@@ -18486,6 +23528,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Paquets du système, installés avec le reste.</translation>
     </message>
     <message>
+        <source>Fixes and improvements for the rest of the system.</source>
+        <translation>Corrections et améliorations pour le reste du système.</translation>
+    </message>
+    <message>
         <source>Show All…</source>
         <translation>Tout afficher…</translation>
     </message>
@@ -18519,7 +23565,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Get the next version of Grassfield before its release. Turning this off keeps the version you have until a newer one is released.</source>
-        <translation>Recevez la prochaine version de Grassfield avant sa sortie. Désactivé, vous gardez votre version jusqu’à la sortie d’une plus récente.</translation>
+        <translation>Recevez la prochaine version de Grassfield avant sa sortie. Si vous désactivez ceci, vous gardez votre version jusqu’à la sortie d’une plus récente.</translation>
     </message>
     <message>
         <source>Grassfield’s own updates</source>
@@ -18531,15 +23577,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>System updates Grassfield hasn’t tested</source>
-        <translation>Mises à jour du système que Grassfield n&apos;a pas testées</translation>
+        <translation>Mises à jour du système que Grassfield n’a pas testées</translation>
     </message>
     <message>
         <source>They wait until Grassfield is ready for them, so an update can’t stop the desktop from working. Security fixes for Qt and Quickshell wait too.</source>
-        <translation>Elles attendent que Grassfield soit prêt, pour qu&apos;une mise à jour ne puisse pas empêcher le bureau de fonctionner. Les correctifs de sécurité de Qt et de Quickshell attendent aussi.</translation>
+        <translation>Elles attendent que Grassfield soit prêt, pour qu’une mise à jour ne puisse pas empêcher le bureau de fonctionner. Les correctifs de sécurité de Qt et de Quickshell attendent aussi.</translation>
     </message>
     <message>
         <source>They are installed with the system’s updates. Grassfield may stop working until its next version arrives.</source>
-        <translation>Elles sont installées avec les mises à jour du système. Grassfield peut cesser de fonctionner jusqu&apos;à l&apos;arrivée de sa prochaine version.</translation>
+        <translation>Elles sont installées avec les mises à jour du système. Grassfield peut cesser de fonctionner jusqu’à l’arrivée de sa prochaine version.</translation>
     </message>
     <message>
         <source>A corrected version is on its way.</source>
@@ -18577,10 +23623,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>SoftwareUpdateSheet</name>
     <message>
-        <source>Beta Updates</source>
-        <translation>Mises à jour bêta</translation>
-    </message>
-    <message>
         <source>Grassfield %1</source>
         <translation>Grassfield %1</translation>
     </message>
@@ -18593,68 +23635,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Autres mises à jour</translation>
     </message>
     <message>
-        <source>Automatic Updates</source>
-        <translation>Mises à jour automatiques</translation>
-    </message>
-    <message>
-        <source>Grassfield Beta gets the next version of Grassfield before its release. You can turn beta updates off once the release is installed; the version you have is kept until a newer stable version comes out, and an older version is never installed.</source>
-        <translation>Grassfield bêta reçoit la prochaine version de Grassfield avant sa sortie. Vous pourrez désactiver les mises à jour bêta une fois la version finale installée&#xa0;; la version que vous avez est conservée jusqu’à la sortie d’une version stable plus récente, et une version plus ancienne n’est jamais installée.</translation>
-    </message>
-    <message>
-        <source>Omarchy’s update installs these packages too.</source>
-        <translation>La mise à jour d’Omarchy installe aussi ces paquets.</translation>
-    </message>
-    <message>
-        <source>Grassfield checks for updates in the background and tells you when one is found. It never downloads or installs anything by itself: Update Now runs Omarchy’s update, which asks before it starts.</source>
-        <translation>Grassfield recherche les mises à jour en arrière-plan et vous prévient quand il en trouve une. Il ne télécharge ni n’installe jamais rien de lui-même&#xa0;: Mettre à jour maintenant lance la mise à jour d’Omarchy, qui demande confirmation avant de commencer.</translation>
-    </message>
-    <message>
-        <source>Beta updates stay on while a beta version of Grassfield is installed. You can turn them off once the release is installed.</source>
-        <translation>Les mises à jour bêta restent activées tant qu’une version bêta de Grassfield est installée. Vous pourrez les désactiver une fois la version finale installée.</translation>
-    </message>
-    <message>
         <source>Release notes are not available.</source>
         <translation>Les notes de version ne sont pas disponibles.</translation>
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
-        <source>Check for updates</source>
-        <translation>Rechercher les mises à jour</translation>
-    </message>
-    <message>
-        <source>Turning them off removes Grassfield’s package repository from the system; nothing installed is removed.</source>
-        <translation>Les désactiver retire le dépôt de paquets de Grassfield du système&#xa0;; rien de ce qui est installé n’est supprimé.</translation>
-    </message>
-    <message>
-        <source>Beta updates</source>
-        <translation>Mises à jour bêta</translation>
-    </message>
-    <message>
-        <source>Waiting for permission…</source>
-        <translation>En attente de l’autorisation…</translation>
-    </message>
-    <message>
-        <source>Set up Grassfield updates first.</source>
-        <translation>Configurez d’abord les mises à jour de Grassfield.</translation>
-    </message>
-    <message>
-        <source>Off</source>
-        <translation>Désactivées</translation>
-    </message>
-    <message>
-        <source>Grassfield Beta</source>
-        <translation>Grassfield bêta</translation>
-    </message>
-    <message>
-        <source>Grassfield updates</source>
-        <translation>Mises à jour de Grassfield</translation>
-    </message>
-    <message>
-        <source>Turn Off Grassfield Updates…</source>
-        <translation>Désactiver les mises à jour de Grassfield…</translation>
+        <source>Update Now installs these packages too.</source>
+        <translation>Mettre à jour maintenant installe aussi ces paquets.</translation>
     </message>
     <message>
         <source>Grassfield %1 (%2)</source>
@@ -18687,6 +23677,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>SoundList</name>
     <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
@@ -18712,7 +23706,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Sound Settings…</source>
-        <translation>Réglages Son…</translation>
+        <translation>Réglages du son…</translation>
     </message>
 </context>
 <context>
@@ -18722,12 +23716,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Son</translation>
     </message>
     <message>
-        <source>Selected Sound Output Device</source>
-        <translation>Appareil de sortie audio sélectionné</translation>
-    </message>
-    <message>
         <source>Device not connected</source>
-        <translation>Appareil non connecté</translation>
+        <translation>Périphérique non connecté</translation>
     </message>
     <message>
         <source>Built-in</source>
@@ -18850,8 +23840,36 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Couper la sortie</translation>
     </message>
     <message>
+        <source>Allow more than 100%</source>
+        <translation>Autoriser plus de 100&#xa0;%</translation>
+    </message>
+    <message>
+        <source>For a sound that is too quiet: up to 150%. Loud sounds may be distorted.</source>
+        <translation>Pour un son trop faible&#xa0;: jusqu’à 150&#xa0;%. Les sons forts peuvent grésiller.</translation>
+    </message>
+    <message>
+        <source>Apps That Play Sound</source>
+        <translation>Apps qui jouent du son</translation>
+    </message>
+    <message>
+        <source>An app keeps its volume for the next time it plays.</source>
+        <translation>Une app garde son volume pour la prochaine fois.</translation>
+    </message>
+    <message>
+        <source>The volume of the app could not be changed</source>
+        <translation>Le volume de l’app n’a pas pu être changé</translation>
+    </message>
+    <message>
+        <source>The sound setting could not be changed</source>
+        <translation>Le réglage du son n’a pas pu être modifié</translation>
+    </message>
+    <message>
         <source>Input</source>
         <translation>Entrée</translation>
+    </message>
+    <message>
+        <source>Chosen Sound Output Device</source>
+        <translation>Périphérique de sortie choisi</translation>
     </message>
     <message>
         <source>Play a sound for notifications</source>
@@ -18891,6 +23909,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ouvrir dans Fichiers</translation>
     </message>
     <message>
+        <source>Back</source>
+        <translation>Retour</translation>
+    </message>
+    <message>
+        <source>Remove from Dock</source>
+        <translation>Retirer du Dock</translation>
+    </message>
+    <message>
+        <source>This folder is no longer there.</source>
+        <translation>Ce dossier n’est plus là.</translation>
+    </message>
+    <message>
+        <source>This folder is empty.</source>
+        <translation>Ce dossier est vide.</translation>
+    </message>
+    <message>
         <source>%1 stack</source>
         <translation>Pile %1</translation>
     </message>
@@ -18916,6 +23950,48 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Details</source>
         <translation>Détails</translation>
+    </message>
+</context>
+<context>
+    <name>StatusMoreMenu</name>
+    <message>
+        <source>More status items</source>
+        <translation>Autres icônes d’état</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+</context>
+<context>
+    <name>StickyKeys</name>
+    <message>
+        <source>Ctrl</source>
+        <translation>Ctrl</translation>
+    </message>
+    <message>
+        <source>Alt</source>
+        <translation>Alt</translation>
+    </message>
+    <message>
+        <source>Shift</source>
+        <translation>Maj</translation>
+    </message>
+    <message>
+        <source>Super</source>
+        <translation>Super</translation>
+    </message>
+    <message>
+        <source>AltGr</source>
+        <translation>AltGr</translation>
+    </message>
+    <message>
+        <source>%1, held until you press it again</source>
+        <translation>%1, retenue jusqu’à ce que vous appuyiez encore</translation>
+    </message>
+    <message>
+        <source>%1, held for the next key</source>
+        <translation>%1, retenue pour la prochaine touche</translation>
     </message>
 </context>
 <context>
@@ -18961,7 +24037,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Autres</translation>
     </message>
     <message>
-        <source>Startup Disk</source>
+        <source>Start-up Disk</source>
         <translation>Disque de démarrage</translation>
     </message>
     <message>
@@ -18975,6 +24051,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Calculating…</source>
         <translation>Calcul en cours…</translation>
+    </message>
+    <message>
+        <source>Empty…</source>
+        <translation>Vider…</translation>
+    </message>
+    <message>
+        <source>Empty the Trash…</source>
+        <translation>Vider la corbeille…</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>Sauvegarde</translation>
+    </message>
+    <message>
+        <source>A copy of your documents</source>
+        <translation>Une copie de vos documents</translation>
+    </message>
+    <message>
+        <source>Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.</source>
+        <translation>Déjà Dup la garde&#xa0;: ouvrez-la pour voir la date de la dernière copie, ou pour retrouver un fichier.</translation>
+    </message>
+    <message>
+        <source>Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.</source>
+        <translation>Rien ne copie vos documents ailleurs tout seul&#xa0;: les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -19029,7 +24129,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>A repository has this package: the Store installs it from there, from its own page.</source>
-        <translation>Un dépôt propose ce paquet&#xa0;: le Store l&apos;installe depuis ce dépôt, à partir de sa propre page.</translation>
+        <translation>Un dépôt propose ce paquet&#xa0;: le Store l’installe depuis ce dépôt, à partir de sa propre page.</translation>
     </message>
     <message>
         <source>Flathub needs the flatpak package.</source>
@@ -19038,6 +24138,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Installing apps from this source comes in a later version of the Store.</source>
         <translation>L’installation d’apps depuis cette source arrive dans une prochaine version du Store.</translation>
+    </message>
+    <message>
+        <source>Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.</source>
+        <translation>L’installation depuis l’AUR n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
+    </message>
+    <message>
+        <source>Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.</source>
+        <translation>Flathub a besoin de Flatpak, et son obtention n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose à nouveau dès que son catalogue l’aura été.</translation>
+    </message>
+    <message>
+        <source>This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalogue has been.</source>
+        <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
     </message>
     <message>
         <source>1 vote</source>
@@ -19049,7 +24161,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>AUR packages are made by users and reviewed by no one, neither Arch Linux nor Grassfield. Their build script runs on this computer and the package is then installed with administrator rights. Install only what you trust.</source>
-        <translation>Les paquets de l&apos;AUR sont faits par des utilisateurs et ne sont vérifiés par personne, ni Arch Linux ni Grassfield. Leur script de construction s&apos;exécute sur cet ordinateur, puis le paquet est installé avec les droits d&apos;administrateur. N&apos;installez que ce en quoi vous avez confiance.</translation>
+        <translation>Les paquets de l’AUR sont faits par des utilisateurs et ne sont vérifiés par personne, ni Arch Linux ni Grassfield. Leur script de construction s’exécute sur cet ordinateur, puis le paquet est installé avec les droits d’administrateur. N’installez que ce en quoi vous avez confiance.</translation>
     </message>
     <message>
         <source>Waiting for another installation or an update to finish</source>
@@ -19100,24 +24212,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Installation…</translation>
     </message>
     <message>
-        <source>The uninstallation was interrupted: %1 of %2 packages were removed.</source>
-        <translation>La désinstallation a été interrompue&#xa0;: %1 paquets sur %2 ont été supprimés.</translation>
-    </message>
-    <message>
-        <source>The installation was interrupted: %1 of %2 packages were installed.</source>
-        <translation>L’installation a été interrompue&#xa0;: %1 paquets sur %2 ont été installés.</translation>
-    </message>
-    <message>
         <source>The uninstallation did not finish.</source>
         <translation>La désinstallation ne s’est pas terminée.</translation>
     </message>
     <message>
         <source>The installation did not finish.</source>
         <translation>L’installation ne s’est pas terminée.</translation>
-    </message>
-    <message>
-        <source>The Store stopped following this operation after a long time. Check what is installed in Installed.</source>
-        <translation>Le Store a cessé de suivre cette opération au bout d’un long moment. Vérifiez ce qui est installé dans Installées.</translation>
     </message>
     <message>
         <source>Checking what this update changes…</source>
@@ -19161,7 +24261,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The installation was refused: the system changed since the Store checked it. Try again from its page.</source>
-        <translation>L&apos;installation a été refusée&#xa0;: le système a changé depuis que le Store l&apos;a vérifiée. Réessayez depuis sa page.</translation>
+        <translation>L’installation a été refusée&#xa0;: le système a changé depuis que le Store l’a vérifiée. Réessayez depuis sa page.</translation>
     </message>
     <message>
         <source>The uninstallation failed.</source>
@@ -19253,7 +24353,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Programs that start when you log in</source>
-        <translation>Des programmes qui se lancent à votre connexion</translation>
+        <translation>Des programmes qui se lancent à l’ouverture de votre session</translation>
     </message>
     <message>
         <source>Programs outside its sandbox</source>
@@ -19421,11 +24521,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Turn on the AUR in the Store’s settings to install from it.</source>
-        <translation>Activez l&apos;AUR dans les réglages du Store pour installer depuis celui-ci.</translation>
+        <translation>Activez l’AUR dans les réglages du Store pour installer depuis celui-ci.</translation>
     </message>
     <message>
         <source>The system, Omarchy or Grassfield uses this name, so the Store doesn’t build it from the AUR.</source>
-        <translation>Le système, Omarchy ou Grassfield utilise ce nom&#xa0;: le Store ne le compile pas depuis l’AUR.</translation>
+        <translation>Le système, Omarchy ou Grassfield utilise ce nom&#xa0;: le Store ne le construit pas depuis l’AUR.</translation>
     </message>
     <message>
         <source>Omarchy’s package lists can’t be read, so the Store installs nothing from the AUR.</source>
@@ -19436,16 +24536,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Activez Flathub dans les réglages du Store pour installer depuis celui-ci.</translation>
     </message>
     <message>
-        <source>Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>L&apos;installation depuis l&apos;AUR n&apos;a pas encore été vérifiée avec votre version d&apos;Omarchy. Le Store la propose de nouveau dès que son catalogue l&apos;a été.</translation>
-    </message>
-    <message>
-        <source>Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>Flathub a besoin de Flatpak, et son obtention n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose à nouveau dès que son catalogue l’aura été.</translation>
-    </message>
-    <message>
-        <source>This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
-        <translation>Cette configuration n’a pas encore été vérifiée avec votre version d’Omarchy. Le Store la propose de nouveau dès que son catalogue l’a été.</translation>
+        <source>Your apps are already in your language, or have no translation to add.</source>
+        <translation>Vos apps sont déjà dans votre langue, ou n’ont pas de traduction à ajouter.</translation>
     </message>
     <message numerus="yes">
         <source>%n votes</source>
@@ -19455,12 +24547,90 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message>
+        <source>Stopping…</source>
+        <translation>Arrêt…</translation>
+    </message>
+    <message>
+        <source>Updating the system first…</source>
+        <translation>Mise à jour du système d’abord…</translation>
+    </message>
+    <message>
+        <source>Too late to stop: the installation is finishing…</source>
+        <translation>Trop tard pour arrêter&#xa0;: l’installation se termine…</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded…</source>
+        <translation>Vérification du téléchargement…</translation>
+    </message>
+    <message>
+        <source>Downloading: %1 of %2</source>
+        <translation>Téléchargement&#xa0;:&#xa0;%1 sur&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Preparing the installation…</source>
+        <translation>Préparation de l’installation…</translation>
+    </message>
+    <message>
+        <source>The Store stopped following this operation after a long time. Look in “Installed” to see what was installed.</source>
+        <translation>Le Store a cessé de suivre cette opération au bout d’un long moment. Regardez dans «&#xa0;Installées&#xa0;» ce qui a été installé.</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk for this update.</source>
+        <translation>Il n’y a plus de place sur le disque pour cette mise à jour.</translation>
+    </message>
+    <message>
+        <source>The connection was lost during the download. Check it, then try again.</source>
+        <translation>La connexion a été coupée pendant le téléchargement. Vérifiez-la, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The uninstallation was interrupted: 1 of %1 packages was removed.</source>
+        <translation>La désinstallation a été interrompue&#xa0;: 1 paquet sur&#xa0;%1 a été supprimé.</translation>
+    </message>
+    <message>
+        <source>The installation was interrupted: 1 of %1 packages was installed.</source>
+        <translation>L’installation a été interrompue&#xa0;: 1 paquet sur&#xa0;%1 a été installé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The uninstallation was interrupted: %n of %1 packages were removed.</source>
+        <translation>
+            <numerusform>La désinstallation a été interrompue&#xa0;:&#xa0;%n paquet sur&#xa0;%1 a été supprimé.</numerusform>
+            <numerusform>La désinstallation a été interrompue&#xa0;:&#xa0;%n paquets sur&#xa0;%1 ont été supprimés.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The installation was interrupted: %n of %1 packages were installed.</source>
+        <translation>
+            <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquet sur&#xa0;%1 a été installé.</numerusform>
+            <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquets sur&#xa0;%1 ont été installés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The system’s update runs in Omarchy’s terminal this time. Finish it in Settings › General › Updates, then get the app again.</source>
+        <translation>Cette fois, la mise à jour du système se fait dans le terminal d’Omarchy. Terminez-la dans Réglages › Général › Mises à jour, puis installez à nouveau l’app.</translation>
+    </message>
+    <message>
+        <source>The system’s update did not finish, so the app was not installed. Settings › General › Updates says what happened.</source>
+        <translation>La mise à jour du système ne s’est pas terminée, donc l’app n’a pas été installée. Réglages › Général › Mises à jour dit ce qui s’est passé.</translation>
+    </message>
+    <message>
         <source>This app can’t be uninstalled from the Store.</source>
         <translation>Cette app ne peut pas être désinstallée depuis le Store.</translation>
     </message>
     <message>
         <source>This package isn’t an app: the Store installs only apps.</source>
         <translation>Ce paquet n’est pas une app&#xa0;: le Store n’installe que des apps.</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk.</source>
+        <translation>Il n’y a plus de place sur le disque.</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the disk to install it.</source>
+        <translation>Il n’y a pas assez de place sur le disque pour l’installer.</translation>
+    </message>
+    <message>
+        <source>Update Now…</source>
+        <translation>Mettre à jour maintenant…</translation>
     </message>
     <message>
         <source>Omarchy’s package lists can’t be read, so the Store uninstalls nothing</source>
@@ -19472,7 +24642,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Turn on the AUR in the Store’s settings to uninstall it from the Store.</source>
-        <translation>Activez l&apos;AUR dans les réglages du Store pour le désinstaller depuis le Store.</translation>
+        <translation>Activez l’AUR dans les réglages du Store pour le désinstaller depuis le Store.</translation>
     </message>
     <message>
         <source>Turn on Flathub in the Store’s settings to uninstall it from the Store.</source>
@@ -19536,7 +24706,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Sessions, sleep and shutdown</source>
-        <translation>Sessions, suspension d’activité et extinction</translation>
+        <translation>Sessions, mise en veille et extinction</translation>
     </message>
     <message>
         <source>Battery</source>
@@ -19586,6 +24756,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>All files on this computer</source>
         <translation>Tous les fichiers de cet ordinateur</translation>
     </message>
+    <message>
+        <source>1 more permission</source>
+        <translation>1 autre autorisation</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more permissions</source>
+        <translation>
+            <numerusform>%n autre autorisation</numerusform>
+            <numerusform>%n autres autorisations</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 more change</source>
+        <translation>1 autre changement</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more changes</source>
+        <translation>
+            <numerusform>%n autre changement</numerusform>
+            <numerusform>%n autres changements</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Can’t tell what this update can reach.</source>
+        <translation>Impossible de savoir à quoi cette mise à jour pourra accéder.</translation>
+    </message>
     <message numerus="yes">
         <source>%n more</source>
         <translation>
@@ -19605,12 +24801,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message>
-        <source>This computer is offline, and it has no saved catalog or app data yet.</source>
+        <source>This computer is offline, and it has no saved catalogue or app data yet.</source>
         <translation>Cet ordinateur est hors ligne, et il n’a encore ni catalogue ni données d’apps enregistrés.</translation>
     </message>
     <message>
-        <source>The Grassfield catalog can’t be verified: no trusted Grassfield key is installed yet.</source>
+        <source>The catalogue isn’t online yet.</source>
+        <translation>Le catalogue n’est pas encore en ligne.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue can’t be verified: no trusted Grassfield key is installed yet.</source>
         <translation>Le catalogue Grassfield ne peut pas être vérifié&#xa0;: aucune clé Grassfield de confiance n’est encore installée.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue could not be verified.</source>
+        <translation>Le catalogue Grassfield n’a pas pu être vérifié.</translation>
+    </message>
+    <message>
+        <source>The Grassfield catalogue could not be fetched.</source>
+        <translation>Le catalogue Grassfield n’a pas pu être récupéré.</translation>
     </message>
     <message>
         <source>Arch’s app data couldn’t be downloaded. Check for updates, then try again.</source>
@@ -19627,6 +24835,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>A folder its path climbs out of (“..”), which could be anywhere</source>
         <translation>Un dossier dont le chemin remonte («&#xa0;..&#xa0;»), qui peut se trouver n’importe où</translation>
+    </message>
+    <message>
+        <source>Open Updates</source>
+        <translation>Ouvrir Mises à jour</translation>
     </message>
     <message>
         <source>Removable drives</source>
@@ -19757,12 +24969,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le dossier de mémoire partagée de vos autres programmes (/dev/shm)</translation>
     </message>
     <message>
-        <source>%1 more permissions</source>
-        <translation>%1 autres autorisations</translation>
-    </message>
-    <message>
         <source>A permission the Store can’t describe: %1</source>
-        <translation>Une permission que le Store ne sait pas décrire&#xa0;: %1</translation>
+        <translation>Une autorisation que le Store ne sait pas décrire&#xa0;: %1</translation>
     </message>
     <message>
         <source>Other files: only those you choose in an Open or Save dialog.</source>
@@ -19777,10 +24985,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>lecture seule</translation>
     </message>
     <message>
-        <source>What this update can reach couldn’t be checked.</source>
-        <translation>Ce à quoi cette mise à jour peut accéder n’a pas pu être vérifié.</translation>
-    </message>
-    <message>
         <source>Install</source>
         <translation>Installer</translation>
     </message>
@@ -19790,11 +24994,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>System updates are blocked. Open Updates in Settings to see why.</source>
-        <translation>Les mises à jour du système sont bloquées. Ouvrez Mises à jour dans les Réglages pour en connaître la raison.</translation>
+        <translation>Les mises à jour du système sont bloquées. Ouvrez Mises à jour dans Réglages pour en connaître la raison.</translation>
     </message>
     <message>
         <source>Grassfield updates are not set up. Open Updates in Settings to set them up.</source>
-        <translation>Les mises à jour de Grassfield ne sont pas configurées. Ouvrez Mises à jour dans les Réglages pour les configurer.</translation>
+        <translation>Les mises à jour de Grassfield ne sont pas configurées. Ouvrez Mises à jour dans Réglages pour les configurer.</translation>
     </message>
     <message>
         <source>owned it</source>
@@ -19807,10 +25011,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>read and write, created if missing</source>
         <translation>lecture et écriture, créé s’il manque</translation>
-    </message>
-    <message>
-        <source>%1 more changes</source>
-        <translation>%1 autres changements</translation>
     </message>
     <message>
         <source>%1: %2 (was: %3)</source>
@@ -19834,7 +25034,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Grassfield couldn’t check for updates. Open Updates in Settings to check.</source>
-        <translation>Grassfield n’a pas pu rechercher de mises à jour. Ouvrez Mises à jour dans les Réglages pour lancer la recherche.</translation>
+        <translation>Grassfield n’a pas pu rechercher de mises à jour. Ouvrez Mises à jour dans Réglages pour lancer la recherche.</translation>
     </message>
     <message>
         <source>Checking what the update changes…</source>
@@ -19856,18 +25056,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>1 runtime has an update.</source>
         <translation>1 environnement d’exécution a une mise à jour.</translation>
     </message>
-    <message>
-        <source>This version of Grassfield has no catalog host yet.</source>
-        <translation>Cette version de Grassfield n’a pas encore d’hébergement pour le catalogue.</translation>
-    </message>
-    <message>
-        <source>The Grassfield catalog could not be verified.</source>
-        <translation>Le catalogue Grassfield n’a pas pu être vérifié.</translation>
-    </message>
-    <message>
-        <source>The Grassfield catalog could not be fetched.</source>
-        <translation>Le catalogue Grassfield n’a pas pu être récupéré.</translation>
-    </message>
 </context>
 <context>
     <name>StoreBackend</name>
@@ -19875,12 +25063,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Flatpak apps</source>
         <translation>Apps Flatpak</translation>
     </message>
+    <message>
+        <source>Translations</source>
+        <translation>Traductions</translation>
+    </message>
 </context>
 <context>
     <name>StoreButton</name>
     <message>
-        <source>Installing and opening apps work in the Store’s window.</source>
-        <translation>L’installation et l’ouverture d’apps se font dans la fenêtre du Store.</translation>
+        <source>Open the Store to install or open apps.</source>
+        <translation>Ouvrez le Store pour installer ou ouvrir des apps.</translation>
     </message>
     <message>
         <source>This app has no window of its own.</source>
@@ -19916,6 +25108,49 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>StoreNotification</name>
+    <message>
+        <source>“%1” is uninstalled</source>
+        <translation>«&#xa0;%1&#xa0;» est désinstallée</translation>
+    </message>
+    <message>
+        <source>“%1” is updated</source>
+        <translation>«&#xa0;%1&#xa0;» est à jour</translation>
+    </message>
+    <message>
+        <source>“%1” is installed</source>
+        <translation>«&#xa0;%1&#xa0;» est installée</translation>
+    </message>
+    <message>
+        <source>“%1” could not be uninstalled</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être désinstallée</translation>
+    </message>
+    <message>
+        <source>“%1” could not be updated</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être mise à jour</translation>
+    </message>
+    <message>
+        <source>“%1” could not be installed</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être installée</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk. Open the Store to see what to do.</source>
+        <translation>Il n’y a plus de place sur le disque. Ouvrez le Store pour savoir quoi faire.</translation>
+    </message>
+    <message>
+        <source>The connection was lost during the download. Open the Store to try again.</source>
+        <translation>La connexion a été coupée pendant le téléchargement. Ouvrez le Store pour réessayer.</translation>
+    </message>
+    <message>
+        <source>Open the Store to see why and to try again.</source>
+        <translation>Ouvrez le Store pour savoir pourquoi et réessayer.</translation>
+    </message>
+    <message>
+        <source>Grassfield Store</source>
+        <translation>Grassfield Store</translation>
+    </message>
+</context>
+<context>
     <name>StoreOngoing</name>
     <message>
         <source>Uninstalling “%1”</source>
@@ -19946,6 +25181,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Finalisation…</translation>
     </message>
     <message>
+        <source>Waiting for another installation</source>
+        <translation>En attente d’une autre installation</translation>
+    </message>
+    <message>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
     </message>
@@ -19957,8 +25196,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>StyleBar</name>
     <message>
-        <source>Hides what is under it in the saved picture. Use it for secrets.</source>
-        <translation>Masque ce qui se trouve dessous dans l’image enregistrée. À utiliser pour les secrets.</translation>
+        <source>For secrets: hidden in the saved picture. The original stays on this computer for %1.</source>
+        <translation>Pour les secrets&#xa0;: masqué dans l’image enregistrée. L’original reste %1 sur cet ordinateur.</translation>
     </message>
     <message>
         <source>Hides detail, but short text can still be guessed. Use Redact for secrets.</source>
@@ -20139,15 +25378,36 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>SwitcherWindow</name>
     <message>
-        <source>Application Switcher</source>
-        <translation>Sélecteur d’applications</translation>
+        <source>App Switcher</source>
+        <translation>Sélecteur d’apps</translation>
     </message>
 </context>
 <context>
     <name>System</name>
     <message>
+        <source>%1 GB/s</source>
+        <translation>%1&#xa0;Go/s</translation>
+    </message>
+    <message>
+        <source>%1 MB/s</source>
+        <translation>%1&#xa0;Mo/s</translation>
+    </message>
+    <message>
+        <source>%1 kB/s</source>
+        <translation>%1&#xa0;Ko/s</translation>
+    </message>
+    <message>
+        <source>Network: ↓ %1, ↑ %2</source>
+        <comment>received, sent</comment>
+        <translation>Réseau&#xa0;: ↓&#xa0;%1, ↑&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>network: %1 received, %2 sent</source>
+        <translation>réseau&#xa0;:&#xa0;%1 reçus,&#xa0;%2 envoyés</translation>
+    </message>
+    <message>
         <source>System, CPU %1%, memory %2%</source>
-        <translation>Système, CPU %1&#xa0;%, mémoire %2&#xa0;%</translation>
+        <translation>Système, processeur %1&#xa0;%, mémoire %2&#xa0;%</translation>
     </message>
     <message>
         <source>System</source>
@@ -20163,7 +25423,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>CPU</source>
-        <translation>CPU</translation>
+        <translation>Processeur</translation>
     </message>
     <message>
         <source>Memory</source>
@@ -20182,7 +25442,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <name>SystemBus</name>
     <message>
         <source>timed out</source>
-        <translation>Délai dépassé</translation>
+        <translation>délai dépassé</translation>
     </message>
     <message>
         <source>the disk did not answer in time</source>
@@ -20190,7 +25450,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>the system did not complete it</source>
-        <translation>le système ne l’a pas mené à bien</translation>
+        <translation>le système ne l’a pas menée à bien</translation>
     </message>
     <message>
         <source>a program it needs is missing</source>
@@ -20201,16 +25461,52 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>cette session de développement n’a pas de shell à interroger</translation>
     </message>
     <message>
+        <source>the installation was interrupted</source>
+        <translation>l’installation a été interrompue</translation>
+    </message>
+    <message>
+        <source>another installation is still in progress</source>
+        <translation>une autre installation est encore en cours</translation>
+    </message>
+    <message>
+        <source>the system needs its updates first: open Updates and install them</source>
+        <translation>le système a d’abord besoin de ses mises à jour&#xa0;: ouvrez Mises à jour et installez-les</translation>
+    </message>
+    <message>
+        <source>the package could not be downloaded or installed</source>
+        <translation>le paquet n’a pas pu être téléchargé ou installé</translation>
+    </message>
+    <message>
         <source>the answer file cannot be read</source>
         <translation>le fichier de réponse est illisible</translation>
     </message>
     <message>
         <source>no answer</source>
-        <translation>Aucune réponse</translation>
+        <translation>aucune réponse</translation>
+    </message>
+    <message>
+        <source>nothing is changed in a development session</source>
+        <translation>rien n’est modifié dans une session de développement</translation>
+    </message>
+    <message>
+        <source>the file cannot be read</source>
+        <translation>le fichier ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>it is not a WireGuard or OpenVPN configuration file</source>
+        <translation>ce n’est pas un fichier de configuration WireGuard ou OpenVPN</translation>
+    </message>
+    <message>
+        <source>another change is still in progress</source>
+        <translation>une autre modification est encore en cours</translation>
+    </message>
+    <message>
+        <source>the file cannot be written</source>
+        <translation>le fichier ne peut pas être écrit</translation>
     </message>
     <message>
         <source>cannot create the directory of %1</source>
-        <translation>Impossible de créer le dossier de %1</translation>
+        <translation>impossible de créer le dossier de %1</translation>
     </message>
     <message>
         <source>too many displays</source>
@@ -20238,27 +25534,27 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>another change is still being kept</source>
-        <translation>Une autre modification est encore en cours d’enregistrement</translation>
+        <translation>une autre modification est encore en cours d’enregistrement</translation>
     </message>
     <message>
         <source>empty reply</source>
-        <translation>Réponse vide</translation>
+        <translation>réponse vide</translation>
     </message>
     <message>
         <source>failed</source>
-        <translation>Échec</translation>
+        <translation>échec</translation>
     </message>
     <message>
         <source>the service is not running</source>
-        <translation>Le service n’est pas démarré</translation>
+        <translation>le service n’est pas démarré</translation>
     </message>
     <message>
         <source>not allowed: the system refused the request</source>
-        <translation>Non autorisé&#xa0;: le système a refusé la demande</translation>
+        <translation>non autorisé&#xa0;: le système a refusé la demande</translation>
     </message>
     <message>
         <source>invalid request</source>
-        <translation>Demande non valide</translation>
+        <translation>demande non valide</translation>
     </message>
     <message>
         <source>that item is not one of your own</source>
@@ -20266,23 +25562,23 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>no Wi-Fi adapter</source>
-        <translation>Aucune carte Wi-Fi</translation>
+        <translation>aucune carte Wi-Fi</translation>
     </message>
     <message>
         <source>that network is no longer saved</source>
-        <translation>Ce réseau n’est plus enregistré</translation>
+        <translation>ce réseau n’est plus enregistré</translation>
     </message>
     <message>
         <source>that network needs a password</source>
-        <translation>Ce réseau nécessite un mot de passe</translation>
+        <translation>ce réseau nécessite un mot de passe</translation>
     </message>
     <message>
         <source>that network is no longer in range</source>
-        <translation>Ce réseau n’est plus à portée</translation>
+        <translation>ce réseau n’est plus à portée</translation>
     </message>
     <message>
         <source>the current password is not correct</source>
-        <translation>le mot de passe actuel est incorrect</translation>
+        <translation>le mot de passe actuel n’est pas correct</translation>
     </message>
     <message>
         <source>the fingerprint reader cannot be followed</source>
@@ -20290,47 +25586,59 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>the network could not be joined, and its new settings could not be removed: %1</source>
-        <translation>Impossible de rejoindre le réseau, et ses nouveaux réglages n’ont pas pu être supprimés&#xa0;: %1</translation>
+        <translation>impossible de rejoindre le réseau, et ses nouveaux réglages n’ont pas pu être supprimés&#xa0;: %1</translation>
     </message>
     <message>
         <source>the network could not be joined</source>
-        <translation>Impossible de rejoindre le réseau</translation>
+        <translation>impossible de rejoindre le réseau</translation>
     </message>
     <message>
         <source>the password was not accepted</source>
-        <translation>Le mot de passe n’a pas été accepté</translation>
+        <translation>le mot de passe n’a pas été accepté</translation>
     </message>
     <message>
         <source>the network did not accept the connection</source>
-        <translation>Le réseau n’a pas accepté la connexion</translation>
+        <translation>le réseau n’a pas accepté la connexion</translation>
     </message>
     <message>
         <source>the network gave this computer no address</source>
-        <translation>Le réseau n’a donné aucune adresse à cet ordinateur</translation>
+        <translation>le réseau n’a donné aucune adresse à cet ordinateur</translation>
+    </message>
+    <message>
+        <source>no network of that name was found nearby</source>
+        <translation>aucun réseau de ce nom n’a été trouvé à proximité</translation>
     </message>
     <message>
         <source>the VPN could not be connected</source>
-        <translation>Impossible de connecter le VPN</translation>
+        <translation>impossible de connecter le VPN</translation>
     </message>
     <message>
         <source>%1, and its new settings could not be removed: %2</source>
         <translation>%1, et ses nouveaux réglages n’ont pas pu être supprimés&#xa0;: %2</translation>
     </message>
     <message>
-        <source>the VPN&apos;s state could not be read: it may still be connecting</source>
-        <translation>L’état du VPN n’a pas pu être lu&#xa0;: il est peut-être encore en cours de connexion</translation>
-    </message>
-    <message>
-        <source>the network&apos;s state could not be read: it may still be joining</source>
-        <translation>L’état du réseau n’a pas pu être lu&#xa0;: la connexion est peut-être encore en cours</translation>
-    </message>
-    <message>
         <source>that network does not take a password</source>
-        <translation>Ce réseau ne prend pas de mot de passe</translation>
+        <translation>ce réseau ne prend pas de mot de passe</translation>
     </message>
     <message>
-        <source>Omarchy&apos;s SSH setup has not run</source>
-        <translation>la configuration SSH d’Omarchy n’a pas été faite</translation>
+        <source>that network uses another kind of security</source>
+        <translation>ce réseau utilise une autre sorte de sécurité</translation>
+    </message>
+    <message>
+        <source>the certificate file cannot be read</source>
+        <translation>le fichier de certificat ne peut pas être lu</translation>
+    </message>
+    <message>
+        <source>that connection is no longer saved</source>
+        <translation>cette connexion n’est plus enregistrée</translation>
+    </message>
+    <message>
+        <source>this connection does not use IPv6, so its DNS servers must be IPv4 addresses</source>
+        <translation>cette connexion n’utilise pas IPv6&#xa0;: ses serveurs DNS doivent être des adresses IPv4</translation>
+    </message>
+    <message>
+        <source>%1. The settings from before are back</source>
+        <translation>%1. Les réglages d’avant sont remis</translation>
     </message>
     <message>
         <source>the start-up disk is not encrypted</source>
@@ -20338,27 +25646,51 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>no battery</source>
-        <translation>Aucune batterie</translation>
+        <translation>aucune batterie</translation>
     </message>
     <message>
         <source>that VPN is no longer saved</source>
-        <translation>Ce VPN n’est plus enregistré</translation>
+        <translation>ce VPN n’est plus enregistré</translation>
+    </message>
+    <message>
+        <source>nothing is shared yet</source>
+        <translation>rien n’est encore partagé</translation>
+    </message>
+    <message>
+        <source>the network’s server could not be verified, or it refused the account</source>
+        <translation>le serveur du réseau n’a pas pu être vérifié, ou il a refusé le compte</translation>
+    </message>
+    <message>
+        <source>the VPN’s state could not be read: it may still be connecting</source>
+        <translation>l’état du VPN n’a pas pu être lu&#xa0;: il est peut-être encore en cours de connexion</translation>
+    </message>
+    <message>
+        <source>the network’s state could not be read: it may still be joining</source>
+        <translation>l’état du réseau n’a pas pu être lu&#xa0;: la connexion est peut-être encore en cours</translation>
+    </message>
+    <message>
+        <source>Omarchy’s SSH setup has not run</source>
+        <translation>la configuration SSH d’Omarchy n’a pas été faite</translation>
+    </message>
+    <message>
+        <source>no Wi-Fi card that can share the connection</source>
+        <translation>aucune carte Wi-Fi ne peut partager la connexion</translation>
     </message>
     <message>
         <source>no Bluetooth adapter</source>
-        <translation>Aucun adaptateur Bluetooth</translation>
+        <translation>aucun adaptateur Bluetooth</translation>
     </message>
     <message>
         <source>that device is not paired yet</source>
-        <translation>Cet appareil n’est pas encore associé</translation>
+        <translation>cet appareil n’est pas encore jumelé</translation>
     </message>
     <message>
         <source>that device is no longer nearby</source>
-        <translation>Cet appareil n’est plus à proximité</translation>
+        <translation>cet appareil n’est plus à proximité</translation>
     </message>
     <message>
         <source>that device is no longer paired</source>
-        <translation>Cet appareil n’est plus associé</translation>
+        <translation>cet appareil n’est plus jumelé</translation>
     </message>
     <message>
         <source>the system services cannot be reached</source>
@@ -20380,6 +25712,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>À propos de Grassfield</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>Super+/</source>
+        <translation>Super+/</translation>
+    </message>
+    <message>
         <source>Recents</source>
         <translation>Récents</translation>
     </message>
@@ -20388,8 +25732,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Arrêter une app…</translation>
     </message>
     <message>
+        <source>Hibernate</source>
+        <translation>Veille prolongée</translation>
+    </message>
+    <message>
         <source>Sleep</source>
-        <translation>Suspendre l’activité</translation>
+        <translation>Mettre en veille</translation>
     </message>
     <message>
         <source>Restart…</source>
@@ -20404,8 +25752,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Verrouiller l’écran</translation>
     </message>
     <message>
-        <source>Log Out %1…</source>
-        <translation>Fermer la session de %1…</translation>
+        <source>Super+Ctrl+Q</source>
+        <translation>Super+Ctrl+Q</translation>
+    </message>
+    <message>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
     </message>
     <message>
         <source>Are you sure you want to restart your computer now?</source>
@@ -20424,12 +25776,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Éteindre</translation>
     </message>
     <message>
-        <source>Are you sure you want to quit all applications and log out %1?</source>
-        <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
-    </message>
-    <message>
         <source>Log Out</source>
         <translation>Fermer la session</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to quit all apps and log out?</source>
+        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session&#xa0;?</translation>
     </message>
 </context>
 <context>
@@ -20460,6 +25812,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>TagDots</name>
+    <message>
+        <source>Tags: %1</source>
+        <translation>Étiquettes&#xa0;:&#xa0;%1</translation>
+    </message>
+</context>
+<context>
     <name>Tags</name>
     <message>
         <source>Red</source>
@@ -20486,7 +25845,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Violet</translation>
     </message>
     <message>
-        <source>Gray</source>
+        <source>Grey</source>
         <translation>Gris</translation>
     </message>
 </context>
@@ -20527,6 +25886,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Omarchy installs the fingerprint reader’s driver, enrols your right index finger and turns fingerprint on for the lock screen, administrator prompts and sudo. It runs in a Terminal window because it installs software and changes how this computer checks who you are; it asks for your password there.</source>
         <translation>Omarchy installe le pilote du lecteur d’empreintes, enregistre votre index droit et active l’empreinte pour l’écran verrouillé, les demandes d’administrateur et sudo. Cela se fait dans une fenêtre du Terminal, car des logiciels sont installés et la façon dont cet ordinateur vérifie votre identité change&#xa0;; votre mot de passe y est demandé.</translation>
+    </message>
+    <message>
+        <source>Omarchy installs the input method in a Terminal window and asks for your password there. Then Ctrl+Space changes from your keyboard to it and back, and the menu bar shows which one is in use.</source>
+        <translation>Omarchy installe la méthode de saisie dans une fenêtre de Terminal et vous y demande votre mot de passe. Ensuite, Ctrl+Espace passe de votre clavier à elle et inversement, et la barre des menus montre laquelle est utilisée.</translation>
     </message>
     <message>
         <source>Omarchy turns fingerprint off for the lock screen, administrator prompts and sudo, and removes the reader’s driver. It runs in a Terminal window and asks for your password there.</source>
@@ -20581,12 +25944,174 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Omarchy arrête Voxtype et le supprime avec ses modèles vocaux et ses réglages, dans une fenêtre du Terminal.</translation>
     </message>
     <message>
+        <source>Install OpenVPN</source>
+        <translation>Installer OpenVPN</translation>
+    </message>
+    <message>
+        <source>OpenVPN files need one more piece of software. Omarchy installs it in a Terminal window and asks for your password there. Then add the file again here.</source>
+        <translation>Les fichiers OpenVPN ont besoin d’un logiciel de plus. Omarchy l’installe dans une fenêtre de Terminal et vous y demande votre mot de passe. Ajoutez ensuite le fichier ici.</translation>
+    </message>
+    <message>
+        <source>Write in Japanese</source>
+        <translation>Écrire en japonais</translation>
+    </message>
+    <message>
+        <source>Write in Chinese</source>
+        <translation>Écrire en chinois</translation>
+    </message>
+    <message>
+        <source>Write in Korean</source>
+        <translation>Écrire en coréen</translation>
+    </message>
+    <message>
+        <source>Share the Connection</source>
+        <translation>Partage de connexion</translation>
+    </message>
+    <message>
+        <source>Sharing needs one more piece of software, the one that gives the other devices their addresses. Omarchy installs it in a Terminal window and asks for your password there. Then turn sharing on here.</source>
+        <translation>Le partage a besoin d’un logiciel de plus, celui qui donne leurs adresses aux autres appareils. Omarchy l’installe dans une fenêtre du Terminal où il demande votre mot de passe. Activez ensuite le partage ici.</translation>
+    </message>
+    <message>
+        <source>Let the Devices Through the Firewall</source>
+        <translation>Laisser passer les appareils à travers le pare-feu</translation>
+    </message>
+    <message>
+        <source>The firewall then lets through what comes in by the Wi-Fi card that shares (%1) and goes out by “%2” (%3): to the internet, and to the devices of that network. It also lets them ask this computer for an address and for names. Every other way stays refused. It stays so after you stop sharing, until you take it away here. A Terminal window opens and asks for your password.</source>
+        <translation>Le pare-feu laisse alors passer ce qui entre par la carte Wi-Fi qui partage (%1) et sort par «&#xa0;%2&#xa0;» (%3)&#xa0;: vers Internet, et vers les appareils de ce réseau. Il laisse aussi demander à cet ordinateur une adresse et des noms. Tout autre passage reste refusé. Cela reste ainsi après la fin du partage, jusqu’à ce que vous le retiriez ici. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Close the Way Through the Firewall</source>
+        <translation>Refermer le passage dans le pare-feu</translation>
+    </message>
+    <message>
+        <source>The firewall then refuses again what the shared connection was let through. Sharing still works, but the devices that join have no internet while the firewall is on. A Terminal window opens and asks for your password.</source>
+        <translation>Le pare-feu refuse alors de nouveau ce qui passait pour la connexion partagée. Le partage marche encore, mais les appareils qui le rejoignent n’ont pas Internet tant que le pare-feu est activé. Une fenêtre du Terminal s’ouvre et demande votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Turn the Picture with the Computer</source>
+        <translation>Tourner l’image avec l’ordinateur</translation>
+    </message>
+    <message>
+        <source>One more piece of software reads the sensor that knows how the computer is held. Omarchy installs it in a Terminal window and asks for your password there. Then turn the setting on here.</source>
+        <translation>Un logiciel de plus lit le capteur qui sait comment l’ordinateur est tenu. Omarchy l’installe dans une fenêtre du Terminal où il demande votre mot de passe. Activez ensuite le réglage ici.</translation>
+    </message>
+    <message>
+        <source>Install the On-Screen Keyboard</source>
+        <translation>Installer le clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>Omarchy installs Squeekboard, a free keyboard for the screen, in a Terminal window and asks for your password there. Then turn it on here.</source>
+        <translation>Omarchy installe Squeekboard, un clavier libre pour l’écran, dans une fenêtre du Terminal où il demande votre mot de passe. Activez-le ensuite ici.</translation>
+    </message>
+    <message>
+        <source>Update the Firmware</source>
+        <translation>Mettre à jour les micrologiciels</translation>
+    </message>
+    <message>
+        <source>Omarchy looks for the updates that the makers of this computer’s parts offer, and asks before it installs them, in a Terminal window. Keep the computer plugged in and do not turn it off meanwhile. Some updates end with a restart.</source>
+        <translation>Omarchy cherche les mises à jour proposées par les fabricants des pièces de cet ordinateur et demande avant de les installer, dans une fenêtre du Terminal. Laissez l’ordinateur branché et ne l’éteignez pas pendant ce temps. Certaines mises à jour finissent par un redémarrage.</translation>
+    </message>
+    <message>
+        <source>Make a Snapshot</source>
+        <translation>Faire un instantané</translation>
+    </message>
+    <message>
+        <source>Omarchy saves a picture of the system and its apps as they are now, in a Terminal window, and asks for your password there. The oldest one goes when there are more than five.</source>
+        <translation>Omarchy enregistre une image du système et de ses apps tels qu’ils sont maintenant, dans une fenêtre du Terminal où il demande votre mot de passe. Au-delà de cinq, la plus ancienne disparaît.</translation>
+    </message>
+    <message>
+        <source>Show the Snapshots</source>
+        <translation>Voir les instantanés</translation>
+    </message>
+    <message>
+        <source>Only an administrator may read the snapshots, so a Terminal window opens, asks for your password and lists them with their dates.</source>
+        <translation>Seul un administrateur peut lire les instantanés&#xa0;: une fenêtre du Terminal s’ouvre, demande votre mot de passe et les liste avec leurs dates.</translation>
+    </message>
+    <message>
+        <source>Restore a Snapshot</source>
+        <translation>Restaurer un instantané</translation>
+    </message>
+    <message>
+        <source>The system and its apps go back to the snapshot you started from, and what was installed or updated since is lost. Your documents stay. It runs in a Terminal window, which asks for your password.</source>
+        <translation>Le système et ses apps reviennent à l’instantané choisi au démarrage&#xa0;: ce qui a été installé ou mis à jour depuis est perdu. Vos documents restent. Cela se fait dans une fenêtre du Terminal, qui demande votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Turn the Firewall On</source>
+        <translation>Activer le pare-feu</translation>
+    </message>
+    <message>
+        <source>The firewall then refuses the connections that other devices start; yours still work. Only an administrator can turn it on, so a Terminal window opens and asks for your password.</source>
+        <translation>Le pare-feu refuse alors les connexions que d’autres appareils commencent&#xa0;; les vôtres marchent toujours. Seul un administrateur peut l’activer&#xa0;: une fenêtre de Terminal s’ouvre et demande votre mot de passe.</translation>
+    </message>
+    <message>
         <source>This needs Omarchy’s “%1”, which is not installed on this computer.</source>
         <translation>Cela nécessite «&#xa0;%1&#xa0;» d’Omarchy, qui n’est pas installé sur cet ordinateur.</translation>
     </message>
     <message>
         <source>Open Terminal</source>
         <translation>Ouvrir le Terminal</translation>
+    </message>
+</context>
+<context>
+    <name>TextMenu</name>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Ctrl+C</source>
+        <translation>Ctrl+C</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
+        <source>Ctrl+A</source>
+        <translation>Ctrl+A</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Ctrl+Z</source>
+        <translation>Ctrl+Z</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Ctrl+Shift+Z</source>
+        <translation>Ctrl+Maj+Z</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Ctrl+X</source>
+        <translation>Ctrl+X</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Ctrl+V</source>
+        <translation>Ctrl+V</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+</context>
+<context>
+    <name>TextMenuPopup</name>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
     </message>
 </context>
 <context>
@@ -20598,6 +26123,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 </context>
 <context>
     <name>TextView</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>Text %1</source>
         <translation>Texte %1</translation>
@@ -20660,6 +26189,25 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>Touchpad</name>
+    <message>
+        <source>Trackpad on: no mouse is connected</source>
+        <translation>Trackpad allumé&#xa0;: aucune souris branchée</translation>
+    </message>
+    <message>
+        <source>Trackpad on</source>
+        <translation>Trackpad allumé</translation>
+    </message>
+    <message>
+        <source>Trackpad off</source>
+        <translation>Trackpad éteint</translation>
+    </message>
+    <message>
+        <source>Trackpad off (Search turns it on)</source>
+        <translation>Trackpad éteint (la Recherche le rallume)</translation>
+    </message>
+</context>
+<context>
     <name>TrackingSpeedRow</name>
     <message>
         <source>Tracking speed</source>
@@ -20682,7 +26230,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
-        <translation>Le changement n’a pas pu être enregistré&#xa0;: %1.</translation>
+        <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Point &amp; Click</source>
@@ -20695,6 +26243,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>More Gestures</source>
         <translation>Autres gestes</translation>
+    </message>
+    <message>
+        <source>Off. It turns on again by itself when no mouse is connected.</source>
+        <translation>Éteint. Il se rallume tout seul quand aucune souris n’est branchée.</translation>
+    </message>
+    <message>
+        <source>Turn it off while you use a mouse.</source>
+        <translation>Éteignez-le quand vous utilisez une souris.</translation>
+    </message>
+    <message>
+        <source>Connect a mouse to turn it off here: without one, nothing would move the pointer.</source>
+        <translation>Branchez une souris pour l’éteindre ici&#xa0;: sans elle, rien ne ferait bouger le pointeur.</translation>
     </message>
     <message>
         <source>Secondary click</source>
@@ -20758,6 +26318,28 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>TranslationsRow</name>
+    <message>
+        <source>1 app has a translation to install</source>
+        <translation>1 app a une traduction à installer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n apps have a translation to install</source>
+        <translation>
+            <numerusform>%n app a une traduction à installer</numerusform>
+            <numerusform>%n apps ont une traduction à installer</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the translations…</source>
+        <translation>Installer les traductions…</translation>
+    </message>
+</context>
+<context>
     <name>TrayMenu</name>
     <message>
         <source>%1 menu</source>
@@ -20776,10 +26358,126 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>UndoBook</name>
+    <message>
+        <source>Copy of “%1”</source>
+        <translation>la copie de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy of %n Items</source>
+        <translation>
+            <numerusform>la copie de&#xa0;%n élément</numerusform>
+            <numerusform>la copie de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move of “%1”</source>
+        <translation>le déplacement de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move of %n Items</source>
+        <translation>
+            <numerusform>le déplacement de&#xa0;%n élément</numerusform>
+            <numerusform>le déplacement de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Move to Trash of “%1”</source>
+        <translation>la mise à la corbeille de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Move to Trash of %n Items</source>
+        <translation>
+            <numerusform>la mise à la corbeille de&#xa0;%n élément</numerusform>
+            <numerusform>la mise à la corbeille de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename to “%1”</source>
+        <translation>le renommage en «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>New Folder “%1”</source>
+        <translation>le nouveau dossier «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Link to “%1”</source>
+        <translation>le lien vers «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Links to %n Items</source>
+        <translation>
+            <numerusform>le lien vers&#xa0;%n élément</numerusform>
+            <numerusform>les liens vers&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Duplicate of “%1”</source>
+        <translation>la duplication de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Duplicate of %n Items</source>
+        <translation>
+            <numerusform>la duplication de&#xa0;%n élément</numerusform>
+            <numerusform>la duplication de&#xa0;%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Archive “%1”</source>
+        <translation>l’archive «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Expansion of “%1”</source>
+        <translation>la décompression de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Creation of “%1”</source>
+        <translation>la création de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Creation of %n Pictures</source>
+        <translation>
+            <numerusform>la création de %n image</numerusform>
+            <numerusform>la création de %n images</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rotation of “%1”</source>
+        <translation>la rotation de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Rotation of %n Pictures</source>
+        <translation>
+            <numerusform>la rotation de&#xa0;%n image</numerusform>
+            <numerusform>la rotation de&#xa0;%n images</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>UnifiedToolbar</name>
     <message>
         <source>Toolbar</source>
         <translation>Barre d’outils</translation>
+    </message>
+    <message>
+        <source>Minimize</source>
+        <translation>Réduire</translation>
+    </message>
+    <message>
+        <source>Fill the Screen or Go Back</source>
+        <translation>Remplir l’écran ou revenir</translation>
+    </message>
+    <message>
+        <source>Enter Full Screen</source>
+        <translation>Passer en plein écran</translation>
+    </message>
+    <message>
+        <source>Close Window</source>
+        <translation>Fermer la fenêtre</translation>
+    </message>
+    <message>
+        <source>Window menu</source>
+        <translation>Menu Fenêtre</translation>
     </message>
 </context>
 <context>
@@ -20900,11 +26598,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Opens Updates in Settings, which updates the whole system.</source>
-        <translation>Ouvre Mises à jour dans les Réglages, qui met à jour tout le système.</translation>
+        <translation>Ouvre Mises à jour dans Réglages, qui met à jour tout le système.</translation>
     </message>
     <message>
-        <source>Apps from the repositories update with the whole system, in Settings &gt; General &gt; Updates.</source>
-        <translation>Les apps des dépôts se mettent à jour avec tout le système, dans Réglages &gt; Général &gt; Mises à jour.</translation>
+        <source>Apps from the repositories update with the whole system, in Settings › General › Updates.</source>
+        <translation>Les apps des dépôts se mettent à jour avec tout le système, dans Réglages › Général › Mises à jour.</translation>
     </message>
     <message>
         <source>Flatpak Apps</source>
@@ -20964,12 +26662,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ajouter un compte…</translation>
     </message>
     <message>
+        <source>The account could not be changed</source>
+        <translation>Le compte n’a pas pu être modifié</translation>
+    </message>
+    <message>
         <source>Your password was changed. The Vault has a password of its own and still opens with it.</source>
         <translation>Votre mot de passe a été modifié. Le Coffre a son propre mot de passe et s’ouvre toujours avec lui.</translation>
     </message>
     <message>
         <source>Your password was changed, but the Vault could not be changed: it still opens with your old password.</source>
         <translation>Votre mot de passe a été modifié, mais le Coffre n’a pas pu l’être&#xa0;: il s’ouvre toujours avec votre ancien mot de passe.</translation>
+    </message>
+    <message>
+        <source>Internet accounts</source>
+        <translation>Comptes Internet</translation>
+    </message>
+    <message>
+        <source>Mail and calendars</source>
+        <translation>Courrier et calendriers</translation>
+    </message>
+    <message>
+        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Add it in Thunderbird for its mail and its calendars.</source>
+        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Ajoutez-le dans Thunderbird pour son courrier et ses calendriers.</translation>
+    </message>
+    <message>
+        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Thunderbird, a free app, has their mail and their calendars.</source>
+        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Thunderbird, une app gratuite, a leur courrier et leurs calendriers.</translation>
     </message>
 </context>
 <context>
@@ -21057,6 +26775,46 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Page %1 sur %2</translation>
     </message>
     <message>
+        <source>In the Trash</source>
+        <translation>Dans la corbeille</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Saved as “%1”</source>
+        <translation>Enregistré sous «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be moved to the Trash.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être mis à la corbeille.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be turned.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être tourné.</translation>
+    </message>
+    <message>
+        <source>The copy of “%1” couldn’t be saved.</source>
+        <translation>La copie de «&#xa0;%1&#xa0;» n’a pas pu être enregistrée.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be copied.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être copié.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be opened.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouvert.</translation>
+    </message>
+    <message>
+        <source>The picture itself is unchanged. The disk may be full, or this folder can’t be written to.</source>
+        <translation>L’image elle-même n’a pas changé. Le disque est peut-être plein, ou ce dossier est protégé.</translation>
+    </message>
+    <message>
+        <source>The file is unchanged.</source>
+        <translation>Le fichier n’a pas changé.</translation>
+    </message>
+    <message>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
     </message>
@@ -21097,6 +26855,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Pivoter à gauche</translation>
     </message>
     <message>
+        <source>Crop</source>
+        <translation>Recadrer</translation>
+    </message>
+    <message>
         <source>Show Markdown Source</source>
         <translation>Afficher la source Markdown</translation>
     </message>
@@ -21113,8 +26875,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Rechercher dans le document</translation>
     </message>
     <message>
-        <source>%1 found</source>
-        <translation>%1 trouvés</translation>
+        <source>No results</source>
+        <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>1 result</source>
+        <translation>1 résultat</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n results</source>
+        <translation>
+            <numerusform>%n résultat</numerusform>
+            <numerusform>%n résultats</numerusform>
+        </translation>
     </message>
     <message>
         <source>Name</source>
@@ -21153,6 +26926,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Fichiers</translation>
     </message>
     <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Save This Part…</source>
+        <translation>Enregistrer cette partie…</translation>
+    </message>
+    <message>
         <source>Can’t print</source>
         <translation>Impossible d’imprimer</translation>
     </message>
@@ -21184,12 +26965,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Volume de sortie</translation>
     </message>
     <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
     <message>
         <source>Sound Settings…</source>
-        <translation>Réglages Son…</translation>
+        <translation>Réglages du son…</translation>
     </message>
 </context>
 <context>
@@ -21200,10 +26985,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
-        <source>Startup Disk</source>
+        <source>Start-up Disk</source>
         <translation>Disque de démarrage</translation>
     </message>
     <message>
@@ -21213,6 +26998,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1 available of %2</source>
         <translation>%1 disponibles sur %2</translation>
+    </message>
+</context>
+<context>
+    <name>VpnAccountSheet</name>
+    <message>
+        <source>Sign in to “%1”</source>
+        <translation>Se connecter à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>This VPN asks for a name and a password. This computer keeps them, and uses them each time you turn the VPN on.</source>
+        <translation>Ce VPN demande un nom et un mot de passe. Cet ordinateur les garde, et les utilise chaque fois que vous activez le VPN.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
     </message>
 </context>
 <context>
@@ -21234,6 +27042,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Non connecté</translation>
     </message>
     <message>
+        <source>“%1” was not added: %2</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été ajouté&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Sign-in…</source>
+        <translation>Identifiants…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>“%1” is an OpenVPN file: this computer needs one more piece of software to use it.</source>
+        <translation>«&#xa0;%1&#xa0;» est un fichier OpenVPN&#xa0;: cet ordinateur a besoin d’un logiciel de plus pour l’utiliser.</translation>
+    </message>
+    <message>
         <source>Changing…</source>
         <translation>Modification…</translation>
     </message>
@@ -21248,16 +27076,64 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>VPN · %1</translation>
     </message>
     <message>
+        <source>Actions for %1</source>
+        <translation>Actions pour&#xa0;%1</translation>
+    </message>
+    <message>
         <source>VPN is not available: the network service does not answer.</source>
         <translation>Le VPN n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Your company, your school or your VPN service gives you a file: .conf for WireGuard, .ovpn for OpenVPN.</source>
+        <translation>Votre entreprise, votre école ou votre service VPN vous donne un fichier&#xa0;: .conf pour WireGuard, .ovpn pour OpenVPN.</translation>
     </message>
     <message>
         <source>No VPN configurations</source>
         <translation>Aucune configuration VPN</translation>
     </message>
+    <message>
+        <source>Looking for VPN configurations…</source>
+        <translation>Recherche des configurations VPN…</translation>
+    </message>
+    <message>
+        <source>Add from File…</source>
+        <translation>Ajouter depuis un fichier…</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Choose the VPN’s file</source>
+        <translation>Choisissez le fichier du VPN</translation>
+    </message>
+    <message>
+        <source>VPN configurations (*.conf *.ovpn)</source>
+        <translation>Configurations VPN (*.conf *.ovpn)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>The VPN could not be switched</source>
+        <translation>Le VPN n’a pas pu être activé ou désactivé</translation>
+    </message>
+    <message>
+        <source>Check the internet connection, then try again.</source>
+        <translation>Vérifiez la connexion à Internet, puis réessayez.</translation>
+    </message>
 </context>
 <context>
     <name>WallpaperGrid</name>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Remove from the List</source>
+        <translation>Retirer de la liste</translation>
+    </message>
     <message>
         <source>%1, can’t be read</source>
         <translation>%1, illisible</translation>
@@ -21342,10 +27218,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Étirer pour remplir l’écran</translation>
     </message>
     <message>
-        <source>Center</source>
-        <translation>Centrer</translation>
-    </message>
-    <message>
         <source>Tile</source>
         <translation>Mosaïque</translation>
     </message>
@@ -21382,28 +27254,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Graphite</translation>
     </message>
     <message>
-        <source>The picture &quot;%1&quot; can&apos;t be found.</source>
-        <translation>L’image «&#xa0;%1&#xa0;» est introuvable.</translation>
-    </message>
-    <message>
-        <source>The picture &quot;%1&quot; can&apos;t be read.</source>
-        <translation>L’image «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
-    </message>
-    <message>
-        <source>This picture format isn&apos;t supported.</source>
-        <translation>Ce format d’image n’est pas pris en charge.</translation>
-    </message>
-    <message>
         <source>This picture is too large.</source>
         <translation>Cette image est trop grande.</translation>
-    </message>
-    <message>
-        <source>This item can&apos;t be used as a wallpaper.</source>
-        <translation>Cet élément ne peut pas servir de fond d’écran.</translation>
-    </message>
-    <message>
-        <source>The folder &quot;%1&quot; isn&apos;t available.</source>
-        <translation>Le dossier «&#xa0;%1&#xa0;» n’est pas disponible.</translation>
     </message>
     <message>
         <source>No pictures in this folder.</source>
@@ -21414,24 +27266,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucune image de ce dossier ne peut être affichée.</translation>
     </message>
     <message>
-        <source>Wallpapers can&apos;t be prepared: the helper is missing.</source>
-        <translation>Les fonds d’écran ne peuvent pas être préparés&#xa0;: l’outil est absent.</translation>
-    </message>
-    <message>
         <source>Preparing the picture took too long.</source>
         <translation>La préparation de l’image a pris trop de temps.</translation>
-    </message>
-    <message>
-        <source>In a development session only pictures inside the project&apos;s .dev folder can be used.</source>
-        <translation>Dans une session de développement, seules les images du dossier .dev du projet peuvent être utilisées.</translation>
-    </message>
-    <message>
-        <source>This path can&apos;t be used.</source>
-        <translation>Ce chemin ne peut pas être utilisé.</translation>
-    </message>
-    <message>
-        <source>The wallpaper can&apos;t be shown.</source>
-        <translation>Le fond d’écran ne peut pas être affiché.</translation>
     </message>
     <message>
         <source>Open a link</source>
@@ -21448,10 +27284,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Preparing…</source>
         <translation>Préparation…</translation>
-    </message>
-    <message>
-        <source>Downloading today&apos;s picture…</source>
-        <translation>Téléchargement de l’image du jour…</translation>
     </message>
     <message>
         <source>Waiting for a connection</source>
@@ -21515,27 +27347,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Grassfield will download the Wikimedia Commons Picture of the Day once a day. It contacts commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, and only while you are online on a connection that is not metered. These services see your IP address and the picture you ask for. Nothing is contacted until you choose Use Picture of the Day.</source>
-        <translation>Grassfield télécharge l’image du jour de Wikimedia Commons une fois par jour. Il contacte commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, uniquement lorsque vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et l’image demandée. Rien n’est contacté tant que vous ne choisissez pas Utiliser l’image du jour.</translation>
+        <translation>Grassfield téléchargera l’image du jour de Wikimedia Commons une fois par jour. Il contacte commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, uniquement lorsque vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et l’image demandée. Rien n’est contacté tant que vous ne choisissez pas Utiliser l’image du jour.</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <source>The video &quot;%1&quot; can&apos;t be played.</source>
-        <translation>La vidéo «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
-    </message>
-    <message>
         <source>This video is too long for a wallpaper (10 minutes at most).</source>
         <translation>Cette vidéo est trop longue pour un fond d’écran (10 minutes au plus).</translation>
-    </message>
-    <message>
-        <source>The video &quot;%1&quot; couldn&apos;t be prepared.</source>
-        <translation>La vidéo «&#xa0;%1&#xa0;» n’a pas pu être préparée.</translation>
-    </message>
-    <message>
-        <source>Video wallpapers can&apos;t be prepared: ffmpeg is missing.</source>
-        <translation>Les fonds d’écran vidéo ne peuvent pas être préparés&#xa0;: ffmpeg est absent.</translation>
     </message>
     <message>
         <source>Preparing the video was cancelled.</source>
@@ -21544,18 +27364,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The video wallpaper was stopped; a still is shown.</source>
         <translation>Le fond d’écran vidéo a été arrêté&#xa0;; une image fixe s’affiche.</translation>
-    </message>
-    <message>
-        <source>The picture of the day can&apos;t be downloaded right now.</source>
-        <translation>L’image du jour ne peut pas être téléchargée pour le moment.</translation>
-    </message>
-    <message>
-        <source>Today&apos;s entry is not a picture; yesterday&apos;s picture is shown.</source>
-        <translation>L’entrée du jour n’est pas une image&#xa0;; celle d’hier s’affiche.</translation>
-    </message>
-    <message>
-        <source>The picture of the day can&apos;t be read.</source>
-        <translation>L’image du jour ne peut pas être lue.</translation>
     </message>
     <message>
         <source>Astronomy Picture of the Day (NASA)</source>
@@ -21602,6 +27410,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Tous les écrans</translation>
     </message>
     <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
+    </message>
+    <message>
         <source>Appearance of the wallpaper</source>
         <translation>Aspect du fond d’écran</translation>
     </message>
@@ -21644,10 +27456,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Once a day Grassfield contacts the source you choose: commons.wikimedia.org, thumb.wikimedia.org and upload.wikimedia.org, or api.nasa.gov and apod.nasa.gov. These services see your IP address.</source>
         <translation>Une fois par jour, Grassfield contacte la source que vous choisissez&#xa0;: commons.wikimedia.org, thumb.wikimedia.org et upload.wikimedia.org, ou api.nasa.gov et apod.nasa.gov. Ces services voient votre adresse IP.</translation>
-    </message>
-    <message>
-        <source>Grassfield will download NASA&apos;s Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.</source>
-        <translation>Grassfield téléchargera l’Image astronomique du jour de la NASA une fois par jour. Il contacte api.nasa.gov et apod.nasa.gov, et seulement quand vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et le jour demandé&#xa0;; la clé de démonstration partagée est utilisée, aucun compte n’est donc concerné. Une image qui a un titulaire de droits d’auteur est affichée avec son crédit. Rien n’est contacté tant que vous n’avez pas choisi Utiliser l’image du jour.</translation>
     </message>
     <message>
         <source>Use Picture of the Day</source>
@@ -21714,6 +27522,74 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ajouter un dossier…</translation>
     </message>
     <message>
+        <source>Centre</source>
+        <translation>Centrer</translation>
+    </message>
+    <message>
+        <source>The picture “%1” can’t be found.</source>
+        <translation>L’image «&#xa0;%1&#xa0;» est introuvable.</translation>
+    </message>
+    <message>
+        <source>The picture “%1” can’t be read.</source>
+        <translation>L’image «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
+    </message>
+    <message>
+        <source>This picture format isn’t supported.</source>
+        <translation>Ce format d’image n’est pas pris en charge.</translation>
+    </message>
+    <message>
+        <source>This item can’t be used as a wallpaper.</source>
+        <translation>Cet élément ne peut pas servir de fond d’écran.</translation>
+    </message>
+    <message>
+        <source>The folder “%1” isn’t available.</source>
+        <translation>Le dossier «&#xa0;%1&#xa0;» n’est pas disponible.</translation>
+    </message>
+    <message>
+        <source>Wallpapers can’t be prepared: the helper is missing.</source>
+        <translation>Les fonds d’écran ne peuvent pas être préparés&#xa0;: l’outil est absent.</translation>
+    </message>
+    <message>
+        <source>In a development session only pictures inside the project’s .dev folder can be used.</source>
+        <translation>Dans une session de développement, seules les images du dossier .dev du projet peuvent être utilisées.</translation>
+    </message>
+    <message>
+        <source>This path can’t be used.</source>
+        <translation>Ce chemin ne peut pas être utilisé.</translation>
+    </message>
+    <message>
+        <source>The video “%1” can’t be played.</source>
+        <translation>La vidéo «&#xa0;%1&#xa0;» ne peut pas être lue.</translation>
+    </message>
+    <message>
+        <source>The video “%1” couldn’t be prepared.</source>
+        <translation>La vidéo «&#xa0;%1&#xa0;» n’a pas pu être préparée.</translation>
+    </message>
+    <message>
+        <source>Video wallpapers can’t be prepared: ffmpeg is missing.</source>
+        <translation>Les fonds d’écran vidéo ne peuvent pas être préparés&#xa0;: ffmpeg est absent.</translation>
+    </message>
+    <message>
+        <source>The picture of the day can’t be downloaded right now.</source>
+        <translation>L’image du jour ne peut pas être téléchargée pour le moment.</translation>
+    </message>
+    <message>
+        <source>Today’s entry is not a picture; yesterday’s picture is shown.</source>
+        <translation>L’entrée du jour n’est pas une image&#xa0;; celle d’hier s’affiche.</translation>
+    </message>
+    <message>
+        <source>The picture of the day can’t be read.</source>
+        <translation>L’image du jour ne peut pas être lue.</translation>
+    </message>
+    <message>
+        <source>The wallpaper can’t be shown.</source>
+        <translation>Le fond d’écran ne peut pas être affiché.</translation>
+    </message>
+    <message>
+        <source>Downloading today’s picture…</source>
+        <translation>Téléchargement de l’image du jour…</translation>
+    </message>
+    <message>
         <source>Add Picture…</source>
         <translation>Ajouter une image…</translation>
     </message>
@@ -21724,6 +27600,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Add Video…</source>
         <translation>Ajouter une vidéo…</translation>
+    </message>
+    <message>
+        <source>Grassfield will download NASA’s Astronomy Picture of the Day once a day. It contacts api.nasa.gov and apod.nasa.gov, and only while you are online on a connection that is not metered. These services see your IP address and the day you ask for; the shared demonstration key is used, so no account is involved. A picture that has a copyright holder is shown with its credit. Nothing is contacted until you choose Use Picture of the Day.</source>
+        <translation>Grassfield téléchargera l’Image astronomique du jour de la NASA une fois par jour. Il contacte api.nasa.gov et apod.nasa.gov, et seulement quand vous êtes en ligne sur une connexion non limitée. Ces services voient votre adresse IP et le jour demandé&#xa0;; la clé de démonstration partagée est utilisée, aucun compte n’est donc concerné. Une image qui a un titulaire de droits d’auteur est affichée avec son crédit. Rien n’est contacté tant que vous n’avez pas choisi Utiliser l’image du jour.</translation>
     </message>
     <message>
         <source>Changes</source>
@@ -21788,6 +27668,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Cet ordinateur est hors ligne</translation>
     </message>
     <message>
+        <source>Place not found</source>
+        <translation>Lieu introuvable</translation>
+    </message>
+    <message>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
         <source>Weather, %1, %2, %3</source>
         <translation>Météo, %1, %2, %3</translation>
     </message>
@@ -21825,7 +27713,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Blowing snow</source>
-        <translation>Rafales de neige</translation>
+        <translation>Neige et vent</translation>
     </message>
     <message>
         <source>Cloudy</source>
@@ -21845,7 +27733,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Sleet</source>
-        <translation>Grésil</translation>
+        <translation>Neige fondue</translation>
     </message>
     <message>
         <source>Snow</source>
@@ -21875,6 +27763,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nouveautés de cette version</translation>
     </message>
     <message>
+        <source>Show All</source>
+        <translation>Tout afficher</translation>
+    </message>
+    <message>
         <source>Continue</source>
         <translation>Continuer</translation>
     </message>
@@ -21884,6 +27776,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Widget gallery</source>
         <translation>Galerie de widgets</translation>
+    </message>
+    <message>
+        <source>Added to the desktop: %1</source>
+        <translation>Ajouté au bureau&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Added to the Feed: %1</source>
+        <translation>Ajouté au Fil&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
         <source>Widgets</source>
@@ -21898,28 +27798,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Taille du widget</translation>
     </message>
     <message>
-        <source>Add</source>
-        <translation>Ajouter</translation>
-    </message>
-    <message>
         <source>Add %1 to the Feed</source>
         <translation>Ajouter %1 au Fil</translation>
-    </message>
-    <message>
-        <source>%1 added to the Feed.</source>
-        <translation>%1 ajouté au Fil.</translation>
     </message>
     <message>
         <source>Add to Desktop</source>
         <translation>Ajouter au bureau</translation>
     </message>
     <message>
-        <source>Add %1 to the desktop</source>
-        <translation>Ajouter %1 au bureau</translation>
+        <source>Add to Feed</source>
+        <translation>Ajouter au Fil</translation>
     </message>
     <message>
-        <source>%1 added to the desktop.</source>
-        <translation>%1 ajouté au bureau.</translation>
+        <source>Add %1 to the desktop</source>
+        <translation>Ajouter %1 au bureau</translation>
     </message>
     <message>
         <source>There is no room left on the desktop.</source>
@@ -21971,6 +27863,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>WifiList</name>
     <message>
+        <source>Strong signal</source>
+        <translation>Signal fort</translation>
+    </message>
+    <message>
+        <source>Fair signal</source>
+        <translation>Signal moyen</translation>
+    </message>
+    <message>
+        <source>Weak signal</source>
+        <translation>Signal faible</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>Secured</source>
+        <translation>Sécurisé</translation>
+    </message>
+    <message>
+        <source>Not secured</source>
+        <translation>Non sécurisé</translation>
+    </message>
+    <message>
         <source>The network needs a password.</source>
         <translation>Le réseau demande un mot de passe.</translation>
     </message>
@@ -22015,6 +27931,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Connexion</translation>
     </message>
     <message>
+        <source>Sign-in needed</source>
+        <translation>Identifiez-vous</translation>
+    </message>
+    <message>
         <source>secured</source>
         <translation>sécurisé</translation>
     </message>
@@ -22025,6 +27945,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>connected</source>
         <translation>connecté</translation>
+    </message>
+    <message>
+        <source>This network wants you to sign in before it gives you the internet.</source>
+        <translation>Ce réseau vous demande de vous identifier avant de donner accès à Internet.</translation>
+    </message>
+    <message>
+        <source>Open the Sign-In Page…</source>
+        <translation>Ouvrir la page du réseau…</translation>
     </message>
     <message>
         <source>Password for %1</source>
@@ -22044,7 +27972,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Wi-Fi Settings…</source>
-        <translation>Réglages Wi-Fi…</translation>
+        <translation>Réglages du Wi-Fi…</translation>
     </message>
 </context>
 <context>
@@ -22054,16 +27982,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Wi-Fi</translation>
     </message>
     <message>
+        <source>Not joined</source>
+        <translation>Non rejoint</translation>
+    </message>
+    <message>
+        <source>Not joined: %1</source>
+        <translation>Non rejoint&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
         <source>“%1” cannot be joined from here: its name is not plain text.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être rejoint d’ici&#xa0;: son nom n’est pas du texte simple.</translation>
     </message>
     <message>
-        <source>“%1” needs a sign-in (802.1X), which Grassfield does not set up yet.</source>
-        <translation>«&#xa0;%1&#xa0;» demande une identification (802.1X), que Grassfield ne configure pas encore.</translation>
-    </message>
-    <message>
         <source>“%1” uses WEP, which is not secure: Grassfield does not join it.</source>
         <translation>«&#xa0;%1&#xa0;» utilise le WEP, qui n’est pas sûr&#xa0;: Grassfield ne le rejoint pas.</translation>
+    </message>
+    <message>
+        <source>Open a link</source>
+        <translation>Ouvrir un lien</translation>
     </message>
     <message>
         <source>Details…</source>
@@ -22086,12 +28022,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Connecté</translation>
     </message>
     <message>
+        <source>Asks for an account</source>
+        <translation>Demande un compte</translation>
+    </message>
+    <message>
         <source>Wi-Fi is not available: the network service does not answer.</source>
         <translation>Le Wi-Fi n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
     </message>
     <message>
         <source>No Wi-Fi hardware was found.</source>
         <translation>Aucun matériel Wi-Fi n’a été trouvé.</translation>
+    </message>
+    <message>
+        <source>This network wants you to sign in. No internet until then.</source>
+        <translation>Ce réseau demande de vous identifier. Pas d’accès à Internet avant.</translation>
+    </message>
+    <message>
+        <source>Join Another Network…</source>
+        <translation>Rejoindre un autre réseau…</translation>
+    </message>
+    <message>
+        <source>For a network that does not show its name</source>
+        <translation>Pour un réseau qui n’affiche pas son nom</translation>
+    </message>
+    <message>
+        <source>The Wi-Fi change could not be made</source>
+        <translation>La modification du Wi-Fi n’a pas pu être faite</translation>
     </message>
     <message>
         <source>Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.</source>
@@ -22122,10 +28078,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Réseau connu</translation>
     </message>
     <message>
-        <source>Needs a sign-in</source>
-        <translation>Demande une identification</translation>
-    </message>
-    <message>
         <source>WEP, not joined</source>
         <translation>WEP, non rejoint</translation>
     </message>
@@ -22154,7 +28106,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>A Wi-Fi password has 8 to 63 characters (letters, digits and symbols), or 64 hexadecimal digits.</source>
-        <translation>Un mot de passe Wi-Fi compte de 8 à 63 caractères (lettres, chiffres et symboles), ou 64 chiffres hexadécimaux.</translation>
+        <translation>Un mot de passe Wi-Fi a de 8 à 63 caractères (lettres, chiffres et symboles), ou 64 chiffres hexadécimaux.</translation>
     </message>
     <message>
         <source>Show password</source>
@@ -22185,7 +28137,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Fills the screen below the menu bar, or restores the window. Alt-click for full screen. Rest on it or hold it for the layout menu</source>
-        <translation>Remplit l’écran sous la barre de menus, ou rétablit la fenêtre. Alt-clic pour le plein écran. Restez dessus ou maintenez-le pour le menu de disposition</translation>
+        <translation>Remplit l’écran sous la barre des menus, ou rétablit la fenêtre. Alt-clic pour le plein écran. Restez dessus ou maintenez-le pour le menu de disposition</translation>
     </message>
     <message>
         <source>Zoom</source>
@@ -22251,10 +28203,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Mosaïque</translation>
     </message>
     <message>
-        <source>Needs the Grassfield compositor extension.</source>
-        <translation>Nécessite l’extension de compositeur Grassfield.</translation>
-    </message>
-    <message>
         <source>Drag windows to left or right edge of screen to tile</source>
         <translation>Faire glisser les fenêtres vers le bord gauche ou droit de l’écran pour les disposer en mosaïque</translation>
     </message>
@@ -22287,7 +28235,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Faire passer les groupes en mosaïque au premier plan ensemble</translation>
     </message>
     <message>
-        <source>Needs the Grassfield compositor extension. The Plateaus switch is also in Quick Settings.</source>
+        <source>Needs the Grassfield window extension.</source>
+        <translation>Nécessite l’extension de compositeur Grassfield.</translation>
+    </message>
+    <message>
+        <source>Needs the Grassfield window extension. The Plateaus switch is also in Quick Settings.</source>
         <translation>Nécessite l’extension de compositeur Grassfield. L’interrupteur Plateaux est aussi dans les Réglages rapides.</translation>
     </message>
     <message>
@@ -22303,16 +28255,175 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Extension du compositeur</translation>
     </message>
     <message>
-        <source>Rebuild the compositor extension after Hyprland updates</source>
-        <translation>Recompiler l’extension du compositeur après les mises à jour de Hyprland</translation>
+        <source>Hyprland %1</source>
+        <translation>Hyprland %1</translation>
     </message>
     <message>
-        <source>Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
-        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
+        <source>this version of Hyprland</source>
+        <translation>cette version d’Hyprland</translation>
+    </message>
+    <message>
+        <source>Repairing the extension…</source>
+        <translation>Réparation de l’extension…</translation>
+    </message>
+    <message>
+        <source>The extension is repaired and in use</source>
+        <translation>L’extension est réparée et en service</translation>
+    </message>
+    <message>
+        <source>The extension is repaired: log out to use it</source>
+        <translation>L’extension est réparée&#xa0;: fermez la session pour l’utiliser</translation>
+    </message>
+    <message>
+        <source>The extension works with %1</source>
+        <translation>L’extension fonctionne avec %1</translation>
+    </message>
+    <message>
+        <source>The extension is from an older version of Grassfield</source>
+        <translation>L’extension vient d’une version plus ancienne de Grassfield</translation>
+    </message>
+    <message>
+        <source>The extension is not installed</source>
+        <translation>L’extension n’est pas installée</translation>
+    </message>
+    <message>
+        <source>The extension is not built for %1</source>
+        <translation>L’extension n’est pas construite pour %1</translation>
+    </message>
+    <message>
+        <source>It is built in the background. This can take a few minutes; you can go on working.</source>
+        <translation>Elle est construite en arrière-plan. Cela peut prendre quelques minutes&#xa0;; vous pouvez continuer à travailler.</translation>
+    </message>
+    <message>
+        <source>The tools that build it are missing. Install them, then repair it.</source>
+        <translation>Les outils qui la construisent manquent. Installez-les, puis réparez l’extension.</translation>
+    </message>
+    <message>
+        <source>The repair did not work. Restart your computer, then try again.</source>
+        <translation>La réparation n’a pas fonctionné. Redémarrez votre ordinateur, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Install the grassfield-compositor package to get window title bars, minimize and global menus.</source>
+        <translation>Installez le paquet grassfield-compositor pour avoir les barres de titre, la réduction des fenêtres et les menus globaux.</translation>
+    </message>
+    <message>
+        <source>Window title bars, minimize and global menus are off until it is repaired.</source>
+        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux sont désactivés tant qu’elle n’est pas réparée.</translation>
+    </message>
+    <message>
+        <source>Repair the window extension</source>
+        <translation>Réparer l’extension des fenêtres</translation>
+    </message>
+    <message>
+        <source>Rebuild the window extension after Hyprland updates</source>
+        <translation>Reconstruire l’extension des fenêtres après les mises à jour d’Hyprland</translation>
+    </message>
+    <message>
+        <source>Window title bars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
+        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour d’Hyprland, Grassfield la reconstruit en arrière-plan.</translation>
+    </message>
+    <message>
+        <source>Install the Tools…</source>
+        <translation>Installer les outils…</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Réparer</translation>
+    </message>
+    <message>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
+    </message>
+</context>
+<context>
+    <name>WorldClockPopover</name>
+    <message>
+        <source>ddd MMM d</source>
+        <translation>ddd d MMM</translation>
+    </message>
+    <message>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Your time</source>
+        <translation>Votre heure</translation>
+    </message>
+    <message>
+        <source>Same time</source>
+        <translation>Même heure</translation>
+    </message>
+    <message>
+        <source>%1%2 h</source>
+        <translation>%1%2&#xa0;h</translation>
+    </message>
+    <message>
+        <source>%1%2 h %3</source>
+        <translation>%1%2&#xa0;h&#xa0;%3</translation>
+    </message>
+    <message>
+        <source>Sun up all day</source>
+        <translation>Soleil levé toute la journée</translation>
+    </message>
+    <message>
+        <source>Sun down all day</source>
+        <translation>Soleil couché toute la journée</translation>
+    </message>
+    <message>
+        <source>Sunrise %1 · Sunset %2</source>
+        <translation>Lever&#xa0;%1 · Coucher&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1,&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>Add City (the list is full)</source>
+        <translation>Ajouter une ville (la liste est pleine)</translation>
+    </message>
+    <message>
+        <source>Add City</source>
+        <translation>Ajouter une ville</translation>
+    </message>
+    <message>
+        <source>City or country</source>
+        <translation>Ville ou pays</translation>
+    </message>
+    <message>
+        <source>Search for a city</source>
+        <translation>Rechercher une ville</translation>
+    </message>
+    <message>
+        <source>No city found</source>
+        <translation>Aucune ville trouvée</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Add a city with + to see its time here.</source>
+        <translation>Ajoutez une ville avec + pour voir son heure ici.</translation>
+    </message>
+    <message>
+        <source>Weather: wttr.in</source>
+        <translation>Météo&#xa0;: wttr.in</translation>
     </message>
 </context>
 <context>
     <name>ZoomView</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>Picture %1, %2</source>
         <translation>Image %1, %2</translation>
@@ -22348,24 +28459,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce processus fait partie de votre session.</translation>
     </message>
     <message>
-        <source>This process isn&apos;t running as an app.</source>
+        <source>This process isn’t running as an app.</source>
         <translation>Ce processus ne s’exécute pas en tant qu’app.</translation>
+    </message>
+    <message>
+        <source>Development session: only the nested session’s processes can be changed.</source>
+        <translation>Session de développement&#xa0;: seuls les processus de la session imbriquée peuvent être modifiés.</translation>
+    </message>
+    <message>
+        <source>Efficiency Mode couldn’t be turned on.</source>
+        <translation>Le mode efficacité n’a pas pu être activé.</translation>
+    </message>
+    <message>
+        <source>Efficiency Mode couldn’t be turned off.</source>
+        <translation>Le mode efficacité n’a pas pu être désactivé.</translation>
     </message>
     <message>
         <source>The process has ended.</source>
         <translation>Le processus s’est terminé.</translation>
-    </message>
-    <message>
-        <source>Development session: only the nested session&apos;s processes can be changed.</source>
-        <translation>Session de développement&#xa0;: seuls les processus de la session imbriquée peuvent être modifiés.</translation>
-    </message>
-    <message>
-        <source>Efficiency Mode couldn&apos;t be turned on.</source>
-        <translation>Le mode efficacité n’a pas pu être activé.</translation>
-    </message>
-    <message>
-        <source>Efficiency Mode couldn&apos;t be turned off.</source>
-        <translation>Le mode efficacité n’a pas pu être désactivé.</translation>
     </message>
 </context>
 <context>
@@ -22467,8 +28578,27 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Démarré&#xa0;:</translation>
     </message>
     <message>
-        <source>Nice:</source>
-        <translation>Nice&#xa0;:</translation>
+        <source>Priority (nice):</source>
+        <translation>Priorité (nice)&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The open files of another user’s process can’t be read.</source>
+        <translation>Les fichiers ouverts du processus d’un autre utilisateur ne peuvent pas être lus.</translation>
+    </message>
+    <message>
+        <source>The open files of this process can’t be read.</source>
+        <translation>Les fichiers ouverts de ce processus ne peuvent pas être lus.</translation>
+    </message>
+    <message>
+        <source>1 more descriptor isn’t listed.</source>
+        <translation>1 autre descripteur n’est pas listé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more descriptors aren’t listed.</source>
+        <translation>
+            <numerusform>%Ln autre descripteur n’est pas listé.</numerusform>
+            <numerusform>%Ln autres descripteurs ne sont pas listés.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Scheduler Policy:</source>
@@ -22522,28 +28652,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Local socket %1</source>
         <translation>Socket local %1</translation>
     </message>
-    <message>
-        <source>The open files of another user&apos;s process can&apos;t be read.</source>
-        <translation>Les fichiers ouverts du processus d’un autre utilisateur ne peuvent pas être lus.</translation>
-    </message>
-    <message>
-        <source>The open files of this process can&apos;t be read.</source>
-        <translation>Les fichiers ouverts de ce processus ne peuvent pas être lus.</translation>
-    </message>
-    <message>
-        <source>1 more descriptor isn&apos;t listed.</source>
-        <translation>1 autre descripteur n’est pas listé.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln more descriptors aren&apos;t listed.</source>
-        <translation>
-            <numerusform>%Ln autre descripteur n’est pas listé.</numerusform>
-            <numerusform>%Ln autres descripteurs ne sont pas listés.</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>activity::Performance</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
     <message>
         <source>%1/s</source>
         <translation>%1/s</translation>
@@ -22832,31 +28947,31 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Continuer (SIGCONT)</translation>
     </message>
     <message>
-        <source>Development session: only the nested session&apos;s processes can be quit.</source>
+        <source>Development session: only the nested session’s processes can be quit.</source>
         <translation>Session de développement&#xa0;: seuls les processus de la session imbriquée peuvent être quittés.</translation>
     </message>
     <message>
-        <source>The process couldn&apos;t be quit.</source>
-        <translation>Le processus n’a pas pu être quitté.</translation>
-    </message>
-    <message>
-        <source>The signal couldn&apos;t be sent.</source>
+        <source>The signal couldn’t be sent.</source>
         <translation>Le signal n’a pas pu être envoyé.</translation>
     </message>
     <message>
-        <source>The process couldn&apos;t be quit safely.</source>
+        <source>The process couldn’t be quit.</source>
+        <translation>Le processus n’a pas pu être quitté.</translation>
+    </message>
+    <message>
+        <source>The process couldn’t be quit safely.</source>
         <translation>Le processus n’a pas pu être quitté sans risque.</translation>
     </message>
     <message>
-        <source>These processes couldn&apos;t all be quit safely.</source>
+        <source>These processes couldn’t all be quit safely.</source>
         <translation>Ces processus n’ont pas tous pu être quittés sans risque.</translation>
     </message>
     <message>
-        <source>This app can&apos;t stop itself.</source>
+        <source>This app can’t stop itself.</source>
         <translation>Cette app ne peut pas s’arrêter elle-même.</translation>
     </message>
     <message>
-        <source>This app can&apos;t send a signal to itself.</source>
+        <source>This app can’t send a signal to itself.</source>
         <translation>Cette app ne peut pas s’envoyer de signal.</translation>
     </message>
 </context>
@@ -23040,9 +29155,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>main</name>
+    <message>
+        <source>Change how this computer looks and works.</source>
+        <translation>Changer l’aspect et le fonctionnement de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Open this page first, for example wifi or appearance.</source>
+        <translation>Ouvrir d’abord cette page, par exemple wifi ou appearance.</translation>
+    </message>
+    <message>
+        <source>With --section=wallpaper: the display whose background to change.</source>
+        <translation>Avec --section=wallpaper&#xa0;: l’écran dont changer le fond.</translation>
+    </message>
+    <message>
+        <source>Show this font file and offer to install it.</source>
+        <translation>Montrer ce fichier de police et proposer de l’installer.</translation>
+    </message>
+    <message>
+        <source>Open About Grassfield.</source>
+        <translation>Ouvrir «&#xa0;À propos de Grassfield&#xa0;».</translation>
+    </message>
+</context>
+<context>
     <name>memos::MemosApp</name>
     <message>
-        <source>There&apos;s too much text to save. Shorten a memo.</source>
+        <source>There’s too much text to save. Shorten a memo.</source>
         <translation>Il y a trop de texte à enregistrer. Raccourcissez un mémo.</translation>
     </message>
     <message>
@@ -23054,67 +29192,31 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le disque est en lecture seule.</translation>
     </message>
     <message>
-        <source>You don&apos;t have permission to save the memos.</source>
+        <source>You don’t have permission to save the memos.</source>
         <translation>Vous n’avez pas l’autorisation d’enregistrer les mémos.</translation>
     </message>
     <message>
-        <source>The memos couldn&apos;t be written.</source>
+        <source>The memos couldn’t be written.</source>
         <translation>Les mémos n’ont pas pu être enregistrés.</translation>
+    </message>
+    <message>
+        <source>Memo</source>
+        <translation>Mémo</translation>
     </message>
 </context>
 <context>
     <name>shell</name>
     <message>
-        <source>Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login.</source>
-        <translation>Grassfield a été mis à jour et son extension du compositeur est en cours de mise à jour en arrière-plan. Les barres de titre et la réduction des fenêtres reviennent dès qu’elle est terminée, ou après la prochaine ouverture de session.</translation>
-    </message>
-    <message>
-        <source>It is not built for %1 yet. Window titlebars and minimize are unavailable while it is built in the background.</source>
-        <translation>Elle n’est pas encore compilée pour %1. Les barres de titre et la réduction des fenêtres sont indisponibles pendant sa compilation en arrière-plan.</translation>
-    </message>
-    <message>
-        <source>It is not built for %1 yet, so window titlebars and minimize are unavailable. Click to build it, then log out and back in.</source>
-        <translation>Elle n’est pas encore compilée pour %1&#xa0;: les barres de titre et la réduction des fenêtres sont indisponibles. Cliquez pour la compiler, puis fermez la session et rouvrez-la.</translation>
-    </message>
-    <message>
-        <source>Compositor extension needs a rebuild</source>
-        <translation>L’extension du compositeur doit être recompilée</translation>
-    </message>
-    <message>
-        <source>Compositor extension updated</source>
-        <translation>Extension du compositeur mise à jour</translation>
-    </message>
-    <message>
         <source>It is up to date and active.</source>
         <translation>Elle est à jour et active.</translation>
     </message>
     <message>
-        <source>The compositor extension was updated. Log out and back in to use it.</source>
-        <translation>L’extension du compositeur a été mise à jour. Fermez la session et rouvrez-la pour l’utiliser.</translation>
-    </message>
-    <message>
-        <source>Compositor extension rebuilt</source>
-        <translation>Extension du compositeur recompilée</translation>
-    </message>
-    <message>
         <source>It is built for %1 and loaded.</source>
-        <translation>Elle est compilée pour %1 et chargée.</translation>
+        <translation>Elle est construite pour %1 et chargée.</translation>
     </message>
     <message>
         <source>It is built for %1. Log out and back in to use it.</source>
-        <translation>Elle est compilée pour %1. Fermez la session et rouvrez-la pour l’utiliser.</translation>
-    </message>
-    <message>
-        <source>Compositor extension not rebuilt</source>
-        <translation>Extension du compositeur non recompilée</translation>
-    </message>
-    <message>
-        <source>The build tools are missing or another build is running. Run grassfield-compositor-rebuild in a terminal to see why.</source>
-        <translation>Les outils de compilation manquent ou une autre compilation est en cours. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
-    </message>
-    <message>
-        <source>The build failed. Run grassfield-compositor-rebuild in a terminal to see why.</source>
-        <translation>La compilation a échoué. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
+        <translation>Elle est construite pour %1. Fermez la session et rouvrez-la pour l’utiliser.</translation>
     </message>
     <message>
         <source>Grassfield %1 includes important security fixes. Install it in Updates.</source>
@@ -23127,14 +29229,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Log out to finish updating</source>
         <translation>Fermez la session pour terminer la mise à jour</translation>
-    </message>
-    <message>
-        <source>Updating the compositor extension</source>
-        <translation>Mise à jour de l’extension du compositeur</translation>
-    </message>
-    <message>
-        <source>Grassfield was updated. Click to update its compositor extension, then log out and back in. Window titlebars and minimize are unavailable until then.</source>
-        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension du compositeur, puis fermez la session et rouvrez-la. Les barres de titre et la réduction des fenêtres sont indisponibles d’ici là.</translation>
     </message>
     <message>
         <source>Grassfield was updated. Log out and back in to use the new version.</source>
@@ -23165,6 +29259,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Omarchy %1 est disponible</translation>
     </message>
     <message>
+        <source>The date of this computer is wrong</source>
+        <translation>La date de cet ordinateur est fausse</translation>
+    </message>
+    <message>
+        <source>It is set to %1. Websites and updates do not work without the right date. Open Date &amp; Time to set it.</source>
+        <translation>Elle est réglée sur&#xa0;:&#xa0;%1. Sans la bonne date, les sites et les mises à jour ne marchent pas. Ouvrez Date et heure pour la régler.</translation>
+    </message>
+    <message>
         <source>Restart to finish updating</source>
         <translation>Redémarrez pour terminer la mise à jour</translation>
     </message>
@@ -23175,10 +29277,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Don’t restart this computer yet</source>
         <translation>Ne redémarrez pas encore cet ordinateur</translation>
-    </message>
-    <message>
-        <source>The update could not prepare the computer’s startup files. Open Updates for details.</source>
-        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
     </message>
     <message>
         <source>It’s taking longer than expected. Open Updates to allow system updates Grassfield hasn’t tested.</source>
@@ -23208,6 +29306,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Mises à jour installées</translation>
     </message>
     <message>
+        <source>Updating the window extension</source>
+        <translation>Mise à jour de l’extension des fenêtres</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated, and its window extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window.</source>
+        <translation>Grassfield a été mis à jour, et son extension des fenêtres se met à jour en arrière-plan. Les barres de titre des fenêtres reviennent dès que c’est fait, ou à la prochaine connexion. En attendant, Super+W ferme une fenêtre.</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated. Click to update its window extension, then log out and back in. Until then windows have no title bar: Super+W closes one.</source>
+        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension des fenêtres, puis fermez la session et rouvrez-la. D’ici là, les fenêtres n’ont pas de barre de titre&#xa0;: Super+W en ferme une.</translation>
+    </message>
+    <message>
         <source>Apps from the AUR are updated in Omarchy’s terminal. Open Updates to update them.</source>
         <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy. Ouvrez Mises à jour pour les mettre à jour.</translation>
     </message>
@@ -23232,12 +29342,68 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Certaines mises à jour se terminent à la fermeture de session. Fermez la session, puis rouvrez-la pour les utiliser.</translation>
     </message>
     <message>
+        <source>Keep your window title bars</source>
+        <translation>Gardez les barres de titre des fenêtres</translation>
+    </message>
+    <message>
+        <source>%1 was installed, and Grassfield’s extension is not built for it yet. Click to build it now: a few minutes, in the background. Otherwise windows have no title bar after you log out.</source>
+        <translation>%1 vient d’être installé, et l’extension de Grassfield n’est pas encore construite pour lui. Cliquez pour la construire maintenant&#xa0;: quelques minutes, en arrière-plan. Sinon, les fenêtres n’auront plus de barre de titre une fois la session fermée.</translation>
+    </message>
+    <message>
+        <source>It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Elle n’est pas encore construite pour&#xa0;%1. Les fenêtres n’ont pas de barre de titre pendant qu’elle se construit en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Window extension needs a rebuild</source>
+        <translation>L’extension des fenêtres doit être reconstruite</translation>
+    </message>
+    <message>
+        <source>It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Elle n’est pas encore construite pour&#xa0;%1&#xa0;: les fenêtres n’ont donc pas de barre de titre. Cliquez pour la construire&#xa0;: quelques minutes, en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Windows have no title bar. Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Les fenêtres n’ont pas de barre de titre. Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Window extension not loaded</source>
+        <translation>Extension des fenêtres non chargée</translation>
+    </message>
+    <message>
+        <source>Window extension updated</source>
+        <translation>Extension des fenêtres mise à jour</translation>
+    </message>
+    <message>
+        <source>The window extension was updated. Log out and back in to use it.</source>
+        <translation>L’extension des fenêtres a été mise à jour. Fermez la session et rouvrez-la pour l’utiliser.</translation>
+    </message>
+    <message>
+        <source>Window extension rebuilt</source>
+        <translation>Extension des fenêtres reconstruite</translation>
+    </message>
+    <message>
+        <source>Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again.</source>
+        <translation>Ses outils de construction manquent, ou une autre construction est en cours. Cliquez pour ouvrir Fenêtres dans Réglages, qui les installe et réessaie.</translation>
+    </message>
+    <message>
+        <source>Window extension not rebuilt</source>
+        <translation>Extension des fenêtres non reconstruite</translation>
+    </message>
+    <message>
+        <source>The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made.</source>
+        <translation>La construction a échoué. Cliquez pour ouvrir Fenêtres dans Réglages et réessayer. Une nouvelle version de Grassfield apporte l’extension toute prête.</translation>
+    </message>
+    <message>
         <source>The updates are installed. Restart when you’re ready.</source>
         <translation>Les mises à jour sont installées. Redémarrez quand vous le souhaitez.</translation>
     </message>
     <message>
         <source>The updates are installed. Open Updates to finish them.</source>
         <translation>Les mises à jour sont installées. Ouvrez Mises à jour pour les terminer.</translation>
+    </message>
+    <message>
+        <source>The update could not prepare the computer’s start-up files. Open Updates for details.</source>
+        <translation>La mise à jour n’a pas pu préparer les fichiers de démarrage de l’ordinateur. Ouvrez Mises à jour pour en savoir plus.</translation>
     </message>
     <message>
         <source>Open Updates to try again.</source>
@@ -23253,7 +29419,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>These displays are connected together for the first time. Open Displays Settings to arrange them and choose the main display.</source>
-        <translation>Ces écrans sont connectés ensemble pour la première fois. Ouvrez les réglages Moniteurs pour les disposer et choisir l’écran principal.</translation>
+        <translation>Ces écrans sont connectés ensemble pour la première fois. Ouvrez Réglages › Écrans pour les disposer et choisir l’écran principal.</translation>
     </message>
     <message>
         <source>Some settings could not be applied</source>
@@ -23261,11 +29427,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Grassfield Settings is not installed</source>
-        <translation>Réglages Grassfield n’est pas installé</translation>
+        <translation>Réglages n’est pas installé</translation>
     </message>
     <message>
         <source>Install the grassfield-desktop package to open Settings.</source>
-        <translation>Installez le paquet grassfield-desktop pour ouvrir les Réglages.</translation>
+        <translation>Installez le paquet grassfield-desktop pour ouvrir Réglages.</translation>
     </message>
     <message>
         <source>Glance is not available</source>
@@ -23276,20 +29442,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Installez le paquet grassfield-desktop pour prévisualiser les fichiers avec Espace.</translation>
     </message>
     <message>
-        <source>Compositor extension not loaded</source>
-        <translation>Extension du compositeur non chargée</translation>
-    </message>
-    <message>
         <source>Hyprland %1</source>
         <translation>Hyprland %1</translation>
     </message>
     <message>
         <source>this version of Hyprland</source>
-        <translation>cette version de Hyprland</translation>
-    </message>
-    <message>
-        <source>Window titlebars and minimize are unavailable (compositor extension not loaded).</source>
-        <translation>Les barres de titre et la réduction des fenêtres sont indisponibles (extension du compositeur non chargée).</translation>
+        <translation>cette version d’Hyprland</translation>
     </message>
 </context>
 </TS>

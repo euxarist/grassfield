@@ -56,12 +56,32 @@ TestCase {
         return field;
     }
 
+    // Its ring stands outside it, whole: the field clips a long name, and clipped its own ring (A5-16).
+    function test_theRingIsOutsideTheField(): void {
+        const field = makeField();
+        const ring = findChild(field, "renameRing");
+        verify(ring !== null && ring.visible);
+        verify(ring.x < 0 && ring.width > field.width && !field.clip && !ring.parent.clip);
+    }
+
     function test_returnCommits(): void {
         makeField();
         keyClick(Qt.Key_N);
         keyClick(Qt.Key_Return);
         compare(test.committed, ["n.txt"]);
         compare(test.canceled, 0);
+    }
+
+    // A refused name comes back in the field, whole, with the cursor at its end (audit of 2026-12-24, U13).
+    function test_aRefusedNameIsCorrectedNotTypedAgain(): void {
+        const field = createTemporaryObject(fieldComponent, host, {draft: "photo.jpg"});
+        verify(field !== null);
+        tryVerify(() => field.children[0].activeFocus);
+        compare(field.children[0].text, "photo.jpg");
+        compare(field.children[0].selectedText, "");
+        keyClick(Qt.Key_2);
+        keyClick(Qt.Key_Return);
+        compare(test.committed, ["photo.jpg2"]);
     }
 
     function test_escapeCancels(): void {

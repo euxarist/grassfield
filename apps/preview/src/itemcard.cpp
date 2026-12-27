@@ -59,11 +59,11 @@ Opener openerOf(const QString &path)
     return {QStringLiteral("open"), facts.mimeType};
 }
 
-QStringList iconNames(const QString &path)
+QStringList iconNames(const QString &path, bool byName)
 {
     const QFileInfo info(path);
     if (!info.isDir()) {
-        const QMimeType type = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault);
+        const QMimeType type = QMimeDatabase().mimeTypeForFile(path, byName ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault);
         return {type.iconName(), type.genericIconName(), QStringLiteral("text-x-generic")};
     }
     static const QList<QPair<QStandardPaths::StandardLocation, QString>> roles = {
