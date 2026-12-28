@@ -1,0 +1,113 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Window
+import Quickshell
+import qs.search
+
+// The real Search, its files read by the real find-files.py, and a window that shows the results as its panel does (P4:
+// tests/shell/search_files_time.sh reads the "search keystroke->files" lines this makes).
+ShellRoot {
+    id: root
+
+    property var failures: []
+
+    function check(name: string, ok: bool): void {
+        if (!ok) {
+            failures.push(name);
+            console.log("  not so: " + name + " " + JSON.stringify([search.query, search.filesKeyMs, search.filesListed, search.items.map(i => [i.kind, i.title])]).slice(0, 700));
+        }
+    }
+
+    Search {
+        id: search
+    }
+
+    Window {
+        id: panel
+        width: 400
+        height: 300
+        visible: true
+
+        Column {
+            Repeater {
+                model: search.items
+
+                Text {
+                    required property var modelData
+                    text: modelData.title
+                }
+            }
+        }
+
+        FilesFrame {
+            controller: search
+            window: search.open ? panel : null
+        }
+    }
+
+    // As the field does on a key.
+    function key(text: string): void {
+        search.keyStartMs = Date.now();
+        search.setQuery(text);
+        search.keyStartMs = 0;
+    }
+
+    function files(): int {
+        return search.items.filter(i => i.kind === "file").length;
+    }
+
+    // One step after the other, each once its searches ended and a frame had the time to be shown.
+    property int step: 0
+    property int waited: 0
+    property int quiet: 0
+    readonly property var steps: [() => {
+        search.show("");
+        console.log("probe: found");
+        key("report");
+    }, () => {
+        check("three files", files() === 3);
+        check("nothing waits once they are shown", search.filesKeyMs === 0 && search.filesListed === "");
+        console.log("probe: replaced");
+        key("repo");
+        key("report");
+    }, () => {
+        check("the second query's files", files() === 3);
+        console.log("probe: none");
+        key("nothinghasthisname");
+    }, () => {
+        check("no file", files() === 0 && search.filesListed === "");
+        console.log("probe: untyped");
+        search.setQuery("report");
+    }, () => {
+        check("files of a query nobody typed", files() === 3 && search.filesListed === "");
+        console.log("probe: disk");
+        key("deepnote");
+    }, () => {
+        check("the file only the whole reading finds", files() === 1);
+        console.log("probe: closed");
+        search.hide();
+        key("report");
+    }, () => {
+        check("a closed Search shows nothing", files() === 3 && search.filesListed === "index");
+        console.log("probe: end");
+        console.log("search-files-time: " + (failures.length === 0 ? "PASS" : "FAIL " + failures.join("; ")));
+        Qt.exit(failures.length === 0 ? 0 : 1);
+    }]
+
+    Timer {
+        interval: 25
+        repeat: true
+        running: true
+        onTriggered: {
+            root.quiet = search.filesPending ? 0 : root.quiet + 1;
+            if (++root.waited > 600) {
+                console.log("search-files-time: FAIL step " + root.step + " did not end");
+                Qt.exit(1);
+            } else if (root.quiet >= 8) {
+                root.waited = 0;
+                root.quiet = 0;
+                root.steps[root.step++]();
+            }
+        }
+    }
+}

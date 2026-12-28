@@ -165,6 +165,10 @@ Scope {
     // Latency log (P4): timestamps taken at the IPC call and at the keystroke.
     property real openStartMs: 0
     property real keyStartMs: 0
+    // The keystroke whose files are still to be shown (0: none, or not typed), and what found the first ones, once they are in the
+    // results: FilesFrame.qml waits for the frame that shows them.
+    property real filesKeyMs: 0
+    property string filesListed: ""
 
     property var appRecords: []
     property var usage: Ranking.newUsage()
@@ -324,6 +328,8 @@ Scope {
         leaveChips();
         fileHits = [];
         filesAnswered = "";
+        filesKeyMs = keyStartMs;
+        filesListed = "";
         cancelFiles();
         const locale = Qt.locale();
         find = showDocuments && filesCommand.length > 0 ? Find.read(text, {now: new Date(), weekStart: locale.firstDayOfWeek % 7, monthFirst: locale.dateFormat(Locale.ShortFormat).startsWith("M"),
@@ -1023,7 +1029,7 @@ Scope {
     Timer {
         id: findTimer
         interval: 100
-        onTriggered: root.mergeFiles()
+        onTriggered: root.mergeFiles("filters")
     }
 
     function startFind(): void {
@@ -1062,11 +1068,11 @@ Scope {
         if (findState !== "done")
             findState = "failed";
         findTimer.stop();
-        mergeFiles();
+        mergeFiles("filters");
     }
 
-    // The files whose name holds the query as it is written, then those of the sentence.
-    function mergeFiles(): void {
+    // The files whose name holds the query as it is written, then those of the sentence. `from`: what just answered, for the latency log.
+    function mergeFiles(from: string): void {
         const ctx = {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: Date.now()};
         const byPath = {};
         for (const f of filesFound)
@@ -1079,6 +1085,15 @@ Scope {
         fileHitsOnly = true;
         compute();
         fileHitsOnly = false;
+        if (filesKeyMs > 0 && filesListed === "" && items.some(i => i.kind === "file"))
+            filesListed = from;
+    }
+
+    // The frame that shows the first files of a typed query (P4): one line for each query, without its words.
+    function filesShown(): void {
+        console.info("grassfield-shell: search keystroke->files", Date.now() - filesKeyMs, "ms,", items.filter(i => i.kind === "file").length, "files via", filesListed);
+        filesKeyMs = 0;
+        filesListed = "";
     }
 
     // The filters in words, and what Return does: Files with the same search, where each one is a row to change.
@@ -1105,7 +1120,8 @@ Scope {
             filesStopped = !Files.readToTheEnd(text);
             filesAnswered = proc.term;
         }
-        mergeFiles();
+        // A search in what files hold starts later (fileTimer): it is told apart.
+        mergeFiles(find !== null && find.holds !== "" ? "contents" : proc.whole ? "the disk" : "index");
         console.info("grassfield-shell: search files via", proc.whole ? "the disk" : "index", filesFound.length, "results, merge", Date.now() - t0, "ms");
     }
 

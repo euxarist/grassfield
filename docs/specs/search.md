@@ -32,7 +32,7 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 | ID | Test | Level |
 |---|---|---|
 | S2/S3/S4 | QML TestCase for ranking, calculator parser, unit converter | L0 |
-| S1/S2 | timestamped log scenario in nested | L1 |
+| S1/S2/S5 | timestamped log scenario in nested (S2, S5: `just gate-search --nested`) | L1 |
 | S5 | `localsearch` provider latency test on the owner's index | L2† |
 | Form (lot 5; the field integrated, UI audit 5.7) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in Inter 13/600 and never Fraunces, the field inside the panel (the shared SearchField, its glyph, its keys), the panel's corner and one blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted); `tests/unit/tst_visualaudit.qml` (the rows in the type scale, at Text Size 1 and 1.3), `tests/unit/tst_shellforms.qml` (`SearchField.glyph`) | L0 |
 
@@ -144,7 +144,11 @@ Settings > Search > Commands.
   follow `shown` (a late press is swallowed), its blur goes as the fade starts, and the view resets once it is unmapped
   (`Search.released`, U9). The compositor adds no fade (`windows.lua`, `gf-panels-no-anim`). Tests: `tests/unit/tst_panelmotion.qml`,
   `tests/shell/panel_exit_wiring.sh`.
-- Latency is logged by the shell: `search open->visible N ms` (IPC call to first frame) and `search keystroke->results N ms`.
+- Latency is logged by the shell: `search open->visible N ms` (IPC call to first frame), `search keystroke->results N ms` (computed, without the
+  render) and `search keystroke->files N ms, M files via <index | the disk | contents | filters>`: from the key to the frame that shows the first
+  files of the query, once per query, only for a typed one and only when files are found (`FilesFrame.qml` listens to the window's frames while files
+  wait to be shown, and asks for none). No line holds a word of the query. Gate P4 judges them (`docs/testing/gates.md`). Test:
+  `tests/shell/search_files_time.sh`.
 - The pointer selects a row only when it moves (`PointerGate.js`, `SearchPanel.pointerMoved`): the panel opening under a pointer
   at rest, or results arriving under it while typing, leave the selection on the best result, so Return opens what the keyboard
   chose. A click on a row still opens it. Test: `tests/unit/tst_searchpointer.qml`.

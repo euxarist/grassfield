@@ -13,26 +13,69 @@ r1=$root/scripts/gates/r1-restart.sh
 # ---- P4 ----
 if command -v plocate >/dev/null && command -v updatedb >/dev/null; then
   out=$(P4_FIXTURE_DIR=$tmp/fx bash "$p4" --files 1000 --runs 2 2>&1) && rc=0 || rc=$?
-  desc="P4 on a fixture: the provider alone is PROXY (never PASS), the fixture is removed afterwards"
-  check bash -c 'grep -q "^P4 files: PROXY find-files on 1000 files" <<<"$1" && grep -q "excludes the shell" <<<"$1" && [[ $2 == 0 && ! -e "$3/fx" ]]' _ "$out" "$rc" "$tmp"
+  desc="P4 on a fixture: the provider alone is PROXY (never PASS, exit 2), the fixture is removed afterwards"
+  check bash -c 'grep -q "^P4 files: PROXY find-files on 1000 files" <<<"$1" && grep -q "excludes .*the shell" <<<"$1" && [[ $2 == 2 && ! -e "$3/fx" ]]' _ "$out" "$rc" "$tmp"
   out=$(P4_FIXTURE_DIR=$tmp/fx bash "$p4" --files 1000 --runs 1 --limit-ms 0 2>&1) && rc=0 || rc=$?
   desc="P4: a provider slower than the limit FAILS (a lower bound over the limit is conclusive)"
   check bash -c 'grep -q "^P4 files: FAIL" <<<"$1" && [[ $2 == 1 ]]' _ "$out" "$rc"
 else
   echo "SKIP: plocate/updatedb not installed"
 fi
-printf 'x search keystroke->results 12 ms, 3 results\nx search keystroke->results 31 ms, 3 results\n' >"$tmp/apps-ok.log"
-printf 'x search keystroke->results 80 ms, 3 results\n' >"$tmp/apps-slow.log"
-printf 'x search files via plocate 120 results, merge 40 ms\n' >"$tmp/files.log"
-out=$(bash "$p4" --files 0 --shell-log-apps "$tmp/apps-ok.log" 2>&1) && rc=0 || rc=$?
+line() { printf '  INFO qml: grassfield-shell: %s\n' "$@"; }
+line 'search keystroke->results 12 ms, 3 results' 'search keystroke->results 31 ms, 3 results' >"$tmp/apps-ok.log"
+line 'search keystroke->results 80 ms, 3 results' >"$tmp/apps-slow.log"
+line 'search files via index 120 results, merge 40 ms' >"$tmp/merge.log"
+line 'search keystroke->files 180 ms, 20 files via index' 'search keystroke->files 240 ms, 3 files via index' \
+  'search keystroke->files 1900 ms, 1 files via the disk' 'search keystroke->files 900 ms, 2 files via contents' >"$tmp/files.log"
+line 'search keystroke->files 180 ms, 20 files via index' 'search keystroke->files 410 ms, 3 files via index' 'search keystroke->files 420 ms, 3 files via index' >"$tmp/files-slow.log"
+p4run() { out=$(bash "$p4" "$@" 2>&1) && rc=0 || rc=$?; }
+says() { grep -q -- "$1" <<<"$out" && [[ $rc == "$2" ]]; } # <what the output holds> <exit code>
+p4run --files 0 --shell-log-apps "$tmp/apps-ok.log"
 desc="P4: app results from the shell's own timestamps within 50 ms: PASS"
-check bash -c 'grep -q "^P4 app results per keystroke (shell): PASS" <<<"$1" && [[ $2 == 0 ]]' _ "$out" "$rc"
-out=$(bash "$p4" --files 0 --shell-log-apps "$tmp/apps-slow.log" 2>&1) && rc=0 || rc=$?
+check says "^P4 app results per keystroke: PASS" 0
+p4run --files 0 --shell-log-apps "$tmp/apps-slow.log"
 desc="P4: app results over 50 ms: FAIL, exit 1"
-check bash -c 'grep -q "^P4 app results per keystroke (shell): FAIL" <<<"$1" && [[ $2 == 1 ]]' _ "$out" "$rc"
-out=$(bash "$p4" --files 0 --shell-log-files "$tmp/files.log" 2>&1) && rc=0 || rc=$?
-desc="P4: the shell logs only the merge of file results: PROXY, not PASS"
-check bash -c 'grep -q "^P4 file results (shell): PROXY" <<<"$1" && grep -q "lower bound" <<<"$1"' _ "$out"
+check says "^P4 app results per keystroke: FAIL" 1
+p4run --files 0 --shell-log-files "$tmp/files.log"
+desc="P4: files on the screen within 300 ms of the key: PASS, and what only the disk or the contents gave is told apart"
+check says "^P4 files, key to screen: PASS n=2 median=180 p95=180 max=240 ms" 0
+check says "found by the disk, not judged: n=1 median=1900" 0
+check says "found by contents, not judged: n=1 median=900" 0
+p4run --files 0 --shell-log-files "$tmp/files-slow.log"
+desc="P4: files later than 300 ms: FAIL, exit 1"
+check says "^P4 files, key to screen: FAIL n=3" 1
+p4run --files 0 --shell-log-files "$tmp/merge.log"
+desc="P4: a shell that logs only the merge of the files is NOT VERIFIED, exit 2"
+check says "^P4 files, key to screen: NOT VERIFIED" 2
+p4run --files 0 --shell-log-files "$tmp/files.log" --min 3
+desc="P4: fewer searches than needed are NOT VERIFIED"
+check says "^P4 files, key to screen: NOT VERIFIED (2 of the 3" 2
+# The owner's session: the running version's searches, and no other's.
+{
+  line 'started, version 1.0.0-rc18, plugin protocol gfc/1 lock unlocked'
+  for ((i = 0; i < 25; i++)); do line 'search keystroke->files 900 ms, 3 files via index' 'search keystroke->results 90 ms, 3 results'; done
+  line 'started, version 1.0.0-rc19, plugin protocol gfc/1 lock unlocked'
+  for ((i = 0; i < 12; i++)); do line 'search keystroke->files 210 ms, 3 files via index' 'search keystroke->results 9 ms, 3 results'; done
+  line 'started, version 1.0.0-rc19, plugin protocol gfc/1 lock unlocked'
+  for ((i = 0; i < 12; i++)); do line 'search keystroke->files 220 ms, 3 files via index' 'search keystroke->results 9 ms, 3 results'; done
+} >"$tmp/journal"
+P4_JOURNAL_FILE=$tmp/journal P4_HOME_FILES=250000 p4run --real
+desc="P4 --real: the running version's searches over two starts, none of the earlier version's: PASS"
+check says "^P4 files, key to screen: PASS n=24 .*max=220 ms" 0
+check says "^P4: Grassfield 1.0.0-rc19, " 0
+P4_JOURNAL_FILE=$tmp/journal P4_HOME_FILES=4000 p4run --real
+desc="P4 --real: a home folder of fewer than 100,000 files has no verdict, exit 2"
+check says "^P4 files, key to screen: NO VERDICT n=24" 2
+P4_JOURNAL_FILE=$tmp/journal P4_HOME_FILES=4000 p4run --real --limit-ms 215
+desc="P4 --real: too slow on few files is still a FAIL"
+check says "^P4 files, key to screen: FAIL" 1
+head -n 60 "$tmp/journal" >"$tmp/journal-few"
+P4_JOURNAL_FILE=$tmp/journal-few P4_HOME_FILES=250000 p4run --real
+desc="P4 --real: fewer than 20 searches are NOT VERIFIED, and it says what to do"
+check says "Open Search, type the start of a file's name" 2
+P4_JOURNAL_FILE=/dev/null p4run --real
+desc="P4 --real: no shell in the journal is NOT VERIFIED"
+check says "^P4 all: NOT VERIFIED (no start of the shell" 2
 out=$(bash "$p4" --files 0 2>&1) && rc=0 || rc=$?
 desc="P4: nothing to measure is NOT VERIFIED"
 check grep -q "^P4 all: NOT VERIFIED" <<<"$out"
