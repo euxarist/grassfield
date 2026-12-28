@@ -1255,6 +1255,7 @@
  {"path": "tests/unit/tst_searchmenus.qml", "layer": "headless"},
  {"path": "tests/unit/portal/tst_documenttext.cpp", "layer": "logic"},
  {"path": "tests/shell/search_find.sh", "layer": "headless"},
+ {"path": "tests/shell/search_files_time.sh", "layer": "headless"},
  {"path": "tests/shell/search_details/shell.qml", "layer": "headless"},
  {"path": "tests/shell/search_why.sh", "layer": "headless"},
  {"path": "tests/shell/search_explain.sh", "layer": "headless"},
