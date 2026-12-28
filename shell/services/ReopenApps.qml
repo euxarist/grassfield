@@ -1,10 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.platform
 import "ReopenApps.js" as Logic
 
 // The apps that were open when the person left are started again at their next login (Settings > General > Login Items;

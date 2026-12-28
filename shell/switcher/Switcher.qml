@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "../dock/DockModel.js" as DockModel
 import "SwitcherModel.js" as Model

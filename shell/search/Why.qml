@@ -1,9 +1,9 @@
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "Why.js" as Logic
 
 // "Why is it slow?" (ADR-0094 D-11; docs/specs/diagnosis.md): the command, the measure, and the findings in words. No

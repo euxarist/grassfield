@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 
 // Gate P5 marker: the session is "usable" once the menu bar and the Dock of every output have drawn a first frame (after the
 // session's entrance, ADR-0040 step 6: both wait for it, so P5 counts the wallpaper and the entrance). The

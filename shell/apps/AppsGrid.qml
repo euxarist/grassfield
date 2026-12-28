@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
 import "Arrangement.js" as Arrangement
 
 // The scrolling grid of the Apps panel: one AppsCell per item, virtualised (only the rows in view and a

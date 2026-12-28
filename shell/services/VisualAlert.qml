@@ -1,8 +1,9 @@
 pragma Singleton
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.platform
 import "VisualAlertLogic.js" as VisualAlertLogic
 
 // The visual alert (cahier des charges section 11 and section 13, Q-27; docs/specs/osd.md § Visual alert): with Settings >

@@ -1,6 +1,6 @@
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 
 // The computer's power button (docs/specs/shortcuts.md): what to do, Sleep first, as the Grassfield menu offers it. Nothing counts down
 // and nothing happens without a choice: the button is easily pressed by mistake, and Shut Down is one click here, so it is never

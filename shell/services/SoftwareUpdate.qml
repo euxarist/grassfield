@@ -1,8 +1,8 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import Grassfield.Ui
 
 // Software Update's checks (ADR-0033 d; docs/specs/updates.md U4, U7-U10, U18, U20, U22). The shell is the only checker:

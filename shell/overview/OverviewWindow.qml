@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "ClientChrome.js" as ClientChrome
 import "Layout.js" as Layout
 import "V2.js" as V2

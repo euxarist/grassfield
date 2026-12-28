@@ -1,9 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.platform
 import "NotResponding.js" as Logic
 
 // Apps that do not respond (ADR-0035 D-3, step 3; spec system-dialogs.md section 4). Hyprland runs `hyprland-dialog` when

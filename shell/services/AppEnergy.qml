@@ -1,11 +1,12 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import qs.lib
-import qs.platform
 import "AppEnergyLogic.js" as Logic
 
 // Apps the person cannot see get less CPU and I/O; the app in front never (ADR-0048; Settings > Battery > Options…,

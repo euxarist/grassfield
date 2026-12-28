@@ -1,10 +1,11 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
-import qs.platform
 import "../lib/WindowSets.js" as Sets
 import "../platform/Minimized.js" as Minimized
 

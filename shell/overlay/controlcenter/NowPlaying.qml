@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
-import qs.services
-import qs.overlay.controlcenter
 
 // Now Playing (CC7; docs/design-system.md section 12.12): one strip across the panel, a 4x1 tile: the artwork, the title and the
 // artist on two lines, then previous / play-pause / next of the active MPRIS player. Quick Settings shows it only while something

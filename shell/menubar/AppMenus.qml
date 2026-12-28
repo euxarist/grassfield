@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.notifications
+import qs.platform.shortcuts
+import "model"
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.notifications
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
-import "model"
 
 // Live context and actions of the application menus (app, File, Window). Models come from
 // AppMenuModel (pure); every item runs a real action through the platform layer.

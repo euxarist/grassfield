@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import "UpdateNotice.js" as UpdateNotice
 
 // Watches the installed package version against what this session runs (GF-083). `updatePending` turns true once the

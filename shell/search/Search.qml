@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
-import QtQuick
-import Quickshell
-import qs.lib
-import Quickshell.Io
-import Grassfield.Ui
-import qs.notifications
 import qs.platform
+import qs.lib
+import qs.notifications
 import qs.platform.shortcuts
 import qs.services
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Grassfield.Ui
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
 import "Ask.js" as Ask

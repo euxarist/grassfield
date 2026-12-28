@@ -1,8 +1,8 @@
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 import "DisplayArrival.js" as Arrival
 
 // A combination of displays never seen before (ADR-0044 amendment A-1): once the connected displays have settled

@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.platform
 
 // The window of What's New (cahier des charges section 6.11; docs/specs/updates.md U40): one overlay layer on the main display
 // while the notes are presented. It holds the keyboard (Exclusive) from the moment it shows, so Return and Esc reach the panel

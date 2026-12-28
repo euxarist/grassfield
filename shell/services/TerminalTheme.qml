@@ -1,9 +1,9 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 import "TerminalThemeLogic.js" as Logic
 
 // Terminal and developer apps follow the appearance (ADR-0045 OC-11; Settings > Appearance > Terminal and Developer Apps).

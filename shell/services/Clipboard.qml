@@ -1,9 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.platform
 import "ClipboardLogic.js" as Logic
 
 // The clipboard (ADR-0034): runs grassfield-clipboard-helper with the display socket it may watch (never one it was not given: in a

@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.platform
-import qs.services
-import qs.overlay.controlcenter
 import "../services/StatsLogic.js" as Logic
 
 // System Stats (docs/specs/menubar.md item 6, "System Stats"): the status item's popover under the menu bar (popup kind

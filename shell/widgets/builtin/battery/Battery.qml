@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.widgets
 import QtQuick
 import QtQuick.Shapes
 import Quickshell.Services.UPower
 import Grassfield.Ui
-import qs.widgets
 
 // Battery widget: charge ring and state from UPower (small: ring; medium: ring, state and time), in the words the menu bar,
 // Quick Settings and Settings use (BatteryLogic: one wording, one duration, the shared low threshold).

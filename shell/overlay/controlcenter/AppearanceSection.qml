@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.overlay.controlcenter
 
 // Appearance (Light/Dark) and Material (transparency, Reduce Transparency, Reduce Motion), CC8.
 // Every change is applied live and persisted to grassfield.json through Settings.

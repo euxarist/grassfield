@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
 
 // The OSD (spec docs/specs/osd.md): volume, the microphone, brightness, keyboard brightness, the input source and the active layout, shown on the active display
 

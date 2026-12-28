@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.dock
+import qs.services
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Window
 import Quickshell
 import Grassfield.Ui
-import qs.dock
-import qs.services
 import "../dock/Stacks.js" as Stacks
 
 // A folder stack of the Dock opened (cahier des charges R-4.2.3; docs/design-system.md section 12.4; docs/specs/dock.md

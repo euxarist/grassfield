@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import QtQml
 import Grassfield.Ui
-import qs.services
 import "StatusLogic.js" as Logic
 
 // The status overflow's menu (popup kind "statusmore", payload {items}; docs/specs/menubar.md 7a): one row per status item the bar

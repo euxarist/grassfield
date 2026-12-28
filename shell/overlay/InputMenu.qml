@@ -1,7 +1,7 @@
-import QtQuick
-import Grassfield.Ui
 import qs.platform
 import qs.services
+import QtQuick
+import Grassfield.Ui
 
 // The Input menu (the input source's abbreviation in the menu bar, popup kind "input"): the input sources with a check on the
 // one in use, a separator, Emoji & Characters… (the character popover, as Control-Super-Space opens it; owner decision Q-25,

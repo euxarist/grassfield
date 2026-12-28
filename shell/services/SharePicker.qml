@@ -1,11 +1,12 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import qs.lib
-import qs.platform
 import "SharePicker.js" as Logic
 
 // The screen-sharing picker's channel (ADR-0035 D-6, step 7a; spec system-dialogs.md section 3). xdph runs the stand-in

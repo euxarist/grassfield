@@ -1,6 +1,6 @@
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 
 // Stay Awake's menu in the menu bar (R-6.14.8, ADR-0079 section 3.4): it says that it is on and until when, and turns it off.
 PopupMenu {

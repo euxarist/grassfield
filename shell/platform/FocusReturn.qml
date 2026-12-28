@@ -1,9 +1,9 @@
 pragma Singleton
+import qs.services // layering-exception: GF-087
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Grassfield.Ui
-import qs.services // layering-exception: GF-087
 import "FocusReturn.js" as FR
 import "StagesState.js" as StagesState
 

@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
-import QtQuick
-import Quickshell
-import qs.lib
-import Quickshell.Io
-import Grassfield.Ui
 import qs.platform
+import qs.lib
 import qs.platform.shortcuts
 import qs.services
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Grassfield.Ui
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "../search/Ranking.js" as Ranking // layering-exception: GF-087
 import "Arrangement.js" as Arrangement

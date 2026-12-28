@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "../services/PopupKinds.js" as PopupKinds
 
 // Keyboard Shortcuts (Super+/, the Grassfield menu; docs/specs/shortcuts.md): every key of the session, by group, with a search

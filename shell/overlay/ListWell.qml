@@ -1,7 +1,7 @@
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
-import qs.services
 
 // The list of a sheet (Mise en place): a well with its hairline, as many rows as it is given before it scrolls, the shared ring round
 // it while the list has the keyboard. The rows, the keys and the current row are the host's.

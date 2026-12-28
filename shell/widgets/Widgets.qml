@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "Placements.js" as Placements
 
 // Widget placements (widgets/1, docs/specs/widgets.md): where each widget sits, in the Notification

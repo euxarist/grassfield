@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.platform
-import qs.services
-import qs.overlay.controlcenter
 import "../services/AgentUsageLogic.js" as Logic
 
 // Agent Usage (docs/specs/menubar.md, "Agent Usage"): the status item's popover under the menu bar. It displays the records

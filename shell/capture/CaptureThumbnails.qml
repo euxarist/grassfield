@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "CaptureThumbs.js" as Thumbs
 
 // The floating thumbnail (spec docs/specs/capture-suite.md § 3.2, ADR-0066 D-1 and D-9; slices A2 and A3): after a capture the

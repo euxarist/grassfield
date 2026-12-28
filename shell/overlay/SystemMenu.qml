@@ -1,7 +1,7 @@
-import QtQuick
-import Grassfield.Ui
 import qs.platform
 import qs.services
+import QtQuick
+import Grassfield.Ui
 
 // Grassfield menu (the Grassfield mark): About Grassfield, Settings, Help, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Hibernate/Restart/Shut Down,
 // Lock Screen, Log Out; the lexicon's words (cahier R-4.8.5, docs/design-system.md section 13).

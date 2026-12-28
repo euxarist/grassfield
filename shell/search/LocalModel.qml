@@ -1,8 +1,8 @@
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.services
 import "LocalModel.js" as Ollama
 import "Say.js" as Say
 

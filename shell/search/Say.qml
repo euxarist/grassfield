@@ -1,7 +1,7 @@
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
 import "Say.js" as Logic
 import "Steps.js" as StepsJs
 

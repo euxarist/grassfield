@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.overlay.controlcenter
 import "Model.js" as Model
 
 // Expanded Bluetooth section (CC2): the paired devices with their battery when they say it. A click connects a device; on one that

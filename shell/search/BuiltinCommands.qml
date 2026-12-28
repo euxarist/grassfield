@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.notifications
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
-import qs.notifications
 import "BuiltinCommands.js" as Builtin
 import "Steps.js" as StepsJs
 import "../platform/Minimized.js" as Minimized

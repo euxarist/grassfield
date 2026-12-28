@@ -1,8 +1,8 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import "DrawingLogic.js" as Logic
 
 // A computer that draws without a graphics card (a virtual machine, a card without its driver): the Mist, its blur and the motions are

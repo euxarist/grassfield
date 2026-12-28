@@ -1,7 +1,7 @@
-import QtQuick
-import Grassfield.Ui
 import qs.menubar
 import qs.services
+import QtQuick
+import Grassfield.Ui
 
 // Application menus (T0): the app-name menu, File and Window, selected by the popup kind
 // (app | appfile | appwindow). Items come from AppMenuModel and run through AppMenus.run().

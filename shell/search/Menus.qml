@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "Menus.js" as Logic
 import "../platform/MenuBridge.js" as Bridge
 

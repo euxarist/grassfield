@@ -1,8 +1,8 @@
+import qs.platform
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.platform
-import qs.services
-import qs.overlay.controlcenter
 
 // The Now Playing status item's popover (popup kind "nowplaying"): the Quick Settings tile (artwork, title, artist, previous /
 // play-pause / next of the active player, Media service) on the one popover form (Popover: the panel class, the floating

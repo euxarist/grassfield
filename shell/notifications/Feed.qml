@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.widgets
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
-import qs.widgets
 import "CenterLogic.js" as CenterLogic
 
 // Le Fil / The Feed (N7; cahier des charges § 6.7, R-4.8.5, R-7.7; docs/design-system.md sections 4.3, 8 and 12.11): the history

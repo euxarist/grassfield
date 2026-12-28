@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.widgets
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
-import qs.services
-import qs.widgets
 
 // Now Playing widget: the active MPRIS player's track (small: art and title; medium: art, title,
 // artist and transport). Says "Nothing playing" when no player runs or nothing is loaded. Transport

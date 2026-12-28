@@ -1,7 +1,7 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import "RecentItemsLogic.js" as Logic
 import "../search/Files.js" as Files // layering-exception: GF-087

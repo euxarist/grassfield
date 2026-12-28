@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
 import Quickshell.Io
 import Quickshell.Bluetooth
 import "../overlay/controlcenter/Model.js" as Model // layering-exception: GF-087

@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "../services/CaptureFile.js" as CaptureFile
 
 // The capture timer's countdown (spec docs/specs/system-dialogs.md "Capture toolbar" SC12, ADR-0045 OC-1): while the helper

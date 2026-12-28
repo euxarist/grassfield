@@ -1,11 +1,11 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Grassfield.I18n
 import Grassfield.Ui
-import qs.lib
 import "../lib/InputSource.js" as Logic
 
 // Keyboard layout (input source) changes from the compositor, for the input source HUD of shell/osd (it shows the

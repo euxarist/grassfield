@@ -1,8 +1,8 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import Quickshell.Services.UPower
 import Grassfield.Ui
 

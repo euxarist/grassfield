@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
 
 // One cell of the Apps grid: an application's icon or a folder's tile (its first four apps), the name under it (one or two lines,
 // elided), a hover highlight and, on the selected cell, the shared selection ring round the icon (R-8.3). As a list (`list`), a row:

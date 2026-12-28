@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
-import qs.platform
-import qs.services
 
 // What is open on another Grassfield computer, to open here (docs/specs/connect.md CN-15; ADR-0103 lot C4): its desktops by name, each
 // with its apps and documents and a check box; what this computer cannot open is said, and cannot be ticked. Nothing opens before

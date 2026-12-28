@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.store
+import qs.services
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Grassfield.Ui
-import qs.platform
-import qs.services
-import qs.store
 import "IconsLogic.js" as Logic
 import "../dock/DockModel.js" as DockModel // layering-exception: GF-087
 

@@ -18,11 +18,7 @@ pragma ComponentBehavior: Bound
 // name for its context: without this line every string below was English in an installed session, and only there. Qt 6.12 keeps the
 // line only in a file where a property is bound to a qsTr() (updateNotice.title below); in calls alone it is ignored.
 pragma Translator: "shell"
-import QtQuick
-import Quickshell
-import Quickshell.Io
-import Grassfield.I18n
-import Grassfield.Ui
+import qs.platform
 import qs.agent
 import qs.capture
 import qs.desktop
@@ -37,13 +33,17 @@ import qs.osd
 import qs.overview
 import qs.overlay
 import qs.plateaus
-import qs.platform
 import qs.platform.shortcuts
 import qs.saver
 import qs.search
-import qs.services
 import qs.switcher
 import qs.whatsnew
+import qs.services
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Grassfield.I18n
+import Grassfield.Ui
 import "platform/ExtensionStatus.js" as ExtensionStatus
 
 // grassfield-shell root. Settings feed the design-system Appearance singleton; surfaces

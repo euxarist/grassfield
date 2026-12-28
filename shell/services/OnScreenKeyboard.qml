@@ -1,10 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.platform
 import "OnScreenKeyboard.js" as Logic
 
 // The keyboard on the screen (docs/specs/settings.md, Accessibility > Keyboard; audit 2, A11-41): squeekboard, an optional package that

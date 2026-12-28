@@ -1,9 +1,9 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 import "CaptureFile.js" as CaptureFile
 
 // The capture helper as the shell sees it (ADR-0045 OC-1; spec docs/specs/system-dialogs.md "Capture toolbar" and "Screen

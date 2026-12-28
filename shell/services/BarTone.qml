@@ -1,9 +1,9 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 import "BarToneLogic.js" as Logic
 
 // Adaptive menu bar foreground, one tone per output (over a transparent bar the text and glyphs follow what is

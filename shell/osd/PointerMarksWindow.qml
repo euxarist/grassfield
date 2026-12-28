@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "../services/PointerMarksLogic.js" as Logic
 
 // The pointer's marks (ADR-0066 slice A11, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): one Overlay surface per display, over

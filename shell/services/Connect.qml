@@ -1,9 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.platform
 import "ClipboardLogic.js" as ClipboardLogic
 import "ConnectLogic.js" as Logic
 

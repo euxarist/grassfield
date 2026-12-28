@@ -287,3 +287,22 @@ right after "started": that moment is before the first frame, and building them 
    The OSD and the app switcher's window keep the 30 s: they are cheap to build, and the first one stays on the screen while it is kept.
 
 Test: `tests/shell/qml_precompiled.sh`.
+
+## Amendment 5 2026-12-28 (report of a slow login; delegated)
+
+**The order of the imports is part of the start.** Qt 6.12 looks for an unqualified type in the imports of the file from the last one to the first,
+and asks each folder for `Name.qml` and what goes with it. It remembers a folder's list of files up to 100 names (`QQmlTypeLoader::fileExists`);
+a longer folder is listed again for every name it does not have. With the compiled files of amendment 3 `shell/services` holds 240 entries
+and `shell/platform` 111, and most files imported them last: every `Item` and `Rectangle` of the shell listed them.
+
+1. In `shell/`, a file imports the modules of the shell first and the libraries (Qt, Quickshell, Grassfield.Ui) after: `qs.platform`, the other modules,
+   its own folder, `qs.services`. The names of the libraries are found before the long folders are asked. `tests/ci/import_order.py` checks it and
+   `--fix` writes it. No name of the shell's modules is also one of a
+   library the same file imports (compared on Qt 6.12.1 and Quickshell 0.3.0), so the order changes no meaning; for Grassfield.Ui the check goes on.
+2. `shell/security` and `security.qml` keep their order: their folders are short, and a change there is a security review's (R12).
+
+Measured on the test bench (two processors, the packaged shell, compiled files warm), processor time to "Configuration Loaded": 1.31 to 1.42 s before,
+0.73 to 0.74 s after. A copy in which no such listing happens at all gives 0.77 to 0.81 s: nothing is left to win there.
+
+Also in the login since this day, in `config/hypr/grassfield/autostart.lua`: what nobody looks at waits until the shell runs (its first beat) and five
+seconds more, instead of five seconds after the command, which on a slow computer was in the middle of the shell's own start.

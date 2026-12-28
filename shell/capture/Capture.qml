@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
 import "../overview/ClientChrome.js" as ClientChrome
 import "../platform/Minimized.js" as Minimized
 import "../platform/ScreenChoice.js" as ScreenChoice

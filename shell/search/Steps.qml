@@ -1,11 +1,11 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.notifications
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
-import qs.notifications
-import qs.platform
-import qs.services
 import "Steps.js" as StepsJs
 
 // Reads and sets the states of the closed list (Steps.js) through the services Control Center and the menu bar already use: no new

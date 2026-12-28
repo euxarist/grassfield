@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.services
 import "Stacks.js" as Stacks
 
 // The copies into the Dock's folders (files dropped on a folder tile; docs/specs/dock.md requirement 27, S1-03): one helper a drop

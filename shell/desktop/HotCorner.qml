@@ -1,9 +1,9 @@
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.services
 import "HotCornerActions.js" as Actions
 
 // One hot corner trigger: a tiny transparent layer-shell window in a screen corner

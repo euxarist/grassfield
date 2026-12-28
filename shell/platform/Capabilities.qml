@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "CapabilityEvent.js" as CapabilityEvent
-import qs.lib
 import "CapabilitiesFile.js" as CapabilitiesFile
 
 // Capability detection for grassfield-compositor (contract gfc/1).

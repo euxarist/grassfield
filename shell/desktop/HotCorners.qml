@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.notifications
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
-import qs.notifications
 import "HotCornerActions.js" as Actions
 
 // Hot corners (docs/specs/desktop.md): four trigger windows per screen; after the dwell time the

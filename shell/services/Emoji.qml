@@ -1,11 +1,12 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.platform
-import qs.platform.shortcuts
 import "ClipboardLogic.js" as ClipLogic
 import "EmojiLogic.js" as Logic
 

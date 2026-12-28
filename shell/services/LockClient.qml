@@ -1,9 +1,9 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import "LockClient.js" as Client
 import "../lib/LockState.js" as LockState
 

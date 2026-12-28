@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "Weather.js" as WeatherLogic
 
 // The weather of every Weather widget (ADR-0045 OC-14, docs/specs/widgets.md): one shared sampler, as SystemSampler is for

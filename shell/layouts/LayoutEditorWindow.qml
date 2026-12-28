@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.overview
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.overview
-import qs.platform
-import qs.services
 
 // The Layout Editor's two surfaces on the display being edited (docs/specs/tiling.md TL37; docs/design-system.md section 12.24):
 // - the ground: the display's wallpaper over the windows, so they leave without being moved; under the menu bar and the Dock (a

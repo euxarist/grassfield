@@ -1,7 +1,7 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 
 // Glance (`grassfield-preview --glance <files>`) for the surfaces of the shell. Lives in a singleton so the

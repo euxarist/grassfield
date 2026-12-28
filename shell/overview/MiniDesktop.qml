@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Window
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.services
 
 // A miniature of one desktop (docs/specs/overview.md, priority 12 of the visual audit 2026-10-25): the windows of the Space at
 // their place, scaled to the thumbnail, each one a captured frame of the window (ScreencopyView, the capture API the

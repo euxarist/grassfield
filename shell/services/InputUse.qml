@@ -1,9 +1,10 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
-import qs.platform
 import "InputUse.js" as Logic
 
 // The microphone and the camera while a program uses them (docs/specs/menubar.md, "Microphone and camera in use"): the menu bar's

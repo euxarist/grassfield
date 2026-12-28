@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.widgets
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.widgets
 import "../../Calendar.js" as CalendarMath
 
 // Calendar widget (UI audit 2026-12-09, 5.3; owner decision Q-35: Grassfield's own composition): today's day as the

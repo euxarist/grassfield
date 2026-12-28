@@ -1,10 +1,10 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 import "AgentUsageLogic.js" as Logic
 
 // Agent usage (docs/specs/menubar.md, "Agent Usage"): reads the records Omarchy's agent-usage collectors write into

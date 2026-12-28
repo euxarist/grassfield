@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "../services/PopupKinds.js" as PopupKinds
 
 // Help (the Grassfield menu, Search; docs/specs/menubar.md): a short guide in the product, read without a network. Its topics at the

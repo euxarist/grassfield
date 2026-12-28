@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 import "DisplaysFile.js" as DisplaysFile
 import "../lib/MonitorRecovery.js" as MonitorRecovery
 

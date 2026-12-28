@@ -1,6 +1,6 @@
-import QtQuick
 import qs.platform
 import qs.services
+import QtQuick
 
 // Quick Settings: the Plateaus switch (cahier des charges R-4.8.2; docs/specs/stages.md), a tile that exists only while the
 // compositor plugin reports `stages-available` (nothing to switch otherwise). Off by default; the setting is persisted

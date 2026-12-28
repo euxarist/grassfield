@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.platform
-import qs.services
-import qs.overlay.controlcenter
 import "../platform/Ongoing.js" as Ongoing
 
 // An ongoing activity's popover (popup kind "ongoing", ADR-0052 D6), under its menu bar item: the publishing app's icon and

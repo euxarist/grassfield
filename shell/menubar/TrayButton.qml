@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
-import qs.services
 import "../platform/MenuBridge.js" as Bridge
 import "StatusLogic.js" as Logic
 

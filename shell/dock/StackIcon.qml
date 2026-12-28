@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
 import "DockModel.js" as DockModel
 import "Stacks.js" as Stacks
 

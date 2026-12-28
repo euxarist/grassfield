@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.services
 import "Details.js" as Details
 import "Passages.js" as Passages
 import "TextCommands.js" as Texts

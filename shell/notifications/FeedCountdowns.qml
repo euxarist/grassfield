@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
 import QtQuick
 import QtQuick.Window
 import Quickshell
 import Grassfield.Ui
-import qs.platform
 
 // The clock's card in the Feed (docs/specs/notifications.md, "Timers and reminders"): one field that sets a timer or a
 // reminder in the same words as Search ("10 min pasta", "3 pm call Awa"), with what it understood under it as one types, then a row for

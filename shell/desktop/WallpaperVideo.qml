@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import QtMultimedia
 import Grassfield.Ui
-import qs.services
 
 // The video layer of a wallpaper slot (ADR-0016 W7, option V1b). It plays ONLY the H.264 file that grassfield-wallpaper
 // transcode wrote (Grassfield's own output at the output's size, at most 30 fps, no audio): no AudioOutput exists here, the

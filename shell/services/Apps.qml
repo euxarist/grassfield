@@ -1,10 +1,11 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Grassfield.I18n
-import qs.platform
 import "../apps/Model.js" as Model // layering-exception: GF-087
 import "AppLaunch.js" as AppLaunch
 import "../dock/DockModel.js" as DockModel // layering-exception: GF-087

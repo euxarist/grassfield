@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 
 // Mise en place (docs/specs/window-tools.md § 3, WT22): the person's sets. Return or a double click opens one, F2 renames it, Delete asks
 // before it goes; Save Windows… makes a new one from what is on the desktops.

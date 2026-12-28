@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
-import QtQuick
-import Quickshell
-import qs.lib
 import qs.platform
+import qs.lib
 import qs.search
 import qs.services
+import QtQuick
+import Quickshell
 import "../search/Steps.js" as StepsJs
 import "Tools.js" as Tools
 

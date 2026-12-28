@@ -1,11 +1,12 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Services.Mpris
 import Grassfield.Ui
-import qs.platform
 import "../widgets/ArtUrl.js" as ArtUrl // layering-exception: GF-087
 import "MediaLogic.js" as Logic
 

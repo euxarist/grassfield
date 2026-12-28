@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "SaverModel.js" as SaverModel
 import "../lib/LockState.js" as LockState
 

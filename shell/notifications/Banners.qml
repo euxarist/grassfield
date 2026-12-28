@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.osd
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.osd
-import qs.services
-import qs.platform
 
 // Banner stack, top-right under the menu bar, on ONE screen: the active display (Compositor.activeScreenName, cahier des
 // charges R-4.2.7 and owner decision Q-22; ADR-0044 had the main display). A single window and a single view, so there is exactly one set of

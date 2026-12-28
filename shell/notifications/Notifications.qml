@@ -1,14 +1,14 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Grassfield.Ui
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
 import "CenterLogic.js" as CenterLogic
 import "CalmMode.js" as CalmMode
 import "History.js" as History

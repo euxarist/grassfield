@@ -1,4 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.notifications
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Quickshell
@@ -6,11 +11,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Grassfield.Ui
-import qs.lib
-import qs.notifications
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
 import "BarHide.js" as BarHide
 import "../dock/AutoHide.js" as AutoHide
 import "StatusLogic.js" as Logic

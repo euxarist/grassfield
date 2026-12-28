@@ -1,10 +1,11 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
 import "KeyWindowFile.js" as KeyWindowFile
 import "PopupKinds.js" as PopupKinds
 

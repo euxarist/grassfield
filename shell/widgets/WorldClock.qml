@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
 import Grassfield.I18n
-import qs.lib
-import qs.services
 import "WorldClockLogic.js" as Logic
 import "Weather.js" as Weather
 

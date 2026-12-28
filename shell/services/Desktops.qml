@@ -1,8 +1,9 @@
 pragma Singleton
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.platform
 import "../lib/DesktopNames.js" as DesktopNames
 
 // Named desktops (cahier des charges § 6.4, R-4.2.5, R-4.8.5 « Bureaux nommés » / "Named desktops"; ADR-0070): what a desktop is

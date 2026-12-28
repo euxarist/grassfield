@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 import "SaverModel.js" as SaverModel
 import "../menubar/ClockFormat.js" as ClockFormat
 

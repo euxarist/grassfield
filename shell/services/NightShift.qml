@@ -1,7 +1,7 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 
 // Night Shift (warmer screen colours) through packaging/bin/grassfield-nightshift on|off|status (hyprsunset behind it).

@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
-import qs.services
 import "StatusLogic.js" as Logic
 
 // Menu bar item: it acts on the press (a menu opens on mouse down), its plate shows only while it is pressed or its popup is

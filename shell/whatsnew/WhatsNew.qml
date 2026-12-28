@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "WhatsNewLogic.js" as Logic
 
 // What's New (cahier des charges section 6.11; ADR-0033 d.8; docs/specs/updates.md U40): after an update, the signed notes of

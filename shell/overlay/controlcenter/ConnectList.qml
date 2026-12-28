@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.overlay.controlcenter
 import "Model.js" as Model
 
 // Expanded Connect section (docs/specs/controlcenter.md; ADR-0103 lot C2): the paired devices, connected first, and what can be asked of

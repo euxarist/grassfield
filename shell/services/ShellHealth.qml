@@ -1,9 +1,9 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import "ProcessHealth.js" as Health
 
 // The shell's own health in the journal (owner's report of 2026-11-21: the shell was killed by SIGKILL twice, at 11:16:55 and

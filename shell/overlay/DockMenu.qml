@@ -1,12 +1,12 @@
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Window
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "../dock/DockModel.js" as DockModel
 import "../dock/Launch.js" as Launch
 import "../dock/Stacks.js" as Stacks
