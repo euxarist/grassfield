@@ -217,10 +217,6 @@ SettingsPage {
         }
     }
 
-    ActiveAgain {
-        onReturned: root.refresh()
-    }
-
     Component.onCompleted: root.refresh()
 
     SettingsGroup {
@@ -468,5 +464,10 @@ SettingsPage {
 
     DevNote {
         system: root.system
+    }
+
+    // The last one: the page's first item is its first group.
+    ActiveAgain {
+        onReturned: root.refresh()
     }
 }
