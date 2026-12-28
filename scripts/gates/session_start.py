@@ -1,29 +1,47 @@
 #!/usr/bin/env python3
-"""Gate P5: time from the session start to "usable menu bar and Dock", from the user journal.
+"""Gate P5: time from the shell's launch to "usable menu bar and Dock", from the user journal.
 
-  journalctl --user -b 0 -o short-iso-precise --no-pager | session_start.py [--max-s 2.0]
-  session_start.py FILE [--max-s 2.0]
+  journalctl --user -b 0 -o short-iso-precise --no-pager | session_start.py [--max-s N]
+  session_start.py FILE [--max-s N]
   session_start.py --selftest
 
-Start marker: uwsm's "Starting <compositor> and waiting while it is running..." line. End marker: the shell's
-"grassfield-shell: usable (...)" line (shell/platform/Usable.qml: the menu bar of every output and the Dock of every
-output that shows one have drawn a first frame), the first one after each start. Every start with an end is one sample;
-a start without an end (the shell never became usable, or the installed shell predates the marker) is reported and
-counts as a failure only when it is the LAST start of the input. Verdict (master-prompt §10 P5: <= 2 s): PASS when the
-median of the samples is <= --max-s, FAIL otherwise; no sample at all is INCONCLUSIVE (exit 2). Prints one line per
-sample and the verdict with the number of samples, median and slowest.
+What is measured (ADR-0006, amendment of 2026-12-28; owner decision OD-1 of 2026-12-14): from the start of
+grassfield-shell.service, the first one after each login (systemd's "Starting Grassfield shell (...)..." line, else its "Started" line,
+else Quickshell's "Launching config" line), to the shell's "grassfield-shell: usable (...)" line (shell/platform/Usable.qml: the
+menu bar of every output and the Dock of every output that shows one have drawn a first frame). A login is uwsm's "Starting
+<compositor> and waiting while it is running..." line. Each login prints the total from the login too, and every phase, so time
+moved to before the launch stays visible.
 
-Exit: 0 PASS, 1 FAIL, 2 INCONCLUSIVE. Standard library only (python3 -I).
+A login whose shell never became usable is reported, and is a failure only when it is the LAST one of the input. A shell started
+again later in the same session is no login and no sample; one that ended and started again before it was usable counts from its
+first launch, as the person waited.
+
+Verdict: the owner has not set the budget yet (BUDGET_S is None: after the start-time work, 3 to 4 s aimed at). Until then the
+numbers are printed and there is NO VERDICT (exit 2). With a budget: PASS when the median of the samples is at most the budget.
+--max-s N compares with a bound of one's own: it is printed, and is never the gate's verdict (exit 2 as well).
+
+Exit: 0 PASS, 1 FAIL, 2 no verdict or INCONCLUSIVE. Standard library only (python3 -I).
 """
 import argparse
 import re
 import statistics
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
+
+# The gate's budget in seconds; None until the owner sets it (OD-1). It changes with ADR-0006, never alone.
+BUDGET_S = None
+AIM = "3 to 4 s"
 
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d:?\d\d)\s")
-START = re.compile(r"uwsm\[\d+\]: Starting .+ and waiting while it is running")
-USABLE = re.compile(r"grassfield-shell: usable")
+LOGIN = re.compile(r"uwsm\S*\[\d+\]: Starting .+ and waiting while it is running")
+COMPOSITOR = re.compile(r"uwsm\S*\[\d+\]: All expected variables appeared")
+# systemd names a unit by its description, by its name, or by both (StatusUnitFormat=); the watchdog and the failure counter,
+# whose descriptions start alike, are not the shell.
+UNIT = re.compile(r"systemd\[\d+\]: Start(?:ing|ed) (?:grassfield-shell\.service|(?:grassfield-shell\.service - )?Grassfield shell(?: \([^)]*\))?)\.{1,3}\s*$")
+PROCESS = re.compile(r"\[(\d+)\]:.*Launching config: \"?[^\"]*/shell/shell\.qml")
+LOADED = re.compile(r"\[(\d+)\]:.*Configuration Loaded")
+ENTRANCE = re.compile(r"\[(\d+)\]:.*grassfield-shell: entrance \(")
+USABLE = re.compile(r"\[(\d+)\]:.*grassfield-shell: usable")
 
 
 def parse_stamp(text):
@@ -39,74 +57,204 @@ def parse_stamp(text):
         return None
 
 
-def samples(lines):
-    """-> (list of (start, usable, seconds), the last start has no end)"""
+class Login:
+    """One login: its moments, None when the journal does not hold them."""
+
+    def __init__(self, at):
+        self.at = at
+        self.compositor = None
+        self.unit = None
+        self.processes = {}  # pid -> {"process", "loaded", "entrance"}
+        self.first_process = None
+        self.usable = None
+        self.pid = None
+
+    def moment(self, pid, name, t):
+        self.processes.setdefault(pid, {}).setdefault(name, t)
+
+    @property
+    def launch(self):
+        return self.unit or self.first_process
+
+    @property
+    def seconds(self):
+        """The gate's figure: the launch to usable; None without both."""
+        return (self.usable - self.launch).total_seconds() if self.usable and self.launch else None
+
+    @property
+    def total(self):
+        return (self.usable - self.at).total_seconds() if self.usable else None
+
+    @property
+    def launches(self):
+        """How many shell processes started before the session was usable."""
+        return sum(1 for p in self.processes.values() if "process" in p)
+
+    def phases(self):
+        """-> [(what the time before this moment was, seconds)], the moments the journal does not hold left out."""
+        own = self.processes.get(self.pid, {})
+        out, last = [], self.at
+        for label, t in (("login -> compositor ready", self.compositor), ("-> shell launched", self.launch),
+                         ("-> shell's process runs", own.get("process")), ("-> configuration loaded", own.get("loaded")),
+                         ("-> entrance", own.get("entrance")), ("-> usable", self.usable)):
+            if t is not None and t >= last:
+                out.append((label, (t - last).total_seconds()))
+                last = t
+        return out
+
+
+def logins(lines):
+    """-> the logins of a journal, oldest first."""
     out = []
-    start = None
+    now = None  # the login whose session is not usable yet
     for line in lines:
         t = parse_stamp(line)
         if t is None:
             continue
-        if START.search(line):
-            start = t
-        elif USABLE.search(line) and start is not None:
-            out.append((start, t, (t - start).total_seconds()))
-            start = None
-    return out, start is not None
+        if LOGIN.search(line):
+            now = Login(t)
+            out.append(now)
+        elif now is None:
+            continue
+        elif COMPOSITOR.search(line):
+            now.compositor = now.compositor or t
+        elif UNIT.search(line):
+            now.unit = now.unit or t
+        elif m := PROCESS.search(line):
+            now.first_process = now.first_process or t
+            now.moment(m.group(1), "process", t)
+        elif m := LOADED.search(line):
+            now.moment(m.group(1), "loaded", t)
+        elif m := ENTRANCE.search(line):
+            now.moment(m.group(1), "entrance", t)
+        elif m := USABLE.search(line):
+            now.usable, now.pid = t, m.group(1)
+            now = None
+    return out
 
 
-def verdict(found, dangling, max_s):
-    if not found and not dangling:
-        return 2, "INCONCLUSIVE: no uwsm start line followed by a 'grassfield-shell: usable' line in the input"
+def verdict(found, budget=BUDGET_S, trial=None):
+    """-> (exit code, text) for the logins of a journal."""
+    secs = [x.seconds for x in found if x.seconds is not None]
     if not found:
-        return 2, "INCONCLUSIVE: a session start but no 'grassfield-shell: usable' line after it (a shell without the marker, or it never became usable)"
-    secs = [s for _a, _b, s in found]
+        return 2, "INCONCLUSIVE: no login (uwsm's start line) in the input"
+    unfinished = found[-1].usable is None
+    if not secs:
+        if unfinished:
+            return 2, "INCONCLUSIVE: a login but no 'grassfield-shell: usable' line after it (a shell without the marker, or it never became usable)"
+        return 2, "INCONCLUSIVE: the session became usable but the journal does not say when the shell was launched"
     med = statistics.median(secs)
-    text = f"{len(secs)} session start(s), median {med:.2f} s, slowest {max(secs):.2f} s (needs median <= {max_s:g} s)"
-    if dangling:
-        return 1, f"FAIL: the last session start never reached 'usable'; earlier: {text}"
-    if med <= max_s:
-        return 0, f"PASS: {text}"
-    return 1, f"FAIL: {text}"
+    text = f"{len(secs)} login(s), from the shell's launch to usable: median {med:.2f} s, slowest {max(secs):.2f} s"
+    if unfinished:
+        return 1, f"FAIL: the last login never reached 'usable'; earlier: {text}"
+    if trial is not None:
+        text += f"; {'within' if med <= trial else 'over'} the {trial:g} s asked for with --max-s, which is not the gate's budget"
+    if budget is None:
+        return 2, f"MEASURED, NO VERDICT: {text} (the owner has not set the budget yet: OD-1, {AIM} aimed at)"
+    if med <= budget:
+        return 0, f"PASS: {text} (needs a median <= {budget:g} s)"
+    return 1, f"FAIL: {text} (needs a median <= {budget:g} s)"
+
+
+def report(found):
+    """The lines printed for the logins, before the verdict."""
+    out = []
+    for x in found:
+        at = x.at.isoformat(timespec="milliseconds")
+        if x.usable is None:
+            out.append(f"P5: login {at}: never usable")
+            continue
+        own = f"{x.seconds:.2f} s" if x.seconds is not None else "unknown (no launch line in the journal)"
+        out.append(f"P5: login {at}: from the shell's launch to usable {own}; from the login {x.total:.2f} s")
+        out.extend(f"      {label:<27} {s:6.2f} s" for label, s in x.phases())
+        if x.launches > 1:
+            out.append(f"      the shell started {x.launches} times before it was usable")
+    return out
 
 
 def selftest():
     fails = []
+    cases = 0
 
     def expect(name, got, want):
+        nonlocal cases
+        cases += 1
         if got != want:
             fails.append(f"{name}: got {got!r}, want {want!r}")
 
-    j = """2026-10-23T00:30:54.619011+02:00 gf-host uwsm[898]: Starting hyprland.desktop and waiting while it is running...
-2026-10-23T00:30:55.100000+02:00 gf-host other[1]: noise
-2026-10-23T00:30:56.119011+02:00 gf-host qs[2000]: INFO qml: grassfield-shell: usable (menu bar and Dock drawn on 2 output(s))
-2026-10-23T08:00:00.000000+02:00 gf-host uwsm[900]: Starting hyprland.desktop and waiting while it is running...
-2026-10-23T08:00:03.500000+02:00 gf-host qs[2100]: INFO qml: grassfield-shell: usable (menu bar and Dock drawn on 1 output(s))
-"""
-    found, dangling = samples(j.splitlines())
-    expect("two samples", len(found), 2)
-    expect("first duration", round(found[0][2], 3), 1.5)
-    expect("second duration", round(found[1][2], 3), 3.5)
-    expect("median 2.5 fails", verdict(found, dangling, 2.0)[0], 1)
-    expect("median 2.5 passes at 3", verdict(found, dangling, 3.0)[0], 0)
-    expect("one fast sample passes", verdict(found[:1], False, 2.0)[0], 0)
-    expect("dangling last start fails", verdict(found[:1], True, 2.0)[0], 1)
-    expect("empty is inconclusive", verdict([], False, 2.0)[0], 2)
-    expect("no usable line is inconclusive", verdict([], True, 2.0)[0], 2)
+    t0 = datetime.fromisoformat("2026-12-14T01:20:15.597+01:00")
+
+    def journal(rows, start=t0):
+        return [f"{(start + timedelta(seconds=s)).isoformat(timespec='microseconds')} host {text}" for s, text in rows]
+
+    login = "uwsm_hyprland.desktop[898]: Starting hyprland.desktop and waiting while it is running..."
+    unit = "Grassfield shell (menu bar, Dock, notifications, polkit agent)"  # its Description=, which tests/shell/gates.sh reads from the unit itself
+    usable = "qs[1424]:  INFO qml: grassfield-shell: usable (menu bar and Dock drawn on 1 output(s))"
+    # The first login of rc14 on the owner's laptop, phase by phase (docs/release-quality/11-LIVE-MEASUREMENTS-RC14.md section 2),
+    # with the security process beside the shell: its lines are not the shell's.
+    rc14 = [(0, login), (4.41, "uwsm_hyprland.desktop[898]: All expected variables appeared in activation environment."),
+            (5.45, "systemd[888]: Started Grassfield security process (the lock, idle, the sleep inhibitor, the polkit agent and the password sheets)."),
+            (5.59, f"systemd[888]: Starting {unit}..."), (5.62, f"systemd[888]: Started {unit}."),
+            (5.65, 'qs[1406]:  INFO: Launching config: "/usr/share/grassfield/shell/security.qml"'),
+            (5.91, 'qs[1424]:  INFO: Launching config: "/usr/share/grassfield/shell/shell.qml"'),
+            (10.56, "qs[1406]:  INFO: Configuration Loaded"), (15.04, "qs[1424]:  INFO: Configuration Loaded"),
+            (17.73, "qs[1424]:  INFO qml: grassfield-shell: entrance (ready)"), (18.05, usable)]
+    found = logins(journal(rc14))
+    expect("one login", len(found), 1)
+    expect("counted from the shell's launch", round(found[0].seconds, 2), 12.46)
+    expect("the total from the login is kept", round(found[0].total, 2), 18.05)
+    expect("every phase, the shell's own process", [round(s, 2) for _l, s in found[0].phases()], [4.41, 1.18, 0.32, 9.13, 2.69, 0.32])
+    expect("the report names both figures", "launch to usable 12.46 s; from the login 18.05 s" in report(found)[0], True)
+    expect("a line per phase", len(report(found)), 7)
+
+    quick = [(0, login), (5, f"systemd[888]: Started {unit}."), (8.5, usable)]
+    slow = [(0, login), (5, f"systemd[888]: Started {unit}."), (10.5, usable)]
+    two = logins(journal(quick) + journal(slow, t0 + timedelta(days=1)))
+    expect("two logins", [round(x.seconds, 2) for x in two], [3.5, 5.5])
+    expect("no budget: no verdict, however fast", verdict(two[:1])[0], 2)
+    expect("no budget: it says so", "NO VERDICT" in verdict(two)[1] and "median 4.50 s" in verdict(two)[1], True)
+    expect("a bound of one's own is no verdict", verdict(two, trial=60)[0], 2)
+    expect("but it is compared", "within the 60 s" in verdict(two, trial=60)[1] and "over the 1 s" in verdict(two, trial=1)[1], True)
+    expect("with a budget, the median passes", verdict(two, budget=4.5)[0], 0)
+    expect("with a budget, the median fails", verdict(two, budget=4)[0], 1)
+
+    never = logins(journal(quick) + journal(quick[:2], t0 + timedelta(days=1)))
+    expect("the last login never usable fails, budget or not", verdict(never)[0], 1)
+    expect("an earlier one never usable does not", verdict(logins(journal(quick[:2]) + journal(quick, t0 + timedelta(days=1))))[0], 2)
+    expect("it is printed", "never usable" in report(never)[-1], True)
+    expect("an empty journal is inconclusive", verdict([])[0], 2)
+    expect("a login alone is inconclusive", verdict(logins(journal(quick[:2])))[0], 2)
+
+    crash = [(0, login), (5, f"systemd[888]: Started {unit}."), (5.2, 'qs[10]:  INFO: Launching config: "/usr/share/grassfield/shell/shell.qml"'),
+             (7, f"systemd[888]: Started {unit}."), (7.2, 'qs[11]:  INFO: Launching config: "/usr/share/grassfield/shell/shell.qml"'),
+             (9, "qs[11]:  INFO: Configuration Loaded"), (10, usable.replace("1424", "11"))]
+    one = logins(journal(crash))
+    expect("a shell that started twice counts from its first launch", round(one[0].seconds, 2), 5.0)
+    expect("and the report says it started twice", "started 2 times" in report(one)[-1], True)
+    again = logins(journal(quick + [(900, f"systemd[888]: Started {unit}."), (903, usable)]))
+    expect("a shell started again later is no sample", [round(x.seconds, 2) for x in again], [3.5])
+
+    for form in (f"systemd[888]: Started grassfield-shell.service - {unit}.", "systemd[888]: Started grassfield-shell.service."):
+        expect(f"systemd's other form: {form}", round(logins(journal([(0, login), (5, form), (8, usable)]))[0].seconds, 2), 3.0)
+    for other in ("systemd[888]: Started grassfield-shell-watchdog.service - Grassfield shell watchdog.", "systemd[888]: Started Grassfield shell failure counter (stops a crash loop).",
+                  f"app[7]: Started {unit}."):
+        expect(f"not the shell's launch: {other}", verdict(logins(journal([(0, login), (5, other), (8, usable)])))[0], 2)
+    expect("without systemd's line, the process's own", round(logins(journal([(0, login), *[r for r in rc14 if "systemd" not in r[1]][1:]]))[0].seconds, 2), 12.14)
+
     # +0200 without a colon, as older journalctl prints it
     expect("offset without colon", parse_stamp("2026-10-23T00:30:54.619011+0200 x") is not None, True)
-    expect("usable before any start is ignored", samples(["2026-10-23T00:30:56.000000+02:00 h qs[1]: grassfield-shell: usable"])[0], [])
+    expect("usable before any login is ignored", logins(journal([(0, usable)])), [])
     if fails:
         print("\n".join("FAIL: " + f for f in fails))
         return 1
-    print("session_start selftest: PASS (11 cases)")
+    print(f"session_start selftest: PASS ({cases} cases)")
     return 0
 
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("file", nargs="?")
-    ap.add_argument("--max-s", type=float, default=2.0)
+    ap.add_argument("--max-s", type=float, default=None)
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args(argv)
     if args.selftest:
@@ -116,10 +264,10 @@ def main(argv):
             lines = f.read().splitlines()
     else:
         lines = sys.stdin.read().splitlines()
-    found, dangling = samples(lines)
-    for a, b, s in found:
-        print(f"P5: uwsm start {a.isoformat(timespec='milliseconds')} -> usable {b.isoformat(timespec='milliseconds')}: {s:.2f} s")
-    code, text = verdict(found, dangling, args.max_s)
+    found = logins(lines)
+    for line in report(found):
+        print(line)
+    code, text = verdict(found, trial=args.max_s)
     print(f"P5 startup: {text}")
     return code
 

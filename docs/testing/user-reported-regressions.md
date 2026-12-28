@@ -987,6 +987,22 @@ None of these reports came with a diagnostic report.
 - Verification: the test; the reporter's check waits for rc16
 - First shipped version:
 
+### URR-076: Every click made the person wait, in every app, on battery and in Low Power Mode
+- Status: fixed in source
+- Severity (1.0 threshold): high
+- Reported: 2026-12-28, owner, Grassfield 1.0.0-rc16 ("on clique, on attend": you click, you wait; two recordings of the laptop's own counters; diagnostic report: no)
+- Reproduction: the owner's laptop on battery, in Low Power Mode by choice, the first day of rc16; the menu bar, the Dock, Apps and every app, the browser included; all
+  the time
+- Cause: several at once (`docs/release/1.0.0-rc17-notes.md`). Shown by the recordings: `grassfield-shell.service` stopped by its own `CPUQuota=150%` (429 times in
+  40 minutes) and `MemoryHigh=1536M` (593 times), the document index reading the home folder on battery, Settings drawing for ever. Found in the code and on the
+  test bench: a blur computed behind every app's window, the shell's one drawing thread waiting for the disk, apps compiled at their first opening. The laptop's
+  processor also stayed at 800 MHz at work, for a reason not known yet, and a development tool was installing packages
+- Fix: 5b11e63dd, 0a1ad7106, ac84e4bb1, 7e0e056d4, 6a58f2be1 (merge 9e5e9c06d; ADR-0006 as amended on 2026-12-28, owner decision Q-164); regression tests:
+  tests/shell/shell_unit.sh, tests/shell/state_file, tests/ci/import_order.py, tests/unit/tst_dockmodel.qml, tests/unit/tst_mousetrackpad.qml
+- Verification: the tests; the test machine and the test bench, which say what work is no longer done and not how long a click takes on the laptop; the reporter's check
+  on rc18, on mains and then on battery in Low Power Mode, is pending. No gate measured a click: step 4 of `docs/release/1.0-plan.md`
+- First shipped version: 1.0.0-rc17
+
 ### Requests of December that are not failures
 
 Pull requests 95 to 137 also brought ideas. They were not defects, and they were taken on 26 December with their authors: the menu on the Dock's
@@ -1077,3 +1093,4 @@ Its 514 findings are not reports of a person, so they have no URR number: they a
 | URR-073 | The weather came in the wrong unit when the language and the units differ | low | fixed in source |
 | URR-074 | A new window grew from its own centre and stretched slow apps | medium | fixed in source |
 | URR-075 | A floating window stayed over a full-screen one after switching back | medium | fixed in source |
+| URR-076 | Every click made the person wait, in every app, on battery and in Low Power Mode | high | fixed in source |
