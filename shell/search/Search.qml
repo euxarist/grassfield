@@ -911,7 +911,8 @@ Scope {
     function spawnSearch(seq: int, term: string, whole: bool): void {
         const argv = ["timeout", "-k", "1", "8", "python3", "-I", Quickshell.shellPath("search/find-files.py")]
             .concat(whole ? ["--whole"] : [], plocateDb !== "" ? ["--db", plocateDb] : [], ...xdgDirs.map(d => ["--dir", d]), [filesRoot, term]);
-        const p = searchProc.createObject(root, {seq: seq, term: term, whole: whole, command: argv}) as Process;
+        // The first answer stays in the shell's unit (a scope costs a round trip on every key); reading the whole folder has its own.
+        const p = searchProc.createObject(root, {seq: seq, term: term, whole: whole, command: whole ? Apps.readerScoped(argv, "Grassfield Search files") : argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
@@ -1031,7 +1032,7 @@ Scope {
         findState = "";
         if (!finding)
             return;
-        const p = findProc.createObject(root, {seq: fileSeq, command: filesCommand.concat(["--search", Find.location(find)]), environment: Apps.openEnvironment()}) as Process;
+        const p = findProc.createObject(root, {seq: fileSeq, command: Apps.readerScoped(filesCommand.concat(["--search", Find.location(find)]), "Grassfield Search in files"), environment: Apps.openEnvironment()}) as Process;
         liveSearches = liveSearches.concat([p]);
         findState = "searching";
         p.running = true;

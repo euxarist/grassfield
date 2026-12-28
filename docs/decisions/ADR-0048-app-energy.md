@@ -109,7 +109,9 @@ input methods, Omarchy's background tools, Grassfield's services).
 Pre-emptive (`grassfield-energy wake`, no debounce): the overview opens, the app switcher opens, a window is focused or asks
 for attention (its app), the Dock activates an app (its windows), the power adapter is plugged in (all, and nothing more is
 limited until it is unplugged). The picture is
-recomputed 250 ms after the last change (focus, windows, Desktops, Stages, battery, setting, streams) and the helper runs
+recomputed 250 ms after the last change (focus, windows, Desktops, Stages, battery, setting, streams): what came back in sight is
+lifted then (`AppEnergyLogic.returned`), and the helper decides on the rest up to 3 s later (amendment 2026-12-28: the helper is a process of some tens of
+milliseconds, three times that at 1 GHz, and it used to start on every click that changed a window),
 only when its digest changed, or when the helper asked to be run again (`next`: an app waiting for its delay, at most 60 s
 while anything is limited or claimed). At shell start (crash recovery) and when the setting is turned off the shell runs
 `grassfield-energy reset`, which lifts every limit the state file records; `grassfield-shell.service` runs it again in

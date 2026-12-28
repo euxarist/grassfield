@@ -145,11 +145,11 @@ desc="unit: Quickshell's crash handler off (Environment=QS_DISABLE_CRASH_HANDLER
 check bash -c 'grep -qx "Environment=QS_DISABLE_CRASH_HANDLER=1" "$1" && grep -qx "Environment=QS_DISABLE_CRASH_HANDLER=1" "$2" && grep -qx "crash_env=(QS_DISABLE_CRASH_HANDLER=1)" scripts/dev/shell-run.sh && [[ $(grep -c "^ *env \"\${unit_unset\[@\]}\" \"\${timing\[@\]}\" \"\${crash_env\[@\]}\"" scripts/dev/shell-run.sh) == 2 ]]' _ "$unit" "$ui"
 desc="unit: OnFailure=omarchy-sleep-lock.service (S2: the sleep lock armed after every failure of the process that holds the inhibitor), and the UI's unit no longer arms it (its OnFailure= is the failure counter alone)"
 check bash -c '[[ $(grep -c "^OnFailure=" "$1") == 1 ]] && grep -qx "OnFailure=omarchy-sleep-lock.service" "$1" && grep -qx "OnFailure=grassfield-shell-failed.service" "$2" && ! grep -q "omarchy-sleep-lock" <(grep "^OnFailure=" "$2")' _ "$unit" "$ui"
-desc="unit: the lock keeps at least the headroom it had in the UI's unit (MemoryHigh and MemoryMax at least the UI unit's: never throttled before it is measured, the opus review of 77a0ceb3 MAJOR-2); CPUQuota as the UI unit's, at least a whole core"
+desc="unit: the lock keeps at least the headroom it had in the UI's unit before S2 (MemoryHigh 1536M, MemoryMax 3G: never throttled before it is measured, the opus review of 77a0ceb3 MAJOR-2); CPUQuota at least one and a half cores"
 check bash -c 'mb() { sed -nE "s/^$1=([0-9]+)([MG])$/\1 \2/p" "$2" | awk "{ print (\$2 == \"G\") ? \$1 * 1024 : \$1 }"; }
-  high=$(mb MemoryHigh "$1") && max=$(mb MemoryMax "$1") && uihigh=$(mb MemoryHigh "$2") && uimax=$(mb MemoryMax "$2") && cpu=$(sed -nE "s/^CPUQuota=([0-9]+)%$/\1/p" "$1") &&
-  [[ -n $high && -n $max && -n $uihigh && -n $uimax && -n $cpu ]] && ((high >= uihigh && max >= uimax && max > high && cpu >= 100)) &&
-  [[ $cpu == "$(sed -nE "s/^CPUQuota=([0-9]+)%$/\1/p" "$2")" ]] && grep -q "157 MB" "$1" && grep -q "MemoryPeak" "$1"' _ "$unit" "$ui"
+  high=$(mb MemoryHigh "$1") && max=$(mb MemoryMax "$1") && cpu=$(sed -nE "s/^CPUQuota=([0-9]+)%$/\1/p" "$1") &&
+  [[ -n $high && -n $max && -n $cpu ]] && ((high >= 1536 && max >= 3072 && max > high && cpu >= 150)) &&
+  grep -q "157 MB" "$1" && grep -q "MemoryPeak" "$1"' _ "$unit"
 desc="autostart: started with the shell in one request, neither waiting for the other (tests/shell/session_services.sh runs the command)"
 check bash -c 'grep -q "local units = \"grassfield-shell.service grassfield-security.service " "$1" && grep -q "systemctl --user start --no-block \" .. units" "$1"' _ config/hypr/grassfield/autostart.lua
 desc="package: the unit is installed with the session units; the root ships with the shell tree; the helper from packaging/bin"

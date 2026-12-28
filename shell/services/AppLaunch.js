@@ -67,16 +67,27 @@ function scopedArgv(argv, scoped) {
     return scoped && a.length > 0 ? SHELL_ONLY_ENV.concat(["uwsm-app", "--"], a) : a;
 }
 
+// The limits of readerScopeArgv's scope: the processor when nobody else wants it, a cache of its own.
+const READER_LIMITS = ["CPUWeight=idle", "MemoryHigh=512M"];
+
 // argv of a session helper that must outlive a restart of the shell but is not an application (the text Search copies, which
 // wl-copy keeps serving; grassfield-session-end waiting for the apps to close): a transient scope of its own in the user
 // manager, `systemd-run --user --scope` as TerminalTheme runs its helper, named by `description` (never by its arguments: the
 // copied text stays out of the unit's name and the journal), less SHELL_ONLY_ENV. A process left in the shell's unit is
 // stopped with it (KillMode=control-group). `scoped` false (a dev session: nothing in the owner's user manager): argv unchanged.
-function helperScopeArgv(argv, description, scoped) {
+// `properties`: the scope's own limits ("CPUWeight=idle"), none without.
+function helperScopeArgv(argv, description, scoped, properties) {
     const a = Array.from(argv || []);
     if (!scoped || a.length === 0)
         return a;
-    return SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--description=" + String(description || "Grassfield helper"), "--"], a);
+    return SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--description=" + String(description || "Grassfield helper")],
+        Array.from(properties || []).map(p => "--property=" + p), ["--"], a);
+}
+
+// argv of a helper that reads much of the disk (Search): a scope of its own that gives way to everything else. In the shell's unit what it
+// reads counted as the shell's memory, and the kernel held the whole shell back for it (ADR-0006, amendment 2026-12-28).
+function readerScopeArgv(argv, description, scoped) {
+    return helperScopeArgv(argv, description, scoped, READER_LIMITS);
 }
 
 // argv of a desktop entry or action `command` (QStringList): Exec field codes (%f %F %u %U %i %c %k and

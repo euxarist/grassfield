@@ -592,7 +592,8 @@ package_grassfield-desktop() {
   # this session (ADR-0035 D-11, decision 10-1). owed (Omarchy 4.5.0's video wallpaper daemon, package owe): the shell draws
   # the wallpaper in this session.
   # wayland-wm@ (uwsm's unit of the compositor): one program killed for memory does not end the session (OOMPolicy).
-  for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed wayland-wm@; do
+  # localsearch-3 (optional): the index of documents gives way to everything else.
+  for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed wayland-wm@ localsearch-3; do
     install -Dm644 "$root/packaging/systemd/$unit.service.d/10-grassfield.conf" \
       "$pkgdir/usr/lib/systemd/user/$unit.service.d/10-grassfield.conf"
   done

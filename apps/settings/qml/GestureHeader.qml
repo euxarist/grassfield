@@ -6,7 +6,8 @@ import "MouseTrackpad.js" as MT
 
 // The top of Mouse and Trackpad (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): two cards from the
 // pane's top, then the tabs. The device card is Grassfield's own drawing (a touchpad, or a two-button mouse with its wheel) with
-// the gesture's fingers as dots moving the way it goes, one stroke after another (still with Reduce Motion); the other card is
+// the gesture's fingers as dots moving the way it goes, settings.gestureStrokes times when it is shown, then at rest (a picture that never
+// stops has the whole window drawn and blurred again at every frame; still with Reduce Motion); the other card is
 // the desktop, still: the Grassfield artwork with a window and the Dock (a drawing, not a video). The first item of
 // the page's column: the cards are drawn out to the pane's top.
 Item {
@@ -51,12 +52,26 @@ Item {
     implicitHeight: (root.tabs.length > 0 ? Tokens.settingsGestureFirstGroupY : Tokens.settingsGestureNoTabsGroupY) - Tokens.settingsContentTop - Tokens.settingsGroupGap
     Accessible.ignored: true
 
-    SequentialAnimation on stroke {
-        running: root.visible && root.gesture !== "" && !Appearance.reduceMotion
-        loops: Animation.Infinite
-        alwaysRunToEnd: false
+    readonly property bool moves: root.visible && root.gesture !== "" && !Appearance.reduceMotion
+    // The dots are moving (for tests).
+    readonly property alias playing: strokes.running
+
+    // The gesture from its start: when it is shown, and when another takes its place.
+    function play(): void {
+        strokes.stop();
+        root.stroke = 0;
+        if (root.moves)
+            strokes.start();
+    }
+
+    SequentialAnimation {
+        id: strokes
+        loops: Tokens.settingsGestureStrokes
+        onFinished: root.stroke = 0
 
         NumberAnimation {
+            target: root
+            property: "stroke"
             from: 0
             to: 1
             duration: Tokens.settingsGestureTravelMs
@@ -68,8 +83,8 @@ Item {
         }
     }
 
-    // A new gesture starts from rest.
-    onGestureChanged: root.stroke = 0
+    onMovesChanged: root.play()
+    onGestureChanged: root.play()
 
     Rectangle {
         // From the groups' own edge to their other one (audit 2, A2a-51).

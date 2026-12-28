@@ -114,16 +114,20 @@ TimeoutStopSec=5
 # GF-040, resource guard. Measured (docs/audits/final-1.0/benchmarks/real-session-samples.md): idle 0.25 to 0.33 % of a
 # core, RSS 530 MB rising about 6 MB/h to 566 MB after 6 h; other real sessions peaked at 600 to 725 MB (gate P2 is 608 MB
 # after 10 min); one historical runaway (0.4.0-1) reached about 118 % CPU and 9.5 GB. The limits are set far above any
-# healthy figure and far below the runaway, so they never touch normal use:
-#   MemoryHigh=1536M  soft ceiling, about 2x the worst healthy peak: above it the kernel reclaims and throttles the shell
-#                     instead of letting it grow, and the pressure shows in `systemctl --user status`.
-#   MemoryMax=3G      hard ceiling (a third of the runaway): the shell is killed and Restart=always brings it back after RestartSec=100ms
+# healthy figure and below the runaway, so they never touch normal use (ADR-0006, amendment 2026-12-28):
+#   MemoryHigh=3G     soft ceiling: above it the kernel reclaims and holds the shell back instead of letting it grow, and the
+#                     pressure shows in `systemctl --user status`. What the shell's short helpers read from the disk counts here
+#                     as well: at 1536M that cache alone reached the ceiling (1.1 GB in 10 minutes, 593 stops in 40 minutes on
+#                     the owner's laptop, 2026-12-28), and the shell draws every surface on the one thread that was stopped.
+#   MemoryMax=4G      hard ceiling (under half of the runaway): the shell is killed and Restart=always brings it back after RestartSec=100ms
 #                     (the start time itself is gate R1); the lock lives in the security process and is not touched (ADR-0041 S2).
-#   CPUQuota=150%     one and a half cores: a spinning shell cannot starve the compositor, while the Overview and
-#                     Stage animations (a GUI thread plus the render thread) keep their headroom.
-MemoryHigh=1536M
-MemoryMax=3G
-CPUQuota=150%
+#   No CPUQuota=      a quota stops every thread for the rest of each 100 ms once it is used, idle cores or not. At 150% it stopped
+#                     the shell 429 times, 38 s in all, in 40 minutes on that laptop at 1 GHz, and never the runaway it was written
+#                     for (118 %). The compositor is kept by the scheduler instead: both units have the same weight, so neither
+#                     can take more than its share when the processor is full. Omarchy gives their slice five times the weight of
+#                     the apps' slice: what works for long must not run in here (AppLaunch.readerScopeArgv).
+MemoryHigh=3G
+MemoryMax=4G
 # No NoNewPrivileges/ProtectSystem here on purpose: the applications this process starts run in its tree (uwsm-app) and
 # would inherit it, so a setuid program run in a terminal opened from the Dock would stop working. The setuid helpers of
 # the lock (unix_chkpwd, since S2) and of the polkit agent (polkit-agent-helper-1, since S3) are the security process's.

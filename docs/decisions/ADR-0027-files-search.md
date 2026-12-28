@@ -140,3 +140,21 @@ written in the shell (two results for one sentence); reading PDF and office docu
 
 **Consequences.** A Contents row on the home folder costs a few seconds of low priority reading in place of an answer that said nothing.
 The shell depends on Files for sentences only: without it, Search has no "Search in Files" row and its Documents are as before.
+
+## Amendment 3 (2026-12-28): the index gives way
+**What was seen.** rc16 gave the user manager the class of the session (audit A4-23), which localsearch's unit asks for. On an Omarchy that still had the package from before,
+an index nobody had asked for started with the first search: localsearch's own defaults read the whole home folder, on battery too. On the owner's laptop it held half a core and
+kept something waiting for the disk 47 % of the time, 40 minutes after the start.
+
+**Decision.**
+1. **What it reads**: Desktop, Documents, Downloads, Music, Pictures and Videos, and the files at the top of the home folder; never a folder a program fills by itself (`node_modules`,
+   `vendor`, `target`, `build`, `dist`, `venv`...). Session defaults in `packaging/dconf/grassfield.d/60-document-index.conf`, under the person's own choice.
+2. **When**: on the power adapter only, its first reading included. localsearch stops and goes on by itself.
+3. **How**: idle weight, a quarter of a core at most, which is also what spares the disk (a user service has no disk weight, and Omarchy's kyber scheduler no
+   priority), 512 MB of memory (`packaging/systemd/localsearch-3.service.d/10-grassfield.conf`).
+
+**Consequences.** Names are found everywhere as before: Search and Files read the disk. Contents outside those folders are found in text files (amendment 2), no longer in a PDF or an office
+document; a person who keeps documents elsewhere adds the folder to `org.freedesktop.Tracker3.Miner.Files index-recursive-directories`. The first index takes longer to end.
+
+**Rejected.** Taking the session's class back (contents would be searched nowhere, A4-23); an index of the whole home folder at a low priority (the disk is encrypted: the kernel's own threads write for
+it, at a priority of theirs).

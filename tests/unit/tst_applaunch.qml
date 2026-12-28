@@ -154,6 +154,14 @@ TestCase {
         compare(argv, ["wl-copy"]);
     }
 
+    // What reads much of the disk (Search) gives way to everything else, and its cache is not the shell's memory (ADR-0006, amendment 2026-12-28).
+    function test_readerScopeArgv() {
+        const got = AppLaunch.readerScopeArgv(["timeout", "8", "python3", "-I", "f.py", "--whole"], "Grassfield Search files", true);
+        compare(got, ["env", "-u", "PIPEWIRE_CONFIG_NAME", "systemd-run", "--user", "--scope", "--collect", "--quiet", "--description=Grassfield Search files",
+            "--property=CPUWeight=idle", "--property=MemoryHigh=512M", "--", "timeout", "8", "python3", "-I", "f.py", "--whole"]);
+        compare(AppLaunch.readerScopeArgv(["python3"], "x", false), ["python3"], "a dev session: unchanged");
+    }
+
     function test_fieldCodesAreDropped() {
         compare(AppLaunch.stripFieldCodes(["chromium", "%U"]), ["chromium"]);
         compare(AppLaunch.stripFieldCodes(["foot", "--title", "%c", "%f"]), ["foot", "--title"]);

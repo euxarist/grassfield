@@ -33,6 +33,7 @@
 - **Décisions du 27 décembre 2026 (§ 13)** : Q-143 à Q-147, le Store par ses catégories (ADR-0107), à confirmer.
 - **27 décembre 2026** : la commande `grassland` (§ 6.17, § 13, Q-148 à Q-151).
 - **Décisions du propriétaire du 27 décembre 2026 (§ 13, Q-152 à Q-160)** : la position juridique avant la 1.0 publique (ADR-0109). La revue D1c est fermée sans avocat (§ 11).
+- **Décision du propriétaire du 28 décembre 2026 (§ 13, Q-164)** : la même fluidité sur batterie que sur secteur.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -787,6 +788,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-158 | 27 déc. | Le service de mots de passe pour KIO | **Gardé tel quel** ; `THIRD_PARTY.md` dit d'après quoi il a été écrit. |
 | Q-159 | 27 déc. | Les textes publics | Grassfield ne se présente **plus comme une copie de macOS**. La part de l'IA et l'absence d'affiliation avec les marques citées sont dites. Les données personnelles du propriétaire quittent les fichiers actuels ; l'historique n'est pas réécrit. |
 | Q-160 | 27 déc. | Contributions et règlements | La règle actuelle de contribution est gardée, sans signature. **Aucune note de position** sur les lois sur l'âge, le CRA, l'IA ou les brevets. Les anciennes captures du site restent jusqu'aux nouvelles. |
+| Q-164 | 28 déc. | La fluidité sur batterie | **Le système est aussi fluide sur batterie que sur secteur**, le mode économie d'énergie compris : c'est un choix de la personne, il ne doit rien bloquer. Rien de Grassfield n'attend une limite de processeur, ne démarre un programme au moment du clic, ni ne redessine quand rien ne bouge (ADR-0006, modification du 28 décembre). |
 
 Toutes les questions de direction sont tranchées.
 

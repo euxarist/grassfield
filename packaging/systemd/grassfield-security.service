@@ -99,7 +99,7 @@ RuntimeDirectoryPreserve=yes
 # to this cgroup's memory.current: none of it is measured yet. These values stay until the nested measurement
 # (`scripts/gates/rss.sh --nested`, locked and unlocked) and the owner's MemoryPeak after a lock and an unlock exist; then
 # MemoryHigh is set to at least twice the locked peak.
-# CPUQuota as the UI unit's (one and a half cores): a spinning process cannot starve the compositor, while the lock
+# CPUQuota, one and a half cores (the UI's unit has none since ADR-0006, amendment 2026-12-28): a spinning process cannot starve the compositor, while the lock
 # screen's rendering and the PAM exchange (S2) keep a whole core; the 50% of the first version would have throttled them
 # (the integrator's merge review of #72). A loop is caught by the restart limit above and, from S2, by the heartbeat.
 MemoryHigh=1536M
