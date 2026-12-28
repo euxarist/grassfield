@@ -14,7 +14,8 @@ the script asks the private bus for its accessibility bus (org.a11y.Bus GetAddre
 Looks in the application of process PID for a showing accessible whose AT-SPI role name matches ROLE-REGEX in full
 ("radio button"; a push button is "button" in at-spi2-core 2.60, "push button" before) and whose name matches REGEX (Python
 re.search), and that has every --state (AT-SPI state names: selected, sensitive, focused...). Prints one JSON line: {name, role, x, y, width,
-height} (x and y relative to the window). --press runs its first action ("Press": QML Accessible.onPressAction, the
+height, surfaceX, surfaceY} (x and y relative to the window, which for a panel of the shell is the panel itself; surfaceX and surfaceY
+relative to the Wayland surface it is drawn on). --press runs its first action ("Press": QML Accessible.onPressAction, the
 control's own activation). Exit 0 when found (and pressed), 1 when nothing matched within --wait seconds, 2 on a usage
 or bus error.
 """
@@ -140,10 +141,13 @@ def main():
     if node is None:
         print("a11y-find: no showing %r named /%s/ with states %s in process %d" % (args.role, args.name, args.state, args.pid), file=sys.stderr)
         return 1
-    box = {"x": -1, "y": -1, "width": 0, "height": 0}
+    box = {"x": -1, "y": -1, "width": 0, "height": 0, "surfaceX": -1, "surfaceY": -1}
     try:
         r = node.get_extents(Atspi.CoordType.WINDOW)
         box = {"x": r.x, "y": r.y, "width": r.width, "height": r.height}
+        # A Wayland client does not know where its surface is: for Qt its corner is the screen's.
+        r = node.get_extents(Atspi.CoordType.SCREEN)
+        box.update(surfaceX=r.x, surfaceY=r.y)
     except Exception:
         pass
     actions = []

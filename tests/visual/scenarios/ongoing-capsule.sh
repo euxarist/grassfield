@@ -12,11 +12,13 @@ vs_sleep 1
 vs_ipc menubar ongoingTest transfer "$title" 1 >/dev/null
 vs_ipc menubar ongoingTestEnd >/dev/null
 vs_sleep 0.3
-state=$(vs_ipc menubar capsuleState "$VS_OUTPUT")
 # The moment is out and its capsule hangs under the bar: ongoing.capsuleGap under the 24 px bar, ongoing.capsuleHeight tall, its
-# leading edge under its item's (or shifted to stay on screen).
-jq -e '.moment.outcome == "done" and .visible == true and .y == 28 and .h == 36 and .w <= 300 and .w >= .itemW and (.x == .itemX or .x + .w >= 1900)' <<<"$state" >/dev/null || {
-  echo "visual: ongoing-capsule: no capsule at the moment: $state" >&2
-  exit 1
+# leading edge under its item's (or shifted to stay on screen): itemX is rounded to a logical pixel, the capsule to one of the display's.
+read -r width _ scale <<<"$(vs_output)"
+capsule() {
+  vs_ipc menubar capsuleState "$VS_OUTPUT" | jq -e --argjson width "$width" --argjson scale "$scale" '
+    .moment.outcome == "done" and .visible == true and .y == 28 and .h == 36 and .w <= 300
+    and .w >= .itemW and (((.x - .itemX) | fabs) <= 0.5 / $scale + 0.5 or .x + .w >= $width - 20)'
 }
+VS_MUST=2 vs_must "the capsule at its moment" capsule
 VS_SETTLE=0.5 vs_capture ongoing-capsule

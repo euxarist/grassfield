@@ -2,9 +2,9 @@
 # Overview with two desktops that both hold windows: the desktop miniatures of the Spaces bar (visual-audit priority 12).
 #   VISUAL_APPEARANCE=dark tests/visual/scenarios/overview-desktops.sh   (the appearance follows the session, see lib.sh)
 source "$(dirname "$0")/../lib.sh"
-trap '"$VS_ROOT/scripts/dev/nested-down.sh" >/dev/null 2>&1 || true' EXIT
-vs_session
-vs_reset
+source "$(dirname "$0")/../a11y-lib.sh"
+trap 'a11y_stop; "$VS_ROOT/scripts/dev/nested-down.sh" >/dev/null 2>&1 || true' EXIT
+a11y_session
 vs_foot 'Terminal 1' 50x12
 vs_wait_clients 1
 vs_foot 'Terminal 2' 60x16
@@ -16,4 +16,7 @@ vs_wait_clients 3
 vs_foot 'Terminal 4' 80x20
 vs_wait_clients 4
 vs_ipc overview open
+for n in 3 4; do
+  vs_must "Terminal $n in the Overview" a11y_find "$(vs_shell_pid)" '(push )?button' "^Terminal $n\$" --wait 0
+done
 VS_SETTLE=3 vs_capture overview-desktops

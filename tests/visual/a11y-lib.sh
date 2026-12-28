@@ -7,7 +7,8 @@
 # start it, and that fails: "unit failed"), each in its own process group, with a runtime folder, HOME and GSettings backend
 # of their own (the accessibility bus socket goes in a fresh /tmp/gf-a11y-* folder, short enough for a Unix socket path like
 # the private bus's own, never the owner's $XDG_RUNTIME_DIR/at-spi). a11y_stop ends both groups and removes the folder.
-# Apps expose their tree when started with QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 (vs_spawn env ...).
+# Apps expose their tree when started with QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 (vs_spawn env ...). a11y_session does all of it for a
+# scenario; vs_control says where a control is and vs_point puts the pointer on it, at every scale.
 
 a11y_pid=""
 a11y_start_time=none
@@ -109,4 +110,38 @@ a11y_find() {
   shift 3
   env -u DISPLAY DBUS_SESSION_BUS_ADDRESS="$(a11y_bus)" AT_SPI_BUS_ADDRESS="$(a11y_address)" \
     python3 -I "$VS_HERE/a11y-find.py" --pid "$pid" --role "$role" --name "$name" "$@"
+}
+
+# a11y_session: vs_session and vs_reset with the shell and the apps readable, and the accessibility bus. The caller's EXIT trap runs
+# a11y_stop.
+a11y_session() {
+  export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+  vs_session "$@" || return 1
+  vs_reset || return 1
+  a11y_start
+}
+
+# vs_shell_pid [shell|security]: the nested shell's process, or the security process's (the lock).
+vs_shell_pid() { dev_live_pid "$VS_DEV/${1:-shell}.pid"; }
+
+# vs_control PID ROLE NAME [a11y_find's options...]: "X Y WIDTH HEIGHT" of a control on GF-REF, in logical pixels: its place in its
+# window, plus the window's (a surface of the shell has none: right for those that start at the output's corner, not for
+# the Dock, whose `dock centre` says it).
+vs_control() {
+  local found windows
+  found=$(a11y_find "$@") || return 1
+  windows=$("$VS_ROOT/scripts/nestctl" clients -j) || return 1
+  jq -er --argjson p "$1" --argjson w "$windows" --argjson m "$("$VS_ROOT/scripts/nestctl" monitors -j)" --arg n "$VS_OUTPUT" '
+    (first($m[] | select(.name == $n))) as $o
+    | (first($w[] | select(.mapped and .pid == $p) | [.at[0] - $o.x, .at[1] - $o.y]) // [0, 0]) as $at
+    | select(.width > 0 and .height > 0) | "\(.surfaceX + $at[0]) \(.surfaceY + $at[1]) \(.width) \(.height)"' <<<"$found"
+}
+
+# vs_point PID ROLE NAME [pointer.sh's actions...]: the pointer on the middle of that control, then the actions (click, rclick).
+vs_point() {
+  local pid=$1 role=$2 name=$3 x y w h
+  shift 3
+  read -r x y w h <<<"$(vs_control "$pid" "$role" "$name")"
+  [[ -n ${h:-} ]] || return 1
+  vs_pointer abs "$((x + w / 2))" "$((y + h / 2))" sleep 300 "$@" >/dev/null
 }

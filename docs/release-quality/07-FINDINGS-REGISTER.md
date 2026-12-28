@@ -39,8 +39,8 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-210 | fixed | the recipe no longer speaks of magnification |
 | GF-RQ-300 | fixed | a clip box follows the pass into the transform's canvas (`docs/specs/compositor.md`, HV3) |
 | GF-RQ-301 | open | the label is still centred without the pixel grid |
-| GF-RQ-302 | open | the scenarios keep their coordinates of scale 1 |
-| GF-RQ-303 | open | `lib.sh` does not set the phase of the day |
+| GF-RQ-302 | partly fixed | the scenarios reach a control by its name and wait for the state they show (`tests/visual/test_scenarios.py`); looked at in a test container at 1 and 1.25; the Overview, the Plateaux and the title bar need Hyprland, and are not verified |
+| GF-RQ-303 | fixed | `vs_reset` sets the day; `menubar-night` keeps one night (`tests/visual/test_scenarios.py`) |
 | GF-RQ-304 | fixed | the sources are rewritten, and the provenance test knows Apple's words |
 | GF-RQ-305 | fixed | the first memo's window is taller (`memos.firstWindowHeight`) |
 | GF-RQ-400 | fixed | the packages ship the interface compiled (ADR-0056, amendment); to be measured on the test laptop |
