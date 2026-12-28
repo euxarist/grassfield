@@ -130,6 +130,10 @@ Singleton {
         return WallpaperConfig.videoBlocked(videoBlockedPaths, path);
     }
 
+    // The disk has everything asked of it: a video starts once its marker is there (WallpaperVideo). A write that failed counts, as it
+    // always did: a full disk keeps no video from playing.
+    readonly property bool stateSaved: stateWriter.settled
+
     function markVideoStarting(owner: string, path: string): void {
         if (videoStartingBy[owner] === path)
             return;

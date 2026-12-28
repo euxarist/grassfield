@@ -105,6 +105,12 @@ Item {
     // for the full window too).
     property bool markerLive: false
     readonly property bool markerWindowOpen: stable.running
+    // The marker is on its way to the disk (WallpaperState.stateSaved).
+    readonly property bool marking: root.markerLive && !WallpaperState.stateSaved
+    onMarkingChanged: {
+        if (!root.marking)
+            root.sync();
+    }
 
     function playbackStarted(): void {
         if (root.markerLive)
@@ -131,7 +137,7 @@ Item {
     Timer {
         interval: 1000
         repeat: true
-        running: root.policy === "play" && root.source.toString() !== "" && !root.playing && root.tries < 15
+        running: root.policy === "play" && root.source.toString() !== "" && !root.playing && !root.marking && root.tries < 15
         onTriggered: {
             root.tries++;
             // Retries used up without a start: the shell is alive, nothing is starting any more.
@@ -167,15 +173,16 @@ Item {
     }
 
     function begin(): void {
-        // The marker is sent to the disk before the first frame is decoded, and only for the first play of this video. A crash before the disk
-        // has taken it leaves none: the next start tries the video once more, and marks it.
+        // The marker is on disk before the first frame is decoded, and only for the first play of this video.
         if (root.markerPath !== "" && !root.markerWritten) {
             root.markerWritten = true;
             root.markerLive = true;
             WallpaperState.markVideoStarting(root.markerOwner, root.markerPath);
             // The 10 s window starts at the first real playback (playbackStarted), not here.
         }
-        player.play();
+        // Until then the poster shows; the end of the write comes back here (onMarkingChanged).
+        if (!root.marking)
+            player.play();
     }
 
     // Eases the rate down, then pauses.

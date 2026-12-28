@@ -10,6 +10,7 @@ import qs.lib
 //   - a write that fails lets the next one through;
 //   - what waits when the shell ends is written;
 //   - a write asked for while the file is being read (inside `loaded`) does not stop the next ones, which FileView's own way did (the control);
+//   - `settled` never comes before the last text is on the disk (a video waits for it: WallpaperVideo);
 //   - a write asked for before the file has a path is made once it has one.
 // Prints "state-file: PASS" or the failures.
 ShellRoot {
@@ -20,6 +21,7 @@ ShellRoot {
     property int step: 0
     property real at: Date.now()
     property int saved: 0
+    property int settles: 0
     property int plainSaved: 0
 
     function check(name: string, ok: bool): void {
@@ -54,6 +56,13 @@ ShellRoot {
     StateFile {
         id: kept
         onSaved: root.saved++
+        // Each time it says that everything is written, the last text is on the disk (step 0: nothing was asked yet).
+        onSettledChanged: {
+            if (!settled || root.step === 0)
+                return;
+            root.settles++;
+            root.check("settled means written", root.read("kept") === (root.step < 3 ? "3" : "4"));
+        }
     }
     // A folder where the file should be: every write fails.
     StateFile {
@@ -65,6 +74,10 @@ ShellRoot {
     StateFile {
         id: early
         onLoaded: early.write("in order")
+        onSettledChanged: {
+            if (settled && root.step > 0)
+                root.check("settled means written, inside loaded too", root.read("early") === (root.step < 7 ? "in order" : "after"));
+        }
     }
     FileView {
         id: earlyPlain
@@ -137,6 +150,7 @@ ShellRoot {
                 if (kept.writing || refused.writing)
                     return;
                 root.check("a write after it is made", root.read("kept") === "4");
+                root.check("it settled once for each quiet moment (" + root.settles + ")", root.settles === 2);
                 root.check("a failure lets the next one through (" + refused.failed + ")", refused.failed === 2);
                 root.gone = leaving.createObject(root, {path: root.dir + "/last"}) as StateFile;
                 root.next();

@@ -17,6 +17,8 @@ FileView {
     property bool writing: false
     property var current: null
     property var next: null
+    // The disk has all that was asked for (or refused it). `next` and `writing` change hands so that this is never true in between.
+    readonly property bool settled: !root.writing && root.next === null
 
     printErrors: false
     atomicWrites: true
@@ -30,12 +32,14 @@ FileView {
         if (root.writing || root.next === null)
             return;
         const text = root.next;
-        root.next = null;
         // FileView starts no write, and says nothing, for the text the file has already.
-        if (text === root.text())
+        if (text === root.text()) {
+            root.next = null;
             return;
+        }
         root.current = text;
         root.writing = true;
+        root.next = null;
         root.setText(text);
     }
 
@@ -50,9 +54,9 @@ FileView {
     function reread(): void {
         if (!root.writing)
             return;
-        root.writing = false;
         if (root.next === null)
             root.next = root.current;
+        root.writing = false;
         root.current = null;
         Qt.callLater(root.flush);
     }
