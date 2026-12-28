@@ -2,8 +2,12 @@
 # Shared helpers for tests/visual scenarios (source it; do not run it).
 #
 # Determinism contract (docs/testing/visual.md): nested session on a private D-Bus, reference output GF-REF
-# (1920x1080, scale 1), frozen clock, fixed fixtures on the desktop, transparency 0.25, dark appearance,
-# reduce-motion on (no animation in flight at capture time), pointer parked at a fixed spot.
+# (1920x1080, scale 1 or GRASSFIELD_REF_SCALE), frozen clock, the day's artwork, fixed fixtures on the desktop, transparency 0.25,
+# dark appearance, reduce-motion on (no animation in flight at capture time), pointer parked at a fixed spot.
+#
+# A capture shows the state its name says, at every scale, or there is none (GF-RQ-302): a scenario reaches a control by its name
+# (a11y-lib.sh: vs_point) or by the shell's own geometry, never by a point read on a capture, and waits for the state (vs_must)
+# before it captures. Every position is in GF-REF's logical pixels (vs_output).
 #
 # Every scenario must be started as a BARE command (Claude Code sandbox exclusion); helpers below call the
 # dev scripts as child processes.
@@ -20,16 +24,15 @@ VS_SHOTS=${VISUAL_SHOTS:-$VS_STATE/shots}
 VS_LANG=${VISUAL_LANG:-en}
 VS_OUTPUT=GF-REF
 VS_FIXED_TIME="2026-10-17T09:41:00"
-# Pointer parking (vs_park): a fixed spot on GF-REF in the left margin, where no scenario surface (Apps cell, Dock
+# Pointer parking (vs_park): a fixed spot on GF-REF in the left margin, at half its height, where no scenario surface (Apps cell, Dock
 # tile, Search row, popup menu, window, Overview thumbnail) extends, so no hover state is a race. The cursor is part
 # of the screenshot; its position is fixed. (A second nested output would be better still, but a pointer there
 # takes the focus away from focus-bound surfaces such as Search, Apps and the notification banners.)
 VS_PARK_X=24
-VS_PARK_Y=540
+VS_PARK_Y=540 # scale 1; vs_session sets it for the session's own
 
-# Files sandbox folder: under this worktree's .dev/visual (never /tmp: fixed and shared between worktrees). The
-# breadcrumb shows the absolute path; those pixels are masked (VS_MASK) in files.sh, see docs/testing/visual.md. The Search
-# scenario shows no path (the Files row subtitle is "Application"), so nothing in it is masked.
+# Files sandbox folder: under this worktree's .dev/visual (never /tmp: fixed and shared between worktrees). Its window shows the
+# folder's name, not its path.
 VS_FILES=$VS_STATE/files-sandbox
 
 mkdir -p "$VS_STATE" "$VS_SHOTS"
@@ -37,6 +40,44 @@ mkdir -p "$VS_STATE" "$VS_SHOTS"
 vs_ipc() { "$VS_HERE/ipc.sh" "$@"; }
 vs_pointer() { "$VS_ROOT/scripts/dev/pointer.sh" output "$VS_OUTPUT" "$@"; }
 vs_sleep() { sleep "${1:-0.5}"; }
+
+# vs_output: "WIDTH HEIGHT SCALE" of GF-REF, in logical pixels (1920 1080 1; 1536 864 1.25).
+vs_output() {
+  "$VS_ROOT/scripts/nestctl" monitors -j | jq -er --arg n "$VS_OUTPUT" '.[] | select(.name == $n) | "\(.width / .scale | round) \(.height / .scale | round) \(.scale)"'
+}
+
+# vs_must WHAT COMMAND...: the state a capture is about, waited for (VS_MUST seconds, 10). When it does not come the scenario ends
+# without the capture: another state never goes under that name.
+vs_must() {
+  local what=$1 end=$((SECONDS + ${VS_MUST:-10}))
+  shift
+  while true; do
+    "$@" >/dev/null 2>&1 && return 0
+    ((SECONDS < end)) || break
+    sleep 0.2
+  done
+  echo "visual: not shown: $what" >&2
+  return 1
+}
+vs_popup_is() { [[ $(vs_ipc menubar openKind | tr -d '"[:space:]') == "$1@$VS_OUTPUT" ]]; } # vs_popup_is KIND: that popup is open on GF-REF
+vs_wallpaper_rests() { [[ $(vs_ipc wallpaper progress "$VS_OUTPUT" | tr -d '"[:space:]') == -1 ]]; } # no picture is coming in on GF-REF
+vs_window_pid() { # vs_window_pid CLASS: the process of its first window
+  "$VS_ROOT/scripts/nestctl" clients -j | jq -er --arg c "$1" 'first(.[] | select(.mapped and .class == $c) | .pid)'
+}
+
+# vs_name TEXT: a regular expression for the whole name of a control, TEXT being its English source. In another language it is
+# what the catalogue gives, in any of its contexts ("Back": "Retour" or "Précédent").
+vs_name() {
+  python3 -I - "$VS_ROOT/translations/grassfield_$VS_LANG.ts" "$1" <<'PY'
+import os, re, sys
+import xml.etree.ElementTree as tree
+path, text = sys.argv[1:]
+names = set()
+if os.path.exists(path):
+    names = {m.findtext("translation") for m in tree.parse(path).iter("message") if m.findtext("source") == text} - {None, ""}
+print("^(%s)$" % "|".join(sorted(re.escape(name) for name in names or {text})))
+PY
+}
 
 # Park the pointer on the fixed spot of GF-REF, then let hover state settle (VS_HOVER_SETTLE seconds).
 vs_park() {
@@ -151,6 +192,9 @@ vs_session() {
   done
   vs_ipc lock status >/dev/null 2>&1 || { echo "visual: shell did not come up (see .dev/shell.log)" >&2; return 1; }
   vs_wait_capabilities "$lang" || return 1
+  local height
+  read -r _ height _ <<<"$(vs_output)" || return 1
+  VS_PARK_Y=$((height / 2))
   sleep 2
 }
 
@@ -230,7 +274,7 @@ vs_click_min_set() {
   mv "$cfg.new" "$cfg" && sleep 2
 }
 
-# Known state: no popups, no clients, dark (or VISUAL_APPEARANCE), transparency 0.25, motion reduced, pointer parked on GF-REF.
+# Known state: no popups, no clients, the day's artwork (or VISUAL_PHASE), dark (or VISUAL_APPEARANCE), transparency 0.25, motion reduced, pointer parked on GF-REF.
 vs_reset() {
   # VISUAL_APPEARANCE: the F1 audit (f1-audit.sh) captures the scenarios in the light appearance of the references.
   local appearance=${1:-${VISUAL_APPEARANCE:-dark}} transparency=${2:-0.25}
@@ -249,8 +293,21 @@ vs_reset() {
   # VISUAL_REDUCE_TRANSPARENCY=1: the finish matrix's Reduce Transparency column (tests/visual/matrix.sh).
   vs_ipc controlcenter reduceTransparency "$([[ ${VISUAL_REDUCE_TRANSPARENCY:-0} == 1 ]] && echo true || echo false)" >/dev/null
   vs_ipc controlcenter reduceMotion true >/dev/null
+  vs_phase "${VISUAL_PHASE:-day}" # after Reduce Motion: a phase comes in over twenty seconds without it
   vs_ipc notifications calm false >/dev/null || true
   vs_park
+}
+
+# vs_phase PHASE (dawn, day, evening, night): the artwork's. Without it the artwork, the bar's text over it and the Mist follow the
+# hour of the run, not the frozen clock (GF-RQ-303).
+vs_phase() {
+  [[ $(vs_ipc wallpaper phase "$1" | tr -d '"[:space:]') == "$1" ]] || { echo "visual: the artwork's phase $1 was refused" >&2; return 1; }
+  vs_must "the artwork of $1 at rest" vs_wallpaper_rests
+}
+
+# vs_mask_pixels X1,Y1,X2,Y2 SCALE: the capture's own pixels that cover that logical rectangle, whole ones.
+vs_mask_pixels() {
+  awk -v s="$2" -F, '{ printf "%d,%d %d,%d\n", int($1 * s), int($2 * s), int($3 * s + 0.999), int($4 * s + 0.999) }' <<<"$1"
 }
 
 # vs_capture NAME: GF-REF screenshot → $VS_SHOTS/NAME.<lang>.png
@@ -270,11 +327,11 @@ vs_capture() {
     return 1
   fi
   cp "$VS_DEV/shots/visual-$name.png" "$VS_SHOTS/$name.$VS_LANG.png"
-  # VS_MASK="x1,y1,x2,y2 ...": black out machine-dependent text (free disk space, ...).
-  local r
+  # VS_MASK="x1,y1,x2,y2 ...": black out what changes from one run to the next (a caret), in logical pixels.
+  local r scale
+  read -r _ _ scale <<<"$(vs_output)"
   for r in ${VS_MASK:-}; do
-    IFS=, read -r x1 y1 x2 y2 <<<"$r"
-    magick "$VS_SHOTS/$name.$VS_LANG.png" -fill black -draw "rectangle $x1,$y1 $x2,$y2" "$VS_SHOTS/$name.$VS_LANG.png"
+    magick "$VS_SHOTS/$name.$VS_LANG.png" -fill black -draw "rectangle $(vs_mask_pixels "$r" "$scale")" "$VS_SHOTS/$name.$VS_LANG.png"
   done
   echo "$VS_SHOTS/$name.$VS_LANG.png"
 }

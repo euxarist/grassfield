@@ -261,6 +261,11 @@ Variants {
             }
         }
 
+        FilesFrame {
+            controller: root.controller
+            window: win.shown ? panel.Window.window : null
+        }
+
         // ---- the Clipboard view's keys and menus ----
 
         // An action of ClipboardView.keyAction (the keyboard table of docs/specs/clipboard.md). Returns whether it was handled.

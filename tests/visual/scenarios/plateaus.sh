@@ -19,14 +19,12 @@ vs_wait_clients 2
 vs_group_foot gf-group-c 'Group C' 70x20
 vs_wait_clients 3
 vs_ipc stages enable true
-# The shell pushes the flag, maps the plateaus and sends op:on: wait for "ready GF-REF=2" (two groups on tiers).
-for i in $(seq 1 40); do
-  [[ $(vs_ipc stages status) =~ ^ready\ (.*,)?GF-REF=2(,|$) ]] && break
-  sleep 0.5
-done
-[[ $(vs_ipc stages status) =~ ^ready\ (.*,)?GF-REF=2(,|$) ]] || { echo "plateaus: not ready: $(vs_ipc stages status)" >&2; exit 1; }
+# The shell pushes the flag, maps the plateaus and sends op:on: "ready <output>=2" is two groups on tiers.
+staged() { [[ $(vs_ipc stages status) =~ ^ready\ (.*,)?"$VS_OUTPUT"=2(,|$) ]]; }
+VS_MUST=20 vs_must "two groups on their tiers" staged
 VS_SETTLE=2 vs_capture plateaus
-vs_ipc menubar open controlcenter GF-REF
+vs_ipc menubar open controlcenter "$VS_OUTPUT"
+vs_must "Quick Settings" vs_popup_is controlcenter
 VS_SETTLE=1.5 vs_capture plateaus-quicksettings
 vs_ipc menubar close >/dev/null || true
 vs_ipc stages enable false

@@ -9,6 +9,7 @@ LocalModel 1.0 LocalModel.qml
 Menus 1.0 Menus.qml
 Dictation 1.0 Dictation.qml
 FileAbout 1.0 FileAbout.qml
+FilesFrame 1.0 FilesFrame.qml
 Say 1.0 Say.qml
 Scripts 1.0 Scripts.qml
 singleton Steps 1.0 Steps.qml

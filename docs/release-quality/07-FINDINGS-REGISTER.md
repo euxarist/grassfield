@@ -34,13 +34,13 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-205 | open | no bound on the icons drawn |
 | GF-RQ-206 | partly fixed | a title that fits its bar is not drawn again during a resize; the rest is not measured |
 | GF-RQ-207 | open | a virtual machine since; still no AMD, NVIDIA or second display |
-| GF-RQ-208 | superseded | Orca ran on 25 December (A8-02 and the others of "Accessibility"); gate A1 has no tool yet |
+| GF-RQ-208 | superseded | Orca ran on 25 December (A8-02 and the others of "Accessibility"); gate A1 has its tool since 28 December (`just gate-a11y`), never run on the nested session yet |
 | GF-RQ-209 | open | `docs/testing/runs/` holds D1a alone; the three scenarios P3s lacked are written (28 December, `scripts/gates/frame-pacing.sh`), never run on a real session |
 | GF-RQ-210 | fixed | the recipe no longer speaks of magnification |
 | GF-RQ-300 | fixed | a clip box follows the pass into the transform's canvas (`docs/specs/compositor.md`, HV3) |
 | GF-RQ-301 | open | the label is still centred without the pixel grid |
-| GF-RQ-302 | open | the scenarios keep their coordinates of scale 1 |
-| GF-RQ-303 | open | `lib.sh` does not set the phase of the day |
+| GF-RQ-302 | partly fixed | the scenarios reach a control by its name and wait for the state they show (`tests/visual/test_scenarios.py`); looked at in a test container at 1 and 1.25; the Overview, the Plateaux and the title bar need Hyprland, and are not verified |
+| GF-RQ-303 | fixed | `vs_reset` sets the day; `menubar-night` keeps one night (`tests/visual/test_scenarios.py`) |
 | GF-RQ-304 | fixed | the sources are rewritten, and the provenance test knows Apple's words |
 | GF-RQ-305 | fixed | the first memo's window is taller (`memos.firstWindowHeight`) |
 | GF-RQ-400 | fixed | the packages ship the interface compiled (ADR-0056, amendment); to be measured on the test laptop |

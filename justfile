@@ -296,9 +296,21 @@ gate-rss *args:
 gate-frames *args:
     scripts/gates/frame-pacing.sh {{args}}
 
+# Gate P4: the files of a search on the screen within 300 ms of the key on 100,000 files, the applications within 50 ms: `just gate-search --nested` (this tree's nested session on a folder made for it) or `just gate-search --real` (the owner's session, from the user journal, read only); bare command.
+gate-search *args:
+    scripts/gates/p4-search-latency.sh {{args}}
+
+# Gate A1, the names: opens the shell's surfaces, the panes of Settings and the applications in the nested session and lists the controls a screen reader would announce without a name (`shell`, `settings`, `app`: a part of them); bare command, about four minutes.
+gate-a11y *args:
+    tests/visual/a11y-inventory.sh {{args}}
+
 # Gate P5: from the shell's launch to "grassfield-shell: usable", and the total from the login, from the user journal (read only; bare command).
 gate-startup *args:
     scripts/gates/session-start.sh {{args}}
+
+# The ten-minute check of a published candidate: the start, Apps and Search opened ten times, the shell's limits, the busiest programs, and two versions side by side (docs/testing/gates.md; bare command, in the session, about a minute without touching the computer).
+gate-ten-minutes *args:
+    python3 -I scripts/gates/ten-minutes.py {{args}}
 
 # GF-013: About, pacman, the plugin (`hyprctl grassfield`) and the menu bridge report the VERSION file's version: `just gate-version --nested` or `--installed` (bare command).
 gate-version *args:

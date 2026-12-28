@@ -32,12 +32,14 @@ already running (`--keep`, `just nested-up`) is left alone.
 
 `tests/visual/lib.sh` brings the nested session into a known state before every capture:
 
-- Reference output `GF-REF`, 1920x1080, scale 1; the capture is `grim -o GF-REF` (`scripts/dev/shot.sh`).
+- Reference output `GF-REF`, 1920x1080, scale 1 (`GRASSFIELD_REF_SCALE`: another); the capture is `grim -o GF-REF` (`scripts/dev/shot.sh`).
 - A **fresh shell per scenario** on a private D-Bus; `.dev/state` and `.dev/config` of the worktree are wiped
   (default settings, no notification history). The nested compositor is reused within a language.
 - Frozen clock: `GRASSFIELD_FIXED_TIME=2026-10-17T09:41:00`. Dev-only (`GRASSFIELD_DEV=1`) hook in
   `shell/services/FixedTime.qml`, used by the menu bar and lock screen clocks.
-- Wallpaper: the built-in artwork is static (no animation, no time of day). Dev-only override
+- Wallpaper: the built-in artwork, still, by day. It follows the hour of the run and not the frozen clock, and the menu bar's text
+  and the Mist follow it: `vs_reset` sets one phase (`vs_phase day`; `VISUAL_PHASE` for another) and waits until no picture is
+  coming in (GF-RQ-303). `menubar-night` is the one capture by night. Dev-only override
   `GRASSFIELD_WALLPAPER_FILE=<png>` (trusted, set by dev scripts) or `qs ipc call wallpaper set <path>`
   (`shell/desktop/Wallpaper.qml`), used by the contrast run; the accepted path is kept in `VisualFixtures.wallpaperFile`
   (always empty outside dev), which the desktop and the lock screen backdrop both draw. The IPC path must be absolute, end in `.png`, `.jpg`
@@ -46,7 +48,7 @@ already running (`--keep`, `just nested-up`) is left alone.
   `applied`, `refused: <reason>`). Outside a dev session every call answers `refused`.
 - Transparency 0.25, dark appearance, reduce-motion on (no animation in flight), Inter (a warning is printed
   when the family is missing), `LC_ALL=en_US.UTF-8`, language through `GRASSFIELD_LANG` (`en`, `fr`).
-- Pointer parked at (24, 540) on GF-REF by `vs_park` before every capture (and waited on, 0.8 s, so hover state is
+- Pointer parked in GF-REF's left margin, 24 px from its edge at half its height ((24, 540) at scale 1), by `vs_park` before every capture (and waited on, 0.8 s, so hover state is
   settled). That spot is in the left margin, where no scenario surface extends: Apps grid cells start at x=200, Search,
   popups and windows are centred or anchored at the top/right, the Dock is at the bottom centre, Overview thumbnails
   start at x=395. The old spot (200, 700) was inside an Apps cell, so the tile hover highlight was a race (603 px
@@ -58,10 +60,10 @@ already running (`--keep`, `just nested-up`) is left alone.
   (system menu, About, lock screen; no account picture). Actions stay behind their dev guards. The notification
   history is empty (private D-Bus, wiped state) apart from the scenario's own test notifications.
 - Desktop icons from `.dev/visual/desktop/`, Files sandbox folder `.dev/visual/files-sandbox` (fixed mtimes; the
-  absolute path is under the worktree, so the breadcrumb is masked), foot with `tests/visual/fixtures/foot.ini`,
+  window shows the folder's name, not its path), foot with `tests/visual/fixtures/foot.ini`,
   windows opened one at a time so the map order is fixed.
-- Machine-dependent text (the Files breadcrumb with the user name and worktree path, free disk space) is blacked out
-  (`VS_MASK`).
+- What changes from one run to the next is blacked out (`VS_MASK`, in logical pixels, drawn at the output's scale): the caret of the
+  lock's password field, placed from the field itself. Files shows neither a path nor the free space any more: no mask there.
 - Isolation: every client the suite starts (`vs_spawn`: Settings, Files, foot) runs through `scripts/dev/isolated.sh`:
   `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME`, `GRASSFIELD_CONFIG_HOME` and
   `GRASSFIELD_STATE_HOME` under `.dev/` (the two Grassfield homes are the nested shell's `.dev/config` and `.dev/state`,
@@ -72,6 +74,21 @@ already running (`--keep`, `just nested-up`) is left alone.
   Dock's launcher entries come from the machine's installed `.desktop` files, and Files uses KIO. The reference-machine
   baselines therefore show its installed applications; install or remove an app and the Apps/Search baselines change.
   Contrast regions of the Apps surface assume the current first page (Aether, Chromium, Disks, Files).
+
+### A capture shows its state, or there is none
+
+Until 28 December three captures showed another state than their name at every scale, and five more above scale 1 (GF-RQ-302): the
+scenarios clicked at places read on a capture of October. Since then, at every scale:
+
+- **A control is reached by its name** (`vs_point PID ROLE NAME`, `tests/visual/a11y-lib.sh`): its place comes from the accessibility
+  tree and its window's from the compositor. `vs_name` gives the name in the language of the run, from the catalogue. What the shell
+  tells itself (`dock centre`, `capsuleState`) is read from it.
+- **The state is waited for** (`vs_must WHAT COMMAND…`, 10 s): the pane's heading, the popup open on GF-REF, the menu's row, the
+  windows in the Overview, the plugin that draws the title bar. When it does not come the scenario ends without the capture, and
+  `run.sh` names it "not verified" with the state that was missing.
+- **`python3 -I tests/visual/test_scenarios.py`** (in `scripts/dev/test.sh`, no session) refuses a literal place, a literal mask and
+  a capture without its state.
+- **`matrix.sh` keeps what a combination did show** and says that it is incomplete; its exit status is then 1.
 
 Contrast surfaces of the Dock (`contrast.sh --surfaces dock,dockdrag`, captured last in each combination with two foot windows
 `gfdockA`/`gfdockB` that are closed again): `dock` (running dots, the tooltip capsule of the hovered tile, the notification
@@ -84,13 +101,13 @@ The drag state is read from the Dock (`qs ipc call dock dragstate GF-REF`, fixtu
 Surfaces: `menubar`, `systemmenu`, `appmenu`, `controlcenter` (Quick Settings modules), `controlcenter-detail` (the Wi-Fi
 module opened by a click on its text), `notificationcenter` (3 test notifications on a cleared history: 2 Calendar and 1 Mail, so the top group has two cards and
 shows its group controls; the floating column, opened by a click on the clock) with `notificationcenterhover` (pointer on the first card: its x and the group x) and
-`notificationcenterclear` (pointer on the group x: the "Clear All" pill), `dock` (pointer at x=927, the hover veil), `search` (query "files"), `apps`
+`notificationcenterclear` (pointer on the group x: the "Clear All" pill), `dock` (the pointer on the second tile: the veil and the app's name), `search` (query "files"), `apps`
 (page 1), `overview` (4 foot windows), `lock` (never typed into; the nested instance is torn down afterwards
 because a locked nested session cannot be unlocked without a password; in dev the lock shows "dev: password checks
 disabled" under the field: PAM is suppressed unless `GRASSFIELD_DEV_ALLOW_PAM=1`, which no automated test sets, see
 docs/specs/security.md "Test safety"), `settings` (Appearance page), `files`,
 `titlebar` (plugin titlebar of a foot window; needs `compositor/build/grassfield-compositor.so`).
-Each is captured for `en` and `fr`: baseline file names are `<surface>.<lang>.png` (28 files).
+Each is captured for `en` and `fr`: baseline file names are `<surface>.<lang>.png`.
 
 ## Comparison and threshold
 
@@ -197,7 +214,7 @@ fails a test). `tests/visual/matrix.sh` makes the candidates; the owner reviews 
 Commands (reference machine, bare commands, never against a real session):
 
 ```sh
-tests/visual/matrix.sh                                    # 12 combinations x 19 scenarios x en, fr: .dev/visual/matrix/
+tests/visual/matrix.sh                                    # 12 combinations x 20 scenarios x en, fr: .dev/visual/matrix/
 tests/visual/matrix.sh --scales 1.25 --appearances dark   # one column at a time
 tests/visual/matrix.sh --only menubar,dock,titlebar       # some scenarios
 # review .dev/visual/matrix/<scale>-<appearance>-<normal|reduced>/ side by side with the previous version (step 3), then copy
