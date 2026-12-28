@@ -36,7 +36,9 @@ cat >"$tmp/bin/systemctl" <<'SH'
 [ "$STUB_STATE" = "<fail>" ] && exit 1
 case "$*" in
   "--user show --property=ActiveState --value grassfield-security.service") printf '%s\n' "$STUB_STATE" ;;
-  "--user show --property=SubState --value grassfield-security.service") printf '%s\n' "$STUB_SUBSTATE" ;;
+  "--user show --property=SubState --value grassfield-security.service")
+    [ -z "${STUB_STOPPED:-}" ] || touch -d '-30 seconds' "$STUB_STOPPED"
+    printf '%s\n' "$STUB_SUBSTATE" ;;
   *) echo "unexpected: $*" >&2; exit 9 ;;
 esac
 SH
@@ -158,6 +160,8 @@ touch -d "@$(($(date +%s) - 30))" "$b"
 [[ $(bgate) == 0 ]] && pass "gate: G2, security process active/running whose beat is 30 s old (hung) -> Omarchy's unit runs" || bad "gate: stale beat -> skipped"
 touch -d "@$(($(date +%s) - 5))" "$b"
 [[ $(bgate) == 1 ]] && pass "gate: G2, a beat 5 s old (within 10 s) -> skipped" || bad "gate: a recent beat -> runs"
+beat
+[[ $(bgate STUB_STOPPED="$tmp/gaterun/grassfield-lock-state-default") == 0 ]] && pass "gate: G2, a beat that was fresh when a slow systemd was asked, and is not once it has answered -> Omarchy's unit runs" || bad "gate: a beat that stopped during the questions -> skipped"
 touch -d "@$(($(date +%s) + 60))" "$b"
 [[ $(bgate) == 0 ]] && pass "gate: G2, a beat from the future (a clock step: undecidable) -> Omarchy's unit runs" || bad "gate: future beat -> skipped"
 rm -f "$b"; touch "$tmp/gaterun/elsewhere"; ln -s "$tmp/gaterun/elsewhere" "$b"

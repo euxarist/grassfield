@@ -15,7 +15,7 @@
 # lock state it rewrites every 2 s ($XDG_RUNTIME_DIR/grassfield-lock-state-<instance>, shell/lib/LockState.js; the beat the UI
 # reads and the liveness probe watches, packaging/bin/grassfield-shell-watchdog) modified within BEAT_SECONDS of now. A beat
 # that is older, from the future (a clock step: undecidable), missing, a link or unreadable lets Omarchy's unit run.
-# Read-only: file tests, the beat's modification time, then two `systemctl --user show` queries. Any doubt lets Omarchy's unit
+# Read-only: file tests, the beat's modification time, two `systemctl --user show` queries, the time again. Any doubt lets Omarchy's unit
 # run (with Grassfield's omarchy-shell stand-in it only ever asks grassfield-security to lock).
 BEAT_SECONDS=10
 [ "${GRASSFIELD_SESSION:-}" = 1 ] || exit 0
@@ -36,19 +36,24 @@ BEAT_SECONDS=10
 # opposite error (skipping while the session lives) is what this avoids.
 if "$(dirname "$0")/session-gone"; then exit 1; fi
 # The beat: LockState.fileName's name (the compositor instance, else the display, else "default"; any other character than
-# [A-Za-z0-9_.-] made "_"). First, and the two queries after it: at login there is none yet, and this unit holds graphical-session.target,
-# which the whole Grassfield session waits for (owner's report of 2026-12-28), so nothing is asked of a busy systemd then.
+# [A-Za-z0-9_.-] made "_"). Looked at before the two queries: at login there is none yet, and this unit holds graphical-session.target,
+# which the whole Grassfield session waits for (owner's report of 2026-12-28), so nothing is asked of a busy systemd then. And once more
+# after them, for the decision: a busy systemd answers late, and a beat that stopped meanwhile must not count.
 case ${XDG_RUNTIME_DIR:-} in /*) ;; *) exit 0 ;; esac
 id=${HYPRLAND_INSTANCE_SIGNATURE:-${WAYLAND_DISPLAY:-default}}
 id=$(printf '%s' "$id" | LC_ALL=C tr -c 'A-Za-z0-9_.-' '_')
 beat=$XDG_RUNTIME_DIR/grassfield-lock-state-$id
-[ -f "$beat" ] && [ ! -L "$beat" ] || exit 0
-modified=$(stat -c %Y -- "$beat" 2>/dev/null) || exit 0
-now=$(date +%s) || exit 0
-case $modified$now in '' | *[!0-9]*) exit 0 ;; esac
-age=$((now - modified))
-{ [ "$age" -ge 0 ] && [ "$age" -le "$BEAT_SECONDS" ]; } || exit 0
+beating() {
+  [ -f "$beat" ] && [ ! -L "$beat" ] || return 1
+  modified=$(stat -c %Y -- "$beat" 2>/dev/null) || return 1
+  now=$(date +%s) || return 1
+  case $modified$now in '' | *[!0-9]*) return 1 ;; esac
+  age=$((now - modified))
+  [ "$age" -ge 0 ] && [ "$age" -le "$BEAT_SECONDS" ]
+}
+beating || exit 0
 state=$(systemctl --user show --property=ActiveState --value grassfield-security.service 2>/dev/null) || exit 0
 sub=$(systemctl --user show --property=SubState --value grassfield-security.service 2>/dev/null) || exit 0
 { [ "$state" = active ] && [ "$sub" = running ]; } || exit 0
+beating || exit 0
 exit 1
