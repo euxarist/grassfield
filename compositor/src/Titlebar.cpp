@@ -247,7 +247,12 @@ namespace {
                     const auto mon = gf::compat::renderMonitor();
                     if (!mon || m_data.color.a < 1.F || m_data.blur)
                         return;
-                    for (const auto& o : tb::clippedOpaque(toRect(m_data.box), toRect(m_data.clipBox), mon->m_scale, m_data.round)) {
+#ifdef GF_HYPRLAND_CORNER_RADII
+                    const double roundPx = m_data.round.max();
+#else
+                    const double roundPx = m_data.round;
+#endif
+                    for (const auto& o : tb::clippedOpaque(toRect(m_data.box), toRect(m_data.clipBox), mon->m_scale, roundPx)) {
                         if (o.w > 0 && o.h > 0)
                             out.add(CBox{o.x, o.y, o.w, o.h});
                     }
