@@ -1891,8 +1891,13 @@ namespace gf::tiler {
                 ++count;
                 show = show || ws == shown;
             }
-            if (show)
+            if (show) {
+#ifdef GF_HYPRLAND_CORNER_RADII
+                m->changeWorkspace(shown, static_cast<Monitor::eWorkspaceChangeProps>(Monitor::WORKSPACE_CHANGE_NO_MOUSE_MOVE | Monitor::WORKSPACE_CHANGE_NO_FOCUS));
+#else
                 m->changeWorkspace(shown, false, true, true);
+#endif
+            }
             if (count > 0)
                 logRequest(Log::INFO, "{} is the display that left {}: {} Desktop(s) given back", r.to, r.from, count);
         }
