@@ -163,7 +163,10 @@ check bash -c 'grep -q "answer=\$(timeout -k 1 5 \$LOCK_CMD 2>/dev/null)" "$1/pa
 
 # SS-04: a reconcile that finds another one at work waits and decides on the state as it is then (it used to leave).
 desc="lid closed then opened while the panel is being switched off: the panel comes back (the second call waits, then turns it on)"
-reset; setup closed connected; FAKE_HYPR_DELAY=1 lid closed & sleep 0.3; setup open connected; lid opened; wait
+# Opened once the first call is at Hyprland, not after a fixed time: on a loaded machine it had not yet read the lid.
+reset; setup closed connected; FAKE_HYPR_DELAY=1 lid closed &
+for _ in {1..100}; do grep -q "disabled = true" "$tmp/calls.log" && break; sleep 0.05; done
+setup open connected; lid opened; wait
 check bash -c 'grep -q "disabled = true" "$1/calls.log" && [[ $(tail -n 1 "$1/calls.log") == "$2" ]] && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp" "$on_line"
 reset; setup open disconnected; lid reconcile
 
