@@ -300,6 +300,10 @@ gate-frames *args:
 gate-startup *args:
     scripts/gates/session-start.sh {{args}}
 
+# The ten-minute check of a published candidate: the start, Apps and Search opened ten times, the shell's limits, the busiest programs, and two versions side by side (docs/testing/gates.md; bare command, in the session, about a minute without touching the computer).
+gate-ten-minutes *args:
+    python3 -I scripts/gates/ten-minutes.py {{args}}
+
 # GF-013: About, pacman, the plugin (`hyprctl grassfield`) and the menu bridge report the VERSION file's version: `just gate-version --nested` or `--installed` (bare command).
 gate-version *args:
     scripts/gates/version-agreement.sh {{args}}
