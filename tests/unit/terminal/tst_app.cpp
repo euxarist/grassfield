@@ -295,6 +295,12 @@ QVariantList oneWindow(const QVariantMap &tree)
                         {QStringLiteral("tabs"), QVariantList{QVariantMap{{QStringLiteral("name"), QStringLiteral("work")}, {QStringLiteral("focus"), 1}, {QStringLiteral("tree"), tree}}}}}};
 }
 const QVariantMap kPane{{QStringLiteral("directory"), QStringLiteral("/tmp")}};
+bool saved(const QString &file, const QVariantList &windows)
+{
+    WindowState state(file);
+    state.save(windows);
+    return state.finish();
+}
 } // namespace
 
 TEST(WindowState, ComesBackAsItWas)
@@ -302,10 +308,10 @@ TEST(WindowState, ComesBackAsItWas)
     QTemporaryDir dir;
     const QString file = dir.filePath(QStringLiteral("grassfield/terminal-windows.json"));
     const QVariantList windows = oneWindow({{QStringLiteral("direction"), QStringLiteral("column")}, {QStringLiteral("ratio"), 0.25}, {QStringLiteral("first"), kPane}, {QStringLiteral("second"), kPane}});
-    EXPECT_TRUE(WindowState(file).save(windows));
+    EXPECT_TRUE(saved(file, windows));
     EXPECT_EQ(QFileInfo(file).permissions() & (QFile::ReadGroup | QFile::ReadOther | QFile::WriteGroup | QFile::WriteOther), QFile::Permissions());
     EXPECT_EQ(QJsonDocument::fromVariant(WindowState(file).load()), QJsonDocument::fromVariant(windows));
-    EXPECT_TRUE(WindowState(file).save({}));
+    EXPECT_TRUE(saved(file, {}));
     EXPECT_FALSE(QFile::exists(file)) << "closed by the person: nothing to bring back";
     EXPECT_TRUE(WindowState(file).load().isEmpty());
 }
@@ -315,17 +321,45 @@ TEST(WindowState, NothingChangedNothingWritten)
     QTemporaryDir dir;
     const QString file = dir.filePath(QStringLiteral("terminal-windows.json"));
     WindowState state(file);
-    ASSERT_TRUE(state.save(oneWindow(kPane)));
+    state.save(oneWindow(kPane));
+    ASSERT_TRUE(state.finish());
     write(file, "ours is not written again");
-    EXPECT_TRUE(state.save(oneWindow(kPane)));
+    state.save(oneWindow(kPane));
+    EXPECT_TRUE(state.finish());
     EXPECT_TRUE(WindowState(file).load().isEmpty());
     QVariantList other = oneWindow(kPane);
     other += oneWindow(kPane);
-    EXPECT_TRUE(state.save(other));
-    EXPECT_EQ(state.load().size(), 2);
-    EXPECT_TRUE(state.save(other)) << "after a load, the count of attempts starts again";
+    state.save(other);
+    EXPECT_EQ(state.load().size(), 2) << "a load waits for what is being written";
+    state.save(other);
+    EXPECT_TRUE(state.finish()) << "after a load, the count of attempts starts again";
     EXPECT_EQ(WindowState(file).load().size(), 2);
     EXPECT_EQ(WindowState(file).load().size(), 2);
+}
+
+TEST(WindowState, TheLastWindowsWinAndAFailureIsTriedAgain)
+{
+    QTemporaryDir dir;
+    const QString file = dir.filePath(QStringLiteral("terminal-windows.json"));
+    QVariantList windows;
+    {
+        WindowState state(file);
+        for (int i = 0; i < 20; ++i) {
+            windows += oneWindow(kPane);
+            state.save(windows);
+        }
+    }
+    EXPECT_EQ(WindowState(file).load().size(), 20) << "the end waits for the last ones";
+    // A folder where the file should be: the write fails, and the same windows are written once it is gone.
+    const QString other = dir.filePath(QStringLiteral("other.json"));
+    ASSERT_TRUE(QDir().mkpath(other + QStringLiteral("/in the way")));
+    WindowState state(other);
+    state.save(windows);
+    EXPECT_FALSE(state.finish());
+    ASSERT_TRUE(QDir(other).removeRecursively());
+    state.save(windows);
+    EXPECT_TRUE(state.finish());
+    EXPECT_EQ(WindowState(other).load().size(), 20);
 }
 
 TEST(WindowState, WindowsThatBringTheAppDownStayAway)
@@ -376,7 +410,7 @@ TEST(WindowState, TooMuchTextIsLeftOut)
     QVariantList windows;
     for (int i = 0; i < 26; ++i)
         windows += QVariantMap{{QStringLiteral("tabs"), QVariantList(5, oneWindow(pane).constFirst().toMap().value(QStringLiteral("tabs")).toList().constFirst())}};
-    ASSERT_TRUE(WindowState(file).save(windows));
+    ASSERT_TRUE(saved(file, windows));
     EXPECT_LT(QFileInfo(file).size(), 1 << 20);
     EXPECT_EQ(WindowState(file).load().size(), 26) << "the windows come back without it";
 }

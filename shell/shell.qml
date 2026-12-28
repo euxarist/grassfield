@@ -7,6 +7,12 @@
 // new surface draws its first frame in 37.5 ms instead of 76; frames of the Overview opening on three outputs within 20 ms
 // 58.7 % instead of 39.2 %. Gate P3 (`just gate-frames --real`) judges it on real hardware. The security process keeps Qt's
 // default (security.qml is its own root).
+// Qt writes what it compiled for a window (its pipelines, its shader programs) into the person's cache when the window goes, and has the
+// disk confirm it (fdatasync) on the GUI thread. A menu, Search, Apps, a banner: each is a window that goes when it closes. On a disk
+// another program keeps busy the menu bar, the Dock and every click stopped for as long as that takes (up to 17.8 s, report of 2026-12-28).
+// Not kept: Mesa keeps the compiled shaders in a cache of its own, written on its own threads (ADR-0060, amendment of 2026-12-28).
+//@ pragma Env QSG_RHI_DISABLE_DISK_CACHE=1
+//@ pragma Env QT_DISABLE_SHADER_DISK_CACHE=1
 pragma ComponentBehavior: Bound
 // The context of this file's strings. The package runs it as shell-core.qml (scripts/dev/migrate-qs-imports.py), and qsTr() takes the file's
 // name for its context: without this line every string below was English in an installed session, and only there. Qt 6.12 keeps the
@@ -786,16 +792,20 @@ ShellRoot {
     Banners {}
     Feed {}
     // The surfaces below that are only used on demand (the OSD, the app switcher's window, Search, Overview, Apps) are built on
-    // their first use and destroyed, windows and content, SurfaceDemand.lingerMs (30 s) after their last use (stability audit
+    // their first use and destroyed, windows and content, SurfaceDemand.lingerMs (30 s, 10 min) after their last use (stability audit
     // 2026-11-30, 4.3; ADR-0056 amendment 2). Built right after "started" and kept for good, as they were since the first
     // amendment, they held 130 MB of a 600 MB shell on one output, and Apps 87 MB more from its first opening on. A surface used
-    // again within the 30 s opens as before; the first use after that waits for its build (measured in the amendment).
+    // again within that time opens as before; the first use after that waits for its build (measured in the amendment).
     // A request that arrives while a surface is not built (the key binding, a hot corner or a gesture's end by IPC or in process,
     // the menu bar's search button, the Dock's apps button) builds it and is remembered by `early` below and performed once the
     // surface exists: one pending request per surface, the last one winning, dropped after Tokens.deferredRequestMaxAgeMs.
     // The OSD window shows the last OSD event received while it was loading (Osd.replay); the app switcher's window is a view of
     // the controller, built when a switch starts.
-    readonly property int surfaceLingerMs: Number(Mode.devValue("SURFACE_LINGER_MS")) > 0 ? Number(Mode.devValue("SURFACE_LINGER_MS")) : 30000
+    readonly property int devLingerMs: Number(Mode.devValue("SURFACE_LINGER_MS"))
+    readonly property int surfaceLingerMs: root.devLingerMs > 0 ? root.devLingerMs : 30000
+    // Search, Overview and Apps stay ten minutes (ADR-0056 amendment 4): closed they have no window, and building Apps again took one to two
+    // seconds of click and wait on a computer in Low Power Mode, for a person who opens it every few minutes. Their memory comes back after.
+    readonly property int keptSurfaceMs: root.devLingerMs > 0 ? root.devLingerMs : 600000
     SurfaceDemand {
         id: osdDemand
         inUse: Osd.shown
@@ -840,7 +850,7 @@ ShellRoot {
     SurfaceDemand {
         id: searchDemand
         inUse: root.searchSurface ? root.searchSurface.open : false
-        lingerMs: root.surfaceLingerMs
+        lingerMs: root.keptSurfaceMs
     }
     LazyLoader {
         id: searchLoader
@@ -882,7 +892,7 @@ ShellRoot {
     SurfaceDemand {
         id: overviewDemand
         inUse: root.overviewSurface ? root.overviewSurface.open : false
-        lingerMs: root.surfaceLingerMs
+        lingerMs: root.keptSurfaceMs
     }
     LazyLoader {
         id: overviewLoader
@@ -898,7 +908,7 @@ ShellRoot {
     SurfaceDemand {
         id: appsDemand
         inUse: root.appsSurface ? root.appsSurface.open : false
-        lingerMs: root.surfaceLingerMs
+        lingerMs: root.keptSurfaceMs
     }
     LazyLoader {
         id: appsLoader
@@ -1068,7 +1078,7 @@ ShellRoot {
             p.seq = ++seq;
             pending[surface] = p;
             console.info("grassfield-shell: early request", surface, what, "(the surface is being built)");
-            // Build it (stability audit 4.3: built on first use, destroyed 30 s after its last use).
+            // Build it (stability audit 4.3: built on first use, destroyed 10 min after its last use).
             const demand = surface === "search" ? searchDemand : (surface === "apps" ? appsDemand : overviewDemand);
             demand.want();
         }
@@ -1279,7 +1289,7 @@ ShellRoot {
             return search ? search.ipc.importResult() : "{\"ok\":false,\"reason\":\"not-ready\"}";
         }
 
-        // Settings > Search asks these whenever its page is shown, most often with Search not built (it goes 30 s after its last use).
+        // Settings > Search asks these whenever its page is shown, most often with Search not built (it goes 10 min after its last use).
         function localModels(): string {
             const search = root.searchNow();
             return search ? search.ipc.localModels() : "not ready";

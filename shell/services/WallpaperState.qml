@@ -171,7 +171,7 @@ Singleton {
         if (!stateReady)
             return;
         writeTimer.stop();
-        stateWriter.setText(stateJson());
+        stateWriter.write(stateJson());
     }
 
     // Names the running login: the compositor instance (a restart of the shell within it is not a new login), else the
@@ -268,13 +268,13 @@ Singleton {
         id: statusTimer
         interval: Tokens.wallpaperStateWriteMs
         // `bar`: {output: true} where the menu bar shows its band because of the wallpaper (BarTone.assists, ADR-0016 D1): Settings > Menu Bar says so.
-        onTriggered: statusWriter.setText(JSON.stringify({outputs: root.outputs, online: root.online, bar: root.barAssists()}, null, 2) + "\n")
+        onTriggered: statusWriter.write(JSON.stringify({outputs: root.outputs, online: root.online, bar: root.barAssists()}, null, 2) + "\n")
     }
 
     Timer {
         id: writeTimer
         interval: Tokens.wallpaperStateWriteMs
-        onTriggered: stateWriter.setText(root.stateJson())
+        onTriggered: stateWriter.write(root.stateJson())
     }
 
     // The helper is installed and executable (checked once; "Wallpapers can't be prepared: the helper is missing").
@@ -338,17 +338,13 @@ Singleton {
         onLoadFailed: root.photos = []
     }
 
-    FileView {
+    StateFile {
         id: stateWriter
         path: stateReader.path
-        printErrors: false
-        atomicWrites: true
     }
 
-    FileView {
+    StateFile {
         id: statusWriter
         path: root.statusFile
-        printErrors: false
-        atomicWrites: true
     }
 }

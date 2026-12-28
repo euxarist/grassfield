@@ -84,7 +84,7 @@ Scope {
     function save(next: var): void {
         root.record = next;
         if (stateFile.path !== "")
-            stateFile.setText(Logic.serialize(next));
+            stateFile.write(Logic.serialize(next));
     }
 
     // Logic, not a design value: the desktop has a moment to come up before a window asks for attention.
@@ -113,10 +113,8 @@ Scope {
         }
     }
 
-    FileView {
+    StateFile {
         id: stateFile
-        printErrors: false
-        atomicWrites: true
         onLoaded: {
             if (root.loaded)
                 return;

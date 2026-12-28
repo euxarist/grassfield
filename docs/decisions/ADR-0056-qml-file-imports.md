@@ -273,3 +273,17 @@ migrated tree compiles; Qt loads the compiled files with an empty cache and writ
 
 The exit cover and the capture toolbar (D-6, amendment 2) are built once the menu bar and the Dock are on the screen (`Usable`), no longer
 right after "started": that moment is before the first frame, and building them there delayed it.
+
+## Amendment 4 2026-12-28 (report of a slow computer; delegated)
+
+1. **The apps ship compiled too.** Amendment 3 covered the shell and Grassfield.Ui; the trees of Settings, Files, Terminal, Store, Preview, Screenshot,
+   Messages, Memos and Activity (`/usr/share/grassfield/<app>/qml`) were still compiled in the person's cache at the first opening of each app and each
+   page after an update, one confirmed write per file (Files: 71). `compile-qml.sh` now runs on them, once they are all installed, and on the Store's in
+   its package. With 30 ms per write, first frame after an update, on the test bench: Files 4.1 s to 2.2 s, Settings 3.4 to 2.1, Store 2.8 to 1.6,
+   Terminal 2.4 to 1.5. About 7 MB more on the disk. The login screen's five files stay as they are.
+2. **Search, Overview and Apps are kept 10 minutes** after their last use instead of 30 s (`shell.qml`, `keptSurfaceMs`). Closed they have no window and
+   draw nothing; what stays is their memory (Apps: about 87 MB), and it comes back when they are not used. Building Apps again costs 0.3 to
+   0.45 s of the test bench's processor, one to two seconds of a laptop in Low Power Mode, at each opening for a person who comes back after a minute.
+   The OSD and the app switcher's window keep the 30 s: they are cheap to build, and the first one stays on the screen while it is kept.
+
+Test: `tests/shell/qml_precompiled.sh`.

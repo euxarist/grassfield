@@ -510,7 +510,7 @@ Scope {
             // so that the singleton (bridge connection, appmenu registrations) exists from the start.
             readonly property var bridgeMenus: MenuBridge.menus.length > 0 && hasApp && MenuBridge.windowAppId.toLowerCase() === shownAppId.toLowerCase() ? MenuBridge.menus : []
             // T0 File (desktop entry actions) gives way to the app's own menus; the actions stay in the Dock menu.
-            readonly property bool hasFileMenu: hasApp && bridgeMenus.length === 0 && AppMenus.model.hasFileMenu(AppMenus.context(shownAppId))
+            readonly property bool hasFileMenu: hasApp && bridgeMenus.length === 0 && AppMenus.hasFileMenu(shownAppId)
             // The app's own Window menu, when it exports one (LibreOffice, KDE's apps), by its place among its menus (-1: none):
             // Grassfield's commands stand at its end (BridgeMenu) and the bar has no second title of that name.
             readonly property int ownWindowAt: Logic.windowMenuAt(bridgeMenus.map(m => m.title), qsTr("Window"))

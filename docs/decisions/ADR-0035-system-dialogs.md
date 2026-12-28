@@ -309,7 +309,7 @@ patching any upstream package (D1).
     (`grassfield-portal-settings.service`), bus name `org.freedesktop.impl.portal.desktop.grassfield_settings`,
     `grassfield-settings.portal` listing only `org.freedesktop.impl.portal.Settings`;
   - `grassfield-portal` (D-4, D-5, D-7): the panels (C++/Qt 6, QML on `Grassfield.Ui`), D-Bus activated per request and gone
-    60 s after the last panel closes, bus name `org.freedesktop.impl.portal.desktop.grassfield`, `grassfield.portal` listing
+    5 min after the last panel closes (60 s before the amendment of 2026-12-28), bus name `org.freedesktop.impl.portal.desktop.grassfield`, `grassfield.portal` listing
     FileChooser, AppChooser, Access and Print.
   - Both bus names have a D-Bus service file with `SystemdService=`: a crashed backend is started again by D-Bus activation at
     the frontend's next call to it. The call in flight when it crashed fails, and the frontend answers the application with an
@@ -432,7 +432,7 @@ real frontend on a private bus: A-FC1, A-FC4, A-FC6, A-FC7).
   the application ("“App” can only use items on this computer. Choose an item in a folder on this computer."), and stays open.
 - **4b-11. Life of the process.** The frontend starts every backend when it starts itself (its proxy auto-starts it), so the
   panels' QML loads at the first request, not at start: an idle start costs no QML and owns its name at once. The process
-  quits only when idle (60 s): Qt's quit at the last window closed and KIO's quit locks are off (found by the integration
+  quits only when idle (5 min since the amendment of 2026-12-28): Qt's quit at the last window closed and KIO's quit locks are off (found by the integration
   test: it quit as its first panel closed). No `Restart=`: D-Bus activation starts it again at the next call, after a crash
   too, and the call in flight ends with response 2. Idle, it gives up its bus name before it quits, so a call the frontend
   sends once it sees the name go starts a new process instead of reaching one that is quitting (review of step 4b, MINOR 6);
@@ -3724,3 +3724,9 @@ opens. A key that is not the question's own leaves it as it opened, choices incl
 
 **Consequences.** One or two Tabs, then Return, to allow with the keyboard; a click as before. The picker is withdrawn, and none opens, while a sheet
 that asks for a password has the keyboard.
+
+## Amendment 2026-12-28: the panels stay ready five minutes (4b-11)
+
+`grassfield-portal` quits 5 min after its last request instead of 60 s. A panel from a process that has gone costs 0.33 to 0.49 s of processor on the test
+bench, 0.09 s from one that is there; on a laptop in Low Power Mode that is one to one and a half seconds between "Attach a file" and the panel, for
+each file of a letter. It holds 140 to 160 MB in the meantime (shared libraries included) and does nothing.

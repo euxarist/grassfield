@@ -112,14 +112,18 @@ browser_running() { # data dir: its SingletonLock is a link to "<host>-<pid>"; a
 # What changes in a profile's Preferences, nothing else: the frame (true: the browser draws its own, controls included), the
 # GTK appearance (system_theme 1) and the user's colour theme cleared (the id of a theme from the Web Store or of a colour
 # theme, and the colour keys), so that the GTK appearance applies. Any value of an unexpected type makes jq fail: no output.
+# One pass for the whole answer: "same", or the new text. The browser waits for this at every start, and reading a profile (often close to a
+# megabyte) three times made it wait three times as long.
 # shellcheck disable=SC2016
-impose='if type != "object" then error("not an object") else . end
+impose='if length != 1 or (.[0] | type) != "object" then error("not one object") else .[0] end
+  | . as $have
   | .browser.custom_chrome_frame = true
   | .extensions.theme.system_theme = 1
   | if (.extensions.theme.id // "") != "" then .extensions.theme.id = "" else . end
-  | del(.browser.theme.user_color2, .browser.theme.color_variant2, .browser.theme.is_grayscale2)'
+  | del(.browser.theme.user_color2, .browser.theme.color_variant2, .browser.theme.is_grayscale2)
+  | if . == $have then "same" else . end'
 impose_profile() { # profile directory name: Preferences gets the appearance, a copy of the old file beside it, atomically
-  local dir=$data_dir/$1 f want have tmp bak tbak mode
+  local dir=$data_dir/$1 f want tmp bak tbak mode
   f=$dir/Preferences
   bak=$dir/Preferences.grassfield-backup
   # A profile directory that is a link is never followed (its target could be anywhere).
@@ -137,12 +141,11 @@ impose_profile() { # profile directory name: Preferences gets the appearance, a 
     return 0
   fi
   # Exactly one JSON document, and an object: two documents would be written back as two.
-  "$jq" -se 'length == 1 and (.[0] | type == "object")' -- "$f" >/dev/null 2>&1 \
-    && have=$("$jq" -c . -- "$f" 2>/dev/null) && want=$("$jq" -c "$impose" -- "$f" 2>/dev/null) && [[ -n $have && -n $want ]] || {
+  want=$("$jq" -src "$impose" -- "$f" 2>/dev/null) && [[ -n $want ]] || {
     echo "grassfield: chromium profile \"$1\": Preferences could not be read as expected, left untouched" >&2
     return 0
   }
-  [[ $have == "$want" ]] && return 0 # already in Grassfield's appearance (idempotent: no write, no new backup)
+  [[ $want == same ]] && return 0 # already in Grassfield's appearance (idempotent: no write, no new backup)
   mode=$(stat -c %a -- "$f" 2>/dev/null) && [[ $mode =~ ^[0-7]{3,4}$ ]] || mode=600
   # Temporary files are made by mktemp (O_EXCL, 0600, a fresh name), never at a name an attacker can guess.
   tmp=$(mktemp -p "$dir" .Preferences.grassfield.XXXXXXXX 2>/dev/null) || tmp=

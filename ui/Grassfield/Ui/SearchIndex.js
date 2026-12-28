@@ -49,9 +49,21 @@ function folding(s) {
         .replace(SEPARATORS, " ").trim();
 }
 
+// Kept like the folded text it comes from (a list of its own per text, never changed by a caller): each letter typed asks for the words of
+// every command and every page again.
+let splitted = new Map();
 function words(s) {
     const f = fold(s);
-    return f === "" ? [] : f.split(" ");
+    if (f === "")
+        return [];
+    let list = splitted.get(f);
+    if (list === undefined) {
+        list = f.split(" ");
+        if (splitted.size >= MAX_FOLDED)
+            splitted = new Map();
+        splitted.set(f, list);
+    }
+    return list;
 }
 
 // The words that carry a query's meaning: the small words go, unless there is nothing else.

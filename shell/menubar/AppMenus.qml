@@ -100,6 +100,13 @@ Singleton {
         return name !== "" ? name : Compositor.activeScreenName;
     }
 
+    // Whether the app has a File menu of ours: its desktop entry alone says so. Not through context(), which lists its windows: the menu bar
+    // built that again at every change of a title (a page that loads, a command that runs).
+    function hasFileMenu(appId: string): bool {
+        void Apps.revision;
+        return appId !== "" && model.hasFileMenu({hasApp: true, entry: Apps.lookup(appId)});
+    }
+
     // Context for AppMenuModel; re-evaluates with the topology and desktop entries.
     // `address`: the window the menu is of (a titlebar's), "" for the one the app has in front.
     function context(appId: string, address = ""): var {

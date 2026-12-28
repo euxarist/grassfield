@@ -630,6 +630,7 @@
  {"path": "tests/shell/title_events.sh", "layer": "headless"},
  {"path": "tests/shell/screens_list/shell.qml", "layer": "headless"},
  {"path": "tests/shell/surface_demand/shell.qml", "layer": "headless"},
+ {"path": "tests/shell/state_file/shell.qml", "layer": "headless"},
  {"path": "tests/shell/switcher_first_use/shell.qml", "layer": "headless"},
  {"path": "tests/shell/wallpaper_online_start_fail.sh", "layer": "headless"},
  {"path": "tests/shell/wallpaper_video.sh", "layer": "headless"},

@@ -74,7 +74,7 @@ hl.config({
       scale = 1.0,
     },
 
-    -- Blur is used by Grassfield shell surfaces (layer rules); app windows stay opaque.
+    -- Blur is used by Grassfield shell surfaces (layer rules) and menus; app windows stay opaque (gf-windows-no-blur, windows.lua).
     blur = {
       enabled = true,
       size = 18,

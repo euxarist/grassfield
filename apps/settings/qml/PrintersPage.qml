@@ -228,13 +228,18 @@ SettingsPage {
 
     Timer {
         interval: Tokens.settingsSystemRefreshMs
-        running: true
+        // Only while the person is in the window: nothing is asked behind another one, and once when they come back (ActiveAgain).
+        running: root.Window.active
         repeat: true
         onTriggered: {
             root.refresh();
             if (root.searching)
                 root.system.query(Printers.QUERY.found, "printers.found");
         }
+    }
+
+    ActiveAgain {
+        onReturned: root.refresh()
     }
 
     Component.onCompleted: root.refresh()

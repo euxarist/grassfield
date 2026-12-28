@@ -65,6 +65,9 @@ discriminates the changes.
 | + Search, Overview, Apps, OSD, switcher window built on demand, dropped 30 s after use | 481 MB | 970 MB | 4 / 12 | 970 -> 1075 -> 1103 -> 1121 MB (3 outputs) |
 | + Qt's basic render loop in the UI process | 412 MB | 790 to 824 MB | 0 / 0 | 790 -> 799 -> 801 -> 807 MB (3 outputs) |
 
+Since 2026-12-28 Search, Overview and Apps are dropped 10 min after their last use (ADR-0056 amendment 4): measure P2 before their first use
+or 10 min after the last.
+
 The security process stayed at 117 to 131 MB unlocked throughout. What remains per output is the wallpaper, the desktop
 icons, the Dock and the menu bar windows; the icons' full-screen transparent window alone is about 50 MB per output on this
 bench (824 -> 670 MB on three outputs without it), the next candidate (drawing the icons in the wallpaper's window). The

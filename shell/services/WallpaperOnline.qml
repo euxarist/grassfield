@@ -188,16 +188,14 @@ Singleton {
         }
     }
 
-    FileView {
+    StateFile {
         id: stateWriter
         path: stateReader.path
-        printErrors: false
-        atomicWrites: true
     }
 
     function saveState(st: var): void {
         sched = st;
-        stateWriter.setText(JSON.stringify(st, null, 2) + "\n");
+        stateWriter.write(JSON.stringify(st, null, 2) + "\n");
     }
 
     // ---- the decision ----

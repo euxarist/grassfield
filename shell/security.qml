@@ -6,6 +6,10 @@
 // and the sleep inhibitor, with the publisher of the state the UI reads); S3 adds the polkit agent, S4 safe mode. The UI
 // keeps no lock: every lock request reaches this process over IPC (`lock lock`, `lock lid` on this instance).
 // GF-115: loaded by path from the system tree only (the unit); R12: never reloaded on a file change.
+// Qt's files of compiled pipelines and shaders are not kept, as in the UI (shell.qml): Qt has the disk confirm them on the GUI thread when a
+// window goes, and the windows of this process go as the person unlocks or answers a password sheet.
+//@ pragma Env QSG_RHI_DISABLE_DISK_CACHE=1
+//@ pragma Env QT_DISABLE_SHADER_DISK_CACHE=1
 import QtQuick
 import Quickshell
 import Quickshell.Io

@@ -208,12 +208,17 @@ SettingsPage {
 
     Timer {
         interval: Tokens.settingsSystemRefreshMs
-        running: true
+        // Only while the person is in the window: nothing is asked behind another one, and once when they come back (ActiveAgain).
+        running: root.Window.active
         repeat: true
         onTriggered: {
             if (!root.asking)
                 root.refresh();
         }
+    }
+
+    ActiveAgain {
+        onReturned: root.refresh()
     }
 
     Component.onCompleted: root.refresh()

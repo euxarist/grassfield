@@ -2,7 +2,7 @@
 // the permission alerts and the print sheet of the Grassfield session, served to xdg-desktop-portal as
 // org.freedesktop.impl.portal.FileChooser, org.freedesktop.impl.portal.AppChooser, org.freedesktop.impl.portal.Access and
 // org.freedesktop.impl.portal.Print under
-// org.freedesktop.impl.portal.desktop.grassfield. Started by D-Bus activation (grassfield-portal.service), it quits 60 s after
+// org.freedesktop.impl.portal.desktop.grassfield. Started by D-Bus activation (grassfield-portal.service), it quits 5 min after
 // its last request. The panels are the Files browser: this binary links the Files library (apps/files/files-core.cmake) and
 // loads Files' QML (FilePanels.qml), so a panel has the sidebar, views, path pop-up, search, Quick Look and KIO sheets of
 // Grassfield Files (Choose Application is the Open panel in the Applications location); the alerts are AccessAlerts.qml, next

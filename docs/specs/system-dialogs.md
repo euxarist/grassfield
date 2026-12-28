@@ -138,7 +138,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
   (screenshot), Return opens, Esc cancels and the app receives the answer.
 - A-FC3 (L1) the panel's first show ≤ 300 ms warm (P4-like log line: "grassfield-portal: panel shown in N ms"), ≤ 80 MB
   private memory while open (ADR-0035 decision 4b-9; the resident size reported), and the `grassfield-portal` process gone
-  60 s after the last panel closed (Settings lives in the other process, `grassfield-portal-settings`: ≤ 4 MB private,
+  5 min after the last panel closed (Settings lives in the other process, `grassfield-portal-settings`: ≤ 4 MB private,
   ≤ 20 MB resident with the shared libraries, AP1, ADR-0035 decision 2b-11).
 - A-FC4 (L0) fallback: a backend whose QML fails to load forwards to a fake gtk backend and relays its answer.
 - A-FC6 (L0) crash: the backend killed during `OpenFile` gives the fake frontend an error within the D-Bus timeout, and the next

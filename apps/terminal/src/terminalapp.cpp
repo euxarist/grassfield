@@ -455,8 +455,8 @@ QVariantList TerminalApp::savedWindows()
 
 void TerminalApp::saveWindows(const QVariantList &windows)
 {
-    if (!m_launch.single && !m_state.save(windows))
-        qWarning("grassfield-terminal: the windows to bring back could not be saved");
+    if (!m_launch.single)
+        m_state.save(windows);
 }
 
 QString TerminalApp::heldText(Session *session) const

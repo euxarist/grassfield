@@ -68,7 +68,7 @@ Item {
         });
         if (action === "remember" || action === "offer") {
             root.seen = Arrival.remember(root.seen, root.key);
-            seenFile.setText(Arrival.serializeSeen(root.seen));
+            seenFile.write(Arrival.serializeSeen(root.seen));
         }
         if (action === "offer") {
             console.info("grassfield-shell: displays: a combination not seen before,", Arrival.countOf(root.key), "displays: offering Displays Settings");
@@ -101,10 +101,8 @@ Item {
         }
     }
 
-    FileView {
+    StateFile {
         id: seenFile
-        printErrors: false
-        atomicWrites: true
         onLoaded: {
             root.seen = Arrival.parseSeen(seenFile.text());
             root.loaded = true;

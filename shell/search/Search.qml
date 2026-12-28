@@ -208,7 +208,7 @@ Scope {
             return;
         usage = kept;
         if (usageFile.path !== "")
-            usageFile.setText(Ranking.serializeUsage(usage));
+            usageFile.write(Ranking.serializeUsage(usage));
     }
 
     // ---- state changes -------------------------------------------------------------------
@@ -2101,7 +2101,7 @@ Scope {
     function bumpUsage(id: string): void {
         Ranking.bumpUsage(usage, id, Date.now());
         if (usageFile.path !== "")
-            usageFile.setText(Ranking.serializeUsage(usage));
+            usageFile.write(Ranking.serializeUsage(usage));
     }
 
     Process {
@@ -2113,10 +2113,8 @@ Scope {
         }
     }
 
-    FileView {
+    StateFile {
         id: usageFile
-        printErrors: false
-        atomicWrites: true
         // A history deleted while the shell was not running is forgotten now, on disk too.
         onLoaded: {
             root.usage = Ranking.parseUsage(usageFile.text());

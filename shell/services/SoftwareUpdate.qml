@@ -240,7 +240,7 @@ Singleton {
     function save(next: var): void {
         file = next;
         if (stateFile.path !== "")
-            stateFile.setText(JSON.stringify(next) + "\n");
+            stateFile.write(JSON.stringify(next) + "\n");
     }
 
     onLogoutDueChanged: {
@@ -566,10 +566,8 @@ Singleton {
         onLoaded: root.readRun(runFile.text())
     }
 
-    FileView {
+    StateFile {
         id: stateFile
-        printErrors: false
-        atomicWrites: true
         onLoaded: {
             if (root.loaded)
                 return;

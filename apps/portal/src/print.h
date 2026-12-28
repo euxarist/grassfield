@@ -48,7 +48,7 @@ public:
         // The backend x-d-p-gtk serves Print under (the forward of FC7, and Print without a token of ours).
         QString gtkService = QStringLiteral("org.freedesktop.impl.portal.desktop.gtk");
         int uiDeadlineMs = 3000;
-        int idleQuitMs = 60000;
+        int idleQuitMs = 300000;
         int maxPending = 16;
         int tokenLifetimeMs = 300000;
         // Save as PDF: a document that stops coming for this long is not written.

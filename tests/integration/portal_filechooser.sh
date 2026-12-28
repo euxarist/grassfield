@@ -10,7 +10,7 @@
 # its panels answered by the dev hook GRASSFIELD_PORTAL_TEST_ANSWER; a stand-in for x-d-p-gtk; never the owner's bus):
 #  1 SaveFile through the frontend: the panel (its default button) answers the suggested name in the suggested folder, the
 #    choice and the filter, as the application's Response; OpenFile of a folder answers the shown folder; the backend was
-#    started once, by D-Bus activation, and quits by itself once idle (the dev idle time, 5 s; 60 s in the session) (A-FC1)
+#    started once, by D-Bus activation, and quits by itself once idle (the dev idle time, 5 s; 5 min in the session) (A-FC1)
 #  2 Cancel: response 1
 #  3 the panels' QML cannot load: the same call goes to x-d-p-gtk and its answer reaches the application (A-FC4)
 #  4 the backend killed while a panel is open: the application gets response 2 within seconds, and the next call is answered

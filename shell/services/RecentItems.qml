@@ -81,7 +81,7 @@ Singleton {
 
     function save(): void {
         if (stateFile.path !== "")
-            stateFile.setText(JSON.stringify(root.state));
+            stateFile.write(JSON.stringify(root.state));
     }
 
     Connections {
@@ -107,10 +107,8 @@ Singleton {
         }
     }
 
-    FileView {
+    StateFile {
         id: stateFile
-        printErrors: false
-        atomicWrites: true
         onLoaded: {
             try {
                 root.stateLoaded(Logic.normalize(JSON.parse(stateFile.text() || "{}")));

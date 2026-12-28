@@ -192,10 +192,8 @@ Singleton {
         }
     }
 
-    FileView {
+    StateFile {
         id: file
-        printErrors: false
-        atomicWrites: true
         onLoaded: root.load(file.text())
         onLoadFailed: {
             root.placements = Placements.firstRun();
@@ -242,7 +240,7 @@ Singleton {
         interval: 300
         onTriggered: {
             if (root.loaded)
-                file.setText(Placements.serialize(root.placements));
+                file.write(Placements.serialize(root.placements));
         }
     }
 }

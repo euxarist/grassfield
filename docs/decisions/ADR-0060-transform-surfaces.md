@@ -64,3 +64,26 @@ unmapped while closed and the on-demand surfaces of ADR-0056 amendment 2:
 Open until measured on real hardware: gate P3 (`just gate-frames --real all`) with the owner's displays. The risk is the one Qt
 documents for the basic loop: the windows that animate together (the Overview on every output) are drawn one after the other on
 the GUI thread. Reverting is the one pragma line.
+
+## Amendment 2026-12-28, what Qt writes when a window goes (report of a slow computer; delegated)
+
+One statement of the amendment above does not hold: the windows share the graphics context, not the QRhi. With Qt 6.12's basic loop each
+window has its own, and when a window is destroyed Qt writes all the pipelines it knows to `~/.cache/quickshell/qtpipelinecache-*/qqpc_opengl` with
+QSaveFile, which has the disk confirm the bytes (fdatasync), **on the GUI thread** (`QSGRhiSupport::finalizePipelineCache`). Its shader programs go
+to `qtshadercache-*` the same way, one file each. Quickshell destroys a layer window as soon as it is hidden, so each menu, popover, Search, banner or
+app switcher that closed waited for the disk. On the owner's laptop, while another program wrote 1.6 GB, one confirmation took 16 s, and the shell's GUI
+thread waited for the disk for 17.8 s: the menu bar and the Dock answered nothing. That it was this write is concluded from the source and the
+reproduction below; it was not traced on that laptop.
+
+**Decision.** Both files are off in the UI and in the security process: `//@ pragma Env QSG_RHI_DISABLE_DISK_CACHE=1` and
+`QT_DISABLE_SHADER_DISK_CACHE=1`. Quickshell takes them back out of what it starts, so no app inherits them. Mesa keeps the compiled shaders in its own
+cache, written on its own threads.
+
+Refused: to keep the windows hidden instead of destroyed (they hold their memory, and their surface); to write the file on another thread (Qt offers
+no way); a cache folder in memory (the first windows of every session would fill it, for nothing measurable).
+
+**Measured** (Weston headless, llvmpipe, a disk made to take 2 s per confirmation): the GUI thread stopped 2.0 s at each window that closed, none after.
+The first frame of a new window: 34 to 102 ms without the files, 41 to 104 ms with them. Not measured on a real graphics card.
+
+The files of the shell's state have the same rule: `shell/lib/StateFile.qml` (a FileView whose second write does not wait for the first; the last text
+wins). Tests: `tests/shell/render_loop.sh`, `tests/shell/state_file`.
