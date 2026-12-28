@@ -2275,7 +2275,9 @@ goes through the security review (R12), visual ones included.
   runs one fixed command, `systemctl --no-ask-password start grassfield-switch-user.service`: no state of the lock, no PAM and no
   release is touched, and a failure is said under the field. Tab reaches it from the field, Space or Return press it, any other key goes
   back to the field. The Grassfield menu has "Change User…" under the same conditions (owner decision Q-165; `changeUser` of the published
-  state): it locks first, and the login screen is asked for only once the compositor holds the lock. The login screen shows its account picker only with two or more person accounts too (owner decision Q-31, ADR-0071
+  state): it locks first, and the login screen is asked for only once the compositor holds the lock. That request is forgotten when the lock does not hold within 15 s, when
+  the computer goes to sleep and when another console is on the screen, and nothing is offered in a development session
+  (`tests/security/change_user.sh`). The login screen shows its account picker only with two or more person accounts too (owner decision Q-31, ADR-0071
   A-14).
 - **The keyboard layout** (audit of 2026-12-24, A3-19): with two layouts or more, the code of the one in use stands at the start of the
   field ("FR", "US": the menu bar's label), and a click takes the next one, as Ctrl+Space does (the binding works while locked).

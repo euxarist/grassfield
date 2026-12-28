@@ -1177,7 +1177,7 @@ Singleton {
     LockSwitchUser {
         id: switchUser
         lockState: root.publicState
-        held: root.sleepPending || root.offScreen
+        held: root.readerHeld
     }
 
     // The account picture, made by this process (display only).

@@ -71,6 +71,7 @@ run lost 0 "a lock that never came to hold forgets the request" "$two" "locking 
 run alone 0 "with one account nothing is asked for" "$one" "locking ask locked"
 wait_all
 run late 0 "a lock that comes to hold too late asks for nothing" "$two" "locking ask wait locked"
+run again 0 "and so does the next one that comes too late" "$two" "locking ask wait locked unlocked locking ask wait locked"
 run sleep 0 "a computer that goes to sleep forgets the request" "$two" "locking ask held locked free"
 run away 1 "a second request while another console is on the screen asks for nothing more" "$two" "locked ask wait held ask free"
 wait_all
@@ -78,7 +79,7 @@ DEV=1 run dev 0 "in a development session the real computer's screen is left alo
 run control-early 1 "control: a copy that does not wait for the lock is seen" "$two" "locking ask locking" 'else
             root.pending = true;' 'else
             root.ask();'
-run control-late 1 "control: a copy that waits for ever is seen" "$two" "locking ask wait locked" 'running: root.pending' 'running: false'
+run control-late 1 "control: a copy that waits for ever is seen" "$two" "locking ask wait locked" 'patience.restart();' ';'
 wait_all
 run control-sleep 1 "control: a copy that forgets nothing for a sleep is seen" "$two" "locking ask held locked free" 'if (root.held)
             root.pending = false;' ''

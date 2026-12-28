@@ -45,9 +45,18 @@ Scope {
             root.pending = false;
     }
 
+    // Started and stopped here, not bound: a RealTimer that fired sets its own `running`, which would end a binding, and the next request
+    // would wait for ever.
+    onPendingChanged: {
+        if (root.pending)
+            patience.restart();
+        else
+            patience.stop();
+    }
+
     RealTimer {
+        id: patience
         interval: root.patienceMs
-        running: root.pending
         onTriggered: {
             root.pending = false;
             console.info("grassfield-lock: another person was asked for, and the lock did not hold in time: no login screen");
