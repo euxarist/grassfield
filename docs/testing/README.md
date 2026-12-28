@@ -239,11 +239,10 @@ sandbox and stays a bare command (`runner: bare`) until it has run on the owner'
 `scripts/gates/` holds measurement tools whose verdict says what was measured: `PASS`/`FAIL` only from the real thing, `PROXY`
 for a lower bound (a part of the path), `NOT VERIFIED` when nothing could be measured.
 
-- `scripts/gates/p4-search-latency.sh` (gate P4): builds a 100k-file fixture under `.dev/p4-fixture`, indexes it with user-mode
-  `updatedb` and times the same `plocate` argv the Search provider uses: `PROXY` (provider only, a lower bound, not the gate: 47 ms
-  median, 82 ms p95 on the loaded dev machine, archived in the project's run reports; the report's
-  verdict line says "exit 0 with caveats"). `--shell-log-apps FILE` judges app results per keystroke against 50 ms from the shell's own log
-  (`PASS`/`FAIL`); file results stay `PROXY` until the shell timestamps them end to end.
+- `scripts/gates/p4-search-latency.sh` (gate P4, `just gate-search`): judges the shell's own lines, from the key to the frame that shows the
+  first files (300 ms) and to the application results (50 ms). `--nested` builds a folder of 100,000 files under `.dev/p4-fixture`, indexes it
+  with user-mode `updatedb` and types 40 searches in this tree's nested session; `--real` reads the searches typed with the running version
+  from the user's journal. Without either, it times `find-files.py` alone as Search runs it: `PROXY`, a lower bound.
 - `scripts/gates/r1-restart.sh` (gate R1): `--journal` reads the real unit's journal (read-only) and times every restart the
   unit made itself (a logout is not one) and checks that the lock state came back; `--nested` times a nested shell restart
   (`PROXY`: the dev launcher, not the unit). Without a crash in the journal it says `NOT VERIFIED`.

@@ -296,6 +296,10 @@ gate-rss *args:
 gate-frames *args:
     scripts/gates/frame-pacing.sh {{args}}
 
+# Gate P4: the files of a search on the screen within 300 ms of the key on 100,000 files, the applications within 50 ms: `just gate-search --nested` (this tree's nested session on a folder made for it) or `just gate-search --real` (the owner's session, from the user journal, read only); bare command.
+gate-search *args:
+    scripts/gates/p4-search-latency.sh {{args}}
+
 # Gate P5: from the shell's launch to "grassfield-shell: usable", and the total from the login, from the user journal (read only; bare command).
 gate-startup *args:
     scripts/gates/session-start.sh {{args}}
