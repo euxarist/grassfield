@@ -4,6 +4,25 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc17 (release candidate, 2026-12-28)
+
+A computer in Low Power Mode was slow with rc16: one clicked and one waited, in every app (report of 2026-12-28). The session must be as smooth on
+battery and in Low Power Mode as on mains (Q-164). What was found, and what changed:
+
+- **The shell no longer has a limit on its processor.** Its unit stopped it 144 times in two minutes, 11.6 s in all; its memory ceiling is higher too
+  (ADR-0006). What it starts to read your files runs apart, and gives way.
+- **No blur is computed behind an app's window.** Nothing of it showed, and it was made again at every change of a browser's or a GTK app's window: about
+  half of the compositor's work in the test machine (ADR-0002).
+- **A busy disk no longer stops the menu bar, the Dock and the menus.** Closing a menu, a banner or Search waited for the disk (ADR-0060); so did a second
+  notification or a second app opened right after the first.
+- **Indexing your documents** reads your folders of documents only, not on battery, and with what nothing else wants (ADR-0048).
+- **Settings rests.** The moving pictures of Mouse and Trackpad play three times and stop, a waiting wheel stops behind another window, and Sound,
+  Printers and Displays ask nothing while you are elsewhere.
+- **Apps open sooner**: Settings, Files, Terminal, the Store and the others are compiled in the package, not on your computer at their first opening. Apps,
+  Search and the Overview stay ready ten minutes, the Open and Save panels five. The browser starts after one reading of its profiles instead of three.
+- **Terminal** never waits for the disk while you type.
+- In Low Power Mode the apps in the background get their speed back at once when you return to them.
+
 ## 1.0.0-rc16 (release candidate, 2026-12-27)
 
 The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in
