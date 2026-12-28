@@ -4,7 +4,7 @@ import QtQuick
 import Grassfield.Ui
 
 // Grassfield menu (the Grassfield mark): About Grassfield, Settings, Help, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Hibernate/Restart/Shut Down,
-// Lock Screen, Log Out; the lexicon's words (cahier R-4.8.5, docs/design-system.md section 13).
+// Lock Screen, Change User (with several accounts), Log Out; the lexicon's words (cahier R-4.8.5, docs/design-system.md section 13).
 // About Grassfield and Settings… launch grassfield-settings (`--about` for the first; GRASSFIELD_SETTINGS_CMD overrides the
 // command in dev). Lock Screen engages the session lock.
 PopupMenu {
@@ -33,6 +33,8 @@ PopupMenu {
         {id: "shutdown", text: qsTr("Shut Down…")},
         {separator: true},
         {id: "lock", text: qsTr("Lock Screen"), shortcut: SessionConfig.menuShortcut("Lock screen", "SUPER + CTRL + Q", qsTr("Super+Ctrl+Q"))},
+        // Only where the lock offers it too: two accounts or more, and Grassfield's login screen (ADR-0096).
+        ...(SessionState.changeUserOffered ? [{id: "changeuser", text: qsTr("Change User…")}] : []),
         {id: "logout", text: qsTr("Log Out…")}
     ]
 
@@ -90,6 +92,11 @@ PopupMenu {
         case "lock":
             Popups.close();
             SessionState.requestLock("menu");
+            break;
+        case "changeuser":
+            // This session is locked first; the login screen comes on another console.
+            Popups.close();
+            SessionState.requestLock("change-user");
             break;
         case "logout":
             Popups.confirm(qsTranslate("SystemMenu", "Are you sure you want to quit all apps and log out?"), "", qsTranslate("SystemMenu", "Log Out"), "logout", {}, true);

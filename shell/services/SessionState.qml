@@ -30,6 +30,9 @@ QtObject {
     // published with the lock state: LockClient.securityKeyboard, a Binding in shell.qml; true without a fresh state): the
     // capture toolbar maps nothing as Exclusive meanwhile, so no rest of a password reaches it (opus re-review MINOR-3).
     property bool securityKeyboard: false
+    // Another person could open their session beside this one (LockClient.changeUser, a Binding in shell.qml): the Grassfield menu offers
+    // "Change User…", which is requestLock("change-user").
+    property bool changeUserOffered: false
     signal lockRequested(string reason)
 
     function requestLock(reason: string): void {

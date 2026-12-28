@@ -22,6 +22,10 @@ battery and in Low Power Mode as on mains (Q-164). What was found, and what chan
   Search and the Overview stay ready ten minutes, the Open and Save panels five. The browser starts after one reading of its profiles instead of three.
 - **Terminal** never waits for the disk while you type.
 - In Low Power Mode the apps in the background get their speed back at once when you return to them.
+- **Opening your session** asks less of the computer: the shell needs about half the processor time to start (ADR-0056), and what nobody looks at waits until
+  the menu bar and the Dock are there. Hyprland's notice about `XDG_CURRENT_DESKTOP` no longer comes.
+- **The Dock** is drawn again only when one of its tiles changes, not each time a window opens or takes a new title.
+- **Change User…** is in the Grassfield menu when the computer has several accounts: it locks your session, then shows the login screen (Q-165).
 
 ## 1.0.0-rc16 (release candidate, 2026-12-27)
 

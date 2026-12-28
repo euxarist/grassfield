@@ -81,3 +81,19 @@ another console while the first session stayed on tty1, and a second person logg
   `tests/shell/greetd_start.sh` (what Hyprland is asked, and when), `tests/ci/greeter_ui.py` and `tst_greeterlogic.qml` (when Restart
   and Shut Down are there), `tests/security/logind_session.sh` (the lock of a session that leaves the screen), `tst_lockmachine.qml`
   (who counts as a person), `tst_lockbackdrop.qml` (what the lock's view may call).
+
+## Amendment 1 2026-12-28 (owner's request; cahier Q-165)
+
+The owner asked to go to another person's session **from a session that is open**, without locking it first by hand.
+
+1. **"Change User…" in the Grassfield menu**, after Lock Screen, only where the lock offers its own button: two person accounts or more, and
+   Grassfield's login screen in this boot. The security process says so in the state it publishes (`changeUser`, a boolean): the UI reads no
+   account.
+2. **The session is locked first, always.** The menu calls `lock changeUser` on the security instance. It locks as `lock lock` does; the
+   login screen is asked for only once the compositor holds the lock (`LockSwitchUser.askOnceLocked`), by the same fixed command as the
+   lock's button. A lock that is refused, or that never comes to hold, asks for nothing and forgets the request; the next lock does not take it up.
+3. Nothing new can be reached: a program of the same user could already lock the session, and could already start that unit (the polkit rule
+   is for the person of the session on the screen). The unit's script locks the session it leaves by itself and waits until its lock holds.
+
+Test: `tests/security/change_user.sh` (the real `LockSwitchUser.qml` through the lock's states, with two copies that must fail),
+`tst_lockstate.qml` (the published state, the call).

@@ -1,5 +1,6 @@
 Grassfield is lighter: fewer waits after a click, on battery as on mains.
 Your browser and your other apps ask less work of the computer.
 A very busy disk no longer stops the menu bar or the Dock.
-Apps open sooner the first time; Apps and Search stay ready.
+Your session opens sooner, and apps too the first time.
+Change User… is in the Grassfield menu when there are several accounts.
 Indexing your documents waits for mains power and gives way to everything else.

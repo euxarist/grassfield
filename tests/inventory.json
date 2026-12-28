@@ -1068,6 +1068,7 @@
  {"path": "tests/visual/scenarios/systemmenu.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/visual/scenarios/titlebar.sh", "layer": "visual", "runner": "bare"},
  {"path": "tests/shell/notify_no_autostart.sh", "layer": "logic"},
+ {"path": "tests/security/change_user.sh", "layer": "headless"},
  {"path": "tests/security/logind_session.sh", "layer": "headless"},
  {"path": "tests/security/idle_restart.sh", "layer": "headless"},
  {"path": "tests/security/sleep_resume.sh", "layer": "headless"},

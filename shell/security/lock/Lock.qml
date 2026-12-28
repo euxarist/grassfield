@@ -340,6 +340,16 @@ Singleton {
         return "ok";
     }
 
+    // The UI's "Change User…" (the Grassfield menu; ADR-0096, amendment 1): this session is locked first, and the login screen is asked for
+    // only once the compositor holds the lock (LockSwitchUser.askOnceLocked): what the lock's own button does, one step earlier. Answers
+    // as lock(); where the lock would not offer the button, it only locks.
+    function changeUser(): string {
+        const answer = root.lock("menu");
+        if (!answer.startsWith("refused"))
+            switchUser.askOnceLocked();
+        return answer;
+    }
+
     // The lid was closed (Hyprland binding `switch:on:Lid Switch`, D-4): lock at once, whether or not logind suspends
     // (HandleLidSwitchExternalPower=ignore, a delay inhibitor, a failed suspend): a closed lid means the person left, except in clamshell
     // mode: a physical external display is active and still in use (Machine.lidShouldLock). When logind does suspend,
@@ -1148,6 +1158,7 @@ Singleton {
         motion: root.motion
         authorizing: root.authorizing
         securityKeyboard: root.securityKeyboard
+        changeUser: switchUser.offered
     }
 
     // pam_faillock's count of this account's refused passwords, for the sentence after a refusal (display only).
@@ -1165,6 +1176,7 @@ Singleton {
 
     LockSwitchUser {
         id: switchUser
+        lockState: root.publicState
     }
 
     // The account picture, made by this process (display only).
@@ -1262,6 +1274,11 @@ Singleton {
         // Grassfield menu, the screen corners, Search: shell/services/LockClient.js). Only ever locks.
         function lock(): string {
             return root.lock("ipc");
+        }
+
+        // Used by the Grassfield menu's "Change User…" (LockClient.js). Locks, then shows a login screen on another console; opens nothing.
+        function changeUser(): string {
+            return root.changeUser();
         }
 
         // "unlocked" or "locked" ("locking" answers "locked"; ADR-0010 S3, LockState.ipcState). Read-only, never private state;

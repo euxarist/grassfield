@@ -16,6 +16,27 @@ Scope {
     readonly property bool running: request.running
     // The last request did not bring a login screen.
     property bool failed: false
+    // The lock's public state (LockState.publicState): "locked" once the compositor holds it.
+    property string lockState: "locking"
+    // The Grassfield menu asked for another person while this session was not locked yet.
+    property bool pending: false
+
+    // Never before the compositor holds the lock: a login screen must not come over a session that is still open. A lock that does not
+    // come to hold forgets the request.
+    function askOnceLocked(): void {
+        root.pending = root.offered && root.lockState !== "locked";
+        if (root.lockState === "locked")
+            root.ask();
+    }
+
+    onLockStateChanged: {
+        if (root.lockState === "locking")
+            return;
+        const wanted = root.pending && root.lockState === "locked";
+        root.pending = false;
+        if (wanted)
+            root.ask();
+    }
 
     function ask(): void {
         if (!root.offered || request.running)

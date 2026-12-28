@@ -34,7 +34,7 @@
 - **27 décembre 2026** : la commande `grassland` (§ 6.17, § 13, Q-148 à Q-151).
 - **Décisions du propriétaire du 27 décembre 2026 (§ 13, Q-152 à Q-160)** : la position juridique avant la 1.0 publique (ADR-0109). La revue D1c est fermée sans avocat (§ 11).
 - **Décisions du propriétaire du 28 décembre 2026 (§ 13, Q-161 à Q-163)** : ce qu'est la 1.0, l'étude qui précède toute sortie d'Omarchy, et l'arrêt des nouveautés jusqu'à la 1.0 (§ 10, § 12).
-- **Décision du propriétaire du 28 décembre 2026 (§ 13, Q-164)** : la même fluidité sur batterie que sur secteur.
+- **Décisions du propriétaire du 28 décembre 2026 (§ 13, Q-164 et Q-165)** : la même fluidité sur batterie que sur secteur ; « Changer d'utilisateur… » dans le menu Grassfield (§ 6.8).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -378,7 +378,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 
 ### 6.8 Écran de verrouillage et connexion
 *Conservé intégralement côté sécurité* : `WlSessionLock`, PAM, revue de sécurité obligatoire pour tout changement, même visuel (R12).
-*Change* : Brume (classe verrouillage), horloge en Fraunces, fond issu de la collection Grassfield. « Changer d'utilisateur » n'apparaît que s'il y a plusieurs comptes (comportement de `docs/specs/security.md`).
+*Change* : Brume (classe verrouillage), horloge en Fraunces, fond issu de la collection Grassfield. « Changer d'utilisateur » n'apparaît que s'il y a plusieurs comptes (comportement de `docs/specs/security.md`) ; il est aussi dans le menu Grassfield, où il verrouille d'abord la session (Q-165).
 
 ### 6.9 Panneau Apps
 *Change* : le champ de recherche est dans le panneau, pas dans une capsule séparée au-dessus (ADR-0024). Le titre « Apps » est en Fraunces.
@@ -797,6 +797,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-162 | 28 déc. | Sortir d'Omarchy | **Une étude de coût d'abord**, dans un ADR que le propriétaire accepte ou refuse. Aucun code avant sa réponse ; d'ici là, § 10 ne change pas. |
 | Q-163 | 28 déc. | Les nouveautés | **Aucune fonctionnalité nouvelle avant la 1.0.** Corriger, mesurer, tester, documenter et retirer restent permis ; une idée est notée pour après (`docs/release/1.0-plan.md`). |
 | Q-164 | 28 déc. | La fluidité sur batterie | **Le système est aussi fluide sur batterie que sur secteur**, le mode économie d'énergie compris : c'est un choix de la personne, il ne doit rien bloquer. Rien de Grassfield n'attend une limite de processeur, ne démarre un programme au moment du clic, ni ne redessine quand rien ne bouge (ADR-0006, modification du 28 décembre). |
+| Q-165 | 28 déc. | Changer d'utilisateur depuis sa session | **« Changer d'utilisateur… » dans le menu Grassfield**, avec plusieurs comptes. La session se verrouille d'abord, puis l'écran de connexion s'ouvre. Demande du propriétaire, seule exception à Q-163 à ce jour (ADR-0096, modification du 28 décembre). |
 
 Toutes les questions de direction sont tranchées.
 

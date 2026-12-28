@@ -35127,6 +35127,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Super+Ctrl+Q</translation>
     </message>
     <message>
+        <source>Change User…</source>
+        <translation>Changer d’utilisateur…</translation>
+    </message>
+    <message>
         <source>Log Out…</source>
         <translation>Fermer la session…</translation>
     </message>

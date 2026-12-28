@@ -4,7 +4,7 @@
 Not yet measured (F1 pending). Assumed: 24 px translucent bar across the top; Grassfield mark (system menu) and bold active-application name (application menu) on the left; status items, Quick Settings icon and clock on the right. Menus open under their title, highlight rows in the accent color, and clicking another title switches menus.
 
 Words (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/design-system.md` section 13): the Grassfield menu reads
-About Grassfield, Settings…, Recents ▸, Stop an App…, Sleep, Hibernate (only where the computer can and it is set up), Restart…, Shut Down…, Lock Screen, Log Out (fr « À propos de
+About Grassfield, Settings…, Recents ▸, Stop an App…, Sleep, Hibernate (only where the computer can and it is set up), Restart…, Shut Down…, Lock Screen, Change User… (only with two accounts or more and Grassfield's login screen: Q-165, ADR-0096; it locks first), Log Out (fr « À propos de
 Grassfield », « Récents », « Arrêter une app… »); the status item of Calm (fr « Calme », Q-42) is named "Calm is on"; the clock
 opens the Feed ("Date and time: %1. Open the Feed", fr « Ouvrir le Fil »). Kept identifiers (R-4.8.3): the menu ids `about`,
 `recentMenu`, `forcequit`, `RecentItems.qml`, the setting `menubar.recentItems`; `menubar.showFocus` became `menubar.showCalm` (Q-42, read from the former name).

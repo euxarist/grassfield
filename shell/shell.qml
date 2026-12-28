@@ -99,6 +99,12 @@ ShellRoot {
         property: "lockConfirmed"
         value: LockClient.lockConfirmed
     }
+    // Whether the Grassfield menu offers "Change User…" (ADR-0096).
+    Binding {
+        target: SessionState
+        property: "changeUserOffered"
+        value: LockClient.changeUser
+    }
     // The compositor's own lock signal (hyprland-lock-notify-v1, read by the clipboard helpers while one runs): one more input
     // of LockClient.locked, so a push the UI missed never reads unlocked once the compositor holds a lock.
     Binding {

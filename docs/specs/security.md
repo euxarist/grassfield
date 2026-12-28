@@ -205,6 +205,7 @@ function gives that answer in a real session.
 | Target | Functions | Class | Caller, or why it is gated |
 |---|---|---|---|
 | lock | lock | action | on the security instance (ADR-0041 S2, `qs ipc -p /usr/share/grassfield/shell/security.qml`): SUPER+CTRL+Q, Omarchy's sleep lock through the stand-in (`packaging/shims/omarchy-shell lock lock`), and the UI's requests (Grassfield menu, screen corner, Search) through `shell/services/LockClient.js`. Only ever locks |
+| lock | changeUser | action | on the security instance: the Grassfield menu's "Change User…" through `shell/services/LockClient.js` (ADR-0096, amendment 1). Locks as `lock`, answers as it does, and once the compositor holds the lock asks for a login screen on another console, as the lock's own button. Never opens anything of this session |
 | lock | lid | action | on the security instance: lid switch: `config/hypr/grassfield/system.lua` → `/usr/lib/grassfield/grassfield-lid closed` (D-4). Only ever locks; `docked` in clamshell mode |
 | lock | state | action | on the security instance: `packaging/bin/grassfield-security-status`. `unlocked` or `locked` only (ADR-0010 S3; `locking` answers `locked`), never private state; read-only. The UI reads the published state file instead ("Lock state across processes") |
 | lock | status, devReload, devPauseOwnershipCheck, devForgeUnlockedAnswer, devLockView | dev | `reload_locked.sh`, `l2_wrong_password.sh`; the pause widens the foreign-release window |
@@ -477,7 +478,8 @@ macOS model: the screen always locks before sleep, and the lock never silently g
     its `ExecCondition=/usr/lib/grassfield/sleep-lock-gate` skips it in the Grassfield session only while
     grassfield-shell is up (`ActiveState=active` and `SubState=running`; since S2 the security process, and since the
     amendment of 2026-12-01 (audit G2) only while its lock state was also rewritten within 10 s: a hung process keeps its
-    inhibitor and locks nothing, so a missing, stale, future or linked beat lets Omarchy's unit run). `activating` is not enough (follow-up N1): it
+    inhibitor and locks nothing, so a missing, stale, future or linked beat lets Omarchy's unit run; the beat is
+    read first, so that at login, when there is none, the gate asks systemd nothing: graphical-session.target waits for it). `activating` is not enough (follow-up N1): it
     covers the auto-restart wait after a crash and the shell's start-up, when no Grassfield inhibitor exists. A unit
     skipped by `ExecCondition=` is not failed and not restarted (systemd.service(5)); Omarchy's unit exits after each
     sleep and is started again (`Restart=always`), so a running copy disarms itself after its next sleep once the shell
@@ -2272,7 +2274,8 @@ goes through the security review (R12), visual ones included.
   Grassfield's login screen in this boot. It shows a login screen on another console; this session stays locked. `LockSwitchUser.qml`
   runs one fixed command, `systemctl --no-ask-password start grassfield-switch-user.service`: no state of the lock, no PAM and no
   release is touched, and a failure is said under the field. Tab reaches it from the field, Space or Return press it, any other key goes
-  back to the field. The login screen shows its account picker only with two or more person accounts too (owner decision Q-31, ADR-0071
+  back to the field. The Grassfield menu has "Change User…" under the same conditions (owner decision Q-165; `changeUser` of the published
+  state): it locks first, and the login screen is asked for only once the compositor holds the lock. The login screen shows its account picker only with two or more person accounts too (owner decision Q-31, ADR-0071
   A-14).
 - **The keyboard layout** (audit of 2026-12-24, A3-19): with two layouts or more, the code of the one in use stands at the start of the
   field ("FR", "US": the menu bar's label), and a click takes the next one, as Ctrl+Space does (the binding works while locked).
@@ -2478,11 +2481,12 @@ same directory and the modules move without moving a file), one step at a time u
 ### Lock state across processes (ADR-0041 S2; ADR-0010 risk 2)
 - The security process publishes one file, `$XDG_RUNTIME_DIR/grassfield-lock-state-<compositor instance>` (the marker's
   instance id; `shell/lib/LockState.js` is the one definition): one line of JSON, `{v, state, seq, writer, displaysOff,
-  motion, authorizing, securityKeyboard}`, `state` one of `unlocked`, `locking` (requested, not confirmed by the compositor)
+  motion, authorizing, securityKeyboard, refused, changeUser}`, `state` one of `unlocked`, `locking` (requested, not confirmed by the compositor)
   and `locked` (confirmed; also while a password is checked and during the release fade); since S3 `authorizing` (the polkit
   sheet or a secret sheet is open, shown or held) and `securityKeyboard` (one of them or its key sink may hold the
   keyboard), booleans, absent in a file of a security process from before S3 (read false: it hosts no sheet), any other
-  type no state. Written atomically on every change (before the compositor is asked for the lock) and every 2 s with a new
+  type no state. `refused` counts the lock requests nobody could serve; `changeUser` says that the lock offers "Change User" (ADR-0096),
+  no name and no number of accounts. Written atomically on every change (before the compositor is asked for the lock) and every 2 s with a new
   sequence number (`shell/security/lock/LockPublisher.qml`). Never private state: no name, message, attempt count, typed
   text, requester or anything a sheet shows.
 - The UI (`shell/services/LockClient.qml`) watches the file and reads it every 2 s whatever the watch says; it never writes
