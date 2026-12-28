@@ -72,7 +72,7 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
    - ThemeIcons: `$XDG_RUNTIME_DIR/grassfield-icons-<display>/<n>.png`. At most 128 MiB in all; the least recently
      used copies are deleted to make room. Past 4096 keys, the least recently used quarter is forgotten and its files
      deleted. A file whose content changes under its name (a picture on the desktop or in a Dock stack) is asked for with its
-     time and size (`ThemeIcons.pictureSource`): another stamp makes a new copy, and the old one shows until it is there.
+     time and size (`ThemeIcons.pictureContent`): another stamp makes a new copy, and the old one shows until it is there.
    - Notifications: `…/grassfield-notification-images-<display>/<n>.<sender>.png`, with its window, budget and
      per-sender share (notifications.md).
    - The capture thumbnail (docs/specs/capture-suite.md § 3.2, ADR-0066): `$XDG_RUNTIME_DIR/grassfield/capture-thumbs/<pid>-<n>.png`,

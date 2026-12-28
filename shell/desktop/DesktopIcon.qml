@@ -316,7 +316,8 @@ Item {
             id: thumb
             anchors.fill: parent
             visible: status === Image.Ready
-            source: root.thumbnail ? ThemeIcons.pictureSource(root.filePath, root.stamp + "+" + root.written) : ""
+            readonly property string content: root.thumbnail ? ThemeIcons.pictureContent(root.filePath, root.stamp + "+" + root.written) : ""
+            source: root.thumbnail ? ThemeIcons.fileSource(root.filePath) : ""
             sourceSize.width: Math.max(Tokens.desktopIconThumbnailMax, 2 * root.iconSize)
             sourceSize.height: Math.max(Tokens.desktopIconThumbnailMax, 2 * root.iconSize)
             fillMode: Image.PreserveAspectFit

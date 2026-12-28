@@ -46,7 +46,8 @@ Item {
     Image {
         anchors.fill: parent
         visible: root.preview
-        source: root.preview ? ThemeIcons.pictureSource(root.path, root.stamp) : ""
+        readonly property string content: root.preview ? ThemeIcons.pictureContent(root.path, root.stamp) : ""
+        source: root.preview ? ThemeIcons.fileSource(root.path) : ""
         asynchronous: true
         cache: false
         fillMode: Image.PreserveAspectCrop
