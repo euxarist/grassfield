@@ -27,7 +27,7 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-107 | open | the sheet still sets `accent_color` alone |
 | GF-RQ-108 | open | the comments of `config/hypr/grassfield/windows.lua` are the same |
 | GF-RQ-200 | partly fixed | A11-04 of 25 December and rc17: a shorter start, to be measured on the test laptop; since 28 December P5 counts from the shell's launch and waits for the owner's budget (OD-1, ADR-0006) |
-| GF-RQ-201 | partly fixed | the shell and the security process are found by their units; the menu bridge is still looked for by a name `pgrep -x` cannot match |
+| GF-RQ-201 | fixed | the shell, the security process and the menu bridge are found by their units' main processes, and P1 asks for the three (28 December, `tests/shell/gates.sh`) |
 | GF-RQ-202 | fixed | P1 counts the security process |
 | GF-RQ-203 | open | `rebuildApps` is still one step, and P3 has not run on hardware |
 | GF-RQ-204 | open | to be measured on hardware |
@@ -50,7 +50,7 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-404 | open | for the security review (R12) |
 | GF-RQ-405 | fixed | the lock and the allowlist name Omarchy 4.6.3 |
 
-In all: 13 fixed, 5 partly fixed, 2 superseded, 19 open.
+In all: 14 fixed, 4 partly fixed, 2 superseded, 19 open.
 
 ## How to read an entry
 

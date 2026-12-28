@@ -28,13 +28,17 @@
 # animation's token duration (ui/tokens/tokens.json: Overview motion.slow, Apps motion.normal) + 100 ms of settle; the Dock:
 # its whole sweep + motion.fast. The Overview is a signature gesture (owner decision Q-57, gate row P3s): the judge holds it to
 # 99 % on time, the Dock and Apps to P3's 95 %.
-# The power profile in force is printed (powerprofilesctl get); the gate asks for Balanced, the script does not change it.
+# Measured twice (owner decision Q-164): on mains in Balanced, and on battery in Low Power Mode. The power is printed, read at the
+# start and at the end of each surface; the script does not change it. The thresholds are those of mains: any other power gives the numbers
+# and NO VERDICT (exit 2).
 # Output: .dev/gates/frame-pacing/<surface>.<timestamp>.{presented,presented.err,marks} (or .log for the proxy).
 # Exit: 0 PASS (--real only), 1 any FAIL (indicative in nested and proxy modes), 2 otherwise (not verified, too few frames,
 # the probe itself too late, an environment error).
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(git -C "$here" rev-parse --show-toplevel) || exit 2
+# shellcheck source=lib.sh
+. "$here/lib.sh"
 
 mode=nested output="" what="" n="" out=$root/.dev/gates/frame-pacing tools=$root/.dev/tools
 while (($#)); do
@@ -68,7 +72,8 @@ fast_ms=$(tok fast)
 now_ns() { date +%s%N; }
 mark() { echo "$1 $(now_ns) $2" >>"$marks"; } # <label> <window_ms>
 
-echo "P3 ($mode): power profile: $(powerprofilesctl get 2>/dev/null || echo 'unknown (powerprofilesctl not available)'); commit $(git -C "$root" rev-parse --short HEAD)"
+power0=$(gate_power)
+echo "P3 ($mode): $(gate_power_text "$power0"); commit $(git -C "$root" rev-parse --short HEAD)"
 
 # --- the probe ---------------------------------------------------------------------------------------------------------------
 probe_bin=""
@@ -103,7 +108,9 @@ start_probe() {
   return 1
 }
 judge_surface() { # <surface> <session>
-  python3 -I "$judge" --presented "$out/$1.$stamp.presented" --marks "$out/$1.$stamp.marks" --surface "$1 (n=$n)" --session "$2"
+  local why
+  why=$(gate_no_verdict "$power0" "$(gate_power)")
+  python3 -I "$judge" --presented "$out/$1.$stamp.presented" --marks "$out/$1.$stamp.marks" --surface "$1 (n=$n)" --session "$2" ${why:+--no-verdict "$why"}
 }
 
 # --- the owner's real session ------------------------------------------------------------------------------------------------

@@ -2,7 +2,7 @@
 """Gate P3: frame pacing of one shell surface, from presentation timestamps (the gate) or the shell's render time (a proxy).
 
   frame_pacing.py --presented RECORD --surface NAME [--marks FILE] [--session real|nested] [--refresh-hz HZ]
-                  [--tolerance 1.2] [--min-share 95] [--signature-share 99] [--min-frames 100]
+                  [--tolerance 1.2] [--min-share 95] [--signature-share 99] [--min-frames 100] [--no-verdict WHY]
   frame_pacing.py --surface NAME LOG [--threshold-ms 16.7] [--min-share 95] [--min-frames 100]      (the proxy)
   frame_pacing.py --selftest
 
@@ -27,7 +27,8 @@ judged per class and passes only when each class does. Verdict (all windows toge
 INCONCLUSIVE (exit 2); on the owner's real session (--session real) PASS at or above the class's share (exit 0), FAIL below
 (exit 1); in the nested
 session (the default) the output is paced by the nested compositor's own timer: "NESTED, NOT VERIFIED" (exit 2) or
-"NESTED FAIL (indicative)" (exit 1). Only --session real can PASS.
+"NESTED FAIL (indicative)" (exit 1). Only --session real can PASS, and not with --no-verdict (the numbers, then "MEASURED, NO
+VERDICT", exit 2): the thresholds are those of mains in Balanced (Q-164).
 
 PROXY (the fallback where no probe can run). Each "frame rendered in R ms" line of the shell's render-timing log
 (QSG_RENDER_TIMING, GRASSFIELD_RENDER_TIMING=1) is one frame; R < threshold counts as within the budget. It never prints
@@ -224,7 +225,7 @@ def describe(s, tolerance, period):
 
 
 def judge_presented(rec, marks=None, session="nested", refresh_hz=None, tolerance=1.2, min_share=95.0, min_frames=100,
-                    surface=None, signature_share=99.0):
+                    surface=None, signature_share=99.0, no_verdict=None):
     """-> (exit code, summary dict or None, [lines])"""
     lines = []
     if not rec.frames:
@@ -280,6 +281,8 @@ def judge_presented(rec, marks=None, session="nested", refresh_hz=None, toleranc
             lines.append(f"  {title} (needs >= {share_of[cls]:g} %): " + (describe(c, tolerance, period) if c else "no frame")
                          + ("" if ok else " -- below"))
         need = f"(needs >= {signature_share:g} % on the signature gestures, >= {min_share:g} % on the rest, and {min_frames} frames)"
+    if session == "real" and no_verdict:
+        return 2, s, lines + [f"MEASURED, NO VERDICT ({no_verdict}): {stats}; {'meets' if meets else 'below'} the threshold of mains {need}"]
     if session == "real":
         return (0, s, lines + [f"PASS: {stats} {need}"]) if meets else (1, s, lines + [f"FAIL: {stats} {need}"])
     if meets:
@@ -396,6 +399,9 @@ def selftest():
     code, s, lines = judge_presented(ninety_eight, session="real", surface="overview (n=2)")
     expect("98 %: the Overview fails at 99 %", (code, "needs >= 99 % (signature gesture, Q-57)" in lines[-1]), (1, True))
     expect("99.5 %: the Overview passes", judge_presented(parse_record(synth(p, [1] * 199 + [2])), session="real", surface="overview")[0], 0)
+    code, s, lines = judge_presented(ninety_eight, session="real", surface="overview", no_verdict="on battery")
+    expect("no verdict: the numbers, exit 2", (code, "NO VERDICT (on battery)" in lines[-1] and "below the threshold of mains" in lines[-1]), (2, True))
+    expect("no verdict: never a pass", judge_presented(ninety_eight, session="real", surface="apps", no_verdict="on battery")[0], 2)
     expect("signature names", [is_signature(n) for n in ("overview (n=2)", "sprout", "resize:files", "desktop-switch", "apps", "", None)],
            [True, True, True, True, False, False, False])
     rec = parse_record(synth(p, [1] * 60 + [2] + [1] * 140))
@@ -422,6 +428,8 @@ def main(argv):
     ap.add_argument("--presented", metavar="RECORD", help="a tests/tools/presentprobe record (the gate)")
     ap.add_argument("--marks", metavar="FILE", help="'<label> <realtime_ns> <window_ms>' lines: the windows judged")
     ap.add_argument("--session", choices=("real", "nested"), default="nested")
+    ap.add_argument("--no-verdict", metavar="WHY", help="with --session real: print the numbers and no verdict, for this reason "
+                    "(on battery the owner has not set a threshold yet, Q-164)")
     ap.add_argument("--refresh-hz", type=float)
     ap.add_argument("--tolerance", type=float, default=1.2, help="on time: an interval of at most this many refresh periods")
     ap.add_argument("--threshold-ms", type=float, default=16.7, help="proxy mode: a render time below this is within the budget")
@@ -448,7 +456,7 @@ def main(argv):
         return 2
     if args.presented:
         code, _s, lines = judge_presented(parse_record(text), marks, args.session, args.refresh_hz, args.tolerance, args.min_share,
-                                          args.min_frames, args.surface, args.signature_share)
+                                          args.min_frames, args.surface, args.signature_share, args.no_verdict)
         for line in lines[:-1]:
             print(f"P3 {args.surface}: {line}" if not line.startswith("  ") else f"P3 {args.surface}:{line}")
         print(f"P3 {args.surface} [{args.session}, wp_presentation]: {lines[-1]}")

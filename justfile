@@ -284,7 +284,7 @@ release-check *args:
 coverage *args:
     scripts/gates/coverage.sh {{args}}
 
-# Gate P1: idle CPU of grassfield-shell + menu bridge from /proc, e.g. `just gate-idle --nested` or `just gate-idle --real` (read only; bare command).
+# Gate P1: idle CPU of grassfield-shell, grassfield-security and the menu bridge from /proc, e.g. `just gate-idle --nested` or `just gate-idle --real` (read only; bare command).
 gate-idle *args:
     scripts/gates/idle-cpu.sh {{args}}
 

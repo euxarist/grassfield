@@ -15,6 +15,15 @@ expect() { # <name> <got> <want>
 }
 rc_of() { "$@" >/dev/null 2>&1; echo $?; }
 
+# The power the gates read (Q-164): a computer on mains in Balanced, whatever this machine is; the cases below change it.
+power=$work/power tools=$work/tools
+mkdir -p "$power/AC" "$tools"
+echo Mains >"$power/AC/type" && echo 1 >"$power/AC/online"
+printf '#!/bin/sh\ncat "%s/profile"\n' "$work" >"$tools/powerprofilesctl"
+chmod 755 "$tools/powerprofilesctl"
+echo balanced >"$work/profile"
+export GRASSFIELD_POWER_SUPPLY=$power PATH=$tools:$PATH
+
 python3 -I "$root/scripts/gates/frame_pacing.py" --selftest || fails=$((fails + 1))
 python3 -I "$root/scripts/gates/session_start.py" --selftest || fails=$((fails + 1))
 "$root/scripts/dev/check-version.sh" --selftest || fails=$((fails + 1))
@@ -109,18 +118,64 @@ expect "P1 reports the CPU" "$([[ $out == *"P1: FAIL"* ]] && echo yes)" yes
 expect "P1 short window is inconclusive" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$idle" --seconds 3 --interval 1 --min-seconds 100)" 2
 expect "P1 without a target is an error" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --seconds 3)" 2
 expect "P1 short window is a proxy, never a pass" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$idle" --seconds 3 --interval 1 --min-seconds 2)" 2
-# --real finds the session by its units (A11-39: it looked for a command line the service has not had since GF-115, and found
-# nothing). A stand-in systemctl answers for the two units; the third process is grassfield-menu-bridge, by its name.
-stub=$(mktemp -d)
-printf '#!/bin/sh\ncase "$*" in *grassfield-shell.service*) echo %s ;; *grassfield-security.service*) echo %s ;; esac\n' "$idle" "$idle" >"$stub/systemctl"
-chmod 755 "$stub/systemctl"
-out=$(PATH="$stub:$PATH" "$root/scripts/gates/idle-cpu.sh" --real --seconds 3 --interval 1 --min-seconds 2 --gate-seconds 1 2>&1)
+# --real finds the session by its units (A11-39: it looked for a command line the service has not had since GF-115; GF-RQ-201: it
+# looked for the menu bridge by a name the kernel cuts at 15 characters, and never found it). A stand-in systemctl answers for the
+# three units, each with a process of its own.
+sleep 100 &
+idle2=$!
+sleep 100 &
+idle3=$!
+bg+=("$idle2" "$idle3")
+units() { # <pid of the shell> <of the security process> <of the menu bridge>; 0: the unit has no main process
+  printf '#!/bin/sh\ncase "$*" in *grassfield-shell.service*) echo %s ;; *grassfield-security.service*) echo %s ;; *grassfield-menu-bridge.service*) echo %s ;; esac\n' "$@" >"$tools/systemctl"
+  chmod 755 "$tools/systemctl"
+}
+real_idle() { "$root/scripts/gates/idle-cpu.sh" --real --seconds 3 --interval 1 --min-seconds 2 --gate-seconds 1 2>&1; }
+units "$idle" "$idle2" "$idle3"
+out=$(real_idle)
 rc=$?
-expect "P1 --real passes on an idle session" "$rc" 0
-expect "P1 --real measures the shell and the security process" "$([[ $out == *"grassfield-shell (real session)"*"grassfield-security (real session)"* ]] && echo yes)" yes
-printf '#!/bin/sh\nexit 1\n' >"$stub/systemctl"
-expect "P1 --real without the session is inconclusive" "$(PATH="$stub:$PATH" rc_of "$root/scripts/gates/idle-cpu.sh" --real --seconds 3)" 2
-rm -rf "$stub"
+expect "P1 --real passes on an idle session, on mains in Balanced" "$rc" 0
+expect "P1 --real measures the three processes, each by its unit" \
+  "$(sed -n 's/^P1: \(grassfield-[a-z-]*\) (real session) (pid \([0-9]*\)).*/\1 \2/p' <<<"$out" | tr '\n' ';')" "grassfield-shell $idle;grassfield-security $idle2;grassfield-menu-bridge $idle3;"
+expect "P1 --real sums the three" "$([[ $out == *"3 process(es)"* ]] && echo yes)" yes
+expect "P1 --real says the power" "$([[ $out == *"P1: on mains, Balanced profile"* ]] && echo yes)" yes
+units "$idle" "$idle2" 0
+out=$(real_idle)
+rc=$?
+expect "P1 --real without the menu bridge is inconclusive, and names it" "$rc $([[ $out == *"needed and not found: grassfield-menu-bridge"* ]] && echo yes)" "2 yes"
+expect "P2 --real does without the menu bridge (it is listed, never summed)" "$(rc_of "$root/scripts/gates/rss.sh" --real --baseline-mb 100)" 0
+units "$idle" 0 "$idle3"
+expect "P1 --real without the security process is inconclusive" "$(real_idle >/dev/null; echo $?)" 2
+units "$idle" "$idle2" "$idle3"
+# The same session on battery in Low Power Mode: the numbers, and no verdict while the owner has set no threshold for it (Q-164).
+mkdir -p "$power/BAT0" "$power/mouse"
+echo Battery >"$power/BAT0/type" && echo Discharging >"$power/BAT0/status" && echo 0 >"$power/AC/online"
+echo Battery >"$power/mouse/type" && echo Device >"$power/mouse/scope" && echo Discharging >"$power/mouse/status"
+echo power-saver >"$work/profile"
+out=$(real_idle)
+rc=$?
+expect "P1 on battery in Low Power Mode: measured, no verdict" "$rc $([[ $out == *"NO VERDICT (on battery, Low Power Mode (power-saver): the owner has not set"*"within the 0.500 % of mains"* ]] && echo yes)" "2 yes"
+power_is() { # <AC online> <battery status, or none> <profile>
+  echo "$1" >"$power/AC/online"
+  if [[ $2 == none ]]; then echo 0 >"$power/BAT0/present"; else rm -f "$power/BAT0/present"; echo "$2" >"$power/BAT0/status"; fi
+  echo "$3" >"$work/profile"
+  p=$(gate_power)
+  echo "$p: $(gate_condition "$p")"
+}
+expect "power: battery, Balanced: neither measurement" "$(power_is 0 Discharging balanced)" "battery balanced: none"
+expect "power: mains, Low Power Mode: neither" "$(power_is 1 Charging power-saver)" "mains power-saver: none"
+expect "power: a charger too weak for the computer: neither" "$(power_is 1 Discharging balanced)" "unknown balanced: none"
+expect "power: no battery but a mouse's: on mains" "$(power_is 0 none balanced)" "mains balanced: mains"
+expect "power: a full battery on mains" "$(power_is 1 Full balanced)" "mains balanced: mains"
+expect "power: unplugged during the measurement: no verdict" "$([[ $(gate_no_verdict "mains balanced" "battery balanced") == "the power changed"* ]] && echo yes)" yes
+expect "power: on mains in Balanced nothing stands in the way" "$(gate_no_verdict "mains balanced" "mains balanced")" ""
+expect "power: without powerprofilesctl the profile is unknown: no verdict" "$(rm "$tools/powerprofilesctl"; PATH=$tools:/usr/bin:/bin; hash -r; command -v powerprofilesctl >/dev/null || gate_condition "$(gate_power)")" none
+printf '#!/bin/sh\ncat "%s/profile"\n' "$work" >"$tools/powerprofilesctl"
+chmod 755 "$tools/powerprofilesctl"
+rm -rf "$power/BAT0" "$power/mouse"
+printf '#!/bin/sh\nexit 1\n' >"$tools/systemctl"
+expect "P1 --real without the session is inconclusive" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --real --seconds 3)" 2
+rm "$tools/systemctl"
 # The busy process is allowed when the baseline is as busy.
 expect "P1 baseline" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$busy" --baseline-pid "$busy" --seconds 3 --interval 1 --min-seconds 2 --gate-seconds 1 --real-session)" 0
 expect "P1 --pid without --real-session is a proxy, never a pass" "$(rc_of "$root/scripts/gates/idle-cpu.sh" --pid "$idle" --seconds 3 --interval 1 --min-seconds 2 --gate-seconds 1)" 2

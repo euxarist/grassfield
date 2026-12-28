@@ -153,3 +153,13 @@ exists: uwsm, Hyprland, the session's units. No change in Grassfield's shell cou
   gives no verdict (exit 2): P5 is neither passed nor failed, and the public 1.0 waits for it.
 - **The total from the login is always printed, with every phase** (login, compositor ready, shell launched, its process, its configuration, the entrance, usable). What is
   started later, or before the shell, is thus not hidden by the new start point.
+
+## Amendment 2026-12-28 (P1, P3 and P5 are measured twice)
+Decider: owner, 2026-12-28 (Q-164, and step 3 of `docs/release/1.0-prompt.md`). P3 asked for the Balanced profile alone; P1 and P5 asked for nothing. rc16 was slow on
+battery and no gate could say so.
+
+- **Two measurements for P1, P3 and P5**: on mains with the Balanced profile, and on battery in Low Power Mode (the power-saver profile). Any other power gives numbers
+  and no verdict: it is neither.
+- **Every report says its power**, read by the tool itself (`gate_power`, `scripts/gates/lib.sh`), at the start and at the end where the measurement lasts.
+- **The thresholds of this ADR are those of mains.** Those on battery are the owner's to set (proposed in `docs/release/1.0-plan.md`, section 6); until then the tools
+  measure on battery and give no verdict.
