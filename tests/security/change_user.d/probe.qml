@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import "security/lock"
+import qs.security.lock
 
 // tests/security/change_user.sh: the real LockSwitchUser.qml goes through the lock states of CHANGE_USER_STEPS ("ask" asks as the
 // Grassfield menu does, any other word is the lock's public state), one step every 60 ms.
