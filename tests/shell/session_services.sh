@@ -199,17 +199,25 @@ if command -v lua >/dev/null; then
   mkdir -p "$tmp/auto"
   for c in uwsm systemctl; do printf '#!/bin/sh\necho "%s $*" >>"$AUTO_LOG"\n[ "$1" != finalize ] || exit "${FINALIZE_RC:-0}"\n' "$c" >"$tmp/auto/$c"; done
   printf '#!/bin/sh\n[ -n "$KSECRETD" ]\n' >"$tmp/auto/pgrep"
-  printf '#!/bin/sh\necho "sleep $*" >>"$AUTO_LOG"\n' >"$tmp/auto/sleep"
+  # The shell beats after three half seconds (never with NO_BEAT).
+  printf '#!/bin/sh\necho "sleep $*" >>"$AUTO_LOG"\n[ -n "$NO_BEAT" ] || [ "$(grep -c "sleep 0.5" "$AUTO_LOG")" -lt 3 ] || echo "1 1" >"$XDG_RUNTIME_DIR/grassfield-shell-beat"\n' >"$tmp/auto/sleep"
+  printf '#!/bin/sh\necho "hook $*" >>"$AUTO_LOG"\n' >"$tmp/auto/omarchy-hook"
+  printf '#!/bin/sh\necho "files $*" >>"$AUTO_LOG"\n' >"$tmp/auto/grassfield-files"
   chmod +x "$tmp/auto"/*
   lua - "$auto" >"$tmp/auto/command" <<'LUA'
 local n = 0
 hl = { on = function(_, f) f() end, exec_cmd = function(c) n = n + 1; if n == 1 then io.write(c) end end }
 dofile(arg[1])
 LUA
-  run_auto() { : >"$tmp/auto/log"; AUTO_LOG=$tmp/auto/log PATH="$tmp/auto:$PATH" sh -c "$(cat "$tmp/auto/command")" >/dev/null 2>&1; }
-  desc="autostart: the environment first, then what the person sees in one systemctl that waits for none, and the rest a few seconds later"
+  mkdir -p "$tmp/auto/run"
+  # An earlier session's beat is there each time: it must not stand for the new shell's.
+  run_auto() { : >"$tmp/auto/log"; echo "9 9" >"$tmp/auto/run/grassfield-shell-beat"; XDG_RUNTIME_DIR=$tmp/auto/run AUTO_LOG=$tmp/auto/log PATH="$tmp/auto:$PATH" sh -c "$(cat "$tmp/auto/command")" >/dev/null 2>&1; }
+  desc="autostart: the environment first, then what the person sees in one systemctl that waits for none, and the rest once the shell runs, the person's own hooks last"
   run_auto
-  check bash -c '[[ $(wc -l <"$1") == 4 && $(sed -n 3p "$1") == "sleep 5" && $(sed -n 4p "$1") == "systemctl --user start --no-block grassfield-crash-watch.service "* && $(sed -n 1p "$1") == "uwsm finalize WAYLAND_DISPLAY "* && $(sed -n 2p "$1") == "systemctl --user start --no-block grassfield-shell.service grassfield-security.service "* ]]' _ "$tmp/auto/log"
+  check bash -c '[[ $(wc -l <"$1") == 9 && $(sed -n 3,5p "$1" | sort -u) == "sleep 0.5" && $(sed -n 6p "$1") == "sleep 5" && $(sed -n 7p "$1") == "systemctl --user start --no-block grassfield-crash-watch.service "* && $(sed -n 8p "$1") == "files --seed-default-apps" && $(sed -n 9p "$1") == "hook post-boot" && $(sed -n 1p "$1") == "uwsm finalize WAYLAND_DISPLAY "* && $(sed -n 2p "$1") == "systemctl --user start --no-block grassfield-shell.service grassfield-security.service "* ]]' _ "$tmp/auto/log"
+  desc="autostart: a shell that never starts holds the rest back for 20 seconds, no longer"
+  NO_BEAT=1 run_auto; export -n NO_BEAT
+  check bash -c '[[ $(grep -c "sleep 0.5" "$1") == 40 ]] && grep -q "no-block grassfield-crash-watch.service" "$1"' _ "$tmp/auto/log"
   desc="autostart: a ksecretd left over from an earlier session lets go of the secrets before anything else starts"
   KSECRETD=1 run_auto; export -n KSECRETD
   check bash -c '[[ $(sed -n 2p "$1") == "systemctl --user start grassfield-secrets-handover.service" && $(sed -n 3p "$1") == *"--no-block grassfield-shell.service"* ]]' _ "$tmp/auto/log"
@@ -222,7 +230,7 @@ LUA
   missing=""
   for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done
   check test -z "$missing"
-  unset KSECRETD FINALIZE_RC
+  unset KSECRETD FINALIZE_RC NO_BEAT
 fi
 desc="grassfield-shell.service comes after the menu bridge (applications look for it once, as they start)"
 check grep -qx "After=grassfield-menu-bridge.service" "$pk/systemd/grassfield-shell.service"
@@ -366,7 +374,7 @@ else
   echo "SKIP: $desc (no setsid)"
 fi
 desc="one program killed for memory does not end the session: the compositor's unit (uwsm's) goes on without it (OOMPolicy)"
-check bash -c 'grep -qx "\[Service\]" "$1" && grep -qx "OOMPolicy=continue" "$1" && grep -q "bt-agent owed wayland-wm@; do" "$2"' _ "$pk/systemd/wayland-wm@.service.d/10-grassfield.conf" "$pk/arch/PKGBUILD"
+check bash -c 'grep -qx "\[Service\]" "$1" && grep -qx "OOMPolicy=continue" "$1" && grep -q "bt-agent owed wayland-wm@ .*; do" "$2"' _ "$pk/systemd/wayland-wm@.service.d/10-grassfield.conf" "$pk/arch/PKGBUILD"
 for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed; do
   desc="drop-in keeps Omarchy's $unit.service out of the Grassfield session only"
   d=$pk/systemd/$unit.service.d/10-grassfield.conf

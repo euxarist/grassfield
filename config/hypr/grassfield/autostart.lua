@@ -30,7 +30,10 @@ hl.on("hyprland.start", function()
   --   org.freedesktop.FileManager1 for the session, so Files answers and not Folio, an open window of which would take the name first.
   local units = "grassfield-shell.service grassfield-security.service grassfield-menu-bridge.service grassfield-prompter.service"
     .. " grassfield-secrets-handover.service grassfield-portal-settings.service grassfield-file-manager.service"
-  -- What nobody looks at as they log in comes a few seconds later, so that it takes no processor time from the menu bar and the Dock:
+  -- What nobody looks at as they log in comes once the shell runs (the first beat of services/ShellHealth.qml) and five seconds more, so
+  -- that it takes no processor time from the menu bar and the Dock. It used to come five seconds after the command, whatever the
+  -- computer: on a slow one that was in the middle of the shell's own start (owner's report of 2026-12-28). A shell that never starts
+  -- holds it back for 20 seconds at most. In it:
   -- - session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and low-battery
   --   notifications, the pending-migrations notice, removable media (udiskie; a stick already there is mounted then). Each skips itself
   --   where it does not apply (no battery);
@@ -45,8 +48,19 @@ hl.on("hyprland.start", function()
   --   which the login screen reads: it runs before anyone has logged in, as another user.
   local later = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-server-documents.service"
     .. " grassfield-pacman-watch.path grassfield-backup.timer grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
-  hl.exec_cmd("{ " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
-    .. "systemctl --user start --no-block " .. units .. "; sleep 5; systemctl --user start --no-block " .. later)
+  -- - the default applications (decision F-19 of docs/specs/files.md, owner report 2026-11-07): Grassfield's own apps (Preview for
+  --   pictures and PDF, Files for folders) become this session's defaults where the user's grassfield-mimeapps.list has no entry
+  --   for the type yet. The XDG MIME applications specification reads that file before mimeapps.list only where
+  --   XDG_CURRENT_DESKTOP names Grassfield (session.lua): the Omarchy session keeps its own defaults, and a choice the user makes
+  --   here (Files' Get Info > Change All…) is never replaced. Grassfield Files does it and exits; no window;
+  -- - the person's folders among the places of the file window Qt draws itself (LibreOffice's), once, where they have no list yet;
+  -- - the post-boot hooks of ~/.config/omarchy/hooks, last: they are the person's own and may take any time.
+  local after = "command -v grassfield-files >/dev/null && grassfield-files --seed-default-apps; /usr/lib/grassfield/grassfield-qt-places; "
+    .. "command -v omarchy-hook >/dev/null && omarchy-hook post-boot"
+  local beat = "\"$XDG_RUNTIME_DIR/grassfield-shell-beat\""
+  hl.exec_cmd("rm -f " .. beat .. "; { " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
+    .. "systemctl --user start --no-block " .. units .. "; n=0; while [ ! -e " .. beat .. " ] && [ $n -lt 40 ]; do sleep 0.5; n=$((n + 1)); done; "
+    .. "sleep 5; systemctl --user start --no-block " .. later .. "; " .. after)
 
   -- What Omarchy does at the first login of an account and "at the next login" after an update, which a person who only opens Grassfield
   -- never got (audit of 2026-12-25, A1-08, A11-37): the account's theme, folders and launchers, without the theme of which each terminal
@@ -54,19 +68,8 @@ hl.on("hyprland.start", function()
   -- once). In this order: the first may leave something for the second. The first check costs one file on every later login.
   hl.exec_cmd("[ -e \"$HOME/.local/state/omarchy/done/finalize-user\" ] || /usr/lib/grassfield/grassfield-terminal-theme account; command -v omarchy-provision-next-boot >/dev/null && omarchy-provision-next-boot")
 
-  -- Default applications (decision F-19 of docs/specs/files.md, owner report 2026-11-07): Grassfield's own apps (Preview for
-  -- pictures and PDF, Files for folders) become this session's defaults where the user's grassfield-mimeapps.list has no entry
-  -- for the type yet. The XDG MIME applications specification reads that file before mimeapps.list only where
-  -- XDG_CURRENT_DESKTOP names Grassfield (session.lua): the Omarchy session keeps its own defaults, and a choice the user makes
-  -- here (Files' Get Info > Change All…) is never replaced. Grassfield Files does it and exits; no window.
-  hl.exec_cmd("command -v grassfield-files >/dev/null && grassfield-files --seed-default-apps")
-
-  -- The person's folders among the places of the file window Qt draws itself (LibreOffice's), once, where they have no list yet.
-  hl.exec_cmd("/usr/lib/grassfield/grassfield-qt-places")
-
-  -- What Omarchy's autostart does besides starting its shell: the power profile for the current power source, the
-  -- post-boot hooks of ~/.config/omarchy/hooks, and the lid state (clamshell with an external display at start).
+  -- What Omarchy's autostart does besides starting its shell: the power profile for the current power source and the lid state
+  -- (clamshell with an external display at start), both at once; its post-boot hooks come later (above).
   hl.exec_cmd("command -v omarchy-powerprofiles-init >/dev/null && omarchy-powerprofiles-init")
-  hl.exec_cmd("sleep 2; command -v omarchy-hook >/dev/null && omarchy-hook post-boot")
   hl.exec_cmd("/usr/lib/grassfield/grassfield-lid reconcile")
 end)

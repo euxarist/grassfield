@@ -122,6 +122,9 @@ hl.config({
     -- ADR-0041 "A compositor crash ends the session" (audit G1): the session runs Hyprland without start-hyprland, so no red
     -- "started without start-hyprland" notification at login.
     disable_watchdog_warning = true,
+    -- The session names itself "Grassfield:Hyprland" on purpose (session.lua: what portals and applications look for, ours first): no
+    -- "XDG_CURRENT_DESKTOP seems to be managed externally" notification at login (owner's report of 2026-12-28).
+    disable_xdg_env_checks = true,
     -- ADR-0040 IQ-T5 A (the owner's « Le retarder »): the red "lock screen died" screen waits past a normal shell restart
     -- (the shell is back with its lock in about 1 to 2 s); the session stays locked by the compositor meanwhile and the screen
     -- is black; a shell that does not come back still shows the red screen after the delay. VERIFY on 0.56.2 in the nested
