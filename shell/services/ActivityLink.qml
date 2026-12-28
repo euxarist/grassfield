@@ -1,8 +1,9 @@
 pragma Singleton
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.platform
 import "ActivityLinkLogic.js" as Logic
 
 // Activity Monitor's links with the shell (ADR-0038 f, AD29; docs/specs/activity.md AM60, AM61). While a window of the app is

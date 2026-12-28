@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "Placements.js" as Placements
 
 // Widget placements (widgets/1, docs/specs/widgets.md): where each widget sits, in the Notification
@@ -192,10 +192,8 @@ Singleton {
         }
     }
 
-    FileView {
+    StateFile {
         id: file
-        printErrors: false
-        atomicWrites: true
         onLoaded: root.load(file.text())
         onLoadFailed: {
             root.placements = Placements.firstRun();
@@ -242,7 +240,7 @@ Singleton {
         interval: 300
         onTriggered: {
             if (root.loaded)
-                file.setText(Placements.serialize(root.placements));
+                file.write(Placements.serialize(root.placements));
         }
     }
 }

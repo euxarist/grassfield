@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.desktop
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.desktop
-import qs.services
 
 // The slideshow's pictures for one display (ADR-0032): the folder is listed and each picture prepared at the display's size by
 // grassfield-wallpaper, as the folder wallpaper does (the shell decodes only the helper's output, ADR-0016). The order is the

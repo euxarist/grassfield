@@ -2148,6 +2148,8 @@ QtObject {
     readonly property real settingsGestureDotOpacity: 0.68
     // Trackpad pane: the fingers' travel in a gesture's picture, one stroke, ms: an illustration's own pace, not an interface motion of docs/design-system.md section 8's scale; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsGestureTravelMs: 900
+    // Mouse and Trackpad: how many times the gesture's picture plays when it is shown, then it rests: enough to read it, and nothing is drawn after [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/settings.md § Group 2: Hardware]
+    readonly property int settingsGestureStrokes: 3
     // estimate: the pause between two strokes of the gesture [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGesturePauseMs: 700
     // estimate: a click or a tap of the gesture, the fingers' dots a fifth smaller in the middle of the stroke [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]

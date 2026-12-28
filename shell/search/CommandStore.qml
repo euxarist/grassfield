@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import "CommandsFile.js" as CommandsFile
 
 // CommandStore: the one writer of commands.json (ADR-0067 D-8, docs/specs/command-palette.md slice E1b).

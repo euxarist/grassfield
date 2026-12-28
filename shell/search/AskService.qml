@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.services
 import "AskService.js" as Services
 
 // One service a question can be sent to, through the person's own agent (ADR-0094 D-2 and D-3; docs/specs/ask-services.md). Off until the person turns

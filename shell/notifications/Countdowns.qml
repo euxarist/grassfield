@@ -1,12 +1,12 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "CountdownsLogic.js" as Logic
 import "../platform/Ongoing.js" as Ongoing
 

@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 
 // The part picker's surface (docs/specs/window-tools.md WT16; PartPicker.qml), over the display that holds the window while a part of
 // it is chosen, then gone. A full-attention surface: another one or the lock closes it (shell.qml, ExclusiveSurfaces).

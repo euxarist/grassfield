@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
-import QtQuick
-import Grassfield.Ui
 import qs.platform
 import qs.services
+import QtQuick
+import Grassfield.Ui
 import "StatusLogic.js" as StatusLogic
 
 // One of an application's own menus (T1/T2), opened from its title in the menu bar (popup kind "appbridge",

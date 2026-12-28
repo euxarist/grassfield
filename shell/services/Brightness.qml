@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import "BrightnessLogic.js" as Logic
 
@@ -141,7 +141,7 @@ Singleton {
             root.ddcSilent = Logic.rememberSilent(root.ddcSilent, id, Date.now());
         }
         if (root.ddcSilentPath !== "")
-            silentFile.setText(Logic.formatSilent(root.ddcSilent) + "\n");
+            silentFile.write(Logic.formatSilent(root.ddcSilent) + "\n");
         return !known;
     }
 
@@ -557,12 +557,10 @@ Singleton {
     }
 
     // The displays remembered as silent (ddcSilent), read once at start, before the first probe (Component.onCompleted).
-    FileView {
+    StateFile {
         id: silentFile
         path: root.ddcSilentPath
         blockLoading: true
-        atomicWrites: true
-        printErrors: false
     }
 
     FileView {

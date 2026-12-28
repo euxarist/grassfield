@@ -1,7 +1,7 @@
+import qs.lib
 import QtQuick
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 
 // The session's shortcuts, asked once from the compositor: the keys it really has, named as they are printed on the keyboard in use
 // (docs/specs/shortcuts.md KS12). The Keyboard Shortcuts and Help sheets show them, and an application's menu for its Back and Forward

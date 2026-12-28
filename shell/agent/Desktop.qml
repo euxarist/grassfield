@@ -1,8 +1,8 @@
 pragma Singleton
-import QtQuick
-import Quickshell
 import qs.notifications
 import qs.services
+import QtQuick
+import Quickshell
 
 // What an agent may read with the switch alone (ADR-0094 D-4, the Read class; docs/specs/act.md): the states of this list, and no network,
 // window, file or app name. null: this computer does not have it.

@@ -1,10 +1,11 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Grassfield.I18n
-import qs.platform
 import "../apps/Model.js" as Model // layering-exception: GF-087
 import "AppLaunch.js" as AppLaunch
 import "../dock/DockModel.js" as DockModel // layering-exception: GF-087
@@ -333,6 +334,11 @@ Singleton {
     // uwsm-app, so no wait for the probe), the argv unchanged in a dev session. `description` names the scope.
     function helperScoped(argv: var, description: string): var {
         return AppLaunch.helperScopeArgv(argv, description, realSession);
+    }
+
+    // argv of a helper that reads much of the disk: a scope of its own that gives way to the apps (AppLaunch.readerScopeArgv).
+    function readerScoped(argv: var, description: string): var {
+        return AppLaunch.readerScopeArgv(argv, description, realSession);
     }
 
     // Starts a desktop entry or one of its actions. The one launch path of the Dock, Apps, Search and the

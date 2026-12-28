@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.platform.shortcuts
+import qs.services // layering-exception: GF-087
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform.shortcuts
-import qs.services // layering-exception: GF-087
 import "Minimized.js" as Minimized
 import "Zoom.js" as ZoomLogic
 

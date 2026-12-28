@@ -120,7 +120,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC6: one filter shows no pop-up; several show "Show:" (Open) or "Format:" (Save, where the extension follows); each choice is
   a pop-up or a check box.
 - FC7: the UI loads at the first request; no window in 3 s, a window made that has not drawn 12 s later (`setDrawDeadlineMs`), a QML
-  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 60 s after its last request (4b-11). The panels never read the disk on the GUI thread: a
+  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 5 minutes after its last request (4b-11). The panels never read the disk on the GUI thread: a
   folder that has not answered for 1 s (5 s at most for many names; a share gone, a sleeping disk) is passed over when a
   panel opens, never hiding the application's own folder, is dimmed in the sidebar until it answers, and Save, Go to Folder
   and SaveFiles say "“name” isn't responding." there; another application's panel is never held up (4b-18).
@@ -138,7 +138,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
   (screenshot), Return opens, Esc cancels and the app receives the answer.
 - A-FC3 (L1) the panel's first show ≤ 300 ms warm (P4-like log line: "grassfield-portal: panel shown in N ms"), ≤ 80 MB
   private memory while open (ADR-0035 decision 4b-9; the resident size reported), and the `grassfield-portal` process gone
-  60 s after the last panel closed (Settings lives in the other process, `grassfield-portal-settings`: ≤ 4 MB private,
+  5 min after the last panel closed (Settings lives in the other process, `grassfield-portal-settings`: ≤ 4 MB private,
   ≤ 20 MB resident with the shared libraries, AP1, ADR-0035 decision 2b-11).
 - A-FC4 (L0) fallback: a backend whose QML fails to load forwards to a fake gtk backend and relays its answer.
 - A-FC6 (L0) crash: the backend killed during `OpenFile` gives the fake frontend an error within the D-Bus timeout, and the next

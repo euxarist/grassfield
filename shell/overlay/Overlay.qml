@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.menubar
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.menubar
-import qs.platform
-import qs.services
 import "../platform/WindowTiling.js" as WindowTiling
 import "../services/PopupKinds.js" as PopupKinds
 

@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.services
 
 // The exit cover (ADR-0040 ID-10, step 7): once Log Out, Restart or Shut Down has closed every window, the whole screen fades
 // to the ground in one movement (session.exitFadeMs) and the session ends under it, instead of the menu bar, the Dock and the

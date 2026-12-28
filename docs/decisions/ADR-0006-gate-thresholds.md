@@ -117,3 +117,23 @@ Consequences: the P3 row of docs/testing/gates.md and the gate tool say the same
 judge, tested offline on recorded probe runs at 60, 120, 144 and 240 Hz (tests/shell/frame_pacing_probe.sh,
 tests/fixtures/frame-pacing/). Open: the owner's first real-session run on the reference machine (and on a high-refresh
 display of the hardware matrix) gives the baseline the next milestone gate revisits.
+
+## Amendment 2026-12-28 (the limits that stopped the shell)
+**What was seen.** The owner's laptop with rc16 (i5-10400H, 48 GB, on battery, Low Power Mode by choice, the processor at 1.0 GHz): "you click, you
+wait", everywhere. Its own counters after 40 minutes: `grassfield-shell.service` stopped 429 times by `CPUQuota=150%`, 38 s in all, and 593 times by
+`MemoryHigh=1536M`. The shell's memory was healthy (346 MB of RSS); the rest was disk cache, 1.1 GB after 10 minutes, read by the short
+helpers that run in its unit (Search read the whole home folder). The shell draws every surface on one thread (ADR-0060): when its unit is stopped,
+the menu bar, the Dock and every menu stop together.
+
+**Decision.** It replaces the limits of the 2026-10-23 amendment.
+- **No `CPUQuota=`** on `grassfield-shell.service`. A quota stops a unit for the rest of each 100 ms once it is used, whether other cores are idle or not, and
+  its real size falls with the processor's frequency: it weighs most on battery. It never held the runaway it was written for (118 % of a core, under 150 %).
+  The compositor is kept by the scheduler: the two units have the same weight.
+- **`MemoryHigh=3G`, `MemoryMax=4G`.** The runaway (9.5 GB) is still stopped; what helpers read no longer reaches the ceiling. P2 stays 608 MB, a measured gate.
+- **What reads much of the disk leaves the unit**: a scope of its own with half an app's weight and its own ceiling (`AppLaunch.readerScopeArgv`; the second pass of Search and its
+  sentences, `docs/specs/search.md`). Their readers run on threads of their own beside the shell's: together they used the quota up. Omarchy gives `session.slice`, where the shell
+  runs, five times the weight of the apps' slice: a helper left in the unit would now pass before the browser.
+- `grassfield-security.service` keeps `CPUQuota=150%`, `MemoryHigh=1536M` and `MemoryMax=3G`: it runs no such helper, and was stopped once in the same 40 minutes.
+
+**A rule for what follows: smoothness is the same on battery** (owner, 2026-12-28, Q-164). Low Power Mode is the person's choice, and the session must stay smooth with it: nothing of
+Grassfield's waits on a quota, starts a process on the click, or draws while nothing moves.

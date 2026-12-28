@@ -1,14 +1,14 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Grassfield.Ui
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
 import "CenterLogic.js" as CenterLogic
 import "CalmMode.js" as CalmMode
 import "History.js" as History
@@ -152,17 +152,15 @@ Singleton {
             const text = JSON.stringify({apps: root.seenApps}) + "\n";
             if (text !== appsWriter.lastText) {
                 appsWriter.lastText = text;
-                appsWriter.setText(text);
+                appsWriter.write(text);
             }
         }
     }
 
-    FileView {
+    StateFile {
         id: appsWriter
         property string lastText: ""
         path: root.appsFile
-        printErrors: false
-        atomicWrites: true
     }
 
     ListModel {
@@ -1781,10 +1779,8 @@ Singleton {
         }
     }
 
-    FileView {
+    StateFile {
         id: file
-        printErrors: false
-        atomicWrites: true
         onLoaded: root.loadHistory(file.text())
         onLoadFailed: root.historyReady = true
     }
@@ -1811,7 +1807,7 @@ Singleton {
         interval: 400
         onTriggered: {
             if (root.historyReady && root.historyWritable && root.serverState !== "external")
-                file.setText(History.serialize(root.history, Date.now(), {
+                file.write(History.serialize(root.history, Date.now(), {
                     keep: Settings.notificationsHistory !== "never",
                     maxAgeMs: NotificationPrefs.historyMaxAge(Settings.notificationsHistory),
                     textKept: app => NotificationPrefs.effective(Settings.notificationsAppPreviews, app, Settings.notificationsPreviews) !== "never"

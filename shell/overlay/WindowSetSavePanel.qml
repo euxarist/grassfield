@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
 
 // Keeps the windows on the desktops as a set of Mise en place, or renames a set (payload `id`): docs/specs/window-tools.md § 3 (WT21,
 // WT22). The windows of the desktops shown are checked at first; what is kept of each is its app and its place.

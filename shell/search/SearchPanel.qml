@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.apps // layering-exception: GF-087
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.apps // layering-exception: GF-087
-import qs.platform
-import qs.services
 import "Actions.js" as ActionsJs
 import "ClipboardView.js" as ClipView
 import "Details.js" as Details

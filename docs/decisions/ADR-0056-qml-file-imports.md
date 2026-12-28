@@ -273,3 +273,37 @@ migrated tree compiles; Qt loads the compiled files with an empty cache and writ
 
 The exit cover and the capture toolbar (D-6, amendment 2) are built once the menu bar and the Dock are on the screen (`Usable`), no longer
 right after "started": that moment is before the first frame, and building them there delayed it.
+
+## Amendment 4 2026-12-28 (report of a slow computer; delegated)
+
+1. **The apps ship compiled too.** Amendment 3 covered the shell and Grassfield.Ui; the trees of Settings, Files, Terminal, Store, Preview, Screenshot,
+   Messages, Memos and Activity (`/usr/share/grassfield/<app>/qml`) were still compiled in the person's cache at the first opening of each app and each
+   page after an update, one confirmed write per file (Files: 71). `compile-qml.sh` now runs on them, once they are all installed, and on the Store's in
+   its package. With 30 ms per write, first frame after an update, on the test bench: Files 4.1 s to 2.2 s, Settings 3.4 to 2.1, Store 2.8 to 1.6,
+   Terminal 2.4 to 1.5. About 7 MB more on the disk. The login screen's five files stay as they are.
+2. **Search, Overview and Apps are kept 10 minutes** after their last use instead of 30 s (`shell.qml`, `keptSurfaceMs`). Closed they have no window and
+   draw nothing; what stays is their memory (Apps: about 87 MB), and it comes back when they are not used. Building Apps again costs 0.3 to
+   0.45 s of the test bench's processor, one to two seconds of a laptop in Low Power Mode, at each opening for a person who comes back after a minute.
+   The OSD and the app switcher's window keep the 30 s: they are cheap to build, and the first one stays on the screen while it is kept.
+
+Test: `tests/shell/qml_precompiled.sh`.
+
+## Amendment 5 2026-12-28 (report of a slow login; delegated)
+
+**The order of the imports is part of the start.** Qt 6.12 looks for an unqualified type in the imports of the file from the last one to the first,
+and asks each folder for `Name.qml` and what goes with it. It remembers a folder's list of files up to 100 names (`QQmlTypeLoader::fileExists`);
+a longer folder is listed again for every name it does not have. With the compiled files of amendment 3 `shell/services` holds 240 entries
+and `shell/platform` 111, and most files imported them last: every `Item` and `Rectangle` of the shell listed them.
+
+1. In `shell/`, a file imports the modules of the shell first and the libraries (Qt, Quickshell, Grassfield.Ui) after: `qs.platform`, the other modules,
+   its own folder, `qs.services`. The names of the libraries are found before the long folders are asked. `tests/ci/import_order.py` checks it and
+   `--fix` writes it. (A file of `shell/services` that imports `qs.platform` names `qs.services` too: its own folder is otherwise asked after it.) No name of the shell's modules is also one of a
+   library the same file imports (compared on Qt 6.12.1 and Quickshell 0.3.0), so the order changes no meaning. The check goes on with
+   Grassfield.Ui and the libraries installed where it runs: a new version of Qt that takes one of our names is seen there.
+2. `shell/security` and `security.qml` keep their order: their folders are short, and a change there is a security review's (R12).
+
+Measured on the test bench (two processors, the packaged shell, compiled files warm), processor time to "Configuration Loaded": 1.31 to 1.42 s before,
+0.73 to 0.74 s after. A copy in which no such listing happens at all gives 0.77 to 0.81 s: nothing is left to win there.
+
+Also in the login since this day, in `config/hypr/grassfield/autostart.lua`: what nobody looks at waits until the shell runs (its first beat) and five
+seconds more, instead of five seconds after the command, which on a slow computer was in the middle of the shell's own start.

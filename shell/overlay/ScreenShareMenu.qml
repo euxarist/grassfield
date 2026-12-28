@@ -1,7 +1,7 @@
-import QtQuick
-import Grassfield.Ui
 import qs.lib
 import qs.services
+import QtQuick
+import Grassfield.Ui
 import "DisplayLabel.js" as DisplayLabel
 
 // The screen-sharing indicator's menu (ADR-0035 D-6, step 7b; spec system-dialogs.md SP8): one row per share running now,

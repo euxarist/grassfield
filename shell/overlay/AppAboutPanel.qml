@@ -1,7 +1,7 @@
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
 
 // "About <App>": what the desktop entry offers (name, comment, generic name, id, command).
 // The Version key of the desktop entry is not exposed by Quickshell, so no version is shown.

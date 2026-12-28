@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
-import QtQuick
-import Grassfield.Ui
 import qs.agent
 import qs.services
+import QtQuick
+import Grassfield.Ui
 
 // The request before an agent's first change (ADR-0094 D-5, docs/specs/act.md section 3), popup kind "agentRequest": what will happen, in the
 // words of the command, who asks, by its own word, and three answers. Don't Allow is the default, and what Esc, another popup in its place, a

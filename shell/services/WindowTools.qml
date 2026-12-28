@@ -1,8 +1,9 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
-import qs.platform
 
 // The window tools of the Window menu and of the capsule's menu (cahier R-6.14.9, ADR-0079 section 4; docs/specs/window-tools.md): what the
 // rows show for a window, and what they do. The rows themselves are AppMenuModel.windowToolRows.

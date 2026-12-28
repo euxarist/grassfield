@@ -979,7 +979,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   GLib (`gio mime`), KService 6.31 (`KApplicationTrader::preferredService`, also when one cache serves both desktops and when
   the file changes, in a new process at once and in a running one within 1.5 s, which Files covers by answering its own
   choice at once), xdg-mime 1.2.1 and xdg-open (its generic path asks xdg-mime) honour the file; Qt hands documents to
-  xdg-open or the OpenURI portal (not run here: no compositor). At session start, `grassfield-files --seed-default-apps`
+  xdg-open or the OpenURI portal (not run here: no compositor). At session start, once the shell runs, `grassfield-files --seed-default-apps`
   (config/hypr/grassfield/autostart.lua) adds Grassfield's apps for their types where the user's
   `grassfield-mimeapps.list` has no entry yet and no explicit choice names another application: a type is seeded only when
   every list the XDG MIME applications specification reads after the session's own (in its order: `$XDG_CONFIG_HOME`'s

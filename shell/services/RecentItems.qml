@@ -1,7 +1,7 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import "RecentItemsLogic.js" as Logic
 import "../search/Files.js" as Files // layering-exception: GF-087
@@ -81,7 +81,7 @@ Singleton {
 
     function save(): void {
         if (stateFile.path !== "")
-            stateFile.setText(JSON.stringify(root.state));
+            stateFile.write(JSON.stringify(root.state));
     }
 
     Connections {
@@ -107,10 +107,8 @@ Singleton {
         }
     }
 
-    FileView {
+    StateFile {
         id: stateFile
-        printErrors: false
-        atomicWrites: true
         onLoaded: {
             try {
                 root.stateLoaded(Logic.normalize(JSON.parse(stateFile.text() || "{}")));

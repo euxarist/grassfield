@@ -1,8 +1,9 @@
 pragma Singleton
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.platform
 import "../platform/WindowTiling.js" as WindowTiling
 
 // Opens the tiling popover (docs/specs/tiling.md TL22, TL26, TL34): the plugin's tile-hover event (Compositor.tileHover)

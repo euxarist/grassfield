@@ -1,10 +1,11 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
 import "CaptureFile.js" as CaptureFile
 
 // Grassfield's sound effects (ADR-0047 part B and its amendment A-1; cahier des charges R-4.7.1, R-7.4 and section 13, Q-27,

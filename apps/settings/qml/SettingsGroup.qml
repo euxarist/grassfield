@@ -43,8 +43,10 @@ Item {
         detail: root.captionDetail
     }
 
+    // Still while another window has the keyboard: a search that goes on (Bluetooth) would have the whole window drawn at every frame for no one.
     Spinner {
         visible: header.visible && root.busy
+        running: root.Window.active
         x: root.width - width - Tokens.settingsSpinnerInset
         // Centred on the title's capitals.
         y: header.y + header.baselineOffset - captionMetrics.capitalHeight / 2 - height / 2

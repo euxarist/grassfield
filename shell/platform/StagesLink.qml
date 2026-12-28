@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform.shortcuts
+import qs.services // layering-exception: GF-087
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import qs.platform.shortcuts
-import qs.services // layering-exception: GF-087
 import "Minimized.js" as Minimized
 import "StagesState.js" as StagesState
 

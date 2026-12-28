@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import QtQuick.Effects
 import Grassfield.Ui
-import qs.services
 import "IconsLogic.js" as Logic
 
 // One desktop icon: image (theme icon or capped thumbnail), a label wrapped to two lines, the

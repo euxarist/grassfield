@@ -1,16 +1,16 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.notifications
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import QtQml
 import QtQuick.Effects
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.notifications
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
 import "DockModel.js" as DockModel
 import "Launch.js" as Launch
 import "../desktop/IconsLogic.js" as Icons // layering-exception: GF-087
@@ -325,13 +325,17 @@ Scope {
             writeRecents(step.recent);
         const shown = ready && Settings.dockShowRecents ? DockModel.withRecents(apps, Settings.dockRecent, Apps.lookup, Tokens.dockRecentMax, e => Apps.isListed(e) && !DockModel.isFilesId(e.id)) : apps;
         const tail = Settings.dockMinimizeIntoApp ? [] : DockModel.minimizedItems(Compositor.minimized.filter(r => !r.intoApp), Apps.lookup);
-        const all = windows.instances;
-        all.forEach(w => w.captureLayout());
         const words = {"Desktop": qsTr("Desktop"), "Documents": qsTr("Documents"), "Downloads": qsTr("Downloads"), "Music": qsTr("Music"), "Pictures": qsTr("Pictures"), "Videos": qsTr("Videos")};
         const home = Quickshell.env("HOME");
         const folders = DockModel.folderItems(Stacks.folderList(Settings.dockFolders, home, Tokens.dockStackMax), path => Stacks.ownFolderName(path, home, words));
-        setItems(DockModel.withFixed(split.files, DockModel.withTail(shown, tail, folders)));
-        all.forEach(w => w.playLayout());
+        const next = DockModel.withFixed(split.files, DockModel.withTail(shown, tail, folders));
+        const all = windows.instances;
+        // The same tiles again: nothing is measured, laid out or drawn. A tile just dropped (holdLayout) always goes back to its place.
+        if (!settled || all.some(w => w.holdLayout) || !DockModel.sameItems(items, next)) {
+            all.forEach(w => w.captureLayout());
+            setItems(next);
+            all.forEach(w => w.playLayout());
+        }
         pruneLaunching();
         settleAttention();
     }

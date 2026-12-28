@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "CaptureModel.js" as Model
 import "CaptureFrozen.js" as Frozen
 

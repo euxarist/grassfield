@@ -1,7 +1,7 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Grassfield.Ui
 
@@ -130,6 +130,10 @@ Singleton {
         return WallpaperConfig.videoBlocked(videoBlockedPaths, path);
     }
 
+    // The disk has everything asked of it: a video starts once its marker is there (WallpaperVideo). A write that failed counts, as it
+    // always did: a full disk keeps no video from playing.
+    readonly property bool stateSaved: stateWriter.settled
+
     function markVideoStarting(owner: string, path: string): void {
         if (videoStartingBy[owner] === path)
             return;
@@ -166,12 +170,12 @@ Singleton {
         return WallpaperConfig.stateText(saved, videoStartingBy, videoBlockedPaths, Date.now());
     }
 
-    // Written at once (the marker must be on disk before the video starts), atomically.
+    // Written at once, atomically (the marker of a video that starts); behind the write that runs, when there is one.
     function writeNow(): void {
         if (!stateReady)
             return;
         writeTimer.stop();
-        stateWriter.setText(stateJson());
+        stateWriter.write(stateJson());
     }
 
     // Names the running login: the compositor instance (a restart of the shell within it is not a new login), else the
@@ -268,13 +272,13 @@ Singleton {
         id: statusTimer
         interval: Tokens.wallpaperStateWriteMs
         // `bar`: {output: true} where the menu bar shows its band because of the wallpaper (BarTone.assists, ADR-0016 D1): Settings > Menu Bar says so.
-        onTriggered: statusWriter.setText(JSON.stringify({outputs: root.outputs, online: root.online, bar: root.barAssists()}, null, 2) + "\n")
+        onTriggered: statusWriter.write(JSON.stringify({outputs: root.outputs, online: root.online, bar: root.barAssists()}, null, 2) + "\n")
     }
 
     Timer {
         id: writeTimer
         interval: Tokens.wallpaperStateWriteMs
-        onTriggered: stateWriter.setText(root.stateJson())
+        onTriggered: stateWriter.write(root.stateJson())
     }
 
     // The helper is installed and executable (checked once; "Wallpapers can't be prepared: the helper is missing").
@@ -338,17 +342,13 @@ Singleton {
         onLoadFailed: root.photos = []
     }
 
-    FileView {
+    StateFile {
         id: stateWriter
         path: stateReader.path
-        printErrors: false
-        atomicWrites: true
     }
 
-    FileView {
+    StateFile {
         id: statusWriter
         path: root.statusFile
-        printErrors: false
-        atomicWrites: true
     }
 }

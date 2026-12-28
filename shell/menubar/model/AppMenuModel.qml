@@ -1,6 +1,6 @@
+import "../../lib/layouts"
 import QtQml
 import Grassfield.Ui
-import "../../lib/layouts"
 import "../../platform/WindowTiling.js" as WindowTiling
 
 // Application menu models (T0, docs/specs/menubar.md). Pure: builds menu item arrays from a

@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
-import QtQuick
-import Grassfield.Ui
 import qs.menubar
 import qs.services
+import QtQuick
+import Grassfield.Ui
 
 // A status item's own menu (popup kind "tray", payload {item}): the DBusMenu the application exports, drawn with the same
 // PopupMenu as the bar's other menus. Choosing a row triggers the application's entry.

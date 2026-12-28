@@ -4,7 +4,7 @@
 //
 // Never block, never lose (D-4, FC7): a panel that has not drawn its first frame 3 s after the call (the QML failed, the Qt
 // platform failed, a panel could not be made) is dropped and the same call goes to x-d-p-gtk's backend, whose answer is
-// relayed as it is; a process without a usable UI forwards every call at once (RequestHost). The process quits 60 s after
+// relayed as it is; a process without a usable UI forwards every call at once (RequestHost). The process quits 5 min after
 // its last request ended (D-Bus activation starts it again at the next call).
 #pragma once
 
@@ -32,7 +32,7 @@ public:
         // The backend x-d-p-gtk serves FileChooser under (the forward of FC7).
         QString gtkService = QStringLiteral("org.freedesktop.impl.portal.desktop.gtk");
         int uiDeadlineMs = 3000;
-        int idleQuitMs = 60000;
+        int idleQuitMs = 300000;
         // At most this many requests at once; one more ends with response 2 at once (an app that loops cannot pile up
         // windows).
         int maxPending = 16;

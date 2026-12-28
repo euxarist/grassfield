@@ -1,6 +1,6 @@
 pragma Singleton
-import QtQuick
 import qs.services
+import QtQuick
 
 // What the System widgets show of the computer's load, whole percents and tenths of a gigabyte, so that a reading that did not
 // change repaints nothing. The figures come from the shell's one reader (StatsSampler, ADR-0106), which runs while at least one

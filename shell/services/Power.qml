@@ -1,9 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.platform
 
 // Session power actions behind confirmation dialogs. In the nested dev session
 // (GRASSFIELD_DEV=1) sleep, restart and shut down never reach systemctl: they would act on the

@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "../platform/WindowTiling.js" as WindowTiling
 
 // The Layout Strip during a drag (docs/specs/tiling.md TL40): the plugin asks for it when a dragged window rests near the top of a

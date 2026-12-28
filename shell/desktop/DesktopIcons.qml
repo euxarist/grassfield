@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "KeyboardFocus.js" as Focus
 import "DesktopSurfaces.js" as Surfaces
 

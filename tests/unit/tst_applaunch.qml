@@ -138,7 +138,7 @@ TestCase {
         // A session helper that must outlive a restart of the shell (Search's wl-copy, grassfield-session-end; the stability audit
         // of 2026-11-30, G5): a transient scope of the user manager, named by the description, never by the arguments (the copied
         // text stays out of the unit's name and the journal), without the shell's PipeWire variable.
-        const scope = ["env", "-u", "PIPEWIRE_CONFIG_NAME", "systemd-run", "--user", "--scope", "--collect", "--quiet"];
+        const scope = ["env", "-u", "PIPEWIRE_CONFIG_NAME", "systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no"];
         compare(AppLaunch.helperScopeArgv(["wl-copy", "--", "42"], "Grassfield Search copy", true),
                 scope.concat(["--description=Grassfield Search copy", "--", "wl-copy", "--", "42"]));
         compare(AppLaunch.helperScopeArgv(["/usr/lib/grassfield/grassfield-session-end", "logout"], "Grassfield session end", true),
@@ -152,6 +152,14 @@ TestCase {
         const argv = ["wl-copy"];
         AppLaunch.helperScopeArgv(argv, "x", true);
         compare(argv, ["wl-copy"]);
+    }
+
+    // What reads much of the disk (Search) gives way to the apps, and its cache is not the shell's memory (ADR-0006, amendment 2026-12-28).
+    function test_readerScopeArgv() {
+        const got = AppLaunch.readerScopeArgv(["timeout", "8", "python3", "-I", "f.py", "--whole"], "Grassfield Search files", true);
+        compare(got, ["env", "-u", "PIPEWIRE_CONFIG_NAME", "systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--description=Grassfield Search files",
+            "--property=CPUWeight=50", "--property=MemoryHigh=512M", "--", "timeout", "8", "python3", "-I", "f.py", "--whole"]);
+        compare(AppLaunch.readerScopeArgv(["python3"], "x", false), ["python3"], "a dev session: unchanged");
     }
 
     function test_fieldCodesAreDropped() {

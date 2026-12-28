@@ -20,6 +20,18 @@ out=$("$compile" "$tmp/shell" "$tmp/Grassfield" 2>&1)
 check "the whole tree compiles ($sources files)" "$?:$(tail -n 1 <<<"$out")" "0:compile-qml: $sources files compiled"
 [[ $out == compile-qml:* ]] || head -5 <<<"$out"
 check "nothing else is left beside the sources" "$(find "$tmp/shell" "$tmp/Grassfield" -name '*.aotstats' | wc -l)" 0
+# The apps' trees too (ADR-0056 amendment 4), each one the package installs as <app>/qml.
+mkdir "$tmp/apps"
+for q in "$root"/apps/*/qml; do cp -a "$q" "$tmp/apps/$(basename "$(dirname "$q")")"; done
+apps=$(find "$tmp/apps" -type f \( -name '*.qml' -o -name '*.js' \) | wc -l)
+out=$("$compile" "$tmp"/apps/* 2>&1)
+check "the apps' files compile ($apps files)" "$?:$(tail -n 1 <<<"$out")" "0:compile-qml: $apps files compiled"
+[[ $out == compile-qml:* ]] || head -5 <<<"$out"
+pkgbuild=$root/packaging/arch/PKGBUILD
+last=$(grep -nE 'cmake --install "\$srcdir/(settings|files|preview|screenshot|activity|memos|terminal|messages)-build"' "$pkgbuild" | tail -n 1 | cut -d: -f1)
+at=$(grep -n 'compile-qml.sh" "$pkgdir"/usr/share/grassfield/\*/qml' "$pkgbuild" | cut -d: -f1)
+check "the package compiles them once they are all installed" "$((${at:-0} > ${last:-0}))" 1
+check "and the Store's, in its own package" "$(grep -c 'compile-qml.sh" "$pkgdir/usr/share/grassfield/store/qml"' "$pkgbuild")" 1
 mkdir "$tmp/bad"; echo 'import QtQuick; Item { property int x: }' >"$tmp/bad/Bad.qml"
 "$compile" "$tmp/bad" >/dev/null 2>&1; check "a file that does not compile stops the package" "$((($? != 0)))" 1
 # A small configuration that loads two files by file: URL, as the packaged shell.qml does.

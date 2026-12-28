@@ -1,9 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.platform
 
 // What lies behind the shell's glass on each output (ADR-0024 section 2 point 3, G-3; owner decision 2026-10-26: the adaptive
 // tint first). An output is known only while it shows the bare desktop (no window on its active workspace,

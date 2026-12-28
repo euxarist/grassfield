@@ -1,6 +1,6 @@
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 
 // Informational dialog (for example, a power action suppressed in the dev session). Its glyph is its subject's symbol
 // (Popups.notice's third argument), the information symbol when none is given; never the Grassfield mark (ADR-0040 IQ-B1 B).

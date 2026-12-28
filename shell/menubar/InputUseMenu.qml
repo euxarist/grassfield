@@ -1,6 +1,6 @@
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 
 // The menu of the microphone and camera indicator (popup kind "inputuse"; docs/specs/menubar.md 7b): who listens and who looks, by
 // the name the person knows. Stopping belongs to the program, as for a shared screen (ScreenShareMenu).

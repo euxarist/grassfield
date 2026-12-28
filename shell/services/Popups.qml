@@ -1,7 +1,8 @@
 pragma Singleton
-import QtQuick
-import qs.lib
 import qs.platform
+import qs.lib
+import qs.services
+import QtQuick
 import Grassfield.Ui
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "PopupKinds.js" as PopupKinds

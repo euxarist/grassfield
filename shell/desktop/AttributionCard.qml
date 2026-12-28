@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 
 // "About This Wallpaper": the attribution of the online daily picture, or of a shipped photograph (ADR-0040 step 2c; the
 // host passes it as `entry`): Title, Author (a photograph's Credit: the author's own attribution line with its copyright

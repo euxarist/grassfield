@@ -18,6 +18,9 @@ const ORDER = [FOCUSED, VISIBLE, OCCLUDED, HIDDEN]; // most awake first
 
 // The picture settles this long after the last change before it is judged (a workspace switch restacks everything).
 const settleMs = 250;
+// A limit can wait, the person cannot: the helper (a process that reads every window's) runs this long after a change, not on the click that
+// made it (ADR-0048, amendment 2026-12-28). What came back in sight is lifted at once (`returned`).
+const restMs = 3000;
 // The helper asks to be run again after at most this long while anything is limited, claimed or waiting.
 const maxTickMs = 60000;
 // A refresh of Hyprland's window data asked because a process was unknown is not asked again sooner than this.
@@ -161,6 +164,27 @@ function needsFreshGeometry(pids, refreshedAt, now) {
             return !(now - refreshedAt <= refreshGapMs);
     }
     return false;
+}
+
+// The processes in sight now that the last round saw covered or hidden: theirs are the limits to lift without waiting for a round.
+function returned(pids, sent) {
+    const out = [];
+    for (const key in pids || {}) {
+        const before = (sent || {})[key];
+        if ((pids[key] === FOCUSED || pids[key] === VISIBLE) && (before === OCCLUDED || before === HIDDEN))
+            out.push(parseInt(key, 10));
+    }
+    return out;
+}
+
+// The last round's picture once these processes (null: all) were lifted: nothing is asked twice for them.
+function lifted(sent, pids) {
+    const out = Object.assign({}, sent || {});
+    for (const key in out) {
+        if (pids === null || pids.indexOf(parseInt(key, 10)) >= 0)
+            out[key] = out[key] === FOCUSED ? FOCUSED : VISIBLE;
+    }
+    return out;
 }
 
 // True when some process is not focused or visible: only then can anything be limited.

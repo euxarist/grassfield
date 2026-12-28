@@ -19,9 +19,12 @@ tmp=$(mktemp -d "$root/.dev/displays-trial.XXXXXX" 2>/dev/null || { mkdir -p "$r
 # "$root/.dev/..." of a deep checkout went past it, so nothing could connect (integrator, 2026-11-02).
 rt=$(mktemp -d "${TMPDIR:-/tmp}/gf-rt.XXXXXX")
 fake=""
-trap '[[ -n $fake ]] && kill "$fake" 2>/dev/null; rm -rf "$tmp" "$rt"' EXIT
+# The files the steps write (the trial's, the input settings') are in memory: each write waits for its disk, and one that took 3 s on a
+# busy machine reached the shell past its trial's 2 s (CI, 2026-12-28), which the shell rightly took back, and every later step was off.
+mem=$(mktemp -d /dev/shm/gf-displays-trial.XXXXXX 2>/dev/null || mktemp -d "$tmp/mem.XXXXXX")
+trap '[[ -n $fake ]] && kill "$fake" 2>/dev/null; rm -rf "$tmp" "$rt" "$mem"' EXIT
 sig=gf-displays-trial
-mkdir -p "$rt/hypr/$sig" "$tmp/cache" "$tmp/state" "$tmp/config" "$tmp/cfg"
+mkdir -p "$rt/hypr/$sig" "$tmp/cache" "$mem/state" "$mem/config" "$tmp/cfg"
 chmod 700 "$rt" "$tmp/cache"
 # The test shell.qml next to links to every module of the real shell (qs.platform's qmldir names singletons of its siblings).
 for entry in shell/*; do
@@ -73,10 +76,10 @@ fake=$!
 for _ in $(seq 50); do [[ -S $rt/hypr/$sig/.socket.sock && -S $rt/hypr/$sig/.socket2.sock ]] && break; sleep 0.1; done
 
 # A trial a shell left behind when it stopped: the new shell must take it back at start.
-printf 'trial old until %s\nv1\tdesc:GF Reference\t1920x1080@60\t0x0\t1\t0\n' "$(($(date +%s) + 60))" >"$tmp/state/display-trial.conf"
+printf 'trial old until %s\nv1\tdesc:GF Reference\t1920x1080@60\t0x0\t1\t0\n' "$(($(date +%s) + 60))" >"$mem/state/display-trial.conf"
 
-out=$(env -u WAYLAND_DISPLAY -u GRASSFIELD_SESSION -u DBUS_SESSION_BUS_ADDRESS GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/state" \
-  GRASSFIELD_CONFIG_HOME="$tmp/config" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" \
+out=$(env -u WAYLAND_DISPLAY -u GRASSFIELD_SESSION -u DBUS_SESSION_BUS_ADDRESS GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$mem/state" \
+  GRASSFIELD_CONFIG_HOME="$mem/config" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" \
   QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" timeout 60 qs -p "$tmp/cfg" --no-color 2>&1) || true
 res=$(grep -o 'displays-trial: .*' <<<"$out" || true)
 echo "${res:-FAIL: displays-trial: no result}"

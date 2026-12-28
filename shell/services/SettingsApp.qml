@@ -1,8 +1,9 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
-import qs.platform
 import Quickshell.Io
 
 // Launches Grassfield Settings. Lives in a singleton (not in the menu that triggers it) so the launcher

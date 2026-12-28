@@ -135,8 +135,8 @@ desc="255 stays a failure (qs exits 255 on a config error and a missing path too
 check bash -c '! grep -q "^SuccessExitStatus=" "$1" && grep -q "/sleep-lock-gate" "$2/packaging/systemd/omarchy-sleep-lock.service.d/10-grassfield.conf" && grep -q "compositor is gone" "$2/packaging/systemd/sleep-lock-gate"' _ "$unit" "$root"
 desc="the sleep lock for real crashes (D-12) is armed by the security unit since ADR-0041 S2 (it holds the inhibitor); the UI's unit keeps the failure counter and its restart policy"
 check bash -c 'grep -qx "OnFailure=grassfield-shell-failed.service" "$1" && grep -qx "OnFailure=omarchy-sleep-lock.service" "$2" && grep -qx "Restart=always" "$1"' _ "$unit" "$root/packaging/systemd/grassfield-security.service"
-desc="resource guard: MemoryHigh=1536M, MemoryMax=3G, CPUQuota=150% (GF-040, ADR-0006 amendment)"
-check bash -c 'grep -qx "MemoryHigh=1536M" "$1" && grep -qx "MemoryMax=3G" "$1" && grep -qx "CPUQuota=150%" "$1"' _ "$unit"
+desc="resource guard: MemoryHigh=3G, MemoryMax=4G, and no CPUQuota= (GF-040, ADR-0006 amendments of 2026-10-23 and 2026-12-28: a quota stops the one thread that draws every surface)"
+check bash -c 'grep -qx "MemoryHigh=3G" "$1" && grep -qx "MemoryMax=4G" "$1" && ! grep -q "^CPUQuota=" "$1"' _ "$unit"
 desc="the soft memory limit stays below the hard one and above the P2 gate (608 MB)"
 check python3 -I -c '
 import re,sys

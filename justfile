@@ -85,6 +85,8 @@ check-shell:
     python3 -I tests/ci/desktop_names.py
     python3 -I tests/ci/import_graph.py --selftest
     python3 -I tests/ci/import_graph.py
+    python3 -I tests/ci/import_order.py --selftest
+    python3 -I tests/ci/import_order.py
     python3 -I tests/ci/run_mode.py --selftest
     python3 -I tests/ci/run_mode.py
     python3 -I tests/ci/socket_errors.py --selftest

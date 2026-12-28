@@ -185,6 +185,20 @@ TestCase {
         compare(LockState.uiLocked(true, false, at(1, 7, 9).state, false), false);
     }
 
+    // "Change User…" in the Grassfield menu (ADR-0096, amendment 1): offered only when the lock's process says so. It never changes what reads locked.
+    function test_changeUser() {
+        const at = offered => LockState.parse(LockState.format("unlocked", 1, 7, false, {}, false, false, 0, offered));
+        compare(at(true).changeUser, true);
+        for (const no of [false, undefined, null, "true", 1])
+            compare(at(no).changeUser, false, String(no));
+        const line = more => "{\"v\":1,\"state\":\"unlocked\",\"seq\":1,\"writer\":1,\"displaysOff\":false" + more + "}";
+        compare(LockState.parse(line("")).changeUser, false, "an earlier security process");
+        for (const odd of ["\"true\"", "1", "null"])
+            verify(!LockState.parse(line(",\"changeUser\":" + odd)).ok, odd);
+        compare(LockState.uiLocked(true, false, at(true).state, false), false);
+        compare(LockState.uiLocked(true, true, at(true).state, false), true);
+    }
+
     // ---- the heartbeat ----
     function test_newBeat() {
         const a = LockState.parse(line("unlocked", 5, 100, false, {}));
@@ -226,7 +240,10 @@ TestCase {
         verify(Client.command("playing", "/r/security.qml", [150]).join(" ").endsWith("qs ipc -p /r/security.qml call idle playing 150"));
         compare(Client.command("lock", "", []), null, "no root, no call");
         compare(Client.command("unlock", "/r/security.qml", []), null, "no other call exists");
-        compare(JSON.stringify(Client.IPC), JSON.stringify({lock: ["lock", "lock"], inhibit: ["idle", "inhibit"], playing: ["idle", "playing"]}), "the only calls: lock and the two leases");
+        compare(JSON.stringify(Client.IPC), JSON.stringify({lock: ["lock", "lock"], changeUser: ["lock", "changeUser"], inhibit: ["idle", "inhibit"], playing: ["idle", "playing"]}), "the only calls: the two that lock and the two leases");
+        verify(Client.command(Client.lockCall("change-user"), "/r/security.qml", []).join(" ").endsWith("qs ipc -p /r/security.qml call lock changeUser"));
+        for (const reason of ["menu", "corner", "search", "", undefined])
+            compare(Client.lockCall(reason), "lock", String(reason));
     }
 
     function test_lockAnswered() {

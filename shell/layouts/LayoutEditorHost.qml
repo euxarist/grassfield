@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "../platform/ScreenChoice.js" as ScreenChoice
 
 // Owns the Layout Editor (LayoutEditor.qml; docs/specs/tiling.md TL37): when it is open, on which display, and the layouts it

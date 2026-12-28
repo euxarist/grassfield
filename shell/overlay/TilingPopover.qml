@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.menubar
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.menubar
-import qs.platform
-import qs.services
 import "TilingNav.js" as TilingNav
 import "../platform/WindowTiling.js" as WindowTiling
 

@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.platform
-import qs.services
 
 // What one output's wallpaper shows, decided from the settings (ADR-0016). Not a surface: Wallpaper.qml draws `display`.
 //   - source builtin / color: no picture (`imageUrl` ""), the artwork or the colour is drawn.

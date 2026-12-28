@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 
 // Regenerates the cursor theme for the pointer colours (Settings > Accessibility > Pointer, ADR-0014): runs
 // branding/cursors/build.sh (installed as /usr/share/grassfield/cursors/build.sh; python3, rsvg-convert and

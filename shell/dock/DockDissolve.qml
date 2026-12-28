@@ -1,6 +1,6 @@
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 import "Indicators.js" as Indicators
 
 // Remove from Dock (docs/design-system.md section 8 "Remove from Dock"; UI audit 2026-12-09 T5.4 and 10.3): the icon let go

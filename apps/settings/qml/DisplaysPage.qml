@@ -459,7 +459,8 @@ SettingsPage {
 
     Timer {
         interval: Tokens.settingsSystemRefreshMs
-        running: true
+        // Only while the person is in the window: nothing is asked behind another one, and once when they come back (ActiveAgain).
+        running: root.Window.active
         repeat: true
         onTriggered: root.refresh()
     }
@@ -476,6 +477,10 @@ SettingsPage {
                 root.notice = qsTr("The change was not applied: the Grassfield shell did not answer.");
             }
         }
+    }
+
+    ActiveAgain {
+        onReturned: root.refresh()
     }
 
     Component.onCompleted: {

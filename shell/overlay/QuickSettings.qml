@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.notifications
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
-import qs.notifications
-import qs.platform
-import qs.services
-import qs.overlay.controlcenter
 import "controlcenter/Model.js" as Model
 import "../services/BrightnessLogic.js" as BrightnessLogic
 import "../services/ConnectLogic.js" as ConnectLogic

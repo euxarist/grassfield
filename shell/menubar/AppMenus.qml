@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.notifications
+import qs.platform.shortcuts
+import "model"
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.notifications
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
-import "model"
 
 // Live context and actions of the application menus (app, File, Window). Models come from
 // AppMenuModel (pure); every item runs a real action through the platform layer.
@@ -98,6 +98,13 @@ Singleton {
     function screenOf(toplevel: var): string {
         const name = toplevel ? Compositor.windowScreenName(Compositor.hyprlandToplevel(toplevel)) : "";
         return name !== "" ? name : Compositor.activeScreenName;
+    }
+
+    // Whether the app has a File menu of ours: its desktop entry alone says so. Not through context(), which lists its windows: the menu bar
+    // built that again at every change of a title (a page that loads, a command that runs).
+    function hasFileMenu(appId: string): bool {
+        void Apps.revision;
+        return appId !== "" && model.hasFileMenu({hasApp: true, entry: Apps.lookup(appId)});
     }
 
     // Context for AppMenuModel; re-evaluates with the topology and desktop entries.

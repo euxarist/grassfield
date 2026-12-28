@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.services
 import "../services/MiniaturesLogic.js" as Logic
 
 // What a live miniature shows: the picture of its window, or of the part of it, as Hyprland captures it each time the window changes.

@@ -1,10 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
 import Quickshell.Services.SystemTray
-import qs.platform
-import qs.services
 import "../platform/MenuBridge.js" as Bridge
 import "StatusLogic.js" as Logic
 

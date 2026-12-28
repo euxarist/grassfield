@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.overlay.controlcenter
 import "Model.js" as Model
 
 // Expanded Wi-Fi section (CC1): scan results sorted by strength, connect to known/open networks, inline password for new

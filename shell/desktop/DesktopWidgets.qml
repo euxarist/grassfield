@@ -1,14 +1,14 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.widgets
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland // layering-exception: GF-087
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
-import qs.widgets
 import "../widgets/Placements.js" as Placements
 
 // Desktop widgets (docs/specs/widgets.md): the widgets placed on the desktop of each screen, on a

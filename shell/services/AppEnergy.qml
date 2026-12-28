@@ -1,18 +1,20 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import qs.lib
-import qs.platform
 import "AppEnergyLogic.js" as Logic
 
 // Apps the person cannot see get less CPU and I/O; the app in front never (ADR-0048; Settings > Battery > Options…,
 // energy.slowHiddenApps, on by default). This file only gathers the picture and runs the helper: what each window and
 // process counts as is AppEnergyLogic.js, the claims and the limits are packaging/bin/grassfield-energy (an argv, never a
-// service). Event-driven: the picture is judged 250 ms after the last change and the helper runs when it changed, or when
-// the helper asked to run again (an app waiting for its delay, or limits held: at most every 60 s). Nothing runs while every
+// service). Event-driven: the picture is judged 250 ms after the last change; what came back in sight is lifted then, and the helper
+// decides on the rest within 3 s, away from the click that changed it (AppEnergyLogic.restMs), when the picture is still another one, or
+// when the helper asked to run again (an app waiting for its delay, or limits held: at most every 60 s). Nothing runs while every
 // app is in sight and nothing is held.
 // Dev sessions (Mode.dev): the nested session's windows belong to processes in the owner's own scopes, so every command is
 // a dry run on a state file under the dev state directory (decided and recorded, never applied).
@@ -32,7 +34,7 @@ Singleton {
     readonly property var streams: (Pipewire.nodes ? Pipewire.nodes.values : []).filter(n => n.isStream)
     readonly property var streamNodeIds: Logic.streamIds(streams.map(n => n.id))
 
-    // The last picture sent ({pid: state}), its digest, and what the helper said: limits held or a run asked for.
+    // The last picture sent ({pid: state}, less what was lifted since), its digest, and what the helper said: limits held or a run asked for.
     property var sent: ({})
     property string lastDigest: ""
     property bool engaged: false
@@ -48,27 +50,50 @@ Singleton {
     // When Hyprland's window data (geometry) was last asked to be read again (needsFreshGeometry).
     property double geometryAt: 0
 
-    // Judge the picture now and run a round when it changed (or one is due).
-    function judge(): void {
-        if (!root.resetDone || !root.enabled)
-            return;
-        // On the power adapter nothing is limited (ADR-0048 D-2): a round runs only to lift what is still held.
-        if (!Logic.roundWanted(root.onBattery, root.engaged)) {
-            root.lastDigest = "";
-            return;
-        }
-        if (roundProc.running) {
-            root.roundAgain = true;
-            return;
-        }
+    // Fresh window data was asked for the round to come: it runs when the data is there.
+    property bool refreshing: false
+
+    function picture(): var {
         const snap = Compositor.energySnapshot();
-        const result = Logic.evaluate(snap.windows, {
+        return Logic.evaluate(snap.windows, {
             focused: snap.focused,
             shown: snap.shown,
             parked: snap.parked,
             strip: Logic.stripStates(StagesLink.state),
             awake: root.awake
         });
+    }
+
+    // Judge the picture now: lift what came back in sight, leave the limits to a round a little later.
+    function judge(): void {
+        if (!root.resetDone || !root.enabled)
+            return;
+        // On the power adapter nothing is limited (ADR-0048 D-2): a round runs only to lift what is still held.
+        if (!Logic.roundWanted(root.onBattery, root.engaged)) {
+            root.lastDigest = "";
+            rest.stop();
+            return;
+        }
+        const back = Logic.returned(root.picture().pids, root.sent);
+        if (back.length > 0)
+            root.wake(back);
+        if (root.roundDue || root.refreshing || !root.onBattery)
+            root.round();
+        else if (!rest.running)
+            rest.start();
+    }
+
+    // Run a round when the picture changed since the last one (or one is due).
+    function round(): void {
+        rest.stop();
+        root.refreshing = false;
+        if (!root.resetDone || !root.enabled || !Logic.roundWanted(root.onBattery, root.engaged))
+            return;
+        if (roundProc.running) {
+            root.roundAgain = true;
+            return;
+        }
+        const result = root.picture();
         if (result.uncertain && Date.now() - root.lastRefreshAt > Logic.refreshGapMs) {
             root.lastRefreshAt = Date.now();
             Compositor.requestWindowRefresh();
@@ -77,6 +102,7 @@ Singleton {
         // arrival (topologyRevision) judges the picture again.
         if (Logic.needsFreshGeometry(result.pids, root.geometryAt, Date.now())) {
             root.geometryAt = Date.now();
+            root.refreshing = true;
             Compositor.requestWindowRefresh();
             return;
         }
@@ -107,6 +133,9 @@ Singleton {
                 return;
             root.wakeQueue = root.wakeQueue.concat(wanted);
         }
+        root.sent = Logic.lifted(root.sent, pids);
+        // The helper's picture is no longer the one of the last round: an app hidden again before the next one has its delay to start.
+        root.lastDigest = "";
         root.startWake();
     }
 
@@ -128,7 +157,9 @@ Singleton {
         root.engaged = false;
         root.lastDigest = "";
         root.sent = ({});
+        root.refreshing = false;
         tick.stop();
+        rest.stop();
         if (!resetProc.running)
             resetProc.running = true;
     }
@@ -192,6 +223,14 @@ Singleton {
 
         interval: Logic.settleMs
         onTriggered: root.judge()
+    }
+
+    // The person is busy: the limits wait.
+    Timer {
+        id: rest
+
+        interval: Logic.restMs
+        onTriggered: root.round()
     }
 
     // The helper asked to run again: fresh window data first (geometry has no event), then a round.

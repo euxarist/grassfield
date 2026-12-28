@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.lib
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.services
 import "CaptureThumbs.js" as Thumbs
 
 // One floating thumbnail card (CaptureThumbnails owns the stack; spec docs/specs/capture-suite.md § 3.2): a layer surface of its

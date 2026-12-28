@@ -3,6 +3,18 @@
 -- Every new window floats. Users can still tile a window explicitly.
 hl.window_rule({ name = "gf-float-all", match = { class = ".*" }, float = true })
 
+-- No blur behind an app's window: they are opaque, and Highland Mist belongs to the shell and to menus (looknfeel.lua). Hyprland keeps a
+-- blur it can use again for tiled windows only. Here every window floats: each one with an alpha channel (GTK 4, Firefox, Electron, for
+-- the corners and the shadow they draw) had what is behind it blurred again at every frame, over the change and 270 px round it with the
+-- Balanced effects (805 px with Full): nearly the whole screen for a caret that blinks, in every app (report of 2026-12-28; Hyprland
+-- 0.57.2 Renderer.cpp shouldUseNewBlurOptimizations). A person's own window_rule after this one gives a terminal its blur back.
+hl.window_rule({ name = "gf-windows-no-blur", match = { class = ".*" }, no_blur = true })
+-- But the portal's panels, known by their tag (gf-client-chrome-panel below): the print sheet is drawn in Mist over a clear window
+-- (docs/specs/system-dialogs.md section 7).
+hl.window_rule({ name = "gf-portal-blur", match = { xdg_tag = "^file-panel$" }, no_blur = false })
+-- And the memos: a memo may be translucent, over what is behind it (ADR-0051 D-7).
+hl.window_rule({ name = "gf-memos-blur", match = { class = "^org\\.grassfield\\.Memos$" }, no_blur = false })
+
 -- Don't let apps maximize themselves into a tiled state; Zoom is a Grassfield action.
 -- Only a client-chrome window (ADR-0015, apps/windowchrome.h; the gf-client-chrome matches below) is exempt: its own zoom
 -- control sends the request, and it is the only one that window has. Hyprland toggles the maximized mode on any maximize

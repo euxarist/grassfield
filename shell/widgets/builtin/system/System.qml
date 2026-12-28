@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.widgets
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.widgets
 import "../../../services/StatsLogic.js" as Stats
 
 // System widget: CPU load, memory use and network traffic from /proc (small: CPU; medium: all three), read

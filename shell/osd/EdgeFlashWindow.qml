@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 
 // The visual alert's flash (cahier des charges section 11 and section 13, Q-27; docs/specs/osd.md § Visual alert): a band of
 // Highland Mist (the panel class, as the OSD) Tokens.osdAlertEdge wide along the four edges of the display VisualAlert names,

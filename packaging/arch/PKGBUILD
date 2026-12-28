@@ -592,7 +592,8 @@ package_grassfield-desktop() {
   # this session (ADR-0035 D-11, decision 10-1). owed (Omarchy 4.5.0's video wallpaper daemon, package owe): the shell draws
   # the wallpaper in this session.
   # wayland-wm@ (uwsm's unit of the compositor): one program killed for memory does not end the session (OOMPolicy).
-  for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed wayland-wm@; do
+  # localsearch-3 (optional): the index of documents gives way to the apps.
+  for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed wayland-wm@ localsearch-3; do
     install -Dm644 "$root/packaging/systemd/$unit.service.d/10-grassfield.conf" \
       "$pkgdir/usr/lib/systemd/user/$unit.service.d/10-grassfield.conf"
   done
@@ -666,6 +667,9 @@ package_grassfield-desktop() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/terminal-build"
   # Grassfield Messages (ADR-0103 lot C6; no service of its own, it talks to grassfield-connect).
   DESTDIR="$pkgdir" cmake --install "$srcdir/messages-build"
+  # The apps' trees compiled like the shell's (ADR-0056 amendment 4): the first opening of an app, or of a page, after an update compiled its
+  # files and had the disk confirm each one before its window came. Every app installs its own above; the Store's is in its package.
+  "$root/packaging/arch/compile-qml.sh" "$pkgdir"/usr/share/grassfield/*/qml || return 1
   # The Dock's Apps tile: Grassfield's own drawing (ADR-0040 IQ-B5 C), found through any icon theme's hicolor fallback.
   install -Dm644 "$root/branding/icons/apps/org.grassfield.Apps.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.grassfield.Apps.svg"
 
@@ -821,6 +825,7 @@ package_grassfield-store() {
   # Own code MIT; the Store's own icon CC-BY-SA-4.0 (branding/icons/apps/org.grassfield.Store.svg).
   license=(MIT CC-BY-SA-4.0)
   DESTDIR="$pkgdir" cmake --install "$srcdir/store-build"
+  "$(_root)/packaging/arch/compile-qml.sh" "$pkgdir/usr/share/grassfield/store/qml" || return 1
   install -Dm644 "$(_root)/LICENSE" "$pkgdir/usr/share/licenses/grassfield-store/LICENSE"
   install -Dm644 "$(_root)/THIRD_PARTY.md" "$pkgdir/usr/share/licenses/grassfield-store/THIRD_PARTY.md"
   install -Dm644 "$(_root)/branding/LICENSES.md" "$pkgdir/usr/share/licenses/grassfield-store/BRANDING.md"

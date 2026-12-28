@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "../platform/Ongoing.js" as OngoingLogic
 
 // The In Progress capsule (ADR-0074, owner decision Q-51; docs/specs/menubar.md "The In Progress capsule"; docs/design-system.md

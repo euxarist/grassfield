@@ -216,6 +216,26 @@ TestCase {
         fuzzyCompare(2 * cards.cardWidth + Tokens.settingsGestureCardGap, padClicks.width, 0.01);
     }
 
+    // The gesture's picture plays a few times, then rests: nothing is drawn on a page left open (report of 2026-12-28).
+    function test_gesture_picture_rests() {
+        verify(Tokens.settingsGestureStrokes >= 1 && Tokens.settingsGestureStrokes <= 5);
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/GestureHeader.qml"));
+        const header = createTemporaryObject(comp, testCase, {gesture: "mouse-tracking", device: "mouse"});
+        verify(header.playing);
+        tryVerify(() => header.stroke > 0);
+        // Another gesture starts from its own beginning.
+        header.gesture = "scroll";
+        verify(header.playing);
+        verify(header.stroke < 0.5);
+        tryCompare(header, "playing", false, Tokens.settingsGestureStrokes * (Tokens.settingsGestureTravelMs + Tokens.settingsGesturePauseMs) + 2000);
+        compare(header.stroke, 0);
+        // Shown again for the row under the pointer, it plays again.
+        header.gesture = "mouse-tracking";
+        verify(header.playing);
+        header.gesture = "";
+        verify(!header.playing);
+    }
+
     function test_page_reads_an_existing_file() {
         const backend = createTemporaryObject(fakeBackend, testCase, {files: {"/cfg/mouse-trackpad.lua": MT.serialize({sensitivity: 0.25, secondary_click: "corner"})}});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/MousePage.qml"));

@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.widgets
+import qs.notifications
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.widgets
 import "../widgets/Placements.js" as Placements
-import qs.services
-import qs.notifications
-import qs.platform
 import "IconsLogic.js" as Logic
 
 // Desktop icons (docs/specs/desktop.md): the files of the desktop folder as a grid of icons on the

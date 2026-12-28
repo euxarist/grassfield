@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
-import QtQuick
-import Grassfield.Ui
 import qs.overlay.controlcenter
 import qs.services
+import QtQuick
+import Grassfield.Ui
 
 // Sound menu: output volume slider with mute, the volume of each app that plays, and the list of output devices (PipeWire). On PopupMenu's metrics (ADR-0039
 // step 8, G17): rows a row tall with no gap between them, the Output section titled by the menus' MenuHeader after the check

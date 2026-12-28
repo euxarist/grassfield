@@ -1,8 +1,8 @@
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell.Io
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "../services/PopupKinds.js" as PopupKinds
 import "TerminalJobs.js" as TerminalJobs
 

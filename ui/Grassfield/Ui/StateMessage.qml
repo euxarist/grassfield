@@ -33,6 +33,8 @@ Item {
     property bool sceneDark: Appearance.dark
     // Something is under way: the shared Spinner stands where the glyph would.
     property bool busy: false
+    // Busy, with its arc at rest (a list of Settings while another window has the keyboard).
+    property bool still: false
     // The label of the one action ("Wi-Fi Settings…", "Try Again"), "" for none; `actionTriggered` when pressed.
     property string actionText: ""
     // The raw text behind Show Details (a tool's stderr, a KIO message): "" hides the disclosure.
@@ -93,7 +95,7 @@ Item {
                 x: root.leading ? 0 : Math.round((parent.width - width) / 2)
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.busy
-                running: root.busy
+                running: root.busy && !root.still
                 color: root.color
                 Accessible.ignored: true
             }

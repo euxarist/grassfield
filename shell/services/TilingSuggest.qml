@@ -1,8 +1,9 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
-import qs.platform
 import "../platform/WindowTiling.js" as WindowTiling
 
 // Shows the tiling suggestions (docs/specs/tiling.md TL28): popup kind "tilingSuggest" over the first empty zone of the layout

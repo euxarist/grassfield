@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 
 // The session configuration read again (ADR-0031 and its amendment). Hyprland reads the files Settings writes for the session
 // (displays.conf and a display trial through config/hypr/grassfield/displays.lua; mouse-trackpad.lua, keyboard.lua and shortcuts.lua

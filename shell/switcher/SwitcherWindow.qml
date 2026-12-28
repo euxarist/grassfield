@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "SwitcherModel.js" as Model
 
 // App switcher surface (spec docs/specs/switcher.md): one overlay window per screen, mapped only on the controller's

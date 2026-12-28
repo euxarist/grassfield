@@ -1,14 +1,15 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.platform.shortcuts
+import "showdesktop"
+import qs.services // layering-exception: GF-087
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform.shortcuts
-import qs.services // layering-exception: GF-087
 import "LayerWait.js" as LayerWait
 import "HyprReplies.js" as HyprReplies
 import "Minimized.js" as Minimized
@@ -16,7 +17,6 @@ import "QuickLook.js" as QuickLook
 import "ShowDesktop.js" as ShowDesktop
 import "ScreenChoice.js" as ScreenChoice
 import "SpaceGeometry.js" as SpaceGeometry
-import "showdesktop"
 import "StagesFront.js" as StagesFront
 import "WindowTiling.js" as WindowTiling
 import "../lib/DesktopNames.js" as DesktopNames

@@ -1,10 +1,10 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 
 // The trackpad off and on (A11-41; docs/specs/shortcuts.md KS12). Omarchy's own command does it (omarchy-device-touchpad: Hyprland's switch,
 // kept in a file its configuration reads again); the keyboard's key runs it straight, Settings > Trackpad and Search ask for it here or

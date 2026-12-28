@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.store
 import QtQuick
 import Quickshell
-import qs.lib
 import Grassfield.Ui
-import qs.store
 import "../dock/Geometry.js" as DockGeometry // layering-exception: GF-087
 
 // User configuration facade over SettingsStore (grassfield.json, contract version 1).

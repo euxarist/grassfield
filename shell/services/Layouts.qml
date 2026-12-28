@@ -1,10 +1,11 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import "../lib/layouts"
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import "../lib/layouts"
 import "../lib/DesktopNames.js" as DesktopNames
 import "../lib/WindowLayouts.js" as WindowLayouts
 import "../lib/WindowSets.js" as WindowSets

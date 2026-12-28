@@ -1,0 +1,6 @@
+Grassfield est plus léger : moins d’attente après un clic, même sur batterie.
+Votre navigateur et vos autres apps demandent moins de travail à l’ordinateur.
+Un disque très occupé n’arrête plus la barre des menus ni le Dock.
+Votre session s’ouvre plus vite, et les apps aussi la première fois.
+« Changer d’utilisateur… » est dans le menu Grassfield s’il y a plusieurs comptes.
+L’indexation de vos documents attend le secteur et laisse passer tout le reste.

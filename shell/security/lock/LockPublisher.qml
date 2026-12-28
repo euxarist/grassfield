@@ -25,6 +25,8 @@ Scope {
     property bool securityKeyboard: false
     // Lock requests refused since this process started (LockState.format).
     property int refused: 0
+    // Another person could open their session beside this one (LockSwitchUser.offered).
+    property bool changeUser: false
 
     readonly property string path: LockState.filePath(Quickshell.env("XDG_RUNTIME_DIR"), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"), Quickshell.env("WAYLAND_DISPLAY"))
     // One more for every write (push or beat), from 1; the writer's process id tells a restarted process apart.
@@ -49,7 +51,7 @@ Scope {
             return;
         }
         root.sequence += 1;
-        const text = LockState.format(root.state, root.sequence, root.writer, root.displaysOff, root.motion, root.authorizing, root.securityKeyboard, root.refused) + "\n";
+        const text = LockState.format(root.state, root.sequence, root.writer, root.displaysOff, root.motion, root.authorizing, root.securityKeyboard, root.refused, root.changeUser) + "\n";
         file.setText(text);
         if (why !== "beat")
             console.info("grassfield-lock: published " + root.state + " (" + why + ", beat " + root.sequence + ")");
@@ -61,6 +63,7 @@ Scope {
     onAuthorizingChanged: root.publish("sheets")
     onSecurityKeyboardChanged: root.publish("sheets")
     onRefusedChanged: root.publish("refusal")
+    onChangeUserChanged: root.publish("accounts")
 
     FileView {
         id: file

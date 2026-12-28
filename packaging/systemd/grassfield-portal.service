@@ -1,7 +1,7 @@
 # The Open and Save panels of the Grassfield session (ADR-0035 D-4, step 4b): xdg-desktop-portal's FileChooser for every
 # portal client (GTK with GTK_USE_PORTAL=1, GTK 4, Electron, Chromium, Firefox, Flatpak), drawn as the Files browser. Started
 # by D-Bus activation (org.freedesktop.impl.portal.desktop.grassfield), never by the session's autostart; it quits by itself
-# 60 s after its last request.
+# 5 min after its last request (the next panel comes at once until then).
 [Unit]
 Description=Grassfield: the Open and Save panels (FileChooser portal backend)
 Documentation=file:///usr/share/doc/grassfield/README.md

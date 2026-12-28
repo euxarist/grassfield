@@ -19,6 +19,12 @@ grep -q "tag = \"+$tag\"" "$rules"
 check "the session rule sets the same tag" $?
 grep -q "$tag" "$root/docs/specs/compositor.md"
 check "the spec (plugin work item P1) uses the same tag" $?
+# Hyprland blurs again, at every frame, what is behind a window that floats and has an alpha channel: here every window floats.
+off=$(grep -vE '^ *--' "$rules" | grep 'no_blur = true')
+on=$(grep -vE '^ *--' "$rules" | grep 'no_blur = false')
+[[ $off == *'match = { class = ".*" }'* && $(wc -l <<<"$off") == 1 && $on == *'match = { xdg_tag = "^file-panel$" }'* &&
+  $on == *'match = { class = "^org\\.grassfield\\.Memos$" }'* && $(wc -l <<<"$on") == 2 ]]
+check "no window has a blur behind it (opaque, and all of them float: report of 2026-12-28) but the portal's panels (the print sheet is drawn in Mist) and the memos (translucent when asked)" $?
 # S2: the maximize exemption is exactly the client-chrome matches (reviewer 2026-10-23: any xdg-tagged window was exempt):
 # Grassfield's apps with an xdg tag, and the third-party list of GF-056 (ADR-0015 amendment 2026-10-25).
 cc_class=$(sed -n 's/.*name = "gf-client-chrome", match = { class = "\([^"]*\)", xdg_tag = "\.+" }.*/\1/p' "$rules")

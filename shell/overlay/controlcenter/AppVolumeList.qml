@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
 
 // The volume of each app that plays or has just played (AppVolumes): the bar's Sound menu and Quick Settings' Sound detail, a row each
 // (Grassfield.Ui's AppVolumeRow, which Settings > Sound shows too). The host titles it and leaves it out while `count` is 0. The levels are

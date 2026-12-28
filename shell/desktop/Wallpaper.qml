@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 
 // Desktop wallpaper: the Grassfield artwork, a colour, a picture or a video (WallpaperFeed decides which) on the background
 // layer of every screen.

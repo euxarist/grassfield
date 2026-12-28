@@ -1,9 +1,9 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
 import "LockClient.js" as Client
 import "../lib/LockState.js" as LockState
 
@@ -75,7 +75,9 @@ Singleton {
     // A sheet is published open in a fresh state (shell.qml closes the menus when it becomes true, as the polkit agent did in
     // process before S3); a missing or stale state never counts.
     readonly property bool sheetShown: LockState.sheetPublished(root.known, root.stale, root.last)
-    // The same, until its key sink has gone too: the last keys of a password may still come (SessionState.sheetOpen).
+    // Another person could open their session beside this one (ADR-0096); false without a fresh state.
+    readonly property bool changeUser: root.known && !root.stale && root.last !== null && root.last.changeUser === true
+    // The sheet, until its key sink has gone too: the last keys of a password may still come (SessionState.sheetOpen).
     readonly property bool sheetKeys: LockState.sheetKeysPublished(root.known, root.stale, root.last)
 
     onLockedChanged: console.info("grassfield: the session reads " + (root.locked ? "locked" : "unlocked") + " (state " + (root.state || "none") + (root.stale ? ", stale" : "") + (root.compositorLocked ? ", compositor locked" : "") + ")")
@@ -257,7 +259,7 @@ Singleton {
     }
 
     function sendRequest(): void {
-        requestProc.command = Client.command("lock", root.securityRoot, []);
+        requestProc.command = Client.command(Client.lockCall(root.requestReason), root.securityRoot, []);
         requestProc.running = true;
     }
 

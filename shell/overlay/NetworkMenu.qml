@@ -1,6 +1,6 @@
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 import "controlcenter/Model.js" as Model
 
 // Network status menu: Wi-Fi power, the state of the connection, the networks in reach, then the settings of the link in use. A

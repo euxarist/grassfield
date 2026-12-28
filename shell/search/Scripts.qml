@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.platform
-import qs.services
 import "Scripts.js" as Scripts
 
 // The user's script commands as palette entries (ADR-0067 D-3; docs/specs/command-palette.md slice X2). The folders are the default

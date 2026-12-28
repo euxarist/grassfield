@@ -158,6 +158,19 @@ TestCase {
         verify(!Logic.roundWanted(false, false), "on the power adapter, or no battery at all: nothing runs");
     }
 
+    // What came back in sight is lifted without waiting for a round, once (ADR-0048, amendment 2026-12-28).
+    function test_whatComesBackIsLiftedAtOnce() {
+        const sent = {"1": "focused", "2": "occluded", "3": "hidden", "4": "hidden"};
+        compare(Logic.returned({"1": "occluded", "2": "focused", "3": "visible", "4": "hidden", "5": "focused"}, sent), [2, 3]);
+        compare(Logic.returned({"1": "focused"}, {}), [], "a new process was never limited");
+        compare(Logic.returned(null, null), []);
+        compare(Logic.lifted(sent, [2, 9]), {"1": "focused", "2": "visible", "3": "hidden", "4": "hidden"});
+        compare(Logic.lifted(sent, null), {"1": "focused", "2": "visible", "3": "visible", "4": "visible"});
+        compare(sent["2"], "occluded", "the picture given is not changed");
+        compare(Logic.returned({"2": "focused", "3": "visible"}, Logic.lifted(sent, [2, 3])), [], "asked once");
+        verify(Logic.restMs >= 10 * Logic.settleMs, "the helper stays away from the click");
+    }
+
     function test_anyLimitable() {
         verify(!Logic.anyLimitable({"1": "focused", "2": "visible"}));
         verify(Logic.anyLimitable({"1": "focused", "2": "occluded"}));

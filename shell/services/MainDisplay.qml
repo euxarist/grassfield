@@ -1,9 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.lib
-import qs.platform
 
 // The main display (ADR-0044): the output that holds the Dock, the desktop icons
 // and the notification banners. Chosen in Settings > Displays (`displays.main`: one remembered choice per set of connected

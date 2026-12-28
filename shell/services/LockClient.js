@@ -12,6 +12,7 @@
 // IPC target and function of each call (tests/security/ipc_inventory.sh reads this table as a real-session caller).
 var IPC = {
     lock: ["lock", "lock"],
+    changeUser: ["lock", "changeUser"],
     inhibit: ["idle", "inhibit"],
     playing: ["idle", "playing"]
 };
@@ -29,6 +30,11 @@ function securityRoot(shellDir) {
     return dir === "" ? "" : dir + "/security.qml";
 }
 
+// The call a lock request makes: the Grassfield menu's "Change User…" locks too, then shows a login screen (ADR-0096, amendment 1).
+function lockCall(reason) {
+    return reason === "change-user" ? "changeUser" : "lock";
+}
+
 // argv of a call (`name` a key of IPC), or null without a root.
 function command(name, root, args) {
     var target = IPC[name];
@@ -41,7 +47,7 @@ function command(name, root, args) {
     return argv;
 }
 
-// `lock lock` answered: the request is done (the lock decides; "refused: missing-pam" is its answer too). Anything else
+// `lock lock` (or `lock changeUser`, which answers the same) answered: the request is done (the lock decides; "refused: missing-pam" is its answer too). Anything else
 // (nothing, "Not ready to accept queries yet", an error) is no answer: the request is tried again.
 function lockAnswered(stdout) {
     var a = String(stdout || "").trim();

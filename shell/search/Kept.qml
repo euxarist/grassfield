@@ -1,7 +1,7 @@
-import QtQuick
-import Quickshell
 import qs.platform
 import qs.services
+import QtQuick
+import Quickshell
 import "Kept.js" as Logic
 import "Steps.js" as StepsJs
 

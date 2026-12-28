@@ -38,6 +38,8 @@ desc="audit G1: the session runs Hyprland itself under uwsm with Grassfield's co
 check bash -c '[[ $1 == "uwsm start -e -D Hyprland:Grassfield -N Grassfield -C \"Grassfield Desktop\" -- Hyprland --config /usr/share/grassfield/hypr/session.lua" ]] && ! grep -v "^#" "$2" | grep -q "start-hyprland\|--safe-mode\|--locked"' _ "$out" "$pk/wayland-sessions/grassfield.desktop"
 desc="audit G1: the session config turns Hyprland's \"started without start-hyprland\" warning off, in its misc block"
 check bash -c 'awk "/^  misc = \\{/{m=1} m && /^  \\},/{m=0} m && /^    disable_watchdog_warning = true,\$/{f=1} END{exit !f}" "$1"' _ "$root/config/hypr/grassfield/looknfeel.lua"
+desc="the session config turns Hyprland's notice about XDG_CURRENT_DESKTOP off, in its misc block: the value is the session's own"
+check bash -c 'awk "/^  misc = \\{/{m=1} m && /^  \\},/{m=0} m && /^    disable_xdg_env_checks = true,\$/{f=1} END{exit !f}" "$1" && grep -q "XDG_CURRENT_DESKTOP.*Grassfield:Hyprland" "$2"' _ "$root/config/hypr/grassfield/looknfeel.lua" "$root/config/hypr/session.lua"
 desc="set omarchy: the next login starts Omarchy's own, unmodified session line"
 login set omarchy >/dev/null
 out=$(login)

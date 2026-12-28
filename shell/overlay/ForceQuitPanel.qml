@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Quickshell
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "ForceQuitRows.js" as Rows
 
 // Force Quit: lists the running apps, one row per process (ForceQuitRows.js), with the count of its windows or, when an app has

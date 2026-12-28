@@ -1,7 +1,7 @@
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.services
 import "TextCommands.js" as Logic
 
 // The text commands (ADR-0094 D-12; docs/specs/text-commands.md): Summarize, Improve, Translate and Explain, by a model. A command

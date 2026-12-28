@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.platform.shortcuts
-import qs.services
 import "../services/BrightnessLogic.js" as BrightnessLogic
 
 // On-screen display state (volume, microphone, brightness, keyboard backlight and input source). Spec: docs/specs/osd.md.

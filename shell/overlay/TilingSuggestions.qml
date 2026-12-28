@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.platform
-import qs.services
 import "../platform/WindowTiling.js" as WindowTiling
 
 // The tiling suggestions (docs/specs/tiling.md TL28; Windows' Snap Assist, taken by the owner as T1c): popup kind

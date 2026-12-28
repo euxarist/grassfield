@@ -1,5 +1,5 @@
-import QtQuick
 import qs.services
+import QtQuick
 
 // The menu bar's keyboard mode with no menu open (popup kind "barnav"; R-8.3, docs/specs/menubar.md 2a): the bar never holds
 // the keyboard, so the overlay holds it for the bar and draws nothing here; the bar draws the focus ring on the item

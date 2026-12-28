@@ -32,7 +32,7 @@ public:
         // The backend x-d-p-gtk serves the interface under (the forward of FC7).
         QString gtkService;
         int uiDeadlineMs = 3000;
-        int idleQuitMs = 60000;
+        int idleQuitMs = 300000;
         // At most this many requests at once; one more ends at once (an app that loops cannot pile up windows).
         int maxPending = 16;
         // How a request ends without the user's answer (refused, closed, its forward failed, the process going): response 2,

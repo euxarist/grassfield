@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.widgets
+import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
-import qs.services
-import qs.widgets
 import "../../Weather.js" as WeatherLogic
 
 // Weather widget (ADR-0045 OC-14; UI audit 2026-12-09, 5.3; owner decision Q-35): a tile of Highland Mist like every widget

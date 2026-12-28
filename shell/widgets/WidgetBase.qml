@@ -1,6 +1,6 @@
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 import Grassfield.Ui
 
 // widgets/1 host API, as seen by a widget (docs/specs/widgets.md). Every widget's root is a

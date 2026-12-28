@@ -1,9 +1,10 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
-import qs.lib
-import qs.platform
 import "../platform/QuickLook.js" as QuickLook
 import "ResumeLogic.js" as Logic
 

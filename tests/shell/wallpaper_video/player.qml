@@ -45,7 +45,15 @@ ShellRoot {
         policy: root.latePolicy
         markerOwner: "L"
         markerPath: Quickshell.env("GRASSFIELD_TEST_CLIP")
+        // The marker is on disk first: a crash of the decoder in its very first call must find it at the next start.
+        onPlayingChanged: {
+            if (playing && markerLive && !root.lateStarted) {
+                root.lateStarted = true;
+                root.check(!marking, "the video started before its marker was on disk");
+            }
+        }
     }
+    property bool lateStarted: false
     property bool sawLiveBeforePlaying: false
     property bool sawWindowBeforePlaying: false
     property bool sawWindowWhilePlaying: false
@@ -85,6 +93,7 @@ ShellRoot {
         step++;
         waited = 0;
         if (step >= steps.length) {
+            check(lateStarted, "the video never started under its marker");
             check(sawWindowWhilePlaying, "the marker window never opened while the video played");
             check(!sawWindowBeforePlaying, "the marker window was open before the video played");
             check(WallpaperState.videoStartingBy["L"] === undefined || late.markerLive, "a marker of a dead video stayed");
@@ -98,7 +107,12 @@ ShellRoot {
             latePolicy = "play";
     }
 
-    Component.onCompleted: Qt.callLater(advance)
+    // As the desktop's feed: nothing starts before the state file was read (WallpaperFeed.ready); no marker can be written until then.
+    readonly property bool ready: WallpaperState.stateReady
+    onReadyChanged: {
+        if (ready)
+            Qt.callLater(advance);
+    }
 
     // Looks twice a second; a step is done when the player is in the wanted state (at most 12 s), then it must STAY there 1 s.
     Timer {

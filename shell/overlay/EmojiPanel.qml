@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
-import QtQuick
-import Grassfield.Ui
 import qs.platform
 import qs.services
+import QtQuick
+import Grassfield.Ui
 import "../services/EmojiLogic.js" as Logic
 
 // Emoji & Characters (owner decision Q-25; ADR-0045 OC-3; docs/specs/clipboard.md ES-2, ES-5, ES-6): Grassfield's character

@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.widgets
+import qs.services
 import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
-import qs.services
-import qs.widgets
 
 // Clock widget: digital time and date (small); analog face drawn in QML plus digital time (medium, large).
 WidgetBase {

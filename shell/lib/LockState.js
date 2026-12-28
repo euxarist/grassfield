@@ -85,8 +85,9 @@ function cleanMotion(motion) {
 // shown or held) and `securityKeyboard` (one of them, or its key sink, may hold the keyboard) come from the sheets that run
 // beside the lock since ADR-0041 S3: booleans only, never what a sheet shows. `refused`: how many lock requests this process
 // refused since it started because no password could open the lock (audit of 2026-12-24, T6: the key did nothing and said
-// nothing); a count, so that the UI says each one. It never changes what reads locked.
-function format(state, seq, writer, displaysOff, motion, authorizing, securityKeyboard, refused) {
+// nothing); a count, so that the UI says each one. It never changes what reads locked. `changeUser`: another person could open their
+// session beside this one (LockSwitchUser.offered, ADR-0096), so that the Grassfield menu offers it; it says no more than that.
+function format(state, seq, writer, displaysOff, motion, authorizing, securityKeyboard, refused, changeUser) {
     return JSON.stringify({
         v: VERSION,
         state: state,
@@ -96,7 +97,8 @@ function format(state, seq, writer, displaysOff, motion, authorizing, securityKe
         motion: cleanMotion(motion),
         authorizing: authorizing === true,
         securityKeyboard: securityKeyboard === true,
-        refused: isCount(refused) ? refused : 0
+        refused: isCount(refused) ? refused : 0,
+        changeUser: changeUser === true
     });
 }
 
@@ -108,7 +110,8 @@ function isCount(n) {
 // {ok: false} for anything else (empty, too long, not one JSON object, an unknown version or state, a sequence or writer
 // that is not a whole number, a field of the wrong type). An unknown motion entry is dropped, never the state. `authorizing`
 // and `securityKeyboard` may be absent (a security process from before S3, which hosts no sheet: read false); present, they
-// must be booleans. `refused` may be absent (an earlier security process: 0); present, it must be a count.
+// must be booleans. `refused` may be absent (an earlier security process: 0); present, it must be a count. `changeUser` may be absent
+// (the same: false); present, it must be a boolean.
 function parse(text) {
     var bad = {ok: false};
     var s = String(text === undefined || text === null ? "" : text);
@@ -136,8 +139,11 @@ function parse(text) {
         return bad;
     if (o.refused !== undefined && !isCount(o.refused))
         return bad;
+    if (o.changeUser !== undefined && typeof o.changeUser !== "boolean")
+        return bad;
     return {ok: true, state: o.state, seq: o.seq, writer: o.writer, displaysOff: o.displaysOff, motion: cleanMotion(o.motion),
-        authorizing: o.authorizing === true, securityKeyboard: o.securityKeyboard === true, refused: o.refused === undefined ? 0 : o.refused};
+        authorizing: o.authorizing === true, securityKeyboard: o.securityKeyboard === true, refused: o.refused === undefined ? 0 : o.refused,
+        changeUser: o.changeUser === true};
 }
 
 // A lock request was refused since the last state taken: the same writer's count went up. The first state read and a restarted

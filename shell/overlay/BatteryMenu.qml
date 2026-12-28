@@ -1,6 +1,6 @@
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
 
 // Battery status menu: the charge and the state, in the words Quick Settings, the widget and Settings use (Battery,
 // BatteryLogic: one wording, one duration), then Low Power Mode, what a low battery asks for, and the battery's settings, as every

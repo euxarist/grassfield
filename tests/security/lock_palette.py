@@ -95,7 +95,7 @@ ALLOWED_TYPES = {
     # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0096).
     "shell/security/Faillock.qml": {"FileView", "QtObject"},
     "shell/security/lock/LockLayout.qml": {"Connections", "FileView", "Process", "Scope", "StdioCollector"},
-    "shell/security/lock/LockSwitchUser.qml": {"FileView", "Process", "Scope"},
+    "shell/security/lock/LockSwitchUser.qml": {"FileView", "Process", "RealTimer", "Scope"},
     "shell/security/lock/LockPublisher.qml": {"FileView", "RealTimer", "Scope", "Timer"},
     # The beat's real-time timer (ADR-0065): draws nothing.
     "shell/security/lock/RealTimer.qml": {"ElapsedTimer", "Scope", "Timer"},

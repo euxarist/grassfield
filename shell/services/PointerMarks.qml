@@ -1,9 +1,10 @@
 pragma Singleton
+import qs.platform
+import qs.platform.shortcuts
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.platform
-import qs.platform.shortcuts
 import "PointerMarksLogic.js" as Logic
 
 // The pointer's marks (ADR-0066 slices D1 and A11, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4), which

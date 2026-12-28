@@ -1,13 +1,13 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.store
+import qs.services
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
-import qs.lib
 import Quickshell.Io
 import Grassfield.Ui
-import qs.platform
-import qs.services
-import qs.store
 import "IconsLogic.js" as Logic
 import "../dock/DockModel.js" as DockModel // layering-exception: GF-087
 
@@ -504,7 +504,7 @@ Scope {
             return;
         const key = Logic.launcherKey(asked.launcher);
         allowedLaunchers = allowedLaunchers.filter(k => k !== key).concat([key]).slice(-launcherMax);
-        launcherFile.setText(JSON.stringify({version: 2, allowed: allowedLaunchers}, null, 2) + "\n");
+        launcherFile.write(JSON.stringify({version: 2, allowed: allowedLaunchers}, null, 2) + "\n");
         startLauncher(asked.name, asked.launcher);
     }
 
@@ -517,10 +517,8 @@ Scope {
         });
     }
 
-    FileView {
+    StateFile {
         id: launcherFile
-        printErrors: false
-        atomicWrites: true
         onLoaded: {
             try {
                 const doc = JSON.parse(launcherFile.text());
@@ -1199,10 +1197,8 @@ Scope {
         }
     }
 
-    FileView {
+    StateFile {
         id: file
-        printErrors: false
-        atomicWrites: true
         onLoaded: {
             const r = Logic.parse(file.text());
             if (!r.ok && file.text().trim() !== "") {
@@ -1224,7 +1220,7 @@ Scope {
         interval: Tokens.desktopIconSaveMs
         onTriggered: {
             if (root.positionsLoaded)
-                file.setText(Logic.serialize(root.positions));
+                file.write(Logic.serialize(root.positions));
         }
     }
 }

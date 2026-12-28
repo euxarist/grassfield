@@ -51,3 +51,21 @@ decision T5 of 2026-10-27 in `docs/audits/tiling-2026-10-27/decisions.md`, to re
 The Keyboard paragraph above is superseded: Super with a letter reaches the application as its Ctrl chord, the Desktops are on
 Super+Alt+Left/Right and Super+Ctrl+1 to 9 (Ctrl+Left/Right and Ctrl+1 to 9 only when Settings › Keyboard asks for them),
 Super+Q quits the application and Super+W closes the window. `CTRL+UP` stays the Overview.
+
+## Amendment 2026-12-28: no blur behind an app's window (report of a slow computer; delegated)
+
+Hyprland keeps one blurred picture of what lies behind the windows, and uses it again, **for tiled windows only** (0.57.2, `Renderer.cpp`,
+`shouldUseNewBlurOptimizations`: not for a floating one). Here every window floats. A window whose buffer has an alpha channel (GTK 4, Firefox,
+Chromium with its own frame, Electron: for their corners and their shadow) then had its surroundings blurred again at every frame it changed, over
+the change and 270 px round it with the Balanced effects, 805 px with Full. Nothing of it shows: these windows are opaque (`looknfeel.lua`), and
+Highland Mist belongs to the shell's surfaces and to menus, whose blur has rules of its own. Two windows of ours show
+what is behind them: the print sheet, drawn in Mist, and a memo made translucent (ADR-0051 D-7).
+
+**Decision.** `windows.lua` gives every window `no_blur` (`gf-windows-no-blur`), right after `gf-float-all`, and the portal's panels and the memos
+their blur back (`gf-portal-blur`, `gf-memos-blur`). Menus keep `blur.popups`, the shell its layer
+rules, the tiling preview its own pass. A person who wants a translucent terminal over a blurred ground writes a `window_rule` with
+`no_blur = false` in `~/.config/grassfield/hypr/user.lua`, which is read last (Q-39).
+
+**Measured** in a virtual machine (Hyprland 0.57.2, llvmpipe, one window of 1100 by 650 with an alpha channel, one letter that changes): 9.9 s of the
+compositor's processor per letter with the blur, 5.4 s with the rule, 3.8 s with the blur off everywhere. Only the ratio means something: the machine is
+emulated. Not measured on a real graphics card. Test: `tests/shell/client_chrome_rules.sh`.

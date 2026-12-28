@@ -1,6 +1,6 @@
-import QtQuick
-import qs.services
 import qs.overlay.controlcenter
+import qs.services
+import QtQuick
 
 // The last row of an opened section of Quick Settings ("Wi-Fi Settings…"): the section's pane in Settings, where what the panel
 // leaves out is explained and changed (docs/specs/controlcenter.md, States: the shell hides, Settings explains). The panel

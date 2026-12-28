@@ -1,7 +1,7 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
-import qs.lib
 
 // Dev-only clock freeze for deterministic screenshots (tests/visual): in a dev session (Mode.dev: GRASSFIELD_DEV=1 and
 // not GRASSFIELD_SESSION=1, like every dev hook) with GRASSFIELD_FIXED_TIME (dev plumbing, Mode.devValue) (e.g. "2026-10-17T09:41:00") every clock

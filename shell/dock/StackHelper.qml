@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 import "Stacks.js" as Stacks
 
 // One folder kept in the Dock as a stack, served by ONE native helper process (ADR-0025, apps/stack-helper): it lists the folder,

@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.services // layering-exception: GF-087
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Grassfield.Ui
-import qs.services // layering-exception: GF-087
-import qs.lib
 import "MenuBridge.js" as Logic
 import "Ongoing.js" as Ongoing
 import "Minimized.js" as Minimized

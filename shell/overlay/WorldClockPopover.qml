@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.overlay.controlcenter
+import qs.widgets
+import qs.services
 import QtQuick
 import QtQuick.Window
 import QtQuick.Templates as T
 import Grassfield.Ui
-import qs.platform
-import qs.services
-import qs.overlay.controlcenter
-import qs.widgets
 import "../menubar/ClockFormat.js" as ClockFormat
 import "../widgets/Weather.js" as Weather
 

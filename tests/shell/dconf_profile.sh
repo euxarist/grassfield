@@ -49,6 +49,15 @@ WM=org.gnome.desktop.wm.preferences
 desc="with the profile, the window buttons are close, minimize, zoom on the left (ADR-0002), locked (ADR-0015 amendment 2026-12-09)"
 check test "$(g "$tmp/profile" get $WM button-layout)" = "'close,minimize,maximize:'" \
   -a "$(g "$tmp/profile" writable $WM button-layout)" = false
+# localsearch is optional and its schema absent here: dconf reads the keys themselves.
+dk() { env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" XDG_RUNTIME_DIR="$tmp" DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DCONF_PROFILE="$tmp/profile" \
+  dconf read "/org/freedesktop/tracker/miner/files/$1" 2>/dev/null; }
+desc="with the profile, the index of documents (localsearch) reads the person's own folders, never on battery, never node_modules (ADR-0027 amendment 3)"
+check test "$(dk index-recursive-directories)" = "['&DESKTOP', '&DOCUMENTS', '&DOWNLOAD', '&MUSIC', '&PICTURES', '&VIDEOS']" -a "$(dk index-single-directories)" = "['\$HOME']" \
+  -a "$(dk index-on-battery)" = false -a "$(dk index-on-battery-first-time)" = false -a "$(dk ignored-directories | grep -c "'node_modules'")" = 1
+desc="the index gives way to the apps, and still answers a search beside them: its unit's drop-in is installed (a low weight, never the idle one, a quarter of a core)"
+check bash -c 'grep -qx "CPUWeight=20" "$1" && grep -qx "CPUQuota=25%" "$1" && grep -q "for unit in .* localsearch-3; do" "$2"' _ \
+  "$root/packaging/systemd/localsearch-3.service.d/10-grassfield.conf" "$root/packaging/arch/PKGBUILD"
 # Omarchy 4.6 writes ':' (no buttons) to the user's database (install/user/first-run/gtk-window-buttons.sh, migration
 # 1795967957): a second scratch user database holds it.
 mkdir -p "$tmp/xdg46/dconf" "$tmp/userkf46"

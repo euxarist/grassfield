@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.overlay.controlcenter
 import "Model.js" as Model
 
 // Expanded Sound section (CC6): output devices (PipeWire sinks) and input devices (sources),

@@ -464,6 +464,25 @@ TestCase {
         compare(DockModel.dropVerdict(files, [dir, "/home/u/b"], data, types), "pending");
     }
 
+    // A window that opens is told in several steps; only a step that changes a tile touches the Dock.
+    function test_sameItemsTellsAChangeFromARepeat() {
+        const win = {title: "a"};
+        const make = refs => DockModel.withFixed({kind: "files", key: "files", windows: [], entry: null}, DockModel.withTail(DockModel.merge(["foot"], refs.map(r => ({appId: "chromium", ref: r})), lookup), [], DockModel.folderItems(["/home/u/Downloads"])));
+        verify(DockModel.sameItems(make([win]), make([win])), "built twice from the same state");
+        verify(DockModel.sameItems([], []));
+        verify(!DockModel.sameItems(make([]), make([win])), "an app's first window");
+        verify(!DockModel.sameItems(make([win]), make([win, {title: "a"}])), "one more window");
+        verify(!DockModel.sameItems(make([win]), make([{title: "a"}])), "another window in its place");
+        const named = make([win]);
+        named[2] = Object.assign({}, named[2], {name: "Other"});
+        verify(!DockModel.sameItems(make([win]), named), "a new name");
+        const recent = make([win]);
+        recent[2] = Object.assign({recent: true}, recent[2]);
+        verify(!DockModel.sameItems(make([win]), recent) && !DockModel.sameItems(recent, make([win])), "a field more, on either side");
+        const list = make([win]);
+        verify(!DockModel.sameItems(list, list.slice(0, 1).concat(list.slice(2), [list[1]])), "another order");
+    }
+
     // Keyed model updates: applying the steps turns the old keys into the new ones, removals first.
     function test_diffKeysTurnsOldIntoNew() {
         const apply = (from, ops) => {

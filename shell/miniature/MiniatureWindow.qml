@@ -1,12 +1,12 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.services
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.platform
-import qs.services
 
 // One live miniature (docs/specs/window-tools.md § 2): a surface as small as it is, on the layer of the Dock, so a full-screen window
 // covers it and the Overview, Search and the menus open over it. A click brings its window forward, a drag moves it, the wheel

@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
+import qs.overlay.controlcenter
+import qs.services
 import QtQuick
 import Grassfield.Ui
-import qs.services
-import qs.overlay.controlcenter
 
 // Expanded Stay Awake section (R-6.14.8, ADR-0079 section 3.4): how long it lasts; the one in force is checked and says when it
 // ends. Picking one turns Stay Awake on for that long from now; the switch in the detail's header turns it off.

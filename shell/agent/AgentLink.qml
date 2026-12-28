@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.lib
-import qs.services
 import "AgentLink.js" as Logic
 import "Tools.js" as Tools
 

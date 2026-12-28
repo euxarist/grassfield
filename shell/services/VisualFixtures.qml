@@ -1,9 +1,9 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
-import qs.lib
 
 // Dev-only hooks for deterministic screenshots and the contrast measurement (tests/visual).
 //

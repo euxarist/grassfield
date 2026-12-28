@@ -1,11 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
-import qs.lib
-import qs.platform
-import qs.services
 import "Model.js" as Model
 
 // Apps overlay: ONE transparent full-screen layer-shell window (a click outside the panel closes it), on the controller's screen,
