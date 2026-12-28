@@ -275,10 +275,13 @@ public:
     {
         return m_base ? m_base->contrastPreference() : QPlatformTheme::contrastPreference();
     }
+    // Qt::MotionPreference is Qt 6.12; keep the plugin building on Qt 6.11.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
     Qt::MotionPreference motionPreference() const override
     {
         return m_base ? m_base->motionPreference() : QPlatformTheme::motionPreference();
     }
+#endif
 
     // Only the application's dynamic property changes are looked at (one comparison per event otherwise): when the property is
     // emptied (KDE's colour scheme manager does it at each change of Qt's colour scheme or contrast preference, and for its
