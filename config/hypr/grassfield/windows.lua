@@ -12,6 +12,8 @@ hl.window_rule({ name = "gf-windows-no-blur", match = { class = ".*" }, no_blur 
 -- But the portal's panels, known by their tag (gf-client-chrome-panel below): the print sheet is drawn in Mist over a clear window
 -- (docs/specs/system-dialogs.md section 7).
 hl.window_rule({ name = "gf-portal-blur", match = { xdg_tag = "^file-panel$" }, no_blur = false })
+-- And the memos: a memo may be translucent, over what is behind it (ADR-0051 D-7).
+hl.window_rule({ name = "gf-memos-blur", match = { class = "^org\\.grassfield\\.Memos$" }, no_blur = false })
 
 -- Don't let apps maximize themselves into a tiled state; Zoom is a Grassfield action.
 -- Only a client-chrome window (ADR-0015, apps/windowchrome.h; the gf-client-chrome matches below) is exempt: its own zoom

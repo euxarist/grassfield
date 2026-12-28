@@ -120,7 +120,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC6: one filter shows no pop-up; several show "Show:" (Open) or "Format:" (Save, where the extension follows); each choice is
   a pop-up or a check box.
 - FC7: the UI loads at the first request; no window in 3 s, a window made that has not drawn 12 s later (`setDrawDeadlineMs`), a QML
-  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 60 s after its last request (4b-11). The panels never read the disk on the GUI thread: a
+  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 5 minutes after its last request (4b-11). The panels never read the disk on the GUI thread: a
   folder that has not answered for 1 s (5 s at most for many names; a share gone, a sleeping disk) is passed over when a
   panel opens, never hiding the application's own folder, is dimmed in the sidebar until it answers, and Save, Go to Folder
   and SaveFiles say "“name” isn't responding." there; another application's panel is never held up (4b-18).

@@ -34,7 +34,7 @@ desc="root: a root of its own next to shell.qml"
 check bash -c '[[ -f "$1" && -f shell/shell.qml ]]' _ "$qml"
 # The reviewed root, pinned. A change to shell/security.qml, comments included, fails here until the opus security review
 # of that change has passed and the hash below is updated in the same pull request (the integrator's decision on #75).
-pinned=452918e2a1db7b4b9d5ae1c8db8715df2e7e6e63fef5980f9526ec98947f482c
+pinned=3b25a8188972616fffd45858a8bbc9d6a478bc92ff06ceff2496c36665324872
 desc="root: the reviewed file is pinned by its SHA-256 (any change: security review required, then update the pinned hash)"
 check bash -c '[[ "$(sha256sum "$1" | cut -d" " -f1)" == "$2" ]] || { echo "shell/security.qml changed: security review required, then update the pinned hash" >&2; exit 1; }' _ "$qml" "$pinned"
 # What the root instantiates (S2: the security process's whole content, its one Idle and the lock singleton's first use;

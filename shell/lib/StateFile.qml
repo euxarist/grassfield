@@ -17,7 +17,8 @@ FileView {
     printErrors: false
     atomicWrites: true
 
-    // Only once the file was read, or found absent: `path` is empty before (FileView gives the path of its last operation).
+    // The binding of `path` is set before the first write and does not change after it: FileView starts nothing without a path. No guard here:
+    // `path` reads as that of the last operation that ended, empty until then (Quickshell 0.3, FileView::updateState).
     function write(text: string): void {
         if (root.writing) {
             root.next = text;
@@ -45,7 +46,8 @@ FileView {
 
     onSaved: root.written()
     onSaveFailed: root.written()
-    // The end of the shell: what waited is written, whatever it takes.
+    // An object that goes while the shell runs writes what waited. A shell that is stopped does not come here: the file then keeps its last
+    // whole text, as with a FileView.
     Component.onDestruction: {
         if (root.next !== null)
             root.setText(root.next);

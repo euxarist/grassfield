@@ -75,12 +75,13 @@ const READER_LIMITS = ["CPUWeight=idle", "MemoryHigh=512M"];
 // manager, `systemd-run --user --scope` as TerminalTheme runs its helper, named by `description` (never by its arguments: the
 // copied text stays out of the unit's name and the journal), less SHELL_ONLY_ENV. A process left in the shell's unit is
 // stopped with it (KillMode=control-group). `scoped` false (a dev session: nothing in the owner's user manager): argv unchanged.
+// --expand-environment=no: systemd-run reads "$NAME" in a command's arguments otherwise, and they bear what the person typed or copied.
 // `properties`: the scope's own limits ("CPUWeight=idle"), none without.
 function helperScopeArgv(argv, description, scoped, properties) {
     const a = Array.from(argv || []);
     if (!scoped || a.length === 0)
         return a;
-    return SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--description=" + String(description || "Grassfield helper")],
+    return SHELL_ONLY_ENV.concat(["systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--description=" + String(description || "Grassfield helper")],
         Array.from(properties || []).map(p => "--property=" + p), ["--"], a);
 }
 

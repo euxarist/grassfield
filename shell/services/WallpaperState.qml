@@ -166,7 +166,7 @@ Singleton {
         return WallpaperConfig.stateText(saved, videoStartingBy, videoBlockedPaths, Date.now());
     }
 
-    // Written at once (the marker must be on disk before the video starts), atomically.
+    // Written at once, atomically (the marker of a video that starts); behind the write that runs, when there is one.
     function writeNow(): void {
         if (!stateReady)
             return;

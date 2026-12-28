@@ -167,7 +167,8 @@ Item {
     }
 
     function begin(): void {
-        // The marker is on disk before the first frame is decoded, and only for the first play of this video.
+        // The marker is sent to the disk before the first frame is decoded, and only for the first play of this video. A crash before the disk
+        // has taken it leaves none: the next start tries the video once more, and marks it.
         if (root.markerPath !== "" && !root.markerWritten) {
             root.markerWritten = true;
             root.markerLive = true;

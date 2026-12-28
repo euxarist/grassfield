@@ -58,9 +58,11 @@ Hyprland keeps one blurred picture of what lies behind the windows, and uses it 
 `shouldUseNewBlurOptimizations`: not for a floating one). Here every window floats. A window whose buffer has an alpha channel (GTK 4, Firefox,
 Chromium with its own frame, Electron: for their corners and their shadow) then had its surroundings blurred again at every frame it changed, over
 the change and 270 px round it with the Balanced effects, 805 px with Full. Nothing of it shows: these windows are opaque (`looknfeel.lua`), and
-Highland Mist belongs to the shell's surfaces and to menus, whose blur has rules of its own. One window of ours is drawn in Mist, the print sheet.
+Highland Mist belongs to the shell's surfaces and to menus, whose blur has rules of its own. Two windows of ours show
+what is behind them: the print sheet, drawn in Mist, and a memo made translucent (ADR-0051 D-7).
 
-**Decision.** `windows.lua` gives every window `no_blur` (`gf-windows-no-blur`), right after `gf-float-all`, and the portal's panels their blur back (`gf-portal-blur`). Menus keep `blur.popups`, the shell its layer
+**Decision.** `windows.lua` gives every window `no_blur` (`gf-windows-no-blur`), right after `gf-float-all`, and the portal's panels and the memos
+their blur back (`gf-portal-blur`, `gf-memos-blur`). Menus keep `blur.popups`, the shell its layer
 rules, the tiling preview its own pass. A person who wants a translucent terminal over a blurred ground writes a `window_rule` with
 `no_blur = false` in `~/.config/grassfield/hypr/user.lua`, which is read last (Q-39).
 
