@@ -128,9 +128,13 @@ if command -v wayland-scanner >/dev/null && pkg-config --exists wayland-client w
         printf '#!/bin/sh\necho %s\n' "$$" >"$work/stub/systemctl"
         printf '#!/bin/sh\necho balanced\n' >"$work/stub/powerprofilesctl"
         chmod +x "$work/stub/qs" "$work/stub/systemctl" "$work/stub/powerprofilesctl"
-        harness=$(PATH=$work/stub:$PATH XDG_RUNTIME_DIR=$work/rt WAYLAND_DISPLAY=gf-probe-test "$root/scripts/gates/frame-pacing.sh" --real --out "$work/fp" overview 2 2>&1)
+        # The power the harness reads (Q-164): on mains in Balanced, whatever this machine is.
+        mkdir -p "$work/power/AC"
+        echo Mains >"$work/power/AC/type" && echo 1 >"$work/power/AC/online"
+        frames_real() { PATH=$work/stub:$PATH GRASSFIELD_POWER_SUPPLY=$work/power XDG_RUNTIME_DIR=$work/rt WAYLAND_DISPLAY=gf-probe-test "$root/scripts/gates/frame-pacing.sh" --real --out "$work/fp" "$@" 2>&1; }
+        harness=$(frames_real overview 2)
         hrc=$?
-        expect "harness --real: the power profile is printed" "$(has "$harness" "P3 (real): power profile: balanced")" yes
+        expect "harness --real: the power is printed" "$(has "$harness" "P3 (real): on mains, Balanced profile")" yes
         expect "harness --real: the Overview opened and closed twice through the shell's IPC" \
           "$(tr '\n' ';' <"$work/ipc.log")" "ipc --pid $$ call overview open;ipc --pid $$ call overview close;ipc --pid $$ call overview open;ipc --pid $$ call overview close;"
         rec=$(sed -n 's/^P3: records in \(.*\) (\*\.\(.*\)\.\*)$/\1\/overview.\2/p' <<<"$harness")
@@ -140,6 +144,13 @@ if command -v wayland-scanner >/dev/null && pkg-config --exists wayland-client w
         expect "harness --real: the probe's record ends cleanly (SIGINT)" "$(grep -c '^# end presented' "$rec.presented" 2>/dev/null)" 1
         expect "harness --real: a verdict on the real session's terms" "$(has "$harness" "P3 overview (n=2) [real, wp_presentation]: ")" yes
         expect "harness --real: its exit code is the verdict's" "$hrc" "$(python3 -I "$judge" --presented "$rec.presented" --marks "$rec.marks" --surface x --session real >/dev/null; echo $?)"
+        # The same on battery in Low Power Mode: the numbers, and no verdict while the owner has set no threshold for it.
+        mkdir -p "$work/power/BAT0"
+        echo Battery >"$work/power/BAT0/type" && echo Discharging >"$work/power/BAT0/status" && echo 0 >"$work/power/AC/online"
+        printf '#!/bin/sh\necho power-saver\n' >"$work/stub/powerprofilesctl"
+        harness=$(frames_real overview 1)
+        hrc=$?
+        expect "harness --real on battery: measured, no verdict" "$hrc:$(has "$harness" "MEASURED, NO VERDICT (on battery, Low Power Mode (power-saver)")" 2:yes
       else
         echo "  SKIP live probe run (the headless weston did not start: $(tail -n 3 "$work/weston.log" 2>/dev/null | tr '\n' ' '))"
       fi

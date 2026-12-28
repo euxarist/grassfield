@@ -32,6 +32,9 @@ done
 if [[ -n $file ]]; then
   exec python3 -I "$root/scripts/gates/session_start.py" "${max[@]}" "$file"
 fi
+# shellcheck source=lib.sh
+. "$root/scripts/gates/lib.sh"
+echo "P5: $(gate_power_text "$(gate_power)") now; the journal does not say the power of an earlier login"
 command -v journalctl >/dev/null || { echo "session-start: journalctl not found" >&2; exit 2; }
 tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT

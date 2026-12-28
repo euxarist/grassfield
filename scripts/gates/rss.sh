@@ -60,6 +60,7 @@ if ((real)); then
 fi
 ((${#pids[@]} > 0)) || { echo "rss: nothing to measure (--nested, --real or --pid)" >&2; exit 2; }
 
+echo "P2: $(gate_power_text "$(gate_power)")"
 pss_mb() { awk '/^Pss:/ {printf "%.1f", $2 / 1000}' "/proc/$1/smaps_rollup" 2>/dev/null; }
 declare -A lo=() hi=() sum=() cur=()
 for ((n = 1; n <= samples; n++)); do

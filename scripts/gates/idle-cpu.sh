@@ -7,8 +7,8 @@
 #
 #   scripts/gates/idle-cpu.sh [--nested | --real | --pid PID[=label]]... [options]
 #     --nested         this tree's nested session: .dev/{shell,security,menu-bridge}.pid (records verified by start time)
-#     --real           the owner's real session, READ ONLY: the units' main processes and grassfield-menu-bridge (lib.sh
-#                      gate_real_session); nothing is signalled and no compositor, display or socket is touched
+#     --real           the owner's real session, READ ONLY: the main processes of the three units (lib.sh gate_real_session; one
+#                      missing is INCONCLUSIVE); nothing is signalled and no compositor, display or socket is touched
 #     --pid PID[=label]  a process to measure (repeatable); any process of the same user
 #     --baseline-pid PID  the omarchy-shell (or another baseline process) measured at the same time; its mean is the baseline
 #     --baseline PCT   a baseline measured earlier (percent of one core), instead of --baseline-pid
@@ -22,8 +22,10 @@
 #                      "PROXY, NOT VERIFIED". --nested is always a proxy (P1 is a † gate: owner-run, real session).
 #
 # The desktop must be idle (nothing open, nothing moving): the script reports what it measured, not what the screen did.
+# Measured twice (owner decision Q-164): on mains in Balanced, and on battery in Low Power Mode. The power is printed, read at the start
+# and at the end; the threshold is that of mains, so any other power gives the numbers and NO VERDICT (exit 2).
 # Prints per process: pid, name, samples, window, CPU ticks, mean and peak interval CPU; then one verdict line.
-# Exit: 0 PASS, 1 FAIL (over the bound, or a measured process vanished), 2 INCONCLUSIVE or usage error.
+# Exit: 0 PASS, 1 FAIL (over the bound, or a measured process vanished), 2 no verdict, INCONCLUSIVE or usage error.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 # shellcheck source=lib.sh
@@ -59,7 +61,7 @@ if ((nested)); then
   done
 fi
 if ((real)); then
-  gate_real_session idle-cpu || exit 2
+  gate_real_session idle-cpu bridge || exit 2
 fi
 ((${#pids[@]} > 0)) || { echo "idle-cpu: nothing to measure (--nested, --real or --pid)" >&2; exit 2; }
 hz=$(getconf CLK_TCK)
@@ -71,6 +73,8 @@ for p in "${pids[@]}" ${baseline_pid:+"$baseline_pid"}; do
   last[$p]=${t0[$p]}
   peak[$p]=0
 done
+power0=$(gate_power)
+echo "P1: $(gate_power_text "$power0")"
 samples=0
 t_prev=$t_begin
 end=$(awk -v b="$t_begin" -v s="$seconds" 'BEGIN { printf "%.3f", b + s }')
@@ -92,6 +96,7 @@ while awk -v n="$(date +%s.%N)" -v e="$end" 'BEGIN { exit !(n < e) }'; do
   t_prev=$t_now
 done
 window=$(awk -v a="$t_begin" -v b="$t_prev" 'BEGIN { printf "%.0f", b - a }')
+novote=$(gate_no_verdict "$power0" "$(gate_power)")
 
 fail=0 total=0
 for i in "${!pids[@]}"; do
@@ -133,6 +138,11 @@ if [[ -z $proxy ]]; then
     np=$(dev_live_pid "$root/.dev/$rec.pid" 2>/dev/null || true)
     for p in "${pids[@]}"; do [[ -n $np && $p == "$np" ]] && proxy="pid $p is this tree's nested $rec"; done
   done
+fi
+if [[ -z $proxy && -n $novote ]]; then
+  gate_le "$total" "$bound" && side="within" || side="over"
+  echo "P1: MEASURED, NO VERDICT ($novote): sum $total % of one core over ${window} s, $samples samples, ${#pids[@]} process(es); $side the $bound % of mains (baseline $base + $maxdelta)"
+  exit 2
 fi
 if gate_le "$total" "$bound"; then
   if [[ -n $proxy ]]; then
