@@ -32,8 +32,7 @@ hl.on("hyprland.start", function()
   --   reads the beats the shell and the security process write, and restarts either one that stopped beating (amendment of 2026-11-30). With
   --   the first units: a login that goes wrong is when it is needed.
   local units = "grassfield-shell.service grassfield-security.service grassfield-menu-bridge.service grassfield-prompter.service"
-    .. " grassfield-secrets-handover.service grassfield-portal-settings.service grassfield-file-manager.service"
-    .. " grassfield-shell-watchdog.timer"
+    .. " grassfield-secrets-handover.service grassfield-portal-settings.service grassfield-shell-watchdog.timer grassfield-file-manager.service"
   -- What nobody looks at as they log in comes once the shell runs (the first beat of services/ShellHealth.qml) and five seconds more, so
   -- that it takes no processor time from the menu bar and the Dock. It used to come five seconds after the command, whatever the
   -- computer: on a slow one that was in the middle of the shell's own start (owner's report of 2026-12-28). A shell that never starts
