@@ -21,7 +21,7 @@ The 60 s sample is not a 10-minute idle run (P1 needs an owner-run idle measurem
 | P2 | grassfield-shell RSS ≤ 458 MB + 150 MB = **608 MB** after 10 min with Dock, menu bar, Overview opened once |
 | P3† | unchanged (≥ 95 % frames < 16.7 ms, Balanced) — method fixed in M1 (Hyprland `debug.overlay` is visual only; use `wp_presentation` timestamps from a probe client) |
 | P4 | unchanged |
-| P5† | unchanged (≤ 2 s) |
+| P5† | unchanged (≤ 2 s); **replaced** by the amendment of 2026-12-28 on P5 (from the shell's launch, no budget yet) |
 | C1 | 8 h nested soak with scripted churn; a **1 h shortened soak** is acceptable for M1 exit if the full run is scheduled before M2 exit |
 | others | unchanged from §10 |
 
@@ -137,3 +137,19 @@ the menu bar, the Dock and every menu stop together.
 
 **A rule for what follows: smoothness is the same on battery** (owner, 2026-12-28, Q-164). Low Power Mode is the person's choice, and the session must stay smooth with it: nothing of
 Grassfield's waits on a quota, starts a process on the click, or draws while nothing moves.
+
+## Amendment 2026-12-28 (P5 counts from the shell's launch)
+Decider: owner, 2026-12-14 (OD-1, `docs/release-quality/08-RELEASE-QUALITY-ROADMAP.md`); written here two weeks later. It replaces the P5 row of the Decision
+table, and what ADR-0016 § 10, ADR-0040 and ADR-0041 say of "2 s" from uwsm's start line.
+
+**What was seen.** Counted from the login, P5 failed on every measured login (11.65 to 18.05 s against 2 s), and about 5 s of it pass before the shell's process
+exists: uwsm, Hyprland, the session's units. No change in Grassfield's shell could reach 2 s from there.
+
+**Decision.**
+- **Start: the launch of the shell**, the first start of `grassfield-shell.service` after the login (systemd's "Starting" line, so the unit's own preparation counts).
+  A shell that ends and starts again before the session is usable counts from its first launch: the person waited all that time.
+- **End: unchanged**, the shell's "grassfield-shell: usable" line (the menu bar and the Dock of every output drew a frame, the wallpaper and the entrance included).
+- **Budget: none yet.** The owner sets it once the start-time work is measured, with 3 to 4 s in mind. Until then `scripts/gates/session_start.py` measures and
+  gives no verdict (exit 2): P5 is neither passed nor failed, and the public 1.0 waits for it.
+- **The total from the login is always printed, with every phase** (login, compositor ready, shell launched, its process, its configuration, the entrance, usable). What is
+  started later, or before the shell, is thus not hidden by the new start point.

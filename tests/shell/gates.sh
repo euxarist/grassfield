@@ -144,11 +144,28 @@ else
   echo "  SKIP coverage (gcc --coverage unavailable)"
 fi
 
-# P5 from a saved journal.
-printf '%s\n' \
-  '2026-10-23T00:30:54.619011+02:00 h uwsm[898]: Starting hyprland.desktop and waiting while it is running...' \
-  '2026-10-23T00:30:55.869011+02:00 h qs[2000]: INFO qml: grassfield-shell: usable (menu bar and Dock drawn on 1 output(s))' >"$work/j.txt"
-expect "P5 fast session passes" "$(rc_of "$root/scripts/gates/session-start.sh" --file "$work/j.txt")" 0
-expect "P5 bound too tight fails" "$(rc_of "$root/scripts/gates/session-start.sh" --file "$work/j.txt" --max-s 1.0)" 1
+# P5 from a saved journal: counted from the launch of the shell (ADR-0006, OD-1), whose line systemd writes with the unit's own
+# Description=, so a new description fails here and not at the owner's.
+shell_unit=$(sed -n 's/^Description=//p' "$root/packaging/systemd/grassfield-shell.service")
+p5_login() { # <day> [usable at second]: a login at 00:30:50, the shell launched 5 s later
+  printf '%s\n' "$1T00:30:50.000000+02:00 h uwsm_hyprland.desktop[898]: Starting hyprland.desktop and waiting while it is running..." \
+    "$1T00:30:55.000000+02:00 h systemd[888]: Starting $shell_unit..." "$1T00:30:55.020000+02:00 h systemd[888]: Started $shell_unit."
+  [[ -z ${2:-} ]] || echo "$1T00:30:$2.250000+02:00 h qs[2000]:  INFO qml: grassfield-shell: usable (menu bar and Dock drawn on 1 output(s))"
+}
+p5_login 2026-10-23 58 >"$work/j.txt"
+out=$("$root/scripts/gates/session-start.sh" --file "$work/j.txt" 2>&1)
+rc=$?
+expect "P5 counts from the shell's launch, and prints the total from the login" "$([[ $out == *"launch to usable 3.25 s; from the login 8.25 s"* ]] && echo yes)" yes
+expect "P5 has no verdict while the owner has set no budget" "$rc $([[ $out == *"MEASURED, NO VERDICT"* ]] && echo yes)" "2 yes"
+expect "P5 a bound of one's own is compared, never a verdict" "$("$root/scripts/gates/session-start.sh" --file "$work/j.txt" --max-s 1.0 | grep -c 'NO VERDICT.*over the 1 s'; rc_of "$root/scripts/gates/session-start.sh" --file "$work/j.txt" --max-s 60)" $'1\n2'
+# Several boots: the last login is the newest one, whatever the order the journals are read in.
+stub=$(mktemp -d)
+p5_login 2026-10-22 57 >"$stub/-1" && p5_login 2026-10-23 >"$stub/0"
+printf '#!/bin/sh\nwhile [ "$1" != -b ]; do shift; done\ncat "%s/$2"\n' "$stub" >"$stub/journalctl"
+chmod 755 "$stub/journalctl"
+out=$(PATH="$stub:$PATH" "$root/scripts/gates/session-start.sh" --boots 2 2>&1)
+rc=$?
+expect "P5 the newest login never usable fails, with an older one that was" "$rc $([[ $out == *"FAIL: the last login never reached"* ]] && echo yes)" "1 yes"
+rm -rf "$stub"
 
 if ((fails == 0)); then echo "PASS gates"; else echo "FAIL gates: $fails"; exit 1; fi

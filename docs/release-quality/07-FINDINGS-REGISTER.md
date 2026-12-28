@@ -26,7 +26,7 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-106 | open | the limit for Qt 5 is not written |
 | GF-RQ-107 | open | the sheet still sets `accent_color` alone |
 | GF-RQ-108 | open | the comments of `config/hypr/grassfield/windows.lua` are the same |
-| GF-RQ-200 | partly fixed | A11-04 of 25 December: a shorter start, to be measured on the test laptop (gate P5) |
+| GF-RQ-200 | partly fixed | A11-04 of 25 December and rc17: a shorter start, to be measured on the test laptop; since 28 December P5 counts from the shell's launch and waits for the owner's budget (OD-1, ADR-0006) |
 | GF-RQ-201 | partly fixed | the shell and the security process are found by their units; the menu bridge is still looked for by a name `pgrep -x` cannot match |
 | GF-RQ-202 | fixed | P1 counts the security process |
 | GF-RQ-203 | open | `rebuildApps` is still one step, and P3 has not run on hardware |

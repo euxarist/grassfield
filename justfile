@@ -296,7 +296,7 @@ gate-rss *args:
 gate-frames *args:
     scripts/gates/frame-pacing.sh {{args}}
 
-# Gate P5: session start to "grassfield-shell: usable", from the user journal (read only; bare command).
+# Gate P5: from the shell's launch to "grassfield-shell: usable", and the total from the login, from the user journal (read only; bare command).
 gate-startup *args:
     scripts/gates/session-start.sh {{args}}
 

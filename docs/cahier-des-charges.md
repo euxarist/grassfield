@@ -548,7 +548,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - Construit pour Omarchy 4 : Hyprland 0.56.x ou 0.57.x (configuration en Lua), Quickshell 0.3.x, Qt 6.11.
 - Session séparée : rien n'est modifié dans Omarchy, qui reste choisissable à la connexion. Seule exception : l'option « Accorder l'apparence », désactivée par défaut et expliquée dans Réglages, applique le thème et le fond de Grassfield à la session Omarchy quand la personne la choisit (Q-29).
 - Plugin compositeur optionnel, avec un mode réduit annoncé.
-- Performance : tests P1 (CPU au repos), P2 (mémoire), P3 (images à l'heure), P5 (session utilisable en 2 s ou moins). Inchangés.
+- Performance : tests P1 (CPU au repos), P2 (mémoire), P3 (images à l'heure), inchangés ; P5 (du lancement du shell à la barre de menus et au Dock utilisables). Le propriétaire fixe le seuil de P5 après les corrections du démarrage, en visant 3 à 4 s ; le temps total depuis l'ouverture de session reste affiché (OD-1, 14 décembre 2026 ; ADR-0006).
 - Code maintenable et documenté. Les ADR existantes sont respectées, **sauf les points remplacés par l'ADR-0068**. Les règles de travail sont dans `CLAUDE.md`.
 
 **Non-objectifs**
