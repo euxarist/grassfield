@@ -412,6 +412,17 @@ function withRecents(apps, recent, lookup, max, listed) {
     return out;
 }
 
+// Whether two lists of tiles are the same, field by field (a tile is a flat object; `windows` is compared window by window, windows and
+// desktop entries by identity). A window that opens is told in several steps (it is there, nobody knows yet who opened it, now it is
+// known, its app leaves the recent applications), and each asks for the tiles: only the step that changes them touches the Dock.
+function sameItems(a, b) {
+    const same = (x, y) => x === y || (Array.isArray(x) && Array.isArray(y) && x.length === y.length && x.every((v, i) => v === y[i]));
+    return a.length === b.length && a.every((it, i) => {
+        const keys = Object.keys(it);
+        return keys.length === Object.keys(b[i]).length && keys.every(k => same(it[k], b[i][k]));
+    });
+}
+
 // Drag to reorder: move the app tile `from` to slot `to` (indices in the app list, the first items of `items`).
 // Returns {changed, pinned}: the new pinned key list. An unpinned app (running or recent) dropped before a pinned
 // one becomes pinned there; dropped after every pinned app it stays as it is (its place follows the launch order).
