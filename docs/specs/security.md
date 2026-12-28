@@ -479,7 +479,8 @@ macOS model: the screen always locks before sleep, and the lock never silently g
     grassfield-shell is up (`ActiveState=active` and `SubState=running`; since S2 the security process, and since the
     amendment of 2026-12-01 (audit G2) only while its lock state was also rewritten within 10 s: a hung process keeps its
     inhibitor and locks nothing, so a missing, stale, future or linked beat lets Omarchy's unit run; the beat is
-    read first, so that at login, when there is none, the gate asks systemd nothing: graphical-session.target waits for it). `activating` is not enough (follow-up N1): it
+    read first, so that at login, when there is none, the gate asks systemd nothing (graphical-session.target waits for it), and
+    judged again once systemd has answered, which decides). `activating` is not enough (follow-up N1): it
     covers the auto-restart wait after a crash and the shell's start-up, when no Grassfield inhibitor exists. A unit
     skipped by `ExecCondition=` is not failed and not restarted (systemd.service(5)); Omarchy's unit exits after each
     sleep and is started again (`Restart=always`), so a running copy disarms itself after its next sleep once the shell
