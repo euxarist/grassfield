@@ -147,7 +147,7 @@ Singleton {
     // Keys asked by bindings during this event-loop turn, requested together by flushAsks (Qt.callLater runs a function
     // once per turn with the last arguments, so asking per key would request only the last). Mutated in place.
     readonly property var asks: ({list: [], fresh: []})
-    // The last stamp of each picture asked with one (pictureSource), by key. Mutated in place.
+    // The last stamp of each picture told with one (pictureContent), by key. Mutated in place.
     readonly property var stamps: ({})
     // Art URL retries after a failure: the delays (a test may shorten them), in ticks of retryTickMs; key -> {tries, left,
     // idle}. Mutated in place. At most maxRetries entries (the oldest goes first); an entry leaves on success, after the
@@ -189,15 +189,18 @@ Singleton {
         return path !== "" ? copyOf("picture", path) : "";
     }
 
-    // The same for a file whose content may change (a picture on the desktop or in a Dock stack): `stamp` is what tells one content
-    // from another (its time and its size). With another stamp than the last one a new copy is made; the old one shows until then.
-    // The copy was kept by the path alone, so a picture replaced under its name kept its first look for the whole session.
-    function pictureSource(icon: string, stamp: string): string {
+    // For a file whose content may change (a picture on the desktop, in a Dock stack, found by Search), beside fileSource: `stamp` is
+    // what tells one content from another (its time, its size). With another stamp than the last one a new copy is made; the old one
+    // shows until then. The copy was kept by the path alone, so a picture replaced under its name kept its first look for the session.
+    // A view tells it by a property of its own, never in the binding of its `source`: that one is evaluated again at each copy made, and
+    // two views of one picture whose stamps are written differently then asked for a copy in turn, without end. Hence `held.map` here and
+    // not entryOf, which would make the property depend on the copies too. Returns the stamp.
+    function pictureContent(icon: string, stamp: string): string {
         const path = plainIconPath(icon);
         if (path === "")
-            return "";
+            return stamp;
         const key = "picture:" + path;
-        const known = stamps[key] !== undefined || entryOf(key) !== undefined;
+        const known = stamps[key] !== undefined || held.map[key] !== undefined;
         if (stamps[key] !== stamp) {
             stamps[key] = stamp;
             if (known) {
@@ -205,7 +208,7 @@ Singleton {
                 Qt.callLater(root.flushAsks);
             }
         }
-        return copyOf("picture", path);
+        return stamp;
     }
 
     // "pending", "ok" or "no" for picture file `icon` (fileSource's), "" when never asked.

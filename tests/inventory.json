@@ -772,6 +772,7 @@
  {"path": "tests/shell/desktop_menu_actions.sh", "layer": "headless"},
  {"path": "tests/shell/desktop_new_folder.sh", "layer": "headless"},
  {"path": "tests/shell/desktop_undo.sh", "layer": "headless"},
+ {"path": "tests/shell/picture_changes.sh", "layer": "headless"},
  {"path": "tests/shell/desktop_operations.sh", "layer": "headless"},
  {"path": "tests/shell/desktop_clipboard_probe.sh", "layer": "logic"},
  {"path": "tests/shell/dev_pidfile.sh", "layer": "logic"},
