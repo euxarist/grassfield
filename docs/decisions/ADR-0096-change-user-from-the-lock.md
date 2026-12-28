@@ -91,9 +91,11 @@ The owner asked to go to another person's session **from a session that is open*
    account.
 2. **The session is locked first, always.** The menu calls `lock changeUser` on the security instance. It locks as `lock lock` does; the
    login screen is asked for only once the compositor holds the lock (`LockSwitchUser.askOnceLocked`), by the same fixed command as the
-   lock's button. A lock that is refused, or that never comes to hold, asks for nothing and forgets the request; the next lock does not take it up.
+   lock's button. A lock that is refused, or that does not hold within 15 s, asks for nothing and forgets the request, and so do a sleep and a session that is
+   no longer on the screen; the next lock does not take it up. Never in a development session.
 3. Nothing new can be reached: a program of the same user could already lock the session, and could already start that unit (the polkit rule
-   is for the person of the session on the screen). The unit's script locks the session it leaves by itself and waits until its lock holds.
+   is for the person of the session on the screen). The unit does not lock the session it leaves:
+   the lock is asked for before it, and the security process locks a session that leaves the screen in any case (point 7).
 
 Test: `tests/security/change_user.sh` (the real `LockSwitchUser.qml` through the lock's states, with two copies that must fail),
 `tst_lockstate.qml` (the published state, the call).

@@ -2,8 +2,8 @@
 # "Change User…" in the Grassfield menu (ADR-0096, amendment 1), offscreen: the login screen for another person is asked for once the
 # compositor holds this session's lock, never before, once per request. tests/security/change_user.d/probe.qml runs the REAL
 # shell/security/lock/LockSwitchUser.qml under Quickshell with a stand-in of `timeout` first on PATH that writes down what it is asked
-# to run, and the path of greetd's configuration pointed at a file of this run. Copies that ask too early, or keep a request a lock
-# never served, are controls (they must FAIL). No greetd, no lock, no compositor.
+# to run, the path of greetd's configuration pointed at a file of this run, and the request's patience made 0.4 s. Copies that ask too
+# early, that wait for ever, or that ask while the computer goes to sleep are controls (they must FAIL). No greetd, no lock, no compositor.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$root"
@@ -17,16 +17,18 @@ two=$'root:x:0:0::/root:/bin/bash\nana:x:1000:1000:Ana:/home/ana:/bin/bash\nben:
 one=$'root:x:0:0::/root:/bin/bash\nana:x:1000:1000:Ana:/home/ana:/bin/bash\nd:x:1002:1002::/:/usr/bin/nologin'
 
 tree() { # <dir> [<find> <replace>]
-  mkdir -p "$1/cfg/security/lock" "$1/bin" "$1/runtime" "$1/home"
+  mkdir -p "$1/cfg/security/lock" "$1/cfg/lib" "$1/bin" "$1/runtime" "$1/home"
   chmod 700 "$1/runtime"
   : >"$1/config.toml"
   cp shell/security/LockMachine.js "$1/cfg/security/"
+  cp shell/lib/RunMode.js "$1/cfg/lib/"
+  cp shell/security/lock/RealTimer.qml "$1/cfg/security/lock/"
   cp tests/security/change_user.d/probe.qml "$1/cfg/shell.qml"
   python3 -I - "$1" "${@:2}" <<'PY'
 import sys
 out, *change = sys.argv[1:]
 text = open("shell/security/lock/LockSwitchUser.qml", encoding="utf-8").read()
-for old, new in [("/run/grassfield-greetd/config.toml", out + "/config.toml")] + ([tuple(change)] if change else []):
+for old, new in [("/run/grassfield-greetd/config.toml", out + "/config.toml"), ("patienceMs: 15000", "patienceMs: 400")] + ([tuple(change)] if change else []):
     if text.count(old) != 1:
         sys.exit("change_user.sh: not once in LockSwitchUser.qml: " + old)
     text = text.replace(old, new)
@@ -40,7 +42,7 @@ asked() { # <name> <accounts> <steps> [<find> <replace>]: how many times the log
   local dir=$tmp/$1
   tree "$dir" "${@:4}"
   : >"$dir/asked"
-  PATH="$dir/bin:$PATH" QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR="$dir/runtime" HOME="$dir/home" CHANGE_USER_ACCOUNTS=$2 CHANGE_USER_STEPS=$3 \
+  env -u GRASSFIELD_SESSION GRASSFIELD_DEV="${DEV:-}" PATH="$dir/bin:$PATH" QT_QPA_PLATFORM=offscreen XDG_RUNTIME_DIR="$dir/runtime" HOME="$dir/home" CHANGE_USER_ACCOUNTS="$2" CHANGE_USER_STEPS="$3" \
     /usr/bin/timeout -k 2 20 qs -n -p "$dir/cfg" >"$dir/out" 2>&1 </dev/null || true
   if ! grep -q "PROBE offered" "$dir/out"; then
     echo "no answer"
@@ -68,14 +70,17 @@ run spent 1 "one request, one login screen: the next lock asks for none" "$two" 
 run lost 0 "a lock that never came to hold forgets the request" "$two" "locking ask unlocked locking locked"
 run alone 0 "with one account nothing is asked for" "$one" "locking ask locked"
 wait_all
-run control-early 1 "control: a copy that does not wait for the lock is seen" "$two" "locking ask locking" 'if (root.lockState === "locked")
-            root.ask();
-    }
-
-    onLockStateChanged' 'root.ask();
-    }
-
-    onLockStateChanged'
-run control-lost 1 "control: a copy that keeps a request no lock served is seen" "$two" "locking ask unlocked locking locked" 'root.pending = false;' ''
+run late 0 "a lock that comes to hold too late asks for nothing" "$two" "locking ask wait locked"
+run sleep 0 "a computer that goes to sleep forgets the request" "$two" "locking ask held locked free"
+run away 1 "a second request while another console is on the screen asks for nothing more" "$two" "locked ask wait held ask free"
+wait_all
+DEV=1 run dev 0 "in a development session the real computer's screen is left alone" "$two" "locked ask locked"
+run control-early 1 "control: a copy that does not wait for the lock is seen" "$two" "locking ask locking" 'else
+            root.pending = true;' 'else
+            root.ask();'
+run control-late 1 "control: a copy that waits for ever is seen" "$two" "locking ask wait locked" 'running: root.pending' 'running: false'
+wait_all
+run control-sleep 1 "control: a copy that forgets nothing for a sleep is seen" "$two" "locking ask held locked free" 'if (root.held)
+            root.pending = false;' ''
 wait_all
 exit $fail
