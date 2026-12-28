@@ -123,8 +123,19 @@ Item {
     Accessible.role: Accessible.ListItem
     Accessible.name: root.note === "" ? DisplayName.text(root.label) : qsTr("%1, %2").arg(DisplayName.text(root.label)).arg(root.note)
     Accessible.selected: root.selected
-    Accessible.expandable: root.kindIcon !== ""
-    Accessible.expanded: root.open
+    // Accessible.expandable and Accessible.expanded are Qt 6.12; bind them only where the attached object has them (Qt 6.11).
+    Binding {
+        target: root.Accessible
+        property: "expandable"
+        value: root.kindIcon !== ""
+        when: "expandable" in root.Accessible
+    }
+    Binding {
+        target: root.Accessible
+        property: "expanded"
+        value: root.open
+        when: "expanded" in root.Accessible
+    }
     Accessible.onPressAction: root.activated()
 
     // The text of a launcher file: nothing is executed.
