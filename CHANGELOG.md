@@ -4,6 +4,16 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc18 (release candidate, 2026-12-28)
+
+One more cause of useless work, found the day rc17 was made, and what Grassfield needs on neighbouring versions of Qt and Hyprland. No new feature (Q-163).
+
+- **A picture shown in two places is copied once.** Since rc16, a picture on the desktop that Search or an open stack of the Dock showed too was copied again
+  without end, about 13 times a second on the test bench, for as long as both were on the screen (docs/specs/security-images.md).
+- **Qt 6.11**: the desktop, the lists of Files and the theme of Qt's apps work there again. Nothing changes on Qt 6.12, which Omarchy has.
+- **The next Hyprland**: the compositor plugin also builds against Hyprland's development branch. Nothing changes on 0.56 and 0.57.
+- The order of the work until the public 1.0 says what the slow rc16 taught: every candidate is tried on battery before the next one (docs/release/1.0-plan.md).
+
 ## 1.0.0-rc17 (release candidate, 2026-12-28)
 
 A computer in Low Power Mode was slow with rc16: one clicked and one waited, in every app (report of 2026-12-28). The session must be as smooth on

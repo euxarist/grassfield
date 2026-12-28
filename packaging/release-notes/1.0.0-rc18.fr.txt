@@ -1,0 +1,3 @@
+Une image visible à deux endroits (bureau et Dock) n’est copiée qu’une fois.
+L’ordinateur travaille moins pour elle, sur batterie comme sur secteur.
+Grassfield est prêt pour les versions voisines de Qt et de Hyprland.
