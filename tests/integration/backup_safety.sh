@@ -440,7 +440,8 @@ is "ten minutes later, what no backup holds" "$(locks) $(find "$place/Grassfield
 own backup --tag other "$t/other"
 removing() { # the lock of one that removes and was killed
   RESTIC_PASSWORD=$key "$real" -q -r "$place/Grassfield Backups" --limit-download 2000 check --read-data >/dev/null 2>&1 &
-  for _ in $(seq 400); do (($(locks) == 1)) && break; sleep 0.05; done
+  # The lock itself: restic writes it under a name with -tmp- first, which counts for nothing if it is killed there.
+  for _ in $(seq 400); do (($(find "$place/Grassfield Backups/locks" -type f ! -name '*-tmp-*' | wc -l) == 1)) && break; sleep 0.05; done
   kill -KILL $!
   wait $! 2>/dev/null
 }
