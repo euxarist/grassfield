@@ -134,6 +134,8 @@ Singleton {
             root.wakeQueue = root.wakeQueue.concat(wanted);
         }
         root.sent = Logic.lifted(root.sent, pids);
+        // The helper's picture is no longer the one of the last round: an app hidden again before the next one has its delay to start.
+        root.lastDigest = "";
         root.startWake();
     }
 
