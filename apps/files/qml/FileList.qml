@@ -688,8 +688,19 @@ FocusScope {
             Accessible.description: root.columnIds.map(id => row.cellText(id)).concat(root.columnIds.includes("tags") ? "" : rowDots.names).filter(t => t !== "").join(", ")
             Accessible.selectable: true
             Accessible.selected: row.selected
-            Accessible.expandable: root.expands && row.isDir
-            Accessible.expanded: row.expanded
+            // Accessible.expandable and Accessible.expanded are Qt 6.12; bind them only where the attached object has them (Qt 6.11).
+            Binding {
+                target: row.Accessible
+                property: "expandable"
+                value: root.expands && row.isDir
+                when: "expandable" in row.Accessible
+            }
+            Binding {
+                target: row.Accessible
+                property: "expanded"
+                value: row.expanded
+                when: "expanded" in row.Accessible
+            }
             Accessible.onPressAction: root.tab.activate(row.index, root.model, Qt.NoModifier)
 
             // The stripe of every other row, under the plate.

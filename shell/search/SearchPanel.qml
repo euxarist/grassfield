@@ -1210,7 +1210,8 @@ Variants {
                                     objectName: "filePicture"
                                     anchors.fill: parent
                                     visible: status === Image.Ready
-                                    source: (row.info.picture ?? "") !== "" ? ThemeIcons.pictureSource(row.info.picture, row.info.stamp) : ""
+                                    readonly property string content: (row.info.picture ?? "") !== "" ? ThemeIcons.pictureContent(row.info.picture, row.info.stamp) : ""
+                                    source: (row.info.picture ?? "") !== "" ? ThemeIcons.fileSource(row.info.picture) : ""
                                     sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
                                     sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
                                     fillMode: Image.PreserveAspectFit

@@ -85,6 +85,12 @@ if(GF_HYPRLAND_POST057_MARK)
   target_compile_options(grassfield-compositor PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/compat/post057/GfPost057.hpp)
   target_include_directories(gfprotocols BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/compat/post057)
 endif()
+# Local compatibility: Hyprland main moved CRectPassElement::SRectData::round to Math::SCornerRadii and changed
+# CMonitor::changeWorkspace to Monitor::eWorkspaceChangeProps. Its corner-radii header marks such a build.
+find_file(GF_HYPRLAND_CORNER_RADII_MARK NAMES hyprland/src/helpers/math/CornerRadii.hpp HINTS ${HYPRLAND_INCLUDE_DIRS} NO_CACHE)
+if(GF_HYPRLAND_CORNER_RADII_MARK)
+  target_compile_definitions(grassfield-compositor PRIVATE GF_HYPRLAND_CORNER_RADII)
+endif()
 set_target_properties(grassfield-compositor PROPERTIES
   PREFIX ""
   LIBRARY_OUTPUT_DIRECTORY ${GRASSFIELD_OUTPUT_DIR})

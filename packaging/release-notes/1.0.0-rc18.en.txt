@@ -1,0 +1,3 @@
+A picture shown in two places, desktop and Dock for example, is copied once.
+Your computer works less for it, on battery as on mains.
+Grassfield is ready for the neighbouring versions of Qt and Hyprland.
