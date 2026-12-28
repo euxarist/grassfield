@@ -243,18 +243,26 @@ TestCase {
     // the session lock or PAM.
     function test_changeUserOnlyAsksForALoginScreen() {
         const one = source("shell/security/lock/LockSwitchUser.qml");
-        verify(/readonly property bool offered: unit\.found && Machine\.personCount\(root\.accounts\) > 1\n/.test(one), "several accounts, and Grassfield's login screen");
+        verify(/readonly property bool offered: !root\.dev && unit\.found && Machine\.personCount\(root\.accounts\) > 1\n/.test(one), "several accounts, and Grassfield's login screen; never in a development session");
+        verify(/readonly property bool dev: RunMode\.dev\(Quickshell\.env\("GRASSFIELD_DEV"\), Quickshell\.env\("GRASSFIELD_SESSION"\)\)\n/.test(one), "the run mode's one rule (ADR-0019)");
         compare((one.match(/command: /g) || []).length, 1);
         verify(/command: \["timeout", "-k", "2", "40", "systemctl", "--no-ask-password", "start", "grassfield-switch-user\.service"\]\n/.test(one), "one fixed command");
         verify(!/Lock\.|controller|sessionLock|PamContext|WlSessionLock|unlock|loginctl/.test(one), "it knows nothing of the lock");
         const lock = source("shell/security/lock/Lock.qml");
-        compare((lock.match(/switchUser\.\w+/g) || []).sort(), ["switchUser.accounts", "switchUser.ask", "switchUser.failed", "switchUser.offered", "switchUser.running"]);
+        compare((lock.match(/switchUser\.\w+/g) || []).sort(), ["switchUser.accounts", "switchUser.ask", "switchUser.askOnceLocked", "switchUser.failed", "switchUser.offered", "switchUser.offered", "switchUser.running"]);
+        // The Grassfield menu (amendment 1): it locks like "Lock Screen", and the login screen waits for the lock.
+        verify(/function changeUser\(\): string \{\s*const answer = root\.lock\("menu"\);\s*if \(!answer\.startsWith\("refused"\)\)\s*switchUser\.askOnceLocked\(\);\s*return answer;\s*\}/.test(lock), "it locks first");
+        verify(/id: switchUser\s*lockState: root\.publicState\s*held: root\.readerHeld\s*\}/.test(lock), "it is told the lock's public state, and when the person is away");
         verify(/canChangeUser: switchUser\.offered && !root\.sleepPending\n/.test(lock));
         const view = source("shell/security/lock/LockView.qml");
         verify(/visible: root\.canChangeUser && !root\.releasing\n/.test(view), "never while the session opens");
         // Nowhere else in the lock, and never by another way.
-        for (const f of ["LockAvatar.qml", "LockStills.qml", "LockStill.qml", "LockWallpaper.qml", "LockViewLoader.qml", "LockPublisher.qml", "LockLayout.qml"])
+        for (const f of ["LockAvatar.qml", "LockStills.qml", "LockStill.qml", "LockWallpaper.qml", "LockViewLoader.qml", "LockLayout.qml"])
             verify(!/switch.?user|change.?user|other.?user|loginctl/i.test(source("shell/security/lock/" + f)), f);
+        // The lock state says whether it is offered, for the menu: one boolean, written and nothing else.
+        const publisher = source("shell/security/lock/LockPublisher.qml");
+        compare(publisher.match(/.*(?:switch.?user|change.?user|other.?user|loginctl).*/gi).map(l => l.trim().replace(/^const text = LockState\.format\(.*root\.refused, root\.changeUser\) \+ "\\n";$/, "format")),
+            ["property bool changeUser: false", "format", "onChangeUserChanged: root.publish(\"accounts\")"]);
         for (const f of ["PasswordField.qml", "LockMist.qml", "LockClock.qml", "AccountPicture.qml", "LockMessage.qml", "ShakeCue.qml", "LockFace.js"])
             verify(!/switch.?user|change.?user/i.test(source("ui/Grassfield/Ui/" + f)), f);
     }
