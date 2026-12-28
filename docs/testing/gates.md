@@ -32,6 +32,20 @@ journal does not say that of an earlier login.
 
 P4 (Search latency), R1 to R3 and A1 have no tool yet (GF-008 remains open for them).
 
+### The ten-minute check
+Run by the owner on every published candidate, after an update and a restart: on mains in Balanced, then on battery in Low Power Mode. One command, without the
+source tree, in a terminal of the Grassfield session:
+
+    curl -fsSL https://raw.githubusercontent.com/grassfieldhq/grassfield/main/scripts/gates/ten-minutes.py | python3 -I -
+
+(`just gate-ten-minutes` from a source tree.) A little over a minute without touching the computer. It prints the start of the session (P5's figure), Apps and
+Search opened ten times each by the shell's own clock and from outside, how often the shell's own limits held it back, the busiest programs, and two versions
+side by side: the same check on an earlier version on the same power, and everyday use over the last 30 days, version by version. It reads the user's journal and
+writes two lines to it, so the next candidate finds these openings; it keeps no file and sends nothing. "Asked->visible" holds the start of the `qs` program
+that carries the request: it compares two versions, it is not what a click takes.
+**No threshold yet**: the numbers have no verdict until the owner sets one (`docs/release/1.0-plan.md` section 6). `docs/specs/apps.md` A10 asks for 300 ms from the
+request to the first frame. Offline test: `tests/shell/ten_minutes.sh` (stand-ins for the journal, the shell and the power).
+
 ## P2 and the security process (ADR-0041 step 1; S2 of 2026-11-08)
 P2 counts both Quickshell processes of the session: the UI (`grassfield-shell`) and the security process
 (`grassfield-security`, the lock, idle and the sleep inhibitor since S2). `just gate-rss --nested` sums the security
