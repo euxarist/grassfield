@@ -103,6 +103,9 @@ protected:
     {
         devices.reset();
         files.reset();
+        // QtDBus closes a connection on a thread of its own and still reaches for what is registered on it: the double leaves first.
+        if (service)
+            service->unregisterObject(QStringLiteral("/org/grassfield/Connect1"));
         service.reset();
         QDBusConnection::disconnectFromBus(QStringLiteral("files"));
         QDBusConnection::disconnectFromBus(QStringLiteral("service"));

@@ -93,6 +93,8 @@ protected:
         backendBus->unregisterService(QString::fromLatin1(kService));
         backendBus->unregisterObject(QStringLiteral("/org/freedesktop/portal/desktop"));
         gtkBus->unregisterService(QString::fromLatin1(kFakeGtk));
+        // QtDBus closes a connection on a thread of its own and still reaches for what is registered on it: the double leaves first.
+        gtkBus->unregisterObject(QStringLiteral("/org/freedesktop/portal/desktop"), QDBusConnection::UnregisterTree);
         chooser.reset();
         exported.reset();
         QDBusConnection::disconnectFromBus(backendBus->name());
