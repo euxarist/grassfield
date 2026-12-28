@@ -35,7 +35,7 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-206 | partly fixed | a title that fits its bar is not drawn again during a resize; the rest is not measured |
 | GF-RQ-207 | open | a virtual machine since; still no AMD, NVIDIA or second display |
 | GF-RQ-208 | superseded | Orca ran on 25 December (A8-02 and the others of "Accessibility"); gate A1 has no tool yet |
-| GF-RQ-209 | open | `docs/testing/runs/` holds D1a alone |
+| GF-RQ-209 | open | `docs/testing/runs/` holds D1a alone; the three scenarios P3s lacked are written (28 December, `scripts/gates/frame-pacing.sh`), never run on a real session |
 | GF-RQ-210 | fixed | the recipe no longer speaks of magnification |
 | GF-RQ-300 | fixed | a clip box follows the pass into the transform's canvas (`docs/specs/compositor.md`, HV3) |
 | GF-RQ-301 | open | the label is still centred without the pixel grid |

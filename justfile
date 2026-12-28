@@ -292,7 +292,7 @@ gate-idle *args:
 gate-rss *args:
     scripts/gates/rss.sh {{args}}
 
-# Gate P3: frames on time (>= 95 % within 1.2 refresh periods of the output's own rate, ADR-0006) while the pointer sweeps the Dock and the Overview and Apps open and close, from the presentation-time probe tests/tools/presentprobe: `just gate-frames --real` on the owner's session (the only PASS), `--nested` (default), `--proxy` (render-thread fallback); bare command.
+# Gate P3: frames on time (>= 95 % within 1.2 refresh periods of the output's own rate, ADR-0006) while the pointer sweeps the Dock, the Overview and Apps open and close (>= 99 % for the Overview, a desktop switch, Sprout and a window resize, Q-57: `overview`, `desktop-switch`, `sprout`, `resize`), from the presentation-time probe tests/tools/presentprobe: `just gate-frames --real` on the owner's session (the only PASS), `--nested` (default), `--proxy` (render-thread fallback); bare command.
 gate-frames *args:
     scripts/gates/frame-pacing.sh {{args}}
 
