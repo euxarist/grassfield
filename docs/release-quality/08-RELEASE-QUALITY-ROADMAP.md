@@ -1,5 +1,9 @@
 # Grassfield 1.0 release-quality audit: 08, release-quality roadmap
 
+> **The order of work is now [the plan of the 1.0](../release/1.0-plan.md)** (28 December 2026). This roadmap was written for rc14 and is kept as it
+> was, for the detail of each item. What became of each finding is in
+> [the register](07-FINDINGS-REGISTER.md#state-on-26-december-2026).
+
 **Interim, 2026-12-14.** This is the corrective plan for the 39 findings of `07-FINDINGS-REGISTER.md`, for the gates, and for the
 measurements still owed. The summary is in `01-EXECUTIVE-SUMMARY.md`. Section 9 lists what the final version still needs.
 

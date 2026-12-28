@@ -69,6 +69,8 @@ Grassfield's own.
 ## 5. How work is done
 
 - **One pull request per lot or per focused change.** Lots 0 to 13 are in the cahier, section 12. Do not mix lots.
+- **No new feature before the public 1.0** (owner decision Q-163): fix, measure, test, document or remove. The order of work and what
+  proves each step are in `docs/release/1.0-plan.md`; an idea is noted there for after the 1.0.
 - **Before code**, for anything that crosses modules, adds a dependency, a service, a language or a top-level directory:
   an ADR in `docs/decisions/` (next free number after the last file there).
 - **Run before opening the pull request**: `just check-quick` (or `just check` when `compositor/` changed), `just test`,

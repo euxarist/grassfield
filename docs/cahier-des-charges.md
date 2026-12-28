@@ -33,6 +33,7 @@
 - **Décisions du 27 décembre 2026 (§ 13)** : Q-143 à Q-147, le Store par ses catégories (ADR-0107), à confirmer.
 - **27 décembre 2026** : la commande `grassland` (§ 6.17, § 13, Q-148 à Q-151).
 - **Décisions du propriétaire du 27 décembre 2026 (§ 13, Q-152 à Q-160)** : la position juridique avant la 1.0 publique (ADR-0109). La revue D1c est fermée sans avocat (§ 11).
+- **Décisions du propriétaire du 28 décembre 2026 (§ 13, Q-161 à Q-163)** : ce qu'est la 1.0, l'étude qui précède toute sortie d'Omarchy, et l'arrêt des nouveautés jusqu'à la 1.0 (§ 10, § 12).
 - **Décision du propriétaire du 28 décembre 2026 (§ 13, Q-164)** : la même fluidité sur batterie que sur secteur.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
@@ -559,6 +560,8 @@ Décisions Q-131 à Q-139, ADR-0103.
   - le contrôle parental (décision Q-15 : après la 1.0) ;
   - les widgets tiers ;
   - l'assistant de premier démarrage dans le shell (il relève de l'ISO) ;
+  - l'ISO, l'installateur, le SDK et les extensions (décision Q-161 : après la 1.0) ;
+  - l'indépendance vis-à-vis d'Omarchy : une étude de coût d'abord, aucun code avant la réponse du propriétaire (décision Q-162) ;
   - cinq outils sans place ici (décision Q-75) : un éditeur de registre, un éditeur du fichier hosts, un éditeur de variables d'environnement, les suggestions de paquets dans le terminal, le partage du clavier et de la souris entre ordinateurs. Le lot C6 de Connect (§ 6.16, ADR-0103) apporte ce dernier depuis, éteint d'origine et permis appareil par appareil : *à confirmer par le propriétaire*.
 
 ---
@@ -621,6 +624,8 @@ La 1.0 publique attend la fin du changement de direction, les dispositions et ou
 | 13 | Demander, Dire et Agir (§ 6.15, ADR-0094), une pull request par tranche (26) :<br>• 1. Demander avec Ollama ;<br>• 2. Dire, voir, annuler ;<br>• 3. Pourquoi ;<br>• 4. un texte ou une zone de l'écran ;<br>• 5. garder et retrouver ;<br>• 6. les menus des apps ;<br>• 7. les agents, avec accord ;<br>• 8. Demander avec Claude Code puis Codex, sans attendre l'avis juridique (Q-140).<br>Revue de sécurité (R12) pour les tranches marquées dans l'ADR. Une tranche qui rate son seuil ou sa revue est retirée, la 1.0 n'attend pas (Q-82) | `shell/search/`, `shell/platform/`, `packaging/bin/`, `apps/settings/`, `docs/specs/security.md` |
 
 D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
+
+**Après les lots : la preuve.** Les lots 0 à 13 sont dans `main` depuis la rc16. Jusqu'à la 1.0, aucune fonctionnalité nouvelle (Q-163) : on corrige, on mesure, on teste, on documente ou on retire. L'ordre du travail et ce qui prouve chaque étape sont dans `docs/release/1.0-plan.md`.
 
 ---
 
@@ -788,11 +793,14 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-158 | 27 déc. | Le service de mots de passe pour KIO | **Gardé tel quel** ; `THIRD_PARTY.md` dit d'après quoi il a été écrit. |
 | Q-159 | 27 déc. | Les textes publics | Grassfield ne se présente **plus comme une copie de macOS**. La part de l'IA et l'absence d'affiliation avec les marques citées sont dites. Les données personnelles du propriétaire quittent les fichiers actuels ; l'historique n'est pas réécrit. |
 | Q-160 | 27 déc. | Contributions et règlements | La règle actuelle de contribution est gardée, sans signature. **Aucune note de position** sur les lois sur l'âge, le CRA, l'IA ou les brevets. Les anciennes captures du site restent jusqu'aux nouvelles. |
+| Q-161 | 28 déc. | Ce qu'est la 1.0 | **Grassfield Desktop sur Omarchy**, lots 0 à 13 (§ 12). L'ISO, l'installateur, le SDK et les extensions viennent après. |
+| Q-162 | 28 déc. | Sortir d'Omarchy | **Une étude de coût d'abord**, dans un ADR que le propriétaire accepte ou refuse. Aucun code avant sa réponse ; d'ici là, § 10 ne change pas. |
+| Q-163 | 28 déc. | Les nouveautés | **Aucune fonctionnalité nouvelle avant la 1.0.** Corriger, mesurer, tester, documenter et retirer restent permis ; une idée est notée pour après (`docs/release/1.0-plan.md`). |
 | Q-164 | 28 déc. | La fluidité sur batterie | **Le système est aussi fluide sur batterie que sur secteur**, le mode économie d'énergie compris : c'est un choix de la personne, il ne doit rien bloquer. Rien de Grassfield n'attend une limite de processeur, ne démarre un programme au moment du clic, ni ne redessine quand rien ne bouge (ADR-0006, modification du 28 décembre). |
 
 Toutes les questions de direction sont tranchées.
 
-Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 viennent des demandes de fusion entrées dans la même version. Q-141 est une décision du propriétaire ; Q-142, prise en installant la rc16 sur un ordinateur neuf, est à confirmer comme Q-84 à Q-128. Q-143 à Q-147 ont été prises de même, le 27 décembre, pour la refonte du Store que le propriétaire a demandée. Q-152 à Q-160 sont des décisions du propriétaire, prises une par une le 27 décembre ; les numéros Q-148 à Q-151 appartiennent à la demande de fusion de `grassland` (ADR-0108).
+Q-84 à Q-128 ont été prises par délégation pendant les corrections du second audit (`docs/testing/ui-audit-2026-12-25.md`). Le propriétaire les confirme ou en revient une par une ; la liste courte, la plus importante d'abord, est dans `docs/testing/decisions-2026-12-26.md`. Les numéros Q-73 à Q-82 et Q-129 à Q-140 viennent des demandes de fusion entrées dans la même version. Q-141 est une décision du propriétaire ; Q-142, prise en installant la rc16 sur un ordinateur neuf, est à confirmer comme Q-84 à Q-128. Q-143 à Q-147 ont été prises de même, le 27 décembre, pour la refonte du Store que le propriétaire a demandée. Q-152 à Q-160 sont des décisions du propriétaire, prises une par une le 27 décembre ; les numéros Q-148 à Q-151 appartiennent à la demande de fusion de `grassland` (ADR-0108). Q-161 à Q-164 sont des décisions du propriétaire, du 28 décembre.
 
 ---
 
