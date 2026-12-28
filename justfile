@@ -300,6 +300,10 @@ gate-frames *args:
 gate-search *args:
     scripts/gates/p4-search-latency.sh {{args}}
 
+# Gate A1, the names: opens the shell's surfaces, the panes of Settings and the applications in the nested session and lists the controls a screen reader would announce without a name (`shell`, `settings`, `app`: a part of them); bare command, about four minutes.
+gate-a11y *args:
+    tests/visual/a11y-inventory.sh {{args}}
+
 # Gate P5: from the shell's launch to "grassfield-shell: usable", and the total from the login, from the user journal (read only; bare command).
 gate-startup *args:
     scripts/gates/session-start.sh {{args}}
