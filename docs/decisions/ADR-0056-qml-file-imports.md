@@ -297,8 +297,9 @@ and `shell/platform` 111, and most files imported them last: every `Item` and `R
 
 1. In `shell/`, a file imports the modules of the shell first and the libraries (Qt, Quickshell, Grassfield.Ui) after: `qs.platform`, the other modules,
    its own folder, `qs.services`. The names of the libraries are found before the long folders are asked. `tests/ci/import_order.py` checks it and
-   `--fix` writes it. No name of the shell's modules is also one of a
-   library the same file imports (compared on Qt 6.12.1 and Quickshell 0.3.0), so the order changes no meaning; for Grassfield.Ui the check goes on.
+   `--fix` writes it. (A file of `shell/services` that imports `qs.platform` names `qs.services` too: its own folder is otherwise asked after it.) No name of the shell's modules is also one of a
+   library the same file imports (compared on Qt 6.12.1 and Quickshell 0.3.0), so the order changes no meaning. The check goes on with
+   Grassfield.Ui and the libraries installed where it runs: a new version of Qt that takes one of our names is seen there.
 2. `shell/security` and `security.qml` keep their order: their folders are short, and a change there is a security review's (R12).
 
 Measured on the test bench (two processors, the packaged shell, compiled files warm), processor time to "Configuration Loaded": 1.31 to 1.42 s before,

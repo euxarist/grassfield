@@ -17,12 +17,13 @@ shell (measured 2026-12-28, Qt 6.12.1). So a name must be found before a folder 
 
 An import with `as` and a JavaScript import are not looked names up in: they stay where they are. No name of a module of the
 shell is also a name of a library the same file imports (checked on Qt 6.12.1 and Quickshell 0.3.0 when the rule came): the order
-changes no meaning. For Grassfield.Ui, whose types are written here, the check goes on: a file of the shell that has the name of one of
-them is refused. shell/security and security.qml are left alone: that process loads them by `qs:` addresses, which Qt never lists.
+changes no meaning. The check goes on, since the library's type would now be the one that is read: a file of the shell that has the name
+of a type of Grassfield.Ui, or of a library imported beside its folder as this computer has it installed, is refused. shell/security and security.qml are left alone: that process loads them by `qs:` addresses, which Qt never lists.
 """
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 IMPORT = re.compile(r"^\s*import\s+(\S+)(.*)$")
@@ -81,6 +82,50 @@ def shared(paths, qmldir):
     return sorted(str(path) for path in paths if path.stem in names)
 
 
+INSTALLED = [Path("/usr/lib/qt6/qml")]
+
+
+def exports(uri, roots, seen=None):
+    """The names of the types of an installed module and of those it imports for its reader; none when it is not installed."""
+    seen = set() if seen is None else seen
+    if uri in seen:
+        return set()
+    seen.add(uri)
+    names = set()
+    for root in roots:
+        folder = root / uri.replace(".", "/")
+        qmldir = folder / "qmldir"
+        if not qmldir.is_file():
+            continue
+        text = qmldir.read_text(encoding="utf-8")
+        for words in (line.split() for line in text.splitlines()):
+            if len(words) >= 3 and words[-1].endswith(".qml"):
+                names.add(words[1] if words[0] == "singleton" else words[0])
+            elif len(words) >= 2 and words[0] == "import":
+                names |= exports(words[1], roots, seen)
+        for types in folder.glob("*.qmltypes"):
+            for found in re.finditer(r"exports: \[(.*?)\]", types.read_text(encoding="utf-8"), re.S):
+                names |= {name.split("/")[-1].split()[0] for name in re.findall(r'"([^"]+)"', found[1])}
+    return names
+
+
+def beside(paths, shell, roots):
+    """The types of the shell that a file reads beside a library with a type of that name: {type file: library}."""
+    known, clashes = {}, {}
+    for path in paths:
+        lines = [IMPORT.match(line) for line in path.read_text(encoding="utf-8").split("\n") if IMPORT.match(line)]
+        lines = [m for m in lines if not re.match(r"\s+as\s", m[2])]
+        folders = [path.parent] + [shell.joinpath(*m[1].split(".")[1:]) for m in lines if m[1].startswith("qs.")]
+        for uri in (m[1] for m in lines if not m[1].startswith(("qs.", '"'))):
+            if uri not in known:
+                known[uri] = exports(uri, roots)
+            for folder in folders:
+                for file in folder.glob("*.qml"):
+                    if file.stem in known[uri]:
+                        clashes[str(file)] = uri
+    return clashes, {uri for uri, names in known.items() if names}
+
+
 def selftest():
     sample = ("pragma Singleton\nimport QtQuick\nimport qs.services // why\nimport qs.lib\nimport qs.lock as Lock\nimport \"A.js\" as A\n"
               "import qs.platform\nimport \"model\"\nimport Quickshell\n\n// A comment\nItem {\n    text: \"import qs.x\"\n}\n")
@@ -95,6 +140,14 @@ def selftest():
     assert ordered(alone, True) == alone
     ui = "module X\nsingleton Mode 1.0 Mode.qml\nPushButton 1.0 PushButton.qml\ninternal Rim Rim.qml\nclassname Plug\n"
     assert shared([Path("shell/a/Mode.qml"), Path("shell/a/Rim.qml"), Path("shell/a/Plug.qml"), Path("shell/a/Push.qml")], ui) == ["shell/a/Mode.qml", "shell/a/Rim.qml"]
+    with tempfile.TemporaryDirectory() as tmp:
+        shell, lib = Path(tmp, "shell"), Path(tmp, "lib")
+        for name, text in {"shell/dock/Dock.qml": "import qs.services\nimport Quick\nimport Named as N\nItem {}\n", "shell/services/Mode.qml": "", "shell/services/Mine.qml": "",
+                           "shell/services/Named.qml": "", "lib/Quick/qmldir": "module Quick\nimport Core auto\n", "lib/Core/core.qmltypes": 'exports: ["Core/Mode 2.0"]',
+                           "lib/Core/qmldir": "module Core\n", "lib/Named/qmldir": "module Named\nNamed 1.0 Named.qml\n"}.items():
+            Path(tmp, name).parent.mkdir(parents=True, exist_ok=True)
+            Path(tmp, name).write_text(text, encoding="utf-8")
+        assert beside([shell / "dock/Dock.qml"], shell, [lib]) == ({str(shell / "services/Mode.qml"): "Quick"}, {"Quick"})
     print("PASS: import_order.py --selftest")
 
 
@@ -107,8 +160,10 @@ def main():
     paths = list(files())
     count = len(paths)
     same = shared(paths, UI.read_text(encoding="utf-8"))
-    for name in same:
-        print(f"{name}: a type of Grassfield.Ui has this name, and it would be the one that is read: take another", file=sys.stderr)
+    clashes, compared = beside(paths, Path("shell"), INSTALLED)
+    for name, library in sorted({**clashes, **dict.fromkeys(same, "Grassfield.Ui")}.items()):
+        print(f"{name}: a type of {library} has this name, and it would be the one that is read: take another", file=sys.stderr)
+    same = set(same) | set(clashes)
     for path in paths:
         text = path.read_text(encoding="utf-8")
         new = ordered(text, path.parts[1] == "services" and len(path.parts) == 3)
@@ -124,7 +179,7 @@ def main():
     elif wrong or same:
         sys.exit(f"FAIL: {wrong + len(same)} of {count} files")
     else:
-        print(f"PASS: the imports of {count} files are in order")
+        print(f"PASS: the imports of {count} files are in order; names compared with Grassfield.Ui and {len(compared)} installed libraries")
 
 
 if __name__ == "__main__":

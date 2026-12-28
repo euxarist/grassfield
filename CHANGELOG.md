@@ -24,7 +24,7 @@ battery and in Low Power Mode as on mains (Q-164). What was found, and what chan
 - In Low Power Mode the apps in the background get their speed back at once when you return to them.
 - **Opening your session** asks less of the computer: the shell needs about half the processor time to start (ADR-0056), and what nobody looks at waits until
   the menu bar and the Dock are there. Hyprland's notice about `XDG_CURRENT_DESKTOP` no longer comes.
-- **The Dock** is drawn again only when one of its tiles changes, not each time a window opens or takes a new title.
+- **The Dock** is laid out once when a window opens, instead of three or four times, and not at all when none of its tiles changes.
 - **Change User…** is in the Grassfield menu when the computer has several accounts: it locks your session, then shows the login screen (Q-165).
 
 ## 1.0.0-rc16 (release candidate, 2026-12-27)
