@@ -130,7 +130,7 @@ the menu bar, the Dock and every menu stop together.
   its real size falls with the processor's frequency: it weighs most on battery. It never held the runaway it was written for (118 % of a core, under 150 %).
   The compositor is kept by the scheduler: the two units have the same weight.
 - **`MemoryHigh=3G`, `MemoryMax=4G`.** The runaway (9.5 GB) is still stopped; what helpers read no longer reaches the ceiling. P2 stays 608 MB, a measured gate.
-- **What reads much of the disk leaves the unit**: a scope of its own with an idle weight and its own ceiling (`AppLaunch.readerScopeArgv`; the second pass of Search and its
+- **What reads much of the disk leaves the unit**: a scope of its own with half an app's weight and its own ceiling (`AppLaunch.readerScopeArgv`; the second pass of Search and its
   sentences, `docs/specs/search.md`). Their readers run on threads of their own beside the shell's: together they used the quota up. Omarchy gives `session.slice`, where the shell
   runs, five times the weight of the apps' slice: a helper left in the unit would now pass before the browser.
 - `grassfield-security.service` keeps `CPUQuota=150%`, `MemoryHigh=1536M` and `MemoryMax=3G`: it runs no such helper, and was stopped once in the same 40 minutes.

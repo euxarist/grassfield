@@ -150,7 +150,8 @@ kept something waiting for the disk 47 % of the time, 40 minutes after the start
 1. **What it reads**: Desktop, Documents, Downloads, Music, Pictures and Videos, and the files at the top of the home folder; never a folder a program fills by itself (`node_modules`,
    `vendor`, `target`, `build`, `dist`, `venv`...). Session defaults in `packaging/dconf/grassfield.d/60-document-index.conf`, under the person's own choice.
 2. **When**: on the power adapter only, its first reading included. localsearch stops and goes on by itself.
-3. **How**: idle weight, a quarter of a core at most, which is also what spares the disk (a user service has no disk weight, and Omarchy's kyber scheduler no
+3. **How**: a fifth of an app's weight (never the idle one: the service that indexes also answers the searches, and beside a busy processor Files stopped
+   waiting for it), a quarter of a core at most, which is also what spares the disk (a user service has no disk weight, and Omarchy's kyber scheduler no
    priority), 512 MB of memory (`packaging/systemd/localsearch-3.service.d/10-grassfield.conf`).
 
 **Consequences.** Names are found everywhere as before: Search and Files read the disk. Contents outside those folders are found in text files (amendment 2), no longer in a PDF or an office

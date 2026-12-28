@@ -55,8 +55,8 @@ dk() { env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" XDG_RUNTI
 desc="with the profile, the index of documents (localsearch) reads the person's own folders, never on battery, never node_modules (ADR-0027 amendment 3)"
 check test "$(dk index-recursive-directories)" = "['&DESKTOP', '&DOCUMENTS', '&DOWNLOAD', '&MUSIC', '&PICTURES', '&VIDEOS']" -a "$(dk index-single-directories)" = "['\$HOME']" \
   -a "$(dk index-on-battery)" = false -a "$(dk index-on-battery-first-time)" = false -a "$(dk ignored-directories | grep -c "'node_modules'")" = 1
-desc="the index gives way to everything else: its unit's drop-in is installed (idle processor weight, a quarter of a core)"
-check bash -c 'grep -qx "CPUWeight=idle" "$1" && grep -qx "CPUQuota=25%" "$1" && grep -q "for unit in .* localsearch-3; do" "$2"' _ \
+desc="the index gives way to the apps, and still answers a search beside them: its unit's drop-in is installed (a low weight, never the idle one, a quarter of a core)"
+check bash -c 'grep -qx "CPUWeight=20" "$1" && grep -qx "CPUQuota=25%" "$1" && grep -q "for unit in .* localsearch-3; do" "$2"' _ \
   "$root/packaging/systemd/localsearch-3.service.d/10-grassfield.conf" "$root/packaging/arch/PKGBUILD"
 # Omarchy 4.6 writes ':' (no buttons) to the user's database (install/user/first-run/gtk-window-buttons.sh, migration
 # 1795967957): a second scratch user database holds it.

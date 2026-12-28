@@ -336,7 +336,7 @@ Singleton {
         return AppLaunch.helperScopeArgv(argv, description, realSession);
     }
 
-    // argv of a helper that reads much of the disk: a scope of its own that gives way to everything else (AppLaunch.readerScopeArgv).
+    // argv of a helper that reads much of the disk: a scope of its own that gives way to the apps (AppLaunch.readerScopeArgv).
     function readerScoped(argv: var, description: string): var {
         return AppLaunch.readerScopeArgv(argv, description, realSession);
     }

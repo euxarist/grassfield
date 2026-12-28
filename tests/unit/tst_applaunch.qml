@@ -154,11 +154,11 @@ TestCase {
         compare(argv, ["wl-copy"]);
     }
 
-    // What reads much of the disk (Search) gives way to everything else, and its cache is not the shell's memory (ADR-0006, amendment 2026-12-28).
+    // What reads much of the disk (Search) gives way to the apps, and its cache is not the shell's memory (ADR-0006, amendment 2026-12-28).
     function test_readerScopeArgv() {
         const got = AppLaunch.readerScopeArgv(["timeout", "8", "python3", "-I", "f.py", "--whole"], "Grassfield Search files", true);
         compare(got, ["env", "-u", "PIPEWIRE_CONFIG_NAME", "systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--description=Grassfield Search files",
-            "--property=CPUWeight=idle", "--property=MemoryHigh=512M", "--", "timeout", "8", "python3", "-I", "f.py", "--whole"]);
+            "--property=CPUWeight=50", "--property=MemoryHigh=512M", "--", "timeout", "8", "python3", "-I", "f.py", "--whole"]);
         compare(AppLaunch.readerScopeArgv(["python3"], "x", false), ["python3"], "a dev session: unchanged");
     }
 
