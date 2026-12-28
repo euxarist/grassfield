@@ -64,10 +64,9 @@ TestCase {
         has(w, "JSON.stringify({outputs: root.outputs, online: root.online, bar: root.barAssists()}", "bar block");
         has(w, "return BarTone.forcedOutputs()", "bar block source");
         has(w, "function onAssistsChanged()", "rewritten when the assist changes");
-        const i = w.indexOf("id: statusWriter");
-        verify(i > 0);
-        const block = w.substring(i, w.indexOf("}", i));
-        has(block, "atomicWrites: true", "status writer");
+        // A StateFile (shell/lib), which writes whole files and waits for none.
+        verify(/StateFile \{\s*id: statusWriter\b/.test(w), "status writer");
+        has(source("shell/lib/StateFile.qml"), "\n    atomicWrites: true\n", "StateFile");
     }
 
     function test_anUnmeasuredMediaClearsTheAssistAndTheRange() {

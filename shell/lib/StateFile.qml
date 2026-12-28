@@ -7,45 +7,60 @@ import Quickshell.Io
 // FileView::cancelAsync). On a disk another program keeps busy a write lasts seconds, and the second notification, the second app opened
 // stopped the menu bar, the Dock and every menu for as long (report of 2026-12-28). Here the text that comes meanwhile waits its turn: the last
 // one wins, and is written once the disk has taken the one before.
+//
+// Every write starts on the next turn of the event loop, never inside a call: FileView forgets, once it has said `loaded` or `saved`, whatever
+// was started while it said so (FileView::operationFinished), and the end of that write would never be known.
 FileView {
     id: root
 
-    // A write is under way, and what to write after it (null: nothing).
+    // A write is under way (the text it writes: `current`), and what to write after it (null: nothing).
     property bool writing: false
+    property var current: null
     property var next: null
 
     printErrors: false
     atomicWrites: true
 
-    // The binding of `path` is set before the first write and does not change after it: FileView starts nothing without a path. No guard here:
-    // `path` reads as that of the last operation that ended, empty until then (Quickshell 0.3, FileView::updateState).
     function write(text: string): void {
-        if (root.writing) {
-            root.next = text;
+        root.next = text;
+        Qt.callLater(root.flush);
+    }
+
+    function flush(): void {
+        if (root.writing || root.next === null)
             return;
-        }
+        const text = root.next;
+        root.next = null;
         // FileView starts no write, and says nothing, for the text the file has already.
         if (text === root.text())
             return;
+        root.current = text;
         root.writing = true;
         root.setText(text);
     }
 
-    // `saved` comes before FileView lets go of the write: the next one starts on the next turn of the event loop.
-    function written(): void {
-        Qt.callLater(root.follow);
-    }
-
-    function follow(): void {
-        const text = root.next;
-        root.next = null;
+    function ended(): void {
         root.writing = false;
-        if (text !== null)
-            root.write(text);
+        root.current = null;
+        root.flush();
     }
 
-    onSaved: root.written()
-    onSaveFailed: root.written()
+    // FileView reads nothing while it writes: a read that ends under `writing` says that the write never began, for want of a path. It is made
+    // now. No guard on `path` before it: it reads as that of the last operation that ended, empty until then (FileView::updateState).
+    function reread(): void {
+        if (!root.writing)
+            return;
+        root.writing = false;
+        if (root.next === null)
+            root.next = root.current;
+        root.current = null;
+        Qt.callLater(root.flush);
+    }
+
+    onSaved: Qt.callLater(root.ended)
+    onSaveFailed: Qt.callLater(root.ended)
+    onLoaded: root.reread()
+    onLoadFailed: root.reread()
     // An object that goes while the shell runs writes what waited. A shell that is stopped does not come here: the file then keeps its last
     // whole text, as with a FileView.
     Component.onDestruction: {

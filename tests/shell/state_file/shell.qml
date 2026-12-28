@@ -8,7 +8,9 @@ import qs.lib
 //   - StateFile takes the second and the third text without a `saved` inside the call, and the file ends with the last one;
 //   - the text the file has already starts nothing and blocks nothing after it;
 //   - a write that fails lets the next one through;
-//   - what waits when the shell ends is written.
+//   - what waits when the shell ends is written;
+//   - a write asked for while the file is being read (inside `loaded`) does not stop the next ones, which FileView's own way did (the control);
+//   - a write asked for before the file has a path is made once it has one.
 // Prints "state-file: PASS" or the failures.
 ShellRoot {
     id: root
@@ -36,7 +38,7 @@ ShellRoot {
     Process {
         id: prepare
         running: true
-        command: ["sh", "-c", 'rm -rf "$1"; mkdir -p "$1"; for f in plain kept last; do printf old > "$1/$f"; done', "sh", root.dir]
+        command: ["sh", "-c", 'rm -rf "$1"; mkdir -p "$1"; for f in plain kept last early; do printf old > "$1/$f"; done', "sh", root.dir]
         onExited: {
             plain.path = root.dir + "/plain";
             kept.path = root.dir + "/kept";
@@ -58,6 +60,21 @@ ShellRoot {
         id: refused
         property int failed: 0
         onSaveFailed: failed++
+    }
+    // Writes as it is read, as a service that puts its file in order does.
+    StateFile {
+        id: early
+        onLoaded: early.write("in order")
+    }
+    FileView {
+        id: earlyPlain
+        property int saves: 0
+        printErrors: false
+        onLoaded: earlyPlain.setText("in order")
+        onSaved: saves++
+    }
+    StateFile {
+        id: late
     }
     Component {
         id: leaving
@@ -95,8 +112,11 @@ ShellRoot {
                 plain.setText("2");
                 root.check("the control: FileView waits for the write before", root.plainSaved === 1);
                 kept.write("1" + big);
+                kept.flush();
                 kept.write("2" + big);
+                kept.flush();
                 kept.write("3");
+                kept.flush();
                 root.check("no write waited for another", root.saved === 0 && kept.writing && kept.next === "3");
                 root.next();
                 return;
@@ -109,6 +129,7 @@ ShellRoot {
                 root.check("the same text again starts nothing", !kept.writing);
                 kept.write("4");
                 refused.write("a");
+                refused.flush();
                 refused.write("b");
                 root.next();
                 return;
@@ -132,6 +153,25 @@ ShellRoot {
                 if (Date.now() - root.at < 1000)
                     return;
                 root.check("what waited at the end is written", root.read("last") === "the last words");
+                early.path = root.dir + "/early";
+                earlyPlain.path = root.dir + "/plain";
+                late.write("before the path");
+                root.next();
+                return;
+            case 6:
+                if (Date.now() - root.at < 500)
+                    return;
+                root.check("the control: FileView forgets a write begun inside loaded", earlyPlain.saves === 0);
+                root.check("a write inside loaded is made and ends", !early.writing && root.read("early") === "in order");
+                early.write("after");
+                late.path = root.dir + "/late";
+                root.next();
+                return;
+            case 7:
+                if (Date.now() - root.at < 500)
+                    return;
+                root.check("the next write is made", !early.writing && root.read("early") === "after");
+                root.check("a write before the path is made once there is one", !late.writing && root.read("late") === "before the path");
                 root.finish();
                 return;
             }
