@@ -302,7 +302,8 @@ Small C tools drive or measure the NESTED compositor from tests, built on first 
   (an xdg-toplevel where the compositor has no layer-shell) that commits on every frame callback and prints the
   `wp_presentation` feedback of every commit; `tests/tools/presentprobe/build.sh [OUTDIR]` builds it (`wayland-scanner`,
   libwayland-client, `wayland-protocols`' presentation-time and xdg-shell; the wlr-layer-shell file is in its directory). It
-  refuses the owner's socket unless `--real` is given (`just gate-frames --real`, run by the owner).
+  refuses the owner's socket unless `--real` is given (`just gate-frames --real`, run by the owner). `gesturewindow.c`, beside it, is
+  the window its signature gestures open and resize, with the same refusal.
   `tests/shell/frame_pacing_probe.sh` builds it and, when `weston` is installed, runs it against a private headless weston.
 
 All of them are installed as dependencies of Hyprland and Quickshell, so they are build-time requirements of the tests only: they do not belong in the PKGBUILD `depends` (runtime) array. A machine without a C toolchain runs the offline layers; the nested scripts that need a tool say so and stop with exit 2. `tests/tools/hypr-events.py` (python3 standard library) reads Hyprland's event socket for `tests/shell/show_desktop_record.sh`.

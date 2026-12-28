@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Gate P3 from presentation timestamps, offline (ADR-0006 as amended on 2026-11-19): the judge scripts/gates/frame_pacing.py
 # on recorded probe runs, and the probe tests/tools/presentprobe itself (its build, its refusals and, when a weston is
-# installed, a live run against a private headless weston). No session: never the owner's compositor.
+# installed, a live run against a private headless weston, with the harness's gestures played on it). No session: never the owner's
+# compositor.
 #
 # The records of tests/fixtures/frame-pacing/ are real runs of the probe (2026-11-19, the audit's Arch chroot, a loaded 4-core
 # machine) against a headless Weston 15 (pixman, kiosk shell, --refresh-rate in mHz; Weston has no layer-shell, so the probe
@@ -15,6 +16,14 @@
 #                                   must leave out (and call the run inconclusive when it is more than 5 % of the frames)
 #   weston-60-signature.marks       weston-60.txt cut in two windows (owner decision Q-57, gate row P3s): "apps" over frames
 #                                   0 to 60 (98.3 % on time: above P3's 95 %, below P3s' 99 %), "sprout" over 61 to 92 (100 %)
+# The three gestures the compositor draws, 2026-12-28: played by the harness itself (scripts/gates/frame-pacing.sh --real, its own
+# marks) on a private headless sway 1.12 (pixman, 1280x720 at 60 Hz, layer-shell, so the probe is its 1x1 layer), with stand-ins for the
+# shell and the plugin and a scripted pointer for the hand. They are references for the judge and the windows, NOT measurements of
+# Grassfield: sway has no animation and no plugin.
+#   sway-60-desktop-switch.*        3 round trips between two desktops
+#   sway-60-sprout.*                5 openings of the gate's window
+#   sway-60-resize.*                the window's edge dragged left and right for 3 s
+#   sway-60-sprout-stops.*          the same openings, the COMPOSITOR stopped (SIGSTOP) 60 ms in each
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 fx=$root/tests/fixtures/frame-pacing
@@ -87,6 +96,22 @@ expect "a desktop switch at 98.3 %: FAIL at 99 %" "$rc:$(has "$last" "(needs >= 
 run --presented "$fx/weston-60.txt" --marks "$work/switch.marks" --surface mixed --session nested --min-frames 10
 expect "the same in the nested session: an indicative fail" "$rc:$(has "$last" "NESTED FAIL")" 1:yes
 
+# The three gestures the compositor draws, from the harness's own records and marks.
+gesture() { run --presented "$fx/sway-60-$1.txt" --marks "$fx/sway-60-$1.marks" --surface "${1%-stops}" --session real "${@:2}"; } # <record> [judge's options]
+gesture desktop-switch
+expect "a desktop switch, 3 times there and back: PASS at 99 %" "$rc:$(has "$last" "PASS: 254/254 frames on time")$(has "$last" "(needs >= 99 % (signature gesture, Q-57)")" 0:yesyes
+expect "a desktop switch: six windows" "$(has "$out" "desktop-switch (6 windows)")" yes
+gesture sprout
+expect "Sprout, 5 openings: PASS at 99 %" "$rc:$(has "$out" "sprout (5 windows): 134/134 frames on time")" 0:yes
+gesture resize
+expect "a resize of 3 s: PASS at 99 %" "$rc:$(has "$out" "resize (1 window): 179/179 frames on time")" 0:yes
+# One stall per opening: 95.7 % of the frames are on time, which P3 would take; P3s does not.
+gesture sprout-stops
+expect "Sprout with one stall per opening: FAIL at 99 %" "$rc:$(has "$last" "112/117 frames on time (<= 1.2 periods = 20.00 ms) = 95.7 %")" 1:yes
+expect "Sprout with one stall per opening: the stall is printed" "$(has "$last" "worst stall 76.12 ms (4.6 periods), 16 missed")" yes
+gesture sprout-stops --signature-share 95
+expect "the same record would pass at P3's 95 %" "$rc" 0
+
 # Usage and unreadable input: never a pass.
 run --presented "$work/none.txt" --surface x --session real
 expect "an unreadable record: exit 2" "$rc" 2
@@ -104,6 +129,11 @@ if command -v wayland-scanner >/dev/null && pkg-config --exists wayland-client w
       "$(XDG_RUNTIME_DIR=$work WAYLAND_DISPLAY=wayland-1 "$bin" --seconds 1 2>&1 >/dev/null; echo "rc $?")" \
       "presentprobe: refusing the owner's Wayland socket (wayland-1) without --real"$'\n'"rc 2"
     expect "a bad argument: exit 2" "$(WAYLAND_DISPLAY=none "$bin" --size 0 >/dev/null 2>&1; echo $?)" 2
+    window=$("$root/tests/tools/presentprobe/build.sh" "$work/tools" gesturewindow 2>"$work/build.err")
+    expect "the gate's window builds (-Wall -Wextra -Werror)" "$([[ -x $window ]] && echo yes || cat "$work/build.err")" yes
+    expect "the gate's window refuses the owner's socket without --real" \
+      "$(XDG_RUNTIME_DIR=$work WAYLAND_DISPLAY=wayland-1 "$window" 2>&1 >/dev/null; echo "rc $?")" \
+      "gesturewindow: refusing the owner's Wayland socket (wayland-1) without --real"$'\n'"rc 2"
     expect "no compositor on the socket: exit 1" "$(XDG_RUNTIME_DIR=$work WAYLAND_DISPLAY=gf-none "$bin" --seconds 1 >/dev/null 2>&1; echo $?)" 1
     # Live, when a weston is installed: a private headless weston at 120 Hz in this test's own runtime directory.
     if command -v weston >/dev/null; then
@@ -124,10 +154,27 @@ if command -v wayland-scanner >/dev/null && pkg-config --exists wayland-client w
         # The harness's --real path end to end on this private weston: the probe started and stopped around the requests, one
         # mark per request, the shell's IPC called (a stub qs: no shell here), the record judged on the real session's terms.
         mkdir -p "$work/stub"
-        printf '#!/bin/sh\necho "$*" >>"%s/ipc.log"\n' "$work" >"$work/stub/qs"
+        # The desktop the stand-in shows is in $work/desktop; with $work/stuck it does not change (a locked session).
+        cat >"$work/stub/qs" <<STUB
+#!/bin/sh
+echo "\$*" >>"$work/ipc.log"
+[ -e "$work/stuck" ] && exit 0
+case "\$*" in *"desktops go next") echo 2 >"$work/desktop" ;; *"desktops go previous") echo 1 >"$work/desktop" ;; esac
+STUB
+        cat >"$work/stub/hyprctl" <<STUB
+#!/bin/sh
+case "\$*" in
+  "activeworkspace -j") echo "{\"id\": \$(cat "$work/desktop")}" ;;
+  "animations -j") echo "[[{\"name\": \"workspaces\", \"enabled\": true, \"style\": \"\$(cat "$work/style")\"}], []]" ;;
+  "-j grassfield") echo "{\"features\": [\$(cat "$work/features")]}" ;;
+  "monitors -j") echo '[{"focused": false, "transform": 0, "width": 100, "height": 100, "scale": 1, "x": 0, "y": 0}, {"focused": true, "transform": 1, "width": 1080, "height": 1920, "scale": 1.25, "x": 100, "y": 0}]' ;;
+  *) echo "\$*" >>"$work/dispatch.log" ;;
+esac
+STUB
+        echo 1 >"$work/desktop"; echo slide >"$work/style"; echo '"sprout"' >"$work/features"
         printf '#!/bin/sh\necho %s\n' "$$" >"$work/stub/systemctl"
         printf '#!/bin/sh\necho balanced\n' >"$work/stub/powerprofilesctl"
-        chmod +x "$work/stub/qs" "$work/stub/systemctl" "$work/stub/powerprofilesctl"
+        chmod +x "$work/stub/qs" "$work/stub/systemctl" "$work/stub/powerprofilesctl" "$work/stub/hyprctl"
         # The power the harness reads (Q-164): on mains in Balanced, whatever this machine is.
         mkdir -p "$work/power/AC"
         echo Mains >"$work/power/AC/type" && echo 1 >"$work/power/AC/online"
@@ -144,6 +191,41 @@ if command -v wayland-scanner >/dev/null && pkg-config --exists wayland-client w
         expect "harness --real: the probe's record ends cleanly (SIGINT)" "$(grep -c '^# end presented' "$rec.presented" 2>/dev/null)" 1
         expect "harness --real: a verdict on the real session's terms" "$(has "$harness" "P3 overview (n=2) [real, wp_presentation]: ")" yes
         expect "harness --real: its exit code is the verdict's" "$hrc" "$(python3 -I "$judge" --presented "$rec.presented" --marks "$rec.marks" --surface x --session real >/dev/null; echo $?)"
+        # The gestures the compositor draws, played by the same path. record_of <harness's output> <surface>: the path of its files.
+        record_of() { sed -n "s/^P3: records in \(.*\) (\*\.\(.*\)\.\*)\$/\1\/$2.\2/p" <<<"$1"; }
+        : >"$work/ipc.log"
+        harness=$(frames_real desktop-switch 1)
+        rec=$(record_of "$harness" desktop-switch)
+        expect "desktop-switch: to the next desktop and back, through the shell's own keys' path" "$(tr '\n' ';' <"$work/ipc.log")" \
+          "ipc --pid $$ call desktops go next;ipc --pid $$ call desktops go previous;"
+        expect "desktop-switch: a mark per switch, 250 ms + motion.slow + 100 ms = $win ms" "$(awk '{ print $1, $3 }' "$rec.marks" | tr '\n' ';')" "desktop-switch $win;desktop-switch $win;"
+        expect "desktop-switch: the gate's window was there, and is gone" "$(awk '{ print $1 }' "$rec.window" | tr '\n' ' ')" "# ready open closed "
+        touch "$work/stuck"
+        harness=$(frames_real desktop-switch 1); hrc=$?
+        rm "$work/stuck"
+        expect "desktop-switch: a desktop that does not change has no verdict" "$hrc:$(has "$harness" "P3 desktop-switch: INCONCLUSIVE: the desktop did not change")" 2:yes
+        echo fade >"$work/style"
+        harness=$(frames_real desktop-switch 1); hrc=$?
+        echo slide >"$work/style"
+        expect "desktop-switch: Reduce Motion has no verdict" "$hrc:$(has "$harness" "INCONCLUSIVE: a desktop switch does not slide here (fade)")" 2:yes
+        : >"$work/dispatch.log"
+        harness=$(frames_real sprout 2)
+        rec=$(record_of "$harness" sprout)
+        sprout_win=$(($(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["motion"]["sproutDuration"]["value"])' "$root/ui/tokens/tokens.json") + 100))
+        # The focused display is turned: 1920 x 1080 device pixels at 1.25 from x = 100, so 1536 x 864 points; its bottom centre.
+        call='dispatch hl.plugin.grassfield.sprout("gf-gesture-window", 844, 808, 48, 48)'
+        expect "sprout: each opening is announced from a tile at the bottom centre of the focused display" "$(<"$work/dispatch.log")" "$call"$'\n'"$call"
+        expect "sprout: a mark per opening, motion.sproutDuration + 100 ms = $sprout_win ms" "$(awk '{ print $1, $3 }' "$rec.marks" | tr '\n' ';')" "sprout $sprout_win;sprout $sprout_win;"
+        expect "sprout: the window opened twice, each time inside its mark" \
+          "$(awk -v ms="$sprout_win" 'FNR == NR { m[++i] = $2; next } $1 == "open" { d = ($2 - m[++o]) / 1e6; if (d >= 0 && d < ms) k++ } END { print o, k }' "$rec.marks" "$rec.window")" "2 2"
+        echo '"minimize"' >"$work/features"
+        harness=$(frames_real sprout 1); hrc=$?
+        echo '"sprout"' >"$work/features"
+        expect "sprout: without the plugin's feature, no verdict" "$hrc:$(has "$harness" "INCONCLUSIVE: the compositor plugin does not offer \"sprout\"")" 2:yes
+        harness=$(frames_real --hand-seconds 1 resize); hrc=$?
+        expect "resize: a window nobody resizes has no verdict" "$hrc:$(has "$harness" "INCONCLUSIVE: the window was being resized for 0 % of the time")" 2:yes
+        harness=$("$root/scripts/gates/frame-pacing.sh" --proxy --out "$work/fp" sprout 1 2>&1); hrc=$?
+        expect "--proxy does not judge what the compositor draws" "$hrc:$(has "$harness" "P3 sprout: INCONCLUSIVE")" 2:yes
         # The same on battery in Low Power Mode: the numbers, and no verdict while the owner has set no threshold for it.
         mkdir -p "$work/power/BAT0"
         echo Battery >"$work/power/BAT0/type" && echo Discharging >"$work/power/BAT0/status" && echo 0 >"$work/power/AC/online"
