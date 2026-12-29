@@ -123,10 +123,16 @@ def page(service, do, seen, fake, now):
     do("continue", OTHER, "A recipe")
     time.sleep(0.6)
     check("one page at a time", helper.read_text().count("SENT") == before + 1 and "CANCEL" not in helper.read_text(), helper.read_text())
+    # A busy page: the copy alone is asked for again until it comes.
+    got = seen("a copy that does not come is asked for again", lambda s: ['"CTRL", "L"' in a for a in s["asked"][-3:]] == [True, False, False])["asked"][-2:]
+    check("the copy alone", all('"CTRL", "C"' in a for a in got), got)
     do("lock", True)
     service.asked()
     do("lock", False)
     service.asked()
+    asked = len(now()["asked"])
+    time.sleep(1.5)
+    check("and no more once it is over", len(now()["asked"]) == asked, now()["asked"][asked:])
     # What the service does not take for an address is said, and is not where the next one goes.
     address.write_text("ADDRESS https://me:secret@example.org/\n")
     do("continue", OTHER, "A recipe")

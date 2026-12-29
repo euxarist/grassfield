@@ -62,6 +62,10 @@ const LEND_WAIT_MS = 11000;
 
 // The page's address is selected and copied: every browser has these keys.
 const COPY_ADDRESS = [["CTRL", "L"], ["CTRL", "C"]];
+// A browser hands each key to its page first: while that page is busy, the address is not selected yet when the copy is asked for, and nothing
+// is copied. The copy alone is asked for again after each of these times, until it comes or its helper gives up (insertion.h kCopyMs, 6 s).
+const COPY_AGAIN = [["CTRL", "C"]];
+const COPY_AGAIN_MS = [500, 800, 1200, 1700];
 // Then the page has the keyboard back, and its field. Escape only closes the suggestions when they are open, and a second one would go to the
 // page when they are not. Chromium has a key for it. In Firefox that key forgets the page's field; opening the find bar and closing it does
 // not, suggestions or not.
