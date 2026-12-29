@@ -175,6 +175,7 @@ namespace gf::connect {
             if (note.address == address)
                 note.id.reset();
         }
+        m_calls.unnotified(address);
         // It may be the one that is speaking.
         session->disconnect(this);
         session->deleteLater();
@@ -197,19 +198,17 @@ namespace gf::connect {
             return;
         if (title.isEmpty())
             title = name;
-        if (event.ringing) {
-            m_calls.notified(address, title, texts.app == kPhone ? QString() : name);
-            // Its call is in the menu bar already, with its sound.
-            if (m_calls.ringing(address))
-                return;
-        }
+        const auto rings = [&] { m_calls.notified(address, event.id, title, texts.app == kPhone ? QString() : name); };
+        // Its call is in the menu bar already, with its sound.
+        if (event.ringing && m_calls.ringing(address))
+            return rings();
         const QString key  = QStringList{texts.app, texts.date, title, body}.join(QChar(0x1f));
         Note*         note = byKey(address, key);
         if (note) {
             // Told again after it came back: the same, under another number.
             note->id = event.id;
             if (event.kind == alerts::Event::Kind::Added)
-                return;
+                return event.ringing ? rings() : void();
         } else if (const auto same = std::find_if(m_notes.begin(), m_notes.end(), [&](const Note& n) { return n.address == address && n.id == event.id; }); same != m_notes.end()) {
             note      = &*same;
             note->key = key;
@@ -224,6 +223,8 @@ namespace gf::connect {
             m_notes.append({address, event.id, key});
             note = &m_notes.last();
         }
+        if (event.ringing)
+            rings();
 
         Post post;
         post.app      = name;
@@ -237,9 +238,10 @@ namespace gf::connect {
             post.hints.insert(QStringLiteral("suppress-sound"), true);
         if (event.ringing)
             post.timeoutMs = 0; // as long as it rings
-        // The phone's own words: what they do is its app's to know.
+        // The phone's own words: what they do is its app's to know. Of a call they are ours, since Answer brings its sound here.
         for (const auto& [has, action, label] : {std::tuple(event.positive, QStringLiteral("positive"), texts.positive), std::tuple(event.negative, QStringLiteral("negative"), texts.negative)}) {
-            if (const QString words = cleanText(label, kActionLength); has && !words.isEmpty())
+            const bool answer = action == QLatin1String("positive");
+            if (const QString words = event.ringing ? (answer ? tr("Answer") : tr("Decline")) : cleanText(label, kActionLength); has && !words.isEmpty())
                 post.actions << action << words;
         }
         const bool whatsApp = kWhatsApp.contains(texts.app);
@@ -260,8 +262,7 @@ namespace gf::connect {
             note->ringing = true;
             // Its calls come here: this one is about to, unless its app does not make a call of the phone's of it.
             if (note->shown == 0 && m_calls.showsFrom(address)) {
-                if (std::exchange(note->held, true))
-                    return;
+                note->held = true;
                 QTimer::singleShot(kRingMs, this, [this, address, key] {
                     if (Note* waiting = byKey(address, key); waiting && waiting->held)
                         show(*waiting);
@@ -345,11 +346,11 @@ namespace gf::connect {
     }
 
     void PhoneAlerts::gone(const QString& address, quint32 id) {
+        // Closed here or not, its call is over, or goes on.
+        m_calls.unnotified(address, id);
         m_notes.removeIf([&](const Note& n) {
             if (n.address != address || n.id != id)
                 return false;
-            if (n.ringing)
-                m_calls.unnotified(address);
             if (n.shown)
                 m_notices.close(n.shown);
             return true;
@@ -377,6 +378,7 @@ namespace gf::connect {
 
     void PhoneAlerts::drop(const QString& address) {
         m_since.remove(address);
+        m_calls.unnotified(address);
         m_notes.removeIf([&](const Note& n) {
             if (n.address != address)
                 return false;

@@ -256,7 +256,7 @@ TestCase {
         verify(says(t.page, "No phone in Bluetooth gives its calls"));
         const read = phones => t.backend.finished("connect.state", true, JSON.stringify(Object.assign(JSON.parse(stateOf([])), {phones: phones})));
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}, {address: "aa", name: "x", calls: true}, null]);
-        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, open: true}]); // "open" came later than "calls"
+        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, open: true, near: false}]); // "open" and "near" came later than "calls"
         verify(says(t.page, "Calls of “Pixel”"));
         verify(!says(t.page, "No phone in Bluetooth") && !says(t.page, "Not connected. Bring it near"));
         const toggle = findChild(t.page, "calls-AA:BB:CC:DD:EE:0F");
@@ -270,6 +270,8 @@ TestCase {
         // Away, it stays in the list and says why nothing rings here; switched off, there is nothing to say.
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, open: false}]);
         verify(says(t.page, "Not connected. Bring it near this computer, with its Bluetooth on."));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, open: false, near: true}]);
+        verify(!says(t.page, "Not connected. Bring it near") && says(t.page, "Connected, but its calls do not come here. They will when it rings."));
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: false, open: false}]);
         verify(!says(t.page, "Not connected. Bring it near"));
         compare(Connect.calls("AA:BB", true), null);

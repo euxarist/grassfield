@@ -35,6 +35,12 @@ namespace {
             open = false;
             removed(kRoot, kPhone, QStringLiteral("org.pipewire.Telephony.AudioGateway1"));
         }
+        // The phone sends its call's sound here.
+        void sounds() {
+            QDBusMessage changed = QDBusMessage::createSignal(kPhone, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("PropertiesChanged"));
+            changed.setArguments({QStringLiteral("org.pipewire.Telephony.AudioGatewayTransport1"), QVariantMap{{QStringLiteral("State"), QStringLiteral("active")}}, QStringList()});
+            m_bus.send(changed);
+        }
         // "": it ends.
         void call(const QString& state, const QString& number = {}) {
             const bool known = !m_state.isEmpty();
@@ -126,7 +132,15 @@ namespace {
             OnBluetooth::TearDown();
         }
 
-        const QString                  kOpen = QStringLiteral("ConnectProfile 0000111f"), kLeave = QStringLiteral("DisconnectProfile 0000110a");
+        // What the person was told of a sound that stayed on the phone.
+        bool told() const {
+            return std::any_of(server.shown.cbegin(), server.shown.cend(), [](const QVariantList& s) { return s.value(3).toString().startsWith(QLatin1String("The sound of the call")); });
+        }
+        bool open() {
+            return waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Open && calls->showsFrom(bluez->kAddress); }, CallLink::kSettleMs + 1500);
+        }
+
+        const QString                  kOpen = QStringLiteral("ConnectProfile 0000111f"), kLeave = QStringLiteral("DisconnectProfile 0000110a"), kClose = QStringLiteral("DisconnectProfile 0000111f");
         std::unique_ptr<FakeTelephony> pipewire;
         QJsonObject                    said; // the call, as the menu bar has it
     };
@@ -142,10 +156,58 @@ namespace {
         // What it plays comes along: nobody asked for it.
         bluez->plays();
         ASSERT_TRUE(waitFor([this] { return bluez->links == QStringList({kOpen, kLeave}); }));
-        // It closes the link and stays connected: it is opened again.
+        // Somebody closes the link on the phone, which stays there: it is not opened again until the phone rings, or comes back.
         pipewire->closes();
         ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Closed; }));
-        EXPECT_TRUE(waitFor([this] { return bluez->links.count(kOpen) == 2; }, CallLink::kFirstMs + 2000));
+        EXPECT_FALSE(waitFor([this] { return bluez->links.count(kOpen) > 1; }, CallLink::kFirstMs + 500));
+        bluez->leaves();
+        ASSERT_TRUE(waitFor([this] { return !bluetooth->phones().first().connected && phones->phones().first().state == PhoneAlerts::Phone::State::Away; }));
+        comes(QStringLiteral("service0020"));
+        EXPECT_TRUE(open());
+        EXPECT_EQ(bluez->links.count(kOpen), 2);
+    }
+
+    // Too far for its calls, near enough for its notifications: nobody closed anything, so the link is asked for again. Which of the two
+    // ends is heard first does not matter.
+    TEST_F(OnTheLink, ALinkThatWasLostIsOpenedAgain) {
+        bluez->classic = false;
+        heard();
+        for (const int times : {1, 2, 3}) {
+            ASSERT_TRUE(waitFor([&] { return bluez->links.count(kOpen) == times && link->state(bluez->kAddress) == CallLink::State::Open; }, 2 * CallLink::kFirstMs + 1000)) << times;
+            bluez->usual();
+            ASSERT_TRUE(waitFor([this] { return bluetooth->phones().first().usual(); }));
+            if (times == 3)
+                break;
+            if (times == 1)
+                pipewire->closes();
+            bluez->usual("Timeout");
+            waitFor([] { return false; }, 50);
+            if (times == 2)
+                pipewire->closes();
+        }
+        ASSERT_FALSE(waitFor([] { return false; }, CallLink::kTogetherMs));
+        // Somebody closed it on the phone. Nothing uses the usual link any more: bluetoothd closes it too, and that is no reason to ask.
+        pipewire->closes();
+        ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Closed; }));
+        bluez->usual("Local");
+        EXPECT_FALSE(waitFor([this] { return bluez->links.count(kOpen) > 3; }, CallLink::kFirstMs));
+    }
+
+    // The person disconnects the phone here. Its notifications come back by themselves, its calls only when it rings.
+    TEST_F(OnTheLink, APhoneThatWasLetGoIsLeftAlone) {
+        heard();
+        ASSERT_TRUE(open());
+        pipewire->closes();
+        bluez->parts("org.bluez.Device1", "Local");
+        bluez->leaves();
+        ASSERT_TRUE(waitFor([this] { return !bluetooth->phones().first().connected && phones->phones().first().state == PhoneAlerts::Phone::State::Away; }));
+        comes(QStringLiteral("service0020"));
+        link->look();
+        EXPECT_FALSE(waitFor([this] { return bluez->links.size() > 1; }, CallLink::kSettleMs + 1000));
+        bluez->tell(0, 0, 1);
+        ASSERT_TRUE(is(PhoneAlerts::Phone::State::Live));
+        notifies();
+        EXPECT_TRUE(waitFor([this] { return bluez->links == QStringList({kOpen, kOpen}); }, 1000));
     }
 
     // Never to a phone whose calls the person switched off, nor to one that has none to give.
@@ -159,10 +221,29 @@ namespace {
         // Switched on, it does not wait.
         EXPECT_EQ(calls->setAllowed(bluez->kAddress, true), QString());
         EXPECT_TRUE(waitFor([this] { return bluez->links == QStringList{kOpen}; }, 500));
+        // Switched off, the phone does not keep this computer as its hands-free set.
+        ASSERT_TRUE(open());
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        EXPECT_TRUE(waitFor([this] { return bluez->links == QStringList({kOpen, kClose}); }, 500));
         EXPECT_EQ(calls->setAllowed(QStringLiteral("AA:BB:CC:DD:EE:01"), false), QStringLiteral("unknown"));
-        // The person connected it for its music: that is not ours to take away.
-        ASSERT_TRUE(waitFor([this] { return pipewire->open; }));
-        EXPECT_FALSE(bluez->links.contains(kLeave));
+    }
+
+    // Another computer offers the same profile, and a phone can be blocked.
+    TEST_F(OnTheLink, IsOpenedToAPhoneAlone) {
+        bluez->uuids = QStringList{kCallsOf};
+        bluez->icon  = QStringLiteral("computer");
+        pipewire     = std::make_unique<FakeTelephony>(*m_theirs);
+        start();
+        telephony->start();
+        ASSERT_TRUE(pipewire->starts());
+        bluez->connects();
+        bluez->pairs(bluez->uuids);
+        EXPECT_FALSE(waitFor([this] { return !bluez->links.isEmpty(); }, CallLink::kNearMs + 500));
+        EXPECT_TRUE(calls->phones().isEmpty());
+        bluez->says({{QStringLiteral("Icon"), QStringLiteral("phone")}, {QStringLiteral("Blocked"), true}});
+        EXPECT_FALSE(waitFor([this] { return !calls->phones().isEmpty() || !bluez->links.isEmpty(); }, CallLink::kSettleMs + 500));
+        bluez->says({{QStringLiteral("Blocked"), false}});
+        EXPECT_TRUE(waitFor([this] { return !calls->phones().isEmpty() && calls->phones().first().near; }));
     }
 
     TEST_F(OnTheLink, AMusicOfTheirOwnIsLeftAlone) {
@@ -172,6 +253,27 @@ namespace {
         ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Open; }));
         bluez->plays();
         EXPECT_FALSE(waitFor([this] { return !bluez->links.isEmpty(); }, CallLink::kNearMs + 500));
+    }
+
+    // It was connected by the person, for its music: this computer waits for it to open the link itself, and what comes after is not ours to
+    // take away either.
+    TEST_F(OnTheLink, TheMusicOfAPhoneThatWasConnectedIsLeftAlone) {
+        bluez->classic = true;
+        heard();
+        EXPECT_FALSE(waitFor([this] { return !bluez->links.isEmpty(); }, CallLink::kSettleMs + 1500));
+        ASSERT_TRUE(waitFor([this] { return bluez->links == QStringList{kOpen}; }, CallLink::kItselfMs));
+        bluez->plays();
+        EXPECT_FALSE(waitFor([this] { return bluez->links.contains(kLeave); }, 500));
+    }
+
+    // The phone was in a call when the link came, and sent the sound before it was told not to: the link goes, and the sound with it.
+    TEST_F(OnTheLink, ASoundThatNobodyAskedForGoesBack) {
+        heard();
+        ASSERT_TRUE(open());
+        pipewire->call(QStringLiteral("active"), QStringLiteral("112"));
+        pipewire->sounds();
+        EXPECT_TRUE(waitFor([this] { return bluez->links.contains(kClose); }, 1000));
+        EXPECT_FALSE(pipewire->acts.contains(QStringLiteral("Activate")));
     }
 
     // It rings: the link is opened at once, the call takes the notification's place in the menu bar, with the name and the app that the
@@ -203,12 +305,72 @@ namespace {
         EXPECT_EQ(word("subtitle"), QStringLiteral("Incoming call on “Ewa’s phone”"));
     }
 
+    // A name is that of the call which was notified, and of no other: not of the next one after the person declined, or closed it, nor of
+    // one that the person makes.
+    TEST_F(OnTheLink, ANameDoesNotPassToAnotherCall) {
+        heard();
+        ASSERT_TRUE(open());
+        notifies("net.x.Chat");
+        ASSERT_TRUE(shown(1));
+        clicks(1, "negative");
+        says("NotificationClosed", {1u, 2u});
+        ASSERT_TRUE(waitFor([this] { return bluez->written.contains(alerts::action(9, false).toHex()); }));
+        bluez->tell(2, 0, 9, 1);
+        waitFor([] { return false; }, 100);
+        pipewire->call(QStringLiteral("incoming"), QStringLiteral("112"));
+        ASSERT_TRUE(phase("ringing"));
+        EXPECT_EQ(word("title"), QStringLiteral("112"));
+        EXPECT_EQ(word("subtitle"), QStringLiteral("Incoming call on “Ewa’s phone”"));
+        pipewire->call({});
+        // It still rings there, and the person makes a call.
+        notifies("net.x.Chat", 10);
+        ASSERT_TRUE(shown(2));
+        pipewire->call(QStringLiteral("dialing"), QStringLiteral("113"));
+        ASSERT_TRUE(phase("dialing"));
+        EXPECT_EQ(word("title"), QStringLiteral("113"));
+        pipewire->call({});
+        // The phone leaves while it rings.
+        bluez->leaves();
+        ASSERT_TRUE(waitFor([this] { return !bluetooth->phones().first().connected && phones->phones().first().state == PhoneAlerts::Phone::State::Away; }));
+        pipewire->call(QStringLiteral("incoming"), QStringLiteral("114"));
+        ASSERT_TRUE(waitFor([this] { return word("title") == QStringLiteral("114"); }));
+    }
+
+    // Answered for nothing: with the calls switched off the phone alone has it, and a caller can give up. No other call takes its place, and
+    // nothing is said of it.
+    TEST_F(OnTheLink, AnAnswerIsForItsCallAlone) {
+        heard();
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        notifies();
+        ASSERT_TRUE(shown(1));
+        clicks(1, "positive");
+        ASSERT_TRUE(waitFor([this] { return bluez->written.contains(alerts::action(9, true).toHex()); }));
+        bluez->tell(2, 0, 9, 1);
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, true), QString());
+        ASSERT_TRUE(open());
+        // Another one goes on already.
+        pipewire->call(QStringLiteral("active"), QStringLiteral("112"));
+        ASSERT_TRUE(phase("active"));
+        notifies("net.x.Chat", 10);
+        ASSERT_TRUE(shown(2));
+        clicks(2, "positive");
+        EXPECT_FALSE(waitFor([this] { return pipewire->acts.contains(QStringLiteral("Activate")); }, 500));
+        pipewire->call({});
+        // The one that was answered comes, and its caller gives up.
+        pipewire->call(QStringLiteral("incoming"), QStringLiteral("113"));
+        ASSERT_TRUE(waitFor([this] { return word("title") == QStringLiteral("Ama Mensah"); }));
+        pipewire->call({});
+        waitFor([] { return false; }, 100);
+        pipewire->call(QStringLiteral("active"), QStringLiteral("114")); // answered by hand on the phone
+        EXPECT_FALSE(waitFor([this] { return told() || pipewire->acts.contains(QStringLiteral("Activate")); }, Calls::kAnswerMs + 500));
+    }
+
     // An iPhone that is away comes by itself, and is not called: that would keep bluetoothd busy while it comes.
     TEST_F(OnTheLink, AnIphoneThatIsAwayIsNotCalled) {
         heard();
         bluez->leaves();
-        ASSERT_TRUE(is(PhoneAlerts::Phone::State::Away));
-        link->hurry();
+        ASSERT_TRUE(waitFor([this] { return !bluetooth->phones().first().connected && phones->phones().first().state == PhoneAlerts::Phone::State::Away; }));
+        link->look();
         link->hurry(bluez->kAddress);
         EXPECT_FALSE(waitFor([this] { return !bluez->links.isEmpty(); }, 500));
         comes(QStringLiteral("service0020"));
@@ -223,7 +385,7 @@ namespace {
         bluez->leaves();
         ASSERT_TRUE(waitFor([this] { return !bluetooth->phones().first().connected; }));
         bluez->paging = true;
-        link->hurry();
+        link->hurry(bluez->kAddress);
         ASSERT_TRUE(waitFor([this] { return bluez->links.size() == 1; }));
         bluez->comes(QStringLiteral("service0020"));
         ASSERT_TRUE(waitFor([this] { return bluetooth->phones().first().connected; }));
@@ -282,6 +444,15 @@ namespace {
         ASSERT_TRUE(phase("ringing"));
         EXPECT_EQ(word("title"), QStringLiteral("Ama Mensah"));
         EXPECT_FALSE(waitFor([this] { return server.shown.size() > 1; }, PhoneAlerts::kRingMs + 300));
+        pipewire->call({});
+        // Its words change while it waits for its call: it shows all the same, with our own words for what Answer does.
+        notifies("net.x.Chat", 11);
+        waitFor([] { return false; }, 300);
+        bluez->news[11].title = "Kofi";
+        bluez->tell(1, 8 | 16, 11, 1);
+        ASSERT_TRUE(shown(2));
+        EXPECT_EQ(server.text(1, 3), QStringLiteral("Kofi"));
+        EXPECT_EQ(server.actions(1), (QStringList{QStringLiteral("positive"), QStringLiteral("Answer"), QStringLiteral("negative"), QStringLiteral("Decline")}));
     }
 
 } // namespace

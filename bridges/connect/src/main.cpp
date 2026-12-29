@@ -197,10 +197,7 @@ int main(int argc, char** argv) {
             log(QStringLiteral("no socket for the shell: %1").arg(error));
     }
 
-    Wake wake([&engine, &callLink] {
-        engine.refresh();
-        callLink.hurry();
-    });
+    Wake wake([&engine] { engine.refresh(); }, [&callLink] { callLink.look(); });
     if (!dev)
         wake.follow(QDBusConnection::systemBus());
 

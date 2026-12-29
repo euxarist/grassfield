@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <optional>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -112,6 +113,18 @@ namespace gf::connect::pretend {
                     signal("InterfacesAdded", {QVariant::fromValue(it.key()), QVariant::fromValue(it.value())});
             }
         }
+        // The usual Bluetooth link, beside the low-energy one of its notifications; "": it comes, else why it ends.
+        void usual(const char* why = nullptr) {
+            classic = !why;
+            if (why)
+                parts("org.bluez.Bearer.BREDR1", why);
+            changed(kPhone, QStringLiteral("org.bluez.Bearer.BREDR1"), {{QStringLiteral("Connected"), !why}});
+        }
+        void parts(const char* interface, const char* why) {
+            QDBusMessage message = QDBusMessage::createSignal(kPhone, QLatin1String(interface), QStringLiteral("Disconnected"));
+            message.setArguments({QStringLiteral("org.bluez.Reason.") + QLatin1String(why), QStringLiteral("said")});
+            m_bus.send(message);
+        }
         void leaves() {
             hangUp();
             const Objects all = objects();
@@ -122,10 +135,11 @@ namespace gf::connect::pretend {
             connected = false;
             changed(kPhone, QStringLiteral("org.bluez.Device1"), {{QStringLiteral("Connected"), false}});
         }
-        void pairs() {
+        void pairs(const QStringList& has = {alerts::kService.toUpper()}) {
             paired = true;
-            changed(kPhone, QStringLiteral("org.bluez.Device1"), {{QStringLiteral("Paired"), true}, {QStringLiteral("UUIDs"), QStringList{alerts::kService.toUpper()}}});
+            says({{QStringLiteral("Paired"), true}, {QStringLiteral("UUIDs"), has}});
         }
+        void says(const QVariantMap& properties) { changed(kPhone, QStringLiteral("org.bluez.Device1"), properties); }
 
         void tell(int kind, int flags, quint32 id, int category = 4) {
             const QByteArray bytes = packet(kind, flags, category, id);
@@ -221,6 +235,8 @@ namespace gf::connect::pretend {
         bool                  paging = false; // the phone is called and has not answered yet
         void                  pageFails() { m_bus.send(m_paged.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), QStringLiteral("br-connection-page-timeout"))); }
         QString               modalias, icon;
+        bool                  blocked = false;
+        std::optional<bool>   classic; // the usual link is there; nothing: an older bluetoothd, which does not say
 
         const QString kAdapter = QStringLiteral("/org/bluez/hci0"), kPhone = kAdapter + QStringLiteral("/dev_AA_BB_CC_DD_EE_0F"), kAddress = QStringLiteral("AA:BB:CC:DD:EE:0F");
 
@@ -258,7 +274,9 @@ namespace gf::connect::pretend {
             out[QDBusObjectPath(kPhone)][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), kAddress}, {QStringLiteral("Alias"), QStringLiteral("Ewa’s\u202E phone")},
                                                                                 {QStringLiteral("Paired"), paired}, {QStringLiteral("Connected"), connected},
                                                                                 {QStringLiteral("UUIDs"), paired ? uuids : QStringList()}, {QStringLiteral("Modalias"), modalias},
-                                                                                {QStringLiteral("Icon"), icon}};
+                                                                                {QStringLiteral("Icon"), icon}, {QStringLiteral("Blocked"), blocked}};
+            if (classic)
+                out[QDBusObjectPath(kPhone)][QStringLiteral("org.bluez.Bearer.BREDR1")] = {{QStringLiteral("Connected"), *classic}};
             if (!connected)
                 return out;
             const auto characteristic = [&](const QString& path, const QString& uuid) {

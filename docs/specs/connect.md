@@ -23,7 +23,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-9 | **Files**: Share › the paired devices that are reachable, then LocalSend. A folder is sent as a zip archive. (Dropping items on a device in Quick Settings was planned and is not built: the panel closes at the first press outside it, so it cannot be open during a drag) | C2 built |
 | CN-10 | A transfer either way is an In Progress activity (ADR-0052) with its size, its device and Stop | C2 built |
 | CN-11 | **A phone's notification** shows under its own app's name, with "on <device>". **It is answered in place** (R-6.16.7) when it came with a reply (`replyId`): a field in the notification, Return sends, Esc keeps the text, one reply per notification, text only; the engine carries it (`kdeconnect.notification.reply`, tried on the bench). Without a reply, no field. Dismissed here, dismissed there. Calm applies. Never sent back to where it came from. Not drawn: the buttons the phone's app put on it ("Mark as read"), which the engine does not give | C2 built |
-| CN-12 | **Calls** of a phone paired in Bluetooth, any phone, without an app, those of WhatsApp, Telegram and others included when the phone gives them to its hands-free equipment (an iPhone does): this computer opens the link of its calls itself as soon as the phone is near. An incoming call brings the In Progress capsule forward (Q-51) with the caller's name or number, Decline and Answer, for as long as it rings; during it, its popover has Hang Up, Mute, Keypad and the output. A second call is answered over the first, which waits (Resume). Calm lets it through when the person said so. What plays here pauses while one talks and goes on after | C3 built |
+| CN-12 | **Calls** of a phone paired in Bluetooth, any phone, without an app, those of WhatsApp, Telegram and others included when the phone gives them to its hands-free equipment (an iPhone does): this computer opens the link of its calls itself as soon as the phone is near, and leaves it closed when the person closed it. An incoming call brings the In Progress capsule forward (Q-51) with the caller's name or number, Decline and Answer, for as long as it rings; during it, its popover has Hang Up, Mute, Keypad and the output. A second call is answered over the first, which waits (Resume). Calm lets it through when the person said so. What plays here pauses while one talks and goes on after | C3 built |
 | CN-13 | The sound of a call goes to the computer only when it is answered here ("Move the Call Here" brings it later); the phone can take it back at any time, and it is then not asked again | C3 built |
 | CN-17 | A paired phone that is **not** connected in Bluetooth only says who is calling, in a notification without a button (the permission "Say who is calling"); its name also names the number that rings in Bluetooth | C3 built |
 | CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 built |
@@ -71,8 +71,8 @@ or `confirming`: asked from here, accepted there, waiting for `AnswerPairing`), 
 again, at most every 100 ms. The other methods act: `Refresh`, `RequestPairing`, `AnswerPairing`, `Unpair`, `SetPermission`, `Ring`, `AddAddress`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
 
-`phones` lists the phones connected in Bluetooth that let this computer take their calls: `address`, `name` and `calls` (shown here or not, on until the
-person says no; kept as `withoutCalls` in `connect.json`). `SetCalls(address, on)` changes it.
+`phones` lists the phones paired in Bluetooth that have calls to give, near or not, and neither the computers that offer the same profile nor a blocked phone: `address`, `name`, `calls` (shown here or
+not, on until the person says no; kept as `withoutCalls` in `connect.json`), `open` (its calls can come now) and `near` (it is connected in Bluetooth). `SetCalls(address, on)` changes `calls`.
 
 `alerts` is what CN-16 needs: `available` and `name` (this computer's Bluetooth can be found, under that name), `inviting`, and `phones`, the paired phones
 that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
@@ -198,9 +198,9 @@ a second pairing.
 - **What is shown**: a new notification; one that was there before is shown only if it is newer than the last visit, so never at the first connection. Silent there, silent
   here. The app's name is asked once for each app and visit. Changed there, changed here, unless it was closed here.
 - **A call that the phone notifies** is one call here, in the menu bar (CN-12): its notification waits 1.2 s for it, and goes when the call shows. Its name is the call's name, since a phone
-  seldom gives it with the call. If the link of the calls is not there, the notification shows with the phone's two buttons, the link is asked for at once, and Answer brings the sound here
-  too. A sound that does not come within 12 s is said ("The sound of the call stayed on the phone"), with what to do: a phone that was added without its calls has to be added again.
-- **Buttons**: at most two, with the phone's own words, because what they do is the app's to know; nothing is sent to the phone but what a click asks for. That is why closing one
+  seldom gives it with the call. If the link of the calls is not there, the notification shows with Answer and Decline, the link is asked for at once, and Answer brings the sound here
+  too; with this phone's calls switched off, the phone alone answers. A sound that does not come within 12 s is said ("The sound of the call stayed on the phone"), with what to do: a phone that was added without its calls has to be added again.
+- **Buttons**: at most two, with the phone's own words, because what they do is the app's to know (except for a call: Answer and Decline, since the sound comes here with them); nothing is sent to the phone but what a click asks for. That is why closing one
   here does nothing there. What failed is said.
 - **Coming back**: the phone numbers its notifications anew at each visit. The same one (app, date, title, text) keeps its place; what the phone does not tell again within 10 s
   is closed.
@@ -231,13 +231,20 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
 
 - **The link** (`CallLink.cpp`). PipeWire serves the calls of a phone whose hands-free link is open, and opens none; `bluetoothd` opens it by itself only when the phone comes over the usual Bluetooth. An iPhone
   that is near comes over the low-energy one, for its notifications: it then rang here with Answer and Decline, and neither the call nor its voice could come (found on 2026-12-29). So the service asks
-  `bluetoothd` for that link (`ConnectProfile`, the calls' and no other) 1.5 s after a paired phone with calls is there, at once when it notifies a call, when its switch is turned on, and, for a phone that does
-  not come by itself, 4 s after Bluetooth is on and when the computer wakes. After a failure, again after 8 s, then twice as long each time up to 10 min, while the phone is there. An iPhone
-  that is away is left alone: `bluetoothd` would be busy with that call when it comes. Music that the phone sends along within 20 s of our request is put back on the phone; music somebody asked for is not touched.
+  `bluetoothd` for that link (`ConnectProfile`, the calls' and no other), for the phones of `phones` whose switch is on:
+  - 1.5 s after the phone is there; 6 s when it came over the usual link, which opens this one by itself most often;
+  - at once when the phone notifies a call, when Answer is pressed, and when its switch is turned on;
+  - for a phone that does not come by itself (an Android phone): 4 s after Bluetooth is on, when the computer wakes, and when the phone says over the network that it rings, at most once every 30 s. An iPhone that
+    is away is left alone: `bluetoothd` would be busy with that call when it comes;
+  - after a failure, again after 8 s, then twice as long each time up to 10 min, for as long as the phone is there. A link that lasted a minute starts that over; so does one that was lost by distance.
+- **Whoever closes it is heard.** A phone that was disconnected here, or whose link was closed on the phone, is left alone until it rings, comes back, or its switch is turned on; one that was disconnected here,
+  until it comes over the usual Bluetooth. Switching its calls off closes the link that this service opened.
+- **Music** that comes within 20 s of our request goes back to the phone, if the phone was away or there over the low-energy link alone when we asked: nobody had asked for it. In every other case it is not touched.
 - **The sound** is refused (`RejectSCO`) from the moment a phone is seen until a call is answered or moved here, and again when its last call ends. A phone answered by hand
   keeps its sound. Answered here, the phone has 1.5 s to bring it, then it is asked once; a refusal is said ("The sound of the call stayed on the phone").
-- **The name** is the phone's own word when PipeWire has it, else the one in the notification of the same call, else the one the paired phone announced for the same number (its last nine digits) in the last two minutes, else the
-  number, else "Unknown Number". The phone itself is named by BlueZ (`BluetoothNames.cpp`).
+  The phone can be in a call when we open the link, and send its sound before it is told not to: the link is then closed, which gives the sound back.
+- **The name** is the one the phone announced for that number (its last nine digits) in the last two minutes, over the network or, for a call that rings, in its own notification; else PipeWire's, else the number, else "Unknown
+  Number". A notification gives its name to the call it announced and to no other: it is forgotten when the notification leaves, when the phone leaves, and after two minutes. The phone itself is named by BlueZ (`Bluetooth.cpp`).
 - **What plays** pauses over MPRIS when one talks, wherever the sound is, and only what was paused by the call starts again, 0.7 s after the last one ends. The phone's own
   player, as the engine shows it, is left alone.
 - **In the menu bar** (`docs/specs/menubar.md`): Decline and Answer in the capsule; in the popover Mute (this computer's microphone towards the call, never the microphone

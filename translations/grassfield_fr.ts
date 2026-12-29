@@ -8991,6 +8991,10 @@
         <translation>Appels de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
+        <source>Connected, but its calls do not come here. They will when it rings.</source>
+        <translation>Connecté, mais ses appels n’arrivent pas ici. Ils arriveront quand il sonnera.</translation>
+    </message>
+    <message>
         <source>Not connected. Bring it near this computer, with its Bluetooth on.</source>
         <translation>Non connecté. Approchez-le de cet ordinateur, Bluetooth activé.</translation>
     </message>
@@ -39833,6 +39837,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>iPhone</source>
         <translation>iPhone</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Refuser</translation>
     </message>
     <message>
         <source>Reply in WhatsApp Web</source>

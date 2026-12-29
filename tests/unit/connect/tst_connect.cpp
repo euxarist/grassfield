@@ -2092,7 +2092,7 @@ namespace {
     TEST_F(OnThePhone, APhoneMayKeepItsCalls) {
         ready();
         const auto phones = [this] { return state().value(QLatin1String("phones")).toArray(); };
-        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}, {QStringLiteral("open"), true}}}));
+        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}, {QStringLiteral("open"), true}, {QStringLiteral("near"), true}}}));
         EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:01"), false}), QStringLiteral("Unknown"));
         phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
         ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));

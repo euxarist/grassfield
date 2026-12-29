@@ -17,6 +17,8 @@
 #include <QSet>
 #include <QTimer>
 
+#include <optional>
+
 namespace gf::connect {
 
     // Whether two numbers are the same person's: "+237 6 99 12 34 56" and "699123456".
@@ -31,6 +33,7 @@ namespace gf::connect {
             QString name;
             bool    allowed = true;
             bool    open    = false; // its calls come here now
+            bool    near    = false; // it is connected in Bluetooth
         };
 
         Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, QObject* parent = nullptr);
@@ -55,9 +58,9 @@ namespace gf::connect {
 
         // An iPhone notifies a call: who it is, as its owner knows them, and the app it comes by ("" for the phone's own). Its calls over
         // Bluetooth say a number at most, and nothing at all for an app's.
-        void notified(const QString& address, const QString& who, const QString& app);
-        // That notification left the phone.
-        void unnotified(const QString& address);
+        void notified(const QString& address, quint32 id, const QString& who, const QString& app);
+        // That notification left the phone; without a number, all of them: the phone itself left.
+        void unnotified(const QString& address, std::optional<quint32> id = {});
         // The person answers in that notification, since the call was not in the menu bar: its sound comes here as soon as the phone's
         // calls do.
         void answers(const QString& address);
@@ -83,6 +86,13 @@ namespace gf::connect {
         struct Ring {
             QString who;
             QString app;
+            quint32 id = 0; // the notification's, on the phone
+            qint64  at = 0;
+        };
+        // Answered in the phone's notification, and the sound not asked yet.
+        struct Answer {
+            QTimer*       timer = nullptr;
+            QSet<QString> before; // the calls that went on already: another one was answered
         };
         struct Known {
             QString number;
@@ -91,6 +101,7 @@ namespace gf::connect {
         };
 
         void    arrived(const QString& gateway);
+        void    unasked(const QString& gateway); // its sound came
         void    came(const Call& call); // seen for the first time, or changed
         void    bring(const QString& gateway); // answered in the phone's notification
         QString addressOf(const QString& gateway) const;
@@ -119,7 +130,7 @@ namespace gf::connect {
         QHash<QString, Ring>    m_ringing; // by address: notified, and its call not seen yet
         QHash<QString, Ring>    m_rings;   // by call: what the phone's notification said of it
         QSet<QString>           m_seen;    // the calls
-        QHash<QString, QTimer*> m_answers; // by address: answered in the notification, and the sound not asked yet
+        QHash<QString, Answer>  m_answers; // by address
         QList<Known>            m_known;
         QTimer                  m_forget;
         QTimer                  m_resume;
