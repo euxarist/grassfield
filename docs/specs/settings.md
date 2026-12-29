@@ -279,7 +279,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      date and whose it is when it is another computer's, a new folder or in place), with how the last one ended, the folder of the files it
      replaced and the items that did not come back. Add a Place… offers the six kinds; three of them
      need rclone, which its message offers to install (`Setups.js` `rclone-setup`). It opens the recovery sheet's own sheet when the key is new. The keys typed live only
-     in their fields and the one request (`endPrivateSheets`); the recovery key alone is shown, and stays when it is refused. The pane watches `backup.json`, and reads the state every
+     in their fields and the one request (`endPrivateSheets`); the recovery key is hidden too, until "Show the key", and stays when it is refused. The pane watches `backup.json`, and reads the state every
      `settings.systemRefreshMs` while a run goes on. A dev session reads the state only. System Snapshots… (owner decision Q-130,
      ADR-0105; `SnapshotsSheet.qml`, `StartSnapshotSheet.qml`, `Snapshots.js`; `tests/unit/tst_settingssnapshots.qml`), where snapper
      has a configuration of the system: the list, Create…, Start From It… and Cancel… of a prepared start, each through `Backend.snapshots` and the root helper

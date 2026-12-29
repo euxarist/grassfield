@@ -78,6 +78,7 @@ function parseState(answer) {
         // The recovery sheet's file while it is on the disk of the files, "" else.
         sheetHere: text(answer.sheetHere),
         sheetAway: answer.sheetAway === true,
+        sheetSpare: answer.sheetSpare === true,
         sheetOlder: answer.sheetOlder === true,
         excludes: names(answer.excludes),
         // The other disks that open in the home: not saved.

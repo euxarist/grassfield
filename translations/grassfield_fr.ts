@@ -4374,6 +4374,10 @@
         <translation>Enregistrée ailleurs, et encore sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: quelqu’un qui lirait vos fichiers aurait la clé. Supprimez-la ici.</translation>
     </message>
     <message>
+        <source>Saved elsewhere. Another sheet, on this computer in “%1”, may open other backups: keep it, and copy it elsewhere too.</source>
+        <translation>Enregistrée ailleurs. Une autre fiche, sur cet ordinateur dans «&#xa0;%1&#xa0;», ouvre peut-être d’autres sauvegardes&#xa0;: gardez-la, et copiez-la ailleurs aussi.</translation>
+    </message>
+    <message>
         <source>Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.</source>
         <translation>Enregistrée sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: elle serait perdue avec vos fichiers. Copiez-la ailleurs, puis supprimez-la ici.</translation>
     </message>

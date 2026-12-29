@@ -171,6 +171,26 @@ std::optional<QString> sheetIn(const QString &file)
     return f.open(QIODevice::ReadOnly) ? std::optional(QString::fromUtf8(f.read(kSheetBytes))) : std::nullopt;
 }
 
+// What tells a sheet from any other, or from the same file written since. Its text holds a key made at random: nothing is learnt from this.
+QString sheetMark(const QString &sheet)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(sheet.toUtf8(), QCryptographicHash::Sha256).toHex());
+}
+
+// Whether `sheet` opens other backups than one that holds `keys`, or says where others are: it may then be the only one.
+bool saysMore(const QString &sheet, const QList<QPair<Destination, QString>> &keys)
+{
+    const QStringList theirs = keysInSheet(sheet), where = placesInSheet(sheet);
+    const auto lost = [&keys](const QString &key) { return std::none_of(keys.cbegin(), keys.cend(), [&key](const auto &one) { return one.second == key; }); };
+    const auto says = [](const QString &place, Destination d) {
+        const bool now = place.endsWith(kSheetWhere + d.address());
+        d.port = 0; // up to rc18, a sheet left out a server's port there
+        return now || (d.kind == QLatin1String("sftp") && place.endsWith(kSheetWhere + d.address()));
+    };
+    const auto unsaid = [&](const QString &place) { return std::none_of(keys.cbegin(), keys.cend(), [&](const auto &one) { return says(place, one.first); }); };
+    return std::any_of(theirs.cbegin(), theirs.cend(), lost) || std::any_of(where.cbegin(), where.cend(), unsaid);
+}
+
 // The first names of a list, as they are shown.
 QStringList shownNames(const QStringList &paths)
 {
@@ -405,10 +425,13 @@ QJsonObject Engine::state()
         if (sheetHere.isEmpty() && exists(file))
             sheetHere = file;
     }
+    const std::optional<QString> sheetNow = sheetHere.isEmpty() || state->sheetsSpare.isEmpty() ? std::nullopt : sheetIn(sheetHere);
     const bool restoring = isRunning(kRestoreUnit);
     QJsonObject out{{QStringLiteral("home"), m_home}, {QStringLiteral("host"), m_host}, {QStringLiteral("mounts"), mounts},
                     // The recovery sheet's file, while it is on the disk of the home: it would be lost with it.
                     {QStringLiteral("sheetHere"), sheetHere},
+                    // Whether it can be deleted there without loss: the one saved elsewhere holds all that it does.
+                    {QStringLiteral("sheetSpare"), sheetNow && state->sheetsSpare.contains(sheetMark(*sheetNow))},
                     {QStringLiteral("sheetAway"), state->sheetAway}, {QStringLiteral("sheetOlder"), older},
                     {QStringLiteral("destinations"), destinations}, {QStringLiteral("automatic"), state->automatic},
                     {QStringLiteral("pausedUntil"), double(state->pausedUntil > nowMs() ? state->pausedUntil : 0)}, {QStringLiteral("sheet"), sheets},
@@ -746,15 +769,7 @@ QJsonObject Engine::sheet(const QString &file)
         const std::optional<QString> there = sheetIn(real);
         if (!there)
             return refuse(QStringLiteral("readonly"));
-        const QStringList theirs = keysInSheet(*there), where = placesInSheet(*there);
-        const auto lost = [&keys](const QString &key) { return std::none_of(keys.cbegin(), keys.cend(), [&key](const auto &one) { return one.second == key; }); };
-        const auto says = [](const QString &place, Destination d) {
-            const bool now = place.endsWith(kSheetWhere + d.address());
-            d.port = 0; // up to rc18, a sheet left out a server's port there
-            return now || (d.kind == QLatin1String("sftp") && place.endsWith(kSheetWhere + d.address()));
-        };
-        const auto unsaid = [&](const QString &place) { return std::none_of(keys.cbegin(), keys.cend(), [&](const auto &one) { return says(place, one.first); }); };
-        if (std::any_of(theirs.cbegin(), theirs.cend(), lost) || std::any_of(where.cbegin(), where.cend(), unsaid))
+        if (saysMore(*there, keys))
             return refuse(QStringLiteral("othersheet"));
     }
     const QByteArray bytes = sheetText(keys, state->owner).toUtf8();
@@ -775,6 +790,12 @@ QJsonObject Engine::sheet(const QString &file)
                 s.waiting.clear();
             noteSheet(s, here ? real : QString());
             s.sheetAway = !here;
+            // Elsewhere: which of those that are still here hold nothing more. One that cannot be read, or is no sheet, is not among them.
+            s.sheetsSpare.clear();
+            for (const QString &one : here ? QStringList() : s.sheetsAt) {
+                if (const std::optional<QString> text = sheetIn(one); text && QFileInfo(one).size() < kSheetBytes && !keysInSheet(*text).isEmpty() && !saysMore(*text, keys))
+                    s.sheetsSpare << sheetMark(*text);
+            }
         }))
         return refuse(QStringLiteral("state"));
     return done({{QStringLiteral("sameDisk"), here}});
@@ -1486,6 +1507,8 @@ void Engine::tidy(const Repository &repository, const QString &keep, Destination
             Restic::Result r = m_restic.run(repository, check);
             if (!local && wrong(r)) // a server that answered badly once is not a damaged place
                 r = m_restic.run(repository, check);
+            if (!r.ok() && !wrong(r)) // killed, or the place went away: tried again at the next run, and said in the journal
+                std::fprintf(stderr, "grassfield-backup: the monthly verification of a place did not end (%s)\n", qPrintable(r.reason));
             if (r.ok() || (wrong(r) && isStillThere(repository))) {
                 if (!r.ok() && !result->damaged)
                     warnOfDamage(*result);

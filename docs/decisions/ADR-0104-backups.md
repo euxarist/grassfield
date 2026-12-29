@@ -131,7 +131,7 @@ Seven kinds, one or several at once (the last three go through rclone, section 8
 - Losing both the Vault and the sheet loses the backups. Settings says it before the sheet is saved. There is no other way in,
   and no copy of the key is sent anywhere.
 - Connecting to an existing backup asks for its key, which Settings passes to the program on its standard input. The key is copied from a
-  paper, so its field shows it and keeps it when it is refused; it is cleared when the sheet closes. The passwords and the keys of the servers
+  paper: its field hides it, since it may be a password of the person's own, until "Show the key", and keeps it when it is refused; it is cleared when the sheet closes. The passwords and the keys of the servers
   are cleared at once.
 - When the Vault has lost the key of a destination in the list, the same way gives it back, once the key has opened that destination's own
   repository.

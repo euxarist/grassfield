@@ -281,7 +281,9 @@ part_three() {
   is "the first sheet still opens the first place" "$(gb setup <<<"$(folder old "$(jq -nc --arg s "$t/stick/sheet.txt" '{sheet: $s, connect: true}')")" | jq -c '[.existing, .sheet]')" "[true,true]"
   is "a sheet in the home is known to be there" "$(gb sheet "$home/sheet.txt" | jq -r .sameDisk) $(gb state | jq -r .sheetHere)" "true $home/sheet.txt"
   gb sheet "$other/sheet.txt" >/dev/null
-  is "still, once there is one elsewhere" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway)"')" "$home/sheet.txt true"
+  is "still, once there is one elsewhere that holds as much" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$home/sheet.txt true true"
+  echo "and a word of the person" >>"$home/sheet.txt"
+  is "not one that was written since: only what was read can go" "$(gb state | jq -r .sheetSpare)" false
   gb sheet "$home/sheet 2.txt" >/dev/null
   is "the last of two is named" "$(gb state | jq -r .sheetHere)" "$home/sheet 2.txt"
   rm "$home/sheet 2.txt"
@@ -320,7 +322,24 @@ part_three() {
   is "and a new one brings back the last backup" "$(gb state | jq '.sheetOlder') $(bring "$key" "$t/one" "$t/newer.txt")" "false of 2026"
   gb sheet "$other/newer.txt" >/dev/null
   rm "$t/newer.txt"
-  is "the one that was used is still there, and named" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway)"')" "$t/old.txt true"
+  is "the one that was used is still there, and named, not as one to delete: it says where other backups are" \
+    "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$t/old.txt true false"
+
+  echo "a place removed, then another with a key of its own"
+  computer two
+  echo "of ada" >"$home/f"
+  mkdir -p "$t"/{gone,next}
+  id=$(gb setup <<<"$(folder gone)" | jq -r .id)
+  gb sheet "$home/first.txt" >/dev/null
+  gb run
+  gb remove "$id" >/dev/null
+  gb setup <<<"$(folder next)" >/dev/null
+  gb sheet "$other/second.txt" >/dev/null
+  is "the only sheet of the first is never one to delete" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$home/first.txt true false"
+  is "it still opens it" "$(gb setup <<<"$(folder gone "$(jq -nc --arg s "$home/first.txt" '{sheet: $s, connect: true}')")" | jq -r .existing)" true
+  gb sheet "$other/both.txt" >/dev/null
+  is "it is one once a sheet elsewhere opens both" "$(gb state | jq -r '"\(.sheetHere) \(.sheetSpare)"')" "$home/first.txt true"
+  rm "$other/second.txt" "$other/both.txt"
 
   echo "two computers in one place"
   computer ada

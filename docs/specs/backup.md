@@ -63,6 +63,8 @@ Setting up
   Its restic command names this account of this computer (`--tag`), and a line says how to list the others. Under the keys it says what each
   server or cloud asks for as well (its password, its keys, the sign-in), which is not on it. While it is on the disk of the home, Settings says
   where, and that it would be lost with the files; once another is saved elsewhere, that this one still gives the key to whoever reads the files.
+  It says to delete it only when that other one holds every key and every place that it holds (`sheetSpare`, by the text that was compared). Else it may be the only way to
+  other backups, those of a place that was removed for example: Settings says to keep it, and to copy it elsewhere too.
   A sheet that was saved before one of the places, or before this computer had its present identifier (it was set up again), still opens the
   backups but does not name that place, or gives the command for the older ones: Settings asks to save it again (`sheetOlder`), before all that is said of where it is, and no
   backup waits for it. It is written whole or not at all, on a USB key too: the one it takes the place of may be the only one. A place whose sheet is not saved has the reason `nosheet`; the others go on, and "Back Up Now"
@@ -122,7 +124,8 @@ Backing up
   quarter eight times at most, and the next one goes on. A file that a killed backup was writing goes a day later. A full place's sheet
   advises only what can help there: keeping less when everything is kept, and never for the backups that this computer did not make, which it counts.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
-  of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
+  of the data of a folder or a disk. One that does not end (stopped, out of memory) says nothing of the place: a line in the journal, and the next run tries
+  again. All three wait while a lock of the last 30 minutes is there: another computer is at work.
   An older lock is taken away, and then they wait 10 minutes at least, which puts them in a later run: only a clock said that it was old, and
   a program at work writes its lock again within 5. After the lock of a program that was removing things, the backup waits as long (`busy`).
   A date more than an hour ahead says nothing, nor does a damaged or empty lock: the date of the lock's file decides, and without one
@@ -217,5 +220,6 @@ session, In Progress, sleep during a backup, and everything of the system snapsh
 - Google Drive and OneDrive ask for `rclone config` in a terminal first: a sign-in button needs an application registered in the owner's
   name (ADR-0104 section 8).
 - An SFTP server needs an SSH key and must already be known to SSH: Settings says so, and does not add it.
+- A verification that never ends, on a computer without the memory for it, is said in the journal only, not in Settings.
 - One home folder per account; each account sets up its own.
 - The rescue key and a restore during an installation belong to the Grassfield image (ADR-0045 OC-15), not to this repository.
