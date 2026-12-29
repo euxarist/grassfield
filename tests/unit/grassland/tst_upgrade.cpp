@@ -23,6 +23,14 @@ protected:
         touch("updates.json", R"({"state":"available","omarchy":{"installed":"4.5","available":"4.6"},"otherPackages":[{"name":"ripgrep","installed":"15.1.0-1","available":"16.0.0-1"}]})");
     }
     void ends(const QByteArray &fields) { touch("run-end.txt", fields); }
+    void gimpHasAnUpdate()
+    {
+        flathub();
+        touch("flatpaks.txt", "org.gimp.GIMP\n");
+        touch("flatpak-updates.txt", "org.gimp.GIMP stable app/org.gimp.GIMP/" + QByteArray(QSysInfo::currentCpuArchitecture() == QLatin1String("arm64") ? "aarch64" : "x86_64") + "/stable\n");
+        for (const char *access : {"access-org.gimp.GIMP.old", "access-org.gimp.GIMP.new"})
+            touch(access, "[Application]\nname=org.gimp.GIMP\nruntime=org.gnome.Platform/x86_64/50\n\n[Context]\nshared=network;\n");
+    }
     void running(bool there) // the running kernel's modules
     {
         const QString folder = fixture + QStringLiteral("/modules/") + QSysInfo::kernelVersion();
@@ -177,6 +185,47 @@ TEST_F(Upgrade, FlathubsAppsAndWhatTheyAskFor)
     EXPECT_EQ(asked.count(QStringLiteral("flatpak update")), 2);
     EXPECT_EQ(answer("upgrade org.gimp.GIMP", "y\n"), exits::Done) << qPrintable(said + wrong); // one question for one app
     EXPECT_EQ(asked.count(QStringLiteral("flatpak update")), 1);
+}
+
+// "Update, then install" when the servers do not have the files yet: "update it first" would send back to where one was.
+TEST_F(Upgrade, AnUpdateThatBringsNothingNew)
+{
+    settings(R"({"version":1,"store":{"sources":{"flathub":false}}})");
+    ASSERT_TRUE(QFile::remove(fixture + QStringLiteral("/mirror/openssl-3.6.0-1-any.pkg.tar.zst")));
+    touch("updates.json", R"({"state":"up-to-date"})");
+    EXPECT_EQ(answer("install openssl", "y\ny\n"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("do not have what this needs yet"))) << qPrintable(said + wrong);
+    EXPECT_EQ(wrong.count(QStringLiteral("grassland upgrade")), 1) << qPrintable(wrong);
+}
+
+TEST_F(Upgrade, ANameNobodyHasIsNotOffered)
+{
+    EXPECT_EQ(go("upgrade no-such-thing"), exits::Failed);
+    EXPECT_FALSE(wrong.contains(QStringLiteral("grassland install no-such-thing"))) << qPrintable(wrong);
+    EXPECT_EQ(go("upgrade openssl"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("grassland install openssl"))) << qPrintable(wrong);
+}
+
+// Flathub's apps wait for nothing of the system's: a failed update leaves them to be asked about, a No does not.
+TEST_F(Upgrade, AFailedUpdateLeavesFlathubsApps)
+{
+    gimpHasAnUpdate();
+    EXPECT_EQ(answer("upgrade", "n\n"), exits::Failed);
+    EXPECT_FALSE((said + wrong).contains(QStringLiteral("GIMP"))) << qPrintable(said + wrong);
+    ends("\"result\":\"failed\",\"reason\":\"servers\"");
+    EXPECT_EQ(answer("upgrade", "y\ny\n"), exits::Failed);
+    EXPECT_TRUE(asked.contains(QStringLiteral("flatpak update"))) << qPrintable(asked + said + wrong);
+}
+
+// Ctrl+C at a question once the system was updated: a No, so that the restart is said, and not 130 (GL6).
+TEST_F(Upgrade, CtrlCAfterAChangeIsANo)
+{
+    gimpHasAnUpdate();
+    running(false);
+    EXPECT_EQ(answer("upgrade", "y\n\x03\n"), exits::Failed) << qPrintable(said + wrong);
+    running(true);
+    EXPECT_FALSE(asked.contains(QStringLiteral("flatpak update"))) << qPrintable(asked);
+    EXPECT_TRUE(said.contains(QStringLiteral("Restart your computer"))) << qPrintable(said + wrong);
 }
 
 TEST_F(Upgrade, AnInstallTheSystemIsTooOldFor)

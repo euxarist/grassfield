@@ -62,6 +62,9 @@ void printJson(const QString &command, const QJsonObject &body);
 QJsonObject candidateJson(const Candidate &c);
 
 // "Nothing is called X.", the nearest names, the sources that are off; for a file or an address, why it is not taken.
+// Once Flathub is on, which of its apps a package of Arch's is comes from Arch's list of apps: fetched here when this computer does not
+// have it (the Store fetches the same one). A command goes on without it, and says so.
+void needArchApps();
 void sayNotFound(const Found &found, const QString &source = QString());
 // The lines about the sources that are off or cannot answer now ("" when there is nothing to say).
 QString sourcesOff();

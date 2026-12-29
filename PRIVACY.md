@@ -19,8 +19,9 @@ These are on when Grassfield is installed. Each can be turned off, except where 
   lists of Arch Linux and Omarchy are asked for from the servers your system already uses. Off: Settings > General > Updates.
 - **Album covers.** When a media player names a cover by a web address, Grassfield gets it from that site. Off: Settings > Privacy &
   Security > Album covers from the Internet.
-- **The Store.** When you open it, it gets its list of apps from packages.grassfield.site and from your system's servers. An app's page gets
-  its screenshots from the address the app gives, often another site. Off for the screenshots: the Store's settings.
+- **The Store.** When you open it, it gets its list of apps from packages.grassfield.site and from your system's servers. `grassland`,
+  the same in the terminal, gets that list from your system's servers too, once Flathub is on. An app's page gets its screenshots from
+  the address the app gives, often another site. Off for the screenshots: the Store's settings.
 
 packages.grassfield.site is served by Cloudflare, which may keep technical connection logs under its own rules. The program that answers
 there keeps no log of its own.

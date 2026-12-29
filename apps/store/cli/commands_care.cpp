@@ -67,20 +67,6 @@ struct Fault {
     bool update = false;       // the cure updates the whole system: -y does not agree to it (GL3)
 };
 
-// A pacman that runs now, by its name: what it holds open is root's to see.
-bool pacmanRuns()
-{
-    for (const QString &pid : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (!pid.at(0).isDigit())
-            continue;
-        const QByteArray name = readFile(QStringLiteral("/proc/") + pid + QStringLiteral("/comm"), 64).trimmed();
-        // The kernel keeps 15 letters: the Store's root program and the Store itself have the same, and only one is root's.
-        if (name == "pacman" || name == "packagekitd" || name == "grassland-helpe" || (name == "grassfield-stor" && QFileInfo(QStringLiteral("/proc/") + pid).ownerId() == 0))
-            return true;
-    }
-    return false;
-}
-
 // The files pacman was told never to write (NoExtract), as it reads its patterns: the last that fits decides, "!" takes a file back.
 bool leftOut(const QString &path, const QList<std::pair<QRegularExpression, bool>> &patterns)
 {
@@ -563,6 +549,29 @@ QList<QStringList> flatpakHistory(int most)
     return rows.mid(qMax<qsizetype>(0, rows.size() - most));
 }
 
+// The app that last came from or went back to Flathub after `since`: {what was done, its id}. Empty when none did, or Flatpak cannot tell.
+QStringList flathubSince(const QDateTime &since)
+{
+    if (!sys().hasFlatpak() || !sys().flathubOn())
+        return {};
+    store::ChildOptions options;
+    options.extraEnv = store::flatpakEnvironment();
+    options.timeoutMs = 10 * 1000;
+    QStringList arguments{QStringLiteral("history"), QStringLiteral("--user"), QStringLiteral("--columns=change,application")};
+    if (since.isValid()) // read by flatpak as a time of this place
+        arguments.append(QStringLiteral("--since=") + since.toLocalTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")));
+    const store::ChildResult r = store::runChild(env::flatpak(), arguments, options);
+    QStringList last;
+    for (const QByteArray &line : r.out.split('\n')) {
+        const QList<QByteArray> f = line.split('\t');
+        const QString id = f.size() == 2 ? QString::fromUtf8(f.at(1)).trimmed() : QString();
+        const QByteArray what = f.constFirst().trimmed();
+        if (r.ok() && store::isFlatpakId(id) && (what == "deploy install" || what == "uninstall"))
+            last = {QString::fromLatin1(what), id};
+    }
+    return last;
+}
+
 int undo(const Invocation &in, const Change &c)
 {
     if (!c.upgraded.isEmpty() || !c.downgraded.isEmpty()) {
@@ -651,6 +660,7 @@ int runHistory(const Invocation &in)
             for (auto it = rows.crbegin(); it != rows.crend(); ++it)
                 table.add(*it);
             out().table(table);
+            out().note(Grassland::tr("These have no number: to take one back, grassland remove or install with the app’s name."));
         }
         return exits::Done;
     }
@@ -669,6 +679,21 @@ int runHistory(const Invocation &in)
     if (which.isEmpty() || (which != QLatin1String("last") && !number)) {
         out().error(Grassland::tr("history %1 takes a number of grassland history, or “last”.").arg(what));
         return exits::Usage;
+    }
+    // "last" is the last thing the person did, wherever it came from.
+    if (which == QLatin1String("last") && what == QLatin1String("undo") && !in.json) {
+        if (const QStringList app = flathubSince(all.isEmpty() ? QDateTime() : all.constLast().at); !app.isEmpty()) {
+            const bool came = app.constFirst() != QLatin1String("uninstall");
+            out().error(came ? Grassland::tr("The last change is not in the packages: %1 was installed from Flathub. To take it back: grassland remove %1").arg(app.at(1))
+                             : Grassland::tr("The last change is not in the packages: %1, from Flathub, was removed. To bring it back: grassland install %1").arg(app.at(1)));
+            if (!all.isEmpty())
+                out().error(Grassland::tr("The last change of the packages has the number %1. To take it back: grassland history undo %1").arg(all.size()));
+            return exits::Failed;
+        }
+    }
+    if (all.isEmpty()) {
+        out().error(Grassland::tr("No package was changed yet."));
+        return exits::Failed;
     }
     if (n < 1 || n > all.size()) {
         out().error(Grassland::tr("There is no change number %1. To list them: grassland history").arg(n));

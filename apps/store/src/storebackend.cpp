@@ -327,19 +327,10 @@ std::shared_ptr<const Snapshot> buildSnapshot(const JobInput &in, const std::ato
         snap->appstream = readAppStream(root, AppStreamData::Origin::Installed);
     } else {
         if (in.fetchAppData && in.online) {
-            AppStreamTools tools;
-            tools.pacman = env::pacman();
-            tools.gpg = env::gpg();
-            tools.pacmanGnupg = env::pacmanGnupg();
-            tools.bsdtar = env::bsdtar;
-            const bool devPlumbing = !env::fixture().isEmpty();
-            tools.download = [devPlumbing](const QString &url, const QString &file, qint64 maxBytes, int timeoutMs) {
-                return downloadTo(QUrl(url), file, FetchLimits{maxBytes, timeoutMs}, devPlumbing);
-            };
             // Each reason has its own words (the integrator's note on PR #36): a file the mirror no longer has (a package
             // database older than the mirror, most often) is "download", never "unverified".
             QString detail;
-            switch (refreshFetched(env::cacheDir(), tools, &detail)) {
+            switch (refreshFetched(env::cacheDir(), systemAppStreamTools(), &detail)) {
             case RefreshProblem::None:
                 break;
             case RefreshProblem::Download:

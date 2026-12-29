@@ -110,6 +110,36 @@ TEST_F(Care, Audit)
     EXPECT_TRUE(saw("No known flaw"));
 }
 
+// "The last one" is the last thing the person did, not the last thing pacman did.
+TEST_F(Care, UndoLastKnowsWhatCameFromFlathub)
+{
+    flathub();
+    const QByteArray came = "deploy install\tcom.example.Notes\n", update = "deploy update\torg.mozilla.firefox\n";
+    // Only Flathub's: there is no "change number 0".
+    touch("flatpak-since.txt", came);
+    EXPECT_EQ(go("history undo last -y"), exits::Failed);
+    EXPECT_TRUE(saw("grassland remove com.example.Notes") && !saw("number")) << qPrintable(said + wrong);
+    touch("flatpak-since.txt");
+    EXPECT_EQ(go("history undo last"), exits::Failed);
+    EXPECT_TRUE(saw("No package was changed yet.") && !saw("number 0")) << qPrintable(said + wrong);
+
+    touch("pacman.log", "[2026-12-20T08:00:00+0000] [PACMAN] Running 'pacman -S extra/ripgrep'\n"
+                        "[2026-12-20T08:00:01+0000] [ALPM] transaction started\n"
+                        "[2026-12-20T08:00:02+0000] [ALPM] installed ripgrep (15.1.0-1)\n"
+                        "[2026-12-20T08:00:03+0000] [ALPM] transaction completed\n");
+    touch("flatpak-since.txt", came + update);
+    EXPECT_EQ(go("history undo last -y"), exits::Failed);
+    EXPECT_EQ(asked, QString()) << "an older package was taken back instead";
+    EXPECT_TRUE(saw("grassland remove com.example.Notes") && saw("grassland history undo 1")) << qPrintable(said + wrong);
+    touch("flatpak-since.txt", came + "uninstall\tcom.example.Notes\n");
+    EXPECT_EQ(go("history undo last -y"), exits::Failed);
+    EXPECT_TRUE(saw("grassland install com.example.Notes")) << qPrintable(said + wrong);
+    // By its number it goes, and "last" too when nothing of Flathub's came after it: an update is not something the person did.
+    touch("flatpak-since.txt", update);
+    EXPECT_EQ(go("history undo last -y"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_TRUE(asked.startsWith(QStringLiteral("remove ripgrep"))) << qPrintable(asked);
+}
+
 TEST_F(Care, HistoryAndItsUndo)
 {
     EXPECT_EQ(go("history"), exits::Done);

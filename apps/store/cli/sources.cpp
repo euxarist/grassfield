@@ -329,7 +329,33 @@ Found look(const QString &typedName, const Look &options)
         QStringList names;
         for (const Package &p : packages.repositories())
             names.append(p.name);
-        found.near = nearest(typed, names);
+        // Fedora's names and the apps' titles are typed too: a title is shown as what to type for it.
+        for (auto it = sys().fedora().names.cbegin(); it != sys().fedora().names.cend(); ++it) {
+            if (std::any_of(it->cbegin(), it->cend(), known))
+                names.append(it.key());
+        }
+        QHash<QString, QString> titled;
+        const auto title = [&names, &titled](const App &a, const QString &id) {
+            for (const QString &t : {a.name.en, a.name.fr}) {
+                const QString word = store::foldWords(t).remove(QLatin1Char(' '));
+                if (word.isEmpty() || titled.contains(word))
+                    continue;
+                titled.insert(word, id);
+                names.append(word);
+            }
+        };
+        const QSet<QString> own(names.cbegin(), names.cend());
+        for (const App &a : sys().archApps()) {
+            if (known(a.package))
+                title(a, a.package);
+        }
+        for (const App &a : sys().flathubApps())
+            title(a, a.flatpak);
+        for (const QString &near : nearest(typed, names)) {
+            const QString type = own.contains(near) ? near : titled.value(near, near);
+            if (!found.near.contains(type))
+                found.near.append(type);
+        }
     }
     return found;
 }

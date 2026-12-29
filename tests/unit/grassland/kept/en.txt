@@ -62,7 +62,7 @@ For example:
 [0]
 
 $ grassland help history
-grassland history [list | info <number> | undo <number>]
+grassland history [list | info <number> | undo <number> | undo last]
 Show what was installed and removed, and undo it.
 
   --all  show every result
@@ -114,7 +114,7 @@ To remove  Version     Size
 ripgrep    15.1.0-1  8.4 MB
 Also removed, because nothing else needs them (1):
   pcre2
-Space freed: 16.8 MB.
+This frees 16.8 MB.
 Nothing was changed.
 [1]
 
@@ -220,7 +220,7 @@ Nothing yet.
 [0]
 
 $ grassland history info 99
-(error) There is no change number 99. To list them: grassland history
+(error) No package was changed yet.
 [1]
 
 $ grassland needs-restarting
