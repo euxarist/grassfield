@@ -2,6 +2,7 @@
 #include "thumbnail.h"
 
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QProcess>
 #include <QFile>
@@ -448,7 +449,7 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         return;
     }
     stopLeaving();
-    const bool asked = std::exchange(m_nextPasses, false);
+    const bool asked = m_asked.is(offer ? offer->types : QList<QByteArray>(), QDeadlineTimer::current().deadline());
     if (!offer) {
         selectionEnded();
         if (!first && !m_leaving)
@@ -473,7 +474,6 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         // An emoji on its way to a window, or the copy it replaced, given back: decided when it was made. The process that lends the
         // emoji holds the former copy from then on; until it has given it back, ours is still the only one if it fails.
         const bool glyph = plan(offer->types, offer->tooMany).refusal == Refusal::Secret;
-        m_nextPasses = offer->types.contains(QByteArray(kNextPassesType));
         m_holder = glyph ? Holder::Lent : Holder::Unknown;
         if (!glyph)
             dropKept();

@@ -134,6 +134,8 @@ Singleton {
             root.tick();
             return;
         }
+        if (line === "COPIED")
+            askAgain.stop(); // the answer comes once those already asked for are in
         if (!line.startsWith("ADDRESS ") && !line.startsWith("DONE"))
             return; // it could not work: its end says so
         if (p.sent)
@@ -253,8 +255,9 @@ Singleton {
     readonly property Timer askAgain: Timer {
         interval: Logic.COPY_AGAIN_MS[root.again] || 0
         onTriggered: {
-            // Not while something of the shell's is open over the browser: the person does something else.
-            if (root.pending !== null && !FocusReturn.anyOpen()) {
+            // Not while another window has the keyboard, or something of the shell's is open: the person does something else.
+            const active = Compositor.activeWindow();
+            if (root.pending !== null && active && Emojis.addressHex(active.address) === root.pending.target && !FocusReturn.anyOpen()) {
                 root.pending.reader.write("AGAIN\n");
                 Compositor.dispatchRequest(Logic.keysRequest(root.pending.target, Logic.COPY_AGAIN));
             }

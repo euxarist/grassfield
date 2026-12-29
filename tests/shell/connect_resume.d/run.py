@@ -89,7 +89,7 @@ def page(service, do, seen, fake, now):
     check("the page goes to the phone", ask and ask["type"] == "page" and ask["device"] == OTHER and ask["url"] == url and ask["seq"] > 0, ask)
     check("only a copy of that window is the address", helper.read_text().splitlines() == ["--address --display /nowhere/wayland-9", "SENT 4242"], helper.read_text())
     got = seen("the browser's own keys, then the page has the keyboard back", lambda s: len(s["asked"]) == 2)["asked"]
-    check("for its window alone", '"CTRL", "L"' in got[0] and '"CTRL", "C"' in got[0] and "Escape" in got[1] and all('"address:0xa3"' in a and "hl.get_active_window()" in a for a in got), got)
+    check("for its window alone", '"CTRL", "L"' in got[0] and '"CTRL", "Insert"' in got[0] and "Escape" in got[1] and all('"address:0xa3"' in a and "hl.get_active_window()" in a for a in got), got)
     check("nothing is said before the service answers", now()["words"] == [], now()["words"])
     service.send(type="answer", seq=ask["seq"], error="")
     seen("said when it left", lambda s: s["words"] == ["Sent to “Phone”"])
@@ -125,7 +125,7 @@ def page(service, do, seen, fake, now):
     check("one page at a time", helper.read_text().count("SENT") == before + 1 and "CANCEL" not in helper.read_text(), helper.read_text())
     # A busy page: the copy alone is asked for again until it comes.
     got = seen("a copy that does not come is asked for again", lambda s: ['"CTRL", "L"' in a for a in s["asked"][-3:]] == [True, False, False])["asked"][-2:]
-    check("the copy alone", all('"CTRL", "C"' in a for a in got), got)
+    check("the copy alone", all('"CTRL", "Insert"' in a for a in got), got)
     check("the helper knows of each", helper.read_text().splitlines()[-3:] == ["SENT 4242", "AGAIN", "AGAIN"], helper.read_text())
     do("lock", True)
     service.asked()
@@ -134,6 +134,16 @@ def page(service, do, seen, fake, now):
     asked = len(now()["asked"])
     time.sleep(1.5)
     check("and no more once it is over", len(now()["asked"]) == asked, now()["asked"][asked:])
+    # Once a copy came, the browser is not asked for it again while the helper waits for the others.
+    address.write_text("COPIED\n")
+    before = helper.read_text().count("AGAIN")
+    do("continue", OTHER, "A recipe")
+    time.sleep(1.8)
+    check("not asked for again once it came", helper.read_text().count("AGAIN") == before and helper.read_text().splitlines()[-1] == "SENT 4242", helper.read_text())
+    do("lock", True)
+    service.asked()
+    do("lock", False)
+    service.asked()
     # What the service does not take for an address is said, and is not where the next one goes.
     address.write_text("ADDRESS https://me:secret@example.org/\n")
     do("continue", OTHER, "A recipe")
