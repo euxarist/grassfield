@@ -19,8 +19,8 @@ Sheet {
     property string asked: ""
     // Why it was not done, said here and not in the pane behind (ConnectPage.deviceShown).
     readonly property string failure: root.asked !== "" && root.page && root.page.system ? (root.page.system.errors["connect.act"] ?? "") : ""
-    onFailureChanged: root.errorText = root.failure === "" ? "" : root.asked === "ring" ? qsTr("“%1” did not answer.").arg(root.title)
-        : root.failure === root.page.system.busyMark ? qsTr("Another change is still in progress. Try again when it is done.")
+    onFailureChanged: root.errorText = root.failure === "" ? "" : root.failure === root.page.system.busyMark ? qsTr("Another change is still in progress. Try again when it is done.")
+        : root.asked === "ring" ? qsTr("“%1” did not answer.").arg(root.title)
         : root.failure === "-" ? qsTr("The change could not be made. Try again in a moment.") : qsTr("The change could not be made: %1.").arg(root.failure)
 
     signal unpairRequested(string id, string name)

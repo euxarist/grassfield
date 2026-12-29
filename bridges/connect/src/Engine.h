@@ -113,7 +113,7 @@ namespace gf::connect {
         // The person has decided, or the device is not paired any more (every permission is then off).
         void permitted(const QString& id, const QString& permission, bool on);
         void parted(const QString& id);
-        // A device asks to be paired; its policy is written already.
+        // A device asks to be paired; its policy is written already, or everything is closed for it.
         void pairingAsked(const QString& id);
         void pairingEnded(const QString& id);
         void fileReceived(const QString& id, const QString& path);
@@ -148,6 +148,7 @@ namespace gf::connect {
         void take(const QString& id, const QVariantMap& properties);
         void readBattery(const QString& id);
         void drop(const QString& id);
+        void announce(const QString& id);
         // Writes `states` through the engine, one plugin after the other.
         void write(const QString& id, const PluginStates& states, const Done& done);
         // `fresh`: a device about to be paired starts from the values at pairing, whatever an earlier pairing left.
@@ -171,6 +172,7 @@ namespace gf::connect {
         Grants&                m_grants;
         QHash<QString, Device> m_devices;
         QHash<QString, qint64> m_askedAt;  // when this computer asked (monotonic ms); no entry once cancelled here
+        QSet<QString>          m_asking; // our question to it is on its way to the engine
         QSet<QString>          m_reading;
         QSet<QString>          m_readAgain;
         QStringList            m_addresses;

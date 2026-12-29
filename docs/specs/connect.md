@@ -145,7 +145,7 @@ the session is unlocked **and** the permission is on, so its own file says "clos
 At the lock the engine drops the plugin of `files` with what it was receiving or sending: a transfer under way stops there, and has to be sent again after the unlock. A folder that was still being packed
 leaves after the unlock.
 
-`unconfirmed`, in the same file, lists the devices asked from here that have no answer yet. The code is in memory only: when the service starts again before the answer there is nothing left to compare, and it unpairs the
+`unconfirmed`, in the same file, lists the devices asked from here that have no answer yet. One that left before its answer and then asks by itself is announced like any other, with everything closed until the person's yes. The code is in memory only: when the service starts again before the answer there is nothing left to compare, and it unpairs the
 device.
 
 The sheet shows the switches in these two groups, and only those the device can use. The edge starts on the right, or on the next one that no other device has.

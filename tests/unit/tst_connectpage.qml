@@ -645,13 +645,22 @@ TestCase {
         sheet.openFor(phone);
         tryCompare(sheet, "holdInput", false);
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: "11112222"})]));
-        compare([sheet.code, sheet.holdInput], ["11112222", true], "a click meant for the first one says nothing");
-        sheet.handleKey(Qt.Key_Return, false);
+        compare([sheet.code, sheet.confirmEnabled], ["11112222", false], "a click meant for the first one says nothing");
+        sheet.confirm();
         verify(sheet.shown);
         compare(t.backend.ops, []);
-        tryCompare(sheet, "holdInput", false);
+        tryCompare(sheet, "confirmEnabled", true);
         sheet.confirm();
         compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "11112222"});
+        // A device whose code never stops changing holds nothing but Pair.
+        for (const [code, no] of [["33334444", () => sheet.handleKey(Qt.Key_Escape, false)], ["55556666", () => button(sheet, "Don’t Pair").clicked()]]) {
+            sheet.openFor(phone);
+            tryCompare(sheet, "holdInput", false);
+            t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: code})]));
+            verify(!sheet.confirmEnabled);
+            no();
+            compare([sheet.shown, lastOp(t)], [false, {op: "connect.answer", id: phone, on: false}], code);
+        }
         // Nothing to compare: nothing to say yes to.
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: ""})]));
         sheet.openFor(phone);
@@ -728,6 +737,10 @@ TestCase {
         verify(says(sheet, "The change could not be made: KDE Connect did not complete it."));
         t.page.system.errors = {"connect.act": t.page.system.busyMark};
         verify(says(sheet, "Another change is still in progress. Try again when it is done."), sheet.errorText);
+        sheet.asked = "ring";
+        t.page.system.errors = {};
+        t.page.system.errors = {"connect.act": t.page.system.busyMark};
+        compare(sheet.errorText, "Another change is still in progress. Try again when it is done.", "a ring that was not asked is not a device that did not answer");
         t.page.system.errors = {"connect.act": "KDE Connect did not complete it"};
         sheet.close();
         verify(!says(t.page, "The change could not be made"), "it was read");

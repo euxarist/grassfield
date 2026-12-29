@@ -262,18 +262,27 @@ namespace gf::connect {
         if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && asking > kMaxAsking) {
             log(QStringLiteral("too many devices ask to be paired: one more is refused"));
             act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
-        } else if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && !m_grants.unconfirmed(id)) {
-            // One that is being asked from here meanwhile stays closed and unconfirmed: our own question may be taken for a yes to this one,
-            // and nobody would have compared the codes. The sheet that is open shows the question.
-            writePolicy(id, true, [this, id](const QString& error) {
-                if (error.isEmpty() && m_devices.value(id).pairing == Pairing::AskedByPeer)
-                    emit pairingAsked(id);
-            });
+        } else if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && !m_asking.contains(id)) {
+            announce(id);
         }
         if (before.pairing == Pairing::AskedByPeer && now.pairing != Pairing::AskedByPeer)
             emit pairingEnded(id);
         if (now != before)
             emit changed();
+    }
+
+    // Says that a device asks to be paired. Not while our own question to it is on its way: that one may be taken for a yes, and the open sheet shows
+    // what comes of it (requestPairing says the rest).
+    void Engine::announce(const QString& id) {
+        const Done written = [this, id](const QString& error) {
+            if (error.isEmpty() && m_devices.value(id).pairing == Pairing::AskedByPeer)
+                emit pairingAsked(id);
+        };
+        // Asked from here before, and never answered: everything stays closed until the person has compared a code.
+        if (m_grants.unconfirmed(id))
+            written({});
+        else
+            writePolicy(id, true, written);
     }
 
     void Engine::readBattery(const QString& id) {
@@ -449,13 +458,18 @@ namespace gf::connect {
         if (!m_grants.expect(id))
             return done(QStringLiteral("failed"));
         m_devices[id].granted.clear();
+        m_asking.insert(id);
         const Done asking = [this, id, done](const QString& error) {
             if (error.isEmpty())
                 return readAsked(id, done);
+            m_asking.remove(id);
             // Nothing was asked: nobody has a code to confirm.
             const Device* known = device(id);
             if (!known || known->pairing == Pairing::None)
                 m_grants.forget(id);
+            // It asked meanwhile: that question stands alone now.
+            else if (known->pairing == Pairing::AskedByPeer)
+                announce(id);
             done(error);
         };
         writeClosed(id, [this, id, asking](const QString& error) {
@@ -476,6 +490,9 @@ namespace gf::connect {
                     known->pairing = Pairing::Asked;
                 take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
             }
+            m_asking.remove(id);
+            if (m_devices.value(id).pairing == Pairing::AskedByPeer)
+                announce(id);
             done({});
         });
     }
@@ -493,7 +510,8 @@ namespace gf::connect {
             m_askedAt.remove(id);
             return act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, done);
         }
-        writePolicy(id, false, [this, id, done](const QString& error) {
+        // One that is still unconfirmed has its code compared now, and starts from the values at pairing.
+        writePolicy(id, m_grants.unconfirmed(id), [this, id, done](const QString& error) {
             if (!error.isEmpty())
                 return done(error);
             act(kDevices + id, kDevice, QStringLiteral("acceptPairing"), {}, done);
@@ -511,7 +529,7 @@ namespace gf::connect {
         const Device*     known  = device(id);
         const Permission* wanted = permission(name);
         // What Grassfield keeps itself can be chosen while a device that asks waits for its answer: it opens once the device is paired.
-        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing == Pairing::AskedByPeer)))
+        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing == Pairing::AskedByPeer && !m_grants.unconfirmed(id))))
             return done(QStringLiteral("unknown"));
         if (wanted->kept) {
             if (name == QLatin1String("input") && on && !freeEdge(id))

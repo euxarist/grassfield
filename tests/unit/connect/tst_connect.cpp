@@ -912,6 +912,44 @@ namespace {
         ASSERT_TRUE(pairing(QStringLiteral("paired")));
     }
 
+    // Asked from here, it leaves before its answer, comes back and asks by itself: that is said, and one yes pairs it.
+    TEST_F(OnABus, ADeviceThatCameBackAndAsksIsAnnounced) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        auto away = engine->peers.take(kPhone);
+        engine->say(kPhone, QStringLiteral("org.kde.kdeconnect.device"), QStringLiteral("reachableChanged"), {false});
+        ASSERT_TRUE(waitFor([this] { return shown().isEmpty(); }));
+        away.state = 0;
+        engine->peers.insert(kPhone, away);
+        engine->move(kPhone, 0);
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
+        EXPECT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QStringLiteral("Unknown"));
+        client->setUnlocked(true);
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("paired")));
+        EXPECT_TRUE(waitFor([this] { return client->open(kPhone, QStringLiteral("files")); }));
+    }
+
+    // It asks while our own question fails: only its question is left, and it is said.
+    TEST_F(OnABus, ADeviceThatAsksWhileOurQuestionFailsIsAnnounced) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        engine->asksDuring = 5;
+        engine->refuse.insert(QStringLiteral("requestPairing"));
+        EXPECT_NE(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
+        EXPECT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("paired")));
+    }
+
     // Yes to one code is not yes to the one that took its place while the person was reading.
     TEST_F(OnABus, AnswersTheCodeThatWasCompared) {
         start();
