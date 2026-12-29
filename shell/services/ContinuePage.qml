@@ -25,6 +25,8 @@ Singleton {
     // it is still there), reader (null until the window has the keyboard), ready, sent}; null for none.
     property var pending: null
     property bool expired: false
+    // How many times the copy was asked for again.
+    property int again: 0
     // The device the last page went to: the key sends the next one there. Kept for this session only.
     property string lastDevice: ""
     // How the last one went (a dev session's status): never the address.
@@ -210,14 +212,14 @@ Singleton {
             root.said(qsTr("The page was not sent"), "phone");
             return;
         }
-        again.asked = 0;
-        again.restart();
+        root.again = 0;
+        askAgain.restart();
     }
 
     function end(outcome: string, words: string): void {
         watch.stop();
         deadline.stop();
-        again.stop();
+        askAgain.stop();
         root.pending = null;
         root.outcome = outcome;
         if (outcome !== "sent")
@@ -248,17 +250,17 @@ Singleton {
         onTriggered: root.tick()
     }
     // The copy, asked for again while it does not come.
-    readonly property Timer again: Timer {
-        property int asked: 0
-        interval: Logic.COPY_AGAIN_MS[asked] || 0
+    readonly property Timer askAgain: Timer {
+        interval: Logic.COPY_AGAIN_MS[root.again] || 0
         onTriggered: {
             // Not while something of the shell's is open over the browser: the person does something else.
             if (root.pending !== null && !FocusReturn.anyOpen()) {
                 root.pending.reader.write("AGAIN\n");
                 Compositor.dispatchRequest(Logic.keysRequest(root.pending.target, Logic.COPY_AGAIN));
             }
-            if (++asked < Logic.COPY_AGAIN_MS.length)
-                restart();
+            root.again++;
+            if (root.again < Logic.COPY_AGAIN_MS.length)
+                root.askAgain.restart();
         }
     }
     readonly property Timer deadline: Timer {
