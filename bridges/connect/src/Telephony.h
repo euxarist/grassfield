@@ -58,6 +58,8 @@ namespace gf::connect {
         void holdAndAnswer(const QString& gateway, Done done);
         void swap(const QString& gateway, Done done);
         void tone(const QString& gateway, QChar tone, Done done);
+        // The phone calls this number; its call comes as any other.
+        void dial(const QString& gateway, const QString& number, Done done);
         // Brings the sound of the call here.
         void bringSound(const QString& gateway, Done done);
 

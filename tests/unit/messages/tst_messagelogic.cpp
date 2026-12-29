@@ -71,6 +71,14 @@ TEST(MessageLogic, AnIPhoneIsAPhoneToo)
     EXPECT_EQ(phones.at(2), (Phone{QStringLiteral("AA:BB:CC:DD:EE:10"), QStringLiteral("Pixel"), false, true, false, true}));
 }
 
+TEST(MessageLogic, ANumberIsCalled)
+{
+    for (const char *number : {"+33 6 12 34 56 78", "(415) 555-0132", "36180", "112"})
+        EXPECT_EQ(callable(QString::fromLatin1(number)), QString::fromLatin1(number));
+    for (const char *other : {"", "BANK24", "ewa@example.org", "*21*612#", "1", "12;13"})
+        EXPECT_EQ(callable(QString::fromLatin1(other)), QString()) << other;
+}
+
 TEST(MessageLogic, OnePersonWhateverTheWriting)
 {
     EXPECT_TRUE(samePerson(QStringLiteral("06 12 34 56 78"), QStringLiteral("+33612345678")));

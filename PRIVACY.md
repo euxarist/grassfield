@@ -59,7 +59,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Backups**: the places you chose, the folders left out, how the last backups went, the names of the files that could not be read or did not
   come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, they are also read over
-  Bluetooth if you allow it on the phone; those stay in memory and go when the phone does. Connect opens ports to the private networks you
+  Bluetooth if you allow it on the phone; those stay in memory and go when the phone does. A call
+  you place from here is placed by your phone; whom you call is written nowhere here. Connect opens ports to the private networks you
   are on, and shows your computer's name to devices nearby. "Continue on" asks the browser for the page's address, at that moment only, and
   sends it to the device you chose; it is written nowhere here. The page of a private window does not leave
   when the browser says that it is one: Chromium, Firefox and Sanaga do, others do not.

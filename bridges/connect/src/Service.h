@@ -59,6 +59,8 @@ namespace gf::connect {
         Q_SCRIPTABLE QString People(const QString& device);
         Q_SCRIPTABLE void    Answer(const QString& device, qlonglong thread, const QString& text);
         Q_SCRIPTABLE void    WriteTo(const QString& device, const QStringList& numbers, const QString& text);
+        // The phone whose Bluetooth address this is calls the number, and its sound comes here.
+        Q_SCRIPTABLE void    Call(const QString& phone, const QString& number);
         Q_SCRIPTABLE QString MessageFile(const QString& device, qlonglong part, const QString& file);
         Q_SCRIPTABLE void    AddAddress(const QString& address);
         Q_SCRIPTABLE void    RemoveAddress(const QString& address);
@@ -75,6 +77,9 @@ namespace gf::connect {
         // The same with a path in the answer.
         std::function<void(const QString& error, const QString& path)> answerPath();
         void         refuse(const char* error);
+        // The phone that places this device's calls ("" for none now): itself, or the same one over Bluetooth, which most often has the same
+        // name, else the only one there is.
+        QString      callerOf(const QString& name, const QString& address = {}) const;
         void         watchBatteries();
 
         Engine&       m_engine;

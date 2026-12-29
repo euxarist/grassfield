@@ -113,6 +113,18 @@ bool MessagesApp::bluetooth() const
     return phone && phone->bluetooth;
 }
 
+bool MessagesApp::calls() const
+{
+    const Phone *phone = current();
+    return phone && !phone->caller.isEmpty();
+}
+
+void MessagesApp::placeCall()
+{
+    if (calls() && !m_callee.isEmpty())
+        call(QStringLiteral("Call"), {current()->caller, m_callee}, kSendMs, [](const QString &, const QString &) {});
+}
+
 void MessagesApp::refresh()
 {
     const int asked = ++m_askedState;
@@ -263,6 +275,7 @@ void MessagesApp::show()
     const QJsonArray list = m_list.value(QLatin1String("threads")).toArray();
     QHash<QString, qint64> dates;
     QString title;
+    QString callee;
     for (const QJsonValue &value : list) {
         const QJsonObject one = value.toObject();
         const QString thread = QString::number(one.value(QLatin1String("thread")).toInteger());
@@ -270,6 +283,7 @@ void MessagesApp::show()
         if (thread == m_thread) {
             m_seen.insert(seen(thread), dates.value(thread));
             title = titleOf(one.value(QLatin1String("people")).toArray());
+            callee = callable(numberAlone(one));
         }
     }
     QVariantList rows = threadRows(m_list, m_query, now, locale);
@@ -294,8 +308,9 @@ void MessagesApp::show()
         title = m_title;
     // Only the service knows (a group on an iPhone, a company's name for a number); until it says, the field is there.
     const bool answers = m_open.value(QLatin1String("answers")).toBool(true);
-    if (title != m_title || more != m_more || answers != m_answers) {
+    if (title != m_title || more != m_more || answers != m_answers || callee != m_callee) {
         m_title = title;
+        m_callee = callee;
         m_answers = answers;
         m_more = more;
         emit threadChanged();
@@ -316,6 +331,7 @@ void MessagesApp::leaveThread()
     ++m_askedThread;
     m_thread.clear();
     m_title.clear();
+    m_callee.clear();
     m_open = {};
     m_count = kPage;
     m_more = false;

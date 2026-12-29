@@ -20,6 +20,8 @@ Window {
     readonly property bool open: root.ready && (root.backend.thread !== "" || root.backend.composing)
     // The phone takes no answer to the conversation shown (a group on an iPhone, a sender without a number).
     readonly property bool mute: root.open && !root.backend.composing && !root.backend.answers
+    // The person of the conversation shown can be called, with this phone.
+    readonly property bool callable: root.open && !root.backend.composing && root.backend.callee !== "" && root.backend.calls
     onMuteChanged: if (root.mute && messageBox.editor.activeFocus)
         list.forceActiveFocus(Qt.OtherFocusReason)
     readonly property string whom: root.backend.bluetooth ? qsTr("Choose a contact, or type a phone number or an email address.") : qsTr("Choose a contact, or type a phone number.")
@@ -301,6 +303,14 @@ Window {
         trailing: ToolbarGroup {
             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
+            ToolButton {
+                objectName: "call"
+                capsule: true
+                visible: root.callable
+                iconName: "handset"
+                accessibleName: qsTr("Call %1", "%1 is the name or the number of the person a conversation is with").arg(root.backend.title)
+                onClicked: root.backend.placeCall()
+            }
             ToolButton {
                 objectName: "compose"
                 capsule: true

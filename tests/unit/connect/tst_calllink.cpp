@@ -283,6 +283,31 @@ namespace {
         EXPECT_TRUE(waitFor([this] { return books->nameOf(bluez->kAddress, QStringLiteral("699123456")).isEmpty(); }));
     }
 
+    // Somebody is found by their name, however it is typed, or by their number, to be called.
+    TEST_F(OnTheLink, TheContactsCanBeCalled) {
+        obex->book = kAma + QByteArray("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:\xc3\x89wa Ndongo\r\nTEL:+237 677 00 00 01\r\nTEL:677000001\r\nTEL:222 30 40 50\r\nTEL:*123#\r\nEND:VCARD\r\n");
+        ASSERT_TRUE(obex->starts());
+        heard();
+        ASSERT_TRUE(open());
+        ASSERT_TRUE(waitFor([this] { return !calls->callees(QStringLiteral("ama")).isEmpty(); }));
+        const auto found = [this](const char* words) {
+            QStringList out;
+            for (const Calls::Callee& callee : calls->callees(QString::fromUtf8(words)))
+                out.append(callee.name + QLatin1Char(' ') + callee.number);
+            return out;
+        };
+        const QStringList ewa{QStringLiteral("Éwa Ndongo +237677000001"), QStringLiteral("Éwa Ndongo 222304050")};
+        EXPECT_EQ(found("ewa"), ewa);
+        EXPECT_EQ(found("NDON éw"), ewa);
+        EXPECT_EQ(found("677 000"), ewa.mid(0, 1));
+        EXPECT_EQ(calls->callees(QStringLiteral("ewa")).first().address, bluez->kAddress);
+        for (const char* nobody : {"", " ", "dongo", "ewa mensah", "12", "*"})
+            EXPECT_TRUE(found(nobody).isEmpty()) << nobody;
+        // They go with the phone, and with its calls.
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        EXPECT_TRUE(found("ewa").isEmpty());
+    }
+
     // Its owner has not allowed them yet: it is asked a few times, then once more for a number that nobody knows, and the call that rings
     // takes its name.
     TEST_F(OnTheLink, ContactsAllowedLaterNameTheCallThatRings) {

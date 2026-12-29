@@ -37,6 +37,7 @@ TestCase {
         compare(ids(Actions.forItem({kind: "command"}, words)), "run");
         compare(ids(Actions.forItem({kind: "menu"}, words)), "choose");
         compare(ids(Actions.forItem({kind: "calc"}, words)), "copy");
+        compare(ids(Actions.forItem({kind: "call"}, words)), "call");
         compare(ids(Actions.forItem({kind: "file"}, words)), "open reveal");
         // A file whose text can be read, with a model to put it to.
         for (const kind of ["file", "recent"])

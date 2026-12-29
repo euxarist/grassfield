@@ -21,10 +21,12 @@ struct Phone
     bool allowed = false;
     // An iPhone, which gives them over Bluetooth without an app: `id` is its address there, and it writes to e-mail addresses too.
     bool bluetooth = false;
+    // The phone that places its calls from here: its address over Bluetooth, "" when none can now.
+    QString caller{};
 
     bool operator==(const Phone &o) const
     {
-        return id == o.id && name == o.name && reachable == o.reachable && usable == o.usable && allowed == o.allowed && bluetooth == o.bluetooth;
+        return id == o.id && name == o.name && reachable == o.reachable && usable == o.usable && allowed == o.allowed && bluetooth == o.bluetooth && caller == o.caller;
     }
 };
 
@@ -49,6 +51,9 @@ struct Pending
 // The paired devices of the service's State() that messages can come from: phones, whatever says it has them, and the iPhones that give
 // them over Bluetooth. The ones that are here first, then by name.
 QList<Phone> phonesOf(const QByteArray &state);
+
+// The number a phone can call, as it is written, "" for a name, an e-mail address or a code.
+QString callable(const QString &number);
 
 // "Ana", "Ana, Bo", or the numbers of those without a name.
 QString titleOf(const QJsonArray &people);

@@ -6,6 +6,7 @@
 
 #include <QDateTime>
 #include <QDeadlineTimer>
+#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -39,6 +40,21 @@ namespace gf::connect {
             return what.size() == 1 && what.front() >= QLatin1Char('0') && what.front() <= QLatin1Char('9') ? what.front() : QChar();
         }
 
+        // Without its accents and its capitals: "Éwa" is found by "ewa".
+        QString plain(const QString& text) {
+            QString out;
+            for (const QChar c : text.normalized(QString::NormalizationForm_KD)) {
+                if (!c.isMark())
+                    out += c;
+            }
+            return out.toCaseFolded();
+        }
+
+        QStringList wordsOf(const QString& text) {
+            static const QRegularExpression between(QStringLiteral("[^\\p{L}\\p{N}]+"));
+            return plain(text).split(between, Qt::SkipEmptyParts);
+        }
+
         bool rings(const Call& call) { return call.phase == Call::Phase::Ringing || call.phase == Call::Phase::Waiting; }
     }
 
@@ -49,6 +65,13 @@ namespace gf::connect {
         if (x.isEmpty() || y.isEmpty())
             return false;
         return x == y || (std::min(x.size(), y.size()) >= 7 && (x.right(kTail).endsWith(y.right(kTail)) || y.right(kTail).endsWith(x.right(kTail))));
+    }
+
+    QString dialable(const QString& typed) {
+        static const QRegularExpression between(QStringLiteral("[\\s./()\u2010\u2011\u2012\u2013-]+"), QRegularExpression::UseUnicodePropertiesOption);
+        static const QRegularExpression number(QRegularExpression::anchoredPattern(QStringLiteral("\\+?[0-9]{2,20}")));
+        const QString                   out = QString(typed).remove(between);
+        return number.match(out).hasMatch() ? out : QString();
     }
 
     Calls::Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, PhoneBooks& books, QObject* parent)
@@ -69,7 +92,9 @@ namespace gf::connect {
             showAll(gateway);
         });
         connect(&m_telephony, &Telephony::gatewayRemoved, this, [this](const QString& gateway) {
-            retire(m_sound.take(gateway).waiting);
+            const Sound sound = m_sound.take(gateway);
+            retire(sound.waiting);
+            retire(sound.placing);
             meet();
             emit changed();
         });
@@ -198,10 +223,8 @@ namespace gf::connect {
             emit changed();
             return {};
         }
-        if (!on) {
-            m_sound[found->path].wanted = false;
-            m_telephony.refuse(found->path, true);
-        }
+        if (!on)
+            unwant(found->path);
         meet();
         showAll(found->path);
         follow();
@@ -316,6 +339,13 @@ namespace gf::connect {
     void Calls::came(const Call& call) {
         const QString address = addressOf(call.gateway);
         const bool    first   = !m_seen.contains(call.path);
+        // The call that was asked for here: its sound is to come. Another one that rings first has the phone.
+        if (m_sound.value(call.gateway).placing) {
+            if (rings(call))
+                unwant(call.gateway);
+            else
+                want(call.gateway);
+        }
         m_seen.insert(call.path);
         // The one that was notified: it rings, or it was answered in its notification. A call that the person makes on the phone is another.
         if (const auto ring = m_ringing.constFind(address); first && ring != m_ringing.cend() && (rings(call) || m_answers.contains(address))) {
@@ -433,11 +463,83 @@ namespace gf::connect {
         };
     }
 
+    QList<Calls::Phone> Calls::callers() const {
+        QList<Phone> out = phones();
+        out.removeIf([](const Phone& phone) { return !phone.allowed || phone.link != CallLink::State::Open; });
+        return out;
+    }
+
+    QList<Calls::Callee> Calls::callees(const QString& words) const {
+        const QStringList wanted = wordsOf(words);
+        const QString     digits = dialable(words).remove(QLatin1Char('+'));
+        QList<Callee>     out;
+        if (wanted.isEmpty())
+            return out;
+        for (const Phone& phone : callers()) {
+            const Contacts book = m_books.of(phone.address);
+            for (const Person& person : book.people()) {
+                const QStringList own   = wordsOf(person.name + QLatin1Char(' ') + person.nickname);
+                const bool        named = std::all_of(wanted.cbegin(), wanted.cend(), [&own](const QString& w) { return std::any_of(own.cbegin(), own.cend(), [&w](const QString& o) { return o.startsWith(w); }); });
+                QStringList       told;
+                for (const QString& written : person.numbers) {
+                    const QString number = dialable(written);
+                    if (number.isEmpty() || !(named || (digits.size() >= 3 && number.contains(digits))) || std::any_of(told.cbegin(), told.cend(), [&number](const QString& t) { return sameNumber(t, number); }))
+                        continue;
+                    told.append(number);
+                    out.append({person.name, number, phone.address});
+                    if (out.size() == kMaxCallees)
+                        return out;
+                }
+            }
+        }
+        return out;
+    }
+
+    void Calls::place(const QString& address, const QString& number, Telephony::Done done) {
+        const QList<Gateway> gateways = m_telephony.gateways();
+        const auto           found    = std::find_if(gateways.cbegin(), gateways.cend(), [&](const Gateway& g) { return g.address == address && may(g.path); });
+        const QString        to       = dialable(number);
+        if (found == gateways.cend() || to.isEmpty())
+            return done(QStringLiteral("unknown"));
+        const QString path = found->path, title = tr("The call could not be placed");
+        if (!m_telephony.calls(path).isEmpty() || m_sound.value(path).placing) {
+            m_notices.say(title, tr("“%1” is in another call.").arg(phoneName(path)));
+            return done(QStringLiteral("busy"));
+        }
+        // A phone gives the sound as soon as it dials.
+        m_telephony.refuse(path, false);
+        Sound& sound  = m_sound[path];
+        sound.wanted  = true;
+        sound.placing = new QTimer(this);
+        sound.placing->setSingleShot(true);
+        const auto say = orSay(path, title);
+        connect(sound.placing, &QTimer::timeout, this, [this, path, say] {
+            unwant(path);
+            say(QStringLiteral("silence"));
+        });
+        sound.placing->start(m_placedMs);
+        m_telephony.dial(path, to, [this, path, done, say](const QString& error) {
+            if (!error.isEmpty() && m_sound.value(path).placing) {
+                unwant(path);
+                say(error);
+            }
+            done(error.isEmpty() ? QString() : QStringLiteral("failed"));
+        });
+    }
+
+    void Calls::unwant(const QString& gateway) {
+        Sound& sound = m_sound[gateway];
+        sound.wanted = false;
+        retire(std::exchange(sound.placing, nullptr));
+        m_telephony.refuse(gateway, true);
+    }
+
     // The phone brings the sound itself to the hands-free set that answers; when it has not, it is asked.
     void Calls::want(const QString& gateway) {
         m_telephony.refuse(gateway, false);
         Sound& sound = m_sound[gateway];
         sound.wanted = true;
+        retire(std::exchange(sound.placing, nullptr));
         if (!sound.waiting)
             await(gateway, kSoundMs, false);
         showAll(gateway);

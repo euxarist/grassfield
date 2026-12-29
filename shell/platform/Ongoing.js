@@ -25,7 +25,7 @@ var symbols = {
     transfer: "transfer",
     recording: "record",
     install: "download",
-    call: "phone",
+    call: "handset",
     progress: "activity",
     // The shell's own (shell/notifications/Countdowns.qml), never an application's: not in `kinds`.
     // The clock, as a timer's: the bell of the menu bar says that a notification came unseen.

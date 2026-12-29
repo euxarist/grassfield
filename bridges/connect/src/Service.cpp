@@ -86,6 +86,7 @@ namespace gf::connect {
             for (const Folders::Folder& folder : m_folders.folders(device.id))
                 folders.append(QJsonObject{{QStringLiteral("name"), folder.name}, {QStringLiteral("path"), folder.path}});
             one.insert(QStringLiteral("files"), QJsonObject{{QStringLiteral("state"), open.at(int(m_folders.state(device.id)))}, {QStringLiteral("folders"), folders}});
+            one.insert(QStringLiteral("caller"), callerOf(device.name));
             devices.append(one);
         }
         QJsonArray phones;
@@ -98,7 +99,8 @@ namespace gf::connect {
         for (const PhoneAlerts::Phone& phone : m_alerts.phones())
             alerting.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("connected"), phone.connected},
                                         {QStringLiteral("on"), phone.allowed}, {QStringLiteral("state"), states.at(int(phone.state))},
-                                        {QStringLiteral("messages"), m_phoneTexts.allowed(phone.address)}, {QStringLiteral("messagesState"), reading.at(int(m_phoneTexts.state(phone.address)))}});
+                                        {QStringLiteral("messages"), m_phoneTexts.allowed(phone.address)}, {QStringLiteral("messagesState"), reading.at(int(m_phoneTexts.state(phone.address)))},
+                                        {QStringLiteral("caller"), callerOf(phone.name, phone.address)}});
         const QJsonObject alerts{{QStringLiteral("available"), m_alerts.available()}, {QStringLiteral("name"), m_alerts.here()}, {QStringLiteral("inviting"), m_alerts.inviting()}, {QStringLiteral("phones"), alerting}};
         const QJsonObject state{{QStringLiteral("version"), 1},
                                 {QStringLiteral("engine"), m_engine.running()},
@@ -203,6 +205,19 @@ namespace gf::connect {
             m_phoneTexts.write(device, numbers, text, answer());
         else
             m_texts.write(device, numbers, text, answer());
+    }
+
+    void Service::Call(const QString& phone, const QString& number) {
+        if (m_engine.unlocked())
+            m_calls.place(phone, number, answer());
+        else
+            answer()(QStringLiteral("unknown"));
+    }
+
+    QString Service::callerOf(const QString& name, const QString& address) const {
+        const QList<Calls::Phone> callers = m_calls.callers();
+        const auto                same    = std::find_if(callers.cbegin(), callers.cend(), [&](const Calls::Phone& p) { return address.isEmpty() ? p.name == name : p.address == address; });
+        return same != callers.cend() ? same->address : callers.size() == 1 ? callers.first().address : QString();
     }
 
     QString Service::MessageFile(const QString& device, qlonglong part, const QString& file) {

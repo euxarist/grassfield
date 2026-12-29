@@ -24,6 +24,8 @@ Singleton {
     readonly property bool connected: socket.connected
     // [{id, name, kind, reachable, battery (-1 unknown), charging, can: [ring, clipboard, files, session]}]: the paired devices, connected first
     property var devices: []
+    // [{phone (its Bluetooth address), name}]: the phones a call can be placed with now
+    property var callers: []
     // The compositor's lock state as the announcing helper reads it, while it runs.
     property bool helperLocked: false
     // What is on the clipboard now passed the filters and was copied on this computer.
@@ -100,6 +102,21 @@ Singleton {
     function sendPage(id: string, url: string, done: var): void {
         root.askFor("page", id, "files", {url: url}, done);
     }
+    // Who of the phones' contacts goes with the words: `done([{name, number, phone}])`, five at most.
+    function people(words: string, done: var): void {
+        if (SessionState.locked || root.callers.length === 0) {
+            done([]);
+            return;
+        }
+        root.seq++;
+        root.waiting = Object.assign({}, root.waiting, {[root.seq]: found => done(Array.isArray(found) ? found : [])});
+        root.send(Logic.line("people", {words: words, seq: root.seq}));
+    }
+    // `phone` calls `number`, and the call shows in the menu bar. The service says it when it does not take it.
+    function call(phone: string, number: string): void {
+        if (!SessionState.locked)
+            root.send(Logic.callLine(phone, number, 0));
+    }
     // What is open here: [{name, windows: [{app, name, title, pid, url}]}], the answer to windowsAsked.
     function tellWindows(id: string, desktops: var): void {
         root.send(Logic.line("windows", {id: id, desktops: desktops}));
@@ -108,9 +125,9 @@ Singleton {
     // ---- the socket ----
 
     property int seq: 0
-    // {seq: function(error)}: what waits for its answer.
+    // {seq: function(error)}: what waits for its answer (`people` gets the people).
     property var waiting: ({})
-    function answered(seq: int, error: string): void {
+    function answered(seq: int, error: var): void {
         const done = root.waiting[seq];
         if (!done)
             return;
@@ -150,6 +167,12 @@ Singleton {
         switch (msg.type) {
         case "state":
             root.devices = msg.devices;
+            // The same ones again are no change: Search makes its rows from them.
+            if (JSON.stringify(msg.callers) !== JSON.stringify(root.callers))
+                root.callers = msg.callers;
+            break;
+        case "people":
+            root.answered(msg.seq, msg.people);
             break;
         case "ongoing":
             root.activity(msg.msg);
@@ -224,6 +247,7 @@ Singleton {
                 return;
             }
             root.devices = [];
+            root.callers = [];
             root.last = null;
             Object.keys(root.waiting).forEach(seq => root.answered(Number(seq), "failed"));
             root.lost();

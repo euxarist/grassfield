@@ -20,6 +20,7 @@ const kinds = ["phone", "tablet", "laptop", "desktop", "tv"];
 // `session`: another Grassfield computer (Continue on, Resume Its Session). `messages`, `browse`: a phone's messages and its own files, which the
 // Messages and Files apps show.
 const abilities = ["ring", "clipboard", "files", "session", "messages", "browse"];
+const callees = 5;
 const itemKinds = ["app", "file", "folder", "url"];
 const standings = ["here", "copy", "absent"];
 
@@ -40,6 +41,19 @@ function device(value) {
         charging: value.charging === true,
         can: Array.isArray(value.can) ? abilities.filter(a => value.can.indexOf(a) >= 0) : []
     };
+}
+
+// The phone that places a call, by its Bluetooth address, and the number: digits, and nothing that changes the settings of its line.
+function isPhone(address) {
+    return typeof address === "string" && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(address);
+}
+function isNumber(number) {
+    return typeof number === "string" && /^\+?[0-9]{2,20}$/.test(number);
+}
+
+// The phones a call can be placed with: [{phone, name}].
+function callers(value) {
+    return (Array.isArray(value) ? value.slice(0, limits.devices) : []).filter(c => c && isPhone(c.phone)).map(c => ({phone: c.phone, name: Bridge.plainText(c.name, limits.name)})).filter(c => c.name !== "");
 }
 
 function isExchange(id) {
@@ -99,7 +113,7 @@ function opening(msg) {
     return out;
 }
 
-// One line -> {type: "state", devices} | {type: "ongoing", msg} (the raw object, for Ongoing.js parse) | {type: "ongoing-end", id}
+// One line -> {type: "state", devices, callers} | {type: "people", seq, people: [{name, number, phone}]} | {type: "ongoing", msg} (the raw object, for Ongoing.js parse) | {type: "ongoing-end", id}
 // | {type: "answer", seq, error} | {type: "windows", id} (what is open here is asked for) | {type: "session", device, id, desktops}
 // | {type: "open", opening}, or null.
 function parse(line) {
@@ -117,7 +131,7 @@ function parse(line) {
     case "state":
         if (msg.v !== protocol || !Array.isArray(msg.devices))
             return null;
-        return {type: "state", devices: ordered(msg.devices.slice(0, limits.devices).map(device).filter(d => d !== null && d.name !== ""))};
+        return {type: "state", devices: ordered(msg.devices.slice(0, limits.devices).map(device).filter(d => d !== null && d.name !== "")), callers: callers(msg.callers)};
     case "ongoing":
         return {type: "ongoing", msg: msg};
     case "ongoing-end":
@@ -132,6 +146,12 @@ function parse(line) {
         const what = opening(msg);
         return what ? {type: "open", opening: what} : null;
     }
+    case "people":
+        return Number.isInteger(msg.seq) && msg.seq > 0 && Array.isArray(msg.people) ? {
+            type: "people",
+            seq: msg.seq,
+            people: msg.people.slice(0, callees).filter(p => p && isPhone(p.phone) && isNumber(p.number)).map(p => ({name: Bridge.plainText(p.name, limits.name), number: p.number, phone: p.phone})).filter(p => p.name !== "")
+        } : null;
     case "answer":
         return Number.isInteger(msg.seq) && msg.seq > 0 ? {type: "answer", seq: msg.seq, error: typeof msg.error === "string" ? msg.error : "failed"} : null;
     }
@@ -166,4 +186,8 @@ function helloLine() {
 // `type`: ring, send-clipboard, choose-files, ask-session; continue with {window}, take with {id, items}.
 function deviceLine(type, id, seq, more) {
     return isDevice(id) ? line(type, Object.assign({device: id, seq: seq}, more || {})) : "";
+}
+
+function callLine(phone, number, seq) {
+    return isPhone(phone) && isNumber(number) ? line("call", {phone: phone, number: number, seq: seq}) : "";
 }

@@ -37,6 +37,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
 | CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
 | CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+B. The browser gives the address by its own keys, on the command only; a page that the browser says is private stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
+| CN-26 | **A call is placed from here** (R-6.16.10, ADR-0111), with a phone whose calls come here: a name or a number in Search, or the Call button of a conversation in Messages. The call shows in the menu bar at once, and its sound comes here. Return calls nobody unless it was asked for by its word ("call ewa") or chosen. Digits only, never a code; never while locked; one call at a time | C3 built |
 
 ## Parts
 
@@ -80,12 +81,13 @@ not, on until the person says no; kept as `withoutCalls` in `connect.json`), and
 that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
 `live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most. Each also has `connected`, `messages`
 (kept as `texts` in `connect.json`, changed by `SetTexts`) and `messagesState` (`away`, `waiting`, `refused`: not allowed on the phone, or no longer; `ready`). Its address stands for a
-device in `Conversations`, `Conversation`, `People`, `Answer` and `WriteTo`. A conversation says `answers`: whether it can be answered from here.
+device in `Conversations`, `Conversation`, `People`, `Answer` and `WriteTo`. A device and a phone of `alerts` have `caller`, the Bluetooth address of the phone that places
+their calls: itself, the one of the same name, or the only one there is; empty for none now. `Call(phone, number)` places one with it (CN-26). A conversation says `answers`: whether it can be answered from here.
 
 A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
 (`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
 
-`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo` and `MessageFile` are what Messages asks; `MessagesChanged(device, thread)` says to ask again. Their
+`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo`, `Call` and `MessageFile` are what Messages asks; `MessagesChanged(device, thread)` says to ask again. Their
 JSON is in the XML file. They answer `off` or `.Unknown` for a device that is not paired or not allowed.
 
 `SendFiles(id, paths)` takes absolute paths of files and folders that can be read, 500 at most, or refuses them all.
@@ -104,6 +106,8 @@ while the service listens: the shell watches that file and never polls.
 | `ring`, `send-clipboard`, `choose-files` (`seq`, `device`) | answered by `answer` (`seq`, `error`: empty, or a sentence for the person). `choose-files` opens the desktop's file chooser (the portal) |
 | `continue` (`seq`, `device`, `window`: `app`, `name`, `title`, `pid`, `url`) | offers what this window shows to another Grassfield computer |
 | `page` (`seq`, `device`, `url`) | the page `url` for the browser of that device: http or https, 4,096 characters at most, without a password in it. Answered by `answer`, with `address` for what is not one |
+| `people` (`seq`, `words`) | who can be called: `people` comes back (`seq`, `people`: [`name`, `number`, `phone`], five at most), empty while locked |
+| `call` (`seq`, `phone`: its Bluetooth address, `number`) | places a call; `answer`: empty, or `unknown`, `busy`, `failed`. The service tells the person why |
 | `ask-session` (`seq`, `device`) | asks what is open there: `session` comes, then `answer`; or `answer` alone with `closed`, `busy`, `silent` or `unknown` |
 | `take` (`device`, `id`, `items`) | the items of that session to open here, by their number: an `open` comes for each |
 | `windows` (`id`, `desktops`: `name`, `windows`) | the answer to the service's `windows` |
@@ -111,7 +115,8 @@ while the service listens: the shell watches that file and never polls.
 
 | From the service | |
 |---|---|
-| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`) |
+| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`); and `callers` (`phone`, `name`), the phones a call can be placed with now |
+| `people` (`seq`, `people`) | who can be called, for the words of that number |
 | `windows` (`id`) | another computer that may ask, asks what is open here |
 | `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `host`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url` (`host`: where that page is). `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
 | `open` (`device`, `id`, `item`, `kind`, `app`, `path`, `url`, `page`, `safe`) | something to open now, that the person chose; `id` is empty and `item` −1 for an offer |
@@ -261,7 +266,13 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
   of other apps), Keypad (also the keyboard's digits, `*` and `#`) and Sound (the output list), only while the sound is here. `shell/overlay/CallControls.qml`,
   `shell/services/Audio.qml` (`muteCall`). A microphone that was muted stays so until its call ends, also when Connect goes away in the middle of it and the sound goes on; the next
   call does not start muted. (A restart of the shell itself during a call forgets it: the microphone is then open, and shown so.)
-- **Not drawn**: placing a call, a list of contacts, voicemail, conferences. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).
+- **A call from here** (CN-26, ADR-0111). `Calls::place` checks the number (`dialable`: digits, "+" first; no `*`, no `#`), the phone (allowed here, its link open) and that no other call goes on, lets the sound in and has the phone
+  dial (PipeWire's `Dial`). The call then shows as those made on the phone do, with its name, and its sound is awaited as when one is answered here. Refused, or not there within 12 s (`kPlacedMs`), it is said and the next sound
+  is refused again. Somebody who calls before it leaves rings as usual, and their sound does not come unasked. `Calls::callees` finds people by the beginning of the words of their name, accents and capitals apart, or by three digits
+  of a number.
+  *Search* (`shell/search/Callees.qml`, `Callees.js`): a group "Calls", after the Settings pages. The rows carry `ordered: false` unless the query begins with "call", "phone", "dial", "appeler" or "téléphoner", so Return runs
+  none; with one of these words the first is the best result. A number without such a word needs eight digits, and is no date. *Messages*: the Call button of the window's bar and of the File menu.
+- **Not drawn**: a list of contacts, a dial pad before a call, voicemail, conferences, the calls of another app (WhatsApp, Telegram) begun from here: the Hands-Free Profile has no word for them. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).
 
 ### Between two Grassfield computers
 

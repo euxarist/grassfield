@@ -1283,6 +1283,11 @@ namespace {
         EXPECT_EQ(open->desktops.first().windows.size(), 2);
         EXPECT_FALSE(shellRequest(R"({"type":"windows","id":"x","desktops":[]})"));
         const QByteArray desktop = R"({"name":"","windows":[]},)";
+        EXPECT_EQ(shellRequest(R"({"type":"people","seq":4,"words":"ewa m"})")->words, QStringLiteral("ewa m"));
+        const auto placed = shellRequest(R"({"type":"call","seq":5,"phone":"AA:BB:CC:DD:EE:0F","number":"699"})");
+        ASSERT_TRUE(placed);
+        EXPECT_EQ(placed->phone + placed->words, QStringLiteral("AA:BB:CC:DD:EE:0F699"));
+        EXPECT_FALSE(shellRequest("{\"type\":\"call\",\"phone\":\"" + id + R"(","number":"699"})"));
         EXPECT_FALSE(shellRequest(R"({"type":"windows","id":"0123456789abcdef","desktops":[)" + desktop.repeated(kMaxPeerDesktops) + R"({"name":""}]})"));
     }
 
@@ -1997,6 +2002,15 @@ namespace {
         EXPECT_FALSE(phaseOf(QStringLiteral("disconnected")));
     }
 
+    // A call is all that is placed from here: a code that changes the line's settings is not a number.
+    TEST(Calls, OnlyANumberIsCalled) {
+        EXPECT_EQ(dialable(QStringLiteral(" +237 (6) 99-12.34/56 ")), QStringLiteral("+237699123456"));
+        EXPECT_EQ(dialable(QStringLiteral("06\u00A012\u202F34\u201156 78")), QStringLiteral("0612345678"));
+        EXPECT_EQ(dialable(QStringLiteral("112")), QStringLiteral("112"));
+        for (const char16_t* bad : {u"", u"7", u"*21*699123456#", u"#31#699123456", u"699123456,1", u"699;ATD112", u"699\r\nATD112", u"Ewa", u"12+34", u"+", u"\u0661\u0662\u0663", u"123456789012345678901"})
+            EXPECT_EQ(dialable(QString::fromUtf16(bad)), QString()) << QString::fromUtf16(bad).toStdString();
+    }
+
     class OnThePhone : public OnABus {
       protected:
         void ready() {
@@ -2167,6 +2181,71 @@ namespace {
         press("answer");
         phone->call(QStringLiteral("112"), QStringLiteral("active"));
         EXPECT_FALSE(waitFor([this] { return !phone->acts.isEmpty() || phone->playing != QStringLiteral("Playing"); }, 300));
+    }
+
+    TEST_F(OnThePhone, ACallIsPlacedFromHere) {
+        ready();
+        phone->acts.clear();
+        EXPECT_TRUE(shell->last(QStringLiteral("state"), [](const QJsonObject& line) {
+            return line.value(QLatin1String("callers")).toArray() == QJsonArray{QJsonObject{{QStringLiteral("phone"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}}};
+        }));
+        const auto calls = [this](int seq, const QByteArray& number, const QString& error, const QByteArray& address = "AA:BB:CC:DD:EE:0F") {
+            shell->say("{\"type\":\"call\",\"seq\":" + QByteArray::number(seq) + ",\"phone\":\"" + address + "\",\"number\":\"" + number + "\"}");
+            return shell->last(QStringLiteral("answer"), [&](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == seq && a.value(QLatin1String("error")).toString() == error; });
+        };
+        // Never at a locked session, a code, or with a phone that is not one of these.
+        EXPECT_TRUE(calls(1, "699123456", QStringLiteral("unknown")));
+        shell->say(R"({"type":"lock","locked":false})");
+        EXPECT_TRUE(calls(2, "*21*699123456#", QStringLiteral("unknown")));
+        EXPECT_TRUE(calls(3, "699123456", QStringLiteral("unknown"), "AA:BB:CC:DD:EE:01"));
+        EXPECT_TRUE(phone->acts.isEmpty());
+
+        // The sound comes here with it.
+        EXPECT_TRUE(calls(4, "+237 699 12 34 56", QString()));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial +237699123456")}));
+        EXPECT_TRUE(calls(5, "112", QStringLiteral("busy")));
+        phone->call(QStringLiteral("+237699123456"), QStringLiteral("dialing"));
+        ASSERT_TRUE(shows(QStringLiteral("dialing"), kHere, true));
+        EXPECT_EQ(says("title"), QStringLiteral("+237699123456"));
+        phone->soundIs(QStringLiteral("active"));
+        EXPECT_TRUE(calls(6, "112", QStringLiteral("busy")));
+        phone->call(QStringLiteral("+237699123456"), QStringLiteral("active"));
+        ASSERT_TRUE(shows(QStringLiteral("active"), kHere, true));
+        EXPECT_TRUE(phone->acts.isEmpty());
+        phone->soundIs(QStringLiteral("idle"));
+        phone->ends();
+        EXPECT_TRUE(did({QStringLiteral("refuse")}));
+
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_EQ(server.shown.first().value(3).toString() + server.shown.first().value(4).toString(), QStringLiteral("The call could not be placed“Pixel” is in another call."));
+        server.shown.clear();
+
+        // One that does not take it is said, and its next sound is not for here.
+        phone->fails.insert(QStringLiteral("Dial"));
+        EXPECT_TRUE(calls(7, "112", QStringLiteral("failed")));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_EQ(server.shown.first().value(3).toString(), QStringLiteral("The call could not be placed"));
+
+        // Somebody calls first: it rings, and nothing of it comes unasked.
+        phone->fails.clear();
+        EXPECT_TRUE(calls(8, "112", QString()));
+        phone->call(QStringLiteral("699000000"), QStringLiteral("incoming"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
+        phone->ends();
+
+        // It said yes, and no call came. Asked by an app this time.
+        this->calls->setTimes(100);
+        EXPECT_EQ(call(QStringLiteral("Call"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), QStringLiteral("112")}), QString());
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
+        EXPECT_EQ(call(QStringLiteral("Call"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), QStringLiteral("*#06#")}), QStringLiteral("Unknown"));
+        EXPECT_EQ(state().value(QLatin1String("devices")).toArray().first().toObject().value(QLatin1String("caller")).toString(), QStringLiteral("AA:BB:CC:DD:EE:0F"));
+        // Its calls stay on it: none is placed with it either.
+        EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), false}), QString());
+        EXPECT_TRUE(shell->last(QStringLiteral("state"), [](const QJsonObject& line) { return line.value(QLatin1String("callers")).toArray().isEmpty(); }));
+        EXPECT_TRUE(calls(9, "112", QStringLiteral("unknown")));
     }
 
     // Without Bluetooth, the phone's own word is a notification without buttons.

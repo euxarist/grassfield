@@ -18,7 +18,7 @@
 namespace gf::connect {
 
     struct ShellRequest {
-        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, Action, Continue, Page, AskSession, Take, Windows };
+        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, Action, Continue, Page, AskSession, Take, Windows, People, Call };
         Kind        kind   = Kind::Hello;
         int         seq    = 0;     // answered with the same number; 0: no answer wanted
         bool        locked = true;  // Lock
@@ -29,6 +29,8 @@ namespace gf::connect {
         QString     action;         // Action: its button
         OpenWindow         window;   // Continue
         QString            url;      // Page: http or https, "" when it is no address to send
+        QString            phone;    // Call: its Bluetooth address
+        QString            words;    // People: what was typed; Call: the number
         QList<OpenDesktop> desktops; // Windows
         QList<int>         items;    // Take
     };

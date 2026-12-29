@@ -410,6 +410,12 @@ Scope {
         onChanged: root.recompute()
     }
 
+    Callees {
+        id: callees
+        on: root.open && root.showCommands
+        onChanged: root.recompute()
+    }
+
     // What is not of the field changed: the rows are made again, and the selection stays where it is.
     function recompute(): void {
         if (!open || clipboardView || naming || asking)
@@ -732,7 +738,8 @@ Scope {
         // What may have the very words of a sentence about a file (`finding`): a forgiven typo has not.
         otherResults = named || apps.length > 0 || help.length > 0;
         let inMenus = menus.rows(q);
-        const real = named || help.length > 0 || inMenus.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
+        let calls = callees.rows(q, calc !== null || unit !== null);
+        const real = named || help.length > 0 || inMenus.length > 0 || calls.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
         if (real) {
             cmds = cmds.filter(c => !c.typo);
             pages = pages.filter(p => !p.typo);
@@ -771,6 +778,11 @@ Scope {
         cmds = cmds.filter(c => ordered(c)).concat(cmds.filter(c => !ordered(c)));
         // Best Result: best app or command, else a command of the application's menus, else a document. Never when an inline answer exists.
         let top = copied ? mkText(text) : null;
+        // "Call Ewa": nothing else is asked for.
+        if (top === null && calls.length > 0 && calls[0].ordered) {
+            top = calls[0];
+            calls = calls.slice(1);
+        }
         if (top === null && q !== "" && !calc && !unit && countdown === null) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
             const cmdScore = cmds.length > 0 && ordered(cmds[0]) ? cmds[0].score : 0;
@@ -816,6 +828,8 @@ Scope {
             g.push({id: "commands", title: qsTr("Commands"), items: cmds.map(c => mkCommand(c.cmd))});
         if (pages.length > 0)
             g.push({id: "settings", title: qsTr("Settings"), items: pages.map(h => mkSetting(h))});
+        if (calls.length > 0)
+            g.push({id: "calls", title: qsTr("Calls", "the results' group of the people and the numbers to call"), items: calls});
         if (help.length > 0)
             g.push({id: "help", title: qsTr("Help"), items: help.map(h => mkHelp(h))});
         if (inMenus.length > 0)
@@ -1185,6 +1199,10 @@ Scope {
             else
                 say(refused, false);
             return;
+        case "call":
+            hide();
+            Connect.call(item.phone, item.number);
+            return;
         case "setting":
             hide();
             if (SearchIndex.known(item.page))
@@ -1455,7 +1473,7 @@ Scope {
     // ---- the Actions panel (P3b) ----------------------------------------------------------
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
-    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"), shortcut: qsTr("Keyboard Shortcut…"),
+    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), call: qsTr("Call", "a verb: places a phone call"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"), shortcut: qsTr("Keyboard Shortcut…"),
         keyReturn: keyNames.enter, keyCtrlReturn: keyNames.ctrlEnter})
 
     // The one table of the key names Search shows (Actions, the Clipboard view's menu, the hint under an answer), translated like every

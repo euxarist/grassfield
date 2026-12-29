@@ -7313,6 +7313,14 @@
     </message>
 </context>
 <context>
+    <name>Callees</name>
+    <message>
+        <source>Call %1</source>
+        <comment>a result of Search that places a phone call; %1 is a person&apos;s name or a number</comment>
+        <translation>Appeler %1</translation>
+    </message>
+</context>
+<context>
     <name>CaptureCountdown</name>
     <message>
         <source>%1 to cancel</source>
@@ -16100,6 +16108,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nouveau message</translation>
     </message>
     <message>
+        <source>Call</source>
+        <comment>a verb: calls the person of the conversation shown</comment>
+        <translation>Appeler</translation>
+    </message>
+    <message>
         <source>Find a Conversation</source>
         <translation>Rechercher une conversation</translation>
     </message>
@@ -23443,6 +23456,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nouveau message</translation>
     </message>
     <message>
+        <source>Call %1</source>
+        <comment>%1 is the name or the number of the person a conversation is with</comment>
+        <translation>Appeler %1</translation>
+    </message>
+    <message>
         <source>To:</source>
         <extracomment>The label before the field that says who a new message goes to.</extracomment>
         <translation>À&#xa0;:</translation>
@@ -29675,6 +29693,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce fichier</translation>
     </message>
     <message>
+        <source>Calls</source>
+        <comment>the results&apos; group of the people and the numbers to call</comment>
+        <translation>Appels</translation>
+    </message>
+    <message>
         <source>Say</source>
         <comment>the results&apos; group whose row turns a sentence into actions</comment>
         <translation>Dire</translation>
@@ -29845,6 +29868,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Keyboard Shortcut…</source>
         <translation>Raccourci clavier…</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>a verb: places a phone call</comment>
+        <translation>Appeler</translation>
     </message>
     <message>
         <source>The text could not be copied</source>
@@ -40050,6 +40078,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The sound of the call stayed on the phone</source>
         <translation>Le son de l’appel est resté sur le téléphone</translation>
+    </message>
+    <message>
+        <source>The call could not be placed</source>
+        <translation>L’appel n’a pas pu être passé</translation>
+    </message>
+    <message>
+        <source>“%1” is in another call.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans un autre appel.</translation>
     </message>
     <message>
         <source>The call could not be answered</source>

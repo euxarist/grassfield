@@ -28,9 +28,11 @@ QtObject {
     property bool more: false
     property bool composing: false
     property string fetching: ""
+    property string callee: ""
+    property bool calls: false
     property var people: [{name: "Ana", number: "+33 6 12"}, {name: "Anatole", number: "+33 7 34"}]
     property var known: ({})
-    property var calls: []
+    property var asked: []
 
     signal failed(string message)
 
@@ -38,7 +40,10 @@ QtObject {
     property RowsModel messages: RowsModel {}
 
     function called(what: string): void {
-        root.calls = root.calls.concat([what]);
+        root.asked = root.asked.concat([what]);
+    }
+    function placeCall(): void {
+        root.called("call " + root.callee);
     }
     function openThread(id: string): void {
         root.called("open " + id);
