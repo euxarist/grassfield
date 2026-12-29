@@ -50,6 +50,12 @@ It ends with **PASS, FAIL or NO VERDICT** (exit 0, 1, 2), by the owner's thresho
 openings of Apps and of Search within 300 ms (`docs/specs/apps.md` A10; one that did not show is not within), and nothing slower than in the earlier version, a
 median more than a fifth and more than 20 ms above. A FAIL is corrected before the next step. Offline test: `tests/shell/ten_minutes.sh` (stand-ins for the journal, the shell and the power).
 
+### When a heavy site or app brings something down
+`scripts/gates/heavy-load.py`, one file like the ten-minute check, run in the session during the heavy work itself (a video call). It only reads: the starts of the computer that
+ended without shutting down, the desktop's sessions that were not asked to end, the programs that crashed and in which functions, what the kernel said of memory, the graphics card, heat and disks,
+and the session's services that failed, over seven days; then, for thirty seconds, the processor's speed and heat, the memory, the disk, how long programs wait for each,
+who uses the most, and how long the compositor takes to answer. It has no verdict: it says where to look (URR-077). Offline test: `tests/shell/heavy_load.sh`.
+
 ## P2 and the security process (ADR-0041 step 1; S2 of 2026-11-08)
 P2 counts both Quickshell processes of the session: the UI (`grassfield-shell`) and the security process
 (`grassfield-security`, the lock, idle and the sleep inhibitor since S2). `just gate-rss --nested` sums the security

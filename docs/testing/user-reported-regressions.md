@@ -1004,6 +1004,24 @@ None of these reports came with a diagnostic report.
   on mains, and the reporter's word that the wait is gone, are pending. No gate measured a click: step 4 of `docs/release/1.0-plan.md`
 - First shipped version: 1.0.0-rc17
 
+### URR-077: The computer fails during a Google Meet call
+- Status: open
+- Severity (1.0 threshold): high until the cause is known
+- Reported: 2026-12-29, owner, version not said, rc18 the day's published one ("pendant un appel Google Meet sur le PC, il plante beaucoup": during a call, it crashes a lot;
+  heavy sites and heavy work must not be able to bring the system down; diagnostic report: no)
+- Reproduction: a Google Meet call on the owner's laptop. Not known yet: what fails (the browser, the picture, the session, the whole computer), on mains or battery
+- Cause: not known. Read in the code: the slowing of the apps one cannot see (ADR-0048) leaves out every app with sound or a camera open, so it should not touch a call. What keeps
+  the desktop when an app takes everything is there: the shell and the compositor pass before the apps for the processor (`session.slice`), systemd-oomd closes the app that waits
+  for memory, and the compositor outlives a program killed for memory (`OOMPolicy=continue`). None of these covers a graphics card that hangs, a browser that crashes by itself, or
+  a processor that stays slow (URR-076). First measure, during a call, on battery in Low Power Mode, rc18
+  (29 December, twice): 33 GB of memory free, 55 to 72 degrees, the compositor answers within 2.5 ms, but programs wait for the disk 5 % then 54 % of the time. Over seven days: no
+  memory ran out, and neither the compositor nor the browser left a crash; each end of the session was asked for, the two whose journal stops early included (28 December 07:37,
+  29 December 11:59). A program was stuck in the kernel for two minutes on 28 December at 18:08, waiting for btrfs to write a page. Third measure, the same day at 16:01: a
+  development tool installing packages writes most of what goes to the disk, 3 MB a second, and each request takes 47 ms, on an NVMe disk at work 16 % of the time. The first lead is
+  a disk slow to write, which makes every program that writes wait; what the person saw, and the state of that disk, are asked next
+- Fix: none yet
+- Verification: none yet
+
 ### Requests of December that are not failures
 
 Pull requests 95 to 137 also brought ideas. They were not defects, and they were taken on 26 December with their authors: the menu on the Dock's
@@ -1095,3 +1113,4 @@ Its 514 findings are not reports of a person, so they have no URR number: they a
 | URR-074 | A new window grew from its own centre and stretched slow apps | medium | fixed in source |
 | URR-075 | A floating window stayed over a full-screen one after switching back | medium | fixed in source |
 | URR-076 | Every click made the person wait, in every app, on battery and in Low Power Mode | high | fixed in source |
+| URR-077 | The computer fails during a Google Meet call | high | open |
