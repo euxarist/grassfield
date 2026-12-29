@@ -39,11 +39,12 @@ decides, purely; `Why.qml` words it. Each finding gives its measure and its limi
   over a machine made of files).
 
 ## 2. In plain words, by a model of this computer
-With the local model of Ask (`docs/specs/command-palette.md` A2), the button **Explain** has the findings said in plain words.
+With the local model of Ask (`docs/specs/command-palette.md` A2), the button **Explain** has the findings said in plain words. The line
+over the buttons says where they go before it is pressed ("Explain: On this computer, with …").
 - **Only when the person asks.** A model at work takes the processor of a computer that is slow already.
 - **Not offered when nothing was found, nor when memory is what lacks**: a model takes gigabytes of it.
 - **What goes to the model** (`Why.request`): the sentences of the findings, as they are read on the screen, and what to do with them. They hold
-  names of programs, so they go to the Ollama of this computer only, through the path of Ask (its listener is checked, no proxy, no
+  names of programs, so they go to Ollama only, through the path of Ask (its listener is checked and named when it is another program, no proxy, no
   redirect), and no remote provider is ever offered here. A model that reasons first is told not to (`think: false`).
 - **The words are told apart from the measures**: "In plain words, by … (a model can be wrong)", then the words, then every finding and
   measure as before. The measures never leave the screen.

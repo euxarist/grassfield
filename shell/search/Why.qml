@@ -24,6 +24,8 @@ Scope {
     signal asked(text: string)
     // The model's name, "" when there is none.
     property string model: ""
+    // Where the measures go when they are explained, in words (Search.localPlace): said before the button is pressed.
+    property string place: ""
 
     readonly property string levelId: "why"
     readonly property int seconds: Math.round(Tokens.searchWhyMeasureMs / 1000)
@@ -108,8 +110,9 @@ Scope {
         root.list = list;
         root.measured = root.report(list, sample);
         root.further = further !== "" ? [{id: further, text: names[further]}] : [];
-        root.changed({state: "done", message: "", text: root.measured,
-            actions: root.further.concat([root.model !== "" && Logic.explains(list) ? {id: "explain", text: qsTr("Explain")} : again, {id: "copy", text: qsTr("Copy")}])});
+        const explains = root.model !== "" && Logic.explains(list);
+        root.changed({state: "done", message: explains ? qsTr("Explain: %1", "the button Explain, then where the text goes, for example On this computer, with llama3.2").arg(root.place) : "", text: root.measured,
+            actions: root.further.concat([explains ? {id: "explain", text: qsTr("Explain")} : again, {id: "copy", text: qsTr("Copy")}])});
     }
 
     // ---- in plain words ---------------------------------------------------------------------------------------------------------

@@ -66,6 +66,8 @@ Variants {
             else
                 FocusReturn.closed("widgets-menu-" + screenName, true);
         }
+        // Its display went while it was open.
+        Component.onDestruction: FocusReturn.closed("widgets-menu-" + screenName, true)
         property point menuAt: Qt.point(0, 0)
 
         // Cell position of an entry in screen px (no drag offset).

@@ -124,4 +124,21 @@ TestCase {
         drawing.open = true;
         verify(drawing.open && !toolbar.open);
     }
+
+    // What takes the keyboard keeps an agent's question away (SessionState.attention, shell/agent/Agreement.qml): the Layout Editor too, where Space acts.
+    function test_nothingIsAskedOverWhatTakesTheKeyboard() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/shell.qml"), false);
+        xhr.send();
+        const text = xhr.responseText;
+        // FocusReturn's holders: every surface that takes the keyboard for itself reports there (the feed, the tools of a capture, a menu).
+        verify(/property: "attention"\s+(\/\/.*\s+)?value: root\.typedOver \|\| Object\.keys\(FocusReturn\.holders\)\.length > 0\n/.test(text));
+        const over = /readonly property bool typedOver: (.*)/.exec(text)[1];
+        for (const one of ["root.fullAttention", "switcher.open", "layoutEditor.open", "partPicker.open"])
+            verify(over.split(" || ").includes(one), one);
+        // The one holder that is made for each display ends with it: a display that goes while its menu is open leaves nothing held.
+        xhr.open("GET", Qt.resolvedUrl("../../shell/desktop/DesktopWidgets.qml"), false);
+        xhr.send();
+        verify(/Component\.onDestruction: FocusReturn\.closed\("widgets-menu-" \+ screenName, true\)/.test(xhr.responseText));
+    }
 }

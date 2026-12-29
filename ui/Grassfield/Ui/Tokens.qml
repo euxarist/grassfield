@@ -1672,6 +1672,8 @@ QtObject {
     readonly property int settingsPointerRetryMax: 5
     // Settings > Search > Ask: the wait before the shell is asked again while it still looks for the models of this computer, ms; a look takes a few milliseconds when Ollama answers and at most 8 s (four requests of 2 s) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
     readonly property int settingsModelRetryMs: 500
+    // Settings > Search > Ask: while the pane is in use and has no model to show, the time between two looks, ms, so that Ollama just started is seen; as long as the shell keeps an answer that found nothing (LocalModel.js) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelWatchMs: 5000
     // Settings > Search > Ask: how many times the shell is asked for the models of this computer before the pane says nothing about them (10 s with settings.modelRetryMs) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
     readonly property int settingsModelRetryMax: 20
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the quiet time after the last pointer colour change before the cursor theme is regenerated, ms (shell): a colour well dragged for a second makes one build, for the colour it stops on [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]

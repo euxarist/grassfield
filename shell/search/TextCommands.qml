@@ -113,15 +113,26 @@ Scope {
             root.changed(root.textId, {state: "failed", message: told[c.why] ?? qsTr("The copied text could not be read"), actions: [{id: "again", text: qsTr("Try Again")}]});
             return;
         }
-        const what = root.current.what;
-        root.current = {what: what, to: root.current.to, text: c.text};
-        const to = what !== "translate" ? [root.ownLanguage] : root.current.to !== "" ? [root.current.to] : Logic.targets(root.ownLanguage, c.text);
-        root.changed(root.textId, {
+        root.changed(root.textId, root.whole(root.current.what, root.current.to, c.text));
+    }
+
+    // The text shown whole, with the buttons that send it.
+    function whole(what: string, to: string, text: string): var {
+        root.current = {what: what, to: to, text: text};
+        const languages = what !== "translate" ? [root.ownLanguage] : to !== "" ? [to] : Logic.targets(root.ownLanguage, text);
+        return {
             state: "done",
-            text: c.text,
+            text: text,
             message: qsTr("The model gets this text when you choose, and nothing before.", "under the copied text, shown whole"),
-            actions: to.map(l => ({id: "send-" + l, text: root.title(what, l)}))
-        });
+            actions: languages.map(l => ({id: "send-" + l, text: root.title(what, l)}))
+        };
+    }
+
+    // A text typed in the field, which its row does not show whole and which may leave this computer (Search.qml).
+    function review(what: string, to: string, text: string): void {
+        if (root.model === "" || SessionState.refuses("search"))
+            return;
+        root.shown(Object.assign({id: root.textId, title: root.title(what, to !== "" ? to : root.ownLanguage), subtitle: root.place}, root.whole(what, to, text)));
     }
 
     Process {

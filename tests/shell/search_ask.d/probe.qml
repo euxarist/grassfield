@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.search
+import qs.services
+import Grassfield.Ui
 
 // Ask on the REAL Search, its LocalModel and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
 // reads what the servers saw). Prints "search-ask: PASS" or the failures.
@@ -77,7 +79,124 @@ ShellRoot {
         return search.detail.actions.map(a => a.id).join(" ");
     }
 
+    // The stand-in has another program's name: what Search says of where a question goes names it.
+    function passedOn(): void {
+        search.show("");
+        when("the model behind a tunnel", () => search.localModel.model !== "", () => {
+            search.setQuery("zqx lake");
+            check("the row names what passes it on: " + root.rows[0]?.subtitle, root.rows[0]?.subtitle === "Through ssh, with test:1b");
+            check("and Settings hears it", JSON.parse(search.ipc.localModels()).by === "ssh");
+            check("so does the row that hands a picture over: " + search.screenText.entries.map(e => e.subtitle).join("; "),
+                search.screenText.entries.length === 2 && search.screenText.entries.every(e => /Through ssh, with (test|vision):1b/.test(e.subtitle)));
+            search.panelWidth = 320;
+            ask("a text that fits in a panel, but not in one so narrow");
+            check("the width is the panel's", search.detail.state === "done" && ids() === "send");
+            search.panelWidth = Tokens.searchWidth;
+            search.setQuery("summarize " + root.long);
+            search.activate(search.items.find(i => i.kind === "text"), false);
+            check("a text command on a long text shows it whole first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(ids()));
+            ask(root.long);
+            check("so does a long question: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === root.long && ids() === "send"
+                && search.detail.message === "Through ssh, with test:1b. Nothing is sent before you choose Send.");
+            search.runDetailAction("send");
+            when("its answer", ended, () => {
+                check("sent when it is chosen", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
+                ask("turn into socat");
+                when("another program on the port", ended, () => {
+                    ask("a short one");
+                    when("the refusal", ended, wentElsewhere);
+                });
+            });
+        });
+    }
+
+    readonly property string long: "a long question " + "that goes on ".repeat(20) + "to its end"
+
+    // Another program answers on the port than the one that was named.
+    function wentElsewhere(): void {
+        check("nothing went another way than it was said: " + JSON.stringify(search.detail), search.detail.state === "failed" && ids() === "again"
+            && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through socat, with test:1b");
+        search.runDetailAction("again");
+        when("the same question", ended, () => {
+            check("then it goes, and says where", search.detail.state === "done" && search.detail.subtitle === "Through socat, with test:1b");
+            inAView();
+        });
+    }
+
+    // The stand-in takes another name while a view is open, and Search has looked again since: the view has said the old way.
+    function turned(name: string, then: var): void {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "http://127.0.0.1:11434/api/generate");
+        xhr.send(JSON.stringify({prompt: "turn into " + name}));
+        when("the stand-in's name " + name, () => xhr.readyState === XMLHttpRequest.DONE, () => {
+            search.localModel.detector.invalidate();
+            search.localModel.look();
+            when("a look that finds " + name, () => search.localModel.by === name, then);
+        });
+    }
+
+    // Fits in a row, but not after the name of its command.
+    function near(): string {
+        let text = "x";
+        while (search.whole(search.mkText({what: "summarize", to: "", text: text}).title))
+            text += " x";
+        return text;
+    }
+
+    function inAView(): void {
+        const near = root.near();
+        check("the text alone fits in a row", search.whole(near));
+        search.setQuery("summarize " + near);
+        search.activate(search.items.find(i => i.kind === "text"), false);
+        check("the view says where the text goes: " + search.detail.subtitle, search.detail.subtitle === "Through socat, with test:1b");
+        turned("ssh", () => {
+            search.runDetailAction(search.detail.actions[0].id);
+            when("the refusal of what an open view sends", ended, () => {
+                check("nor from a view that was open: " + JSON.stringify(search.detail), search.detail.state === "failed" && ids() === "again"
+                    && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through ssh, with test:1b");
+                check("every open view says the new way: " + JSON.stringify(search.details), search.details.length === 2 && search.details.every(l => l.subtitle === "Through ssh, with test:1b"));
+                search.runDetailAction("again");
+                check("the new way: read whole again first", search.detail.state === "done" && search.detail.text === near && /^send-/.test(ids()));
+                search.runDetailAction(search.detail.actions[0].id);
+                when("the summary", ended, () => {
+                    check("then it goes", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
+                    aboutTheScreen();
+                });
+            });
+        });
+    }
+
+    // A long question about a text that is on the screen: the row cuts it, so it is read whole first too.
+    function aboutTheScreen(): void {
+        const about = search.screenText;
+        search.setQuery("");
+        about.text = "Words of the screen";
+        about.shown({id: about.textId, title: "Text on the Screen", subtitle: about.place, text: about.text, message: "", actions: about.actions()});
+        search.setQuery(root.long);
+        search.activate(search.items.find(i => i.kind === "about"), false);
+        check("a long question about the screen is shown whole first: " + JSON.stringify(search.detail), search.detail.text === root.long && ids() === "send");
+        turned("socat", () => {
+            search.runDetailAction("send");
+            when("the refusal of what waited for Send", ended, () => {
+                check("it does not go another way either: " + search.detail.state, search.detail.id === about.answerId && search.detail.state === "failed");
+                search.leaveDetail();
+                check("and the way is said anew beside Send: " + JSON.stringify(search.detail), ids() === "send" && search.detail.subtitle === "Not sent yet"
+                    && search.detail.message === "Through socat, with test:1b. Nothing is sent before you choose Send.");
+                search.runDetailAction("send");
+                when("the answer about the screen", ended, () => {
+                    check("and goes when it is chosen", search.detail.id === about.answerId && search.detail.state === "done");
+                    check("a sentence for the actions too: " + search.detail.title, search.readFirst("open " + root.long, () => {}) && search.detail.text === "open " + root.long && ids() === "send");
+                    finish();
+                });
+            });
+        });
+    }
+
     Component.onCompleted: {
+        if (Quickshell.env("ASK_PART") === "passed") {
+            passedOn();
+            return;
+        }
         check("no model before a look", search.localModel.model === "");
         check("Settings hears that it is looking", JSON.parse(search.ipc.localModels()).state === "looking");
         search.show("");
@@ -88,7 +207,7 @@ ShellRoot {
 
     function offered(): void {
         check("the local model, not the cloud one", search.localModel.model === "test:1b");
-        check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b"}');
+        check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b","other":false,"by":""}');
         const row = root.rows[0];
         check("the row joins the results", root.rows.length === 1 && row.kind === "ask" && row.title === "zqx lake");
         check("the row says where it goes", row.subtitle.startsWith("On this computer") && row.subtitle.indexOf("test:1b") >= 0);
@@ -98,6 +217,9 @@ ShellRoot {
         check("Return right after typing asks nothing", search.detail === null);
         search.move(1);
         check("Down chooses it", search.selected === 0);
+        // An app installed or removed meanwhile makes the rows again, and the choice stays (UA-06).
+        Apps.listChanged();
+        check("a change of the apps leaves the choice", search.selected === 0);
         search.setQuery("lock");
         check("last after the results, which are chosen", !root.none && search.items.length > 1 && search.items[search.items.length - 1].kind === "ask" && search.selected === 0);
         search.toggleFilter(search.chips[0] ?? "commands");
@@ -109,7 +231,8 @@ ShellRoot {
 
     function answered(): void {
         check("the whole answer, its marks off: " + search.detail.text, search.detail.text === "Un lac est une étendue d’eau.");
-        check("it is done", search.detail.state === "done" && search.detail.message === "");
+        check("it is done", search.detail.state === "done");
+        check("and says that a model can be wrong: " + search.detail.message, search.detail.message === "A model can be wrong.");
         check("Copy, and no Paste without a window: " + ids(), ids() === "copy");
         ask("slow one");
         when("its first words", () => search.detail.text !== "", () => {
@@ -150,7 +273,7 @@ ShellRoot {
                 search.localModel.enabled = false;
                 search.setQuery("zqx off");
                 check("turned off: no row", root.rows.length === 0);
-                check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b"}');
+                check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b","other":false,"by":""}');
                 finish();
             });
         });
