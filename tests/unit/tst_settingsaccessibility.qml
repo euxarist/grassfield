@@ -185,6 +185,13 @@ TestCase {
         verify(toggle.checked, "not saved: as it was");
         verify(page.writeError !== "");
         backend.failure = "";
+        // A file that is there and cannot be read is never written over.
+        const text = backend.files["/cfg/keyboard.lua"];
+        backend.unreadable = true;
+        toggle.toggled(false);
+        compare(backend.files["/cfg/keyboard.lua"], text);
+        verify(toggle.checked && page.writeError !== "");
+        backend.unreadable = false;
         toggle.toggled(false);
         compare(Keyboard.parse(backend.files["/cfg/keyboard.lua"]), {rate: 5});
     }
@@ -195,12 +202,13 @@ TestCase {
             property string configFile: "/cfg/grassfield.json"
             property var files: ({})
             property string failure: ""
+            property bool unreadable: false
             property var commands: []
             function hasCommand(name: string): bool {
                 return commands.indexOf(name) >= 0;
             }
             function readText(path: string): var {
-                return files[path] !== undefined ? {ok: true, text: files[path]} : {ok: false, text: ""};
+                return files[path] !== undefined && !unreadable ? {ok: true, exists: true, text: files[path]} : {ok: false, exists: files[path] !== undefined, text: ""};
             }
             function writeText(path: string, text: string): string {
                 if (failure === "")

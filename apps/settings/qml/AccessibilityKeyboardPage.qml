@@ -34,10 +34,11 @@ SettingsPage {
     }
 
     function setSticky(on: bool): void {
-        // Read again: the Keyboard pane writes the same file.
+        // Read again: the Keyboard pane writes the same file. One that is there and cannot be read stays as it is.
+        const file = root.backend.readText(root.path);
         const next = root.choices();
         next.stickyKeys = on;
-        root.writeError = root.backend.writeText(root.path, Keyboard.serialize(next));
+        root.writeError = !file.ok && file.exists === true ? qsTr("the file of the keyboard’s settings could not be read") : root.backend.writeText(root.path, Keyboard.serialize(next));
         if (root.writeError === "")
             root.sticky = on;
     }

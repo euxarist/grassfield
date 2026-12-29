@@ -187,7 +187,7 @@ FocusScope {
     }
 
     function rename(text: string): void {
-        root.apply(WindowLayouts.renamed(root.session, text, Tokens.tilingLayoutNameMax));
+        root.apply(WindowLayouts.renamed(root.session, text, qsTr("%1 %2"), Tokens.tilingLayoutNameMax));
     }
 
     function save(): void {

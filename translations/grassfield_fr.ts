@@ -688,6 +688,10 @@
         <translation>Clavier</translation>
     </message>
     <message>
+        <source>the file of the keyboard’s settings could not be read</source>
+        <translation>le fichier des réglages du clavier n’a pas pu être lu</translation>
+    </message>
+    <message>
         <source>One key at a time</source>
         <translation>Une touche à la fois</translation>
     </message>
@@ -20484,6 +20488,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Clavier</translation>
     </message>
     <message>
+        <source>the file of the keyboard’s settings could not be read</source>
+        <translation>le fichier des réglages du clavier n’a pas pu être lu</translation>
+    </message>
+    <message>
+        <source>%1 can’t be read, so the values shown are the usual ones and nothing is changed here. Correct it in a text editor (its encoding is UTF-8), or remove it to begin again.</source>
+        <translation>%1 ne peut pas être lu&#xa0;: les valeurs affichées sont celles d’origine, et rien n’est modifié ici. Corrigez-le dans un éditeur de texte (son encodage est UTF-8), ou supprimez-le pour repartir de zéro.</translation>
+    </message>
+    <message>
         <source>The change could not be saved: %1.</source>
         <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
@@ -20801,6 +20813,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Put All Back</source>
         <translation>Tout remettre</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -38692,6 +38708,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Mise en Place %1</source>
         <translation>Mise en place %1</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>

@@ -879,6 +879,11 @@ displays, keyboard, date, accounts). Tests: `tst_settingsrestore.qml`.
 
 The shortcuts themselves and the sheet that changes them: `docs/specs/shortcuts.md` (KS12, KS15 to KS18).
 
+### A keyboard file that cannot be read
+
+`keyboard.lua` is there and cannot be read (saved by hand in an old encoding, most often): the Keyboard page says so under its first group, with the file and
+what to do, and shows the usual values; neither it nor Accessibility › Keyboard writes the file, which would lose what it says. The next change reads it again.
+
 ### Modifier Keys
 
 - **What is offered.** Caps Lock key: No Change, Swap with Left Ctrl, Ctrl, Esc. Swap Alt and Super: the left ones; the right Alt stays

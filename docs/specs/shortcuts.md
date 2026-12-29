@@ -74,6 +74,9 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     Tab, Escape and Return alone stay the sheet's.
 18. **KS18 One file, one list.** The person's changes are in `shortcuts.lua` beside `keyboard.lua` (ADR-0097) and nowhere else: Settings writes it, the
     session applies it, the menus and the pages of Settings that name a key read it (`SessionConfig.menuShortcut`, `ShortcutKeys.qml`). Nothing in it can run.
+    The order of its lines says why an action is without keys: after the line that took them, it has them again when that one gives them up; before all the
+    others, the person switched it off and it stays off (`OwnShortcuts.change`). Put All Back is taken back with Undo, in its place, until another shortcut
+    is changed or the sheet closes.
 
 19. **KS19 The commands of Search** (ADR-0097, amendment of 2026-12-27) have the keys the person gives them, and none of Grassfield's. Their line is
     `{ "search:<id> <name>", "", "<keys>" }`: the id tells the command, the name is what the lists show, in a group of their own and never

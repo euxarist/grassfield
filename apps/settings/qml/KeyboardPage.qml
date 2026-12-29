@@ -135,16 +135,33 @@ SettingsPage {
     readonly property int rateIndex: Keyboard.nearestIndex(Keyboard.RATES, root.choices.rate ?? Keyboard.SESSION_RATE)
     readonly property int delayIndex: Keyboard.nearestIndex(Keyboard.DELAYS, root.choices.delay ?? Keyboard.SESSION_DELAY)
 
+    // There is a file and it cannot be read (written by hand in an old encoding, most often): written over, it would lose what it says.
+    property bool unreadable: false
+
     function reload(): void {
         const file = root.backend.readText(root.path);
+        root.unreadable = !file.ok && file.exists === true;
         root.choices = file.ok ? Keyboard.parse(file.text) : {};
         root.applied = root.choices;
     }
 
+    // The choices with these ones too, for save(); read again when the file could not be: it may have been corrected.
+    function changed(more: var): var {
+        if (root.unreadable)
+            root.reload();
+        return Object.assign({}, root.choices, more);
+    }
+
+    // "" once written, else why not.
+    function save(next: var): string {
+        const file = root.backend.readText(root.path);
+        root.unreadable = !file.ok && file.exists === true;
+        return root.unreadable ? qsTr("the file of the keyboard’s settings could not be read") : root.backend.writeText(root.path, Keyboard.serialize(next));
+    }
+
     function change(key: string, value: var): void {
-        const next = Object.assign({}, root.choices);
-        next[key] = value;
-        const failure = root.backend.writeText(root.path, Keyboard.serialize(next));
+        const next = root.changed({[key]: value});
+        const failure = root.save(next);
         root.writeError = failure;
         if (failure === "")
             root.choices = next;
@@ -153,10 +170,10 @@ SettingsPage {
     // The last word to this page or to the person's input.lua. The values shown are written with it: a file that holds none of them would
     // give the page nothing to put first.
     function setWins(wins: bool): void {
-        const next = Object.assign({}, root.choices, {wins: wins ? true : undefined});
+        const next = root.changed({wins: wins ? true : undefined});
         if (wins)
             Object.assign(next, {rate: root.choices.rate ?? Keyboard.SESSION_RATE, delay: root.choices.delay ?? Keyboard.SESSION_DELAY, sources: root.sources});
-        const failure = root.backend.writeText(root.path, Keyboard.serialize(next));
+        const failure = root.save(next);
         root.writeError = failure;
         if (failure === "")
             root.choices = next;
@@ -224,7 +241,8 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError.replace(/[.\s]+$/, "")) : ""
+        footnote: root.unreadable ? qsTr("%1 can’t be read, so the values shown are the usual ones and nothing is changed here. Correct it in a text editor (its encoding is UTF-8), or remove it to begin again.").arg(root.path.replace(/^\/home\/[^/]+\//, "~/"))
+            : root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError.replace(/[.\s]+$/, "")) : ""
 
         // Two slider rows of the one anatomy (SettingsRow.wide), their labels under the stops they name: the rate's Off under the
         // first stop and Slow under the second, its Fast at the end; the delay's Long and Short at its ends.

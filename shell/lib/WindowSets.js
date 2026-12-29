@@ -106,14 +106,16 @@ function freeName(sets, format) {
     return format.replace("%1", "1");
 }
 
-// The list with a new set at its end; the same list when it is full, or without a name or a place.
-function added(sets, name, windows, nameMax) {
-    const made = canAdd(sets) ? fromStored([{id: freeId(sets), name: name, windows: windows}], nameMax) : [];
+// The list with a new set at its end; the same list when it is full, or without a name or a place. No two sets have the same name
+// (`numbered`: "%1 %2", translated): the menu and Search show nothing else of them.
+function added(sets, name, windows, numbered, nameMax) {
+    const own = typeof name === "string" ? DesktopNames.free(name, sets.map(s => s.name), numbered, nameMax) : "";
+    const made = canAdd(sets) ? fromStored([{id: freeId(sets), name: own, windows: windows}], nameMax) : [];
     return made.length > 0 ? sets.concat(made) : sets;
 }
 
-function renamed(sets, id, name, nameMax) {
-    const clean = DesktopNames.clean(name, nameMax);
+function renamed(sets, id, name, numbered, nameMax) {
+    const clean = DesktopNames.free(name, sets.filter(s => s.id !== id).map(s => s.name), numbered, nameMax);
     return clean === "" ? sets : sets.map(s => s.id === id ? {id: s.id, name: clean, windows: s.windows} : s);
 }
 

@@ -53,7 +53,8 @@ A named set of apps, each with its place, opened again at will (ADR-0079 section
   that display, its frame in thousandths of the display below the menu bar, and its tile when it had one place or one zone. **Never** a
   title, a document, an address or a command line. At most 16 sets of 24 windows, in `grassfield.json` (`windows.sets`), written by the
   shell only.
-- **WT21. Saving.** **Save Mise en Place…** in Search, or **Save Windows…** in the sheet: a name and the list of the windows on the
+- **WT21. Saving.** **Save Mise en Place…** in Search, or **Save Windows…** in the sheet: a name (one that is taken gets the next free
+  number, here and in Rename) and the list of the windows on the
   desktops, those of the desktops shown checked, the others not. Left out of the list: a window in the Dock or of a hidden app, a Split
   View, a dialog of another window, an app that has no desktop entry (it could not be started again).
 - **WT22. Opening.** From Search, **Mise en Place: *name***; from Search (**Mise en Place…**) or the Overview (the round button beside

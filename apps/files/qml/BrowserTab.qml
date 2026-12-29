@@ -967,6 +967,8 @@ FocusScope {
         if (root.activeFolder && root.activeFolder.selectedCount > 1) {
             if (!root.chooser && root.itemsEditable(root.activeFolder))
                 root.win.renameItems(root.selection(), root.activeFolder);
+            else if (root.readOnly)
+                root.sayReadOnly();
             return;
         }
         if (root.activeFolder && root.activeFolder.isApplications && root.activeFolder.selectedCount === 1) {
