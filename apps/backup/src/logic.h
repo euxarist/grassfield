@@ -68,6 +68,9 @@ struct Destination {
 
     QString repository; // restic's own identifier, recorded at set-up
     bool sheet = false; // its key is on a recovery sheet that was saved
+    // That sheet is older than this place in the list, or than this computer's identifier: it opens the backups, but does not say where they
+    // are, or how to get this computer's own.
+    bool sheetOlder = false;
     // What happened (ms since the epoch, 0 for never)
     qint64 lastSuccess = 0, lastAttempt = 0, lastPrune = 0, lastCheck = 0;
     QString lastResult; // "ok", or why not (Reason below)
@@ -75,7 +78,7 @@ struct Destination {
     int backups = 0;
     int others = 0;  // the backups there that this account of this computer did not make: they are never removed from here
     int unread = 0;  // files of the last backup that could not be read
-    QStringList unreadNames; // the first of them
+    QStringList unreadNames; // the first of them (shownName())
     int damaged = 0; // 1 when the last verification found a problem, or when a copy could not be read from it
     qint64 trouble = 0; // since when no backup reaches it, 0 while they do
     qint64 warned = 0;  // when that was said
@@ -101,6 +104,10 @@ struct Destination {
 QJsonObject toJson(const Destination &d);
 // A destination of backup.json; its id is empty when the entry is not one (it is then dropped).
 Destination destinationFrom(const QJsonObject &o);
+
+// A path as backup.json keeps it, to be read by a person: its middle goes when it is very long, and what would only be escaped. Another
+// program chooses the names (an archive), and the file has a size that it must not pass (kMostState).
+QString shownName(const QString &path);
 
 // The fields of a server the person typed, checked and completed. An empty string, or the reason: "address", "bucket", "user",
 // "folder", "port", "share", "cloud".

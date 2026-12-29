@@ -129,7 +129,7 @@ SettingsPage {
         glyph: "exclamationmark-triangle"
         text: qsTr("Backups aren’t available")
         detail: root.words.reason(root.installed ? root.stateError : "program")
-            + (damaged ? " " + qsTr("The backups themselves are still in their places: set these up again with your recovery sheet. The damaged file is kept.") : "")
+            + (damaged ? " " + qsTr("The backups themselves are still in their places: set these up again with your recovery sheet, then choose again the folders to leave out. The damaged file is kept.") : "")
         actionText: damaged && !root.system.busy(root.repairTag) ? qsTr("Set Up Again…") : ""
         onActionTriggered: root.system.backup("repair", [], null, root.repairTag)
     }
@@ -257,7 +257,9 @@ SettingsPage {
             objectName: "backupsSheet"
             title: qsTr("Recovery sheet")
             subtitle: !root.setUp || !root.backups.sheet ? qsTr("Not saved yet. Without it, the loss of this computer is the loss of the backups.")
+                : root.backups.sheetHere !== "" && root.backups.sheetAway ? qsTr("Saved elsewhere, and still on this computer, in “%1”: whoever reads your files would have the key. Delete it here.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
                 : root.backups.sheetHere !== "" ? qsTr("Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
+                : root.backups.sheetOlder ? qsTr("Saved before one of the places, or this computer, was set up. It still opens the backups: save it again to have all that it says up to date.")
                 : qsTr("Saved. Without it and without this computer, nobody can open the backups.")
             Button {
                 push: true
@@ -327,7 +329,7 @@ SettingsPage {
             title: qsTr("Folders left out")
             symbol: "folder"
             objectName: "backupsLeftOut"
-            subtitle: root.setUp && root.backups.mounts.length > 0 ? qsTr("On another disk: %1").arg(root.backups.mounts.map(p => Backups.shortPath(p, root.backups.home)).join(", ")) : ""
+            subtitle: root.setUp && root.backups.mounts.length > 0 ? qsTr("On another disk or volume, so not saved: %1").arg(root.backups.mounts.map(p => Backups.shortPath(p, root.backups.home)).join(", ")) : ""
             valueText: root.setUp && root.backups.excludes.length + root.backups.mounts.length > 0 ? String(root.backups.excludes.length + root.backups.mounts.length) : qsTr("None")
             onClicked: root.exclusionsRequested()
         }

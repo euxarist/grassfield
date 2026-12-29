@@ -2011,6 +2011,10 @@
         <translation>Clé de récupération</translation>
     </message>
     <message>
+        <source>Show the key</source>
+        <translation>Afficher la clé</translation>
+    </message>
+    <message>
         <source>Or the recovery sheet</source>
         <translation>Ou la fiche de récupération</translation>
     </message>
@@ -3716,12 +3720,12 @@
         <translation>Dossiers exclus des sauvegardes</translation>
     </message>
     <message>
-        <source>Caches, the Trash, the backups themselves and other disks that open inside your home folder are always left out.</source>
-        <translation>Les caches, la Corbeille, les sauvegardes elles-mêmes et les autres disques qui s’ouvrent dans votre dossier personnel sont toujours exclus.</translation>
+        <source>Caches, the Trash, the backups themselves, and other disks and volumes inside your home folder are always left out.</source>
+        <translation>Les caches, la Corbeille, les sauvegardes elles-mêmes, et les autres disques et volumes de votre dossier personnel sont toujours exclus.</translation>
     </message>
     <message>
-        <source>On another disk now: %1.</source>
-        <translation>Sur un autre disque en ce moment&#xa0;: %1.</translation>
+        <source>Not saved now: %1.</source>
+        <translation>Pas sauvegardés en ce moment&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -4262,10 +4266,6 @@
         <translation>Sauvegardes indisponibles</translation>
     </message>
     <message>
-        <source>The backups themselves are still in their places: set these up again with your recovery sheet. The damaged file is kept.</source>
-        <translation>Les sauvegardes elles-mêmes sont toujours à leurs emplacements&#xa0;: configurez ceux-ci de nouveau avec votre fiche de récupération. Le fichier abîmé est gardé.</translation>
-    </message>
-    <message>
         <source>Set Up Again…</source>
         <translation>Configurer de nouveau…</translation>
     </message>
@@ -4366,16 +4366,32 @@
         <translation>Fiche de récupération</translation>
     </message>
     <message>
+        <source>Saved elsewhere, and still on this computer, in “%1”: whoever reads your files would have the key. Delete it here.</source>
+        <translation>Enregistrée ailleurs, et encore sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: quelqu’un qui lirait vos fichiers aurait la clé. Supprimez-la ici.</translation>
+    </message>
+    <message>
         <source>Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.</source>
         <translation>Enregistrée sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: elle serait perdue avec vos fichiers. Copiez-la ailleurs, puis supprimez-la ici.</translation>
+    </message>
+    <message>
+        <source>Saved before one of the places, or this computer, was set up. It still opens the backups: save it again to have all that it says up to date.</source>
+        <translation>Enregistrée avant la configuration d’un des emplacements ou de cet ordinateur. Elle ouvre toujours les sauvegardes&#xa0;: enregistrez-la de nouveau pour que tout ce qu’elle dit soit à jour.</translation>
     </message>
     <message>
         <source>Saved. Without it and without this computer, nobody can open the backups.</source>
         <translation>Enregistrée. Sans elle et sans cet ordinateur, personne ne peut ouvrir les sauvegardes.</translation>
     </message>
     <message>
+        <source>On another disk or volume, so not saved: %1</source>
+        <translation>Sur un autre disque ou volume, donc pas sauvegardés&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Not saved yet. Without it, the loss of this computer is the loss of the backups.</source>
         <translation>Pas encore enregistrée. Sans elle, perdre cet ordinateur, c’est perdre les sauvegardes.</translation>
+    </message>
+    <message>
+        <source>The backups themselves are still in their places: set these up again with your recovery sheet, then choose again the folders to leave out. The damaged file is kept.</source>
+        <translation>Les sauvegardes elles-mêmes sont toujours à leurs emplacements&#xa0;: configurez ceux-ci de nouveau avec votre fiche de récupération, puis choisissez de nouveau les dossiers à exclure. Le fichier abîmé est gardé.</translation>
     </message>
     <message>
         <source>Save Again…</source>
@@ -4408,10 +4424,6 @@
     <message>
         <source>Folders left out</source>
         <translation>Dossiers exclus</translation>
-    </message>
-    <message>
-        <source>On another disk: %1</source>
-        <translation>Sur un autre disque&#xa0;: %1</translation>
     </message>
     <message>
         <source>None</source>
@@ -40239,10 +40251,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>et donnez la clé de récupération comme mot de passe. Pour un disque, écrivez le dossier où il apparaît sur cet ordinateur-là.</translation>
     </message>
     <message>
-        <source>This brings back the last backup of “%1”. For an older one, or one of another computer, type “snapshots” in place of “restore” and all that follows it: the list gives an ID to write in place of “latest --tag %2”.</source>
-        <translation>Cette commande ramène la dernière sauvegarde de «&#xa0;%1&#xa0;». Pour une plus ancienne, ou celle d’un autre ordinateur, tapez «&#xa0;snapshots&#xa0;» à la place de «&#xa0;restore&#xa0;» et de tout ce qui le suit&#xa0;: la liste donne un identifiant à écrire à la place de «&#xa0;latest --tag %2&#xa0;».</translation>
-    </message>
-    <message>
         <source>Déjà Dup, another free program, can open them too: choose to restore from a previous backup, then give it the folder of the backups and the recovery key.</source>
         <translation>Déjà Dup, un autre programme libre, peut aussi les ouvrir&#xa0;: choisissez d’y restaurer une sauvegarde précédente, puis donnez-lui le dossier des sauvegardes et la clé de récupération.</translation>
     </message>
@@ -40362,6 +40370,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The files are in “%1”, in your home folder.</source>
         <translation>Les fichiers sont dans «&#xa0;%1&#xa0;», dans votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>This brings back the last backup of “%1”. For an older one, one of another computer, or one made after “%1” was set up again, type “snapshots” in place of “restore” and all that follows it: the list gives an ID to write in place of “latest --tag %2”.</source>
+        <translation>Cette commande ramène la dernière sauvegarde de «&#xa0;%1&#xa0;». Pour une plus ancienne, celle d’un autre ordinateur, ou une faite après que «&#xa0;%1&#xa0;» a été configuré de nouveau, tapez «&#xa0;snapshots&#xa0;» à la place de «&#xa0;restore&#xa0;» et de tout ce qui le suit&#xa0;: la liste donne un identifiant à écrire à la place de «&#xa0;latest --tag %2&#xa0;».</translation>
     </message>
     <message>
         <source>The files are back. The versions they replaced are in “%1”, in your home folder.</source>

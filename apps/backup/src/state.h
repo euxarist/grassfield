@@ -27,7 +27,8 @@ struct State {
     // {time, mode, folder, replaced, missed, missedNames, reason}. "interrupted" is written before the first file moves: it is what stays
     // when nothing could be written after that; `told` when that was said.
     QJsonObject lastRestore;
-    QString sheetAt; // the file of the recovery sheet when it was last saved on the disk of the home; "" when it was elsewhere
+    QString sheetAt; // the file of the recovery sheet that was last saved on the disk of the home, while it is there
+    bool sheetAway = false; // it was saved elsewhere since
     QStringList unfinished;  // hidden folders where files of a backup are being written (kStagingPrefix)
 
     Destination *find(const QString &id);
@@ -44,6 +45,7 @@ bool updateState(const std::function<void(State &)> &change);
 bool setStateAside();
 // $XDG_RUNTIME_DIR/grassfield, made 0700; "" without a runtime directory.
 QString runtimeDir();
-bool writePrivate(const QString &path, const QByteArray &bytes);
+// Whole or not at all, for the person only. `anywhere`: also where the file system knows no permissions.
+bool writePrivate(const QString &path, const QByteArray &bytes, bool anywhere = false);
 
 } // namespace grassfield::backup

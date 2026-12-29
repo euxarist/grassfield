@@ -175,6 +175,14 @@ QStringList keysIn(const QString &file, bool *readable = nullptr)
 }
 
 // The state with an identifier of this account of this computer: made now when there is none yet.
+QStringList shownNames(const QStringList &paths)
+{
+    QStringList out;
+    for (const QString &path : paths.mid(0, kMostNames))
+        out << shownName(path);
+    return out;
+}
+
 std::optional<State> stateWithOwner()
 {
     std::optional<State> state = readState();
@@ -182,8 +190,11 @@ std::optional<State> stateWithOwner()
         return state;
     const QString owner = QString::fromLatin1(randomBytes(8).toHex());
     updateState([&owner](State &s) {
-        if (s.owner.isEmpty())
-            s.owner = owner;
+        if (!s.owner.isEmpty())
+            return;
+        s.owner = owner;
+        for (Destination &d : s.destinations)
+            d.sheetOlder = d.sheet;
     });
     state = readState();
     return state && !state->owner.isEmpty() ? state : std::nullopt;
@@ -328,6 +339,12 @@ QString Engine::verify(const Repository &repository, int limitMs)
     return id == repository.destination.repository ? QString() : QStringLiteral("other");
 }
 
+bool Engine::isStillThere(const Repository &repository)
+{
+    const Destination &d = repository.destination;
+    return (!d.local() || places::find(d).presence == places::Presence::Present) && verify(repository, d.local() ? kLocalAnswerMs : kServerAnswerMs).isEmpty();
+}
+
 QList<Snapshot> Engine::snapshotsOf(const Repository &repository, QString *reason)
 {
     // Also those that another program made in the format of restic (ADR-0104 section 9): they are shown and restored, never removed.
@@ -349,11 +366,12 @@ QJsonObject Engine::state()
     if (!state)
         return refuse(QStringLiteral("state"));
     QJsonArray destinations;
-    bool sheets = true;
+    bool sheets = true, older = false;
     for (const Destination &d : state->destinations) {
         QJsonObject o = toJson(d);
         o.insert(QStringLiteral("address"), d.address());
         sheets = sheets && d.sheet;
+        older = older || d.sheetOlder;
         if (d.local()) {
             const places::Where where = places::find(d);
             o.insert(QStringLiteral("presence"), where.presence == places::Presence::Present ? QStringLiteral("present")
@@ -368,15 +386,18 @@ QJsonObject Engine::state()
         destinations << o;
     }
     QJsonArray mounts;
-    for (const QString &path : places::otherDisksIn(m_home)) {
-        // Not one that is in a folder left out in any case, or by the person.
-        if (!isWithin(path, m_home + QStringLiteral("/.cache")) && std::none_of(state->excludes.cbegin(), state->excludes.cend(), [&path](const QString &left) { return isWithin(path, left); }))
+    for (const QString &path : places::notReachedIn(m_home)) {
+        // Not one that is in a folder left out in any case, or by the person, nor what a container's program makes again from its images.
+        const auto holds = [&path](const QString &left) { return isWithin(path, left); };
+        if (!holds(m_home + QStringLiteral("/.cache")) && !holds(m_home + QStringLiteral("/.local/share/Trash")) && !holds(m_home + QStringLiteral("/.local/share/containers"))
+            && std::none_of(state->excludes.cbegin(), state->excludes.cend(), holds))
             mounts << path;
     }
     const bool restoring = isRunning(kRestoreUnit);
     QJsonObject out{{QStringLiteral("home"), m_home}, {QStringLiteral("host"), m_host}, {QStringLiteral("mounts"), mounts},
                     // The recovery sheet's file, while it is on the disk of the home: it would be lost with it.
                     {QStringLiteral("sheetHere"), !state->sheetAt.isEmpty() && exists(state->sheetAt) ? state->sheetAt : QString()},
+                    {QStringLiteral("sheetAway"), state->sheetAway}, {QStringLiteral("sheetOlder"), older},
                     {QStringLiteral("destinations"), destinations}, {QStringLiteral("automatic"), state->automatic},
                     {QStringLiteral("pausedUntil"), double(state->pausedUntil > nowMs() ? state->pausedUntil : 0)}, {QStringLiteral("sheet"), sheets},
                     {QStringLiteral("keep"), state->keep}, {QStringLiteral("rclone"), Restic::hasRclone()},
@@ -485,8 +506,11 @@ QJsonObject Engine::setup(const QJsonObject &request)
         if (keys.isEmpty())
             return refuse(QStringLiteral("sheet"));
     } else if (const QString typed = field("key"); !typed.isEmpty()) {
-        const QString normal = normalizeKey(typed);
-        keys << Key{normal.isEmpty() ? typed.trimmed() : normal, true}; // a restic repository made elsewhere has a password of any form
+        // A restic repository made elsewhere has a password of any form, that of our keys included.
+        if (const QString normal = normalizeKey(typed); !normal.isEmpty())
+            keys << Key{normal, true};
+        if (const QString plain = typed.trimmed(); keys.isEmpty() || keys.first().text != plain)
+            keys << Key{plain, true};
     }
     const bool given = !keys.isEmpty();
     if (listed) {
@@ -553,6 +577,7 @@ QJsonObject Engine::setup(const QJsonObject &request)
             return refuse(QStringLiteral("vault"));
         if (!updateState([&d](State &s) {
                 if (Destination *kept = s.find(d.id)) {
+                    kept->sheetOlder = kept->sheetOlder || !kept->sheet;
                     kept->sheet = true;
                     if (kept->lastResult == QLatin1String("vault"))
                         kept->lastResult.clear();
@@ -599,6 +624,7 @@ QJsonObject Engine::setup(const QJsonObject &request)
         }
     }
     const QString owner = QString::fromLatin1(randomBytes(8).toHex());
+    d.sheetOlder = d.sheet; // saved before this place was here
     if (!updateState([&](State &s) {
             s.destinations << d;
             if (s.owner.isEmpty())
@@ -668,7 +694,7 @@ QString Engine::sheetText(const QList<QPair<Destination, QString>> &keys, const 
         out << QStringLiteral("    restic -r '%1' restore latest --tag %2 --target restored").arg(QString(place).replace(QLatin1Char('\''), QLatin1String("'\\''")), QLatin1String(kOwnerTag) + owner);
     }
     out << QString() << tr("and give the recovery key as the password. For a disk, write the folder where it appears on that computer.") << QString();
-    out << tr("This brings back the last backup of “%1”. For an older one, or one of another computer, type “snapshots” in place of “restore” and all that follows it: "
+    out << tr("This brings back the last backup of “%1”. For an older one, one of another computer, or one made after “%1” was set up again, type “snapshots” in place of “restore” and all that follows it: "
               "the list gives an ID to write in place of “latest --tag %2”.").arg(m_host, QLatin1String(kOwnerTag) + owner) << QString();
     out << tr("Déjà Dup, another free program, can open them too: choose to restore from a previous backup, then give it the folder of the backups and the recovery key.") << QString();
     if (aside)
@@ -709,22 +735,24 @@ QJsonObject Engine::sheet(const QString &file)
         }
     }
     const QByteArray bytes = sheetText(keys, state->owner).toUtf8();
-    if (!writePrivate(real, bytes)) {
-        // A USB key's file system may not know permissions: written plainly there.
-        QFile f(real);
-        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size() || !f.flush() || ::fsync(f.handle()) != 0)
-            return refuse(QStringLiteral("readonly"));
-    }
+    // A USB key's file system may not know permissions. Whole or not at all there too: the sheet that is written over may be the only one.
+    if (!writePrivate(real, bytes, true))
+        return refuse(QStringLiteral("readonly"));
     const bool here = places::sameDisk(parentOf(real), m_home);
     if (!updateState([&](State &s) {
             for (Destination &d : s.destinations) {
-                d.sheet = d.sheet || ids.contains(d.id);
+                if (ids.contains(d.id)) {
+                    d.sheet = true;
+                    d.sheetOlder = false;
+                }
                 if (d.sheet && d.lastResult == QLatin1String("nosheet"))
                     d.lastResult.clear();
             }
             if (s.waiting == QLatin1String("nosheet"))
                 s.waiting.clear();
-            s.sheetAt = here ? real : QString();
+            // The one that was saved here before is still here.
+            s.sheetAt = here ? real : exists(s.sheetAt) ? s.sheetAt : QString();
+            s.sheetAway = !here;
         }))
         return refuse(QStringLiteral("state"));
     return done({{QStringLiteral("sameDisk"), here}});
@@ -829,7 +857,7 @@ QJsonObject Engine::snapshots(const QString &destination)
         const QList<Snapshot> list = snapshotsOf(repository, &reason);
         for (auto s = list.crbegin(); s != list.crend(); ++s)
             out << QJsonObject{{QStringLiteral("id"), s->id}, {QStringLiteral("time"), double(s->time)}, {QStringLiteral("host"), s->host},
-                               {QStringLiteral("own"), !state->owner.isEmpty() && s->owner == state->owner}, {QStringLiteral("files"), double(s->files)}, {QStringLiteral("bytes"), double(s->bytes)}};
+                               {QStringLiteral("owner"), s->owner}, {QStringLiteral("own"), !state->owner.isEmpty() && s->owner == state->owner}, {QStringLiteral("files"), double(s->files)}, {QStringLiteral("bytes"), double(s->bytes)}};
     }
     return reason.isEmpty() ? done({{QStringLiteral("snapshots"), out}}) : refuse(reason);
 }
@@ -1138,7 +1166,7 @@ QString Engine::backUp(const Repository &repository, const State &state, Destina
         progressLine(line, QStringLiteral("backup"), repository.destination.name);
     }, nullptr, left);
     result->unread = r.errors;
-    result->unreadNames = r.items.mid(0, kMostNames);
+    result->unreadNames = shownNames(r.items);
     return r.reason;
 }
 
@@ -1432,8 +1460,11 @@ void Engine::tidy(const Repository &repository, const QString &keep, Destination
             QStringList check = QStringList{QStringLiteral("check")} + kRetryLock;
             if (local)
                 check << (result->damaged ? QStringLiteral("--read-data") : QStringLiteral("--read-data-subset=5%")); // a server would have to send it all back
-            const Restic::Result r = m_restic.run(repository, check);
-            if (r.ok() || (r.reason == QLatin1String("failed") && r.code > 0)) { // it went to its end: one that was killed says nothing
+            const auto wrong = [](const Restic::Result &one) { return one.reason == QLatin1String("failed") && one.code > 0; }; // it went to its end: one that was killed says nothing
+            Restic::Result r = m_restic.run(repository, check);
+            if (!local && wrong(r)) // a server that answered badly once is not a damaged place
+                r = m_restic.run(repository, check);
+            if (r.ok() || (wrong(r) && isStillThere(repository))) {
                 if (!r.ok() && !result->damaged)
                     warnOfDamage(*result);
                 result->lastCheck = now;
@@ -1579,14 +1610,16 @@ int Engine::run(bool scheduled)
                     reason = once();
                     if (reason.isEmpty()) {
                         const Destination suspect = primary->destination;
-                        if (!suspect.damaged)
-                            warnOfDamage(suspect);
-                        updateState([&suspect](State &s) {
-                            if (Destination *source = s.find(suspect.id)) {
-                                source->damaged = 1;
-                                source->lastCheck = 1; // read whole at the next run
-                            }
-                        });
+                        if (isStillThere(*primary)) { // not one that was pulled out meanwhile
+                            if (!suspect.damaged)
+                                warnOfDamage(suspect);
+                            updateState([&suspect](State &s) {
+                                if (Destination *source = s.find(suspect.id)) {
+                                    source->damaged = 1;
+                                    source->lastCheck = 1; // read whole at the next run
+                                }
+                            });
+                        }
                         primary.reset();
                     }
                 }
@@ -1627,6 +1660,7 @@ int Engine::run(bool scheduled)
                 const Destination was = *kept;
                 *kept = result;
                 kept->sheet = was.sheet;
+                kept->sheetOlder = was.sheetOlder;
                 kept->unlocked = was.unlocked;
                 kept->barred = was.barred;
                 kept->undated = was.undated;
@@ -1834,7 +1868,7 @@ void Engine::recordRestore(const QString &mode, const Restored &restored)
     updateState([&](State &s) {
         s.lastRestore = {{QStringLiteral("time"), double(nowMs())}, {QStringLiteral("mode"), mode}, {QStringLiteral("folder"), restored.folder},
                          {QStringLiteral("replaced"), restored.replaced}, {QStringLiteral("reason"), restored.reason}, {QStringLiteral("missed"), int(restored.missed.size())},
-                         {QStringLiteral("missedNames"), QJsonArray::fromStringList(restored.missed.mid(0, kMostNames))}};
+                         {QStringLiteral("missedNames"), QJsonArray::fromStringList(shownNames(restored.missed))}};
     });
 }
 

@@ -77,6 +77,8 @@ function parseState(answer) {
         sheet: answer.sheet === true,
         // The recovery sheet's file while it is on the disk of the files, "" else.
         sheetHere: text(answer.sheetHere),
+        sheetAway: answer.sheetAway === true,
+        sheetOlder: answer.sheetOlder === true,
         excludes: names(answer.excludes),
         // The other disks that open in the home: not saved.
         mounts: names(answer.mounts),
@@ -200,12 +202,12 @@ function parseBackups(answer) {
     if (!answer.ok || !Array.isArray(answer.snapshots))
         return [];
     return answer.snapshots.filter(s => s && /^[0-9a-f]{8,64}$/.test(text(s.id)) && count(s.time) > 0)
-        .map(s => ({id: s.id, time: s.time, own: s.own === true, from: s.own === true ? "" : text(s.host), files: count(s.files), bytes: count(s.bytes)}));
+        .map(s => ({id: s.id, time: s.time, own: s.own === true, owner: text(s.owner), from: s.own === true ? "" : text(s.host), files: count(s.files), bytes: count(s.bytes)}));
 }
 
-// More than one computer keeps its backups there.
+// More than one computer keeps its backups there, or one that was set up again: two of one name are told apart by the identifier of each.
 function ofSeveralComputers(list) {
-    return list.some(s => s.own !== list[0].own || s.from !== list[0].from);
+    return list.some(s => s.own !== list[0].own || s.owner !== list[0].owner || s.from !== list[0].from);
 }
 
 // The one proposed first: the newest. None when several computers are there: a computer that is new has a backup too, nearly empty, and

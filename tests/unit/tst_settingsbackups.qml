@@ -48,6 +48,8 @@ TestCase {
         compare(list.map(s => s.from), ["moss", ""]);
         compare(Backups.firstBackup(list), "");
         compare(Backups.firstBackup(Backups.parseBackups({ok: true, snapshots: [{id: "aaaaaaaa", time: 9, host: "moss"}, {id: "bbbbbbbb", time: 5, host: "fern"}]})), "");
+        compare(Backups.firstBackup(Backups.parseBackups({ok: true, snapshots: [{id: "aaaaaaaa", time: 9, host: "moss", owner: "one"}, {id: "bbbbbbbb", time: 5, host: "moss", owner: "two"}]})), "",
+            "two computers of one name");
         compare(Backups.firstBackup(list.slice(0, 1)), "aaaaaaaa");
         compare(Backups.firstBackup([]), "");
     }
@@ -290,7 +292,11 @@ TestCase {
         verify(named(t.item, "backupsSheet").subtitle.indexOf("Not saved yet") === 0);
         t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt"}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("in “Documents/sheet.txt”: it would be lost with your files") > 0);
-        t.backend.finished("backup.state", true, stateJson());
+        t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetAway: true, sheetOlder: true}));
+        verify(named(t.item, "backupsSheet").subtitle.indexOf("still on this computer, in “Documents/sheet.txt”") > 0);
+        t.backend.finished("backup.state", true, stateJson({sheetAway: true, sheetOlder: true}));
+        verify(named(t.item, "backupsSheet").subtitle.indexOf("save it again") > 0, "it says less than it should");
+        t.backend.finished("backup.state", true, stateJson({sheetAway: true}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("Saved. Without it") === 0);
     }
 
@@ -301,10 +307,10 @@ TestCase {
         verify(findAll(t.item, i => i.objectName === "backupsPlace")[0].subtitle.endsWith("(files not read: 2)"));
         t.backend.finished("backup.state", true, stateJson({mounts: ["/home/ada/Photos", "/home/ada/Games"]}));
         compare(named(t.item, "backupsLeftOut").valueText, "3");
-        compare(named(t.item, "backupsLeftOut").subtitle, "On another disk: Photos, Games");
+        compare(named(t.item, "backupsLeftOut").subtitle, "On another disk or volume, so not saved: Photos, Games");
         const e = make(exclusionsComp, false, {backups: parsed({mounts: ["/home/ada/Photos"]})});
-        verify(e.item.message.indexOf("other disks that open inside your home folder") > 0);
-        verify(e.item.message.endsWith("On another disk now: Photos."));
+        verify(e.item.message.indexOf("other disks and volumes inside your home folder") > 0);
+        verify(e.item.message.endsWith("Not saved now: Photos."));
         const p = make(placeComp, false, {backups: parsed({destinations: [place({unread: 7, unreadNames: ["/home/ada/a", "/home/ada/b/c", "/home/ada/d", "/home/ada/e", "/home/ada/f", "/home/ada/g"]})]})});
         p.item.openFor("0a1b2c3d");
         compare(named(p.item, "placeUnread").detail, "a\nb/c\nd\ne\nf\nand 2 more");
@@ -446,7 +452,9 @@ TestCase {
         t.backend.finished(sheet.tag, false, '{"ok":false,"reason":"needsKey"}');
         verify(sheet.connect);
         verify(!sheet.confirmEnabled);
-        compare(sheet.form.keyField.echoMode, TextInput.Normal, "copied from a paper: it is shown");
+        compare(sheet.form.keyField.echoMode, TextInput.Password, "it may be a password of the person's own");
+        sheet.form.showKeyBox.checked = true;
+        compare(sheet.form.keyField.echoMode, TextInput.Normal, "shown on demand: it is copied from a paper");
         verify(sheet.form.keyField.inputMethodHints & Qt.ImhSensitiveData);
         sheet.form.keyField.text = "abcde";
         sheet.confirm();
@@ -455,6 +463,7 @@ TestCase {
         compare(sheet.form.keyField.text, "abcde", "refused: it stays, to be corrected");
         sheet.cancel();
         compare(sheet.form.keyField.text, "", "Cancel empties it");
+        compare(sheet.form.keyField.echoMode, TextInput.Password, "and hides the next one");
     }
 
     function test_placesThroughRclone() {

@@ -404,6 +404,60 @@ edit '.destinations[0].lastCheck = 1'
 gb run 2>>"$c/said"
 is "until it is whole again" "$(json '.destinations[0].damaged // 0')" 0
 
+echo "a disk that is pulled out while it is read"
+pulled=$t/pulled-restic # at $t/when, the data of $t/pull cannot be read any more, and the folder is gone once restic has said so
+cat >"$pulled" <<SH
+#!/bin/bash
+pull=\$(cat "$t/pull" 2>/dev/null) when=\$(cat "$t/when" 2>/dev/null)
+if [[ -n \$pull && " \$* " == *" \$when "* && -d \$pull ]]; then
+  mv "\$pull/data" "\$pull.data"
+  "$real" "\$@"
+  rc=\$?
+  mv "\$pull" "\$pull.out"
+  exit \$rc
+fi
+exec "$real" "\$@"
+SH
+chmod +x "$pulled"
+plug() { rm "$t/pull"; mv "$1.out" "$1" && mv "$1.data" "$1/data"; }
+computer pulled
+random 300000 >"$home/film"
+place usb-pulled
+mkdir -p "$t/usb-pulled2"
+gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb-pulled2\",\"name\":\"Second\"}" >/dev/null
+echo "$place/Grassfield Backups" >"$t/pull"
+echo copy >"$t/when"
+is "during the copy to another place: no damage is told" "$(restic=$pulled gb run 2>&1 | grep -c '^notification: Damaged') $(json '[.destinations[] | "\(.damaged // 0)\(.lastResult)"] | join(" ")')" "0 0ok 0ok"
+plug "$place/Grassfield Backups"
+gb run 2>>"$c/said"
+edit '.destinations[0].lastCheck = 1'
+echo "$place/Grassfield Backups" >"$t/pull"
+echo check >"$t/when"
+is "nor during the verification, which is made at the next run" "$(restic=$pulled gb run 2>&1 | grep -c '^notification: Damaged') $(json '.destinations[0] | "\(.damaged // 0) \(.lastCheck)"')" "0 0 1"
+plug "$place/Grassfield Backups"
+gb run 2>>"$c/said"
+is "and finds it whole" "$(json '.destinations[0] | "\(.damaged // 0) \(.lastCheck > 1)"')" "0 true"
+
+echo "the volumes that btrfs keeps inside the home"
+# GRASSFIELD_TEST_BTRFS: a folder on btrfs where this account may write.
+if [[ -n ${GRASSFIELD_TEST_BTRFS:-} ]] && command -v btrfs >/dev/null; then
+  on=$(mktemp -d "$GRASSFIELD_TEST_BTRFS/home.XXXXXX")
+  computer volumes
+  rmdir "$home" && ln -s "$on" "$home" && home=$on
+  mkdir -p "$home/Documents" "$home/.cache"
+  for one in "VM été" Documents/deep Documents/deep/deeper .cache/x; do btrfs subvolume create "$home/$one" >/dev/null; echo x >"$home/$one/f"; done
+  echo x >"$home/Documents/f"
+  place usb-volumes
+  gb sheet "$home/sheet.txt" >/dev/null # the other one is on the disk of the place
+  gb run
+  is "they are not in the backup" "$(own ls latest --json | jq -r 'select(.type == "file") | .path' | grep -v '/\.local/' | sort | xargs)" "$home/Documents/f $home/sheet.txt"
+  is "and named" "$(gb state | jq -c .mounts)" "$(jq -nc --arg h "$home" '[$h + "/Documents/deep", $h + "/VM été"]')"
+  btrfs subvolume delete "$home/Documents/deep/deeper" "$home/Documents/deep" "$home/VM été" "$home/.cache/x" >/dev/null 2>&1
+  rm -rf "$on"
+else
+  echo "  SKIP the volumes of btrfs: no folder in GRASSFIELD_TEST_BTRFS"
+fi
+
 echo "the other computers of a place"
 quick=$t/quick-restic # nobody waits five minutes for a lock here
 {

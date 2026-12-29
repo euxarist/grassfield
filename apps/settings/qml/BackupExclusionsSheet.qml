@@ -17,8 +17,8 @@ Sheet {
     readonly property string home: root.backups !== null ? root.backups.home : ""
 
     title: qsTr("Folders left out of the backups")
-    message: [qsTr("Caches, the Trash, the backups themselves and other disks that open inside your home folder are always left out."), root.mounts.length === 0 ? ""
-        : qsTr("On another disk now: %1.").arg(root.mounts.map(p => Backups.shortPath(p, root.home)).join(", "))].filter(s => s !== "").join(" ")
+    message: [qsTr("Caches, the Trash, the backups themselves, and other disks and volumes inside your home folder are always left out."), root.mounts.length === 0 ? ""
+        : qsTr("Not saved now: %1.").arg(root.mounts.map(p => Backups.shortPath(p, root.home)).join(", "))].filter(s => s !== "").join(" ")
     confirmText: qsTr("Done")
     showCancel: false
 

@@ -56,6 +56,8 @@ private:
     bool open(const Destination &d, Ask ask, Repository *repository, QString *reason);
     // Its repository answers with the key and is the one that was set up.
     QString verify(const Repository &repository, int limitMs);
+    // Before a failure is called damage: the place is there and answers as it should. A disk that was pulled out fails like a damaged one.
+    bool isStillThere(const Repository &repository);
     // `left`: the lines of what is left out, for Restic::patternsPath().
     QStringList backupArguments(const State &state, QByteArray *left) const;
     // `made`: the identifier of the backup. What could not be read is counted and named in `result`.

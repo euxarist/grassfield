@@ -245,7 +245,7 @@ TEST(Destinations, KeptAndRead)
     d.id = QStringLiteral("0a1b2c3d");
     d.name = QStringLiteral("NAS");
     d.repository = hex('a');
-    d.sheet = true;
+    d.sheet = d.sheetOlder = true;
     d.lastSuccess = 1766700000123;
     d.lastResult = QStringLiteral("ok");
     d.bytes = 5000000000;
@@ -262,7 +262,7 @@ TEST(Destinations, KeptAndRead)
     EXPECT_EQ(r.warned, d.warned);
     EXPECT_EQ(r.others, d.others);
     EXPECT_EQ(r.unreadNames, d.unreadNames);
-    EXPECT_TRUE(r.sheet);
+    EXPECT_TRUE(r.sheet && r.sheetOlder);
     // An entry that is not a destination has no id: it is dropped.
     for (const char *key : {"id", "kind", "repository", "host"}) {
         QJsonObject o = toJson(d);
@@ -274,6 +274,18 @@ TEST(Destinations, KeptAndRead)
     EXPECT_EQ(destinationFrom(local).id, QString());
     local.insert(QStringLiteral("path"), QStringLiteral("/mnt/x"));
     EXPECT_EQ(destinationFrom(local).location(QStringLiteral("/media/y")), QStringLiteral("local:/media/y"));
+}
+
+// backup.json keeps names that another program chose (an archive): bounded, on one line, still readable.
+TEST(Destination, ShownName)
+{
+    EXPECT_EQ(shownName(QStringLiteral("/home/ada/été 🌿.txt")), QStringLiteral("/home/ada/été 🌿.txt"));
+    EXPECT_EQ(shownName(QStringLiteral("/home/ada/a\nb\x01")), QStringLiteral("/home/ada/a\uFFFDb\uFFFD"));
+    const QString longest = QStringLiteral("/home/ada/") + QStringLiteral("🌿").repeated(2000) + QStringLiteral("/end.txt");
+    const QString shown = shownName(longest);
+    EXPECT_LE(shown.size(), 513);
+    EXPECT_TRUE(shown.startsWith(QLatin1String("/home/ada/")) && shown.endsWith(QLatin1String("/end.txt")));
+    EXPECT_EQ(QString::fromUtf8(shown.toUtf8()), shown) << "no half of a character";
 }
 
 TEST(Restic, Reasons)

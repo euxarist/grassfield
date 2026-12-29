@@ -15,7 +15,8 @@ command -v jq >/dev/null || { echo "SKIP backup: jq is not installed"; exit 0; }
 bin=${GRASSFIELD_BACKUP_BIN:-$root/.dev/build/grassfield-backup}
 
 t=$(mktemp -d)
-trap 'chmod -R u+rwx "$top" 2>/dev/null; rm -rf "$top"' EXIT
+other=$(mktemp -d /dev/shm/grassfield-backup.XXXXXX) # on another disk than the scratch homes
+trap 'chmod -R u+rwx "$top" 2>/dev/null; rm -rf "$top" "$other"' EXIT
 top=$t
 pids=()
 # shellcheck source=tests/integration/backup-lib.sh
@@ -279,8 +280,35 @@ part_three() {
   is "one that cannot be read stays" "$(gb sheet "$t/stick/letter.txt" | jq -r .reason)" readonly
   is "the first sheet still opens the first place" "$(gb setup <<<"$(folder old "$(jq -nc --arg s "$t/stick/sheet.txt" '{sheet: $s, connect: true}')")" | jq -c '[.existing, .sheet]')" "[true,true]"
   is "a sheet in the home is known to be there" "$(gb sheet "$home/sheet.txt" | jq -r .sameDisk) $(gb state | jq -r .sheetHere)" "true $home/sheet.txt"
+  gb sheet "$other/sheet.txt" >/dev/null
+  is "still, once there is one elsewhere" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway)"')" "$home/sheet.txt true"
   rm "$home/sheet.txt"
   is "until it is moved" "$(gb state | jq -r .sheetHere)" ""
+  before=$(cat "$other/sheet.txt")
+  is "a sheet that cannot be written whole leaves the one that was there" \
+    "$(trap '' XFSZ; ulimit -f 1; gb sheet "$other/sheet.txt" | jq -r .reason) $([[ $(cat "$other/sheet.txt") == "$before" ]] && echo whole)" "readonly whole"
+
+  echo "a sheet that is older than what it is for"
+  computer old
+  echo "of 2025" >"$home/f"
+  mkdir -p "$t"/{one,two}
+  gb setup <<<"$(folder one)" >/dev/null
+  gb sheet "$t/old.txt" >/dev/null
+  gb run
+  is "a new sheet is up to date" "$(gb state | jq '.sheetOlder')" false
+  gb setup <<<"$(folder two)" >/dev/null
+  is "until a place is added with its key, which holds up nothing" "$(gb state | jq '.sheetOlder') $(gb run; json '[.destinations[].lastResult] | join(" ")')" "true ok ok"
+  gb sheet "$t/old.txt" >/dev/null
+  is "then the sheet names it" "$(gb state | jq '.sheetOlder') $(grep -c "$t/two" "$t/old.txt")" "false 2"
+  key=$(key "$(json '.destinations[0].id')")
+  rm -r "$home/.local/state/grassfield" "$c/vault.json" # the computer is set up again
+  sleep 1
+  echo "of 2026" >"$home/f"
+  gb setup <<<"$(folder one "$(jq -nc --arg s "$t/old.txt" '{sheet: $s, connect: true}')")" >/dev/null
+  gb run
+  is "it says so when the computer was set up again" "$(gb state | jq '.sheetOlder') $(json '.destinations[0].lastResult')" "true ok"
+  gb sheet "$t/newer.txt" >/dev/null
+  is "and a new one brings back the last backup" "$(gb state | jq '.sheetOlder') $(bring "$key" "$t/one" "$t/newer.txt")" "false of 2026"
 
   echo "two computers in one place"
   computer ada
@@ -330,6 +358,10 @@ part_three() {
   is "then both" "$(json '[.destinations[].lastResult] | join(" ")')" "ok ok"
   is "a third one takes the key of ours, and its sheet" "$(a=$(gb setup <<<"$(folder far)"); jq -r .sheet <<<"$a"; key "$(jq -r .id <<<"$a")")" "true"$'\n'"$key"
   is "a sheet that has both is not written over by one that has one" "$(gb remove "$id" >/dev/null; gb sheet "$t/cleo.txt" | jq -r .reason)" othersheet
+  mkdir -p "$t/thirty"
+  RESTIC_PASSWORD=abcdefghjk0123456789mnpqrstvwx "$restic" -q -r "$t/thirty/restic" init
+  is "a password of the form of our keys is tried as it was typed" \
+    "$(gb setup <<<"$(folder thirty/restic '{"key":"abcdefghjk0123456789mnpqrstvwx","connect":true}')" | jq -r .existing)" true
   computer dan
   with() { jq -nc --arg s "$t/cleo.txt" '{sheet: $s, connect: true}'; }
   is "one sheet opens each with its own" "$(gb setup <<<"$(folder ours "$(with)")" | jq -r .existing) $(gb setup <<<"$(folder theirs/restic "$(with)")" | jq -r .existing)" "true true"
@@ -350,6 +382,21 @@ part_three() {
   gb run 2>/dev/null
   is "the files that could not be read, by name, in each place" "$(json '[.destinations[] | "\(.lastResult) \(.unread) \(.unreadNames[0])"] | unique | join(",")')" "ok 1 $home/Documents/closed"
   chmod 600 "$home/Documents/closed"
+  gb run
+  # Names that an archive could have: 100 of 4,000 bytes that each take six in the file.
+  python3 -I - "$home/Documents/long" <<'EOF2'
+import os, sys
+os.mkdir(sys.argv[1]); os.chdir(sys.argv[1])
+have = len(sys.argv[1])
+while have + 256 < 3800:
+    os.mkdir("\x01" * 255); os.chdir("\x01" * 255); have += 256
+for i in range(110):
+    os.close(os.open("%03d" % i, os.O_CREAT | os.O_WRONLY, 0))
+EOF2
+  gb run 2>/dev/null
+  is "names of any length never make the settings of the backups too large" \
+    "$(json '[.destinations[].unread] | join(" ")') $(gb state | jq .ok) $(($(stat -c %s "$home/.local/state/grassfield/backup.json") < 1000000))" "110 110 true 1"
+  python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1])' "$home/Documents/long"
   gb run
   is "until they are read" "$(json '[.destinations[] | "\(.unread)\(.unreadNames)"] | unique | join(",")')" nullnull
 

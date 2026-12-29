@@ -9,7 +9,13 @@
 #include <QSet>
 #include <QStorageInfo>
 
+#include <cerrno>
+
+#include <fcntl.h>
+#include <linux/btrfs.h>
+#include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace grassfield::backup::places {
 
@@ -134,6 +140,8 @@ qint64 totalBytes(const QString &path)
     return volume.isValid() ? volume.bytesTotal() : 0;
 }
 
+namespace {
+
 QStringList otherDisksIn(const QString &home)
 {
     const QString test = apps::runmode::devValue("BACKUP_MOUNTINFO");
@@ -147,6 +155,46 @@ QStringList otherDisksIn(const QString &home)
         struct stat st;
         return known && ::stat(QFile::encodeName(path).constData(), &st) == 0 && st.st_dev != own.st_dev;
     });
+}
+
+// The volumes that btrfs keeps inside the home's own (a subvolume, a snapshot): restic takes each for another file system, and nothing in
+// mountinfo names them. The system tells those of the folder that the person can reach (btrfs-ioctl(2)).
+QStringList volumesIn(const QString &home)
+{
+    const int fd = ::open(QFile::encodeName(home).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0)
+        return {};
+    QStringList out;
+    btrfs_ioctl_get_subvol_rootref_args list{};
+    for (int round = 0; round < 16; ++round) { // 255 at a time
+        const bool all = ::ioctl(fd, BTRFS_IOC_GET_SUBVOL_ROOTREF, &list) == 0;
+        if (!all && errno != EOVERFLOW)
+            break; // not btrfs, or a system that does not say
+        for (int i = 0; i < list.num_items; ++i) {
+            btrfs_ioctl_ino_lookup_user_args one{};
+            one.dirid = list.rootref[i].dirid;
+            one.treeid = list.rootref[i].treeid;
+            if (::ioctl(fd, BTRFS_IOC_INO_LOOKUP_USER, &one) == 0) // refused for one that is not below this folder
+                out << home + QLatin1Char('/') + QFile::decodeName(one.path) + QFile::decodeName(one.name);
+        }
+        if (all)
+            break;
+    }
+    ::close(fd);
+    return out;
+}
+
+} // namespace
+
+QStringList notReachedIn(const QString &home)
+{
+    QStringList all = otherDisksIn(home) + volumesIn(home), out;
+    all.sort();
+    for (const QString &path : std::as_const(all)) {
+        if (std::none_of(out.cbegin(), out.cend(), [&path](const QString &known) { return isWithin(path, known); }))
+            out << path;
+    }
+    return out;
 }
 
 qint64 folderBytes(const QString &folder)

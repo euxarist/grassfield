@@ -238,6 +238,8 @@ QJsonObject toJson(const Destination &d)
     count("unlocked", d.unlocked);
     if (d.barred)
         o.insert(QStringLiteral("barred"), true);
+    if (d.sheetOlder)
+        o.insert(QStringLiteral("sheetOlder"), true);
     if (!d.undated.isEmpty()) {
         o.insert(QStringLiteral("undated"), QJsonArray::fromStringList(d.undated));
         count("undatedSince", d.undatedSince);
@@ -245,6 +247,25 @@ QJsonObject toJson(const Destination &d)
     if (d.gaveUp)
         o.insert(QStringLiteral("gaveUp"), true);
     return o;
+}
+
+QString shownName(const QString &path)
+{
+    constexpr qsizetype most = 512;
+    QString out = path;
+    if (path.size() > most) {
+        QString first = path.left(most / 2), last = path.right(most / 2);
+        if (first.back().isHighSurrogate())
+            first.chop(1);
+        if (last.front().isLowSurrogate())
+            last.remove(0, 1);
+        out = first + QChar(0x2026) + last;
+    }
+    for (QChar &c : out) {
+        if (c.category() == QChar::Other_Control)
+            c = QChar(0xfffd);
+    }
+    return out;
 }
 
 Destination destinationFrom(const QJsonObject &o)
@@ -267,6 +288,7 @@ Destination destinationFrom(const QJsonObject &o)
     d.port = int(number(o, "port"));
     d.repository = text(o, "repository");
     d.sheet = o.value(QLatin1String("sheet")).toBool();
+    d.sheetOlder = o.value(QLatin1String("sheetOlder")).toBool();
     d.lastSuccess = number(o, "lastSuccess");
     d.lastAttempt = number(o, "lastAttempt");
     d.lastPrune = number(o, "lastPrune");
