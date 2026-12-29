@@ -43,7 +43,7 @@ elif "_TRANSPORT=kernel" in a:
            (20, "", "Out of memory: Killed process 4321 (chromium) total-vm:1kB"),
            (19, "", "nvme nvme0: Shutdown timeout set to 10 seconds"), (19, "", "BTRFS info (device dm-0): bdev /dev/dm-0 errs: wr 0, rd 0, flush 0, corrupt 0, gen 0")])
 elif "--user" in a:
-    lines([(20, "app-chromium-77.scope", "app-chromium-77.scope: Failed with result 'oom-kill'."), (20, "grassfield-shell.service", "grassfield-shell.service: Scheduled restart job, restart counter is at 3."),
+    lines([(20, "app-chromium-77.scope", "app-chromium-77.scope: Failed with result 'oom-kill'."), (19, "app-chromium-78.scope", "systemd-oomd killed 34 process(es) in this unit."), (20, "grassfield-shell.service", "grassfield-shell.service: Scheduled restart job, restart counter is at 3."),
            (20, "my-own-thing.service", "my-own-thing.service: Failed with result 'exit-code'.")])
 STUB
 printf '#!/bin/sh\necho %s\n' "'[{\"time\":1798000000000000,\"sig\":11,\"exe\":\"/usr/lib/chromium/chromium\"},{\"time\":1798100000000000,\"sig\":11,\"exe\":\"/usr/lib/chromium/chromium\"}]'" >"$work/bin/coredumpctl"
@@ -59,6 +59,7 @@ expect "the graphics card, one line for two that differ by a number" "$(has "the
 expect "memory that ran out" "$(has "memory ran out: 1 times")" 1
 expect "a disk that starts is not a disk error" "$(has "a disk error")" 0
 expect "the session's services that failed" "$(has "app-chromium.scope: oom-kill, 1 times"):$(has "grassfield-shell.service: started again, 1 times")" 1:1
+expect "an app closed for want of memory, by systemd-oomd" "$(has "app-chromium.scope: closed because the apps waited too long for memory, 1 times")" 1
 expect "a service of the person's own is not named" "$(has "my-own-thing")" 0
 expect "the processor's speed beside what it can do" "$(has "the fastest core at 800 to 800 MHz, on average 800, of 4500")" 1
 expect "the memory, and the time programs wait" "$(has "2.0 to 2.0 GB free, on average 2.0, of 16"):$(has "for the processor 42 to 42 %")" 1:1

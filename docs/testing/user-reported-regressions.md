@@ -1010,8 +1010,10 @@ None of these reports came with a diagnostic report.
 - Reported: 2026-12-29, owner, version not said, rc18 the day's published one ("pendant un appel Google Meet sur le PC, il plante beaucoup": during a call, it crashes a lot;
   heavy sites and heavy work must not be able to bring the system down; diagnostic report: no)
 - Reproduction: a Google Meet call on the owner's laptop. Not known yet: what fails (the browser, the picture, the session, the whole computer), on mains or battery
-- Cause: not known. Read in the code: the slowing of the apps one cannot see (ADR-0048) leaves out every app with sound or a camera open, so it should not touch a call. A
-  measure on the computer is asked first: `scripts/gates/heavy-load.py`, during a call
+- Cause: not known. Read in the code: the slowing of the apps one cannot see (ADR-0048) leaves out every app with sound or a camera open, so it should not touch a call. What keeps
+  the desktop when an app takes everything is there: the shell and the compositor pass before the apps for the processor (`session.slice`), systemd-oomd closes the app that waits
+  for memory, and the compositor outlives a program killed for memory (`OOMPolicy=continue`). None of these covers a graphics card that hangs, a browser that crashes by itself, or
+  a processor that stays slow (URR-076). A measure on the computer is asked first: `scripts/gates/heavy-load.py`, during a call
 - Fix: none yet
 - Verification: none yet
 

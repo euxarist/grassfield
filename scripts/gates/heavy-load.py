@@ -37,7 +37,8 @@ KERNEL = (
     ("the camera failed", r"uvcvideo.*(?:[Ff]ail|error|-\d+\))"),
 )
 UNITS = r"^(?:grassfield-[\w-]+|wayland-wm@.*|pipewire[\w-]*|wireplumber|xdg-desktop-portal[\w-]*|app-.*(?:chrom|firefox|brave|sanaga|zen|vivaldi|edge|helium|librewolf).*)\.(?:service|scope)$"
-FAILED = re.compile(r"Failed with result '([\w-]+)'|(Scheduled restart job)|(A process of this unit has been killed by the OOM killer)|(did not answer)")
+FAILED = re.compile(r"Failed with result '([\w-]+)'|(Scheduled restart job)|(A process of this unit has been killed by the OOM killer)|(did not answer)"
+                    r"|(systemd-oomd killed)")
 ENDED = re.compile(r"Journal stopped|systemd-shutdown|Reached target .*(?:Power|Reboot|Shut|Halt)|System is (?:rebooting|powering|halted)|The system will (?:reboot|power off)")
 
 
@@ -148,7 +149,8 @@ def services(days):
         if not m or not re.match(UNITS, unit):
             continue
         # A scope's name ends with a number of its own: the program is what counts.
-        key = (re.sub(r"[-@]\d+(?=\.)", "", unit), next(g for g in m.groups() if g).replace("Scheduled restart job", "started again"))
+        key = (re.sub(r"[-@]\d+(?=\.)", "", unit), next(g for g in m.groups() if g).replace("Scheduled restart job", "started again")
+               .replace("systemd-oomd killed", "closed because the apps waited too long for memory"))
         count[key] += 1
         last[key] = int(r.get("__REALTIME_TIMESTAMP", 0))
     for (unit, how), n in count.most_common(20):
