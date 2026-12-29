@@ -1011,7 +1011,7 @@ None of these reports came with a diagnostic report.
   heavy sites and heavy work must not be able to bring the system down; diagnostic report: no)
 - Reproduction: a Google Meet call on the owner's laptop. Not known yet: what fails (the browser, the picture, the session, the whole computer), on mains or battery
 - Cause: not known. Read in the code: the slowing of the apps one cannot see (ADR-0048) leaves out every app with sound or a camera open, so it should not touch a call. A
-  measure on the computer is asked first: `scripts/gates/heavy-check.py`, during a call
+  measure on the computer is asked first: `scripts/gates/heavy-load.py`, during a call
 - Fix: none yet
 - Verification: none yet
 

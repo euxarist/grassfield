@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What a heavy site or app does to the computer (scripts/gates/heavy-check.py), against stand-ins for the journal, the core dumps and /proc:
+# What a heavy site or app does to the computer (scripts/gates/heavy-load.py), against stand-ins for the journal, the core dumps and /proc:
 # what it finds, what it leaves out, and that it prints no command line. No session.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -48,7 +48,7 @@ elif "--user" in a:
 STUB
 printf '#!/bin/sh\necho %s\n' "'[{\"time\":1798000000000000,\"sig\":11,\"exe\":\"/usr/lib/chromium/chromium\"},{\"time\":1798100000000000,\"sig\":11,\"exe\":\"/usr/lib/chromium/chromium\"}]'" >"$work/bin/coredumpctl"
 chmod +x "$work/bin/"*
-run() { out=$(PATH=$work/bin:$PATH GRASSFIELD_HEAVY_ROOT=$work/root XDG_RUNTIME_DIR=$work python3 -I "$root/scripts/gates/heavy-check.py" --seconds 1 "$@" 2>&1); rc=$?; }
+run() { out=$(PATH=$work/bin:$PATH GRASSFIELD_HEAVY_ROOT=$work/root XDG_RUNTIME_DIR=$work python3 -I "$root/scripts/gates/heavy-load.py" --seconds 1 "$@" 2>&1); rc=$?; }
 
 run
 expect "printed: exit 0" "$rc" 0
@@ -68,4 +68,4 @@ expect "a compositor that is not there is said so" "$(has "the compositor was no
 run --seconds 0
 expect "a bad argument: exit 2" "$rc" 2
 
-if ((fails == 0)); then echo "PASS heavy_check"; else echo "FAIL heavy_check: $fails"; exit 1; fi
+if ((fails == 0)); then echo "PASS heavy_load"; else echo "FAIL heavy_load: $fails"; exit 1; fi

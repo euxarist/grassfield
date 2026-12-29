@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What a heavy site or a heavy app does to the computer: what crashed in the last days, then thirty seconds of the load now.
 
-  python3 -I heavy-check.py [--days N] [--seconds N]
+  python3 -I heavy-load.py [--days N] [--seconds N]
 
 One file, the standard library, no source tree: a person who saw the computer freeze or an app close runs it on the installed session, during
 the heavy work itself (a video call, for example). It only reads. It prints:
@@ -12,7 +12,7 @@ the heavy work itself (a video call, for example). It only reads. It prints:
   - for thirty seconds, now: the processor's speed and heat, the memory, how long programs wait for either (/proc/pressure), the programs that use
     the most, a browser's by their kind, and how long the compositor takes to answer.
 It changes nothing, sends nothing and writes no file. It prints no window title, address, file name or command line.
-Exit: 0 printed, 2 usage. Test hooks: GRASSFIELD_HEAVY_ROOT prefixes /proc and /sys (tests/shell/heavy_check.sh).
+Exit: 0 printed, 2 usage. Test hooks: GRASSFIELD_HEAVY_ROOT prefixes /proc and /sys (tests/shell/heavy_load.sh).
 """
 import argparse
 import collections
