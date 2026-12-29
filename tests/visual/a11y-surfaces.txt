@@ -1,0 +1,102 @@
+# The surfaces the accessibility inventory reads (gate A1): tests/visual/a11y-inventory.sh opens each one and lists its controls without a name.
+#
+#   shell    | name | the shell's IPC call that opens it | the one that closes it | what must be there | needs
+#   settings | name | section | what must be there | needs
+#   app      | name | program under .dev/build, with its arguments | what must be there
+#
+# "What must be there": a regular expression found in one `role "name"` of the tree (English session): a surface that did not open is
+# not read, and never counts as good. "needs": what the computer must have for the surface to exist; without it the surface is told apart.
+# {out} is the reference output, {files} the Files sandbox, {root} the source tree. tests/visual/test_a11y_inventory.py holds this list to
+# the Settings panes (ui/Grassfield/Ui/SearchIndex.js) and to the popups the Overlay draws (shell/services/PopupKinds.js).
+
+shell | Menu bar and Dock at rest | | | button "Grassfield menu"
+shell | Search | search open a | search close | text "Search"
+shell | Apps | apps open | apps close | panel "Apps"
+shell | Overview | overview open | overview close | panel "Overview"
+shell | The Feed | notifications toggleCenter | notifications toggleCenter | frame "The Feed"
+shell | Capture toolbar | capture open | capture close | tool bar "Capture"
+shell | Grassfield menu | menubar open system {out} | menubar close | menu item "Lock Screen"
+shell | App menu | menubar open app {out} | menubar close | popup menu "App menu"
+shell | Quick Settings | menubar open controlcenter {out} | menubar close | frame "Quick Settings"
+shell | Volume | menubar open volume {out} | menubar close | frame "Sound"
+shell | Network | menubar open network {out} | menubar close | popup menu "Network"
+shell | Battery | menubar open battery {out} | menubar close | popup menu "Battery" | a battery
+shell | Now Playing | menubar open nowplaying {out} | menubar close | frame "Now Playing" | a player that plays
+shell | Input source | menubar open input {out} | menubar close | popup menu "Input | two keyboard layouts
+shell | Stay Awake | menubar open stayawake {out} | menubar close | popup menu "Stay Awake" | the Stay Awake item in the menu bar
+shell | World Clock | menubar open worldclock {out} | menubar close | frame "World Clock"
+shell | System Stats | menubar open systemstats {out} | menubar close | frame "System Stats" | the System Stats item in the menu bar
+shell | Emoji and Characters | emoji toggle | emoji toggle | panel "Emoji & Characters"
+shell | Stop an App | menubar panel forcequit {out} | menubar close | dialog "Stop an App"
+shell | Keyboard Shortcuts | menubar panel shortcuts {out} | menubar close | dialog "Keyboard Shortcuts"
+shell | Shut down, restart, sleep | menubar panel power {out} | menubar close | dialog "What should the computer do
+shell | Help | menubar panel help {out} | menubar close | dialog "Help"
+shell | Mise en Place | menubar panel windowsets {out} | menubar close | dialog "Mise en Place"
+shell | Save Mise en Place | menubar panel windowsetsave {out} | menubar close | dialog "Save Mise en Place"
+shell | Dock item menu | dock menu 0 {out} | menubar close | popup menu "Dock item menu"
+
+# Drawn by the Overlay and not opened here: they need what they are about (a file, a program that asks, a share, a session to resume).
+unread | appfile appwindow appbridge tray ongoing agentusage dockstack confirm appabout notice tiling tilingSuggest sharePicker screenshare
+unread | inputuse statusmore barnav resume agentRequest
+
+settings | Wi-Fi | wifi | heading "Wi-Fi"
+settings | Bluetooth | bluetooth | heading "Bluetooth"
+settings | Connect | connect | heading "Connect"
+settings | Network | network | heading "Network"
+settings | VPN | vpn | heading "VPN"
+settings | Battery | battery | heading "Battery" | a battery
+settings | Energy | energy | heading "Energy"
+settings | General | general | heading "General"
+settings | Accessibility | accessibility | heading "Accessibility"
+settings | Appearance | appearance | heading "Appearance"
+settings | Desktop & Dock | desktop | heading "Desktop & Dock"
+settings | Windows | windows | heading "Windows"
+settings | Displays | displays | heading "Displays"
+settings | Menu Bar | menubar | heading "Menu Bar"
+settings | Search | search | heading "Search"
+settings | Wallpaper | wallpaper | heading "Wallpaper"
+settings | Notifications | notifications | heading "Notifications"
+settings | Sound | sound | heading "Sound"
+settings | Calm | calm | heading "Calm"
+settings | Lock Screen | lock | heading "Lock Screen"
+settings | Privacy & Security | privacy | heading "Privacy & Security"
+settings | Fingerprint & Key | fingerprint | heading "Fingerprint & Key"
+settings | Users | users | heading "Users"
+settings | Keyboard | keyboard | heading "Keyboard"
+settings | Mouse | mouse | heading "Mouse"
+settings | Trackpad | trackpad | heading "Trackpad"
+settings | Printers | printers | heading "Printers"
+settings | About | about | heading "Grassfield"
+settings | Updates | software-update | heading "Updates"
+settings | Storage | storage | heading "Storage"
+settings | Date & Time | datetime | heading "Date & Time"
+settings | Backups | backups | heading "Backups"
+settings | Login Items | login | heading "Login Items"
+settings | Language & Region | language | heading "Language & Region"
+settings | Default Apps | default-apps | heading "Default Apps"
+settings | Fonts | fonts | heading "Fonts"
+settings | Sharing | sharing | heading "Sharing"
+settings | Zoom | accessibility-zoom | heading "Zoom"
+settings | Display | accessibility-display | heading "Display"
+settings | Motion | accessibility-motion | heading "Motion"
+settings | Alerts | accessibility-alerts | heading "Alerts"
+settings | Keyboard | accessibility-keyboard | heading "Keyboard"
+settings | Screen Reader | accessibility-screen-reader | heading "Screen Reader"
+settings | Location Services | privacy-location | heading "Location Services"
+settings | Background Apps | privacy-background | heading "Background Apps"
+settings | Camera | privacy-camera | heading "Camera"
+settings | Screenshots | privacy-screenshots | heading "Screenshots"
+settings | Wallpaper Changes | privacy-wallpaper | heading "Wallpaper Changes"
+settings | Remote Desktop | privacy-remote-desktop | heading "Remote Desktop"
+settings | Screen Sharing | privacy-screen-sharing | heading "Screen Sharing"
+settings | Agents | privacy-agents | heading "Agents"
+
+app | Files | grassfield-files {files} | list "Sidebar"
+app | Viewer | grassfield-preview {files}/readme.txt | tool bar
+app | Glance | grassfield-preview --glance {files}/readme.txt | button "Close
+app | Memos | grassfield-memos | button "Close
+app | Messages | grassfield-messages | button "Close
+app | Activity | grassfield-activity | button "Close
+app | Store | grassfield-store | button "Close
+app | Terminal | grassfield-terminal | button "Close
+app | Capture's editor | grassfield-screenshot {root}/branding/brandkit-proposal/assets/lockup-stacked-white.png | button "Close
