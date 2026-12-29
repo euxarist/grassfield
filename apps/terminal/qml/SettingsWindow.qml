@@ -18,6 +18,8 @@ Window {
     readonly property var settings: root.file.values
     // The last change was not written: the control shows the file's value again.
     property bool failed: false
+    // Where the file that could not be read went, once the settings started again without it.
+    property string putAside: ""
 
     title: qsTr("Terminal Settings")
     width: Tokens.terminalSettingsWidth
@@ -31,6 +33,7 @@ Window {
 
     function change(name: string, value: var): void {
         root.failed = !root.file.set(name, value);
+        root.putAside = "";
     }
 
     // The keys of an action (src/keys.h); the others go where the keyboard is.
@@ -125,11 +128,23 @@ Window {
             width: parent.width - 2 * x
             spacing: Tokens.spacingXl
 
+            // The reason first: while there is one, no setting can be saved.
             Note {
+                objectName: "problem"
                 visible: text !== ""
-                text: root.failed ? qsTr("This setting couldn’t be saved.")
-                    : root.file.problem === "newer" ? qsTr("These settings belong to a newer version of Terminal. They are left as they are.")
-                    : root.file.problem === "unreadable" ? qsTr("The settings file can’t be read. It is left as it is.") : ""
+                text: root.file.problem === "newer" ? qsTr("These settings belong to a newer version of Terminal. They are left as they are, and none can be changed here.")
+                    : root.file.problem === "unreadable" ? qsTr("The settings file can’t be read: %1. It is left as it is, and no setting can be changed.").arg(DisplayName.text(root.backend.shownPath(root.file.path)))
+                    : root.failed ? qsTr("This setting couldn’t be saved.")
+                    : root.putAside !== "" ? qsTr("The original settings are back. The former file is kept: %1").arg(DisplayName.text(root.backend.shownPath(root.putAside))) : ""
+            }
+            Button {
+                objectName: "startAgain"
+                visible: root.file.problem === "unreadable"
+                text: qsTr("Restore Original Settings")
+                onClicked: {
+                    root.putAside = root.file.startAgain();
+                    root.failed = root.putAside === "";
+                }
             }
 
             Group {

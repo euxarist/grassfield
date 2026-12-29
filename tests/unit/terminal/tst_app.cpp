@@ -275,6 +275,27 @@ TEST(Settings, LeavesAFileItCannotUse)
     }
 }
 
+TEST(Settings, StartsAgainBesideAFileItCannotRead)
+{
+    QTemporaryDir dir;
+    const QString file = dir.filePath(QStringLiteral("terminal.json"));
+    TerminalSettings settings(file);
+    EXPECT_EQ(settings.startAgain(), QString()) << "there is nothing to put aside";
+    ASSERT_TRUE(settings.set(QStringLiteral("text.size"), 20));
+    EXPECT_EQ(settings.startAgain(), QString()) << "nor when all is well";
+    write(file, R"({"version":1,"text":{"si)");
+    const QString aside = settings.startAgain();
+    EXPECT_TRUE(aside.startsWith(file + QLatin1Char('.'))) << qPrintable(aside);
+    EXPECT_EQ(read(aside), QByteArray(R"({"version":1,"text":{"si)")) << "what the person had is kept";
+    EXPECT_EQ(settings.problem(), QString());
+    EXPECT_EQ(settings.value(QStringLiteral("text.size")).toDouble(), 0);
+    EXPECT_TRUE(settings.set(QStringLiteral("text.size"), 18));
+    // A newer version's settings are not a damaged file.
+    write(file, R"({"version":2})");
+    EXPECT_EQ(settings.startAgain(), QString());
+    EXPECT_EQ(read(file), QByteArray(R"({"version":2})"));
+}
+
 TEST(Settings, AChangeByHandIsReadAsItComes)
 {
     QTemporaryDir dir;

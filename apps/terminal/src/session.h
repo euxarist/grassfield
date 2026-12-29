@@ -21,6 +21,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <QVariantList>
 #include <atomic>
 #include <functional>
 #include <ghostty/vt.h>
@@ -91,8 +92,9 @@ public:
     // Any thread. A `reply` the program asked for is dropped when it does not read them; what a person types never is.
     void write(const QByteArray &data, bool reply = false);
     Q_INVOKABLE void sendText(const QString &text) { write(text.toUtf8()); }
-    // The name of a program that would be lost with the pane; empty at a prompt and for a pane opened for one command.
-    Q_INVOKABLE QString busyProgram() const;
+    // The processes that closing the pane would stop, as ui/Grassfield/Ui/TerminalJobs.js takes them: it says which one is worth a
+    // question (TM4). Empty when nothing runs.
+    Q_INVOKABLE QVariantList processes() const;
     // The one that has the keyboard, the shell included; empty when it cannot be told.
     QString frontProgram() const;
     bool running() const { return m_running; }

@@ -11,6 +11,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QJSEngine>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
@@ -60,6 +61,17 @@ struct Running {
     Session session;
 };
 
+// The program that closing the pane would stop, by the rule that the window and the question before Log Out share.
+QString stoppedByClosing(const Session &session)
+{
+    QFile rule(QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(QStringLiteral("../../../ui/Grassfield/Ui/TerminalJobs.js")));
+    if (!rule.open(QIODevice::ReadOnly))
+        return QStringLiteral("no rule");
+    QJSEngine engine;
+    const QString text = QString::fromUtf8(rule.readAll()).remove(QStringLiteral(".pragma library"));
+    return engine.evaluate(QStringLiteral("(function () {%1\nreturn stoppedByClosing;})()").arg(text)).call({engine.toScriptValue(session.processes())}).toString();
+}
+
 const QByteArray kScripts("/usr/share/ghostty");
 bool scriptsInstalled()
 {
@@ -76,11 +88,58 @@ TEST(Session, AProgramRunsAndEnds)
     EXPECT_TRUE(r.shows("hello world"));
     EXPECT_TRUE(r.session.running());
     EXPECT_EQ(r.session.title(), QStringLiteral("sh"));
-    EXPECT_TRUE(r.session.busyProgram().isEmpty()) << "a pane opened for a command never asks about it";
+    EXPECT_EQ(stoppedByClosing(r.session), QStringLiteral("sh")) << "a pane opened for a command asks about it too";
     r.session.write("abc\r");
     EXPECT_TRUE(waitFor([&] { return code == 0; }));
     EXPECT_TRUE(r.session.plainText().contains(QStringLiteral("got abc"))) << "what it printed last is kept";
     EXPECT_FALSE(r.session.running());
+    EXPECT_EQ(stoppedByClosing(r.session), QString()) << "nothing runs any more";
+}
+
+TEST(Session, AShellThatWaitsIsNotAProgram)
+{
+    // Opened for a shell of its own choice, which then runs a text of its command line, then waits for commands.
+    Session::Request q = request({"bash", "--norc", "--noprofile", "-i"});
+    setEnvironmentValue(q.environment, "PS1", "ready> ");
+    Running r(q);
+    ASSERT_TRUE(r.shows("ready>"));
+    EXPECT_TRUE(waitFor([&] { return stoppedByClosing(r.session).isEmpty(); })) << qPrintable(stoppedByClosing(r.session));
+    r.session.write("sh -c 'sleep 31; echo x'\r");
+    EXPECT_TRUE(waitFor([&] { return stoppedByClosing(r.session) == QLatin1String("sleep"); })) << qPrintable(stoppedByClosing(r.session));
+}
+
+TEST(Session, WhatIsPutAsideIsAProgramToo)
+{
+    const QString bash = QStandardPaths::findExecutable(QStringLiteral("bash"));
+    if (bash.isEmpty())
+        GTEST_SKIP() << "bash is not installed";
+    Session::Request q = request();
+    setEnvironmentValue(q.environment, "SHELL", bash.toLocal8Bit());
+    setEnvironmentValue(q.environment, "PS1", "ready> ");
+    q.command = {bash.toLocal8Bit(), "--norc", "--noprofile"};
+    Running r(q);
+    ASSERT_TRUE(r.shows("ready>"));
+    // What a prompt starts for itself: one that left the terminal's session, one that only let go of the terminal.
+    r.session.write("setsid sleep 32 & (exec sleep 33 <&- >/dev/null 2>&1) & clear; echo helpers\r");
+    ASSERT_TRUE(r.shows("helpers\n"));
+    EXPECT_TRUE(waitFor([&] {
+        int groups = 0;
+        for (const QVariant &p : r.session.processes())
+            groups += p.toMap().value(QStringLiteral("args")).toString() == QLatin1String("sleep 33");
+        return groups == 1 && stoppedByClosing(r.session).isEmpty();
+    })) << qPrintable(stoppedByClosing(r.session));
+    // Ctrl+Z.
+    r.session.write("sleep 34\r");
+    ASSERT_TRUE(waitFor([&] { return stoppedByClosing(r.session) == QLatin1String("sleep"); }));
+    r.session.write("\x1a");
+    ASSERT_TRUE(r.shows("Stopped"));
+    ASSERT_TRUE(waitFor([&] { return r.session.frontProgram() == QLatin1String("bash"); }));
+    EXPECT_EQ(stoppedByClosing(r.session), QStringLiteral("sleep"));
+    r.session.write("kill %%\r");
+    ASSERT_TRUE(waitFor([&] { return stoppedByClosing(r.session).isEmpty(); })) << qPrintable(stoppedByClosing(r.session));
+    // In the background, with its output elsewhere.
+    r.session.write("tail -f /dev/null >/dev/null &\r");
+    EXPECT_TRUE(waitFor([&] { return stoppedByClosing(r.session) == QLatin1String("tail"); })) << qPrintable(stoppedByClosing(r.session));
 }
 
 TEST(Session, ItsTextStaysWhenItFailsAtOnce)
@@ -549,11 +608,11 @@ TEST_P(ShellIntegration, MarksPromptsCommandsAndFolders)
     r.session.write("sleep 0.3 && false\r");
     EXPECT_TRUE(waitFor([&] { return r.session.command() == QLatin1String("sleep 0.3 && false"); })) << qPrintable(r.session.command());
     EXPECT_TRUE(waitFor([&] { return code == 1; })) << code;
-    EXPECT_TRUE(r.session.busyProgram().isEmpty());
+    EXPECT_TRUE(stoppedByClosing(r.session).isEmpty());
     r.session.write("sleep 30\r");
-    EXPECT_TRUE(waitFor([&] { return r.session.busyProgram() == QLatin1String("sleep"); })) << qPrintable(r.session.busyProgram());
+    EXPECT_TRUE(waitFor([&] { return stoppedByClosing(r.session) == QLatin1String("sleep"); })) << qPrintable(stoppedByClosing(r.session));
     r.session.write("\x03");
-    EXPECT_TRUE(waitFor([&] { return r.session.busyProgram().isEmpty(); }));
+    EXPECT_TRUE(waitFor([&] { return stoppedByClosing(r.session).isEmpty(); }));
     bool closed = false;
     QObject::connect(&r.session, &Session::finished, [&] { closed = true; });
     r.session.write("exit\r");

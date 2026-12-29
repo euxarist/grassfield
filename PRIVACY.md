@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 27 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 29 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -53,6 +53,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always
   on the disk, until you remove it. Copies that a password manager marks as secret are never recorded.
 - **Memos**: their text, until you delete them.
+- **Terminal**: the folders and the tab names of its open windows, to bring them back; a window you close leaves nothing. The text of the
+  panes, only once you turn on "Bring back the text too" in Terminal's settings (off at first).
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. Connect opens ports to the private networks you
   are on, and shows your computer's name to devices nearby.

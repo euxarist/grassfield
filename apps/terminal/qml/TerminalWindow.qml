@@ -162,9 +162,9 @@ Window {
         sheet.open();
     }
 
-    // The programs that would be lost with these panes (TM4).
+    // The programs that would be stopped with these panes, one name for each (TM4).
     function busy(sessions: var): var {
-        return root.manager.settings["close.asks"] ? sessions.map(s => s.busyProgram()).filter(n => n !== "") : [];
+        return root.manager.settings["close.asks"] ? sessions.map(s => TerminalJobs.stoppedByClosing(s.processes())).filter(n => n !== "") : [];
     }
 
     function askToEnd(sessions: var, title: string, then: var): void {
@@ -204,7 +204,14 @@ Window {
 
     // Text for the program in a pane; one that could run by itself is shown first (TM22).
     function paste(session: var, text: string): void {
-        if (!session || root.backend.paste(session, text, false) !== "asks")
+        // It goes to the end of the text, where it is seen, as what is typed.
+        const send = sure => {
+            const done = root.backend.paste(session, text, sure);
+            if (done === "sent")
+                root.manager.tabOf(session)?.panes.find(p => p.session === session)?.view?.scrollToBottom();
+            return done;
+        };
+        if (!session || send(false) !== "asks")
             return;
         root.ask({
             title: qsTr("Paste this text?"),
@@ -212,7 +219,7 @@ Window {
             text: text,
             confirm: qsTr("Paste"),
             cancels: true,
-            yes: () => root.backend.paste(session, text, true)
+            yes: () => send(true)
         });
     }
 
@@ -561,8 +568,18 @@ Window {
                     tooltip: accessibleName
                     onClicked: root.run("new-tab")
                 }
+                // One pane over the others (TM3): what says so, and the way back, in the place of what cannot be done then.
+                ToolButton {
+                    objectName: "allPanes"
+                    iconName: "grid"
+                    visible: root.tab?.zoomed ?? false
+                    accessibleName: qsTr("Show All Panes")
+                    tooltip: accessibleName
+                    onClicked: root.run("zoom-pane")
+                }
                 ToolButton {
                     iconName: "split-right"
+                    visible: !(root.tab?.zoomed ?? false)
                     accessibleName: root.manager.nameOf("split-right")
                     tooltip: accessibleName
                     enabled: root.can("split-right")
@@ -570,6 +587,7 @@ Window {
                 }
                 ToolButton {
                     iconName: "split-down"
+                    visible: !(root.tab?.zoomed ?? false)
                     accessibleName: root.manager.nameOf("split-down")
                     tooltip: accessibleName
                     enabled: root.can("split-down")

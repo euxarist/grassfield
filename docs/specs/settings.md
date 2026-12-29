@@ -787,7 +787,8 @@ an optional package that brings its voice. Not installed: the pane says so with 
 its polkit action (`Backend.installScreenReader`: that one package, nothing else can be named), and says what failed in a sentence.
 Installed: a switch, and Orca Settings… (voice, speed, keys). The shell starts and stops `orca.service` with the session
 (`shell/services/ScreenReader.qml`); Super + F5 turns it on or off from anywhere (`screenreader toggle`). The pane says its limits: the
-login screen has no voice, an app is read only as far as its makers described it, Terminal is not read.
+login screen has no voice, an app is read only as far as its makers described it. The Terminal describes its text (`docs/specs/terminal.md`
+TM31); hearing it with Orca is not verified.
 
 ## Colour filters (audit 2, A11-41; ADR-0095)
 
