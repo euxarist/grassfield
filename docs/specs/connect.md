@@ -272,6 +272,8 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
   of a number.
   *Search* (`shell/search/Callees.qml`, `Callees.js`): a group "Calls", after the Settings pages. The rows carry `ordered: false` unless the query begins with "call", "phone", "dial", "appeler" or "téléphoner", so Return runs
   none; with one of these words the first is the best result. A number without such a word needs eight digits, and is no date. *Messages*: the Call button of the window's bar and of the File menu.
+- **Known limit**: PipeWire (1.6.12) waits for the phone's answer to each of its commands. One that is lost leaves the call shown, and no other can be placed, until the link is closed and opened again (Settings › Bluetooth).
+  Seen once, with the pretend phone of the test machine under heavy load.
 - **Not drawn**: a list of contacts, a dial pad before a call, voicemail, conferences, the calls of another app (WhatsApp, Telegram) begun from here: the Hands-Free Profile has no word for them. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).
 
 ### Between two Grassfield computers
