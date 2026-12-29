@@ -146,6 +146,7 @@ units "$idle" "$idle2" "$idle3"
 out=$(real_idle)
 rc=$?
 expect "P1 --real passes on an idle session, on mains in Balanced" "$rc" 0
+expect "P1 on mains allows half a point" "$([[ $out == *"<= 0.500 % (baseline 0 + 0.5)"* ]] && echo yes)" yes
 expect "P1 --real measures the three processes, each by its unit" \
   "$(sed -n 's/^P1: \(grassfield-[a-z-]*\) (real session) (pid \([0-9]*\)).*/\1 \2/p' <<<"$out" | tr '\n' ';')" "grassfield-shell $idle;grassfield-security $idle2;grassfield-menu-bridge $idle3;"
 expect "P1 --real sums the three" "$([[ $out == *"3 process(es)"* ]] && echo yes)" yes
@@ -158,14 +159,18 @@ expect "P2 --real does without the menu bridge (it is listed, never summed)" "$(
 units "$idle" 0 "$idle3"
 expect "P1 --real without the security process is inconclusive" "$(real_idle >/dev/null; echo $?)" 2
 units "$idle" "$idle2" "$idle3"
-# The same session on battery in Low Power Mode: the numbers, and no verdict while the owner has set no threshold for it (Q-164).
+# The same session on battery in Low Power Mode: a verdict too, with one point (owner decision Q-166).
 mkdir -p "$power/BAT0" "$power/mouse"
 echo Battery >"$power/BAT0/type" && echo Discharging >"$power/BAT0/status" && echo 0 >"$power/AC/online"
 echo Battery >"$power/mouse/type" && echo Device >"$power/mouse/scope" && echo Discharging >"$power/mouse/status"
 echo power-saver >"$work/profile"
 out=$(real_idle)
 rc=$?
-expect "P1 on battery in Low Power Mode: measured, no verdict" "$rc $([[ $out == *"NO VERDICT (on battery, Low Power Mode (power-saver): the owner has not set"*"within the 0.500 % of mains"* ]] && echo yes)" "2 yes"
+expect "P1 on battery in Low Power Mode: judged, with one point" "$rc $([[ $out == *"P1: PASS: sum "*"<= 1.000 % (baseline 0 + 1.0)"* ]] && echo yes)" "0 yes"
+echo balanced >"$work/profile"
+out=$(real_idle)
+rc=$?
+expect "P1 on battery in Balanced: neither measurement, the numbers and no verdict" "$rc $([[ $out == *"NO VERDICT (on battery, Balanced profile: the gate is measured on mains"*"within 0.500 %"* ]] && echo yes)" "2 yes"
 power_is() { # <AC online> <battery status, or none> <profile>
   echo "$1" >"$power/AC/online"
   if [[ $2 == none ]]; then echo 0 >"$power/BAT0/present"; else rm -f "$power/BAT0/present"; echo "$2" >"$power/BAT0/status"; fi
@@ -179,7 +184,8 @@ expect "power: a charger too weak for the computer: neither" "$(power_is 1 Disch
 expect "power: no battery but a mouse's: on mains" "$(power_is 0 none balanced)" "mains balanced: mains"
 expect "power: a full battery on mains" "$(power_is 1 Full balanced)" "mains balanced: mains"
 expect "power: unplugged during the measurement: no verdict" "$([[ $(gate_no_verdict "mains balanced" "battery balanced") == "the power changed"* ]] && echo yes)" yes
-expect "power: on mains in Balanced nothing stands in the way" "$(gate_no_verdict "mains balanced" "mains balanced")" ""
+expect "power: on mains in Balanced, and on battery in Low Power Mode, nothing stands in the way" "$(gate_no_verdict "mains balanced" "mains balanced")$(gate_no_verdict "battery power-saver" "battery power-saver")" ""
+expect "power: on battery in Balanced: no verdict" "$([[ $(gate_no_verdict "battery balanced" "battery balanced") == *"the gate is measured on mains in Balanced"* ]] && echo yes)" yes
 expect "power: without powerprofilesctl the profile is unknown: no verdict" "$(rm "$tools/powerprofilesctl"; PATH=$tools:/usr/bin:/bin; hash -r; command -v powerprofilesctl >/dev/null || gate_condition "$(gate_power)")" none
 printf '#!/bin/sh\ncat "%s/profile"\n' "$work" >"$tools/powerprofilesctl"
 chmod 755 "$tools/powerprofilesctl"
@@ -222,7 +228,12 @@ p5_login 2026-10-23 58 >"$work/j.txt"
 out=$("$root/scripts/gates/session-start.sh" --file "$work/j.txt" 2>&1)
 rc=$?
 expect "P5 counts from the shell's launch, and prints the total from the login" "$([[ $out == *"launch to usable 3.25 s; from the login 8.25 s"* ]] && echo yes)" yes
-expect "P5 has no verdict while the owner has set no budget" "$rc $([[ $out == *"MEASURED, NO VERDICT"* ]] && echo yes)" "2 yes"
+expect "P5 has no verdict on a login whose power nobody says" "$rc $([[ $out == *"MEASURED, NO VERDICT"*"--power"* ]] && echo yes)" "2 yes"
+expect "P5 on mains: 4 s at most (Q-166)" "$("$root/scripts/gates/session-start.sh" --power mains --file "$work/j.txt" | grep -c 'PASS.*needs a median <= 4 s on mains')" 1
+p5_login 2026-10-23 59 >"$work/slow.txt"
+expect "P5 4.25 s fails on mains and passes on battery (6 s)" \
+  "$(rc_of "$root/scripts/gates/session-start.sh" --power mains --file "$work/slow.txt") $(rc_of "$root/scripts/gates/session-start.sh" --power battery --file "$work/slow.txt")" "1 0"
+expect "P5 a power that is neither is refused" "$(rc_of "$root/scripts/gates/session-start.sh" --power full --file "$work/slow.txt")" 2
 expect "P5 a bound of one's own is compared, never a verdict" "$("$root/scripts/gates/session-start.sh" --file "$work/j.txt" --max-s 1.0 | grep -c 'NO VERDICT.*over the 1 s'; rc_of "$root/scripts/gates/session-start.sh" --file "$work/j.txt" --max-s 60)" $'1\n2'
 # Several boots: the last login is the newest one, whatever the order the journals are read in.
 stub=$(mktemp -d)
@@ -232,6 +243,15 @@ chmod 755 "$stub/journalctl"
 out=$(PATH="$stub:$PATH" "$root/scripts/gates/session-start.sh" --boots 2 2>&1)
 rc=$?
 expect "P5 the newest login never usable fails, with an older one that was" "$rc $([[ $out == *"FAIL: the last login never reached"* ]] && echo yes)" "1 yes"
+# This boot's login alone is taken to be on the power of now; older ones are not.
+p5_login 2026-10-23 59 >"$stub/0"
+live() { PATH="$stub:$PATH" "$root/scripts/gates/session-start.sh" "$@" 2>&1; }
+echo 1 >"$power/AC/online"; echo balanced >"$work/profile"
+expect "P5 this boot's login is judged on the power of now, and says so" "$(live | grep -c "taken to be on the same power\|FAIL.*<= 4 s on mains")" 2
+expect "P5 several boots have no verdict without --power" "$(live --boots 2 | grep -c "NO VERDICT")" 1
+echo power-saver >"$work/profile"
+expect "P5 on mains in Low Power Mode has no verdict" "$(live | grep -c "NO VERDICT")" 1
+echo balanced >"$work/profile"
 rm -rf "$stub"
 
 if ((fails == 0)); then echo "PASS gates"; else echo "FAIL gates: $fails"; exit 1; fi

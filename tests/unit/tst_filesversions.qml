@@ -217,6 +217,7 @@ TestCase {
         verify(!t.at("versionsGlance").enabled, "a folder is not glanced at");
         // Nothing picked: the folder itself.
         compare(t.win.target, "/home/ada/Work");
+        verify(t.at("versionsMessage").text.indexOf("with the items added since") > 0, "what Replace takes away with a folder");
         // The one that is gone only comes back.
         t.win.pick(2);
         verify(t.win.gone);

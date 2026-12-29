@@ -42,16 +42,16 @@ Celles qui parlent d'une **session imbriquée** ouvrent une petite fenêtre qui 
 ## B. Les mesures
 
 Faites B1 à B7 **deux fois** : branché sur secteur en profil Équilibré, puis débranché en Mode économie d'énergie. Fermez vos apps avant. Pour B2, ne touchez à rien.
-Chaque commande finit par une ligne `gate-run:` avec son résultat : `PASS` (réussi), `FAIL` (raté) ou `NO VERDICT` (mesuré, sans seuil : c'est normal sur batterie).
+Chaque commande finit par une ligne `gate-run:` avec son résultat : `PASS` (réussi), `FAIL` (raté) ou `NO VERDICT` (pas de réponse : il manque une mesure, ou le profil d'énergie n'est ni l'un ni l'autre ; la ligne dit pourquoi).
 
 | # | Commande ou geste | Durée | Ce qu'il faut voir | Porte |
 |---|---|---|---|---|
-| B1 | Redémarrez, ouvrez votre session, attendez une minute, puis :<br>`curl -fsSL https://raw.githubusercontent.com/grassfieldhq/grassfield/main/scripts/gates/ten-minutes.py \| python3 -I -` | 5 min | le temps de démarrage est donné (pas « not measured »), et aucune limite n'a arrêté le shell | contrôle de dix minutes |
-| B2 | `just gate p1 just gate-idle --real` puis ne touchez plus à rien | 10 min | `PASS` à la fin ; sur batterie, des nombres et `NO VERDICT` | P1 |
+| B1 | Redémarrez, ouvrez votre session, attendez une minute, puis :<br>`curl -fsSL https://raw.githubusercontent.com/grassfieldhq/grassfield/main/scripts/gates/ten-minutes.py \| python3 -I -` | 5 min | `PASS` à la dernière ligne, et aucune limite n'a arrêté le shell | contrôle de dix minutes |
+| B2 | `just gate p1 just gate-idle --real` puis ne touchez plus à rien | 10 min | `PASS` à la fin | P1 |
 | B3 | `just gate p2 just gate-rss --real --baseline-mb 458` | 10 s | `PASS` | P2 |
-| B4 | `just gate p3 just gate-frames --real all`. Quand la commande le demande, promenez le pointeur sur le Dock, puis agrandissez et réduisez la fenêtre par son bord, dix secondes à chaque fois. | 8 min | `PASS` pour chaque ligne ; sur batterie, des nombres | P3, P3s |
+| B4 | `just gate p3 just gate-frames --real all`. Quand la commande le demande, promenez le pointeur sur le Dock, puis agrandissez et réduisez la fenêtre par son bord, dix secondes à chaque fois. | 8 min | `PASS` pour chaque ligne | P3, P3s |
 | B5 | Cherchez vingt fichiers différents dans la Recherche (Super+Espace), comme d'habitude, puis :<br>`just gate p4 just gate-search --real` | 5 min | `PASS`, ou `NO VERDICT` si votre dossier compte moins de 100 000 fichiers | P4 |
-| B6 | `just gate p5 just gate-startup` | 5 s | un temps en secondes. Il n'y a pas encore de seuil : notez-le | P5 |
+| B6 | `just gate p5 just gate-startup` | 5 s | `PASS` : 4 s au plus sur secteur, 6 s sur batterie. À lancer sans avoir branché ni débranché depuis la connexion | P5 |
 | B7 | `kill -SEGV $(systemctl --user show -p MainPID --value grassfield-shell.service); sleep 8; just gate r1 scripts/gates/r1-restart.sh --journal`<br>La barre et le Dock disparaissent, puis reviennent. | 20 s | `PASS` : revenus en moins de 3 secondes, vos fenêtres toujours là | R1 |
 | B8 | Le soir, sur secteur, veille automatique désactivée :<br>`scripts/dev/nested-up.sh && just gate c1 tests/compositor/soak.sh 28800; scripts/dev/nested-down.sh` | 8 h, la nuit | `PASS` | C1 |
 | B9 | `just gate nested-search just gate-search --nested` | 5 min | `PASS` ou `NESTED, NOT VERIFIED` avec des temps sous 300 ms | P4 |

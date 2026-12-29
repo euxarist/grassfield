@@ -35,7 +35,8 @@
 - **Décisions du propriétaire du 27 décembre 2026 (§ 13, Q-152 à Q-160)** : la position juridique avant la 1.0 publique (ADR-0109). La revue D1c est fermée sans avocat (§ 11).
 - **Décisions du propriétaire du 28 décembre 2026 (§ 13, Q-161 à Q-163)** : ce qu'est la 1.0, l'étude qui précède toute sortie d'Omarchy, et l'arrêt des nouveautés jusqu'à la 1.0 (§ 10, § 12).
 - **Décisions du propriétaire du 28 décembre 2026 (§ 13, Q-164 et Q-165)** : la même fluidité sur batterie que sur secteur ; « Changer d'utilisateur… » dans le menu Grassfield (§ 6.8).
-- **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-166)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
+- **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-166)** : les seuils du démarrage, d'un clic et de la batterie (§ 10).
+- **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-167)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -469,7 +470,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
 - **R-6.16.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
-- **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-166, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page que le navigateur dit privée reste où elle est, et la personne le sait.
+- **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-167, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page que le navigateur dit privée reste où elle est, et la personne le sait.
 
 ### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
 
@@ -550,7 +551,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - Construit pour Omarchy 4 : Hyprland 0.56.x ou 0.57.x (configuration en Lua), Quickshell 0.3.x, Qt 6.11.
 - Session séparée : rien n'est modifié dans Omarchy, qui reste choisissable à la connexion. Seule exception : l'option « Accorder l'apparence », désactivée par défaut et expliquée dans Réglages, applique le thème et le fond de Grassfield à la session Omarchy quand la personne la choisit (Q-29).
 - Plugin compositeur optionnel, avec un mode réduit annoncé.
-- Performance : tests P1 (CPU au repos), P2 (mémoire), P3 (images à l'heure), inchangés ; P5 (du lancement du shell à la barre de menus et au Dock utilisables). Le propriétaire fixe le seuil de P5 après les corrections du démarrage, en visant 3 à 4 s ; le temps total depuis l'ouverture de session reste affiché (OD-1, 14 décembre 2026 ; ADR-0006).
+- Performance : tests P1 (CPU au repos), P2 (mémoire), P3 (images à l'heure), inchangés ; P5 (du lancement du shell à la barre de menus et au Dock utilisables). Seuils de P5 : 4 s sur secteur, 6 s sur batterie en économie d'énergie ; le temps total depuis l'ouverture de session reste affiché (OD-1, Q-166 ; ADR-0006). Du clic à l'affichage : 95 % des ouvertures d'Apps et de la recherche en 300 ms, sur secteur comme sur batterie (Q-166).
 - Code maintenable et documenté. Les ADR existantes sont respectées, **sauf les points remplacés par l'ADR-0068**. Les règles de travail sont dans `CLAUDE.md`.
 
 **Non-objectifs**
@@ -800,7 +801,8 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-163 | 28 déc. | Les nouveautés | **Aucune fonctionnalité nouvelle avant la 1.0.** Corriger, mesurer, tester, documenter et retirer restent permis ; une idée est notée pour après (`docs/release/1.0-plan.md`). |
 | Q-164 | 28 déc. | La fluidité sur batterie | **Le système est aussi fluide sur batterie que sur secteur**, le mode économie d'énergie compris : c'est un choix de la personne, il ne doit rien bloquer. Rien de Grassfield n'attend une limite de processeur, ne démarre un programme au moment du clic, ni ne redessine quand rien ne bouge (ADR-0006, modification du 28 décembre). |
 | Q-165 | 28 déc. | Changer d'utilisateur depuis sa session | **« Changer d'utilisateur… » dans le menu Grassfield**, avec plusieurs comptes. La session se verrouille d'abord, puis l'écran de connexion s'ouvre. Demande du propriétaire, première exception à Q-163 (ADR-0096, modification du 28 décembre). |
-| Q-166 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page que le navigateur dit privée ne part pas (R-6.16.9, ADR-0110). |
+| Q-166 | 29 déc. | Les seuils de vitesse | **Démarrage (P5) : 4 s sur secteur, 6 s sur batterie en économie d'énergie. Un clic : 95 % des ouvertures d'Apps et de la recherche en 300 ms, sur les deux. Sur batterie, P3 garde les seuils du secteur et P1 passe à 1 point.** Une candidate dont la médiane dépasse d'un cinquième celle de la précédente se corrige avant la suite (ADR-0006, modification du 29 décembre). |
+| Q-167 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page que le navigateur dit privée ne part pas (R-6.16.9, ADR-0110). |
 
 Toutes les questions de direction sont tranchées.
 

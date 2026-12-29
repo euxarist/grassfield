@@ -96,7 +96,8 @@ Grassfield's own.
 | D1c | legal review on the new direction | closed by the owner on 2026-12-27 without a lawyer (Q-155, ADR-0109) |
 | A2 | 4.5:1 text, 3:1 glyphs and rings | `just check-contrast` |
 | P1, P2, P3 | idle CPU, memory, frames on time ≥ 95 % | `just gate-*` (`docs/testing/gates.md`) |
-| P5 | from the shell's launch to usable; the owner sets the budget after the start-time work, 3 to 4 s aimed at (OD-1, ADR-0006) | `just gate-startup` |
+| P5 | from the shell's launch to usable: 4 s on mains, 6 s on battery in Low Power Mode (Q-166, ADR-0006) | `just gate-startup` |
+| A click | 95 % of the openings of Apps and of Search within 300 ms, on mains and on battery (Q-166) | `just gate-ten-minutes` |
 | C1, Q1, Q3 | soak, zero lint warnings, coverage ≥ 70 % | `docs/testing/gates.md` |
 | R12 | security review | `shell/security/` and the other flagged paths |
 

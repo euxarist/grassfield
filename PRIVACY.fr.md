@@ -62,6 +62,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Terminal** : les dossiers et les noms des onglets de ses fenêtres ouvertes, pour les rétablir ; une fenêtre que vous fermez ne laisse
   rien. Le texte des volets, seulement si vous activez « Rétablir aussi le texte » dans les réglages du Terminal (éteint d'origine).
 - **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
+- **Sauvegardes** : les emplacements que vous avez choisis, les dossiers exclus, le résultat des dernières sauvegardes, les noms des
+  fichiers qui n'ont pas pu être lus ou qui ne sont pas revenus (100 au plus), et où se trouve la fiche de récupération tant qu'elle est encore
+  sur cet ordinateur. Les clés sont seulement dans le Coffre.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
   ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là restent en mémoire et partent avec le téléphone. Connect
   ouvre des ports aux réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. « Continuer sur » demande au

@@ -1,6 +1,6 @@
 # ADR-0110: The page in front goes on on the phone
 
-Status: Accepted (asked by the owner for the 1.0, Q-166) · Date: 2026-12-29 · Decider: owner (the need, any browser, the 1.0); the lead, by delegation, for the way ·
+Status: Accepted (asked by the owner for the 1.0, Q-167) · Date: 2026-12-29 · Decider: owner (the need, any browser, the 1.0); the lead, by delegation, for the way ·
 Amends: ADR-0103 (section D8, "Continue on") · Related: ADR-0034 (the clipboard's helper), ADR-0045 OC-3 (a glyph lent to the clipboard), ADR-0097 (keys)
 
 ## Context
@@ -45,5 +45,5 @@ Ways looked at:
   clipboard, as a copy. The primary selection (the middle click) holds the address afterwards: that is what the browser does with a selection.
 - KDE Connect on Android opens a page at once when it is in front; when it is not, Android has it show a notification to tap. On an iPhone it must be open. This is
   theirs, and the computer cannot see it: it says "Sent", not "Opened".
-- Exception to Q-163, asked by the owner (Q-166). No service, dependency or directory is added.
+- Exception to Q-163, asked by the owner (Q-167). No service, dependency or directory is added.
 - Not verified: a real phone. The engine's part is the one that already sends files and links.

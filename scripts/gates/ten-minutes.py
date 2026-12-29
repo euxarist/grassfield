@@ -20,9 +20,10 @@ What it does: opens and closes Apps and Search, and writes two lines to the user
 version's check finds this one's openings. It changes no setting, sends nothing and writes no file. It prints no window title, file
 name or search text: durations, counts and the names of running programs.
 
-There is NO VERDICT while the owner has set no threshold (the plan, docs/release/1.0-plan.md section 6, proposes one). "slower" marks a median more than a
-fifth and more than 20 ms above the earlier version's.
-Exit: 0 measured, 1 nothing could be measured (the reason is printed), 2 usage.
+It ends with a verdict, by the thresholds the owner set (Q-166, ADR-0006): the start within 4 s on mains in Balanced and 6 s on battery in Low
+Power Mode; 95 % of the openings of Apps, and of Search, within 300 ms on both (an opening that did not show is not within); and no surface
+"slower" than in the earlier version, a median more than a fifth and more than 20 ms above. On another power there is no verdict.
+Exit: 0 PASS, 1 FAIL, 2 NO VERDICT (a part was not measured, another power, --no-play; the reason is printed) or usage.
 Test hooks: GRASSFIELD_TEN_ROOT prefixes /proc, /sys and /usr/share; GRASSFIELD_TEN_PAUSE scales the pauses (0 to 1);
 GRASSFIELD_POWER_SUPPLY, as in scripts/gates/lib.sh (tests/shell/ten_minutes.sh).
 """
@@ -42,6 +43,9 @@ VERSION = re.compile(r"grassfield-shell: started, version (\S+)")
 LAUNCH = re.compile(r"^Start(?:ing|ed) (?:grassfield-shell\.service|(?:grassfield-shell\.service - )?Grassfield shell(?: \([^)]*\))?)\.{1,3}$")
 USABLE = "grassfield-shell: usable"
 TIMED = re.compile(r"grassfield-shell: (apps open->visible|search open->visible|apps search->frame|search keystroke->results) (\d+) ms")
+# The owner's thresholds (Q-166). They change with ADR-0006, never alone.
+START_S = {("mains", "balanced"): 4.0, ("battery", "power-saver"): 6.0}
+SHOWN_MS, SHOWN_SHARE = 300, 0.95
 MARK = re.compile(r"^" + TAG + r": (?:begin (\S+) (\S+)|end)$")
 
 
@@ -331,6 +335,34 @@ def compared(new, old):
     return "faster" if b > a * 1.2 and b - a > 20 else "the same"
 
 
+def verdict(condition, changed, start, openings, asked, earlier, slower):
+    """-> (exit code, the lines to print). `start`: seconds, or why it is not known; `openings`: {name: [ms]} of the `asked` ones of each;
+    `earlier`: the version compared with, or None; `slower`: the names slower than in it."""
+    if condition not in START_S:
+        return 2, [f"NO VERDICT: {power_text(condition)}. The thresholds are for mains in Balanced, and for battery in Low Power Mode."]
+    if changed:
+        return 2, ["NO VERDICT: the power changed during the openings. Run it again."]
+    limit, parts = START_S[condition], []
+    if isinstance(start, str):
+        parts.append((None, f"the start: {start}"))
+    else:
+        parts.append((start <= limit, f"the start: {start:.1f} s (at most {limit:g} s)"))
+    for name, ms in openings.items():
+        if ms:
+            within = sum(1 for one in ms if one <= SHOWN_MS)
+            parts.append((within >= SHOWN_SHARE * asked, f"{name}: {within} of {asked} openings within {SHOWN_MS} ms (needs {100 * SHOWN_SHARE:.0f} %)"))
+        else:
+            parts.append((None, f"{name}: no opening was measured"))
+    if earlier:
+        parts.append((not slower, f"against {earlier}: " + (" and ".join(slower) + (" are" if len(slower) > 1 else " is") + " slower" if slower else "nothing is slower")))
+    lines = [f"  {'no verdict' if ok is None else 'PASS' if ok else 'FAIL':<10}  {text}" for ok, text in parts]
+    if any(ok is False for ok, _text in parts):
+        return 1, lines + ["FAIL: this is corrected before anything else is built on this version."]
+    if any(ok is None for ok, _text in parts):
+        return 2, lines + ["NO VERDICT: a part was not measured."]
+    return 0, lines + ["PASS"]
+
+
 def main():
     parser = argparse.ArgumentParser(description="The ten-minute check of a published Grassfield candidate.")
     parser.add_argument("--openings", type=int, default=10, metavar="N", help="how many times each of Apps and Search is opened (default 10)")
@@ -345,7 +377,7 @@ def main():
     pid = unit.get("MainPID", "0")
     if not version or not pid.isdigit() or pid == "0":
         print("Nothing to measure: " + ("no running grassfield-shell.service" if version else "Grassfield is not installed here") + ". Run this inside the Grassfield session.")
-        return 1
+        return 2
     condition = power()
     print(f"Grassfield {version}, {power_text(condition)}, {time.strftime('%Y-%m-%d %H:%M')}")
     model = re.search(r"^model name\s*: (.+)$", read("/proc/cpuinfo"), re.M)
@@ -377,15 +409,18 @@ def main():
 
     print()
     first_run = next((r for r in runs if r.boot == now.boot and r.first_of_boot), None)
+    start = first_run.start if first_run and first_run.start is not None else "not in the journal"
     if first_run and first_run.start is not None and first_run.version != version:
+        start = "this version has not started the session yet: restart the computer, log in, and run this again"
         print(f"Start of {version}: not measured, the computer has not been restarted since the update (this session began with {first_run.version}, "
               f"in {first_run.start:.1f} s). Restart it, log in, and run this again.")
     else:
         print("Start of this session, from the shell's launch to usable: "
-              + (f"{first_run.start:.1f} s" if first_run and first_run.start is not None else "not in the journal"))
+              + (start if isinstance(start, str) else f"{start:.1f} s"))
+    openings, earlier, slower = {}, None, []
     if not args.no_play:
         for surface, name in SURFACES:
-            own = shown(runs, pid, surface, since)
+            own = openings[name] = shown(runs, pid, surface, since)
             missing = args.openings - len(own)
             print(f"{name}, open->visible: {times(own)}" + (f"; {missing} of {args.openings} did not show" if missing > 0 else ""))
             print(f"{name}, asked->answered: {times(answered.get(surface, []))}")
@@ -404,12 +439,14 @@ def main():
     same_power = [v for v in order if v != version and any(of(runs, s + " open->visible", v, condition) for s, _n in SURFACES)]
     print()
     if same_power and not args.no_play:
-        old = same_power[-1]
+        old = earlier = same_power[-1]
         print(f"The same check, {power_text(condition)}: median / 95 % in ms (openings)")
         rows = [["", old, version, ""]]
         for surface, name in SURFACES:
             a, b = of(runs, surface + " open->visible", old, condition), of(runs, surface + " open->visible", version, condition)
             rows.append([name + " open->visible", cell(a), cell(b), compared(b, a)])
+            if rows[-1][3] == "slower":
+                slower.append(name)
         table(rows)
     else:
         print(f"This check has not run on an earlier version {power_text(condition)}: the next candidate's will be compared with this one.")
@@ -424,8 +461,13 @@ def main():
     else:
         print("  nothing in the journal")
     print()
-    print("NO VERDICT: the owner has not set a threshold for what a click takes.")
-    return 0 if now.timed or first_run or args.no_play else 1
+    if args.no_play:
+        print("NO VERDICT: nothing was opened (--no-play).")
+        return 2
+    code, lines = verdict(condition, changed, start, openings, args.openings, earlier, slower)
+    print(f"Verdict, {power_text(condition)}:")
+    print("\n".join(lines))
+    return code
 
 
 if __name__ == "__main__":

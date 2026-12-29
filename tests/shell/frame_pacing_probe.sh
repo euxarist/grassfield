@@ -226,13 +226,17 @@ STUB
         expect "resize: a window nobody resizes has no verdict" "$hrc:$(has "$harness" "INCONCLUSIVE: the window was being resized for 0 % of the time")" 2:yes
         harness=$("$root/scripts/gates/frame-pacing.sh" --proxy --out "$work/fp" sprout 1 2>&1); hrc=$?
         expect "--proxy does not judge what the compositor draws" "$hrc:$(has "$harness" "P3 sprout: INCONCLUSIVE")" 2:yes
-        # The same on battery in Low Power Mode: the numbers, and no verdict while the owner has set no threshold for it.
+        # The same on battery: judged like on mains in Low Power Mode (Q-166), the numbers without a verdict in Balanced.
         mkdir -p "$work/power/BAT0"
         echo Battery >"$work/power/BAT0/type" && echo Discharging >"$work/power/BAT0/status" && echo 0 >"$work/power/AC/online"
         printf '#!/bin/sh\necho power-saver\n' >"$work/stub/powerprofilesctl"
         harness=$(frames_real overview 1)
         hrc=$?
-        expect "harness --real on battery: measured, no verdict" "$hrc:$(has "$harness" "MEASURED, NO VERDICT (on battery, Low Power Mode (power-saver)")" 2:yes
+        expect "harness --real on battery in Low Power Mode: a verdict" "$(grep -c "NO VERDICT" <<<"$harness")" 0
+        printf '#!/bin/sh\necho balanced\n' >"$work/stub/powerprofilesctl"
+        harness=$(frames_real overview 1)
+        hrc=$?
+        expect "harness --real on battery in Balanced: measured, no verdict" "$hrc:$(has "$harness" "MEASURED, NO VERDICT (on battery, Balanced profile")" 2:yes
       else
         echo "  SKIP live probe run (the headless weston did not start: $(tail -n 3 "$work/weston.log" 2>/dev/null | tr '\n' ' '))"
       fi

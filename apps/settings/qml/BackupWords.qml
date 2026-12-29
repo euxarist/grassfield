@@ -52,12 +52,20 @@ QtObject {
 
     // A place, in one line.
     function status(place: var): string {
-        const s = Backups.placeState(place);
-        switch (s) {
+        return stateText(Backups.placeState(place), place);
+    }
+
+    function stateText(state: string, place: var): string {
+        switch (state) {
+        case "damaged":
+            return qsTr("Damaged data found");
+        case "nosheet":
+            return qsTr("Waiting for the recovery sheet");
         case "new":
             return qsTr("No backup yet");
         case "ok":
-            return qsTr("Last backup: %1").arg(when(place.lastSuccess));
+            return place.unread > 0 ? qsTr("Last backup: %1 (files not read: %2)").arg(when(place.lastSuccess)).arg(Number(place.unread).toLocaleString(Qt.locale(), "f", 0))
+                : qsTr("Last backup: %1").arg(when(place.lastSuccess));
         case "absent":
             return qsTr("Not connected");
         case "missing":
@@ -123,8 +131,12 @@ QtObject {
             return qsTr("The recovery key doesn’t open these backups.");
         case "sheet":
             return qsTr("This file isn’t a recovery sheet.");
+        case "nosheet":
+            return qsTr("Backups start once the recovery sheet is saved.");
+        case "othersheet":
+            return qsTr("This file is the recovery sheet of other backups: without it, nobody could open them again. Choose another name.");
         case "vault":
-            return qsTr("The Vault didn’t give the key of the backups. Unlock it and try again.");
+            return qsTr("The Vault didn’t give the key of the backups. Unlock it and try again. If the Vault is new, give it the key back: “Use Existing Backups…”, then the same place and its recovery sheet.");
         case "offline":
             return qsTr("The server doesn’t answer. Check the address and your connection.");
         case "login":
@@ -136,7 +148,7 @@ QtObject {
         case "battery":
             return qsTr("The battery is low: the backup waits for the power adapter.");
         case "full":
-            return qsTr("There is no space left in this place. Leave folders out, keep the backups for less time, or add another place.");
+            return qsTr("There is no space left in this place. Leave folders out, or add another place.");
         case "homefull":
             return qsTr("There isn’t enough space left on this computer’s disk. Free some, then try again.");
         case "readonly":
@@ -185,6 +197,15 @@ QtObject {
         return qsTr("Something went wrong. Try again in a moment.");
     }
 
+    // Why a place gets no backup, with what helps there: a full one is not emptied of what nobody may remove, and "One year" is the least.
+    function placeReason(code: string, place: var, keep: string): string {
+        if (code !== "full")
+            return reason(code);
+        const others = Number(place.others).toLocaleString(Qt.locale(), "f", 0);
+        return place.others > 0 ? reason(code) + " " + qsTr("Backups there that this computer did not make, or made before it was installed again: %1. They are never removed from here.").arg(others)
+            : keep === "all" ? qsTr("There is no space left in this place. Leave folders out, keep the backups for less time, or add another place.") : reason(code);
+    }
+
     // The last restore, in one line and the next ones: how it ended, and where the files it replaced are.
     function restored(last: var): string {
         const name = last.folder.substring(last.folder.lastIndexOf("/") + 1);
@@ -207,6 +228,9 @@ QtObject {
         case "":
             return qsTr("Preparing");
         }
-        return progress.fraction >= 0 ? qsTr("%1%", "progress").arg(Math.floor(progress.fraction * 100)) : qsTr("In progress");
+        if (progress.fraction < 0)
+            return qsTr("In progress");
+        const percent = qsTr("%1%", "progress").arg(Math.floor(progress.fraction * 100));
+        return progress.total > 0 ? qsTr("%1: %2 of %3", "a percentage, two sizes").arg(percent).arg(size(progress.done)).arg(size(progress.total)) : percent;
     }
 }

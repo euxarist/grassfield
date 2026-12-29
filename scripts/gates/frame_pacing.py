@@ -282,7 +282,7 @@ def judge_presented(rec, marks=None, session="nested", refresh_hz=None, toleranc
                          + ("" if ok else " -- below"))
         need = f"(needs >= {signature_share:g} % on the signature gestures, >= {min_share:g} % on the rest, and {min_frames} frames)"
     if session == "real" and no_verdict:
-        return 2, s, lines + [f"MEASURED, NO VERDICT ({no_verdict}): {stats}; {'meets' if meets else 'below'} the threshold of mains {need}"]
+        return 2, s, lines + [f"MEASURED, NO VERDICT ({no_verdict}): {stats}; {'meets' if meets else 'below'} the threshold {need}"]
     if session == "real":
         return (0, s, lines + [f"PASS: {stats} {need}"]) if meets else (1, s, lines + [f"FAIL: {stats} {need}"])
     if meets:
@@ -399,9 +399,9 @@ def selftest():
     code, s, lines = judge_presented(ninety_eight, session="real", surface="overview (n=2)")
     expect("98 %: the Overview fails at 99 %", (code, "needs >= 99 % (signature gesture, Q-57)" in lines[-1]), (1, True))
     expect("99.5 %: the Overview passes", judge_presented(parse_record(synth(p, [1] * 199 + [2])), session="real", surface="overview")[0], 0)
-    code, s, lines = judge_presented(ninety_eight, session="real", surface="overview", no_verdict="on battery")
-    expect("no verdict: the numbers, exit 2", (code, "NO VERDICT (on battery)" in lines[-1] and "below the threshold of mains" in lines[-1]), (2, True))
-    expect("no verdict: never a pass", judge_presented(ninety_eight, session="real", surface="apps", no_verdict="on battery")[0], 2)
+    code, s, lines = judge_presented(ninety_eight, session="real", surface="overview", no_verdict="on mains, Low Power Mode")
+    expect("no verdict: the numbers, exit 2", (code, "NO VERDICT (on mains, Low Power Mode)" in lines[-1] and "below the threshold" in lines[-1]), (2, True))
+    expect("no verdict: never a pass", judge_presented(ninety_eight, session="real", surface="apps", no_verdict="the power changed")[0], 2)
     expect("signature names", [is_signature(n) for n in ("overview (n=2)", "sprout", "resize:files", "desktop-switch", "apps", "", None)],
            [True, True, True, True, False, False, False])
     rec = parse_record(synth(p, [1] * 60 + [2] + [1] * 140))
@@ -429,7 +429,7 @@ def main(argv):
     ap.add_argument("--marks", metavar="FILE", help="'<label> <realtime_ns> <window_ms>' lines: the windows judged")
     ap.add_argument("--session", choices=("real", "nested"), default="nested")
     ap.add_argument("--no-verdict", metavar="WHY", help="with --session real: print the numbers and no verdict, for this reason "
-                    "(on battery the owner has not set a threshold yet, Q-164)")
+                    "(a power that is neither of the gate's two, Q-164)")
     ap.add_argument("--refresh-hz", type=float)
     ap.add_argument("--tolerance", type=float, default=1.2, help="on time: an interval of at most this many refresh periods")
     ap.add_argument("--threshold-ms", type=float, default=16.7, help="proxy mode: a render time below this is within the budget")

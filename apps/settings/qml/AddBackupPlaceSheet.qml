@@ -9,7 +9,9 @@ import "Backups.js" as Backups
 // cloud of the person's own rclone, online storage or a server; with
 // `connect`, the recovery key or the recovery sheet too. A place that turns out to hold backups of another key asks for it here
 // (needsKey). The keys typed live only in the fields and in the one request, which goes to the program's standard input: the fields
-// are emptied when it goes, and on Cancel, Esc, success and the window closing (Main.qml endPrivateSheets).
+// are emptied when it goes, and on Cancel, Esc, success and the window closing (Main.qml endPrivateSheets). The recovery key alone, which is
+// copied from a paper, can be shown as it is typed, and stays when it is refused, to be corrected. It is hidden at first: it may be another
+// program's password, which the person chose.
 Sheet {
     id: root
 
@@ -50,18 +52,25 @@ Sheet {
     holdInput: root.busy
     confirmHandler: () => {
         const started = root.system.backup("setup", [], root.request, root.tag);
-        root.clearSecrets();
+        root.clearPasswords();
         if (!started)
             return root.system.dev ? qsTr("Not applied in a dev session.") : qsTr("The place cannot be added now.");
         return false;
     }
 
     function clearSecrets(): void {
+        root.clearPasswords();
+        if (root.form === null)
+            return;
+        root.form.keyField.text = "";
+        root.form.showKeyBox.checked = false;
+    }
+
+    function clearPasswords(): void {
         if (root.form === null)
             return;
         root.form.secretKeyField.text = "";
         root.form.passwordField.text = "";
-        root.form.keyField.text = "";
     }
 
     function pickKind(id: string): void {
@@ -213,6 +222,7 @@ Sheet {
         readonly property alias userField: user
         readonly property alias folderField: folder
         readonly property alias keyField: key
+        readonly property alias showKeyBox: showKey
 
         function clear(): void {
             for (const f of [name, endpoint, url, share, bucket, region, accessKey, secretKey, host, port, user, password, folder, key])
@@ -382,11 +392,19 @@ Sheet {
             visible: root.connect
             width: parent.width
         }
-        SecretField {
+        Field {
             id: key
+            echoMode: showKey.checked ? TextInput.Normal : TextInput.Password
+            inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
             visible: root.connect
             enabled: root.sheetPath === ""
             placeholderText: qsTr("Recovery key")
+        }
+        CheckBox {
+            id: showKey
+            objectName: "showKey"
+            visible: root.connect && root.sheetPath === ""
+            text: qsTr("Show the key")
         }
         Chosen {
             visible: root.connect

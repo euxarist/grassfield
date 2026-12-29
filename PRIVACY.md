@@ -56,6 +56,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Terminal**: the folders and the tab names of its open windows, to bring them back; a window you close leaves nothing. The text of the
   panes, only once you turn on "Bring back the text too" in Terminal's settings (off at first).
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
+- **Backups**: the places you chose, the folders left out, how the last backups went, the names of the files that could not be read or did not
+  come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, they are also read over
   Bluetooth if you allow it on the phone; those stay in memory and go when the phone does. Connect opens ports to the private networks you
   are on, and shows your computer's name to devices nearby. "Continue on" asks the browser for the page's address, at that moment only, and
