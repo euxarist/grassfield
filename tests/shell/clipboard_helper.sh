@@ -1036,6 +1036,52 @@ srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hang"
 check "address: a private window's that does not answer" "DONE private" "$(said f1 'DONE private' 11)"
 sleep 0.2
 paste_is "address: and what was copied is back after that one" ins text/plain "copied before"
+# What may be the person's stays: a password with another mark that says nothing, and a copy that never says who wrote it.
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+start_insert g1 ins ""
+said g1 READY 5 >/dev/null
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+ins g1 "SENT $$ x11"
+srv ins "SELECT text/plain|hex:$(hex mine) org.nspasteboard.ConcealedType|hex:"
+check "address: a password with another mark" "DONE cancelled" "$(said g1 'DONE cancelled' 5)"
+sleep 0.2
+check "address: which is left alone" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+start_insert g2 ins ""
+said g2 READY 5 >/dev/null
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+ins g2 "SENT $$ x11"
+srv ins "SELECT image/png|hang"
+check "address: a copy that never says who wrote it" "DONE cancelled" "$(said g2 'DONE cancelled' 11)"
+sleep 0.2
+check "address: which stays too, whoever wrote it" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+# A text of the page that came before its address.
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+start_insert g3 ins ""
+said g3 READY 5 >/dev/null
+ins g3 "SENT $$ x11"
+ins g3 AGAIN
+srv ins "SELECT text/plain|hex:$(hex 'a paragraph')"
+said g3 COPIED 5 >/dev/null
+sleep 0.2
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+check "address: after a text of the page" "ADDRESS $page" "$(said g3 'ADDRESS .*' 5)"
+sleep 0.2
+paste_is "address: and what was copied is back after both" ins text/plain "copied before"
+# Asked for once more as the first one comes: the shell had not heard of it yet.
+start_insert g4 ins ""
+said g4 READY 5 >/dev/null
+ins g4 "SENT $$ x11"
+kill -STOP "$pid_g4"
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+ins g4 AGAIN
+kill -CONT "$pid_g4"
+said g4 COPIED 5 >/dev/null
+sleep 0.3
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+check "address: asked for once more as it comes" "ADDRESS $page" "$(said g4 'ADDRESS .*' 5)"
+sleep 0.2
+paste_is "address: and what was copied is back after that one too" ins text/plain "copied before"
 # A window that copies nothing; and nothing was there before: nothing is there after.
 srv ins "SELECT text/plain|hex:$(hex motdepasse) x-kde-passwordManagerHint|hex:$(hex secret)"
 start_insert a6 ins ""

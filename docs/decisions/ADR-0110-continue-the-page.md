@@ -26,7 +26,7 @@ Ways looked at:
 2. **The clipboard is lent, and given back.** The clipboard's helper, started for this one reading (`--address`), puts aside what is copied, in all its types,
    and gives it back once the address is read, as it does for an emoji (ES-7). Neither the history nor Connect takes that copy for one of the person's.
 3. **Only that window's copy is an address**: the process that wrote it must be the window's (the compositor, for an X11 window), it must be one line, and http or https
-   without a password in it. Another program's copy at that moment stays on the clipboard, and no page leaves.
+   without a password in it. Another program's copy at that moment stays on the clipboard, and no page leaves unless its address came before.
 4. **A page that the browser says is private stays here.** Chromium, Firefox and Sanaga mark what is copied in a private window as a password; what is so marked is never read
    (R-6.16.5). It is said. A browser that does not mark it (Firefox ESR 140 and what is built on it, GNOME Web, Falkon, qutebrowser, by their sources) cannot be told apart: its page
    goes to the device the person chose, as asked. The feature is not closed to them for that; PRIVACY says it.
