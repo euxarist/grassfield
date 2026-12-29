@@ -128,11 +128,11 @@ Sur votre session à vous, avec la version publiée. Le numéro est celui de `do
 
 | # | Geste | Ce qu'il faut voir |
 |---|---|---|
-| D17 | Réglages › Connect › Ajouter un téléphone…, suivez la feuille sans autre aide. | jumelé en moins de 5 minutes, le même code des deux côtés |
-| D18 | Envoyez une photo dans chaque sens. | elle arrive entière, avec son nom |
+| D17 | Réglages › Connect › Ajouter un téléphone…, suivez la feuille sans autre aide. La première fois, refusez sur le téléphone ; puis recommencez et acceptez. | le code reste affiché jusqu'à la réponse, et le refus est dit ; puis jumelé en moins de 5 minutes, le même code des deux côtés |
+| D18 | Envoyez une photo dans chaque sens. | elle arrive entière, avec son nom ; en haut de l'écran, l'envoi se montre comme fini |
 | D19 | Recevez un SMS et un message WhatsApp ; répondez depuis la notification. | la réponse part et l'autre personne la reçoit |
-| D20 | Copiez du texte d'un côté, collez-le de l'autre, dans les deux sens. | le texte arrive |
-| D21 | Faites sonner le téléphone. Recevez un appel ; répondez ici, puis au téléphone ; coupez le micro ; essayez avec un casque et avec de la musique en route. | le son est bon des deux côtés, sans écho ; la musique reprend après |
+| D20 | Copiez du texte ici, collez-le sur le téléphone. Copiez-en sur le téléphone, envoyez-le depuis son app KDE Connect (Envoyer le presse-papiers), collez-le ici. | le texte arrive dans les deux sens |
+| D21 | Faites sonner le téléphone depuis sa feuille ; recommencez avec le téléphone éteint. Recevez un appel ; répondez ici, puis au téléphone ; coupez le micro ; essayez avec un casque et avec de la musique en route. | il sonne ; éteint, la feuille dit pourquoi elle n'a pas pu ; le son est bon des deux côtés, sans écho ; la musique reprend après |
 | D22 | Éloignez-vous avec le téléphone, revenez ; changez de Wi-Fi ; mettez l'ordinateur en veille et réveillez-le. | il se reconnecte seul en une minute |
 | D23 | Déplacez le pointeur de l'ordinateur depuis le téléphone (pavé tactile). | le pointeur suit |
 
@@ -251,7 +251,7 @@ que les parties B à H ne couvrent pas. Prenez un groupe à la fois ; les comman
 |---|---|---|
 | I11 | Envoyez deux fois la même photo du téléphone. Puis une vidéo, en coupant le Wi-Fi du téléphone à la moitié. | deux fichiers, aucun perdu ; pour la vidéo, un message qui dit qu'elle n'est pas arrivée, et rien à moitié dans Téléchargements |
 | I12 | Le téléphone sur le Wi-Fi des invités, puis Réglages › Connect › Ajouter une adresse… | l'appareil est trouvé, ou la feuille dit pourquoi non |
-| I13 | Le partage du presse-papiers activé : copiez ici, collez sur le téléphone ; verrouillez, copiez sur le téléphone, déverrouillez, collez ici. | le premier texte arrive ; le second n'est jamais montré sur l'écran verrouillé |
+| I13 | Le partage du presse-papiers activé : copiez ici, collez sur le téléphone ; verrouillez, envoyez le presse-papiers du téléphone, déverrouillez, collez ici. | le premier texte arrive ; le second n'est jamais montré sur l'écran verrouillé |
 | I14 | Fermez la demande du mot de passe sans répondre en activant Connect. Puis : `pkexec true; echo $?`, fermez-la aussi. | aucun message d'erreur dans Réglages ; notez le nombre écrit |
 | I15 | Mettez en veille pendant une première sauvegarde de plusieurs Go, réveillez. Recommencez en fermant la session. | la sauvegarde reprend ou recommence seule ; la ligne de l'emplacement dit la vérité |
 | I16 | Ouvrez une session sans taper le mot de passe (empreinte), attendez une heure, puis `journalctl --user -b -u 'app-org.grassfield.Settings@backup.service' --no-pager \| tail` | une sauvegarde faite, ou une notification qui dit d'ouvrir le Coffre |
