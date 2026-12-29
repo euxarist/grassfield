@@ -132,9 +132,9 @@ TEST(ClientChromeDecoration, OnlyARequestThatProvesABarOfItsOwnTagsTheWindow) {
     using gf::chrome::DecorationRequest;
     using gf::chrome::drawsOwnTitlebar;
     EXPECT_TRUE(drawsOwnTitlebar(DecorationRequest{.kdeObject = true, .kdeRequested = 1, .managerBound = true, .clientHasObject = true}))
-        << "KDE client: a GTK header bar";
+        << "KDE client: a GTK 3 header bar";
     EXPECT_TRUE(drawsOwnTitlebar(DecorationRequest{.managerBound = true, .framed = true}))
-        << "a manager bound, no object in the client, its own frame drawn: Telegram's frameless window and its shadow margins";
+        << "a manager bound, no object in the client, its own frame drawn: a GTK 4 header bar and its shadow, Telegram's margins";
 }
 
 // The rc7 audit (R7-REQ-01, R7-UX-01; owner 2026-11-08: not accepted for 1.0): a Qt frameless window that draws nothing was
