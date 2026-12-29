@@ -197,12 +197,21 @@ function setupRequest(kind, f, connect) {
     return r;
 }
 
-// The backups of a place (`snapshots`), newest first; `from`: the other computer that made it, "" for this one.
+// The backups of a place (`snapshots`), newest first; `from`: the other computer that made it, "" for this one. Several of one name get a number each.
 function parseBackups(answer) {
     if (!answer.ok || !Array.isArray(answer.snapshots))
         return [];
-    return answer.snapshots.filter(s => s && /^[0-9a-f]{8,64}$/.test(text(s.id)) && count(s.time) > 0)
-        .map(s => ({id: s.id, time: s.time, own: s.own === true, owner: text(s.owner), from: s.own === true ? "" : text(s.host), files: count(s.files), bytes: count(s.bytes)}));
+    const list = answer.snapshots.filter(s => s && /^[0-9a-f]{8,64}$/.test(text(s.id)) && count(s.time) > 0);
+    const others = new Map(); // a computer's name: the identifiers of those that have it
+    for (const s of list.filter(s => s.own !== true)) {
+        const same = others.get(text(s.host)) ?? [];
+        others.set(text(s.host), same.includes(text(s.owner)) ? same : same.concat(text(s.owner)));
+    }
+    const from = s => {
+        const same = others.get(text(s.host));
+        return text(s.host) + (same.length < 2 ? "" : " (" + (same.indexOf(text(s.owner)) + 1) + ")");
+    };
+    return list.map(s => ({id: s.id, time: s.time, own: s.own === true, owner: text(s.owner), from: s.own === true ? "" : from(s), files: count(s.files), bytes: count(s.bytes)}));
 }
 
 // More than one computer keeps its backups there, or one that was set up again: two of one name are told apart by the identifier of each.

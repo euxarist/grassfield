@@ -60,6 +60,9 @@ TEST(Key, InASheet)
                                          "Recovery key:\n\n    %2\n\nIt opens:\n  • New — /mnt/new\n\n%1\nTo get them back:\n\n    restic -r '/mnt/old' restore latest\n").arg(line, key);
     EXPECT_EQ(keysInSheet(sheet), (QStringList{QStringLiteral("my own words 1"), key}));
     EXPECT_EQ(keysInSheet(QString(sheet).replace(QLatin1Char('\n'), QLatin1String("\r\n"))), (QStringList{QStringLiteral("my own words 1"), key})) << "edited on another system";
+    EXPECT_EQ(placesInSheet(sheet), (QStringList{QStringLiteral("• Old — /mnt/old"), QStringLiteral("• New — /mnt/new")}));
+    EXPECT_EQ(placesInSheet(QString(sheet).replace(QLatin1Char('\n'), QLatin1String("\r\n"))), placesInSheet(sheet));
+    EXPECT_EQ(placesInSheet(QStringLiteral("A list\n  • Bread — two\n")), QStringList()) << "not a sheet";
     EXPECT_EQ(keysInSheet(sheet + other), (QStringList{QStringLiteral("my own words 1"), key, other}));
     EXPECT_EQ(keysInSheet(QStringLiteral("A report\n%1\n    some words\n%1\n").arg(line)), QStringList()) << "not every text with two lines of dashes";
 }

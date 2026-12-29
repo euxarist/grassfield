@@ -44,6 +44,9 @@ bool isOwnKey(const QString &key);
 // The keys in the text of a recovery sheet, in its order: those of makeKey's form, and in a sheet as grassfield-backup writes it the passwords
 // of another program's backups too. None when it is not one.
 QStringList keysInSheet(const QString &text);
+// Its lines that say where the backups are: "  • Name — address".
+inline const QString kSheetPlace = QStringLiteral("  • "), kSheetWhere = QStringLiteral(" — ");
+QStringList placesInSheet(const QString &text);
 
 // --- destinations -------------------------------------------------------------------------------------------------------------
 

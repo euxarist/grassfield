@@ -50,6 +50,9 @@ TestCase {
         compare(Backups.firstBackup(Backups.parseBackups({ok: true, snapshots: [{id: "aaaaaaaa", time: 9, host: "moss"}, {id: "bbbbbbbb", time: 5, host: "fern"}]})), "");
         compare(Backups.firstBackup(Backups.parseBackups({ok: true, snapshots: [{id: "aaaaaaaa", time: 9, host: "moss", owner: "one"}, {id: "bbbbbbbb", time: 5, host: "moss", owner: "two"}]})), "",
             "two computers of one name");
+        const twins = Backups.parseBackups({ok: true, snapshots: [{id: "aaaaaaaa", time: 9, host: "moss", owner: "one"}, {id: "bbbbbbbb", time: 7, host: "moss", own: true, owner: "me"},
+            {id: "cccccccc", time: 6, host: "fern", owner: "three"}, {id: "dddddddd", time: 5, host: "moss", owner: "two"}, {id: "eeeeeeee", time: 4, host: "moss", owner: "one"}]});
+        compare(twins.map(s => s.from), ["moss (1)", "", "fern", "moss (2)", "moss (1)"], "which are told apart where the person chooses");
         compare(Backups.firstBackup(list.slice(0, 1)), "aaaaaaaa");
         compare(Backups.firstBackup([]), "");
     }
@@ -292,7 +295,9 @@ TestCase {
         verify(named(t.item, "backupsSheet").subtitle.indexOf("Not saved yet") === 0);
         t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt"}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("in “Documents/sheet.txt”: it would be lost with your files") > 0);
-        t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetAway: true, sheetOlder: true}));
+        t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetOlder: true}));
+        verify(named(t.item, "backupsSheet").subtitle.indexOf("save it again") > 0, "before it is copied elsewhere");
+        t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetAway: true}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("still on this computer, in “Documents/sheet.txt”") > 0);
         t.backend.finished("backup.state", true, stateJson({sheetAway: true, sheetOlder: true}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("save it again") > 0, "it says less than it should");

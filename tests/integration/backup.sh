@@ -282,8 +282,14 @@ part_three() {
   is "a sheet in the home is known to be there" "$(gb sheet "$home/sheet.txt" | jq -r .sameDisk) $(gb state | jq -r .sheetHere)" "true $home/sheet.txt"
   gb sheet "$other/sheet.txt" >/dev/null
   is "still, once there is one elsewhere" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway)"')" "$home/sheet.txt true"
+  gb sheet "$home/sheet 2.txt" >/dev/null
+  is "the last of two is named" "$(gb state | jq -r .sheetHere)" "$home/sheet 2.txt"
+  rm "$home/sheet 2.txt"
+  is "then the one that is still there" "$(gb state | jq -r .sheetHere)" "$home/sheet.txt"
   rm "$home/sheet.txt"
-  is "until it is moved" "$(gb state | jq -r .sheetHere)" ""
+  is "wherever it is on that disk" "$(gb state | jq -r .sheetHere)" "$t/stick/letter.txt"
+  rm -f "$t/stick"/*.txt
+  is "until each is moved" "$(gb state | jq -r .sheetHere)" ""
   before=$(cat "$other/sheet.txt")
   is "a sheet that cannot be written whole leaves the one that was there" \
     "$(trap '' XFSZ; ulimit -f 1; gb sheet "$other/sheet.txt" | jq -r .reason) $([[ $(cat "$other/sheet.txt") == "$before" ]] && echo whole)" "readonly whole"
@@ -307,6 +313,7 @@ part_three() {
   gb setup <<<"$(folder one "$(jq -nc --arg s "$t/old.txt" '{sheet: $s, connect: true}')")" >/dev/null
   gb run
   is "it says so when the computer was set up again" "$(gb state | jq '.sheetOlder') $(json '.destinations[0].lastResult')" "true ok"
+  is "a sheet that says where other backups are is not written over" "$(gb sheet "$t/old.txt" | jq -r .reason) $(grep -c "$t/two" "$t/old.txt")" "othersheet 2"
   gb sheet "$t/newer.txt" >/dev/null
   is "and a new one brings back the last backup" "$(gb state | jq '.sheetOlder') $(bring "$key" "$t/one" "$t/newer.txt")" "false of 2026"
 
@@ -372,9 +379,10 @@ part_three() {
   echo x >"$home/Documents/f"
   echo x >"$home/Documents/closed"
   chmod 000 "$home/Documents/closed"
-  printf '1 0 8:1 / / rw - ext4 a rw\n2 1 8:2 / %s rw - ext4 b rw\n3 1 8:3 / %s rw - ext4 c rw\n4 1 8:4 / %s rw - ext4 d rw\n' "$home/Photos" "$home/.cache/x" "$home/Left\\040out/x" >"$c/mounts"
+  printf '1 0 8:1 / / rw - ext4 a rw\n2 1 8:2 / %s rw - ext4 b rw\n3 1 8:3 / %s rw - ext4 c rw\n4 1 8:4 / %s rw - ext4 d rw\n5 1 8:5 / %s rw - ext4 e rw\n6 1 0:9 / %s rw - btrfs f rw\n' \
+    "$home/Photos" "$home/.cache/x" "$home/Left\\040out/x" "$home/.local/share/containers" "$home/.local/share/containers/storage/btrfs/subvolumes/x" >"$c/mounts"
   gb set <<<"{\"excludes\":[\"$home/Left out\"]}" >/dev/null
-  is "the other disks that open in the home, by name" "$(mountinfo=$c/mounts gb state | jq -c .mounts)" "[\"$home/Photos\"]"
+  is "the other disks that open in the home, by name" "$(mountinfo=$c/mounts gb state | jq -c .mounts)" "[\"$home/.local/share/containers\",\"$home/Photos\"]"
   id=$(gb setup <<<"$(folder eve)" | jq -r .id)
   key=$(key "$id")
   gb setup <<<"$(folder eve2)" >/dev/null

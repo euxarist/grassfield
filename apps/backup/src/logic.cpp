@@ -153,15 +153,26 @@ QStringList keysInSheet(const QString &sheet)
     // spaces set in (Engine::sheetText).
     static const QRegularExpression rule(QStringLiteral("^-{72}\\s*$"), QRegularExpression::MultilineOption);
     const QStringList parts = sheet.split(rule);
-    if (parts.size() > 2 && parts.first().startsWith(QLatin1String("Grassfield"))) {
-        const QStringList lines = parts.at(1).split(QLatin1Char('\n'));
-        for (const QString &line : lines) {
-            if (line.startsWith(QLatin1String("    ")))
-                add(line.trimmed());
-        }
+    const QStringList lines = parts.size() > 2 && parts.first().startsWith(QLatin1String("Grassfield")) ? parts.at(1).split(QLatin1Char('\n')) : QStringList();
+    for (const QString &line : lines) {
+        if (line.startsWith(QLatin1String("    ")))
+            add(line.trimmed());
     }
     for (auto it = key.globalMatch(sheet); it.hasNext();)
         add(it.next().captured());
+    return out;
+}
+
+QStringList placesInSheet(const QString &sheet)
+{
+    QStringList out;
+    if (!sheet.startsWith(QLatin1String("Grassfield")))
+        return out;
+    const QStringList lines = sheet.split(QLatin1Char('\n'));
+    for (const QString &line : lines) {
+        if (line.startsWith(kSheetPlace) && line.contains(kSheetWhere))
+            out << line.trimmed();
+    }
     return out;
 }
 

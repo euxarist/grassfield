@@ -4266,6 +4266,10 @@
         <translation>Sauvegardes indisponibles</translation>
     </message>
     <message>
+        <source>The backups themselves are still in their places: set these up again with your recovery sheet, then choose again the folders to leave out, and whether backups are automatic. The damaged file is kept.</source>
+        <translation>Les sauvegardes elles-mêmes sont toujours à leurs emplacements&#xa0;: configurez ceux-ci de nouveau avec votre fiche de récupération, puis choisissez de nouveau les dossiers à exclure et si les sauvegardes sont automatiques. Le fichier abîmé est gardé.</translation>
+    </message>
+    <message>
         <source>Set Up Again…</source>
         <translation>Configurer de nouveau…</translation>
     </message>
@@ -4388,10 +4392,6 @@
     <message>
         <source>Not saved yet. Without it, the loss of this computer is the loss of the backups.</source>
         <translation>Pas encore enregistrée. Sans elle, perdre cet ordinateur, c’est perdre les sauvegardes.</translation>
-    </message>
-    <message>
-        <source>The backups themselves are still in their places: set these up again with your recovery sheet, then choose again the folders to leave out. The damaged file is kept.</source>
-        <translation>Les sauvegardes elles-mêmes sont toujours à leurs emplacements&#xa0;: configurez ceux-ci de nouveau avec votre fiche de récupération, puis choisissez de nouveau les dossiers à exclure. Le fichier abîmé est gardé.</translation>
     </message>
     <message>
         <source>Save Again…</source>

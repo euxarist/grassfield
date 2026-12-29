@@ -164,17 +164,14 @@ bool isRunning(const char *unit)
     return state == QLatin1String("active") || state == QLatin1String("activating");
 }
 
-// The keys in a recovery sheet; none when the file is not one, or cannot be read (`readable`).
-QStringList keysIn(const QString &file, bool *readable = nullptr)
+// The text of a recovery sheet; none when the file cannot be read.
+std::optional<QString> sheetIn(const QString &file)
 {
     QFile f(file);
-    const bool ok = f.open(QIODevice::ReadOnly);
-    if (readable)
-        *readable = ok;
-    return ok ? keysInSheet(QString::fromUtf8(f.read(kSheetBytes))) : QStringList();
+    return f.open(QIODevice::ReadOnly) ? std::optional(QString::fromUtf8(f.read(kSheetBytes))) : std::nullopt;
 }
 
-// The state with an identifier of this account of this computer: made now when there is none yet.
+// The first names of a list, as they are shown.
 QStringList shownNames(const QStringList &paths)
 {
     QStringList out;
@@ -183,6 +180,7 @@ QStringList shownNames(const QStringList &paths)
     return out;
 }
 
+// The state with an identifier of this account of this computer: made now when there is none yet.
 std::optional<State> stateWithOwner()
 {
     std::optional<State> state = readState();
@@ -387,16 +385,21 @@ QJsonObject Engine::state()
     }
     QJsonArray mounts;
     for (const QString &path : places::notReachedIn(m_home)) {
-        // Not one that is in a folder left out in any case, or by the person, nor what a container's program makes again from its images.
+        // Not one that is in a folder left out in any case, or by the person, nor the volumes that a container's program makes again from its images.
         const auto holds = [&path](const QString &left) { return isWithin(path, left); };
-        if (!holds(m_home + QStringLiteral("/.cache")) && !holds(m_home + QStringLiteral("/.local/share/Trash")) && !holds(m_home + QStringLiteral("/.local/share/containers"))
+        if (!holds(m_home + QStringLiteral("/.cache")) && !holds(m_home + QStringLiteral("/.local/share/Trash")) && !holds(m_home + QStringLiteral("/.local/share/containers/storage/btrfs"))
             && std::none_of(state->excludes.cbegin(), state->excludes.cend(), holds))
             mounts << path;
+    }
+    QString sheetHere;
+    for (const QString &file : state->sheetsAt) {
+        if (sheetHere.isEmpty() && exists(file))
+            sheetHere = file;
     }
     const bool restoring = isRunning(kRestoreUnit);
     QJsonObject out{{QStringLiteral("home"), m_home}, {QStringLiteral("host"), m_host}, {QStringLiteral("mounts"), mounts},
                     // The recovery sheet's file, while it is on the disk of the home: it would be lost with it.
-                    {QStringLiteral("sheetHere"), !state->sheetAt.isEmpty() && exists(state->sheetAt) ? state->sheetAt : QString()},
+                    {QStringLiteral("sheetHere"), sheetHere},
                     {QStringLiteral("sheetAway"), state->sheetAway}, {QStringLiteral("sheetOlder"), older},
                     {QStringLiteral("destinations"), destinations}, {QStringLiteral("automatic"), state->automatic},
                     {QStringLiteral("pausedUntil"), double(state->pausedUntil > nowMs() ? state->pausedUntil : 0)}, {QStringLiteral("sheet"), sheets},
@@ -501,7 +504,8 @@ QJsonObject Engine::setup(const QJsonObject &request)
     };
     QList<Key> keys;
     if (const QString sheet = field("sheet"); !sheet.isEmpty()) {
-        for (const QString &one : keysIn(sheet)) // each says which places it opens: this one is found by trying
+        const QStringList there = keysInSheet(sheetIn(sheet).value_or(QString()));
+        for (const QString &one : there) // each says which places it opens: this one is found by trying
             keys << Key{one, true};
         if (keys.isEmpty())
             return refuse(QStringLiteral("sheet"));
@@ -666,7 +670,7 @@ QString Engine::sheetText(const QList<QPair<Destination, QString>> &keys, const 
         out << tr("Recovery key:") << QString() << QStringLiteral("    ") + key << QString() << tr("It opens the backups in:");
         for (const auto &[d, own] : keys) {
             if (own == key)
-                out << QStringLiteral("  • %1 — %2").arg(d.name, d.address());
+                out << kSheetPlace + d.name + kSheetWhere + d.address();
         }
         out << QString();
     }
@@ -724,15 +728,15 @@ QJsonObject Engine::sheet(const QString &file)
         ids << d.id;
     }
     if (exists(real)) {
-        // Never over a sheet that opens other backups: it may be the only one.
-        bool readable = false;
-        const QStringList there = keysIn(real, &readable);
-        if (!readable)
+        // Never over a sheet that opens other backups, or says where others are: it may be the only one.
+        const std::optional<QString> there = sheetIn(real);
+        if (!there)
             return refuse(QStringLiteral("readonly"));
-        for (const QString &key : there) {
-            if (std::none_of(keys.cbegin(), keys.cend(), [&key](const auto &one) { return one.second == key; }))
-                return refuse(QStringLiteral("othersheet"));
-        }
+        const QStringList theirs = keysInSheet(*there), where = placesInSheet(*there);
+        const auto lost = [&keys](const QString &key) { return std::none_of(keys.cbegin(), keys.cend(), [&key](const auto &one) { return one.second == key; }); };
+        const auto unsaid = [&keys](const QString &place) { return std::none_of(keys.cbegin(), keys.cend(), [&place](const auto &one) { return place.endsWith(kSheetWhere + one.first.address()); }); };
+        if (std::any_of(theirs.cbegin(), theirs.cend(), lost) || std::any_of(where.cbegin(), where.cend(), unsaid))
+            return refuse(QStringLiteral("othersheet"));
     }
     const QByteArray bytes = sheetText(keys, state->owner).toUtf8();
     // A USB key's file system may not know permissions. Whole or not at all there too: the sheet that is written over may be the only one.
@@ -750,8 +754,11 @@ QJsonObject Engine::sheet(const QString &file)
             }
             if (s.waiting == QLatin1String("nosheet"))
                 s.waiting.clear();
-            // The one that was saved here before is still here.
-            s.sheetAt = here ? real : exists(s.sheetAt) ? s.sheetAt : QString();
+            // Those that were saved here before are still here, until each is gone.
+            s.sheetsAt.removeIf([&real](const QString &one) { return one == real || !exists(one); });
+            if (here)
+                s.sheetsAt.prepend(real);
+            s.sheetsAt = s.sheetsAt.mid(0, State::kMostSheets);
             s.sheetAway = !here;
         }))
         return refuse(QStringLiteral("state"));

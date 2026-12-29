@@ -59,12 +59,12 @@ Setting up
   `docs/design-system.md` section 13): it must work without Grassfield. Settings names S3, SSH, WebDAV and rclone where the fields need
   them: a provider's page uses these words, and there are no others.
   The sheet is refused in a place, and on a disk that is one (`onplace`): another folder is asked for. It never takes the place of a file that
-  holds a key it does not write (`othersheet`): Settings proposes a name with this computer's name and the date, then the same with a number.
+  holds a key it does not write, or that names a place it does not name (`othersheet`): Settings proposes a name with this computer's name and the date, then the same with a number.
   Its restic command names this account of this computer (`--tag`), and a line says how to list the others. Under the keys it says what each
   server or cloud asks for as well (its password, its keys, the sign-in), which is not on it. While it is on the disk of the home, Settings says
   where, and that it would be lost with the files; once another is saved elsewhere, that this one still gives the key to whoever reads the files.
   A sheet that was saved before one of the places, or before this computer had its present identifier (it was set up again), still opens the
-  backups but does not name that place, or gives the command for the older ones: Settings asks to save it again (`sheetOlder`), and no
+  backups but does not name that place, or gives the command for the older ones: Settings asks to save it again (`sheetOlder`), before all that is said of where it is, and no
   backup waits for it. It is written whole or not at all, on a USB key too: the one it takes the place of may be the only one. A place whose sheet is not saved has the reason `nosheet`; the others go on, and "Back Up Now"
   asks for the sheet when no place has it.
 - BK5. "Use Existing Backups…" takes the key typed (case, spaces and dashes do not matter; O reads as 0, I and L as 1) or the sheet
@@ -97,7 +97,7 @@ Backing up
 - BK9. Left out: `~/.cache`, folders tagged as caches, the Trash, sandboxed apps' caches, the places themselves, other file
   systems, unfinished restores, and the folders the person adds. The other disks that open inside the home are named in "Folders left out"
   (from `/proc/self/mountinfo`; a second way to a folder of the same disk is not one), and so are the separate volumes of btrfs, which restic takes
-  for other file systems (asked of the system, `BTRFS_IOC_GET_SUBVOL_ROOTREF`), but for those of the Trash and of the containers' storage. The files that a backup could not read are counted beside
+  for other file systems (asked of the system, `BTRFS_IOC_GET_SUBVOL_ROOTREF`), but for those of the Trash and the volumes of the containers' storage (`~/.local/share/containers/storage/btrfs`). The files that a backup could not read are counted beside
   its date, and named in the place's sheet (the first 5 of the 100 kept).
 - BK10. Kept per place: everything of the last day, then 24 hourly, 7 daily, 5 weekly and 12 monthly, and the first one of all until there
   are that many. Or everything, when the person chooses "Everything, until the space runs out". Going back
@@ -142,7 +142,7 @@ Getting back
   place with one rename. After a stop, a failure, a power cut or a full disk every file is whole, today's or the older one, and Settings names
   the folder where the replaced ones are. A folder that exists keeps its rights. The hidden folder of an interrupted restore goes a day later.
   Before a restore in place, Settings says to close the apps, and to log out afterwards: one that stays open goes on with the files that
-  were set aside. When several computers have backups in the place, no backup is chosen in advance.
+  were set aside. When several computers have backups in the place, no backup is chosen in advance, and those of one name have a number each.
 - BK18. In place, the Vault's files, `backup.json` and the places in the home are left alone, whatever holds them has become since. A folder
   that is a link to a folder now is left as it is, and what is on another disk. Files that are not in the backup stay. Only what was chosen changes. A program that
   ran as its owner (set-user-ID, set-group-ID) comes back without that right, here, in a new folder and from Files. The items that did
