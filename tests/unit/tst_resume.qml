@@ -3,7 +3,7 @@ import QtTest
 import "../../shell/services/ResumeLogic.js" as Logic
 import "../../shell/services/ConnectLogic.js" as Link
 
-// Continue on <computer> and Resume Its Session (docs/specs/connect.md CN-14, CN-15; ADR-0103 lot C4): what is told of the session here, the list of
+// Continue on <computer> and Resume Its Session (docs/specs/connect.md CN-14, CN-15, CN-25; ADR-0103 lot C4, ADR-0110): what is told of the session here, the list of
 // another computer's, where each thing opens, and the lines of the socket that carry them. SessionResume and its panel against a
 // stand-in of the service are tests/shell/connect_resume.sh.
 TestCase {
@@ -84,6 +84,38 @@ TestCase {
         verify(Logic.canContinue("mpv", "file:///home/a/film.mkv"));
         for (const url of ["about:blank", "smb://server/x", "", undefined, 4])
             verify(!Logic.canContinue("mpv", url), String(url));
+    }
+
+    // Which app is a browser: what its desktop entry says, as Quickshell gives it or as the file writes it.
+    function test_whatIsABrowser() {
+        verify(Logic.isBrowser(["Network", "WebBrowser"]));
+        verify(Logic.isBrowser("GTK;Network;WebBrowser;"));
+        for (const no of [[], ["Network"], "Network;", "", undefined, null])
+            verify(!Logic.isBrowser(no), String(no));
+    }
+
+    // Where the key sends the page.
+    function test_theDeviceOfTheKey() {
+        const pc = {id: "pc", kind: "desktop"}, phone = {id: "phone", kind: "phone"}, second = {id: "second", kind: "phone"};
+        compare(Logic.pick([], ""), null);
+        compare(Logic.pick([pc], "").id, "pc");
+        compare(Logic.pick([pc, phone], "").id, "phone");
+        compare(Logic.pick([pc, phone], "pc").id, "pc");
+        compare(Logic.pick([phone, second], ""), null);
+        compare(Logic.pick([phone, second], "second").id, "second");
+        compare(Logic.pick([phone, second], "gone"), null);
+    }
+
+    // The keys go to one window, by its address, and to none when it is not an address.
+    function test_theKeysOfTheBrowser() {
+        const copy = Logic.keysRequest("0xAB12", Logic.COPY_ADDRESS);
+        verify(copy.startsWith("function() ") && copy.endsWith(" end"), copy);
+        verify(copy.indexOf('~= "ab12" then return end;') > 0, copy);
+        verify(copy.indexOf('window = "address:0xab12"') > 0, copy);
+        verify(copy.indexOf('{ { "CTRL", "L" }, { "CTRL", "C" } }') > 0, copy);
+        verify(Logic.keysRequest("ab12", Logic.LEAVE_ADDRESS).indexOf('{ { "", "Escape" } }') > 0);
+        for (const no of ["", undefined, null, "ab12\" })--", "zz", "0x"])
+            compare(Logic.keysRequest(no, Logic.COPY_ADDRESS), "", String(no));
     }
 
     function test_whatIsTold() {

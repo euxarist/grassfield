@@ -58,7 +58,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, they are also read over
   Bluetooth if you allow it on the phone; those stay in memory and go when the phone does. Connect opens ports to the private networks you
-  are on, and shows your computer's name to devices nearby.
+  are on, and shows your computer's name to devices nearby. "Continue on" asks the browser for the page's address, at that moment only, and
+  sends it to the device you chose; it is written nowhere here. The page of a private window does not leave.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 

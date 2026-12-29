@@ -227,6 +227,7 @@ TestCase {
             layouts: ["shell.qml"],
             search: ["shell.qml", "search/Search.qml"],
             emoji: ["services/Emoji.qml"],
+            page: ["services/ContinuePage.qml"],
             apps: ["shell.qml", "apps/AppsController.qml"],
             overview: ["shell.qml", "overview/Overview.qml"],
             notifications: ["notifications/Notifications.qml"],

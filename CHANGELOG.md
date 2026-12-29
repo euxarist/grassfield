@@ -10,6 +10,8 @@ Format: one section per version, newest first.
   the phone is there. The call shows in the menu bar with its caller, its time, Mute, Keypad, Sound and Hang Up, those of WhatsApp and Telegram too when the phone gives them to its hands-free equipment, as an iPhone does. One call no
   longer shows twice, and a sound that stays on the phone is said, with what to do (docs/specs/connect.md, "Calls").
 - **Calls have a name.** Bluetooth says a number and nothing else: the computer now reads the phone's contacts, when its owner allows it on the phone, for the calls that come and those made there. They stay in memory, and go with the phone. During a call the menu bar says who it is with, beside the time.
+- **Continue a page on your phone.** In any browser, Window › Continue on “Pixel 9”, or Super+Ctrl+P: the page opens in the phone's own browser. No extension, and what you had copied is still copied. A private window's page stays
+  here. From the phone, Share › KDE Connect does the other way, as before (Q-166, ADR-0110).
 - Settings › Connect lists the phones whose calls can come here when they are away too, and says so; it says too when a phone keeps its contacts, and where to allow them.
 - **While a phone rings, the icons of the menu bar stay whole**: the shadow of the call hid their lower half.
 

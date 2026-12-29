@@ -64,7 +64,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
   ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là restent en mémoire et partent avec le téléphone. Connect
-  ouvre des ports aux réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches.
+  ouvre des ports aux réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. « Continuer sur » demande au
+  navigateur l'adresse de la page, à ce moment-là seulement, et l'envoie à l'appareil choisi ; elle n'est notée nulle part ici. La page d'une
+  fenêtre privée ne part pas.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 
