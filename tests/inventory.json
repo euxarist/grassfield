@@ -1226,6 +1226,7 @@
  {"path": "tests/unit/tst_connectapp.qml", "layer": "headless"},
  {"path": "tests/unit/files/tst_connectdevices.cpp", "layer": "logic"},
  {"path": "tests/unit/connect/tst_alerts.cpp", "layer": "logic"},
+ {"path": "tests/unit/connect/tst_calllink.cpp", "layer": "logic"},
  {"path": "tests/unit/connect/tst_connect.cpp", "layer": "logic"},
  {"path": "tests/unit/connect/tst_iphone.cpp", "layer": "logic"},
  {"path": "tests/unit/connect/tst_shared.cpp", "layer": "logic"},

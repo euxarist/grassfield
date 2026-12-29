@@ -715,6 +715,7 @@ namespace {
             alerts.reset();
             iphones.reset();
             calls.reset();
+            callLink.reset();
             names.reset();
             telephony.reset();
             phone.reset();
@@ -746,7 +747,8 @@ namespace {
             telephony  = std::make_unique<Telephony>(*m_connectBus);
             names      = std::make_unique<Bluetooth>(*m_connectBus);
             media      = std::make_unique<MediaPause>(*m_connectBus);
-            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *names, *media);
+            callLink   = std::make_unique<CallLink>(*names, *telephony, *grants);
+            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *names, *media, *callLink);
             iphones    = std::make_unique<PhoneTexts>(*names, *grants, *m_connectBus, m_dir.path() + QStringLiteral("/letters"), [](const QString&, const QString&) {});
             alerts     = std::make_unique<PhoneAlerts>(*names, *calls, *notices, *grants, *iphones);
             apps       = std::make_unique<Shown>(*m_connectBus);
@@ -839,6 +841,7 @@ namespace {
         std::unique_ptr<PhoneTexts>    iphones;
         std::unique_ptr<PhoneAlerts>   alerts;
         std::unique_ptr<MediaPause>    media;
+        std::unique_ptr<CallLink>      callLink;
         std::unique_ptr<Calls>         calls;
         std::unique_ptr<Shown>         apps;
         std::unique_ptr<Sessions>      sessions;
@@ -2089,7 +2092,7 @@ namespace {
     TEST_F(OnThePhone, APhoneMayKeepItsCalls) {
         ready();
         const auto phones = [this] { return state().value(QLatin1String("phones")).toArray(); };
-        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}}}));
+        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}, {QStringLiteral("open"), true}}}));
         EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:01"), false}), QStringLiteral("Unknown"));
         phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
         ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));

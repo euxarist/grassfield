@@ -212,7 +212,8 @@ surface under the bar. It reaches from the bar's top so the menu shadow round th
 whole number of device pixels (`Ongoing.js` `frame`, `gridStep`: 4 logical px at 1.25), the capsule's edges and line on the
 device grid (ADR-0073, with the bar's own ratio: a popup knows its own only once it shows, and a size that changed as it came left a capsule against the right
 inset undrawn at 1.25); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
-keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur` and its own `BackgroundEffect` region, which
+keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur`, which leaves
+their shadow out (it lies over the bar's icons), and its own `BackgroundEffect` region, which
 follows the capsule's scale (`scaledRect`; a region that follows an item ignores its scale, UI audit O6) and is asked for from
 half its fade, in and out (`Appearance.blurShown`, Q-47).
 

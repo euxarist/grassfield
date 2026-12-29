@@ -9,10 +9,10 @@
          "pairing": "none" | "asked" (from here) | "asking" (by the device) | "paired", "reachable", "code", "failure": "" |
          "refused" | "timeout", "battery": percent or -1, "charging", "lastSeen": seconds or 0, "canRing", "usable": [permission],
          "allowed": {permission: bool}, "edge": "left" | "right" | "above" | "below" | "", "files": {"state": "closed" | "opening" |
-         "open", "folders": [{"name", "path"}]}}], "phones": [{"address", "name", "calls": bool}], "alerts": {"available": bool, "name",
+         "open", "folders": [{"name", "path"}]}}], "phones": [{"address", "name", "calls": bool, "open": bool}], "alerts": {"available": bool, "name",
          "inviting": bool, "phones": [{"address", "name", "connected": bool, "on": bool, "state": "away" | "waiting" | "live",
          "messages": bool, "messagesState": "away" | "waiting" | "refused" | "ready"}]}}. "phones": those
-         connected over Bluetooth that take calls; "calls" says that theirs show here. "alerts": the notifications a phone gives over
+         paired in Bluetooth that have calls to give; "calls" says that theirs show here, "open" that they can now (the link is open). "alerts": the notifications a phone gives over
          Bluetooth without an app; "available": this computer's Bluetooth can be found, by "name"; "waiting": connected, and its owner has not
          allowed it there yet; "messages": they are read and answered here, "refused": not allowed on the phone. "edge": the edge of the screens where this computer's pointer goes to the device ("input"). -->
     <method name="State"><arg name="state" type="s" direction="out"/></method>

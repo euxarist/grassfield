@@ -282,6 +282,13 @@ replies. The notification arrived with a reply field and its app's own name; the
 changed and no second Bluetooth program runs. Calls therefore work with an iPhone as with an Android phone, and without KDE Connect on it; the group "Calls" of the
 pane lists the phones by their Bluetooth name, apart from the paired devices.
 
+**The link of the calls is asked for by this computer** (corrected on 2026-12-29, before 1.0). Lot C3 relied on the phone, or on `bluetoothd`, to open it. `bluetoothd` does so only when the phone comes over the usual Bluetooth; since
+lot C5 an iPhone comes over the low-energy one, for its notifications, and its calls never came: the person could answer in the notification and not speak. `CallLink` asks for that profile alone (`Device1.ConnectProfile`), as a car does.
+Rejected: `Device1.Connect`, which brings the phone's music here too; a setting of `bluetoothd` or WirePlumber, which are the system's and change every phone and headset. The times and the exceptions are in `docs/specs/connect.md`, "Calls".
+**Tried** in a virtual machine with rc18's packages, `bluetoothd` 5.88, BlueZ's own virtual controller and a pretend iPhone (Bumble) that has the notification service and the Hands-Free Profile: rc18 shows the notification and no call; with
+the correction the link opens 1.5 s after the phone comes, the call shows in the bar, and once answered a 1000 Hz tone said into the microphone is heard on the phone and the phone's 440 Hz tone on the speakers. **Not verified**: a
+real phone, and which apps an Android phone gives to its hands-free equipment.
+
 **The sound stays on the phone until someone answers here.** By default PipeWire takes any call's sound as soon as the phone offers it, so a phone in a pocket answered by hand would
 be heard on the desk. `RejectSCO` is set for each phone as it arrives. `grassfield-connect` stopped or absent, PipeWire goes back to its own rule.
 

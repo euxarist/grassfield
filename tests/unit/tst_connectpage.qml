@@ -253,12 +253,12 @@ TestCase {
     function test_theCallsOfAPhone() {
         const t = make("on open", []);
         const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "bluetoothRequested"});
-        verify(says(t.page, "No phone connected in Bluetooth"));
+        verify(says(t.page, "No phone in Bluetooth gives its calls"));
         const read = phones => t.backend.finished("connect.state", true, JSON.stringify(Object.assign(JSON.parse(stateOf([])), {phones: phones})));
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}, {address: "aa", name: "x", calls: true}, null]);
-        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}]);
+        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, open: true}]); // "open" came later than "calls"
         verify(says(t.page, "Calls of “Pixel”"));
-        verify(!says(t.page, "No phone connected"));
+        verify(!says(t.page, "No phone in Bluetooth") && !says(t.page, "Not connected. Bring it near"));
         const toggle = findChild(t.page, "calls-AA:BB:CC:DD:EE:0F");
         verify(toggle.checked);
         toggle.toggled(false);
@@ -267,6 +267,11 @@ TestCase {
         toggle.forceActiveFocus();
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: false}]);
         verify(!toggle.checked && toggle.activeFocus);
+        // Away, it stays in the list and says why nothing rings here; switched off, there is nothing to say.
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, open: false}]);
+        verify(says(t.page, "Not connected. Bring it near this computer, with its Bluetooth on."));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: false, open: false}]);
+        verify(!says(t.page, "Not connected. Bring it near"));
         compare(Connect.calls("AA:BB", true), null);
         compare(spy.count, 0);
         t.backend.finished("connect.state", true, JSON.stringify({running: false}));

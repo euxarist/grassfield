@@ -4,6 +4,14 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+- **Calls: you can talk from the computer.** An iPhone that was near rang here, one could answer, and the voice stayed on the phone. The computer now opens the link of the calls itself as soon as
+  the phone is there. The call shows in the menu bar with its caller, its time, Mute, Keypad, Sound and Hang Up, those of WhatsApp and Telegram too when the phone gives them to its hands-free equipment, as an iPhone does. One call no
+  longer shows twice, and a sound that stays on the phone is said, with what to do (docs/specs/connect.md, "Calls").
+- Settings › Connect lists the phones whose calls can come here when they are away too, and says so.
+- **While a phone rings, the icons of the menu bar stay whole**: the shadow of the call hid their lower half.
+
 ## 1.0.0-rc18 (release candidate, 2026-12-28)
 
 One more cause of useless work, found the day rc17 was made, and what Grassfield needs on neighbouring versions of Qt and Hyprland. No new feature (Q-163).

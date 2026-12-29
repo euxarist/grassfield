@@ -23,7 +23,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-9 | **Files**: Share › the paired devices that are reachable, then LocalSend. A folder is sent as a zip archive. (Dropping items on a device in Quick Settings was planned and is not built: the panel closes at the first press outside it, so it cannot be open during a drag) | C2 built |
 | CN-10 | A transfer either way is an In Progress activity (ADR-0052) with its size, its device and Stop | C2 built |
 | CN-11 | **A phone's notification** shows under its own app's name, with "on <device>". **It is answered in place** (R-6.16.7) when it came with a reply (`replyId`): a field in the notification, Return sends, Esc keeps the text, one reply per notification, text only; the engine carries it (`kdeconnect.notification.reply`, tried on the bench). Without a reply, no field. Dismissed here, dismissed there. Calm applies. Never sent back to where it came from. Not drawn: the buttons the phone's app put on it ("Mark as read"), which the engine does not give | C2 built |
-| CN-12 | **Calls** of a phone connected in Bluetooth, any phone, without an app: an incoming call brings the In Progress capsule forward (Q-51) with the caller's name or number, Decline and Answer, for as long as it rings; during it, its popover has Hang Up, Mute, Keypad and the output. A second call is answered over the first, which waits (Resume). Calm lets it through when the person said so. What plays here pauses while one talks and goes on after | C3 built |
+| CN-12 | **Calls** of a phone paired in Bluetooth, any phone, without an app, those of WhatsApp, Telegram and others included when the phone gives them to its hands-free equipment (an iPhone does): this computer opens the link of its calls itself as soon as the phone is near. An incoming call brings the In Progress capsule forward (Q-51) with the caller's name or number, Decline and Answer, for as long as it rings; during it, its popover has Hang Up, Mute, Keypad and the output. A second call is answered over the first, which waits (Resume). Calm lets it through when the person said so. What plays here pauses while one talks and goes on after | C3 built |
 | CN-13 | The sound of a call goes to the computer only when it is answered here ("Move the Call Here" brings it later); the phone can take it back at any time, and it is then not asked again | C3 built |
 | CN-17 | A paired phone that is **not** connected in Bluetooth only says who is calling, in a notification without a button (the permission "Say who is calling"); its name also names the number that rings in Bluetooth | C3 built |
 | CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 built |
@@ -196,8 +196,10 @@ a second pairing.
 - **The phone's owner decides last**, in the phone's Bluetooth settings, and the phone does not say that it waits for that: it stays silent ("Connected – nothing received yet"). The
   channels are opened again after 4 s, then less and less often up to every 10 min; while the sheet is open, every 16 s at most.
 - **What is shown**: a new notification; one that was there before is shown only if it is newer than the last visit, so never at the first connection. Silent there, silent
-  here. The app's name is asked once for each app and visit. A call that the phone notifies is not shown while its calls show here (CN-12). Changed there, changed here, unless
-  it was closed here.
+  here. The app's name is asked once for each app and visit. Changed there, changed here, unless it was closed here.
+- **A call that the phone notifies** is one call here, in the menu bar (CN-12): its notification waits 1.2 s for it, and goes when the call shows. Its name is the call's name, since a phone
+  seldom gives it with the call. If the link of the calls is not there, the notification shows with the phone's two buttons, the link is asked for at once, and Answer brings the sound here
+  too. A sound that does not come within 12 s is said ("The sound of the call stayed on the phone"), with what to do: a phone that was added without its calls has to be added again.
 - **Buttons**: at most two, with the phone's own words, because what they do is the app's to know; nothing is sent to the phone but what a click asks for. That is why closing one
   here does nothing there. What failed is said.
 - **Coming back**: the phone numbers its notifications anew at each visit. The same one (app, date, title, text) keeps its place; what the phone does not tell again within 10 s
@@ -227,9 +229,14 @@ The sound and the calls come over Bluetooth, by the Hands-Free Profile, and Pipe
 setting of ours (seen with PipeWire 1.6.12 and WirePlumber 0.5.21) and serves the calls on the session bus as `org.pipewire.Telephony`. `grassfield-connect` follows
 that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an activity. Nothing of it needs KDE Connect on the phone.
 
+- **The link** (`CallLink.cpp`). PipeWire serves the calls of a phone whose hands-free link is open, and opens none; `bluetoothd` opens it by itself only when the phone comes over the usual Bluetooth. An iPhone
+  that is near comes over the low-energy one, for its notifications: it then rang here with Answer and Decline, and neither the call nor its voice could come (found on 2026-12-29). So the service asks
+  `bluetoothd` for that link (`ConnectProfile`, the calls' and no other) 1.5 s after a paired phone with calls is there, at once when it notifies a call, when its switch is turned on, and, for a phone that does
+  not come by itself, 4 s after Bluetooth is on and when the computer wakes. After a failure, again after 8 s, then twice as long each time up to 10 min, while the phone is there. An iPhone
+  that is away is left alone: `bluetoothd` would be busy with that call when it comes. Music that the phone sends along within 20 s of our request is put back on the phone; music somebody asked for is not touched.
 - **The sound** is refused (`RejectSCO`) from the moment a phone is seen until a call is answered or moved here, and again when its last call ends. A phone answered by hand
   keeps its sound. Answered here, the phone has 1.5 s to bring it, then it is asked once; a refusal is said ("The sound of the call stayed on the phone").
-- **The name** is the phone's own word when PipeWire has it, else the one the paired phone announced for the same number (its last nine digits) in the last two minutes, else the
+- **The name** is the phone's own word when PipeWire has it, else the one in the notification of the same call, else the one the paired phone announced for the same number (its last nine digits) in the last two minutes, else the
   number, else "Unknown Number". The phone itself is named by BlueZ (`BluetoothNames.cpp`).
 - **What plays** pauses over MPRIS when one talks, wherever the sound is, and only what was paused by the call starts again, 0.7 s after the last one ends. The phone's own
   player, as the engine shows it, is left alone.
@@ -344,7 +351,7 @@ restarts. After a wake or a network change (logind, NetworkManager), `grassfield
 ## States, each in light, dark, French and at 1366 × 768
 
 The guide adds: each of the three stores · waiting for a phone · a phone found, asking, just paired. C7 adds: an iPhone's messages asked, refused, read, away · a conversation that is not answered from here · a notification with a field, with a button to a page, an answer not sent, not confirmed. C6 adds: a phone's place closed, opening, open, with a card, not opened · Messages: Connect off, no phone, away, not given, not allowed, asked, no conversation chosen, a thread, a message on its way, not
-confirmed, not sent, a new message · the edge of a device, shown while its switch is on. C5 adds: no phone added · this computer shows itself, no longer shows itself · a phone that is live, silent, away, switched off · no Bluetooth. C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
+confirmed, not sent, a new message · the edge of a device, shown while its switch is on. C5 adds: no phone added · this computer shows itself, no longer shows itself · a phone that is live, silent, away, switched off · no Bluetooth. C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a phone whose calls cannot come, because it is away; a call whose sound stayed on the phone · a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
 connected · paired, not connected · firewall closed · another firewall · KDE Connect removed · the service stopped. C2 adds: the clipboard question · Quick Settings with one device, several, none
 connected, none paired (no tile) · a reply being written, sent, refused · a transfer in progress, stopped, failed. **Not drawn**: an old phone app the engine
 refuses; it writes it to its journal and does not say so on the bus.
@@ -410,7 +417,9 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/unit/tst_connectapp.qml`: the three QR codes read back to their addresses, the card that draws them, the pictures; `tst_connectpage.qml`: the guide's steps, stores and phones; `tst_sheetbuttons.qml`: the keyboard in a sheet.
 - `tests/integration/connect_carry.sh`: the real engine and a pretend phone; the clipboard, the answer, files sent, Stop, the lock.
 - `tests/integration/connect_calls.sh`: the installed PipeWire and WirePlumber, and a pretend phone that speaks the Hands-Free Profile
-  (`tests/fixtures/fake-bluez-phone.py`): ringing, answering, the keypad, a second call, hanging up, declining, answering on the phone, the switch. No radio, so no sound.
+  (`tests/fixtures/fake-bluez-phone.py`): ringing, answering, the keypad, a second call, hanging up, declining, answering on the phone, the switch, and the link: asked for by the service, refused, lost, back. No radio, so no sound.
+- `tests/unit/connect/tst_calllink.cpp`: the link of the calls, on a private bus with a pretend `bluetoothd`, iPhone and PipeWire: when it is asked for and when it is not, the notification that becomes the call, Answer before the link is there, the
+  sound that does not come, the music.
 - `tests/unit/connect/tst_alerts.cpp`: the bytes, then a pretend BlueZ and phone on a private bus: adding, silence, buttons, leaving and coming back, a mute phone, forty at once.
 - `tests/unit/connect/tst_iphone.cpp`: the bytes of a message, a letter and a contact; a pretend `obexd` and iPhone: refused then allowed, new messages, the whole text, answers, the search behind a field, groups, WhatsApp's address, the units
   and the class, what stays on the disk; the packets of `grassfield-connect-class`.

@@ -346,7 +346,8 @@ SettingsPage {
         }
     }
 
-    // The calls come over Bluetooth, from a phone paired in Bluetooth settings: any phone, with or without an app of Connect.
+    // The calls come over Bluetooth, from a phone paired in Bluetooth settings: any phone, with or without an app of Connect. One that is
+    // away stays in the list, and says so: that is why nothing rings here.
     SettingsGroup {
         visible: root.on && root.reading !== null && root.reading.running
         caption: qsTr("Calls")
@@ -361,8 +362,10 @@ SettingsPage {
                 required property string address
                 required property string name
                 required property bool calls
+                required property bool open
 
                 title: qsTr("Calls of “%1”").arg(caller.name)
+                subtitle: !caller.calls || caller.open ? "" : qsTr("Not connected. Bring it near this computer, with its Bluetooth on.")
                 symbol: "phone"
                 Toggle {
                     objectName: "calls-" + caller.address
@@ -375,7 +378,7 @@ SettingsPage {
 
         SettingsRow {
             visible: root.phones.length === 0
-            title: qsTr("No phone connected in Bluetooth")
+            title: qsTr("No phone in Bluetooth gives its calls")
             Button {
                 push: true
                 text: qsTr("Bluetooth…")

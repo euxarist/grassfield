@@ -19,6 +19,8 @@ namespace gf::connect {
         constexpr int kClockSeconds = 10;
         // The app of the SMS and iMessages.
         const QString kMessages = QStringLiteral("com.apple.MobileSMS");
+        // The one of its own calls: any other app's are said to be that app's.
+        const QString kPhone = QStringLiteral("com.apple.mobilephone");
         // Two that the phone gives no way to answer from here, and whose makers have a page of the web for it (Q-137).
         const QStringList kWhatsApp{QStringLiteral("net.whatsapp.WhatsApp"), QStringLiteral("net.whatsapp.WhatsAppSMB")};
         const QString     kMessenger = QStringLiteral("com.facebook.Messenger");
@@ -41,6 +43,16 @@ namespace gf::connect {
         });
         connect(&m_texts, &PhoneTexts::stateChanged, this, &PhoneAlerts::changed);
         connect(&m_notices, &Notices::replied, this, &PhoneAlerts::answered);
+        // Its call has come after all: the menu bar has it, with its sound.
+        connect(&m_calls, &Calls::shown, this, [this](const QString& address) {
+            m_notes.removeIf([this, &address](const Note& n) {
+                if (!n.ringing || n.address != address)
+                    return false;
+                if (n.shown)
+                    m_notices.close(n.shown);
+                return true;
+            });
+        });
         connect(&m_notices, &Notices::closed, this, [this](uint number, uint) { m_notes.removeIf([number](const Note& n) { return n.shown != 0 && n.shown == number; }); });
     }
 
@@ -178,9 +190,6 @@ namespace gf::connect {
         if (!session)
             return;
         const QString address = session->phone().address;
-        // Its call is in the menu bar already, with its sound.
-        if (event.ringing && m_calls.showsFrom(address))
-            return;
         const QString name  = appOf(app, texts.app);
         QString       title = cleanText(texts.title, kTitleLength);
         const QString body  = cleanLines(texts.subtitle + QLatin1Char('\n') + texts.message, kBodyLength, kBodyLines);
@@ -188,6 +197,12 @@ namespace gf::connect {
             return;
         if (title.isEmpty())
             title = name;
+        if (event.ringing) {
+            m_calls.notified(address, title, texts.app == kPhone ? QString() : name);
+            // Its call is in the menu bar already, with its sound.
+            if (m_calls.ringing(address))
+                return;
+        }
         const QString key  = QStringList{texts.app, texts.date, title, body}.join(QChar(0x1f));
         Note*         note = byKey(address, key);
         if (note) {
@@ -241,6 +256,20 @@ namespace gf::connect {
                 act(address, key, action == QLatin1String("positive"));
         };
         note->post = post;
+        if (event.ringing) {
+            note->ringing = true;
+            // Its calls come here: this one is about to, unless its app does not make a call of the phone's of it.
+            if (note->shown == 0 && m_calls.showsFrom(address)) {
+                if (std::exchange(note->held, true))
+                    return;
+                QTimer::singleShot(kRingMs, this, [this, address, key] {
+                    if (Note* waiting = byKey(address, key); waiting && waiting->held)
+                        show(*waiting);
+                });
+                return;
+            }
+            return show(*note);
+        }
         // It changed there: the same message, and the same one who wrote it.
         if (!note->to.isEmpty())
             askAnswer(note->post);
@@ -319,6 +348,8 @@ namespace gf::connect {
         m_notes.removeIf([&](const Note& n) {
             if (n.address != address || n.id != id)
                 return false;
+            if (n.ringing)
+                m_calls.unnotified(address);
             if (n.shown)
                 m_notices.close(n.shown);
             return true;
@@ -326,16 +357,21 @@ namespace gf::connect {
     }
 
     void PhoneAlerts::act(const QString& address, const QString& key, bool positive) {
-        const auto said = [this, address](const QString& error) {
+        const Note* note    = byKey(address, key);
+        const bool  answers = note && note->ringing && positive;
+        const auto  said    = [this, address, answers](const QString& error) {
             if (error.isEmpty())
                 return;
+            if (answers)
+                m_calls.answerFailed(address);
             const QString name = m_bluetooth.name(address);
             m_notices.say(tr("“%1” did not do it").arg(name.isEmpty() ? tr("iPhone") : name), tr("The notification may have left it. Use the iPhone."));
         };
-        const Note* note    = byKey(address, key);
-        const auto  session = std::find_if(m_sessions.cbegin(), m_sessions.cend(), [&address](const AlertSession* s) { return s->phone().address == address; });
+        const auto session = std::find_if(m_sessions.cbegin(), m_sessions.cend(), [&address](const AlertSession* s) { return s->phone().address == address; });
         if (!note || !note->id || session == m_sessions.cend())
             return said(QStringLiteral("gone"));
+        if (answers)
+            m_calls.answers(address);
         (*session)->act(*note->id, positive, said);
     }
 

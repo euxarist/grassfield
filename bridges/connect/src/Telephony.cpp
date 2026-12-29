@@ -90,6 +90,7 @@ namespace gf::connect {
         m_owner = now;
         if (!now.isEmpty())
             readObjects(kRoot);
+        emit served();
     }
 
     void Telephony::lost() {

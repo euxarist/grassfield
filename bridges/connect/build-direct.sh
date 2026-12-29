@@ -12,13 +12,13 @@ mkdir -p "$out/connect-moc"
 # GCC 16 warns inside Qt headers (-Wsfinae-incomplete); keep our own warnings visible.
 cxxflags=(-std=c++20 -O2 -g -Wall -Wextra -Wno-sfinae-incomplete -fPIC "-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <"$root/VERSION")\"") # VERSION: the one version source
 logic=("$bridge/Safety.cpp")
-for unit in Policy Grants EngineConfig Device Engine Notices PhoneNotes Activities Transfers Sender Telephony Bluetooth MediaPause Calls AlertProtocol AlertSession Advertisement PhoneAlerts TextProtocol TextSession Units PhoneTexts Peer Shown Sessions Helper SharedInput Folders People Texts ShellLink Shell Service; do
+for unit in Policy Grants EngineConfig Device Engine Notices PhoneNotes Activities Transfers Sender Telephony Bluetooth MediaPause CallLink Calls AlertProtocol AlertSession Advertisement PhoneAlerts TextProtocol TextSession Units PhoneTexts Peer Shown Sessions Helper SharedInput Folders People Texts ShellLink Shell Service; do
   logic+=("$here/src/$unit.cpp")
 done
 
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
-for class in Engine Notices PhoneNotes Activities Transfers Sender Telephony Bluetooth MediaPause Calls AlertSession Advertisement PhoneAlerts TextSession Units PhoneTexts Shown Sessions Helper SharedInput Folders Texts ShellLink Shell Service; do
+for class in Engine Notices PhoneNotes Activities Transfers Sender Telephony Bluetooth MediaPause CallLink Calls AlertSession Advertisement PhoneAlerts TextSession Units PhoneTexts Shown Sessions Helper SharedInput Folders Texts ShellLink Shell Service; do
   "$moc" "$here/src/$class.h" -o "$out/connect-moc/moc_$class.cpp"
   logic+=("$out/connect-moc/moc_$class.cpp")
 done
@@ -33,7 +33,7 @@ if [[ ${1:-} == "--tests" ]]; then
     suffix="-asan"
   fi
   g++ "${cxxflags[@]}" "${extra[@]}" -I"$here/src" -I"$here/input" -I"$here/class" -I"$bridge" -DGRASSFIELD_CONNECT_DBUS_XML="\"$here/dbus/org.grassfield.Connect1.xml\"" \
-    "$root/tests/unit/connect/tst_connect.cpp" "$root/tests/unit/connect/tst_alerts.cpp" "$root/tests/unit/connect/tst_shared.cpp" "$root/tests/unit/connect/tst_iphone.cpp" \
+    "$root/tests/unit/connect/tst_connect.cpp" "$root/tests/unit/connect/tst_alerts.cpp" "$root/tests/unit/connect/tst_shared.cpp" "$root/tests/unit/connect/tst_iphone.cpp" "$root/tests/unit/connect/tst_calllink.cpp" \
     "$here/input/Typist.cpp" "${logic[@]}" "${qt[@]}" -lxkbcommon -lgtest -pthread -o "$out/connect-unit-tests$suffix"
   echo "built $out/connect-unit-tests$suffix"
   exit 0
