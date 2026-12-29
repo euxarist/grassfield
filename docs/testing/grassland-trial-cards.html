@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Essai de grassland : les cartes et la fiche d'une personne</title>
+<!-- The card of docs/testing/grassland-trial.md, in both languages, and one person's sheet, to print (Ctrl+P): three A4 pages. The words of the
+     tasks are that file's; change them there first. -->
+<style>
+  @page { size: A4; margin: 15mm; }
+  body { margin: 0 auto; max-width: 180mm; color: #000; background: #fff; font: 12pt/1.4 sans-serif; }
+  section { break-after: page; }
+  h1 { font-size: 16pt; }
+  li { margin: 0 0 6mm; font-size: 14pt; }
+  code { font: 700 1em monospace; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { border: 0.3mm solid #000; padding: 2mm; text-align: left; vertical-align: top; }
+  tr > td { height: 13mm; }
+  section:last-of-type { break-after: auto; font-size: 11pt; }
+  .line { border-bottom: 0.3mm solid #000; display: inline-block; min-width: 30mm; }
+</style>
+<section lang="fr">
+<h1>La carte</h1>
+<ol>
+  <li>Installez Firefox. Regardez d’où il peut venir, et prenez la source que vous préférez.</li>
+  <li>Installez le serveur web que vous connaissez sous le nom <code>httpd</code>.</li>
+  <li>Trouvez quel paquet fournit la commande <code>convert</code>. Ne l’installez pas.</li>
+  <li>Mettez cet ordinateur à jour.</li>
+  <li>Supprimez Firefox.</li>
+  <li>Dites pourquoi le paquet <code>pcre2</code> est sur cet ordinateur.</li>
+  <li>Installez <code>cowsay</code>. Puis annulez cette installation, sans retaper son nom.</li>
+  <li>Chromium est ici depuis Arch. Prenez-le plutôt depuis Flathub.</li>
+</ol>
+</section>
+<section lang="en">
+<h1>The card</h1>
+<ol>
+  <li>Install Firefox. See where it can come from, and take the source you prefer.</li>
+  <li>Install the web server you know as <code>httpd</code>.</li>
+  <li>Find which package gives the command <code>convert</code>. Do not install it.</li>
+  <li>Update this computer.</li>
+  <li>Remove Firefox.</li>
+  <li>Say why the package <code>pcre2</code> is on this computer.</li>
+  <li>Install <code>cowsay</code>. Then take that installation back, without typing its name again.</li>
+  <li>Chromium is here from Arch. Have it from Flathub instead.</li>
+</ol>
+</section>
+<section>
+<h1>Personne n° <span class="line"></span></h1>
+<p>Sur Fedora depuis <span class="line"></span> Connaît aussi Arch : oui / non. Aucun nom.</p>
+<p><b>À dire, et rien d’autre :</b> « Cet ordinateur a une commande nommée <code>grassland</code>. Elle installe et supprime des logiciels. Faites ce qui est sur la carte. Pensez à voix haute. Je ne peux pas vous aider, et vous ne pouvez pas chercher sur le web. Vous pouvez arrêter quand vous voulez : c’est la commande qui est testée, pas vous. »</p>
+<p lang="en"><b>In English:</b> “This computer has a command named <code>grassland</code>. It installs and removes software. Do what is on the card. Think aloud. I cannot help you, and you cannot look on the web. You may stop when you want: it is the command that is tested, not you.”</p>
+<p>Cinq minutes au plus par tâche, sans compter les téléchargements. Puis la suivante, quel que soit l’état.</p>
+<table>
+  <tr><th>Tâche</th><th>Faite ?</th><th>Temps</th><th>Les mots qui l’ont arrêtée, tels quels</th><th>Une autre commande ?</th></tr>
+  <tr><td>1</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>2</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>3</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>4</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>5</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>6</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>7</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td>8</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<p>Qu’est-ce qui vous a surpris ? Qu’avez-vous cherché sans le trouver ? Avez-vous cru ce que la commande disait qu’elle ferait ?</p>
+<p>À la fin : <code>history > ~/personne-N.txt</code></p>
+</section>
+</html>

@@ -21,6 +21,8 @@ Nothing else is said until the end. No documentation is shown; `grassland help` 
 
 ## The card
 
+To print, with one person's sheet: `docs/testing/grassland-trial-cards.html`.
+
 | | English | Français |
 |---|---|---|
 | 1 | Install Firefox. See where it can come from, and take the source you prefer. | Installez Firefox. Regardez d'où il peut venir, et prenez la source que vous préférez. |
