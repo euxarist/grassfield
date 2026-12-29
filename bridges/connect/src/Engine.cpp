@@ -238,7 +238,7 @@ namespace gf::connect {
         if (now.pairing == Pairing::Paired && now.reachable)
             readBattery(id);
         // A pairing that ended or never came leaves no choice behind.
-        if (before.pairing != Pairing::None && now.pairing == Pairing::None && m_grants.forget(id))
+        if (before.pairing != Pairing::None && now.pairing == Pairing::None && !m_asking.contains(id) && m_grants.forget(id))
             m_devices[id].granted.clear();
         if (before.pairing == Pairing::Paired && now.pairing != Pairing::Paired)
             emit parted(id);
@@ -453,29 +453,31 @@ namespace gf::connect {
 
     void Engine::requestPairing(const QString& id, Done done) {
         const Device* asked = device(id);
-        if (!asked || !asked->reachable || asked->pairing != Pairing::None)
+        if (!asked || !asked->reachable || asked->pairing != Pairing::None || m_asking.contains(id))
             return done(QStringLiteral("unknown"));
         if (!m_grants.expect(id))
             return done(QStringLiteral("failed"));
         m_devices[id].granted.clear();
         m_asking.insert(id);
-        const Done asking = [this, id, done](const QString& error) {
+        const auto sent = std::make_shared<bool>(false);
+        const Done asking = [this, id, done, sent](const QString& error) {
             if (error.isEmpty())
                 return readAsked(id, done);
             m_asking.remove(id);
             // Nothing was asked: nobody has a code to confirm.
             const Device* known = device(id);
-            if (!known || known->pairing == Pairing::None)
+            if (!*sent && (!known || known->pairing == Pairing::None))
                 m_grants.forget(id);
             // It asked meanwhile: that question stands alone now.
-            else if (known->pairing == Pairing::AskedByPeer)
+            else if (known && known->pairing == Pairing::AskedByPeer)
                 announce(id);
             done(error);
         };
-        writeClosed(id, [this, id, asking](const QString& error) {
+        writeClosed(id, [this, id, asking, sent](const QString& error) {
             if (!error.isEmpty())
                 return asking(error);
             m_askedAt.insert(id, monotonicMs());
+            *sent = true;
             act(kDevices + id, kDevice, QStringLiteral("requestPairing"), {}, asking);
         });
     }
@@ -491,6 +493,8 @@ namespace gf::connect {
                 take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
             }
             m_asking.remove(id);
+            if (!failed(reply) && m_devices.contains(id) && m_devices.value(id).pairing == Pairing::None && m_grants.forget(id))
+                m_devices[id].granted.clear();
             if (m_devices.value(id).pairing == Pairing::AskedByPeer)
                 announce(id);
             done({});
@@ -511,10 +515,17 @@ namespace gf::connect {
             return act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, done);
         }
         // One that is still unconfirmed has its code compared now, and starts from the values at pairing.
-        writePolicy(id, m_grants.unconfirmed(id), [this, id, done](const QString& error) {
+        writePolicy(id, m_grants.unconfirmed(id), [this, id, code, done](const QString& error) {
             if (!error.isEmpty())
                 return done(error);
-            act(kDevices + id, kDevice, QStringLiteral("acceptPairing"), {}, done);
+            call(kDevices + id, kProperties, QStringLiteral("GetAll"), {kDevice}, [this, id, code, done](const QDBusMessage& reply) {
+                if (!failed(reply) && m_running)
+                    take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+                const Device* still = device(id);
+                if (failed(reply) || !still || still->pairing != Pairing::AskedByPeer || still->code != code)
+                    return done(QStringLiteral("unknown"));
+                act(kDevices + id, kDevice, QStringLiteral("acceptPairing"), {}, done);
+            });
         });
     }
 

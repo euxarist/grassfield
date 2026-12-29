@@ -24,7 +24,7 @@ Sheet {
         : root.device.failure !== "" ? root.device.failure : "over"
     // Pair or Don't Pair, here and now.
     readonly property bool choice: root.stage === "asking" || root.stage === "confirming"
-    // Without a code there is nothing to say yes to; nor to one that has just taken the place of another, for the time of a double click. A no always counts:
+    // Without a code there is nothing to say yes to; nor to one that has just come, for the time of a double click. A no always counts:
     // the device chooses when its code changes, and could hold the sheet for as long as it likes.
     confirmEnabled: !root.choice || root.code !== "" && !codeHold.running
     readonly property bool failed: root.stage === "refused" || root.stage === "timeout" || root.stage === "gone" || root.stage === "failed"
@@ -79,7 +79,12 @@ Sheet {
         onTriggered: root.holdInput = false
     }
 
-    onChoiceChanged: root.hold()
+    // The button said Cancel until now, and may be under the pointer, or pressed.
+    onChoiceChanged: {
+        root.hold();
+        if (root.choice)
+            codeHold.restart();
+    }
     // The device took its question back and asks another: a new code to compare.
     onCodeChanged: if (root.choice)
         codeHold.restart()

@@ -30,7 +30,9 @@
 #include <QThread>
 #include <QXmlStreamReader>
 
+#include <functional>
 #include <gtest/gtest.h>
+#include <utility>
 
 using namespace gf::connect;
 
@@ -427,6 +429,12 @@ namespace {
             const QVariantList args = call.arguments();
             const QString      path = call.path(), id = path.section(QLatin1Char('/'), 4, 4);
             calls.append(path.section(QLatin1Char('/'), 3) + QLatin1Char(' ') + call.member() + (args.isEmpty() ? QString() : QLatin1Char(' ') + args.value(0).toString()));
+            if (call.member() == silent)
+                return true;
+            if (call.member() == refuseOnce) {
+                refuseOnce.clear();
+                return bus.send(call.createErrorReply(QDBusError::Failed, QStringLiteral("no")));
+            }
             if (refuse.contains(call.member()))
                 return bus.send(call.createErrorReply(QDBusError::Failed, QStringLiteral("no")));
             if (call.member() == QLatin1String("devices"))
@@ -477,20 +485,22 @@ namespace {
                 shared.append(args.value(0).toStringList());
             if (call.member() == QLatin1String("GetAll") && path.endsWith(QLatin1String("/battery")))
                 return bus.send(call.createReply(QVariantMap{{QStringLiteral("charge"), 64}, {QStringLiteral("isCharging"), true}}));
+            if (call.member() == QLatin1String("GetAll") && peer.state == 2 && onAsks)
+                std::exchange(onAsks, {})();
             if (call.member() == QLatin1String("GetAll"))
                 return bus.send(call.createReply(QVariantMap{{QStringLiteral("name"), peer.name},
                                                              {QStringLiteral("type"), peer.type},
                                                              {QStringLiteral("isReachable"), peer.reachable},
                                                              {QStringLiteral("pairState"), peer.state},
-                                                             {QStringLiteral("verificationKey"), peer.state == 1 || peer.state == 2 ? QStringLiteral("D8A69204") : QStringLiteral("no")},
+                                                             {QStringLiteral("verificationKey"), peer.state == 1 || peer.state == 2 ? code : QStringLiteral("no")},
                                                              {QStringLiteral("supportedPlugins"), supported}}));
             if (call.member() == QLatin1String("setPluginEnabled")) {
                 states[id][args.value(0).toString()] = args.value(1).toBool();
                 if (!forgets)
                     save(id);
                 bus.send(call.createReply());
-                if (asksDuring > 0 && --asksDuring == 0)
-                    move(id, 2);
+                if (onSet)
+                    onSet(++sets);
                 return true;
             }
             bus.send(call.createReply());
@@ -554,7 +564,10 @@ namespace {
         QVariantMap                 folders;
         QStringList                 written; // SMS
         bool                        forgets = false; // answers, and writes nothing
-        int                         asksDuring = 0; // the device asks to pair when that many plugins were set
+        int                         sets = 0;
+        std::function<void(int)>    onSet;                                     // what the device does when that many plugins were set
+        std::function<void()>       onAsks;                                    // the service reads that it asks
+        QString                     code = QStringLiteral("D8A69204"), refuseOnce, silent; // a call that fails once; one that gets no answer
         bool                        late = false, refusesAtOnce = false; // a question to pair: its signal does not come; the device said no already
 
       private:
@@ -903,7 +916,10 @@ namespace {
         start();
         ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
         client->setUnlocked(true);
-        engine->asksDuring = 5; // at the fifth plugin that is closed
+        engine->onSet = [this](int n) { // at the fifth plugin that is closed
+            if (n == 5)
+                engine->move(kPhone, 2);
+        };
         EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("confirming")));
         EXPECT_FALSE(waitFor([this] { return engine->states.value(kPhone).values().contains(true); }, 300));
@@ -940,13 +956,107 @@ namespace {
     TEST_F(OnABus, ADeviceThatAsksWhileOurQuestionFailsIsAnnounced) {
         start();
         ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
-        engine->asksDuring = 5;
+        engine->onSet = [this](int n) {
+            if (n == 5)
+                engine->move(kPhone, 2);
+        };
         engine->refuse.insert(QStringLiteral("requestPairing"));
         EXPECT_NE(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("asking")));
         EXPECT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
         EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
         EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("paired")));
+    }
+
+    // It asks just before our own question, and takes that back while everything is being closed: its yes to ours still waits for the person here.
+    TEST_F(OnABus, ADeviceThatTakesItsQuestionBackDuringOursWaitsForTheCodes) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        client->setUnlocked(true);
+        QString answer = QStringLiteral("-");
+        engine->onAsks = [this, &answer] {
+            engine->sets  = 0;
+            engine->onSet = [this](int n) {
+                if (n == 5)
+                    engine->move(kPhone, 0);
+            };
+            client->requestPairing(kPhone, [&answer](const QString& error) { answer = error; });
+        };
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(waitFor([&answer] { return answer != QStringLiteral("-"); }));
+        EXPECT_EQ(answer, QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->move(kPhone, 3);
+        ASSERT_TRUE(pairing(QStringLiteral("confirming")));
+        EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
+    }
+
+    // The engine is slow to answer us, and asks the device all the same.
+    TEST_F(OnABus, AQuestionWithoutAReplyStillWaitsForTheCodes) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        client->setUnlocked(true);
+        engine->silent = QStringLiteral("requestPairing");
+        QString answer = QStringLiteral("-");
+        client->requestPairing(kPhone, [&answer](const QString& error) { answer = error; });
+        ASSERT_TRUE(waitFor([&answer] { return answer != QStringLiteral("-"); }, 8000));
+        EXPECT_NE(answer, QString());
+        engine->move(kPhone, 1);
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->move(kPhone, 3);
+        ASSERT_TRUE(pairing(QStringLiteral("confirming")));
+        EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
+    }
+
+    TEST_F(OnABus, OneQuestionAtATimeToADevice) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        engine->refuseOnce = QStringLiteral("requestPairing");
+        QStringList answers;
+        client->requestPairing(kPhone, [&answers](const QString& error) { answers << error; });
+        client->requestPairing(kPhone, [&answers](const QString& error) { answers << error; });
+        ASSERT_TRUE(waitFor([&answers] { return answers.size() == 2; }));
+        EXPECT_FALSE(answers.contains(QString()));
+        engine->move(kPhone, 3);
+        EXPECT_FALSE(waitFor([this] { return engine->states.value(kPhone).values().contains(true); }, 300));
+    }
+
+    // The device takes its question back, or asks another one, while our yes is being written.
+    TEST_F(OnABus, AYesIsForTheQuestionThatWasRead) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        client->setUnlocked(true);
+        for (const bool again : {false, true}) {
+            // Asked from here, then gone before its answer: a yes has everything to write.
+            EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+            ASSERT_TRUE(pairing(QStringLiteral("asked")));
+            auto away = engine->peers.take(kPhone);
+            engine->say(kPhone, QStringLiteral("org.kde.kdeconnect.device"), QStringLiteral("reachableChanged"), {false});
+            ASSERT_TRUE(waitFor([this] { return shown().isEmpty(); }));
+            away.state = 0;
+            engine->peers.insert(kPhone, away);
+            engine->move(kPhone, 0);
+            ASSERT_TRUE(pairing(QStringLiteral("none")));
+            engine->move(kPhone, 2);
+            ASSERT_TRUE(pairing(QStringLiteral("asking")));
+            engine->sets  = 0;
+            engine->onSet = [this, again](int n) {
+                if (n != 2)
+                    return;
+                engine->move(kPhone, 0);
+                if (again) {
+                    engine->code = QStringLiteral("11112222");
+                    engine->move(kPhone, 2);
+                }
+            };
+            EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QStringLiteral("Unknown"));
+            EXPECT_GT(engine->sets, 2);
+            EXPECT_FALSE(engine->acts().last().endsWith(QLatin1String(" acceptPairing")));
+            ASSERT_TRUE(pairing(again ? QStringLiteral("asking") : QStringLiteral("none")));
+            engine->onSet = {};
+        }
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, QStringLiteral("11112222")}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("paired")));
     }
 

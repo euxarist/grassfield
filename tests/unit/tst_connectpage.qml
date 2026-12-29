@@ -638,6 +638,25 @@ TestCase {
     }
 
     // The device takes its question back and asks again between two readings: a new code, compared anew.
+    // The device accepts while Cancel is held down: its button says Pair by then.
+    function test_cancelNeverPairs() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "asked", code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        tryCompare(sheet, "holdInput", false);
+        waitForRendering(sheet);
+        const cancel = button(sheet, "Cancel");
+        mousePress(cancel);
+        verify(cancel.down);
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "confirming", code: "D8A69204"})]));
+        mouseRelease(cancel);
+        verify(!t.backend.ops.some(o => o.op === "connect.answer"), JSON.stringify(t.backend.ops));
+        verify(sheet.shown);
+        tryCompare(sheet, "confirmEnabled", true);
+        mouseClick(button(sheet, "Pair"));
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
+    }
+
     function test_anotherCodeIsAnotherQuestion() {
         const t = make("on open", [device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
         const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
