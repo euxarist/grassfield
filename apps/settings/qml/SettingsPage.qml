@@ -172,17 +172,19 @@ Flickable {
     Column {
         id: column
         objectName: "paneGroups"
-        // Whole pixels: the groups' edges stay sharp when the pane is wider than the groups.
-        x: Math.max(Tokens.settingsContentMargin, Math.round((root.width - width) / 2))
-        y: root.showHeading ? Math.round(headingBlock.y + headingBlock.height + Tokens.spacingLg) : Tokens.settingsContentTop
+        // Whole device pixels (PixelGrid, ADR-0073; GF-RQ-301): the groups' edges stay sharp when the pane is wider than the groups, and
+        // every group of the page starts on the grid.
+        readonly property real pixelRatio: PixelGrid.ratio(root.Window.window, Screen.devicePixelRatio)
+        x: PixelGrid.snap(Math.max(Tokens.settingsContentMargin, (root.width - width) / 2), column.pixelRatio)
+        y: PixelGrid.snap(root.showHeading ? headingBlock.y + headingBlock.height + Tokens.spacingLg : Tokens.settingsContentTop, column.pixelRatio)
         width: Math.min(Tokens.settingsContentMaxWidth, root.width - 2 * Tokens.settingsContentMargin)
-        spacing: Tokens.settingsGroupGap
+        spacing: PixelGrid.snap(Tokens.settingsGroupGap, column.pixelRatio)
     }
 
     RestoreFoot {
         id: restoreFoot
         x: column.x
-        y: column.y + column.height + (restoreFoot.shown ? Tokens.settingsGroupGap : 0)
+        y: column.y + column.height + (restoreFoot.shown ? column.spacing : 0)
         width: column.width
     }
 }

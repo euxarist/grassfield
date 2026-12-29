@@ -23,7 +23,10 @@ Item {
 
     width: parent ? parent.width : implicitWidth
     // A hidden caption or footnote keeps its implicit height, so only visible ones count.
-    implicitHeight: column.y + column.height + (footnoteText.visible ? footnoteText.height : 0)
+    // Whole device pixels, so the groups of a page stack on the grid (PixelGrid, ADR-0073; GF-RQ-301).
+    implicitHeight: PixelGrid.snapUp(column.y + column.height + (footnoteText.visible ? footnoteText.height : 0), root.pixelRatio)
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real inset: PixelGrid.snap(Tokens.settingsRowInset, root.pixelRatio)
     // The caption's baseline: 13 below the pane's content top for the first group, 43 below the previous group's end
     // otherwise (the page's column already puts settingsGroupGap between them); its group starts at the header's foot.
     readonly property real captionBaseline: root.Positioner.index > 0 ? Tokens.settingsCaptionGap - Tokens.settingsGroupGap : Tokens.settingsCaptionFirstBaseline
@@ -36,9 +39,9 @@ Item {
         id: header
         objectName: "settingsGroupHeader"
         visible: root.caption !== ""
-        width: parent.width - Tokens.settingsRowInset
-        y: root.captionBaseline - baselineOffset
-        inset: Tokens.settingsRowInset
+        width: parent.width - root.inset
+        y: PixelGrid.snap(root.captionBaseline, root.pixelRatio) - baselineOffset
+        inset: root.inset
         text: root.caption
         detail: root.captionDetail
     }
@@ -73,7 +76,7 @@ Item {
     Column {
         id: column
         // At the section header's foot, which ends with the header's gap to its group.
-        y: header.visible ? Math.round(header.y + header.height) : 0
+        y: header.visible ? PixelGrid.snap(header.y + header.height, root.pixelRatio) : 0
         width: parent.width
     }
 
@@ -85,8 +88,8 @@ Item {
         topPadding: Tokens.spacingXs
         bottomPadding: Tokens.spacingSm
         width: parent.width
-        leftPadding: Tokens.settingsRowInset
-        rightPadding: Tokens.settingsRowInset
+        leftPadding: root.inset
+        rightPadding: root.inset
         text: root.footnote
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily

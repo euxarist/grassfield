@@ -96,6 +96,7 @@ TextArea 1.0 TextArea.qml
 internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
+internal IconSoftware IconSoftware.qml
 internal FieldFrame FieldFrame.qml
 internal HoverInk HoverInk.qml
 internal HitRoom HitRoom.qml
