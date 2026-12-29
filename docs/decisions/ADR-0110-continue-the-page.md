@@ -21,8 +21,8 @@ Ways looked at:
 
 ## Decision
 
-1. **The browser is asked as a person would ask it.** On the command, the window in front gets Ctrl+L then Ctrl+C, sent to it alone and only while it is the
-   active one, then the keys that give the page its keyboard back where it was: Ctrl+F6 in Chromium's family, Ctrl+F then Esc in Firefox's, Esc elsewhere. The page itself receives none of these last ones. (Tried with Chromium 159 and Firefox 162.)
+1. **The browser is asked as a person would ask it.** On the command, the window in front gets Ctrl+L then Ctrl+Insert (copy; Ctrl+C would stop a
+   program in a page that is a terminal), sent to it alone and only while it is the active one, then the keys that give the page its keyboard back where it was: Ctrl+F6 in Chromium's family, Ctrl+F then Esc in Firefox's, Esc elsewhere. The page itself receives none of these last ones. (Tried with Chromium 159 and Firefox 162.)
 2. **The clipboard is lent, and given back.** The clipboard's helper, started for this one reading (`--address`), puts aside what is copied, in all its types,
    and gives it back once the address is read, as it does for an emoji (ES-7). Neither the history nor Connect takes that copy for one of the person's.
 3. **Only that window's copy is an address**: the process that wrote it must be the window's (the compositor, for an X11 window), it must be one line, and http or https
@@ -41,8 +41,8 @@ Ways looked at:
 - It works the day a new browser is installed, without us.
 - A page that takes Ctrl+L for itself (an editor in a page) gives no address, which is said after 6 s; or its own selection, and when that is an address, it is the one that leaves. A page
   could do it on purpose: it can also send its visitors elsewhere without that, so the device's browser is no worse off.
-- For those 6 s the clipboard is lent: a link copied by hand in that same browser is taken for the page's. A browser that answers later than that leaves its address on the
-  clipboard, as a copy. The primary selection (the middle click) holds the address afterwards: that is what the browser does with a selection.
+- For those 6 s at most the clipboard is lent: a link copied by hand in that same browser is taken for the page's; what another program copies stays. Once the clipboard is given back nothing is
+  taken back any more, so a browser that answers later than that leaves its address on the clipboard, as a copy. The primary selection (the middle click) holds the address afterwards: that is what the browser does with a selection.
 - KDE Connect on Android opens a page at once when it is in front; when it is not, Android has it show a notification to tap. On an iPhone it must be open. This is
   theirs, and the computer cannot see it: it says "Sent", not "Opened".
 - Exception to Q-163, asked by the owner (Q-167). No service, dependency or directory is added.

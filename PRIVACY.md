@@ -65,7 +65,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   are on, and shows your computer's name to devices nearby. A device you pair receives your computer's battery level and, unless you turn
   it off, what is playing; and, once you allow each, what you copy, the text of this computer's notifications, and, for another Grassfield
   computer, the names of your open desktops, apps and documents. "Continue on" asks the browser for the page's address, at that moment
-  only, and sends it to the device you chose; it is written nowhere here. The page of a private window does not leave when the browser
+  only, and sends it to the device you chose; it is written nowhere here. A browser
+  that answers too late leaves it on the clipboard, as something you copied. The page of a private window does not leave when the browser
   says that it is one: Chromium, Firefox and Sanaga do, others do not.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.

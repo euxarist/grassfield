@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <utility>
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -28,19 +29,19 @@ Insertion::Insertion(QByteArray display, QString glyph, Output output, Quit quit
     , m_output(std::move(output))
     , m_quit(std::move(quit))
 {
-    for (QTimer *t : {&m_keepDeadline, &m_quiet, &m_unread, &m_echo})
+    for (QTimer *t : {&m_keepDeadline, &m_quiet, &m_unread, &m_more})
         t->setSingleShot(true);
     connect(&m_keepDeadline, &QTimer::timeout, this, [this] {
         if (m_state == State::Keeping)
             take(); // with what was read in time
     });
     connect(&m_quiet, &QTimer::timeout, this, [this] { giveBack("DONE read"); });
-    connect(&m_unread, &QTimer::timeout, this, [this] {
-        giveBack(m_read ? "DONE read" : m_unwanted ? "" : !m_sent ? "DONE cancelled" : m_glyph.isEmpty() ? "DONE none" : "DONE unread");
-    });
-    connect(&m_echo, &QTimer::timeout, this, [this] {
-        if (m_replaced || m_kept.isEmpty())
-            m_quit(0); // nothing is served
+    connect(&m_unread, &QTimer::timeout, this, [this] { over(); });
+    connect(&m_more, &QTimer::timeout, this, [this] {
+        if (m_state == State::Reading)
+            m_toCome = 0; // the last one: the loan ends with it
+        else
+            over();
     });
 }
 
@@ -67,8 +68,7 @@ int Insertion::start()
                                     [this](const QByteArray &mime, int out) { send(mime, out); },
                                     [this] {
                                         // Another copy took the clipboard: nothing to give back any more, but for the one that was asked for.
-                                        m_replaced = m_replaced || m_state == State::GivenBack;
-                                        if (!m_glyph.isEmpty() || (m_replaced && !m_echo.isActive()))
+                                        if (!m_glyph.isEmpty() || m_state == State::GivenBack)
                                             m_quit(0);
                                     },
                                     [this](const QString &) { m_quit(1); },
@@ -96,7 +96,7 @@ void Insertion::command(const QByteArray &line)
     if (line == "CANCEL") {
         if (letGo())
             m_output("DONE cancelled");
-        else
+        else if (!m_unwanted)
             giveBack("DONE cancelled");
     } else if ((line == "SENT" || line.startsWith("SENT ")) && m_state == State::Lent && !m_sent) {
         const QList<QByteArray> words = line.split(' ');
@@ -107,24 +107,24 @@ void Insertion::command(const QByteArray &line)
         m_unread.start(m_glyph.isEmpty() ? kCopyMs : kUnreadMs);
     } else if (line == "AGAIN" && m_glyph.isEmpty() && m_sent) {
         ++m_toCome;
-        if (m_state == State::GivenBack)
-            m_echo.start(kEchoMs); // it crossed the answer
     }
 }
 
 void Insertion::shellGone()
 {
     m_output = [](const QByteArray &) {}; // nobody reads any more
-    if (m_state != State::GivenBack && !letGo())
+    if (!letGo() && !m_unwanted)
         giveBack("");
 }
 
-// The browser was sent its keys, and its copy has not come: the loan goes on until it does, or until its time is over. Given back sooner,
-// the former copy would be lost to that one, which the history would take for the person's. Whether it is so.
+// The browser was sent its keys, and its copy has not come, or not the last: the loan goes on until it does, or until its time is over. Given back
+// sooner, the former copy would be lost to that one, which the history would take for the person's. Whether that begins now.
 bool Insertion::letGo()
 {
-    m_unwanted = m_unwanted || (m_glyph.isEmpty() && m_sent && m_state == State::Lent);
-    return m_unwanted && m_state == State::Lent;
+    if (m_unwanted || !m_glyph.isEmpty() || !m_sent || (m_state != State::Lent && m_state != State::Reading))
+        return false;
+    m_unwanted = true;
+    return true;
 }
 
 // --- The former copy ----------------------------------------------------------------------------------------------------------
@@ -144,15 +144,11 @@ void Insertion::selection(WaylandClipboard::Offer *offer)
         readEnded(false);
         m_wl->release(m_offer);
         m_offer = nullptr;
-        m_state = m_replaced ? State::GivenBack : State::Lent;
+        m_state = State::Lent;
     }
     // Another loan, or its end, is no copy.
     if (m_state == State::Lent && m_glyph.isEmpty() && offer && !passing) {
         copied(offer);
-        return;
-    }
-    if (m_state == State::GivenBack && m_echo.isActive() && offer && !passing) {
-        echoed(offer);
         return;
     }
     if (m_state != State::Keeping) {
@@ -223,34 +219,7 @@ void Insertion::readable()
             return;
         }
         if (address) {
-            const QByteArray text = n == 0 ? m_bytes.trimmed() : QByteArray();
-            const bool nothing = n == 0 && m_bytes.isEmpty();
-            readEnded(false);
-            if (nothing && !m_replaced) {
-                // The browser made another one meanwhile, which is on its way.
-                m_wl->release(m_offer);
-                m_offer = nullptr;
-                m_state = State::Lent;
-                return;
-            }
-            const bool other = m_writer != 0 && !(m_writer > 1 && (m_writer == m_window || (m_x11 && m_writer == m_compositor)));
-            // The service reads it as an address (Peer.cpp, pageAddress); here, that it is one line that could be.
-            const bool line = std::none_of(text.cbegin(), text.cend(), [](char byte) { return static_cast<unsigned char>(byte) <= ' ' || byte == 0x7f; });
-            const QByteArray found = line && (text.startsWith("https://") || text.startsWith("http://")) ? "ADDRESS " + text : QByteArray("DONE none");
-            if (m_replaced) {
-                m_state = State::GivenBack;
-                // The same address once more, or the one that was no longer waited for.
-                if (nothing || (!other && found.startsWith("ADDRESS ") && (found == m_outcome || !m_outcome.startsWith("ADDRESS "))))
-                    offerKept();
-                else
-                    m_quit(0);
-                return;
-            }
-            // Another program's, at the same moment: it is a copy as any other, and stays.
-            if (other)
-                leaveCopy();
-            else
-                giveBack(found);
+            addressRead(n == 0);
             return;
         }
         readEnded(n == 0);
@@ -293,60 +262,99 @@ void Insertion::copied(WaylandClipboard::Offer *offer)
         leaveCopy();
         return;
     }
-    --m_toCome;
-    if (m_unwanted) {
-        m_wl->release(offer);
-        giveBack("");
-        return;
-    }
-    if (plan.refusal != ClipLogic::Refusal::None || plan.kind != ClipLogic::Kind::Text) {
-        m_wl->release(offer);
-        giveBack(plan.refusal == ClipLogic::Refusal::Secret ? "DONE private" : "DONE none");
-        return;
-    }
-    if (!readCopy(offer, plan.reads().value(0)))
-        giveBack("DONE none");
-}
-
-// Begins to read what the browser copied, and who writes it.
-bool Insertion::readCopy(WaylandClipboard::Offer *offer, const QByteArray &type)
-{
+    m_toCome = std::max(0, m_toCome - 1);
+    if (!std::exchange(m_came, true) && !m_unwanted)
+        m_output("COPIED"); // it need not be asked for again
+    // Reading it says who wrote it, which nothing else does. One marked as a password is never asked for: only its mark is.
+    m_text = plan.refusal == ClipLogic::Refusal::None && plan.kind == ClipLogic::Kind::Text;
+    m_secret = plan.refusal == ClipLogic::Refusal::Secret;
+    m_type = m_secret ? QByteArray("x-kde-passwordManagerHint") : plan.reads().value(0, offer->types.value(0));
     m_state = State::Reading;
     m_offer = offer;
     m_bytes.clear();
     m_writer = 0;
-    m_fd = m_wl->receive(offer, type, true);
-    if (m_fd < 0)
-        return false;
-    m_notifier = new QSocketNotifier(m_fd, QSocketNotifier::Read, this);
-    connect(m_notifier, &QSocketNotifier::activated, this, [this] { readable(); });
-    return true;
-}
-
-// A copy right after the end: another one that the browser was asked for, or the person's, which stays.
-void Insertion::echoed(WaylandClipboard::Offer *offer)
-{
-    m_replaced = true;
-    --m_toCome;
-    const ClipLogic::Plan plan = ClipLogic::plan(offer->types, offer->tooMany);
-    if (plan.refusal == ClipLogic::Refusal::None && plan.kind == ClipLogic::Kind::Text) {
-        if (!readCopy(offer, plan.reads().value(0)))
-            m_quit(0);
+    m_fd = offer->types.contains(m_type) ? m_wl->receive(offer, m_type, true) : -1;
+    if (m_fd < 0) {
+        addressRead(true);
         return;
     }
-    m_wl->release(offer);
-    if (plan.refusal == ClipLogic::Refusal::Secret && m_outcome == "DONE private")
-        offerKept();
-    else
-        m_quit(0);
+    m_notifier = new QSocketNotifier(m_fd, QSocketNotifier::Read, this);
+    connect(m_notifier, &QSocketNotifier::activated, this, [this] { readable(); });
+}
+
+// The copy was read, `whole` or up to kAddressBytes.
+void Insertion::addressRead(bool whole)
+{
+    const QByteArray text = whole && m_text ? m_bytes.trimmed() : QByteArray();
+    const bool nothing = whole && m_bytes.isEmpty();
+    readEnded(false);
+    if (nothing && !m_secret) {
+        // The browser made another one meanwhile, which is on its way.
+        m_wl->release(m_offer);
+        m_offer = nullptr;
+        m_state = State::Lent;
+        if (!m_outcome.isEmpty() && !m_more.isActive())
+            giveBack(m_outcome);
+        return;
+    }
+    const bool window = m_writer > 1 && (m_writer == m_window || (m_x11 && m_writer == m_compositor));
+    // Another program's, at the same moment: it is a copy as any other, and stays. (A mark that says nothing, as GTK 4 leaves it, names nobody:
+    // it is taken for the browser's.)
+    if (!window && !(m_secret && nothing)) {
+        leaveCopy();
+        return;
+    }
+    // The service reads it as an address (Peer.cpp, pageAddress); here, that it is one line that could be.
+    const bool line = std::none_of(text.cbegin(), text.cend(), [](char byte) { return static_cast<unsigned char>(byte) <= ' ' || byte == 0x7f; });
+    answered(m_secret                                                                  ? QByteArray("DONE private")
+                 : line && (text.startsWith("https://") || text.startsWith("http://")) ? "ADDRESS " + text
+                                                                                       : QByteArray("DONE none"));
+}
+
+// One of the browser's copies came; the first says what is answered. While others may follow, the clipboard is lent again: they are the
+// browser's too, and nobody records them.
+void Insertion::answered(const QByteArray &outcome)
+{
+    m_wl->release(m_offer);
+    m_offer = nullptr;
+    if (m_outcome.isEmpty())
+        m_outcome = outcome;
+    if (m_toCome == 0) {
+        giveBack(m_outcome);
+        return;
+    }
+    m_state = State::Lent;
+    m_more.start(kMoreMs);
+    if (!lend())
+        m_quit(1);
+}
+
+// Its time is over.
+void Insertion::over()
+{
+    if (m_state == State::Reading) {
+        if (!std::exchange(m_late, true)) {
+            m_unread.start(kReadMs);
+            return;
+        }
+        if (m_secret && m_outcome.isEmpty())
+            m_outcome = "DONE private"; // its mark is enough to say that
+    }
+    const char *why = m_read ? "DONE read" : !m_sent ? "DONE cancelled" : m_glyph.isEmpty() ? "DONE none" : "DONE unread";
+    giveBack(m_outcome.isEmpty() ? QByteArray(why) : m_outcome);
 }
 
 // What was copied meanwhile stays on the clipboard: it is newer than the former copy.
 void Insertion::leaveCopy()
 {
+    readEnded(false);
+    m_wl->release(m_offer);
+    m_offer = nullptr;
     m_unread.stop();
+    m_more.stop();
     m_state = State::GivenBack;
-    m_output("DONE cancelled");
+    if (!m_unwanted)
+        m_output(m_outcome.isEmpty() ? QByteArray("DONE cancelled") : m_outcome);
     m_quit(0);
 }
 
@@ -359,15 +367,17 @@ void Insertion::take()
     m_wl->release(m_offer);
     m_offer = nullptr;
     m_state = State::Taking;
-    if (m_glyph.isEmpty()) {
-        if (!m_wl->setSelection({"x-kde-passwordManagerHint", ClipLogic::kPassingType, ClipLogic::kNextPassesType}))
-            m_quit(1);
-        return;
-    }
+    if (!lend())
+        m_quit(1);
+}
+
+bool Insertion::lend()
+{
+    if (m_glyph.isEmpty())
+        return m_wl->setSelection({"x-kde-passwordManagerHint", ClipLogic::kPassingType, ClipLogic::kNextPassesType});
     // UTF-8 only: a glyph has no Latin-1 form. Marked as a password is, so that no clipboard history keeps it (this one knows it by
     // kPassingType).
-    if (!m_wl->setSelection({"text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "x-kde-passwordManagerHint", ClipLogic::kPassingType}))
-        m_quit(1);
+    return m_wl->setSelection({"text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "x-kde-passwordManagerHint", ClipLogic::kPassingType});
 }
 
 void Insertion::send(const QByteArray &mime, int fd)
@@ -476,33 +486,15 @@ void Insertion::giveBack(const QByteArray &outcome)
     m_keepDeadline.stop();
     m_quiet.stop();
     m_unread.stop();
+    m_more.stop();
     m_state = State::GivenBack;
-    if (!outcome.isEmpty())
+    if (!outcome.isEmpty() && !m_unwanted)
         m_output(outcome);
-    if (!lent) {
-        m_quit(0); // nothing was taken
-        return;
-    }
-    m_outcome = outcome;
-    if (m_glyph.isEmpty() && m_toCome > 0)
-        m_echo.start(kEchoMs);
-    offerKept();
-}
-
-// The former copy, on the clipboard again.
-void Insertion::offerKept()
-{
-    if (m_replaced && m_toCome <= 0)
-        m_echo.stop();
-    m_replaced = false;
-    m_wl->release(m_offer);
-    m_offer = nullptr;
-    if (m_kept.isEmpty()) {
-        // Nothing was there: the clipboard is empty again as this process ends, once it is ours.
-        if (m_glyph.isEmpty())
+    if (!lent || m_kept.isEmpty()) {
+        // Nothing was taken, or nothing was there: the clipboard is empty again as this process ends, once it is ours.
+        if (lent && m_glyph.isEmpty())
             m_wl->setSelection({ClipLogic::kPassingType});
-        if (!m_echo.isActive())
-            m_quit(0);
+        m_quit(0);
         return;
     }
     QList<QByteArray> types;

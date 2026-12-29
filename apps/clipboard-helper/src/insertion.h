@@ -5,8 +5,8 @@
 //
 // grassfield-clipboard-helper --address (docs/specs/connect.md CN-25): the clipboard lent the other way, to one copy that Grassfield asks a
 // browser for, the address of its page. The shell sends that window its own keys (the address, copy); this process reads the copy they make, only
-// when that window's process wrote it, and gives back what was there before. A private window marks what is copied in it as a password: its
-// address is not read.
+// when that window's process wrote it, and gives back what was there before. Every other copy is the person's and stays. A private window marks what
+// is copied in it as a password: its address is not read, only who wrote that mark.
 #pragma once
 
 #include "wlclient.h"
@@ -39,9 +39,11 @@ public:
     static constexpr int kUnreadMs = 10000;
     // How long a browser may take to copy its page's address after the keys.
     static constexpr int kCopyMs = 6000;
-    // The shell asks for that copy again while none comes ("AGAIN"), and a busy browser may then make several: how long after the end one of those
-    // still to come is no copy of the person's.
-    static constexpr int kEchoMs = 5000;
+    // And to hand it over, when it came just before that time is over.
+    static constexpr int kReadMs = 3000;
+    // The shell asks for that copy again while none comes ("AGAIN"), and a busy browser may then make several, one right after the other: how
+    // long the loan goes on after each while some are still to come. Once the former copy is given back, nothing is taken back any more.
+    static constexpr int kMoreMs = 800;
     static constexpr qsizetype kAddressBytes = 4096;
 
     using Output = std::function<void(const QByteArray &line)>;
@@ -71,14 +73,15 @@ private:
     void readable();
     void readEnded(bool whole);
     void copied(WaylandClipboard::Offer *offer);
+    void addressRead(bool whole);
+    void answered(const QByteArray &outcome);
+    void over();
+    bool lend();
     void leaveCopy();
     bool letGo();
     void take();
     void send(const QByteArray &mime, int fd);
     void giveBack(const QByteArray &outcome);
-    void offerKept();
-    void echoed(WaylandClipboard::Offer *offer);
-    bool readCopy(WaylandClipboard::Offer *offer, const QByteArray &type);
     void closeWriter(Writer *w);
     // Whether the process that reads what is written to `fd` is the window's (or the compositor, which reads for an X11 window).
     bool askedByWindow(int fd) const;
@@ -98,11 +101,14 @@ private:
     int m_fd = -1;
     qint64 m_writer = 0; // who wrote the address, 0 not known; -1: more than one, or one that was not known
     bool m_x11 = false;
-    bool m_unwanted = false; // the browser's copy is on its way, and nobody waits for it any more
-    QByteArray m_outcome; // what was answered, "ADDRESS <address>" or the reason
+    bool m_unwanted = false; // the browser's copy is on its way, and nobody waits for its address any more
+    bool m_text = false; // what is being read is the copy's text
+    bool m_secret = false; // the copy is marked as a password: only who wrote that mark is read
+    bool m_came = false; // one of them came
+    bool m_late = false; // the last one is waited for past the time
+    QByteArray m_outcome; // the browser's answer, "ADDRESS <address>" or the reason, while others may still come
     int m_toCome = 0; // the copies asked for that did not come
-    QTimer m_echo; // runs for kEchoMs after the end, while some are to come
-    bool m_replaced = false; // the former copy, given back, was replaced by another one
+    QTimer m_more; // runs for kMoreMs after each, while some are to come
     QSocketNotifier *m_notifier = nullptr;
     QList<QPair<QByteArray, QByteArray>> m_kept;
     qint64 m_keptBytes = 0;

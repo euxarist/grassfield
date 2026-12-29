@@ -859,40 +859,54 @@ said a2 READY 5 >/dev/null
 ins a2 "SENT $$ x11"
 ins a2 AGAIN
 srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
+# Asked twice, a busy browser may copy it once more: the loan goes on for that one.
+check "address: it need not be asked for again" COPIED "$(said a2 COPIED 5)"
+srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
 check "address: the page's, as the browser copied it" "ADDRESS $page" "$(said a2 'ADDRESS .*' 5)"
 sleep 0.2
 paste_is "address: the copy made before is back" ins "text/plain;charset=utf-8" "copied before"
 paste_is "address: in all its types" ins text/html "<b>copied before</b>"
 check "address: the history was asked nothing" "$offers" "$(count "$tmp/insh.out" '^O\|')"
 check "address: neither was Connect" "$heard" "$(count "$tmp/annb.out" '^O\|')"
-# Asked twice, a busy browser copies it once more: the former copy is given back again.
-srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
+# Once it is told, the same address copied again is the person's, and stays.
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+srv ins "SELECT text/plain|hex:$(hex "$page")"
 sleep 0.3
-paste_is "address: a second copy of it changes nothing" ins "text/plain;charset=utf-8" "copied before"
-paste_is "address: in no type" ins text/html "<b>copied before</b>"
+check "address: copied by the person after it, it stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
 check "address: which is told once" 1 "$(count "$tmp/a2.out" '^ADDRESS')"
 offers=$(count "$tmp/insh.out" '^O\|')
 heard=$(count "$tmp/annb.out" '^O\|')
 srv ins "SELECT text/plain|hex:$(hex 'copied after')"
 sleep 0.2
 check "address: the copy after it is one again, for both" "$((offers + 1)) $((heard + 1))" "$(count "$tmp/insh.out" '^O\|') $(count "$tmp/annb.out" '^O\|')"
-# A private window marks its copies as a password's: not read.
-receives=$(count "$tmp/ins.out" '^RECEIVE')
+# A private window marks its copies as a password's: only that mark is asked for, which says who wrote it.
+password_reads() { count "$tmp/ins.out" '^RECEIVE text'; }
 srv ins "SELECT text/plain|hex:$(hex 'copied before')"
 start_insert a3 ins ""
 said a3 READY 5 >/dev/null
-receives=$(count "$tmp/ins.out" '^RECEIVE')
+receives=$(password_reads)
 ins a3 "SENT $$ x11"
 ins a3 AGAIN
 srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(hex secret)"
+said a3 COPIED 5 >/dev/null
+srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(hex secret)"
 check "address: a private window's is not told" "DONE private" "$(said a3 'DONE private' 5)"
-check "address: nor read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+check "address: nor read" "$receives" "$(password_reads)"
 sleep 0.2
 paste_is "address: and what was copied is back" ins text/plain "copied before"
-srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(hex secret)"
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+srv ins "SELECT text/plain|hex:$(hex motdepasse) x-kde-passwordManagerHint|hex:$(hex secret)"
 sleep 0.3
-paste_is "address: after a second copy too" ins text/plain "copied before"
-check "address: not read either" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+check "address: a password copied after it stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+# GTK 4 marks it with a mark that says nothing: it is taken for the window's.
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+start_insert a8 ins ""
+said a8 READY 5 >/dev/null
+ins a8 "SENT $$ x11"
+srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:"
+check "address: a private window's whose mark is empty" "DONE private" "$(said a8 'DONE private' 5)"
+sleep 0.2
+paste_is "address: and what was copied is back after it" ins text/plain "copied before"
 n=0
 # Two copies one right after the other: the first one's data goes with it, whether the second is known by then or not.
 for gone in hang hex:; do
@@ -904,26 +918,32 @@ for gone in hang hex:; do
   srv ins "SELECT text/plain|$gone"
   sleep 0.2
   srv ins "SELECT text/plain|hex:$(hex "$page")"
-  check "address: the second of two copies ($gone)" "ADDRESS $page" "$(said "d$n" 'ADDRESS .*' 5)"
-  sleep 0.2
+  said "d$n" COPIED 5 >/dev/null
   srv ins "SELECT text/plain|$gone"
   sleep 0.2
   srv ins "SELECT text/plain|hex:$(hex "$page")"
-  sleep 0.3
+  check "address: the second of two copies ($gone)" "ADDRESS $page" "$(said "d$n" 'ADDRESS .*' 5)"
+  sleep 0.2
   paste_is "address: and what was copied is back after them all ($gone)" ins text/plain "copied before"
 done
-# Asked once, the same address copied after it is the person's, and stays.
-start_insert a7 ins ""
-said a7 READY 5 >/dev/null
-ins a7 "SENT $$ x11"
+# Two at once: the second comes before the clipboard is lent again. The history records neither, and Connect hears of none.
+start_insert e1 ins ""
+said e1 READY 5 >/dev/null
+offers=$(count "$tmp/insh.out" '^O\|')
+heard=$(count "$tmp/annb.out" '^O\|')
+ins e1 "SENT $$ x11"
+ins e1 AGAIN
+# shellcheck disable=SC2154
+kill -STOP "$pid_e1"
 srv ins "SELECT text/plain|hex:$(hex "$page")"
-said a7 'ADDRESS .*' 5 >/dev/null
+sleep 0.1
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+sleep 0.4
+kill -CONT "$pid_e1"
+check "address: two copies at once" "ADDRESS $page" "$(said e1 'ADDRESS .*' 5)"
 sleep 0.2
-taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
-srv ins "SELECT text/plain|hex:$(hex "$page")"
-sleep 0.3
-check "address: copied by the person after it, it stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
-srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+check "address: neither is one for the history nor for Connect" "$offers $heard" "$(count "$tmp/insh.out" '^O\|') $(count "$tmp/annb.out" '^O\|')"
+paste_is "address: and what was copied is back after two at once" ins text/plain "copied before"
 # What is no address of a page: a text, two lines, a file, one too long.
 for text in 'a word' "https://example.org/
 rm" file:///etc/hosts "https://example.org/$(printf 'a%.0s' {1..4200})"; do
@@ -947,6 +967,23 @@ srv ins "SELECT text/plain|hex:$(hex "$page")"
 check "address: copied by another program" "DONE cancelled" "$(said a4 'DONE cancelled' 5)"
 sleep 0.2
 check "address: whose copy stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+start_insert a9 ins ""
+said a9 READY 5 >/dev/null
+ins a9 "SENT $$"
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+srv ins "SELECT text/plain|hex:$(hex motdepasse) x-kde-passwordManagerHint|hex:$(hex secret)"
+check "address: a password copied in another program" "DONE cancelled" "$(said a9 'DONE cancelled' 5)"
+sleep 0.2
+check "address: which stays too" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+start_insert c3 ins ""
+said c3 READY 5 >/dev/null
+ins c3 "SENT $$"
+ins c3 CANCEL
+said c3 'DONE cancelled' 5 >/dev/null
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+srv ins "SELECT text/plain|hex:$(hex mine)"
+sleep 0.3
+check "address: and what is copied there when nobody waits any more" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
 srv ins APP_END
 # A window whose process is not known, and one that is no X11 window while the compositor writes (this server, for the next copies).
 srv ins "SELECT text/plain|hex:$(hex 'copied before')"
@@ -958,7 +995,7 @@ for whose in "" 0 "$$"; do
   srv ins "SELECT text/plain|hex:$(hex "$page")"
   check "address: nobody knows that it is the window's ($whose)" "DONE cancelled" "$(said "b$n" 'DONE cancelled' 5)"
 done
-# Nobody waits for it any more, and the browser has its keys: the loan goes on until its copy came, which nobody reads nor records.
+# Nobody waits for it any more, and the browser has its keys: the loan goes on until its copy came, which nobody is told of.
 srv ins "SELECT text/plain|hex:$(hex 'copied before')"
 sleep 0.2
 offers=$(count "$tmp/insh.out" '^O\|')
@@ -968,10 +1005,9 @@ said c1 READY 5 >/dev/null
 ins c1 "SENT $$ x11"
 ins c1 CANCEL
 check "address: cancelled after the keys" "DONE cancelled" "$(said c1 'DONE cancelled' 5)"
-receives=$(count "$tmp/ins.out" '^RECEIVE')
 srv ins "SELECT text/plain|hex:$(hex "$page")"
 sleep 0.3
-check "address: that copy is not read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+check "address: that copy is not told" "DONE cancelled" "$(tail -n 1 "$tmp/c1.out")"
 paste_is "address: and the former one is back all the same" ins text/plain "copied before"
 check "address: neither the history nor Connect was asked" "$offers $heard" "$(count "$tmp/insh.out" '^O\|') $(count "$tmp/annb.out" '^O\|')"
 # The same when the shell ends at that moment.
@@ -991,17 +1027,37 @@ srv ins "SELECT text/plain|hex:$(hex mine)"
 check "address: something was copied before the keys" "DONE cancelled" "$(said a5 'DONE cancelled' 5)"
 sleep 0.2
 check "address: that copy stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+# A private window's that never says who wrote it: its mark is enough, and what was copied is back.
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+start_insert f1 ins ""
+said f1 READY 5 >/dev/null
+ins f1 "SENT $$ x11"
+srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hang"
+check "address: a private window's that does not answer" "DONE private" "$(said f1 'DONE private' 11)"
+sleep 0.2
+paste_is "address: and what was copied is back after that one" ins text/plain "copied before"
 # A window that copies nothing; and nothing was there before: nothing is there after.
 srv ins "SELECT text/plain|hex:$(hex motdepasse) x-kde-passwordManagerHint|hex:$(hex secret)"
 start_insert a6 ins ""
 said a6 READY 5 >/dev/null
 ins a6 "SENT $$"
 check "address: a window that copies nothing is told" "DONE none" "$(said a6 'DONE none' 10)"
-# The one that comes when nobody waits for it any more goes the same way: the clipboard is empty again.
-srv ins "SELECT text/plain|hex:$(hex "$page")"
 # shellcheck disable=SC2154
 wait "$pid_a6" 2>/dev/null
 check "address: nothing to give back, it ends" 0 $?
+# Asked again and again for nothing: a link copied by hand after that is the person's.
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+start_insert a7 ins ""
+said a7 READY 5 >/dev/null
+ins a7 "SENT $$ x11"
+for _ in 1 2 3 4; do ins a7 AGAIN; done
+said a7 'DONE none' 10 >/dev/null
+sleep 0.2
+paste_is "address: none came, and what was copied is back" ins text/plain "copied before"
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+sleep 0.3
+check "address: a link copied by hand after it stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
 env -i PATH=/usr/bin "$helper" --address --insert x --display "$tmp/ins.sock" </dev/null >/dev/null 2>&1
 check "address: not with a glyph" 2 $?
 exec {annb}>&-

@@ -114,9 +114,9 @@ TestCase {
         verify(copy.indexOf('== "ab12" end; if not front() then return end;') > 0, copy);
         verify(copy.indexOf('pressed = front(); if pressed then send(c[1], c[2], "down")') > 0, copy);
         verify(copy.indexOf('window = "address:0xab12"') > 0, copy);
-        verify(copy.indexOf('{ { "CTRL", "L" }, { "CTRL", "C" } }') > 0, copy);
+        verify(copy.indexOf('{ { "CTRL", "L" }, { "CTRL", "Insert" } }') > 0, copy);
         const again = Logic.keysRequest("0xAB12", Logic.COPY_AGAIN);
-        verify(again.indexOf('{ { "CTRL", "C" } }') > 0, again);
+        verify(again.indexOf('{ { "CTRL", "Insert" } }') > 0, again);
         verify(Logic.COPY_AGAIN_MS.reduce((sum, ms) => sum + ms, 0) < 6000, "the helper waits for as long");
         for (const app of ["org.grassfield.Sanaga", "org.gnome.Epiphany", "qutebrowser", ""])
             verify(Logic.keysRequest("ab12", Logic.leaveAddress(app)).indexOf('{ { "", "Escape" } }') > 0, app);

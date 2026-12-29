@@ -58,6 +58,20 @@ extern const char kKeptType[];
 extern const char kPassingType[];
 // Beside it: the next copy is asked for by Grassfield (the address of a page, insertion.h), and is no copy of the person's either.
 extern const char kNextPassesType[];
+// A busy application may make that copy several times, and the loan is not renewed yet when the second one comes: how long those that follow
+// the first are taken for it too.
+constexpr qint64 kAskedMs = 1000;
+
+// Which copies are those. Told of every selection, with its types (none: the clipboard is empty) and the time.
+class Asked
+{
+public:
+    bool is(const QList<QByteArray> &types, qint64 nowMs);
+
+private:
+    bool m_next = false;
+    qint64 m_until = 0;
+};
 
 enum class Kind { None, Text, Image, Files };
 // Why an offer is not read. Secret: a password-manager or nspasteboard.org hint (the data is never requested).

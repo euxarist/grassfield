@@ -6,6 +6,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <utility>
 
 namespace ClipLogic
 {
@@ -227,6 +228,21 @@ qint64 Plan::cap(const QByteArray &type) const
     if (type == rtfType)
         return kRtfCap;
     return kPlainCap;
+}
+
+bool Asked::is(const QList<QByteArray> &types, qint64 nowMs)
+{
+    // A loan, renewed or not, or its end.
+    if (types.isEmpty() || types.contains(QByteArray(kPassingType))) {
+        m_next = types.contains(QByteArray(kNextPassesType));
+        m_until = 0;
+        return false;
+    }
+    if (std::exchange(m_next, false)) {
+        m_until = nowMs + kAskedMs;
+        return true;
+    }
+    return nowMs < m_until;
 }
 
 bool isSecretType(const QByteArray &type)
