@@ -81,7 +81,8 @@ namespace gf::connect {
         if (on) {
             Book& book = m_books[address];
             book.who.insert(who);
-            book.tries = std::max(book.tries, tries);
+            // The one that is under way is one of them.
+            book.tries = std::max(book.tries, book.session ? tries - 1 : tries);
             if (book.session)
                 book.session->letGo(false);
         } else if (found->who.remove(who); found->who.isEmpty()) {

@@ -350,7 +350,7 @@ namespace {
         obex->allows();
         ASSERT_TRUE(waitFor([this] { return !books->nameOf(bluez->kAddress, QStringLiteral("699123456")).isEmpty(); }));
         EXPECT_EQ(obex->opened, QStringList{kAsked});
-        EXPECT_EQ(obex->closed.size(), 1);
+        EXPECT_TRUE(waitFor([this] { return obex->closed.size() == 1; }));
         EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
         obex->asks = true;
         EXPECT_EQ(calls->setAllowed(bluez->kAddress, true), QString());

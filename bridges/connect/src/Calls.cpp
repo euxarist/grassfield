@@ -279,7 +279,7 @@ namespace gf::connect {
             m_notices.say(tr("The sound of the call stayed on the phone"), m_link.state(address) == CallLink::State::None
                               ? tr("“%1” was added without its calls. In Bluetooth settings, forget it, then add it again.").arg(name)
                               : tr("“%1” did not take it. Use the phone.").arg(name));
-            // Without a call that is shown, a sound that came goes back.
+            // The person was just told that it stayed there: a sound that came by itself goes back.
             for (const Gateway& gateway : m_telephony.gateways()) {
                 if (gateway.address == address && gateway.sound && !m_sound.value(gateway.path).wanted)
                     unasked(gateway.path);

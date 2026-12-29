@@ -126,8 +126,8 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there
      is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures. A phone's
      call (docs/specs/connect.md CN-12) has the name of who it is with between the two, elided past `ongoing.callNameMaxWidth`
-     (160), from the moment it is made or answered to its end. One call, the one that is going on, gives way to nothing, neither to newer
-     activities nor in a crowded bar; the others of a conference do (`Ongoing.js` `barName`, `holding`). The
+     (160), from the moment it is made or answered to its end. A call that rings, and one that is going on, give way to nothing, neither
+     to newer activities nor in a crowded bar; the others of a conference do (`Ongoing.js` `barName`, `holding`). The
      time moves every `ongoing.tickMs`. A click opens popup kind `ongoing` (`shell/overlay/OngoingPopover.qml`, `ongoing.popoverWidth`
      wide, on Grassfield.Ui's one popover form, `Popover`, as Now Playing: the panel class at the menu's elevation,
      `radius.popover`, docs/design-system.md section 12.10; it hangs `popover.tailHeight` under the bar, right-aligned on the
