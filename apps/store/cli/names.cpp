@@ -136,6 +136,22 @@ std::optional<QStringList> fromFedora(const QString &typed, const FedoraNames &t
     return std::nullopt;
 }
 
+QString groupId(const QString &typed, const FedoraNames &table)
+{
+    QString name = typed.toLower();
+    while (name.startsWith(QLatin1Char('@')) || name.startsWith(QLatin1Char('^')))
+        name.remove(0, 1);
+    if (table.groups.contains(name))
+        return name;
+    if (const QString joined = name.simplified().replace(QLatin1Char(' '), QLatin1Char('-')); table.groups.contains(joined))
+        return joined;
+    for (auto it = table.groups.cbegin(); it != table.groups.cend(); ++it) {
+        if (it->title.toLower() == name || it->titleFr.toLower() == name)
+            return it.key();
+    }
+    return name;
+}
+
 QStringList nearest(const QString &typed, const QStringList &names, int limit)
 {
     const QString word = typed.toLower();

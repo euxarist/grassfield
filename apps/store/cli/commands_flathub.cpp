@@ -275,6 +275,7 @@ int runRepoSwitch(const Invocation &in, bool on)
 int enableFlathub(const Invocation &in)
 {
     if (sys().flathubReady()) {
+        needArchApps();
         out().line(Grassland::tr("Flathub is on."));
         return exits::Done;
     }
@@ -311,6 +312,7 @@ int enableFlathub(const Invocation &in)
     out().line(Grassland::tr("Flathub is on, here and in the Store. Its apps are isolated, and install without a password."));
     if (!problem.isEmpty())
         out().note(Grassland::tr("Its list could not be read yet: %1").arg(clean(problem, 200)));
+    needArchApps();
     return exits::Done;
 }
 
@@ -435,6 +437,7 @@ int runSwitch(const Invocation &in)
         return exits::Usage;
     }
     const QString to = in.value(QStringLiteral("to")).toLower();
+    needArchApps();
     const Found f = isFileOrAddress(in.names.constFirst()) ? unsought(in.names.constFirst()) : look(in.names.constFirst(), {true, QString()});
     if (!f.found()) {
         sayNotFound(f);
@@ -448,6 +451,12 @@ int runSwitch(const Invocation &in)
             from = &c;
     }
     if (!next || (next->kind != Candidate::Kind::Repository && next->kind != Candidate::Kind::Flathub)) {
+        if (to == QLatin1String("flathub") && sys().flathubOn() && !sys().archAppsKnown()) {
+            Found unsure = f; // the list that says which app of Flathub's it is could not be read
+            unsure.candidates.clear();
+            sayNotFound(unsure, to);
+            return exits::Failed;
+        }
         out().error(Grassland::tr("%1 is not in the source “%2”.").arg(f.title, clean(to)));
         if (const QString off = sourcesOff(); !off.isEmpty())
             out().error(off);
@@ -462,8 +471,11 @@ int runSwitch(const Invocation &in)
     std::optional<Removal> removal;
     if (from->kind != Candidate::Kind::Flathub) {
         removal = planRemoval({from->id});
-        if (!removal)
+        if (!removal) { // said: a package that is never removed, most often
+            if (!next->installed)
+                out().error(Grassland::tr("To have both: %1").arg(QStringLiteral("grassland install --from-repo=%1 %2").arg(sourceWord(next->repo), next->id)));
             return exits::Failed;
+        }
         for (const QString &n : std::as_const(removal->names)) {
             if (n != from->id && !removal->translations.contains(n)) {
                 out().error(Grassland::tr("%1 needs the copy from %2: it cannot leave. To have both: %3").arg(n, sourceName(from->repo), QStringLiteral("grassland install --from-repo=%1 %2").arg(sourceWord(next->repo), next->id)));

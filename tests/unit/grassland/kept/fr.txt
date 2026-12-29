@@ -62,7 +62,7 @@ Par exemple :
 [0]
 
 $ grassland help history
-grassland history [list | info <numéro> | undo <numéro>]
+grassland history [list | info <numéro> | undo <numéro> | undo last]
 Afficher ce qui a été installé et supprimé, et l’annuler.
 
   --all  afficher tous les résultats
@@ -114,7 +114,7 @@ $ grassland remove --assumeno ripgrep
 ripgrep      15.1.0-1  8,4 Mo
 Supprimés aussi, parce que rien d’autre n’en a besoin (1) :
   pcre2
-Place libérée : 16,8 Mo.
+Cela libère 16,8 Mo.
 Rien n’a été modifié.
 [1]
 
@@ -220,7 +220,7 @@ Rien pour l’instant.
 [0]
 
 $ grassland history info 99
-(error) Il n’y a pas de changement numéro 99. Pour les lister : grassland history
+(error) Aucun paquet n’a encore changé.
 [1]
 
 $ grassland needs-restarting

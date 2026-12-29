@@ -49,6 +49,9 @@ struct AppStreamTools {
     std::function<bool(const QString &url, const QString &file, qint64 maxBytes, int timeoutMs)> download;
 };
 
+// This computer's own: pacman, its keyring, and the download under fetch.h's rules (a file:// only through dev plumbing).
+AppStreamTools systemAppStreamTools();
+
 // The cached copy (Origin::Fetched), or Origin::None when there is none.
 AppStreamData readFetched(const QString &cacheDir);
 

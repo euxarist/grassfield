@@ -3,9 +3,11 @@
 #include "cli.h"
 #include "operations.h"
 #include "storeenv.h"
+#include "system.h"
 #include "terminal.h"
 #include "words.h"
 
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -109,19 +111,40 @@ void UpdateLock::release()
     m_fd = -1;
 }
 
-bool UpdateLock::take()
+bool pacmanRuns()
 {
+    for (const QString &pid : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (!pid.at(0).isDigit())
+            continue;
+        const QByteArray name = readFile(QStringLiteral("/proc/") + pid + QStringLiteral("/comm"), 64).trimmed();
+        // The kernel keeps 15 letters: the Store's root program and the Store itself have the same, and only one is root's.
+        if (name == "pacman" || name == "packagekitd" || name == "grassland-helpe" || (name == "grassfield-stor" && QFileInfo(QStringLiteral("/proc/") + pid).ownerId() == 0))
+            return true;
+    }
+    return false;
+}
+
+bool UpdateLock::take(QString *why)
+{
+    const auto refuse = [&](const QString &text) {
+        if (why)
+            *why = text;
+        else
+            out().error(text);
+        release();
+        return false;
+    };
     QElapsedTimer since;
     since.start();
     bool said = false;
+    int orphan = 0;
     while (true) {
         if (m_fd < 0) {
             // Close-on-exec: what is started next never holds it (the Store's operations.cpp, takeUpdateLock).
             const int fd = ::open(QFile::encodeName(env::updateLock()).constData(), O_WRONLY | O_CREAT | O_CLOEXEC | O_NOCTTY, 0600);
             if (fd < 0) { // no lock can be taken there: waiting changes nothing
-                const int why = errno;
-                out().error(Grassland::tr("Omarchy’s update lock could not be opened: %1 (%2). Nothing was changed.").arg(env::updateLock(), QString::fromLocal8Bit(::strerror(why))));
-                return false;
+                const int problem = errno;
+                return refuse(Grassland::tr("Omarchy’s update lock could not be opened: %1 (%2). Nothing was changed.").arg(env::updateLock(), QString::fromLocal8Bit(::strerror(problem))));
             }
             if (::flock(fd, LOCK_EX | LOCK_NB) == 0)
                 m_fd = fd;
@@ -131,25 +154,25 @@ bool UpdateLock::take()
         const bool pacman = QFileInfo::exists(env::dbLock());
         if (m_fd >= 0 && !pacman)
             return true;
+        // pacman's lock is there and nothing that takes it runs, seen twice: one that ends removes it first.
+        orphan = m_fd >= 0 && !pacmanRuns() ? orphan + 1 : 0;
+        if (orphan > 2)
+            return refuse(Grassland::tr("An installation was cut and left its lock. Nothing was changed. To repair this: grassland doctor"));
         if (since.elapsed() > kWaitMs) {
-            if (m_fd < 0)
-                out().error(Grassland::tr("An update still runs. Nothing was changed: try again when it has finished."));
-            else
-                out().error(Grassland::tr("Another installation still runs, or one was cut and left its lock. Nothing was changed. To know which: grassland doctor"));
-            release();
-            return false;
+            return refuse(m_fd < 0 ? Grassland::tr("An update still runs. Nothing was changed: try again when it has finished.")
+                                   : Grassland::tr("Another installation still runs. Nothing was changed: try again when it has finished."));
         }
-        if (!said)
+        if (!said && orphan == 0)
             out().note(m_fd < 0 ? Grassland::tr("An update runs. Waiting for its end, one minute at most.") : Grassland::tr("Another installation runs. Waiting for its end, one minute at most."));
-        said = true;
+        said = said || orphan == 0;
         ::usleep(500 * 1000);
     }
 }
 
-bool waitForOthers()
+bool waitForOthers(QString *why)
 {
     UpdateLock lock;
-    return lock.take();
+    return lock.take(why);
 }
 
 QStringList pacmanErrors(const QString &log)

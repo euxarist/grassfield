@@ -1,6 +1,8 @@
 #include "appstreamsource.h"
 
 #include "childprocess.h"
+#include "fetch.h"
+#include "storeenv.h"
 
 #include <QDir>
 #include <QFile>
@@ -72,6 +74,20 @@ PackageFile packageFileFromPrint(const QByteArray &pacmanSp)
     if (!m.hasMatch() || !validVersion(m.captured(1)))
         return {};
     return PackageFile{url, m.captured(1)};
+}
+
+AppStreamTools systemAppStreamTools()
+{
+    AppStreamTools tools;
+    tools.pacman = env::pacman();
+    tools.gpg = env::gpg();
+    tools.pacmanGnupg = env::pacmanGnupg();
+    tools.bsdtar = env::bsdtar;
+    const bool devPlumbing = !env::fixture().isEmpty();
+    tools.download = [devPlumbing](const QString &url, const QString &file, qint64 maxBytes, int timeoutMs) {
+        return downloadTo(QUrl(url), file, FetchLimits{maxBytes, timeoutMs}, devPlumbing);
+    };
+    return tools;
 }
 
 AppStreamData readFetched(const QString &cacheDir)

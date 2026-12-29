@@ -1,0 +1,7 @@
+#!/bin/sh
+# A gpg for which every signature is a packager's that pacman's keyring trusts fully (verifyPacmanSignature).
+key=0123456789ABCDEF0123456789ABCDEF01234567
+case " $* " in
+  *" --verify "*) printf '[GNUPG:] NEWSIG\n[GNUPG:] GOODSIG 1 Packager\n[GNUPG:] VALIDSIG %s 2026-10-27 1 0 4 0 22 10 00 %s\n[GNUPG:] TRUST_FULLY 0 pgp\n' "$key" "$key" ;;
+  *" --list-keys "*) printf 'pub:f:255:22:1:1:::-:::scSC::::::23::0:\nfpr:::::::::%s:\n' "$key" ;;
+esac

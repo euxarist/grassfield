@@ -16,14 +16,14 @@ Non-goals: any third-party repository; `.rpm` and `.deb` files; a full-screen in
 - **GL2.** [1] Texts are English in the source and complete in French, in the person's language. A question takes `y`, `yes`, `o` and `oui` in both. The capital letter is the default: No whenever something changes.
 - **GL3.** [1] Without a terminal to answer in, a question is a no: nothing changes, exit 1. `-y` answers yes to "Continue?" and takes the recommended source. It never answers for the AUR, for a name found by
   likeness (an app's title), whether it comes or goes, for one of several installed packages that a name means, for a Flatpak that asks for more access, nor for an update of the whole system that was not asked for (GL29, GL30, GL34) or that also builds from the AUR (GL28): those stop, exit 1, and say which command to type.
-  A question reads what is typed after it: keys typed ahead are dropped.
+  A question reads what is typed after it: keys typed ahead are dropped. A choice takes the number or the name shown beside it (`flathub`); what is not understood is said, with what to type.
 - **GL3b.** [2] What was shown is what is done. Once nothing waits for a person and Omarchy's update lock is held, the plan is read again (the packages to install, remove, swap or build, their names and versions; for a removal, nothing more than was shown).
   When it is another one, because another terminal renewed the lists or changed a package meanwhile, nothing is done, and the command says to type it again. `mark` asks nothing, and `clean` has no list of packages to compare.
 - **GL4.** [1] No information by colour alone; `NO_COLOR` and a pipe give plain text. Third-party text loses its control and bidirectional characters. pacman's databases carry no signature, so a plan is refused when a version in it is not
   1 to 128 letters, digits and `:._+~-`, the update helper's rule. A table fits 80 columns, in French too.
-- **GL5.** [2] Progress is one line that fills, the horizon line, always with a number. In a pipe it is one line of text per stage.
+- **GL5.** [2] Progress is one line that fills, the horizon line, always with a number; while there is nothing to count yet, the words of the step alone, never cut by an empty bar. In a pipe it is one line of text per stage.
 - **GL6.** [1] Exit codes: 0 done; 1 refused, failed or answered no, or something found that needs the person (`doctor`, `needs-restarting`); 2 a command that is not understood; 100 `check-upgrade` when there are updates (as `dnf` documents it); 130 stopped by Ctrl+C before anything changed.
-  Once a command has changed something, nothing it says afterwards claims that nothing was changed, and a stop is 1.
+  Once a command has changed something, nothing it says afterwards claims that nothing was changed, and a stop is 1: Ctrl+C at a question is then a No, so that a restart that waits is still said.
 - **GL7.** [1] `--json` on the commands that read prints one document, `"version": 1`, and nothing else on the standard output. Fields are added, never renamed.
 - **GL8.** [1] It refuses to run as root and says why: Flatpaks and settings belong to the person; it asks for the password itself.
 - **GL9.** [1] A search answers in one second or less once its index is in the cache. Flathub's list (12 MB compressed) is indexed, not read again each time.
@@ -32,9 +32,9 @@ Non-goals: any third-party repository; `.rpm` and `.deb` files; a full-screen in
 ## Finding and choosing
 
 - **GL11.** [1] A name is looked for in this order, the first that answers wins: Arch's package of that exact name; the same in lower case; Fedora's table and rules [6]; what a package provides; an app by its id or its name. When several
-  packages provide it (`mariadb-server`), it asks. Nothing found: the nearest names, never chosen for the person.
+  packages provide it (`mariadb-server`), it asks. Nothing found: the package of a command (`convert`), else the nearest among the names of Arch and Fedora and the apps' titles, never chosen for the person. A path of the system (`/usr/bin/convert`) is sent to `provides`.
 - **GL12.** [1] `install` shows a table: number, source, version, size to download, what to know (recommended; isolated; verified; already installed). A source that is off or offline is one line under the table, with the command that turns it on.
-- **GL13.** [1] Copies are one app when their ids are equal (with or without `.desktop`), when their entries are, or when the signed catalogue says so. Never by name alone.
+- **GL13.** [1] Copies are one app when their ids are equal (with or without `.desktop`), when their entries are, or when the signed catalogue says so. Never by name alone. Which app a package is comes from Arch's list of apps: once Flathub is on, `install`, `info` and `switch` fetch it when this computer has none, as the Store does (`store.md` SR27b). Without it they say that Flathub's copy cannot be known, not that there is none.
 - **GL14.** [1] Recommended: the source already installed, else Arch's repositories and Omarchy's, else Flathub. Never the AUR. Omarchy's setups are listed when the catalogue has one, and never recommended here [7].
 - **GL15.** [2] The plan follows the choice: what is added, with sizes and totals, then "Continue? [y/N]". For a Flatpak, what it can reach comes first [3].
 
@@ -58,6 +58,7 @@ Continue? [y/N]:
 ## Arch's packages
 
 - **GL16.** [2] The checks run as the person first: no update left unfinished, pacman's lock and Omarchy's update lock free, a plan that changes no installed package, files the mirror still has, enough room. Root checks again that no update is left unfinished, pacman's lock and the plan.
+  pacman's lock with no pacman running is one that an installation cut in the middle left: said at once, with `doctor`, without the minute's wait.
   Omarchy's update lock is a file of the person's, so the command alone takes it, and holds it while the root program works.
   When packages are in each other's way, pacman says it only once it is root; the command reads it in the lists before any download, and gives `swap`.
 - **GL17.** [2] `/usr/lib/grassfield/grassland-helper <verb> <operation id> [names]`, started by `sudo` (R12). Verbs: `install`, `download`, `reinstall`, `remove`, `swap`, `mark-user`, `mark-dependency`, `clean`, `clean-all`, `unlock` [5]. It accepts exact names of the
@@ -86,9 +87,11 @@ Continue? [y/N]:
 - **GL27.** [4] `upgrade`: the system, then Flathub's apps, then the AUR's when it is on. `update` and `up` are the same command.
 - **GL28.** [4] In a Grassfield session it starts `/usr/lib/grassfield/grassfield-update-run` and follows its state; the password sheet is the desktop's. When that run needs a terminal, and everywhere else, it asks, then runs `omarchy-update` here. That update has a step that builds the AUR's new versions of
   every package no repository has, without a question and whether the AUR is on in Grassfield or not: when there are such packages, they are named and the question is one `-y` does not answer; when one of them has a name of Grassfield's or Omarchy's and the AUR has a newer one, it does not start (GL45b; when the AUR does not answer, a sentence says that this could not be checked, and the person's yes decides). The first Ctrl+C asks the run to stop, which it does only before pacman changes packages; the second leaves it running and says so.
+  They wait for nothing of the system's: when its update fails they are asked about all the same, and when the person says No to it nothing more is asked.
   Flathub's apps are listed, then asked for in one question; an app that asks for more access has its own, and a yes to it is no yes to the others.
 - **GL29.** [4] `upgrade <names>`: Flatpaks are updated alone. For a package of a repository it says that Arch updates the whole system together, and offers that.
 - **GL30.** [4] An install the system is too old for offers "Update, then install" (ADR-0080), and says that two passwords will be asked for. After the update everything that was asked for follows, the apps of Flathub, the AUR's and the setups too, with the same options. Not offered to `--downloadonly`.
+  When the update brings nothing that helps, because the servers do not have the files yet, it says so and to try again later, not to update once more.
 - **GL31.** [4] `needs-restarting` says "restart", "log out" or "nothing to do", with the reason, from the marks Updates reads (U14) and from the kernel in use, whose modules an update takes away. Exit 1 when something is needed. `-r`: only whether to restart, as `dnf`.
 - **GL32.** [4] `channel` prints Grassfield's channel; `channel stable`, `channel beta`, `channel off` and `channel repair` ask, then call `grassfield-channel-set`, with `--sudo` outside the session.
 
@@ -112,7 +115,7 @@ Continue? [y/N]:
   | Something else | `grassfield-report`, which the person reads before sharing |
 
 - **GL35.** [5] `audit` runs `arch-audit` when installed and gives, per package: the flaw's number, how serious it is, and whether an update repairs it. Not installed: offers to install it. The gravest first; `audit <names>` for some packages only. It says that it covers Arch's packages, not Flathub's or the AUR's.
-- **GL36.** [5] `history` reads pacman's log and Flatpak's history: number, day, what, how many. `history info N` lists the names. `history undo N` takes back an install or a removal through the ordinary plan, with today's versions, and says so. For an update it
+- **GL36.** [5] `history` reads pacman's log and Flatpak's history: number, day, what, how many. `history info N` lists the names. `history undo last` is for the last thing done: when that came from Flathub, which has no number, it changes nothing and gives the command that takes it back. `history undo N` takes back an install or a removal through the ordinary plan, with today's versions, and says so. For an update it
   sends to the system's snapshots (ADR-0105), in Settings › Updates, System Snapshots…, or in the start-up menu: packages are never brought back one by one. A change is a transaction of pacman's that changed something; its number counts from the start of the log.
 - **GL37.** [2] `clean` removes downloaded packages that are not installed any more. `clean all` empties the cache, after a question that says it is also what a repair reads.
 

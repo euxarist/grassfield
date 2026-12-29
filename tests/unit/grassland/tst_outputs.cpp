@@ -117,6 +117,39 @@ TEST_F(Outputs, FrenchInEightyColumns)
     m_screen = -1;
 }
 
+// The words of a step that cannot be measured yet have the whole line: "Waiting for your password, in the window of the system" was cut by an
+// empty bar. And a sentence longer than the terminal goes on the next line at a space.
+TEST_F(Outputs, NothingIsCutByAnEmptyBar)
+{
+    int screen = -1;
+    const winsize size{24, 80, 0, 0};
+    ASSERT_EQ(::openpty(&screen, &m_screen, nullptr, nullptr, &size), 0);
+    ::fcntl(screen, F_SETFL, O_NONBLOCK);
+    const int out = ::dup(1);
+    ::dup2(m_screen, 1);
+    Terminal::get().setup(QStringLiteral("never"), false);
+    const QString stage = QStringLiteral("Waiting for your password, in the window that asks for it");
+    Terminal::get().progress(stage, -1, QString());
+    Terminal::get().endProgress();
+    Terminal::get().line(QStringLiteral("word ").repeated(30).trimmed());
+    fflush(stdout);
+    ::dup2(out, 1);
+    ::close(out);
+    QByteArray shown;
+    char text[4096];
+    for (ssize_t n = 0; (n = ::read(screen, text, sizeof text)) > 0;)
+        shown.append(text, n);
+    ::close(screen);
+    ::close(m_screen);
+    m_screen = -1;
+    Terminal::get().setup(QStringLiteral("never"), false);
+    static const QRegularExpression movement(QStringLiteral("\x1b\\[[0-9;?]*[A-Za-z]")), row(QStringLiteral("[\r\n]+"));
+    const QStringList rows = QString::fromUtf8(shown).remove(movement).split(row, Qt::SkipEmptyParts);
+    ASSERT_EQ(rows.size(), 3) << qPrintable(rows.join(QLatin1Char('|')));
+    EXPECT_EQ(rows.constFirst(), stage);
+    EXPECT_TRUE(rows.at(1).endsWith(QStringLiteral("word")) && cells(rows.at(1)) <= 80) << qPrintable(rows.at(1));
+}
+
 TEST_F(Outputs, ForAProgram)
 {
     compare("json.txt", kAnswers);

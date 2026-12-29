@@ -36,8 +36,9 @@ public:
     ~UpdateLock();
     UpdateLock(const UpdateLock &) = delete;
     UpdateLock &operator=(const UpdateLock &) = delete;
-    // Waits up to a minute for the lock and for pacman's, and says so; false (said) when something else still runs.
-    bool take();
+    // Waits up to a minute for the lock and for pacman's, and says so; false when something else still runs, or when an installation that was cut
+    // left its lock, which no wait ends. The reason is said, or written to `why`.
+    bool take(QString *why = nullptr);
     void release();
 
 private:
@@ -45,7 +46,10 @@ private:
 };
 
 // The same wait, before a plan is read: nothing is held while a person reads it.
-bool waitForOthers();
+bool waitForOthers(QString *why = nullptr);
+
+// A pacman that runs now, by its name: what it holds open is root's to see.
+bool pacmanRuns();
 
 struct HelperWork {
     QString verb;        // install, download, reinstall, remove, swap, mark-user, mark-dependency, clean, clean-all, unlock

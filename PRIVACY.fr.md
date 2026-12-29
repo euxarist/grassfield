@@ -21,8 +21,9 @@ Ces services sont actifs à l'installation. Chacun peut être désactivé, sauf 
   désactiver : Réglages > Général > Mises à jour.
 - **Pochettes d'album.** Quand un lecteur désigne une pochette par une adresse web, Grassfield la prend sur ce site. Pour désactiver :
   Réglages > Confidentialité et sécurité > Pochettes d'album depuis Internet.
-- **Le Store.** À l'ouverture, il prend sa liste d'apps sur packages.grassfield.site et sur les serveurs de votre système. La fiche d'une app
-  prend ses captures à l'adresse que l'app indique, souvent un autre site. Pour désactiver les captures : les réglages du Store.
+- **Le Store.** À l'ouverture, il prend sa liste d'apps sur packages.grassfield.site et sur les serveurs de votre système. `grassland`,
+  son équivalent dans le terminal, prend aussi cette liste sur les serveurs de votre système, une fois Flathub activé. La fiche d'une
+  app prend ses captures à l'adresse que l'app indique, souvent un autre site. Pour désactiver les captures : les réglages du Store.
 
 packages.grassfield.site est servi par Cloudflare, qui peut garder des journaux techniques de connexion selon ses propres règles. Le
 programme qui y répond ne tient aucun journal.

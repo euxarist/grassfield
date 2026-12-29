@@ -78,6 +78,21 @@ QStringList nearCommands(const QString &typed)
     return nearest(typed, names, 3);
 }
 
+QString unknownCommandText(const QString &typed)
+{
+    // What people type from habit. By likeness, "uninstall" would be told "install".
+    static const QHash<QString, QString> habits{
+        {QStringLiteral("uninstall"), QStringLiteral("remove <name>")}, {QStringLiteral("delete"), QStringLiteral("remove <name>")}, {QStringLiteral("purge"), QStringLiteral("remove <name>")},
+        {QStringLiteral("add"), QStringLiteral("install <name>")},      {QStringLiteral("get"), QStringLiteral("install <name>")},   {QStringLiteral("find"), QStringLiteral("search <word>")},
+        {QStringLiteral("show"), QStringLiteral("info <name>")},        {QStringLiteral("undo"), QStringLiteral("history undo last")}, {QStringLiteral("repair"), QStringLiteral("doctor")},
+        {QStringLiteral("fix"), QStringLiteral("doctor")}};
+    const QString said = Grassland::tr("“%1” is not a command of grassland or dnf.").arg(typed);
+    if (QString command = habits.value(typed.toLower()); !command.isEmpty())
+        return said + QLatin1Char(' ') + Grassland::tr("To do it: %1").arg(QStringLiteral("grassland ") + command.replace(QLatin1String("<name>"), Grassland::tr("<name>")).replace(QLatin1String("<word>"), Grassland::tr("<word>")));
+    const QStringList near = nearCommands(typed);
+    return near.isEmpty() ? said : said + QLatin1Char(' ') + Grassland::tr("Did you mean: %1?").arg(near.join(QStringLiteral(", ")));
+}
+
 bool Invocation::has(const QString &option) const
 {
     for (const auto &[name, value] : options) {
@@ -270,11 +285,8 @@ QString problemText(const Invocation &in)
     case P::None:
     case P::NoCommand:
         return {};
-    case P::UnknownCommand: {
-        const QStringList near = nearCommands(in.about);
-        const QString said = Grassland::tr("“%1” is not a command of grassland or dnf.").arg(in.about);
-        return near.isEmpty() ? said : said + QLatin1Char(' ') + Grassland::tr("Did you mean: %1?").arg(near.join(QStringLiteral(", ")));
-    }
+    case P::UnknownCommand:
+        return unknownCommandText(in.about);
     case P::UnknownOption:
         return Grassland::tr("%1 is not an option here. See: grassland help %2").arg(in.about, in.command ? QString::fromLatin1(in.command->name) : QString()).trimmed();
     case P::RefusedOption:
@@ -457,7 +469,7 @@ QString usageOf(const QString &c)
         {QStringLiteral("mark"), QStringLiteral("mark user|dependency <name>…")},
         {QStringLiteral("repo"), QStringLiteral("repo [list | info <source> | enable <source> | disable <source>]")},
         {QStringLiteral("group"), QStringLiteral("group [list | info <group> | install <group>]")},
-        {QStringLiteral("history"), QStringLiteral("history [list | info <number> | undo <number>]")},
+        {QStringLiteral("history"), QStringLiteral("history [list | info <number> | undo <number> | undo last]")},
         {QStringLiteral("switch"), QStringLiteral("switch <app> --to <source>")},
         {QStringLiteral("swap"), QStringLiteral("swap <old> <new>")},
         {QStringLiteral("webapp"), QStringLiteral("webapp <address> [--name=<name>] [--icon=<file>]")},

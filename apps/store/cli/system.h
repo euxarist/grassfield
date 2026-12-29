@@ -29,8 +29,12 @@ public:
     const FedoraNames &fedora();
     const store::DenyList &deny();
 
-    // Arch's apps: the installed data, else the copy the Store or `--refresh` fetched; empty without either.
+    // Arch's apps: the installed data, else the copy the Store or fetchArchApps fetched; empty without either.
     const QList<App> &archApps();
+    // Whether one of the two is there: without it, which app of Flathub's a package of Arch's is cannot be known (GL13).
+    bool archAppsKnown() const;
+    // Fetches the copy as the Store does (from pacman's mirror, its signature checked). False when it could not.
+    bool fetchArchApps();
     // Flathub's, when the source is on and its data is there.
     const QList<App> &flathubApps();
     // The Store's signed catalogue, from its cache (checked again), if there is one.

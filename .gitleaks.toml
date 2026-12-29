@@ -79,3 +79,15 @@ paths = [
 regexes = [
   '''^\s*KEY = "0123456789abcdef"\s*$''',
 ]
+
+[[allowlists]]
+description = "The made-up fingerprint of the stand-in for gpg, the hexadecimal digits in order"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^tests/fixtures/grassland/bin/gpg$''',
+]
+regexes = [
+  '''^\s*key=0123456789ABCDEF0123456789ABCDEF01234567\s*$''',
+]
