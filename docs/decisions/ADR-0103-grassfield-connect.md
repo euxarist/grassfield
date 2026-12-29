@@ -299,6 +299,9 @@ be heard on the desk. `RejectSCO` is set for each phone as it arrives. `grassfie
 **Buttons in the capsule.** ADR-0074 P1 says that the capsule has none (Q-51.3). CN-12, accepted with Q-131, asks for Answer and Decline there: a call does not wait for a
 second click. The exception is a ringing phone call and nothing else. The owner kept them (Q-138).
 
+**The name in the bar** (added on 2026-12-29, asked by the owner). ADR-0074 leaves an item its symbol and its time. A phone's call has the caller's name between them for as long as it lasts: who one is talking to is
+what the bar is looked at for, and a call made on the phone has no capsule to say it.
+
 **What the engine adds** is the caller's name (its telephony plugin, open at pairing under "Say who is calling"), which many phones do not send over Bluetooth, and, for a
 phone that is not connected in Bluetooth, a notification that somebody calls.
 
