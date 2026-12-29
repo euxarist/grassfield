@@ -36,7 +36,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-22 | **An iPhone's message is answered in its notification** (R-6.16.7), when it is certain who wrote it: the notification has a name and words only, so the message is looked for among the iPhone's own. Found, one person: a field. A group, two that could be it, or none: no field | C7 built |
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
 | CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
-| CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+P. The browser gives the address by its own keys, on the command only; a private window's page stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
+| CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+B. The browser gives the address by its own keys, on the command only; a private window's page stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
 
 ## Parts
 
@@ -298,7 +298,7 @@ means nothing elsewhere (the Trash, a search, a server) says an empty address; a
 `shell/services/ContinuePage.qml`, CN-25, ADR-0110. No browser says which page it shows, so it is asked as a person would ask it.
 
 - **Where.** "Continue on “Pixel 9”" in the Window menu of a browser (an app whose desktop entry has the category `WebBrowser`), a row for each paired device in reach that may
-  have files. Super+Ctrl+P sends the page to the device the last one went to in this session, or to the only device, or to the only phone; with several and none of these, it says
+  have files. Super+Ctrl+B sends the page to the device the last one went to in this session, or to the only device, or to the only phone; with several and none of these, it says
   "Choose a device in the Window menu". A web app in a window of its own is no browser: it has no address to give.
 - **How.** The clipboard's helper is started for this reading (`grassfield-clipboard-helper --address`, docs/specs/clipboard.md "A page's address"). Once the window has the keyboard (2 s at most), it gets Ctrl+L then Ctrl+C,
   sent to it alone and by the letters' places on the keyboard (`ResumeLogic.keysRequest`), then Esc once the address is read or refused: the page has the keyboard back, and its field its selection. The clipboard holds again what it held.

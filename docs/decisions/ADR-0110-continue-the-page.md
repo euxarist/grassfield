@@ -28,7 +28,7 @@ Ways looked at:
 3. **Only that window's copy is an address**: the process that wrote it must be the window's, it must be one line, and http or https without a password in it.
 4. **A private window's page stays here.** Chromium, Firefox and Sanaga mark what is copied in a private window as a password; what is so marked is never read
    (R-6.16.5). It is said.
-5. **Only on a command, one page at a time.** A row for each device in the Window menu ("Continue on “Pixel 9”"), and Super+Ctrl+P. Nothing is read before, nothing
+5. **Only on a command, one page at a time.** A row for each device in the Window menu ("Continue on “Pixel 9”"), and Super+Ctrl+B. Nothing is read before, nothing
    follows the person from page to page, and no address is written in a journal, a file or a setting.
 6. **It goes where files may go**: the permission "Files" of the device, asked of nobody a second time. On a phone the engine's own "share a link" opens the page in
    its default browser. Another Grassfield computer shows it with a button, as for a document: nothing opens there by itself.

@@ -534,6 +534,18 @@
 "release": false,
 "repeat": false,
 "has_description": true,
+"modmask": 72,
+"submap": "",
+"key": "RETURN",
+"keycode": 0,
+"description": "Show or hide the drop-down terminal"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
 "modmask": 64,
 "submap": "",
 "key": "SPACE",
@@ -575,6 +587,18 @@
 "key": "semicolon",
 "keycode": 0,
 "description": "Emoji & Characters"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 68,
+"submap": "",
+"key": "B",
+"keycode": 0,
+"description": "Continue the page on another device"
 },
 {
 "locked": false,
@@ -971,6 +995,18 @@
 "key": "ESCAPE",
 "keycode": 0,
 "description": "Activity Monitor"
+},
+{
+"locked": true,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 65,
+"submap": "",
+"key": "ESCAPE",
+"keycode": 0,
+"description": "Bring the pointer back"
 },
 {
 "locked": true,
@@ -3320,6 +3356,18 @@
 "release": false,
 "repeat": false,
 "has_description": true,
+"modmask": 72,
+"submap": "",
+"key": "RETURN",
+"keycode": 0,
+"description": "Show or hide the drop-down terminal"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
 "modmask": 64,
 "submap": "",
 "key": "SPACE",
@@ -3361,6 +3409,18 @@
 "key": "semicolon",
 "keycode": 0,
 "description": "Emoji & Characters"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 68,
+"submap": "",
+"key": "B",
+"keycode": 0,
+"description": "Continue the page on another device"
 },
 {
 "locked": false,
@@ -3757,6 +3817,18 @@
 "key": "ESCAPE",
 "keycode": 0,
 "description": "Activity Monitor"
+},
+{
+"locked": true,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 65,
+"submap": "",
+"key": "ESCAPE",
+"keycode": 0,
+"description": "Bring the pointer back"
 },
 {
 "locked": true,

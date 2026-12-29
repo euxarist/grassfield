@@ -414,8 +414,8 @@ bind("SUPER + CTRL + V", "Clipboard history", shell("search", "clipboard"))
 -- phrases, which had it, have no key in this session: packaging/xdg-config/fcitx5).
 bind("SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))
 also("SUPER + semicolon", "SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))
--- The page of the browser in front goes on on the phone (docs/specs/connect.md CN-25, ADR-0110); P for page and phone.
-bind("SUPER + CTRL + P", "Continue the page on another device", shell("page", "continueOn"))
+-- The page of the browser in front goes on on the phone (docs/specs/connect.md CN-25, ADR-0110); B for browser.
+bind("SUPER + CTRL + B", "Continue the page on another device", shell("page", "continueOn"))
 -- Apps: F4 (owner decision Q-36) and the dedicated Apps media key (docs/specs/apps.md A11).
 bind("F4", "Apps", shell("apps", "toggle"))
 bind("XF86LaunchA", "Apps", shell("apps", "toggle"))
