@@ -323,6 +323,10 @@ namespace gf::connect {
         return awaited;
     }
 
+    bool Sessions::awaits(const QString& device) const {
+        return std::any_of(m_awaited.cbegin(), m_awaited.cend(), [&device](const Awaited& a) { return a.device == device; });
+    }
+
     bool Sessions::arrived(const QString& device, const QString& path) {
         const QFileInfo file(path);
         // By its name: it may have been saved again there since it was named.

@@ -145,7 +145,7 @@ namespace gf::connect {
 
     void Service::RequestPairing(const QString& device) { m_engine.requestPairing(device, answer()); }
 
-    void Service::AnswerPairing(const QString& device, bool accept) { m_engine.answerPairing(device, accept, answer()); }
+    void Service::AnswerPairing(const QString& device, bool accept, const QString& code) { m_engine.answerPairing(device, accept, code, answer()); }
 
     void Service::Unpair(const QString& device) { m_engine.unpair(device, answer()); }
 

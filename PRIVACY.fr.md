@@ -67,7 +67,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   fichiers qui n'ont pas pu être lus ou qui ne sont pas revenus (100 au plus), et où se trouve la fiche de récupération tant qu'elle est encore
   sur cet ordinateur. Les clés sont seulement dans le Coffre.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Connect ouvre des ports aux
-  réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches.
+  réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. Un appareil que vous jumelez reçoit le niveau de
+  batterie de votre ordinateur et, sauf si vous le refusez, ce qui est en lecture ; puis, une fois que vous autorisez chacun, ce que vous copiez,
+  le texte des notifications de cet ordinateur et, pour un autre ordinateur Grassfield, les noms de vos bureaux, apps et documents ouverts.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 - **Ce que vous avez fait pour la Recherche** : vos propres commandes, liens et remplacements de texte, avec les noms que vous leur avez

@@ -225,6 +225,8 @@ public:
     bool snapshotTool() const;
     // For the unit tests: a program in the place of pkexec. Not reachable from QML.
     void setElevator(const QString &program) { m_elevator = program; }
+    // As much for what runs as grassfield-connect-set.
+    void setConnectSet(const QString &program) { m_connectSet = program; }
     // The snapshot this computer runs from, 0 for none.
     int runningSnapshot() const;
     static QString snapshotFixture();
@@ -446,6 +448,7 @@ private:
     QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
     QString m_backupTool;
     QString m_elevator;
+    QString m_connectSet; // grassfield-connect-set (ADR-0103 D5)
     // Runs a program whose answer is JSON whatever its exit status (backup, snapshots): `input` to its standard input, then
     // finished(tag, ok, answer). `pending`: tag is a pending action until then.
     void askProgram(const QString &program, const QStringList &args, const QByteArray &input, const QString &verb, const QString &tag, bool pending, int timeoutMs);

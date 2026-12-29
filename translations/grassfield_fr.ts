@@ -8602,8 +8602,20 @@
         <translation>Jumelé avec cet ordinateur</translation>
     </message>
     <message>
+        <source>What It May Do…</source>
+        <translation>Ce qu’il peut faire…</translation>
+    </message>
+    <message>
+        <source>What %1 may do</source>
+        <translation>Ce que peut faire %1</translation>
+    </message>
+    <message>
         <source>Waiting for a phone or a tablet</source>
         <translation>En attente d’un téléphone ou d’une tablette</translation>
+    </message>
+    <message>
+        <source>Nothing yet. The device has to be on the same network as this computer, not on a guest network or behind a VPN. Otherwise, choose Done, then Add Address…</source>
+        <translation>Rien pour l’instant. L’appareil doit être sur le même réseau que cet ordinateur, et non sur un réseau d’invités ou derrière un VPN. Sinon, choisissez Terminé, puis Ajouter une adresse…</translation>
     </message>
 </context>
 <context>
@@ -8613,8 +8625,16 @@
         <translation>Partager le presse-papiers avec «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
-        <source>What you copy on one can be pasted on the other. A copied password never leaves this computer. You can change this at any time.</source>
-        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Un mot de passe copié ne quitte jamais cet ordinateur. Vous pourrez changer d’avis à tout moment.</translation>
+        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
+    </message>
+    <message>
+        <source>You can change this at any time.</source>
+        <translation>Vous pourrez changer d’avis à tout moment.</translation>
+    </message>
+    <message>
+        <source>What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
         <source>Share</source>
@@ -8684,12 +8704,12 @@
         <translation>Le nom ou le numéro de la personne qui appelle s’affiche ici. Pour répondre ici, connectez le téléphone en Bluetooth.</translation>
     </message>
     <message>
-        <source>What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.</source>
-        <translation>Ce que vous copiez ici peut être collé là-bas, sauf les mots de passe. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect.</translation>
+        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
-        <source>What you copy on one can be pasted on the other, except passwords.</source>
-        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre, sauf les mots de passe.</translation>
+        <source>What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
         <source>To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.</source>
@@ -8831,6 +8851,22 @@
     <message>
         <source>%1%, charging</source>
         <translation>%1&#xa0;%, en charge</translation>
+    </message>
+    <message>
+        <source>“%1” did not answer.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas répondu.</translation>
+    </message>
+    <message>
+        <source>Another change is still in progress. Try again when it is done.</source>
+        <translation>Une autre modification est encore en cours. Réessayez quand elle sera terminée.</translation>
+    </message>
+    <message>
+        <source>The change could not be made. Try again in a moment.</source>
+        <translation>La modification n’a pas pu être faite. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>The change could not be made: %1.</source>
+        <translation>La modification n’a pas pu être faite&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Files go to Downloads, links open in the browser, text goes to the clipboard. Only while this computer is unlocked.</source>
@@ -9018,6 +9054,10 @@
     <message>
         <source>Turning on Connect opens the firewall to private networks. An administrator’s password is needed.</source>
         <translation>Activer Connect ouvre le pare-feu aux réseaux privés. Le mot de passe d’un administrateur est nécessaire.</translation>
+    </message>
+    <message>
+        <source>Once Connect is on, the devices of your network can see this computer and its name. The devices you paired are kept while it is off.</source>
+        <translation>Une fois Connect activé, les appareils de votre réseau peuvent voir cet ordinateur et son nom. Vos appareils jumelés sont gardés quand il est désactivé.</translation>
     </message>
     <message>
         <source>Connect is not running. Turn it off, then on again.</source>
@@ -40123,16 +40163,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Connect</translation>
     </message>
     <message>
-        <source>“%1” wants to connect</source>
-        <translation>«&#xa0;%1&#xa0;» veut se connecter</translation>
-    </message>
-    <message>
         <source>Open Connect to compare the codes, then choose.</source>
         <translation>Ouvrez Connect pour comparer les codes, puis choisissez.</translation>
     </message>
     <message>
         <source>Open Connect</source>
         <translation>Ouvrir Connect</translation>
+    </message>
+    <message>
+        <source>“%1” wants to pair</source>
+        <translation>«&#xa0;%1&#xa0;» veut se jumeler</translation>
     </message>
     <message numerus="yes">
         <source>%n files in Downloads</source>
@@ -40344,6 +40384,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Les fichiers n’ont pas été envoyés à «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
+        <source>Not everything arrived</source>
+        <translation>Tout n’est pas arrivé</translation>
+    </message>
+    <message>
+        <source>Not everything arrived from “%1”</source>
+        <translation>Tout n’est pas arrivé de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The files were not sent</source>
+        <translation>Les fichiers n’ont pas été envoyés</translation>
+    </message>
+    <message>
         <source>It did not take them.</source>
         <translation>Il ne les a pas acceptés.</translation>
     </message>
@@ -40389,6 +40441,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>This computer was locked before the end.</source>
+        <translation>Cet ordinateur a été verrouillé avant la fin.</translation>
+    </message>
+    <message>
+        <source>The transfer stopped before the end. Try again.</source>
+        <translation>Le transfert s’est arrêté avant la fin. Réessayez.</translation>
+    </message>
+    <message>
+        <source>It is not connected any more.</source>
+        <translation>Il n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>Its arrival is not confirmed</source>
+        <translation>Son arrivée n’est pas confirmée</translation>
     </message>
 </context>
 <context>
