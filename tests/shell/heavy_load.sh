@@ -57,7 +57,7 @@ elif "--user" in a:
 STUB
 printf '#!/bin/sh\necho %s\n' "'[{\"time\":1798000000000000,\"sig\":11,\"exe\":\"/usr/lib/chromium/chromium\"},{\"time\":1798100000000000,\"sig\":11,\"exe\":\"/usr/lib/chromium/chromium\"}]'" >"$work/bin/coredumpctl"
 cat >>"$work/bin/coredumpctl" <<'STUB'
-case " $* " in *" info "*) printf '     Command Line: chromium https://meet.example/abc\n       #0  0x00007f12 _ZN5crash2meEv (chromium + 0x12)\n       #1  0x00007f13 n/a (/usr/lib/libEGL.so.1 + 0x9)\n' ;; esac
+case " $* " in *" info "*) printf '     Command Line: chromium https://meet.example/abc\n       #0  0x00007f12 _ZN5crash2meEv (libcef.so + 0x12)\n       #1  0x00007f13 n/a (/usr/lib/libEGL.so.1 + 0x9)\n' ;; esac
 STUB
 chmod +x "$work/bin/"*
 # The disk: a program and a service go on reading and writing while the check looks.
@@ -78,7 +78,7 @@ expect "the start that froze is told from the one that was shut down, and an old
   "$(has "ENDED WITHOUT SHUTTING DOWN"):$(has ": shut down"):$(has "running now")" 1:1:1
 expect "nor was one asked to stop when it froze" "$(has "ENDED WITHOUT SHUTTING DOWN, with no sign before")" 1
 expect "the desktop's sessions: one was asked to end, one was not" "$(has ": ended, asked to stop"):$(has "ended, BY ITSELF (code=dumped, status=11/SEGV)"):$(grep -c ": started$" <<<"$out")" 1:1:2
-expect "where a program crashed, by the names of its functions" "$(has "in _ZN5crash2meEv (chromium), n/a (libEGL.so.1)")" 1
+expect "where a program crashed, by the names of its functions" "$(has "in _ZN5crash2meEv (libcef.so), n/a (libEGL.so.1)")" 1
 expect "what a stuck program waited for" "$(has "it waited in __schedule, wait_current_trans (btrfs)")" 1
 expect "crashes by program and signal" "$(has "chromium: SIGSEGV, 2 times")" 1
 expect "the graphics card, one line for two that differ by a number, and never the word changed" "$(has "the graphics card hung or was reset: 2 times"):$(has "GPU HANG"):$(has "decodes changed")" 1:1:0
