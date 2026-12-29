@@ -1,3 +1,4 @@
 Continue on your phone the page you are reading, from any browser.
 Call from the computer: type a name or a number in Search.
 Messages has a Call button too. Your phone places the call.
+In dark appearance, the menu bar stays dark over a bright wallpaper.

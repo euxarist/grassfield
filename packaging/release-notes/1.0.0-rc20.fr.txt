@@ -1,3 +1,4 @@
 Continuez sur votre téléphone la page que vous lisez, dans tout navigateur.
 Appelez depuis l’ordinateur : tapez un nom ou un numéro dans la recherche.
 Messages a aussi un bouton Appeler. C’est votre téléphone qui appelle.
+En apparence sombre, la barre de menus reste sombre sur un fond d’écran clair.
