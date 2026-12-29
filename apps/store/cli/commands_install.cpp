@@ -984,7 +984,7 @@ int runClean(const Invocation &in)
     if (!end.ok())
         return sayHelperEnd(end);
     const qint64 after = cacheSize();
-    out().line(Grassland::tr("This frees %1.").arg(sizeText(qMax<qint64>(0, before - after))));
+    out().line(Grassland::tr("Space freed: %1.").arg(sizeText(qMax<qint64>(0, before - after))));
     if (!all && after > 0)
         out().note(Grassland::tr("%1 are kept: the installed versions. To remove them too: grassland clean all").arg(sizeText(after)));
     return exits::Done;
