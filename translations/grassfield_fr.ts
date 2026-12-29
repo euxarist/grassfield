@@ -4383,12 +4383,8 @@
         <translation>Fiche de récupération</translation>
     </message>
     <message>
-        <source>Saved elsewhere, and still on this computer, in “%1”: whoever reads your files would have the key. Delete it here.</source>
-        <translation>Enregistrée ailleurs, et encore sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: quelqu’un qui lirait vos fichiers aurait la clé. Supprimez-la ici.</translation>
-    </message>
-    <message>
-        <source>Saved elsewhere. Another sheet, on this computer in “%1”, may open other backups: keep it, and copy it elsewhere too.</source>
-        <translation>Enregistrée ailleurs. Une autre fiche, sur cet ordinateur dans «&#xa0;%1&#xa0;», ouvre peut-être d’autres sauvegardes&#xa0;: gardez-la, et copiez-la ailleurs aussi.</translation>
+        <source>Saved elsewhere. Another sheet is on this computer, in “%1”: whoever reads your files would have its key. It may open other backups: copy it elsewhere before you delete it here.</source>
+        <translation>Enregistrée ailleurs. Une autre fiche est sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: quelqu’un qui lirait vos fichiers aurait sa clé. Elle ouvre peut-être d’autres sauvegardes&#xa0;: copiez-la ailleurs avant de la supprimer ici.</translation>
     </message>
     <message>
         <source>Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.</source>

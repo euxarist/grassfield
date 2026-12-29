@@ -79,9 +79,6 @@ std::optional<State> readState()
             s.sheetsAt << v.toString();
     }
     s.sheetAway = o.value(QLatin1String("sheetAway")).toBool();
-    const QJsonArray spare = o.value(QLatin1String("sheetSpare")).toArray();
-    for (const QJsonValue &v : spare)
-        s.sheetsSpare << v.toString();
     const QJsonArray unfinished = o.value(QLatin1String("unfinished")).toArray();
     for (const QJsonValue &v : unfinished)
         s.unfinished << v.toString();
@@ -123,8 +120,7 @@ bool updateState(const std::function<void(State &)> &change)
                         {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("destinations"), destinations},
                         {QStringLiteral("owner"), state->owner}, {QStringLiteral("machine"), state->machine}, {QStringLiteral("unfinished"), QJsonArray::fromStringList(state->unfinished)},
                         {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore},
-                        {QStringLiteral("sheetAt"), QJsonArray::fromStringList(state->sheetsAt)}, {QStringLiteral("sheetAway"), state->sheetAway},
-                        {QStringLiteral("sheetSpare"), QJsonArray::fromStringList(state->sheetsSpare)}};
+                        {QStringLiteral("sheetAt"), QJsonArray::fromStringList(state->sheetsAt)}, {QStringLiteral("sheetAway"), state->sheetAway}};
     const QByteArray bytes = QJsonDocument(o).toJson(QJsonDocument::Indented);
     if (bytes.size() >= kMostState) { // it could not be read again, and every backup would stop
         std::fprintf(stderr, "grassfield-backup: backup.json would be too large: left as it is\n");

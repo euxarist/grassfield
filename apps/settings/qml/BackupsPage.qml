@@ -259,8 +259,7 @@ SettingsPage {
             subtitle: !root.setUp || !root.backups.sheet ? qsTr("Not saved yet. Without it, the loss of this computer is the loss of the backups.")
                 // First: what is told next is about the one that is saved again.
                 : root.backups.sheetOlder ? qsTr("Saved before one of the places, or this computer, was set up. It still opens the backups: save it again to have all that it says up to date.")
-                : root.backups.sheetHere !== "" && root.backups.sheetSpare ? qsTr("Saved elsewhere, and still on this computer, in “%1”: whoever reads your files would have the key. Delete it here.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
-                : root.backups.sheetHere !== "" && root.backups.sheetAway ? qsTr("Saved elsewhere. Another sheet, on this computer in “%1”, may open other backups: keep it, and copy it elsewhere too.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
+                : root.backups.sheetHere !== "" && root.backups.sheetAway ? qsTr("Saved elsewhere. Another sheet is on this computer, in “%1”: whoever reads your files would have its key. It may open other backups: copy it elsewhere before you delete it here.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
                 : root.backups.sheetHere !== "" ? qsTr("Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
                 : qsTr("Saved. Without it and without this computer, nobody can open the backups.")
             Button {

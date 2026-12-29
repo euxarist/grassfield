@@ -276,14 +276,19 @@ part_three() {
   is "under another name it is" "$(gb sheet "$t/stick/second.txt" | jq -r .ok) $(gb sheet "$t/stick/second.txt" | jq -r .ok)" "true true"
   echo "a letter" >"$t/stick/letter.txt"
   is "a file that is not a sheet is the person's to replace" "$(gb sheet "$t/stick/letter.txt" | jq -r .ok)" true
+  { echo "of the kitchen"; cat "$t/stick/letter.txt"; } >"$t/stick/changed.txt"
+  is "a sheet that was changed by hand is not written over" "$(gb sheet "$t/stick/changed.txt" | jq -r .reason) $(head -1 "$t/stick/changed.txt")" "othersheet of the kitchen"
+  rm "$t/stick/changed.txt"
   chmod 000 "$t/stick/letter.txt"
   is "one that cannot be read stays" "$(gb sheet "$t/stick/letter.txt" | jq -r .reason)" readonly
   is "the first sheet still opens the first place" "$(gb setup <<<"$(folder old "$(jq -nc --arg s "$t/stick/sheet.txt" '{sheet: $s, connect: true}')")" | jq -c '[.existing, .sheet]')" "[true,true]"
   is "a sheet in the home is known to be there" "$(gb sheet "$home/sheet.txt" | jq -r .sameDisk) $(gb state | jq -r .sheetHere)" "true $home/sheet.txt"
   gb sheet "$other/sheet.txt" >/dev/null
-  is "still, once there is one elsewhere that holds as much" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$home/sheet.txt true true"
-  echo "and a word of the person" >>"$home/sheet.txt"
-  is "not one that was written since: only what was read can go" "$(gb state | jq -r .sheetSpare)" false
+  is "still, once there is one elsewhere" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway)"')" "$home/sheet.txt true"
+  jq --arg f "$other/sheet.txt" '.sheetAt = [$f] + .sheetAt' "$home/.local/state/grassfield/backup.json" >"$c/j" && cat "$c/j" >"$home/.local/state/grassfield/backup.json"
+  is "never the one elsewhere, a disk mounted where one was before" "$(gb state | jq -r .sheetHere)" "$home/sheet.txt"
+  gb sheet "$other/sheet.txt" >/dev/null
+  is "which is no longer in the list once it is saved there" "$(json '.sheetAt | map(select(startswith("'"$other"'"))) | length')" 0
   gb sheet "$home/sheet 2.txt" >/dev/null
   is "the last of two is named" "$(gb state | jq -r .sheetHere)" "$home/sheet 2.txt"
   rm "$home/sheet 2.txt"
@@ -322,24 +327,7 @@ part_three() {
   is "and a new one brings back the last backup" "$(gb state | jq '.sheetOlder') $(bring "$key" "$t/one" "$t/newer.txt")" "false of 2026"
   gb sheet "$other/newer.txt" >/dev/null
   rm "$t/newer.txt"
-  is "the one that was used is still there, and named, not as one to delete: it says where other backups are" \
-    "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$t/old.txt true false"
-
-  echo "a place removed, then another with a key of its own"
-  computer two
-  echo "of ada" >"$home/f"
-  mkdir -p "$t"/{gone,next}
-  id=$(gb setup <<<"$(folder gone)" | jq -r .id)
-  gb sheet "$home/first.txt" >/dev/null
-  gb run
-  gb remove "$id" >/dev/null
-  gb setup <<<"$(folder next)" >/dev/null
-  gb sheet "$other/second.txt" >/dev/null
-  is "the only sheet of the first is never one to delete" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$home/first.txt true false"
-  is "it still opens it" "$(gb setup <<<"$(folder gone "$(jq -nc --arg s "$home/first.txt" '{sheet: $s, connect: true}')")" | jq -r .existing)" true
-  gb sheet "$other/both.txt" >/dev/null
-  is "it is one once a sheet elsewhere opens both" "$(gb state | jq -r '"\(.sheetHere) \(.sheetSpare)"')" "$home/first.txt true"
-  rm "$other/second.txt" "$other/both.txt"
+  is "the one that was used is still there, and named" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway)"')" "$t/old.txt true"
 
   echo "two computers in one place"
   computer ada
