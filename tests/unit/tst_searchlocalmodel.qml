@@ -392,6 +392,50 @@ TestCase {
         clock += 1000;
         compare(detectNow(d).state, "absent");
         compare(requests.length, n);
+        // For some seconds only: Ollama started meanwhile is seen, not a minute later.
+        clock += 4500;
+        init();
+        clock = 1000 + 5500;
+        compare(detectNow(d).state, "present");
+    }
+
+    // Ollama without a model yet: the one that is being fetched is seen soon after, not a minute later.
+    function test_noModelYetIsLookedForSoon() {
+        const tags = "http://127.0.0.1:11434/api/tags";
+        const there = routes[tags];
+        routes[tags] = {status: 200, body: '{"models":[]}'};
+        const d = detector();
+        compare(detectNow(d).models, []);
+        routes[tags] = there;
+        clock += 4500;
+        compare(detectNow(d).models, []);
+        clock += 1000;
+        compare(detectNow(d).models, ["llama3.2:3b"]);
+    }
+
+    // Who holds the port, when it is the person's own program and not Ollama: the questions may leave this computer through it.
+    function test_passedOn_data() {
+        const line = name => 'LISTEN 0 128 127.0.0.1:11434 0.0.0.0:* users:(("' + name + '",pid=4242,fd=4))\n';
+        return [
+            {tag: "Ollama", held: line("ollama"), by: ""},
+            {tag: "the system's Ollama, which ss does not name", held: "LISTEN 0 4096 127.0.0.1:11434 0.0.0.0:*\n", uid: 963, by: ""},
+            {tag: "without ss, the person's own", held: "", by: "?"},
+            {tag: "one of the person's two has no name", held: line("ollama"), rows: 2, by: "?"},
+            {tag: "without ss, the packaged service", held: "", uid: 963, by: ""},
+            {tag: "a tunnel", held: line("ssh"), by: "ssh"},
+            {tag: "a container's", held: line("rootlessport"), by: "rootlessport"},
+            {tag: "one of two", held: line("ollama") + line("ssh"), by: "ssh"},
+            {tag: "a name that would not read as one", held: line("On this\u202e computer"), by: "Onthiscomputer"},
+            {tag: "nothing left of its name", held: line("\u202e\u200b"), by: "?"}
+        ];
+    }
+
+    function test_passedOn(data) {
+        identity.tcp = head + row(v4Loop, "0A", data.uid ?? 1000).repeat(data.rows ?? 1);
+        identity.held = data.held;
+        const r = detectNow(detector());
+        compare(r.state, "present");
+        compare(r.by, data.by);
     }
 
     // ---- one question ----
@@ -409,6 +453,45 @@ TestCase {
 
     function answer(response, done) {
         return JSON.stringify({model: "llama3.2:3b", created_at: "2026-12-26T08:42:19Z", response: response, done: done === true});
+    }
+
+    // The person was told where a question goes: when another program holds the port by then, it goes nowhere, and the next look is a new one.
+    function test_askGoesWhereItWasSaid() {
+        const held = name => 'LISTEN 0 128 127.0.0.1:11434 0.0.0.0:* users:(("' + name + '",pid=4242,fd=4))\n';
+        const now = to => () => identity = Object.assign({}, identity, {held: to});
+        for (const [from, to, by] of [["ollama", "ssh", "ssh"], ["ssh", "ollama", ""], ["ssh", "socat", "socat"]]) {
+            init();
+            identity.held = held(from);
+            const d = detector();
+            detectNow(d);
+            now(held(to))();
+            const ends = [];
+            d.ask({model: "llama3.2:3b", text: "hi"}, {piece: () => {}, end: why => ends.push(why)});
+            compare(streams.length, 0, from + " then " + to);
+            compare(ends, ["moved"]);
+            compare(detectNow(d).by, by, "looked at again");
+            d.ask({model: "llama3.2:3b", text: "hi"}, {piece: () => {}, end: why => ends.push(why)});
+            compare(streams.length, 1, "then it goes");
+        }
+        init();
+        identity.held = held("ssh");
+        asked("llama3.2:3b", "hi");
+        compare(streams.length, 1, "the same program as before");
+    }
+
+    // A view that was open during the last look said the way before it: what was said counts, not what was last seen.
+    function test_askGoesWhereTheViewSaid() {
+        const held = name => 'LISTEN 0 128 127.0.0.1:11434 0.0.0.0:* users:(("' + name + '",pid=4242,fd=4))\n';
+        for (const [said, goes] of [["", false], ["socat", false], ["ssh", true]]) {
+            init();
+            identity.held = held("ssh");
+            const d = detector();
+            detectNow(d);
+            const ends = [];
+            d.ask({model: "llama3.2:3b", text: "hi", by: said}, {piece: () => {}, end: why => ends.push(why)});
+            compare(streams.length, goes ? 1 : 0, "said: " + said);
+            compare(ends, goes ? [] : ["moved"], "said: " + said);
+        }
     }
 
     function test_askSendsTheTextAlone() {
@@ -538,10 +621,10 @@ TestCase {
 
     function test_identity() {
         const m = LocalModel.IDENTITY_MARK + "\n";
-        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + "tcp6\n" + m + "root:x:0\n"), {uid: 1000, tcp: "tcp\n", tcp6: "tcp6\n", passwd: "root:x:0\n"});
-        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + m + "p\n").tcp6, "", "a machine without IPv6");
-        compare(LocalModel.parseIdentity("1000\n" + m + m + m + "p\n"), null);
-        compare(LocalModel.parseIdentity(m + "tcp\n" + m + m), null);
+        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + "tcp6\n" + m + "root:x:0\n" + m + "held\n"), {uid: 1000, tcp: "tcp\n", tcp6: "tcp6\n", passwd: "root:x:0\n", held: "held\n"});
+        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + m + "p\n" + m).tcp6, "", "a machine without IPv6");
+        compare(LocalModel.parseIdentity("1000\n" + m + m + m + "p\n" + m), null);
+        compare(LocalModel.parseIdentity(m + "tcp\n" + m + m + m), null);
         compare(LocalModel.parseIdentity(""), null);
     }
 

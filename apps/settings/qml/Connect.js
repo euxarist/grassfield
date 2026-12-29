@@ -184,8 +184,9 @@ function pair(id) {
     return validId(id) ? {op: "connect.pair", id: id} : null;
 }
 
-function answer(id, yes) {
-    return validId(id) ? {op: "connect.answer", id: id, on: yes === true} : null;
+// Yes to the code that was compared, or no.
+function answer(id, code) {
+    return !validId(id) ? null : code !== "" ? {op: "connect.answer", id: id, on: true, code: code} : {op: "connect.answer", id: id, on: false};
 }
 
 function unpair(id) {

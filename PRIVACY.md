@@ -33,7 +33,9 @@ there keeps no log of its own.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
 - **Ask, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
   and your own account there. That program adds facts about your system and a number that identifies your installation. Grassfield keeps
-  neither the question nor the answer. Their own privacy rules apply. Ask with Ollama stays on your computer.
+  neither the question nor the answer. Their own privacy rules apply.
+- **Ask, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
+  computer, the question goes through it: Search then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
   reads the sign-ins and keys these services' tools keep on your computer, and sends each to its own service.
 - **Agents**: what an agent you connect reads of your session goes to the company that runs its model.
@@ -60,11 +62,14 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, they are also read over
   Bluetooth if you allow it on the phone; those stay in memory and go when the phone does. Connect opens ports to the private networks you
-  are on, and shows your computer's name to devices nearby. "Continue on" asks the browser for the page's address, at that moment only, and
-  sends it to the device you chose; it is written nowhere here. The page of a private window does not leave
-  when the browser says that it is one: Chromium, Firefox and Sanaga do, others do not.
+  are on, and shows your computer's name to devices nearby. A device you pair receives your computer's battery level and, unless you turn
+  it off, what is playing; and, once you allow each, what you copy, the text of this computer's notifications, and, for another Grassfield
+  computer, the names of your open desktops, apps and documents. "Continue on" asks the browser for the page's address, at that moment
+  only, and sends it to the device you chose; it is written nowhere here. The page of a private window does not leave when the browser
+  says that it is one: Chromium, Firefox and Sanaga do, others do not.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
+- **What you made for Search**: your own commands, links and text replacements, with the names you gave them, until you delete them.
 
 ## Your choices
 

@@ -3,19 +3,25 @@
   ollama.py LOG PROXY_PORT ELSEWHERE_PORT [lo]
 
 One line of JSON in LOG for each thing seen: {"at": "ollama" | "proxy" | "elsewhere", "path", "body"}, and {"at": "closed"} when the
-asker went away before the end of an answer. What the question holds chooses the answer: "slow" says one word then waits, "redirect"
+asker went away before the end of an answer. What the question holds chooses the answer: "turn into NAME" gives this program that name, "slow" says one word then waits, "redirect"
 answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle, "cite it" cites a passage that there is and one that there is not. The words of Explain
 (tests/shell/search_explain.sh, a request with `think`) always hold "slow": only "Snail" makes those wait. `lo` brings the loopback up first (a new
 network namespace starts without it). Prints "ready" once the three listen.
 """
+import ctypes
 import fcntl
 import http.server
 import json
+import os
+import re
 import select
 import socket
 import struct
 import sys
 import threading
+
+# As Ollama's own program: Search says so when another one holds the port (passedBy, shell/search/LocalModel.js). OLLAMA_STAND_IN gives another name.
+ctypes.CDLL(None).prctl(15, os.environ.get("OLLAMA_STAND_IN", "ollama").encode(), 0, 0, 0)
 
 log_path, proxy_port, elsewhere_port = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 lock = threading.Lock()
@@ -66,6 +72,11 @@ def handler(name):
             if name != "ollama":
                 self.whole(200, b'{"response":"from elsewhere","done":true}\n')
                 return
+            # Another program holds the port from now on, as far as Search can see.
+            turned = re.search(r"turn into ([a-z]+)", body)
+            if turned:
+                with open("/proc/self/task/%d/comm" % os.getpid(), "w", encoding="ascii") as f:
+                    f.write(turned[1])
             if "redirect" in body:
                 self.whole(307, b"", Location="http://127.0.0.1:%d/api/generate" % elsewhere_port)
                 return

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.search
 import qs.services
 
@@ -121,7 +122,35 @@ ShellRoot {
     }
 
     function answered(): void {
-        check("the whole answer, its marks off: " + search.detail.text, search.detail.text === "The sky is blue." && search.detail.message === "" && ids() === "copy");
+        check("the whole answer, its marks off: " + search.detail.text, search.detail.text === "The sky is blue." && search.detail.message === "A model can be wrong." && ids() === "copy");
+        const lines = "first line\nthe rest of it";
+        whole(lines);
+        const long = "a long question " + "with many words ".repeat(12) + "and its end";
+        whole(long);
+        // Sent once it was read: the second of two quick Returns was meant for the row.
+        ask(lines);
+        search.chooseDetailAction("send");
+        check("a second Return at once sends nothing", search.question === null && search.detail.state === "done" && ids() === "send");
+        const from = Date.now();
+        when("the time to read", () => Date.now() - from > Tokens.panelAlertArmMs + 50, read);
+    }
+
+    function read(): void {
+        search.chooseDetailAction("send");
+        check("Send sends it: " + JSON.stringify(search.detail), search.detail.state === "waiting" && search.detail.title === "first line the rest of it" && ids() === "stop");
+        when("the answer to the text shown whole", ended, () => slow());
+    }
+
+    // A text its row cannot show whole: chosen, it is shown whole and nothing leaves.
+    function whole(text: string): void {
+        ask(text);
+        check("shown whole first: " + JSON.stringify(search.detail), search.question === null && search.detail.state === "done" && search.detail.text === text.trim() && ids() === "send" && search.detail.actions[0].text === "Send to Anthropic" && search.detail.subtitle === "Not sent yet" && search.detail.message.startsWith("Anthropic gets this text when"));
+        search.setQuery("zqx away");
+        search.runDetailAction("send");
+        check("and typing something else gives it up", search.question === null && search.detail === null && search.askedText === "");
+    }
+
+    function slow(): void {
         ask("slow one");
         when("its first words", () => search.detail.text !== "", () => {
             check("shown while it goes on", search.detail.state === "waiting" && search.detail.text === "The");

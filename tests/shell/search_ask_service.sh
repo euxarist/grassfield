@@ -74,8 +74,8 @@ check got questions <<'PY'
 import json, sys
 got = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 sent = [g["text"] for g in got if "text" in g]
-want = ["\n" + t for t in ("why is it blue?", "slow one", "slow one", "limit me", "give it a tool", "and now?")]
-if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 5 + ["codex"] or any(w.strip() in " ".join(g["args"]) for g in got for w in want):
+want = ["\n" + t for t in ("why is it blue?", "first line\nthe rest of it", "slow one", "slow one", "limit me", "give it a tool", "and now?")]
+if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 6 + ["codex"] or any(w.strip() in " ".join(g["args"]) for g in got for w in want):
     sys.exit("got: %r" % sent)
 PY
 desc="4 no agent is left"

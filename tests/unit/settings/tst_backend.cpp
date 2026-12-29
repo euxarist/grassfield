@@ -938,6 +938,34 @@ TEST_F(BackendTest, AToolsOwnWordsAreTheDetailNeverTheReason)
         EXPECT_FALSE(seen.reason.value(tag).contains(QStringLiteral("org.bluez"))) << tag.toStdString();
 }
 
+// grassfield-connect-set answers 6 for a password request that was closed and for one that was refused; pkexec says which, before it.
+TEST_F(BackendTest, ConnectIsSilentWhenThePasswordRequestWasClosed)
+{
+    const QString program = scratch(QStringLiteral("connect-set"));
+    const auto turnOn = [&](const QByteArray &pkexec, int code) {
+        QFile f(program);
+        EXPECT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write("#!/bin/sh\necho 'Error executing command as another user: " + pkexec
+                + "' >&2\necho 'grassfield-connect-set: not allowed: the authentication was cancelled or refused, or no authentication agent answered' >&2\nexit "
+                + QByteArray::number(code) + "\n");
+        f.close();
+        EXPECT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+        Answers seen;
+        Backend backend;
+        backend.setConnectSet(program);
+        seen.listen(backend);
+        const QString tag = QStringLiteral("connect.turn.act");
+        EXPECT_TRUE(backend.act(QStringLiteral("connect on"), {QStringLiteral("/usr/lib/grassfield/grassfield-connect-set"), QStringLiteral("on")}, tag));
+        EXPECT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+        EXPECT_FALSE(seen.ok.value(tag));
+        return seen.reason.value(tag);
+    };
+    EXPECT_EQ(turnOn("Request dismissed", 6), QStringLiteral("\u0001cancelled"));
+    EXPECT_EQ(turnOn("Not authorized", 6), QStringLiteral("not allowed: the system refused the request"));
+    EXPECT_EQ(turnOn("No authentication agent found.", 6), QStringLiteral("not allowed: the system refused the request"));
+    EXPECT_EQ(turnOn("Request dismissed", 3), QStringLiteral("another installation is running")) << "only for the refusal";
+}
+
 // Default web browser (ADR-0055 D-6): the two files the row writes, nothing else; a dev session writes only under <worktree>/.dev
 // (ADR-0019), never the owner's ~/.config or state folder (review of PR #38, MED-4); a file that is not valid UTF-8 is not read as text.
 TEST_F(BackendTest, TheDefaultBrowserRowWritesItsTwoFilesAndNothingElse)

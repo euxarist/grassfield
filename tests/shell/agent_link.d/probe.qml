@@ -119,6 +119,12 @@ ShellRoot {
             return "ok";
         }
 
+        // Search, Apps or the Overview opens or closes.
+        function attention(on: string): string {
+            SessionState.attention = on === "on";
+            return "ok";
+        }
+
         // Another popup opens, or the open one closes ("").
         function popup(kind: string): string {
             if (kind === "")

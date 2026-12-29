@@ -47,7 +47,8 @@ namespace gf::connect {
         // The policy is written first, and nothing is sent to the device unless all of it was. A device asked from here gets nothing until the
         // person has compared the codes: once it accepted it is Confirming, and `answerPairing` opens it or unpairs it.
         void requestPairing(const QString& id, Done done);
-        void answerPairing(const QString& id, bool accept, Done done);
+        // `code`: the one that was shown when the person said yes; another one is refused. Not read for a no.
+        void answerPairing(const QString& id, bool accept, const QString& code, Done done);
         void unpair(const QString& id, Done done);
         void setPermission(const QString& id, const QString& permission, bool on, Done done);
         void ring(const QString& id, Done done);
@@ -114,7 +115,7 @@ namespace gf::connect {
         // The person has decided, or the device is not paired any more (every permission is then off).
         void permitted(const QString& id, const QString& permission, bool on);
         void parted(const QString& id);
-        // A device asks to be paired; its policy is written already.
+        // A device asks to be paired; its policy is written already, or everything is closed for it.
         void pairingAsked(const QString& id);
         void pairingEnded(const QString& id);
         void fileReceived(const QString& id, const QString& path);
@@ -149,10 +150,12 @@ namespace gf::connect {
         void take(const QString& id, const QVariantMap& properties);
         void readBattery(const QString& id);
         void drop(const QString& id);
+        void announce(const QString& id);
         // Writes `states` through the engine, one plugin after the other.
         void write(const QString& id, const PluginStates& states, const Done& done);
         // `fresh`: a device about to be paired starts from the values at pairing, whatever an earlier pairing left.
         void writePolicy(const QString& id, bool fresh, const Done& done);
+        void readAsked(const QString& id, const Done& done);
         // Everything closed, while a pairing asked from here has no answer.
         void writeClosed(const QString& id, const Done& done);
         void confirm(const QString& id, const Done& done);
@@ -171,6 +174,8 @@ namespace gf::connect {
         Grants&                m_grants;
         QHash<QString, Device> m_devices;
         QHash<QString, qint64> m_askedAt;  // when this computer asked (monotonic ms); no entry once cancelled here
+        QSet<QString>          m_asking;    // our question to it is on its way to the engine
+        QSet<QString>          m_calledOff; // and the person called it off meanwhile
         QSet<QString>          m_reading;
         QSet<QString>          m_readAgain;
         QStringList            m_addresses;

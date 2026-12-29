@@ -35,8 +35,9 @@ programme qui y répond ne tient aucun journal.
 - **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
 - **Demander, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
   ordinateur et avec votre propre compte. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre
-  installation. Grassfield ne garde ni la question ni la réponse. Leurs propres règles de confidentialité s'appliquent. Demander avec
-  Ollama reste sur votre ordinateur.
+  installation. Grassfield ne garde ni la question ni la réponse. Leurs propres règles de confidentialité s'appliquent.
+- **Demander, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
+  SSH vers un autre ordinateur, la question passe par lui : la recherche nomme alors ce programme avant que vous demandiez.
 - **Usage des agents** : toutes les quinze minutes, un programme d'Omarchy demande à chaque service d'IA que vous utilisez ce qui reste de
   votre abonnement. Pour cela, il lit les identifiants et les clés que les outils de ces services gardent sur votre ordinateur, et envoie
   chacun à son propre service.
@@ -67,11 +68,16 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   sur cet ordinateur. Les clés sont seulement dans le Coffre.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
   ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là restent en mémoire et partent avec le téléphone. Connect
-  ouvre des ports aux réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. « Continuer sur » demande au
-  navigateur l'adresse de la page, à ce moment-là seulement, et l'envoie à l'appareil choisi ; elle n'est notée nulle part ici. La page d'une
-  fenêtre privée ne part pas quand le navigateur la dit privée : Chromium, Firefox et Sanaga le font, d'autres non.
+  ouvre des ports aux réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. Un appareil que vous
+  jumelez reçoit le niveau de batterie de votre ordinateur et, sauf si vous le refusez, ce qui est en lecture ; puis, une fois que vous
+  autorisez chacun, ce que vous copiez, le texte des notifications de cet ordinateur et, pour un autre ordinateur Grassfield, les noms de
+  vos bureaux, apps et documents ouverts. « Continuer sur » demande au navigateur l'adresse de la page, à ce moment-là seulement, et
+  l'envoie à l'appareil choisi ; elle n'est notée nulle part ici. La page d'une fenêtre privée ne part pas quand le navigateur la dit
+  privée : Chromium, Firefox et Sanaga le font, d'autres non.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
+- **Ce que vous avez fait pour la Recherche** : vos propres commandes, liens et remplacements de texte, avec les noms que vous leur avez
+  donnés, jusqu'à ce que vous les supprimiez.
 
 ## Vos choix
 

@@ -6,7 +6,8 @@ import "ConnectApp.js" as ConnectApp
 
 // Connect > Add Phone… (docs/specs/connect.md CN-24; owner decision Q-139): how a phone or a tablet comes to this computer, in three drawn
 // steps. The first one is a code that its camera reads, which opens KDE Connect in its store. The phone shows under them as soon as it is
-// found, with Pair…; the code to compare opens above this sheet (ConnectPairSheet), which stays for the last step.
+// found, with Pair…; the code to compare opens above this sheet (ConnectPairSheet), which stays for the last step. Once paired, its row leads
+// to what it may do (ConnectDeviceSheet), where its text messages wait to be allowed.
 Sheet {
     id: root
 
@@ -25,6 +26,8 @@ Sheet {
     readonly property var phones: root.page ? root.page.devices.filter(d => Connect.handheld(d.kind)) : []
     readonly property var added: root.phones.filter(d => d.pairing === "paired" && root.before.indexOf(d.id) < 0).map(d => d.id)
     readonly property bool waiting: root.added.length === 0 && Connect.nearby(root.phones).length === 0
+    // Nothing came in the time that a phone on the same network needs to be found: what may keep it away is said.
+    property bool tooLong: false
 
     signal iphoneRequested
 
@@ -40,7 +43,15 @@ Sheet {
         root.before = root.page ? root.page.devices.filter(d => d.pairing === "paired").map(d => d.id) : [];
         if (root.page)
             root.page.search();
+        root.tooLong = false;
         root.open();
+    }
+
+    Timer {
+        objectName: "patience"
+        interval: Tokens.settingsConnectAdviceMs
+        running: root.shown && root.waiting
+        onTriggered: root.tooLong = true
     }
 
     // A sheet that stood above this one closed: the keyboard is back on the button that opened it, or comes here when that row is gone.
@@ -110,6 +121,14 @@ Sheet {
                         title: mine.name
                         subtitle: qsTr("Paired with this computer")
                         symbol: Connect.glyph(mine.kind)
+
+                        Button {
+                            objectName: "may-" + mine.device
+                            push: true
+                            text: qsTr("What It May Do…")
+                            Accessible.name: qsTr("What %1 may do").arg(mine.name)
+                            onClicked: root.page.deviceRequested(mine.device)
+                        }
                     }
                 }
 
@@ -128,6 +147,7 @@ Sheet {
                     objectName: "waiting"
                     visible: root.waiting
                     title: qsTr("Waiting for a phone or a tablet")
+                    subtitle: root.tooLong ? qsTr("Nothing yet. The device has to be on the same network as this computer, not on a guest network or behind a VPN. Otherwise, choose Done, then Add Address…") : ""
                     Spinner {
                         visible: root.shown && root.waiting
                     }

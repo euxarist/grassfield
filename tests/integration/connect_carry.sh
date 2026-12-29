@@ -31,7 +31,7 @@ start_phone 1 || { echo "FAIL $name: the phone cannot connect"; cat "$tmp/phone.
 phone=$(sed -n 's/^connected //p' "$tmp/phone.log")
 echo pair >&7
 until_ok phone_is .pairing asking
-connect AnswerPairing "$phone" true >/dev/null
+pair_yes >/dev/null
 until_ok phone_is .pairing paired
 files_open() { loads "$open_unlocked"; }
 until_ok files_open
