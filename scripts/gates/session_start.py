@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Gate P5: time from the shell's launch to "usable menu bar and Dock", from the user journal.
 
-  journalctl --user -b 0 -o short-iso-precise --no-pager | session_start.py [--max-s N]
-  session_start.py FILE [--max-s N]
+  journalctl --user -b 0 -o short-iso-precise --no-pager | session_start.py [--power mains|battery] [--max-s N]
+  session_start.py FILE [--power mains|battery] [--max-s N]
   session_start.py --selftest
 
 What is measured (ADR-0006, amendment of 2026-12-28; owner decision OD-1 of 2026-12-14): from the start of
@@ -16,9 +16,9 @@ A login whose shell never became usable is reported, and is a failure only when 
 again later in the same session is no login and no sample; one that ended and started again before it was usable counts from its
 first launch, as the person waited.
 
-Verdict: the owner has not set the budget yet (BUDGET_S is None: after the start-time work, 3 to 4 s aimed at). Until then the
-numbers are printed and there is NO VERDICT (exit 2). With a budget: PASS when the median of the samples is at most the budget.
---max-s N compares with a bound of one's own: it is printed, and is never the gate's verdict (exit 2 as well).
+Verdict (owner decision Q-166): PASS when the median of the samples is at most 4 s on mains in Balanced, 6 s on battery in Low Power
+Mode. The journal does not say on which power a login was made: --power does, and without it the numbers are printed and there is NO
+VERDICT (exit 2). --max-s N also compares with a bound of one's own: it is printed, and never changes the verdict.
 
 Exit: 0 PASS, 1 FAIL, 2 no verdict or INCONCLUSIVE. Standard library only (python3 -I).
 """
@@ -28,9 +28,9 @@ import statistics
 import sys
 from datetime import datetime, timedelta
 
-# The gate's budget in seconds; None until the owner sets it (OD-1). It changes with ADR-0006, never alone.
-BUDGET_S = None
-AIM = "3 to 4 s"
+# The gate's budgets in seconds, by the power of the login (OD-1, Q-166). They change with ADR-0006, never alone.
+BUDGET_S = {"mains": 4.0, "battery": 6.0}
+POWER = {"mains": "on mains in Balanced", "battery": "on battery in Low Power Mode"}
 
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d:?\d\d)\s")
 LOGIN = re.compile(r"uwsm\S*\[\d+\]: Starting .+ and waiting while it is running")
@@ -133,8 +133,8 @@ def logins(lines):
     return out
 
 
-def verdict(found, budget=BUDGET_S, trial=None):
-    """-> (exit code, text) for the logins of a journal."""
+def verdict(found, power=None, trial=None):
+    """-> (exit code, text) for the logins of a journal, all made on `power` ("mains", "battery", or None: not known)."""
     secs = [x.seconds for x in found if x.seconds is not None]
     if not found:
         return 2, "INCONCLUSIVE: no login (uwsm's start line) in the input"
@@ -149,11 +149,11 @@ def verdict(found, budget=BUDGET_S, trial=None):
         return 1, f"FAIL: the last login never reached 'usable'; earlier: {text}"
     if trial is not None:
         text += f"; {'within' if med <= trial else 'over'} the {trial:g} s asked for with --max-s, which is not the gate's budget"
-    if budget is None:
-        return 2, f"MEASURED, NO VERDICT: {text} (the owner has not set the budget yet: OD-1, {AIM} aimed at)"
-    if med <= budget:
-        return 0, f"PASS: {text} (needs a median <= {budget:g} s)"
-    return 1, f"FAIL: {text} (needs a median <= {budget:g} s)"
+    if power is None:
+        budgets = ", ".join(f"{BUDGET_S[p]:g} s {POWER[p]}" for p in BUDGET_S)
+        return 2, f"MEASURED, NO VERDICT: {text} (the budget is {budgets}: say which with --power)"
+    need = f"(needs a median <= {BUDGET_S[power]:g} s {POWER[power]})"
+    return (0, f"PASS: {text} {need}") if med <= BUDGET_S[power] else (1, f"FAIL: {text} {need}")
 
 
 def report(found):
@@ -211,15 +211,19 @@ def selftest():
     slow = [(0, login), (5, f"systemd[888]: Started {unit}."), (10.5, usable)]
     two = logins(journal(quick) + journal(slow, t0 + timedelta(days=1)))
     expect("two logins", [round(x.seconds, 2) for x in two], [3.5, 5.5])
-    expect("no budget: no verdict, however fast", verdict(two[:1])[0], 2)
-    expect("no budget: it says so", "NO VERDICT" in verdict(two)[1] and "median 4.50 s" in verdict(two)[1], True)
+    expect("a power not known: no verdict, however fast", verdict(two[:1])[0], 2)
+    expect("a power not known: it says so", "NO VERDICT" in verdict(two)[1] and "median 4.50 s" in verdict(two)[1] and "--power" in verdict(two)[1], True)
     expect("a bound of one's own is no verdict", verdict(two, trial=60)[0], 2)
     expect("but it is compared", "within the 60 s" in verdict(two, trial=60)[1] and "over the 1 s" in verdict(two, trial=1)[1], True)
-    expect("with a budget, the median passes", verdict(two, budget=4.5)[0], 0)
-    expect("with a budget, the median fails", verdict(two, budget=4)[0], 1)
+    expect("a median of 4.5 s fails on mains (4 s, Q-166)", (verdict(two, "mains")[0], "<= 4 s on mains" in verdict(two, "mains")[1]), (1, True))
+    expect("and passes on battery in Low Power Mode (6 s)", (verdict(two, "battery")[0], "<= 6 s on battery" in verdict(two, "battery")[1]), (0, True))
+    exact = [(0, login), (5, f"systemd[888]: Started {unit}."), (9, usable)]
+    expect("4 s to the hundredth passes on mains", verdict(logins(journal(exact)), "mains")[0], 0)
+    expect("over 6 s fails on battery", verdict(logins(journal([*exact[:2], (11.01, usable)])), "battery")[0], 1)
+    expect("a bound of one's own never changes the verdict", (verdict(two, "mains", trial=60)[0], verdict(two, "battery", trial=1)[0]), (1, 0))
 
     never = logins(journal(quick) + journal(quick[:2], t0 + timedelta(days=1)))
-    expect("the last login never usable fails, budget or not", verdict(never)[0], 1)
+    expect("the last login never usable fails, whatever the power", (verdict(never)[0], verdict(never, "battery")[0]), (1, 1))
     expect("an earlier one never usable does not", verdict(logins(journal(quick[:2]) + journal(quick, t0 + timedelta(days=1))))[0], 2)
     expect("it is printed", "never usable" in report(never)[-1], True)
     expect("an empty journal is inconclusive", verdict([])[0], 2)
@@ -254,6 +258,7 @@ def selftest():
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("file", nargs="?")
+    ap.add_argument("--power", choices=sorted(BUDGET_S), help="the power every login read was made on: mains in Balanced, or battery in Low Power Mode")
     ap.add_argument("--max-s", type=float, default=None)
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args(argv)
@@ -267,7 +272,7 @@ def main(argv):
     found = logins(lines)
     for line in report(found):
         print(line)
-    code, text = verdict(found, trial=args.max_s)
+    code, text = verdict(found, args.power, args.max_s)
     print(f"P5 startup: {text}")
     return code
 

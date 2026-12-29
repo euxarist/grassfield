@@ -610,7 +610,7 @@ QtObject {
     readonly property int dockAttentionPeriod: 1500
     // an auto-hidden Dock comes out for this long when an app asks for attention, ms, so the veil's pulse (R-4.2.8) is seen [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Functional requirements]
     readonly property int dockAttentionReveal: 3000
-    // the longest the Dock waits at startup for the apps model and the focused output once the settings file is in (the file itself it always waits for), ms; inside gate P5's 2 s [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Stuck states and stale data]
+    // the longest the Dock waits at startup for the apps model and the focused output once the settings file is in (the file itself it always waits for), ms; inside gate P5's 4 s [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Stuck states and stale data]
     readonly property int dockSettleTimeout: 1000
     // the static plate behind the icon of an app asking for attention, after its three pulses and at once under Reduce Motion: the accent at this opacity (R-4.2.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/dock.md § Functional requirements]
     readonly property real dockAttentionHighlightOpacity: opacityO35
