@@ -371,6 +371,7 @@ def generate_qt_theme(data):
             f"{hex6(c['text'])}, {hex6(c['windowTextSecondary'])}, {hex6(c['fieldPlaceholder'])}, {hex6(c['fill'])}, "
             f"{hex6(c['hover'])}, {hex6(c['materialBorder'])}, {hex6(c['separator'])}, {hex6(c['inactiveSelection'])}, "
             f"{hex6(color[accents]['blue'])}, {fill_opacity}, {material['borderOpacity']['value']}, "
+            f"{material['borderOpacity']['increaseContrast']}, "
             f"{material['hoverOpacity']['value']}, {separator_opacity}, {data['files']['stripeOpacity']['value']}}};")
     rows = []
     for name in accent_names(data):
@@ -408,6 +409,7 @@ def generate_qt_theme(data):
         "    uint32_t link;              // one blue in every accent",
         "    double fillOpacity;",
         "    double borderOpacity;",
+        "    double borderOpacityContrast; // the same with Increase Contrast",
         "    double hoverOpacity;",
         "    double separatorOpacity;",
         "    double stripeOpacity;       // alternate rows: the fill colour at files.stripeOpacity (Files' list stripes)",

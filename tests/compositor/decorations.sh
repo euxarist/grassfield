@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # L1 nested scenario: one title bar per window, decided by what the client negotiated (plugin work item P9, docs/specs/
 # compositor.md; owner report on 1.0.0-rc6: Telegram and the ArtCraft suite showed two title bars). Only a request that proves
-# the client draws its own bar tags the window: a KDE server-decoration client request (GTK header bars) or a decoration
-# manager bound, no decoration object in the client and a frame of its own (a window geometry inside its surface: Telegram's
-# frameless window and its shadow margins). Everything else keeps the plugin's titlebar: an xdg client_side request, no
+# the client draws its own bar tags the window: a KDE server-decoration client request (GTK 3 header bars) or a decoration
+# manager bound, no decoration object in the client and a frame of its own (a window geometry inside its surface: a GTK 4 header
+# bar and its shadow, Telegram's frameless window and its shadow margins). Everything else keeps the plugin's titlebar: an xdg client_side request, no
 # negotiation at all (review of 3ca47a4b: imv and foot -o csd.preferred=client draw no bar of their own and had lost every
 # title bar), and a frameless window that draws nothing (rc7 audit R7-REQ-01, owner 2026-11-08; tests/compositor/
 # frameless_chrome.sh covers the Qt cases with a real QtWayland client). The invariant checked on the capture: no window ends
@@ -24,6 +24,8 @@
 #   D6 a plain Qt window (Qt asks for server_side): no tag
 #   D7 a GTK 3 header bar (tests/fixtures/gtk-headerbar.py; KDE server-decoration client): the tag
 #   D8 a plain GTK 3 window (KDE server-decoration server): no tag
+#   D13 a GTK 4 header bar under an app id no session rule names (a manager bound, no object, its shadow's margin: GF-RQ-102): the tag
+#   D14 a plain GTK 4 window (KDE server-decoration server): no tag
 #   D11 foot -o csd.preferred=client (asks client_side, draws nothing under Hyprland's server_side answer): no tag
 #   D12 imv, Omarchy's image viewer (binds no decoration manager, draws nothing): no tag
 #   D9 a capture (each window raised, imv closed): the plugin's strip above foot, above foot -o csd.preferred=client, above the
@@ -223,6 +225,14 @@ Gtk.main()'
   fi
 else
   say "  D7, D8: SKIP (python GTK 3 not available)"
+fi
+if python3 -c 'import gi; gi.require_version("Gtk", "4.0")' 2>/dev/null; then
+  run_client gtk4-header python3 -I "$root/tests/fixtures/gtk-headerbar.py" 4 0 gf-deco-gtk4-header gf-deco-gtk4-header
+  expect_tag gf-deco-gtk4-header 1 D13 "a GTK 4 header bar no rule names (its frame proves it): the plugin steps aside"
+  run_client gtk4-plain python3 -I "$root/tests/fixtures/gtk-headerbar.py" 4 0 gf-deco-gtk4-plain gf-deco-gtk4-plain plain
+  expect_tag gf-deco-gtk4-plain 0 D14 "a plain GTK 4 window (KDE server) keeps the plugin's titlebar"
+else
+  say "  D13, D14: SKIP (python GTK 4 not available)"
 fi
 
 # D9: the strip, measured on a capture with the windows apart (each at its own place on the headless output: the capture never

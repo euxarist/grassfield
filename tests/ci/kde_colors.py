@@ -125,7 +125,7 @@ light = re.search(r"kLight\{([^}]*)\}", header).group(1).split(", ")
 dark = re.search(r"kDark\{([^}]*)\}", header).group(1).split(", ")
 for appearance, row in (("light", light), ("dark", dark)):
     g = gen.scheme(tokens, "multicolor", appearance == "dark", False)
-    stripe = float(row[15]) if len(row) > 15 else None
+    stripe = float(row[16]) if len(row) == 17 else None
     check(f"#{row[0][2:]}" == g["Colors:Window"]["BackgroundNormal"] and f"#{row[1][2:]}" == g["Colors:View"]["BackgroundNormal"]
           and stripe == v(tokens["files"]["stripeOpacity"]),
           f"the plugin's {appearance} palette: window and view grounds as the scheme's, alternate rows at files.stripeOpacity")

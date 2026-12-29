@@ -6,7 +6,8 @@ their findings after the last ID, never renumber, and close a finding only with 
 ## State on 26 December 2026
 
 Added when this audit entered `main`; the entries below are as they were written on 14 December. Each state was read in the code and the documents of
-that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": a later audit looked at it, its document holds what is left.
+that day (1.0.0-rc16 in preparation): nothing was measured again. A line that carries a later date was brought up to date then. "Superseded": a later audit
+looked at it, its document holds what is left.
 
 | Finding | State | Why |
 |---|---|---|
@@ -19,13 +20,13 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-007 | open | the code has 24 px; § 16.3 and one sentence of `docs/design-system.md` still say 16 |
 | GF-RQ-100 | fixed | Grassfield's appearance in every Chromium profile (ADR-0015, amendment of 14 December) |
 | GF-RQ-101 | superseded | a whole session was looked at on 24 and 25 December ("Other people's applications") |
-| GF-RQ-102 | open | no fixture for a GTK 4 app outside the list of S1b |
-| GF-RQ-103 | open | the thin marks are still pinned at 1.91:1 and 2.33:1 in `tests/ci/gtk_themes.py` |
-| GF-RQ-104 | open | the Qt palette takes no contrast |
-| GF-RQ-105 | partly fixed | Omarchy 4.6.3 is reviewed (`docs/compat.md`), Folio is handled; `qttheme.lua` still says that Omarchy sets `gtk3` |
-| GF-RQ-106 | open | the limit for Qt 5 is not written |
-| GF-RQ-107 | open | the sheet still sets `accent_color` alone |
-| GF-RQ-108 | open | the comments of `config/hypr/grassfield/windows.lua` are the same |
+| GF-RQ-102 | partly fixed | the plugin already saw these apps: GTK 4 and libadwaita make no decoration object and their shadow proves the bar (P9; 29 December, read from the clients: `tests/integration/gtk_decoration_request.sh`). The spec and the comments say so. The nested proof is written (`tests/compositor/decorations.sh` D13, D14), and is not verified: it needs Hyprland |
+| GF-RQ-103 | fixed | they take `accentLine`, as the shell: 4.4:1 at worst, all accents (29 December, `tests/ci/gtk_themes.py`, `tests/integration/gtk_themes.sh`, `tests/integration/libadwaita_sheet.sh`) |
+| GF-RQ-104 | fixed | the portal's `contrast` gives the palette its contrast form, and Qt is told (29 December, `tests/integration/qt_platform_theme.sh` A3) |
+| GF-RQ-105 | fixed | the session sets `gtk3` itself when its plugin does not fit, never Omarchy's qtengine (29 December: ADR-0054, `docs/compat.md`, `tests/shell/qt_platform_theme.sh`); Omarchy 4.6's file chooser is in `tests/integration/portal_settings.sh` 4c |
+| GF-RQ-106 | fixed | the limit is written in ADR-0054 and in `docs/design-system.md` § 16.3; Firefox stays with the owner's check (29 December) |
+| GF-RQ-107 | fixed | the sheet sets `--accent-color` (29 December, `tests/integration/libadwaita_sheet.sh`) |
+| GF-RQ-108 | fixed | the comments and the spec say what was measured (29 December) |
 | GF-RQ-200 | partly fixed | A11-04 of 25 December and rc17: a shorter start, to be measured on the test laptop; since 28 December P5 counts from the shell's launch and waits for the owner's budget (OD-1, ADR-0006) |
 | GF-RQ-201 | fixed | the shell, the security process and the menu bridge are found by their units' main processes, and P1 asks for the three (28 December, `tests/shell/gates.sh`) |
 | GF-RQ-202 | fixed | P1 counts the security process |
@@ -50,7 +51,7 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-404 | open | for the security review (R12) |
 | GF-RQ-405 | fixed | the lock and the allowlist name Omarchy 4.6.3 |
 
-In all: 14 fixed, 4 partly fixed, 2 superseded, 19 open.
+In all, on 29 December: 21 fixed, 5 partly fixed, 2 superseded, 11 open.
 
 ## How to read an entry
 

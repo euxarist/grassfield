@@ -70,6 +70,7 @@ presence of the modules in the first rows.
 
 | Dependency | Used by | If it disappears |
 |---|---|---|
+| Omarchy 4.6+: `default/hypr/envs.lua` sets `QT_QPA_PLATFORMTHEME=qtengine` (package `qtengine`, migration `1792902457.sh`; `gtk3` before 4.6) | nothing: the Grassfield session loads that file and then sets its own value, `xdgdesktopportal` with Grassfield's Qt theme plugin, else `gtk3` (`config/hypr/grassfield/qttheme.lua`, ADR-0054 amendment of 2026-12-29). qtengine gives Qt apps Omarchy's look, so it stays the Omarchy session's | nothing changes in the Grassfield session |
 | `$OMARCHY_PATH/default/hypr/{helpers,envs,paths,require_optional,nvidia}.lua`, global `o` | `config/hypr/grassfield/omarchy.lua` (environment, Wayland toolkit variables, GPU variables, PATH) | include skipped, one critical notification at start, journal line `grassfield: Omarchy include`; Grassfield defaults apply |
 | `default/hypr/input.lua` (layout from `/etc/vconsole.conf`, `compose:caps`, repeat 40/250, numlock; GF-023) | same | the same defaults are reproduced by the fallback in `omarchy.lua` and one notification says so |
 | `~/.config/hypr/{monitors,input}.lua` (owner's files, read only) | same | a failing file is reported, the others still load |

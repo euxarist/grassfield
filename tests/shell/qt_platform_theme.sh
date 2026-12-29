@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The Qt platform theme of the session and LibreOffice's toolkit (ADR-0054), without a compositor and without building:
 #   - config/hypr/grassfield/qttheme.lua's choice: "xdgdesktopportal" only with the plugin installed AND stamped for the Qt
-#     major.minor that is installed (a patch release is the same ABI), "gtk3" (Omarchy's value, the GTK look and GTK's chooser)
-#     for every other case, each with its reason;
+#     major.minor that is installed (a patch release is the same ABI), "gtk3" (the GTK look and GTK's chooser, set over
+#     Omarchy's own theme) for every other case, each with its reason;
 #   - config/hypr/session.lua applies it: the block is run with a stub of hl.env, for each case, and sets QT_QPA_PLATFORMTHEME
 #     and nothing else (never SAL_USE_VCLPLUGIN, which is the uwsm env's, set when LibreOffice's Qt 6 plugin exists and tested
 #     by running that snippet); every Qt GUI unit pins gtk3 or clears the variable; nothing touches the user's LibreOffice profile;
@@ -103,14 +103,14 @@ out=$(lua "$tmp/apply.lua" "$cfg" "$tmp/block.lua" ok 2>&1)
 check "plugin installed for this Qt: QT_QPA_PLATFORMTHEME=xdgdesktopportal and its copy for the shell's launches, nothing else (SAL_USE_VCLPLUGIN is the uwsm env's) [$out]" \
   test "$out" = "GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME=xdgdesktopportal QT_QPA_PLATFORMTHEME=xdgdesktopportal"
 out=$(lua "$tmp/apply.lua" "$cfg" "$tmp/block.lua" stale 2>&1)
-check "plugin built for another Qt minor: Omarchy's gtk3 stays (no QT_QPA_PLATFORMTHEME set), the reason is printed [$out]" \
-  bash -c 'echo "$1" | grep -q "^grassfield: Qt platform theme: gtk3 kept: the plugin was built for Qt 6.12 and Qt 6.13 is installed" && ! echo "$1" | grep -q "\(^\| \)QT_QPA_PLATFORMTHEME="' _ "$out"
+check "plugin built for another Qt minor: gtk3 is set over Omarchy's own theme (qtengine since 4.6), the reason is printed [$out]" \
+  bash -c 'echo "$1" | grep -q "^grassfield: Qt platform theme: gtk3: the plugin was built for Qt 6.12 and Qt 6.13 is installed" && echo "$1" | grep -q "\(^\| \)QT_QPA_PLATFORMTHEME=gtk3$"' _ "$out"
 out=$(lua "$tmp/apply.lua" "$cfg" "$tmp/block.lua" bare 2>&1)
-check "nothing installed: no variable is set, the reason is printed [$out]" \
-  bash -c 'echo "$1" | grep -q "gtk3 kept: no platform-theme plugin installed" && ! echo "$1" | grep -q "\(^\| \)QT_QPA_PLATFORMTHEME="' _ "$out"
-check "the block still runs when the module is missing (pcall): gtk3 stays, a line is printed" bash -c '
-  printf "package.path = \"/nonexistent/?.lua\"\nhl = { env = function(k) print(\"ENV \" .. k) end }\ndofile(arg[1])\n" >"$2/missing.lua"
-  out=$(lua "$2/missing.lua" "$1" 2>&1); echo "$out" | grep -q "gtk3 kept: module failed" && ! echo "$out" | grep -q "^ENV QT_QPA_PLATFORMTHEME"' _ "$tmp/block.lua" "$tmp"
+check "nothing installed: gtk3 is set, the reason is printed [$out]" \
+  bash -c 'echo "$1" | grep -q "gtk3: no platform-theme plugin installed" && echo "$1" | grep -q "\(^\| \)QT_QPA_PLATFORMTHEME=gtk3$"' _ "$out"
+check "the block still runs when the module is missing (pcall): gtk3 is set, a line is printed" bash -c '
+  printf "package.path = \"/nonexistent/?.lua\"\nhl = { env = function(k, v) print(\"ENV \" .. k .. \"=\" .. v) end }\ndofile(arg[1])\n" >"$2/missing.lua"
+  out=$(lua "$2/missing.lua" "$1" 2>&1); echo "$out" | grep -q "gtk3: module failed" && echo "$out" | grep -qx "ENV QT_QPA_PLATFORMTHEME=gtk3"' _ "$tmp/block.lua" "$tmp"
 check "QT_QPA_PLATFORMTHEME is set by hl.env in session.lua only, and never by the uwsm env (the Omarchy session shares neither)" bash -c '
   cd "$1" && ! grep -rn "hl.env(\"QT_QPA_PLATFORMTHEME\"" config | grep -v "config/hypr/session.lua" | grep . &&
   ! grep -n "QT_QPA_PLATFORMTHEME=" packaging/uwsm/env-grassfield | grep -v "^[0-9]*:#" | grep .' _ "$root"
@@ -182,10 +182,10 @@ check "the settings portal backend (QtCore only) clears it as well" grep -qx 'Un
 # scope, which runs the command in its caller's environment), so the session's choice travels in GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME
 # (compositor environment, named in the finalize list so that the systemd user manager gets it) and Apps.launchEnvironment gives it back.
 out=$(lua "$tmp/apply.lua" "$cfg" "$tmp/block.lua" stale 2>&1)
-check "gtk3 kept: GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME is still defined, empty, so a stale value in the user manager is overwritten [$out]" \
-  bash -c 'echo "$1" | grep -qx "GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME="' _ "$out"
+check "with gtk3: GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME is still defined, empty, so a stale value in the user manager is overwritten [$out]" \
+  bash -c 'echo "$1" | grep -q "^GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME= "' _ "$out"
 out=$(lua "$tmp/apply.lua" "$cfg" "$tmp/block.lua" bare 2>&1)
-check "nothing installed: the same, empty [$out]" bash -c 'echo "$1" | grep -qx "GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME="' _ "$out"
+check "nothing installed: the same, empty [$out]" bash -c 'echo "$1" | grep -q "^GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME= "' _ "$out"
 check "the module missing: the variable is defined empty as well" bash -c '
   printf "package.path = \"/nonexistent/?.lua\"\nhl = { env = function(k, v) print(\"ENV \" .. k .. \"=\" .. v) end }\ndofile(arg[1])\n" >"$2/missing2.lua"
   lua "$2/missing2.lua" "$1" 2>&1 | grep -qx "ENV GRASSFIELD_APPS_QT_QPA_PLATFORMTHEME="' _ "$tmp/block.lua" "$tmp"

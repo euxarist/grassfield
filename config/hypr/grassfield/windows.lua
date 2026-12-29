@@ -47,9 +47,10 @@ hl.window_rule({ name = "gf-client-chrome-terminal", match = { xdg_tag = "^termi
 -- set of controls, close, minimize, zoom, top-left; an app that draws its own title bar gets no second bar from the
 -- system. Since the 1.0.0-rc6 report (two title bars on Telegram and the ArtCraft suite) the compositor plugin reads what each
 -- client negotiated (docs/specs/compositor.md P9) and gives the same tag, whatever the app id, only where the request proves a
--- bar of the app's own: a KDE server-decoration client request (GTK header bars, Firefox's own frame) or a decoration
--- manager bound by a client holding no decoration object that draws a frame of its own (a Qt frameless window whose window
--- geometry lies inside its surface: Telegram and its shadow margins, which therefore needs no entry here, and is better
+-- bar of the app's own: a KDE server-decoration client request (GTK 3 header bars, Firefox's own frame) or a decoration
+-- manager bound by a client holding no decoration object that draws a frame of its own, its window geometry
+-- inside its surface (a GTK 4 or libadwaita header bar with its shadow; a Qt frameless window with margins: Telegram, which
+-- therefore needs no entry here, and is better
 -- without one: with its "Use system window frame" it asks for server-side decorations and draws no bar). A frameless window
 -- that draws nothing keeps the plugin's titlebar (rc7 audit R7-REQ-01: every window has its controls). An xdg client_side
 -- request proves nothing on its own (foot -o csd.preferred=client asks it and draws nothing under Hyprland), so Electron apps
@@ -91,9 +92,10 @@ hl.window_rule({ name = "gf-client-chrome-terminal", match = { xdg_tag = "^termi
 -- apart. The GTK apps and Chromium draw the buttons of the GTK button layout, which the Grassfield session pins
 -- (ADR-0015 amendment 2026-12-09: a lock in its own dconf database, so Omarchy 4.6's ':' cannot empty them here).
 -- Sanaga (`sanaga`, the session's browser, ADR-0055; GTK 4 and WebKitGTK) always draws its own close, minimize and zoom in its
--- toolbar, and GTK 4 binds no decoration protocol, so the plugin cannot see it: listed here, as Nautilus is (owner report on
--- 1.0.0-rc13, 2026-12-12: the plugin's bar above Sanaga's own controls, two sets). Its own controls NOT VERIFIED here (not
--- installed on the dev machine): the owner checks them.
+-- toolbar. GTK 4 binds KDE's decoration manager but makes no decoration object for a window with a header bar (measured with GTK
+-- 4.24.2), so the plugin knows such a window by the margin of its shadow alone (P9), which a window that opens maximized does not
+-- show at first (P9d): listed here, as Nautilus is (owner report on 1.0.0-rc13, 2026-12-12: the plugin's bar above Sanaga's own
+-- controls, two sets). Its own controls: the owner checks them. The other GTK 4 and libadwaita apps need no entry: P9 sees them.
 -- Claude Desktop (`com.anthropic.Claude`, Electron, frameless) always draws its own close, minimize and zoom at the left of its
 -- toolbar, with no frame margin, so the plugin cannot tell it from a frameless window that draws nothing (ADR-0015, accepted
 -- trade-off "two bars on a frameless app without margins"): listed here (owner report 2026-12-18: the plugin's bar above

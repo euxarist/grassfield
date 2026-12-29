@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""A GTK window with a client-side header bar and the session's title buttons, for the traffic-light checks of the generated
-GTK themes (ui/tools/gen-gtk-themes.py; tests/integration/gtk_themes.sh, tests/compositor/gtk_lights.sh): GTK 3's
-GtkHeaderBar or GTK 4's, close, minimize and maximize on the left (the session's `close,minimize,maximize:`). It quits after
-argv[2] seconds, 0 to stay.
+"""A GTK window with a client-side header bar and the session's title buttons, for the checks of the generated GTK themes'
+title buttons (ui/tools/gen-gtk-themes.py; tests/integration/gtk_themes.sh, tests/compositor/gtk_lights.sh) and of who draws the
+title bar (tests/compositor/decorations.sh, tests/integration/gtk_decoration_request.sh): GTK 3's GtkHeaderBar or GTK 4's, close,
+minimize and maximize on the left (the session's `close,minimize,maximize:`). `plain`: a window without a header bar. It quits
+after argv[2] seconds, 0 to stay.
 
-    gtk-headerbar.py 3|4 SECONDS [APP-ID]
+    gtk-headerbar.py 3|4 SECONDS [APP-ID [TITLE [plain]]]
 """
 import sys
 
@@ -17,7 +18,8 @@ gi.require_version("Gtk", VERSION + ".0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 LAYOUT = "close,minimize,maximize:"
-TITLE = "gtk-headerbar"
+TITLE = sys.argv[4] if len(sys.argv) > 4 else "gtk-headerbar"
+PLAIN = sys.argv[5:] == ["plain"]
 
 
 def main():
@@ -29,14 +31,16 @@ def main():
     bar.set_decoration_layout(LAYOUT)
     if VERSION == "4":
         Gtk.init()
-        window.set_titlebar(bar)
+        if not PLAIN:
+            window.set_titlebar(bar)
         window.set_child(Gtk.Label(label="Header bar with title buttons"))
         window.connect("close-request", lambda *_: loop.quit())
         window.present()
     else:
         bar.set_show_close_button(True)
         bar.set_title(TITLE)
-        window.set_titlebar(bar)
+        if not PLAIN:
+            window.set_titlebar(bar)
         window.add(Gtk.Label(label="Header bar with title buttons"))
         window.connect("destroy", lambda *_: loop.quit())
         window.show_all()

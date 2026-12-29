@@ -4,7 +4,7 @@
 // with Qt's own gtk3 theme (fonts, icons, dialogs, hints: the look the session had under QT_QPA_PLATFORMTHEME=gtk3, owner
 // decision Q3), with one change: the palette is Grassfield's, made from the tokens (QtPaletteTokens.hpp; ADR-0054 amendment of
 // 2026-12-10, the UI audit of 2026-12-09, section 9): the window, view, text, button, placeholder, link, tool tip, selection
-// (the accent's) and accent roles of the appearance and accent the Settings portal publishes, followed live. Under the
+// (the accent's) and accent roles of the appearance, accent and contrast the Settings portal publishes, followed live. Under the
 // Grassfield title bar a Qt app then shows no third palette (Fusion's neutral greys and blue, or Breeze's). KDE apps also draw
 // with KColorScheme, which reads the colour scheme file named by the application property KDE_COLOR_SCHEME_PATH (KF6
 // kcolorscheme) and otherwise lets KDE's colour scheme manager apply Breeze: the plugin names Grassfield's scheme of the same
@@ -96,15 +96,17 @@ const tk::Accent &accentOf(uint32_t rgb, bool known)
 // buttons the control fill over the window, placeholder fieldPlaceholder, links
 // one blue, selection the accent's selection pair (the light accent and its text colour; color.selectionDark in the dark
 // appearance), a window that is not active selects in inactiveSelection with the text colour (R-4.1.8), the accent role the
-// accent.
-static QPalette grassfieldPalette(bool dark, const tk::Accent &accent)
+// accent. With Increase Contrast, as in the Grassfield apps (Accent.js contrastBoost, TextField.qml): the placeholder is in the
+// text colour and the borders at the opacity the token has for it; a disabled text stays quieter than the others.
+static QPalette grassfieldPalette(bool dark, bool highContrast, const tk::Accent &accent)
 {
     const tk::Neutrals &n = dark ? tk::kDark : tk::kLight;
     const QColor window = colour(n.window);
     const QColor base = colour(n.base);
     const QColor text = colour(n.text);
     const QColor button = mix(n.window, n.fill, n.fillOpacity);
-    const QColor border = mix(n.window, n.border, n.borderOpacity);
+    const QColor border = mix(n.window, n.border, highContrast ? n.borderOpacityContrast : n.borderOpacity);
+    const QColor placeholder = highContrast ? text : colour(n.placeholder);
     const QColor alternate = mix(n.base, n.fill, n.stripeOpacity);
     const QColor selection = colour(dark ? accent.selectionDark : accent.light);
     const QColor selectionText = colour(dark ? accent.selectionDarkText : accent.lightText);
@@ -120,7 +122,7 @@ static QPalette grassfieldPalette(bool dark, const tk::Accent &accent)
         p.setColor(group, QPalette::BrightText, base);
         p.setColor(group, QPalette::ToolTipBase, base);
         p.setColor(group, QPalette::ToolTipText, text);
-        p.setColor(group, QPalette::PlaceholderText, colour(n.placeholder));
+        p.setColor(group, QPalette::PlaceholderText, placeholder);
         p.setColor(group, QPalette::Link, colour(n.link));
         p.setColor(group, QPalette::LinkVisited, colour(n.link));
         p.setColor(group, QPalette::Light, base);
@@ -141,8 +143,8 @@ static QPalette grassfieldPalette(bool dark, const tk::Accent &accent)
     return p;
 }
 
-// Qt's gtk3 theme for everything but the palette and the colour scheme, which follow the Settings portal (color-scheme and
-// accent-color of org.freedesktop.appearance: read once when the theme is made, then at each SettingChanged).
+// Qt's gtk3 theme for everything but the palette, the colour scheme and the contrast preference, which follow the Settings portal
+// (color-scheme, accent-color and contrast of org.freedesktop.appearance: read once when the theme is made, then at each SettingChanged).
 class GrassfieldTheme : public QObject, public QPlatformTheme
 {
     Q_OBJECT
@@ -273,6 +275,8 @@ public:
     }
     Qt::ContrastPreference contrastPreference() const override
     {
+        if (m_highContrast)
+            return Qt::ContrastPreference::HighContrast;
         return m_base ? m_base->contrastPreference() : QPlatformTheme::contrastPreference();
     }
     // Qt::MotionPreference is Qt 6.12; keep the plugin building on Qt 6.11.
@@ -364,7 +368,7 @@ private:
         m_textScale = scale;
         return true;
     }
-    void rebuild() { m_palette = grassfieldPalette(dark(), accentOf(m_accent, m_accentKnown)); }
+    void rebuild() { m_palette = grassfieldPalette(dark(), m_highContrast, accentOf(m_accent, m_accentKnown)); }
 
     // The Grassfield KDE colour scheme of the current appearance, accent and contrast (gen-kde-colors.py names them as the GTK
     // themes: Grassfield-<accent>[-hc][-dark].colors), found in the data directories; empty when it is not installed.

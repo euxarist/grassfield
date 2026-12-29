@@ -139,16 +139,22 @@ check bash -c '[[ $1 == QXdgDesktopPortalTheme && $2 != "Zzz Probe" ]]' _ "$(val
 # returns nothing and GTK is never touched (Qt appends the platform's theme names after the variable, so on Wayland every Qt
 # process of the session asks for "grassfield").
 plug=$tmp/plugins/platformthemes/libgrassfield-qt-theme.so
-# expected <accent> <dark 0|1>: the probe's lines the tokens give
+# expected <accent> <dark 0|1> [hc]: the probe's lines the tokens give (hc: with Increase Contrast)
 expected() {
   python3 -I -c '
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
-p = g.palette(g.load(), sys.argv[2], sys.argv[3] == "1")
+t = g.load()
+p = g.palette(t, sys.argv[2], sys.argv[3] == "1")
+hc = sys.argv[4:] == ["hc"]
+border = t["material"]["borderOpacity"]
+p["border"] = g.mix(p["groundWindow"], g.value(t["color"]["dark" if p["dark"] else "light"]["materialBorder"]), border["increaseContrast" if hc else "value"])
+if hc:
+    p["placeholder"] = p["ink"]
 for key, role in (("window", "groundWindow"), ("text", "ink"), ("base", "groundView"), ("button", "buttonBg"), ("highlight", "selection"),
                   ("highlighted-text", "selectionText"), ("accent", "accent"), ("link", "link"), ("placeholder", "placeholder"),
-                  ("inactive-highlight", "inactiveSelection")):
-    print(f"{key}={p[role].lower()}")' "$root/ui/tools/gen-gtk-themes.py" "$1" "$2"
+                  ("inactive-highlight", "inactiveSelection"), ("disabled-text", "textSecondary"), ("border", "border")):
+    print(f"{key}={p[role].lower()}")' "$root/ui/tools/gen-gtk-themes.py" "$@"
 }
 # matches <expected lines> <probe output>: every role within one step per channel
 matches() {
@@ -173,6 +179,20 @@ run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=
 got=$(matches "$(expected multicolor 0)" "$d/probe.out")
 desc="A3 ... light and the default accent after the settings change: the light palette, the Grassfield green selection with its white text [$got; window $(val window), highlight $(val highlight)/$(val highlighted-text), scheme $(val theme-color-scheme)]"
 check bash -c '[[ $1 == all && $2 == 1 ]]' _ "$got" "$(val theme-color-scheme)"
+desc="A3 ... and no contrast asked of Qt [$(val theme-contrast)]"
+check bash -c '[[ $1 == 0 ]]' _ "$(val theme-contrast)"
+for c in "light multicolor 0" "dark blue 1"; do
+  read -r appearance accent dark <<<"$c"
+  printf '{"appearance": "%s", "accent": {"color": "%s"}, "accessibility": {"increaseContrast": true}}\n' "$appearance" "$accent" >"$d/gfconfig/grassfield.json"
+  sleep 1
+  run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=$desktop -- --theme-plugin "$plug"
+  got=$(matches "$(expected "$accent" "$dark" hc)" "$d/probe.out")
+  desc="A3 ... Increase Contrast, $appearance: the placeholder in the text colour, the borders at their stronger opacity, a disabled text still quieter, and Qt told [$got; placeholder $(val placeholder), border $(val border), disabled $(val disabled-text), contrast $(val theme-contrast)]"
+  check bash -c '[[ $1 == all && $2 == 1 && $3 != "$4" ]]' _ "$got" "$(val theme-contrast)" "$(val disabled-text)" "$(val text)"
+done
+printf '{"appearance": "light", "accent": {"color": "multicolor"}}\n' >"$d/gfconfig/grassfield.json"
+sleep 1
+run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=$desktop -- --theme-plugin "$plug"
 desc="A3 ... and it declines any other key [other=$(val other)]"
 check bash -c '[[ $1 == 0 ]]' _ "$(val other)"
 desc="A3 ... without a warning [$(grep -c 'did not load' "$d/probe.err") line(s)]"

@@ -11,7 +11,8 @@ only, so that it gets those panels and the global menus.
 
 What is true today (read and measured 2026-11-08; the earlier audit is in `docs/specs/system-dialogs.md` section 1, "Which
 callers reach the panel"):
-- Omarchy's `envs.lua` (`/usr/share/omarchy/default/hypr/envs.lua:14`) sets `QT_QPA_PLATFORMTHEME=gtk3`. Q3 kept it: Qt apps
+- Omarchy's `envs.lua` (`/usr/share/omarchy/default/hypr/envs.lua:14`) sets `QT_QPA_PLATFORMTHEME=gtk3` (`qtengine` since Omarchy
+  4.6: amendment of 2026-12-29). Q3 kept it: Qt apps
   take the GTK palette, font, colour scheme and icons, and follow the Grassfield appearance through GTK (ADR-0003 `font-name`,
   ADR-0017 icons, ADR-0035 D-8). The reasons are in ADR-0035 (the "Not done" list of D-8) and ADR-0017 (Q-B).
 - Qt's gtk3 theme builds `QGtk3FileDialogHelper`, a `GtkFileChooserDialog` in the app's own process. No portal call is made;
@@ -55,8 +56,8 @@ into `grassfield-desktop`, `scripts/dev/check-cmake.sh` configures it, `just che
 ### D-2 The session
 `config/hypr/session.lua` (Grassfield session only; the Omarchy session never loads it) calls `config/hypr/grassfield/qttheme.lua`,
 which decides `QT_QPA_PLATFORMTHEME`: `xdgdesktopportal` when the plugin is installed and stamped for the major.minor of the
-installed Qt, `gtk3` (Omarchy's value, left as it is) otherwise, with the reason printed to the journal (`grassfield: Qt platform
-theme: gtk3 kept: ...`). The plugin's key relies on the first item of `XDG_CURRENT_DESKTOP` being `Grassfield`, which
+installed Qt, `gtk3` otherwise (set by the session, never left to Omarchy's value: amendment of 2026-12-29), with the reason
+printed to the journal (`grassfield: Qt platform theme: gtk3: ...`). The plugin's key relies on the first item of `XDG_CURRENT_DESKTOP` being `Grassfield`, which
 `session.lua` sets just before. Hyprland imports the compositor's environment into the systemd user manager and D-Bus
 activation, so every process of the session sees the value, the shell and the security process included. Qt's portal theme makes a
 blocking portal call when a Qt process starts, the same wait as `GTK_USE_PORTAL` (gate P5, ADR-0035 D-4): a slow portal would
@@ -107,7 +108,7 @@ is rebuilt with every Qt minor release (6.12 to 6.13), never carried over.
 ### D-4 Degradation: never a crash, never a silent loss of the look
 1. Before login: `qttheme.lua` compares the stamp (Qt major.minor at build) with the installed Qt (`Qt6CoreConfigVersionImpl.cmake`,
    qt6-base's own file). Plugin missing, stamp missing or unreadable, Qt unreadable, or any difference of major.minor: the session
-   keeps `gtk3`. Qt apps look as before and show GTK's chooser (the pre-ADR state); the reason is in the journal (`journalctl
+   takes `gtk3`. Qt apps look as before and show GTK's chooser (the pre-ADR state); the reason is in the journal (`journalctl
    --user -b | grep "Qt platform theme"`). A patch release (6.12.0 to 6.12.3) is the same ABI and keeps the plugin.
 2. At run time: if Qt rejects the plugin (its own version check), the app never sees it and the portal theme's base is the generic
    one (Fusion look, the portal's file dialog kept). If Qt's `gtk3` theme itself returns nothing, the plugin returns nothing too and
@@ -143,7 +144,7 @@ Nothing in Settings changes. A user who wants Omarchy's behaviour for one app se
 ### D-7 Tests
 - `tests/shell/qt_platform_theme.sh` (logic layer, no display, runs in the suite): the choice of `qttheme.lua` in each case (same
   minor, other patch, newer and older minor, newer major, no plugin, no stamp, a garbled stamp, an unreadable Qt); the block of
-  `session.lua` run with a stub of `hl.env` (`xdgdesktopportal` and `qt6` when installed; `gtk3` kept, with the reason, when not;
+  `session.lua` run with a stub of `hl.env` (`xdgdesktopportal` and `qt6` when installed; `gtk3`, with the reason, when not;
   a missing module); both variables set only in `session.lua`; no LibreOffice profile path; the session, the plugin's CMake
   and the PKGBUILD agree (file name, Qt's plugin directory against `qtpaths`, the stamp's path, the key against the first item of
   `XDG_CURRENT_DESKTOP`, `build()` and `package_grassfield-desktop`, `BUILD-DEPS`, `check-cmake.sh`).
@@ -205,3 +206,18 @@ not Grassfield's (the user's choice in an app's menu, `[UiSettings] ColorScheme`
 Rejected: a `kdeglobals` in the session's `XDG_CONFIG_DIRS` (static, so not live, and KDE's manager still applies Breeze over
 it) and anything that writes the user's `kdeglobals` (it is shared with the Omarchy session). No session variable, no
 `grassfield-portal-config` change. Outside the Grassfield session the plugin is not loaded and nothing changes.
+
+## Amendment · Date: 2026-12-29 · Omarchy 4.6's own Qt theme, Increase Contrast, Qt 5 (GF-RQ-104, 105, 106)
+
+- **The fallback is `gtk3`, set by the session.** Omarchy 4.6 themes its Qt apps with `qtengine` (its `envs.lua`, migration
+  `1792902457.sh`), so "Omarchy's value, left as it is" was no longer the GTK look this ADR promises: with the plugin stale after a
+  Qt update, the apps started by a shortcut would have taken Omarchy's look and those started by the Dock GTK's. `session.lua` now
+  sets `gtk3` itself in that case. Rejected: falling back to `qtengine` (Omarchy's colours under Grassfield's title bars, and a
+  second look beside the GTK apps'). The Omarchy session is not touched.
+- **Increase Contrast reaches the palette.** The portal's `contrast` key chooses the palette's contrast form, as the Grassfield apps
+  draw it: the placeholder in the text colour, the borders at `material.borderOpacity`'s Increase Contrast value; a disabled text
+  stays in the secondary colour, or nothing would say that it is disabled. Qt's own `contrastPreference()` answers high contrast.
+- **Qt 5 is not covered.** The plugin is built for Qt 6 (`packaging/qt-platform-theme/CMakeLists.txt`), and no Grassfield package brings
+  a Qt 5 theme: a Qt 5 app of the system keeps Qt 5's own look, and gets the portal's Open and Save panels only where Qt 5's own
+  `xdgdesktopportal` theme is installed. The reference machine, with Omarchy 4.6, has no Qt 5 at all (`qt5-base` absent). A second
+  plugin, for a toolkit its makers no longer support, is not worth its upkeep; revisit if an app Grassfield installs needs Qt 5.

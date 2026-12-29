@@ -6,7 +6,8 @@
 # with each of the 36 Grassfield themes (GTK_THEME, themes in a scratch XDG_DATA_DIRS). From each screenshot's colour
 # histogram:
 #  * each of GTK's own stylesheets shows its blue accent: the measure sees it;
-#  * every Grassfield theme shows none of it, and shows its selection, accent and link colours;
+#  * every Grassfield theme shows none of it, and shows its selection, accent and link colours, and its thin marks (progress and
+#    level bars, slider, selected tab) in the horizon line's colour, accentLine;
 #  * GTK reports no error in any stylesheet.
 # Needs Xvfb, ImageMagick (magick or import + convert), python3 with PyGObject and GTK 3 / GTK 4 introspection data; each
 # missing piece is a SKIP. xdotool, when present, gives the window the keyboard (focused-field and backdrop-free colours).
@@ -91,14 +92,14 @@ for line in sys.stdin:
         total += n
 print(total)' "$@"
 }
-palette() { # palette <theme>: "selection accent link" of the generator
+palette() { # palette <theme>: "selection accent link accentLine" of the generator
   python3 -I -c '
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
 name = sys.argv[2][len("Grassfield-"):]
 dark = name.endswith("-dark")
 p = g.palette(g.load(), name.removesuffix("-dark").removesuffix("-hc"), dark)
-print(p["selection"], p["accent"], p["link"])' "$root/ui/tools/gen-gtk-themes.py" "$1"
+print(p["selection"], p["accent"], p["link"], p["accentLine"])' "$root/ui/tools/gen-gtk-themes.py" "$1"
 }
 # GTK's own accent family: GTK 3's Adwaita and HighContrast, GTK 4's Default and Default-hc (the fills, their borders,
 # gradients and shades).
@@ -116,17 +117,18 @@ for v in "${versions[@]}"; do
     png=$tmp/shots/gtk$v-$theme.png
     render "$v" "$theme" "$png"
     grep -qiE "parsing error|parser error" "$tmp/shots/gtk$v-$theme.log" && errors+=("$theme")
-    read -r selection accent link < <(palette "$theme")
+    read -r selection accent link line < <(palette "$theme")
     blue=$(count "$png" "${gtk_blue[@]}")
     ((blue > 20)) && leftovers+=("$theme:$blue")
     sel=$(count "$png" "$selection")
     acc=$(count "$png" "$accent")
     lnk=$(count "$png" "$link")
-    ((sel < 300 || acc < 100 || lnk < 15)) && missing+=("$theme:sel=$sel,accent=$acc,link=$lnk")
+    mrk=$(count "$png" "$line")
+    ((sel < 300 || acc < 100 || lnk < 15 || mrk < 400)) && missing+=("$theme:sel=$sel,accent=$acc,link=$lnk,line=$mrk")
   done
   desc="GTK $v: no Grassfield theme shows GTK's blue accent [${leftovers[*]:-none}]"
   check test ${#leftovers[@]} -eq 0
-  desc="GTK $v: every Grassfield theme shows its selection, accent and link colours [${missing[*]:-all}]"
+  desc="GTK $v: every Grassfield theme shows its selection, accent, link and line colours [${missing[*]:-all}]"
   check test ${#missing[@]} -eq 0
   desc="GTK $v: no stylesheet error [${errors[*]:-none}]"
   check test ${#errors[@]} -eq 0
@@ -160,7 +162,7 @@ if [[ " ${versions[*]} " == *" 4 "* ]]; then
     read -r theme scheme contrast <<<"$c"
     png=$tmp/shots/variant-$theme-$scheme-$contrast.png
     render_variant "$theme" "$scheme" "$contrast" "$png"
-    read -r selection accent link < <(palette "$theme")
+    read -r selection accent link line < <(palette "$theme")
     blue=$(count "$png" "${gtk_blue[@]}") sel=$(count "$png" "$selection") acc=$(count "$png" "$accent")
     ((blue > 20 || sel < 300 || acc < 100)) && bad+=("$theme/$scheme/$contrast:blue=$blue,sel=$sel,accent=$acc")
   done
