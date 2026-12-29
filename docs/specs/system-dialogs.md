@@ -196,8 +196,8 @@ given.
     colour scheme are unchanged and `QFileDialog` goes to `QXdgDesktopPortalFileDialog`, so Qt apps show the Grassfield panels
     (`packaging/qt-platform-theme/`, `config/hypr/grassfield/qttheme.lua`). `QT_QPA_PLATFORMTHEME=xdgdesktopportal` alone is
     not the fix: its base is Qt's generic theme (Fusion, "Sans Serif 9"). The plugin is on Qt's private API and is used only
-    when its stamp matches the installed Qt's major.minor; otherwise the session keeps `gtk3` and the journal says why
-    (`grassfield: Qt platform theme: gtk3 kept: ...`), and those apps show GTK 3's chooser as before. Tests:
+    when its stamp matches the installed Qt's major.minor; otherwise the session sets `gtk3` (not Omarchy's own theme,
+    `qtengine` since 4.6) and the journal says why (`grassfield: Qt platform theme: gtk3: ...`), and those apps show GTK 3's chooser as before. Tests:
     `tests/shell/qt_platform_theme.sh`, `tests/integration/qt_platform_theme.sh` (a Qt probe on a private bus: the GTK look kept,
     the backend receives the `QFileDialog`). Nested look at scale 1.25: the integrator's pass (visual NOT verified here).
   - LibreOffice under its GTK 3 plugin (it builds `GtkFileChooserDialog` itself, with its own controls). **ADR-0054:** the Grassfield
@@ -1295,7 +1295,9 @@ apply to every app.
   `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
 - AP4b (owner decision Q-26) the libadwaita sheet: `Grassfield-<accent>/gtk-4.0/libadwaita.css`, one per accent, generated with the
   themes: libadwaita's named colours for both appearances (`@media (prefers-color-scheme: dark)`: accent and its text colour,
-  4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour; window, view, header bar,
+  4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour, given to libadwaita's `--accent-color` (1.6 and
+  later read no `accent_color`); progress bars, sliders, level bars and selected tabs in `accentLine`, except where libadwaita has a
+  colour of its own, over a picture or for an error, a warning or a success; window, view, header bar,
   sidebars, cards, popovers, dialogs), the radii by role (window `radius.sheet`, controls, cards `radius.group`, popovers, menus
   and their rows, alerts), selected text in the accent, links blue, the focus ring and the capsule (Increase Contrast: its outline
   doubled). libadwaita's header bar takes GTK's metrics (46 px of content) so the capsule keeps its height. The session links
@@ -1310,7 +1312,8 @@ apply to every app.
 - AP6 Qt apps under the session's portal theme (ADR-0054) take Grassfield's palette from the platform-theme plugin, made from the
   tokens for the portal's appearance and accent and followed at each change: window and views `windowBackground` (Q-48), text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
-  the `Accent` role; no widget class keeps a palette of the gtk3 base.
+  the `Accent` role; no widget class keeps a palette of the gtk3 base. With Increase Contrast the placeholder takes the text
+  colour, the borders their stronger opacity, and Qt is told that high contrast is asked for (GF-RQ-104).
 - AP6b Text Size (Accessibility > Display) reaches Qt apps from elsewhere: the theme's fonts are the base theme's multiplied by the
   portal's `text-scaling-factor` (GTK and Electron read it themselves, Qt does not), at the start and live (a theme change, then an
   application font change, so what is on screen follows); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
@@ -1338,9 +1341,8 @@ apply to every app.
   `GDK_DEBUG=portals` does not (control) (scenario 7). (L1, the integrator) a nested Grassfield session: the same apps and a
   Qt `gtk3` one switch with Settings (screenshots).
 - A-AP3 (L0) the themes' colour pairs (WCAG 2.x) for the nine accents in both appearances: selected and highlighted text
-  4.5:1, links 4.5:1 and the focus ring 3:1 against the Grassfield window and GTK's own window and view backgrounds, thin
-  marks 3:1 except the light yellow accent's (1.86:1 on GTK's window, 1.99:1 under high contrast; the shell's own yellow,
-  pinned) (`tests/ci/gtk_themes.py`); the 36 themes rendered with GTK 3 and GTK 4 leave none of GTK's blue and
+  4.5:1, links 4.5:1, the focus ring and the thin marks 3:1 (`accentLine`, the shell's horizon line; 4.5:1 for yellow and
+  green in light) against the Grassfield window and GTK's own window and view backgrounds (`tests/ci/gtk_themes.py`); the 36 themes rendered with GTK 3 and GTK 4 leave none of GTK's blue and
   show their own colours, against GTK's four stylesheets as controls (`tests/integration/gtk_themes.sh`).
 - A-AP3a (L0) the 36 KDE colour schemes: the tokens' colours, every text role 4.5:1 on its set's grounds, the selection's text on
   the selection, Increase Contrast's secondary text and frame contrast, no Breeze colour, the plugin's lookup and the
@@ -1379,9 +1381,9 @@ launches, is not changed. The Omarchy session is unchanged (tests/integration/po
 x-d-p-gtk's own remaining dialogs (its file chooser until step 4, print until step 6, account) and apps that read dconf
 directly follow the user's GTK theme, not the Grassfield appearance; GTK 3 and GTK 4 apps that open a file or link through
 the portal may meet x-d-p-gtk's app chooser where the portal asks (step 5 replaces it); libadwaita snaps the accent to its
-nine accents; Qt reads no accent (its highlight comes from the GTK 3 theme); the text highlight setting (`accent.highlight`)
-does not reach GTK apps, whose selected text uses the accent (decision 2b-6); the light yellow accent's thin marks hold
-1.86:1 on GTK's window, as the shell's yellow does on its own; after x-d-p-gtk signals a dconf change, apps see its value for
+nine accents; the text highlight setting (`accent.highlight`)
+does not reach GTK apps, whose selected text uses the accent (decision 2b-6); Qt 5 apps keep Qt 5's own look (ADR-0054,
+amendment of 2026-12-29); after x-d-p-gtk signals a dconf change, apps see its value for
 an instant before Grassfield's (decision 2b-13); GTK and libadwaita apps keep GTK's own radii; an app started with its own
 `GTK_THEME` keeps it; on the owner's GTK 4.22 plain GTK 4 apps do not read `accent-color` (the Grassfield theme carries the
 accent). Code quality: `just check-tidy` covers the compositor only; a one-off clang-tidy run with its checks over the

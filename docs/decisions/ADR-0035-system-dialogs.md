@@ -1463,7 +1463,7 @@ for it (`--no-block`), then the shell. `ui/tools/gen-gtk-themes.py` generates th
   app chooser where the portal asks (D-5 replaces it), as GTK 3 apps already did with Q3. The text highlight setting
   (`accent.highlight`) does not reach GTK apps: their selected text uses the accent (decision 2b-6). The light yellow
   accent's thin marks hold 1.86:1 on GTK's window (1.99:1 under high contrast; 2.0:1 on the shell's window, as the shell's
-  own). A GTK 3 or GTK 4 app the user starts with its own `GTK_THEME` keeps it. A `hyprland-portals.conf` of the user's
+  own; until 2026-12-29: they take `accentLine` now, as the shell's horizon line, GF-RQ-103). A GTK 3 or GTK 4 app the user starts with its own `GTK_THEME` keeps it. A `hyprland-portals.conf` of the user's
   (`~/.config/xdg-desktop-portal`) or of the administrator's (`/etc/xdg-desktop-portal`) is read before the session's and
   wins: with it, the apps take x-d-p-gtk's values (Omarchy's look) until it is removed. When x-d-p-gtk signals a dconf change
   of a key Grassfield owns, apps see its value for an instant before Grassfield's (decision 2b-13). On the owner's GTK 4.22,
