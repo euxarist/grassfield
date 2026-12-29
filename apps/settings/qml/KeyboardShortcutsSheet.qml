@@ -28,14 +28,21 @@ Sheet {
     message: root.shortcuts.length === 0 ? qsTr("The list of shortcuts could not be read.") : root.listKeys !== "" ? qsTr("%1 shows this list from anywhere.").arg(root.listKeys) : ""
     confirmText: qsTr("Done")
     showCancel: false
-    // Every shortcut back as Grassfield has it.
-    extraButtons: root.changes.length > 0 ? [{id: "back", text: qsTr("Put All Back")}] : []
+    // Every shortcut back as Grassfield has it; the button then takes that back, until another shortcut is changed or the sheet closes.
+    property var undone: []
+    extraButtons: root.changes.length > 0 ? [{id: "back", text: qsTr("Put All Back")}] : root.undone.length > 0 ? [{id: "undo", text: qsTr("Undo")}] : []
     onExtra: id => {
-        if (id === "back") {
-            root.errorText = root.write([]);
-            // The button that was pressed is gone: the keyboard goes to the list.
-            root.bodyItem?.forceActiveFocus();
+        if (!root.read()) {
+            root.errorText = qsTr("The change could not be saved: %1.").arg(qsTr("the file of your shortcuts could not be read"));
+            return;
         }
+        const before = root.changes;
+        const failure = root.write(id === "undo" && before.length === 0 ? root.undone : id === "back" ? [] : before);
+        root.errorText = failure;
+        if (failure === "")
+            root.undone = id === "back" ? before : [];
+        // The button that was pressed is gone: the keyboard goes to the list.
+        root.bodyItem?.forceActiveFocus();
     }
 
     // The person's changes as the file has them now. False when there is a file that cannot be read.
@@ -50,6 +57,7 @@ Sheet {
     function openWith(binds: string, signs: var, asked: string): void {
         const command = OwnShortcuts.commandAction(Bindings.commandOf(asked), Bindings.uiName(asked));
         root.signs = signs;
+        root.undone = [];
         root.read();
         const known = OwnShortcuts.entries(binds, root.changes, signs);
         root.shortcuts = command !== "" ? OwnShortcuts.withCommand(known, command) : known;
@@ -76,7 +84,10 @@ Sheet {
     function change(entry: var, raw: string): string {
         if (!root.read())
             return qsTr("The change could not be saved: %1.").arg(qsTr("the file of your shortcuts could not be read"));
-        return root.write(OwnShortcuts.change(root.shortcuts, root.changes, entry, raw, root.signs));
+        const failure = root.write(OwnShortcuts.change(root.shortcuts, root.changes, entry, raw, root.signs));
+        if (failure === "")
+            root.undone = [];
+        return failure;
     }
 
     // Built the first time the sheet opens, and kept (Sheet.bodyComponent).

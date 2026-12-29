@@ -52,7 +52,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      page at the right (Page Up, Page Down). A page names the actions of the session's bindings and shows the keys they have now. Search opens
      it on a page: `Popups.openCentered("help", {page: id})`, each page with the words to find it by (`words`).
    - **Restart, Shut Down and Log Out** ask with a countdown whose action is the default button: Return does now what waiting does,
-     Esc and Cancel stop it (A1-26). The dialog names the commands that still run in open terminals (`TerminalJobs.js`, one `ps`): a
+     Esc and Cancel stop it (A1-26). The dialog names the commands that still run in open terminals (`TerminalJobs.js` of `Grassfield.Ui`, the Terminal's own rule: `docs/specs/terminal.md` TM4): a
      terminal closes when it is asked to, where an app with unsaved work may refuse.
    - **Stop an App** has one row per process, since that is what is stopped (`ForceQuitRows.js`, A4-35): an app that draws all its windows from one
      process is one row with their count, two terminals are two rows with their titles; the question says how many windows close.

@@ -67,11 +67,11 @@ PINS=(
 # plugins some suites load, kio-extras (Files' thumbnails and network places), shellcheck, and a headless weston for the P3
 # probe's live test (with wayland-protocols for the probe's build). The pinned Quickshell's depends come from the repositories
 # (cpptrace, jemalloc, ...), as the Hyprland stack's do (installed at their current versions first, then replaced by the pins).
-# The suites' own needs: node (the desktop clipboard probe), foot (Omarchy's terminal: its entries and theme), and an Omarchy machine's
+# The suites' own needs: localsearch (the index that Files and Search ask), node (the desktop clipboard probe), foot (Omarchy's terminal: its entries and theme), and an Omarchy machine's
 # fonts for the session fontconfig test (Noto with its emoji and CJK fonts, Liberation and the URW fonts of the metric aliases,
 # JetBrains Mono Nerd Font, Omarchy's monospace).
 EXTRA=(base-devel git just gitleaks jq python python-gobject python-yaml dbus ttf-dejavu inter-font xorg-server-xvfb qt6-imageformats
-  kimageformats kio-extras shellcheck weston wayland-protocols nodejs foot
+  kimageformats kio-extras shellcheck weston wayland-protocols nodejs foot localsearch
   noto-fonts noto-fonts-emoji noto-fonts-cjk ttf-liberation gsfonts ttf-jetbrains-mono-nerd
   cpptrace jemalloc libpipewire libxcb libdrm mesa pam polkit qt6-base qt6-declarative qt6-svg qt6-wayland)
 # The locales the suites sort and translate with: en_US (the collation the expectations are written in, the owner's) and fr_FR

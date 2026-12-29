@@ -89,6 +89,20 @@ TEST(Cli, OptionsOfDnf)
     EXPECT_EQ(in.names, QStringList{QStringLiteral("-y")});
 }
 
+TEST(Cli, EverydayWordsLeadToTheirCommand)
+{
+    // "uninstall" is nearest to "install": the opposite.
+    for (const char *word : {"uninstall", "delete", "purge", "Uninstall"}) {
+        const QString text = problemText(parse(word));
+        EXPECT_TRUE(text.contains(QStringLiteral("grassland remove"))) << word << qPrintable(text);
+        EXPECT_FALSE(text.contains(QStringLiteral("install,"))) << word << qPrintable(text);
+    }
+    EXPECT_TRUE(problemText(parse("add")).contains(QStringLiteral("grassland install")));
+    EXPECT_TRUE(problemText(parse("undo")).contains(QStringLiteral("grassland history undo last")));
+    EXPECT_TRUE(usageOf(QStringLiteral("history")).contains(QStringLiteral("undo last")));
+    EXPECT_TRUE(problemText(parse("instal")).contains(QStringLiteral("install"))); // likeness still helps
+}
+
 TEST(Cli, WhatIsNotUnderstoodIsNamed)
 {
     EXPECT_EQ(parse("").problem, Problem::NoCommand);

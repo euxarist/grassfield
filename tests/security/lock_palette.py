@@ -89,7 +89,7 @@ ALLOWED_TYPES = {
     MESSAGE: {"Text"},
     CUE: {"NumberAnimation", "QtObject", "SequentialAnimation"},
     "shell/security/lock/LockViewLoader.qml": {"Loader", "Timer"},
-    "shell/security/lock/LockStills.qml": {"Image", "Item", "LockStill", "LockWallpaper", "Variants"},
+    "shell/security/lock/LockStills.qml": {"Image", "LockStill", "LockWallpaper", "Scope", "Variants"},
     "shell/security/lock/LockStill.qml": {"Component", "Image", "Item", "Process", "StdioCollector", "Timer"},
     "shell/security/lock/LockAvatar.qml": {"Process", "Scope"},
     # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0096).

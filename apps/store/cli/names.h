@@ -38,4 +38,8 @@ std::optional<QStringList> fromFedora(const QString &name, const FedoraNames &ta
 // read, never used for them.
 QStringList nearest(const QString &typed, const QStringList &names, int limit = 5);
 
+// The id of the group a person means: "@Development-Tools", "^development-tools", Fedora's title "Development Tools" in either language.
+// What no group is called comes back in small letters.
+QString groupId(const QString &typed, const FedoraNames &table);
+
 } // namespace grassfield::land

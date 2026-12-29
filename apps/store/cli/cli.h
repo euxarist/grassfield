@@ -51,6 +51,8 @@ Invocation parseArguments(const QStringList &arguments);
 
 // The commands nearest to one that does not exist.
 QStringList nearCommands(const QString &typed);
+// Why a word is no command, with the one that does it ("uninstall": grassland remove) or the nearest ones.
+QString unknownCommandText(const QString &typed);
 
 // In the person's language.
 QString problemText(const Invocation &invocation);

@@ -675,15 +675,19 @@ QString Session::frontProgram() const
     return group > 0 ? processName(group) : QString();
 }
 
-QString Session::busyProgram() const
+QVariantList Session::processes() const
 {
-    if (!m_running || ownCommand())
-        return {};
-    const pid_t group = foregroundGroup(m_process.master);
-    if (group == 0 || group == m_process.pid)
-        return {};
-    const QString name = processName(group);
-    return name.isEmpty() ? cleanText(m_command.section(QLatin1Char(' '), 0, 0), 64) : cleanText(name, 64);
+    QVariantList out;
+    if (!m_running)
+        return out;
+    const int leader = m_process.pid, front = foregroundGroup(m_process.master);
+    const QList<SessionProcess> all = sessionProcesses(m_process.pid, m_process.master);
+    for (const SessionProcess &p : all) {
+        out << QVariantMap{{QStringLiteral("pid"), int(p.pid)}, {QStringLiteral("ppid"), int(p.parent)}, {QStringLiteral("pgid"), int(p.group)},
+                           {QStringLiteral("sid"), leader}, {QStringLiteral("tpgid"), front}, {QStringLiteral("stopped"), p.stopped},
+                           {QStringLiteral("holds"), p.holds}, {QStringLiteral("shell"), p.pid == leader && !ownCommand()}, {QStringLiteral("args"), cleanText(p.commandLine, 4096)}};
+    }
+    return out;
 }
 
 // --- what it says of itself ----------------------------------------------------------------------------------------------

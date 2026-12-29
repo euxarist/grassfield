@@ -2,6 +2,7 @@
 
 #include "keys.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -194,6 +195,16 @@ bool TerminalSettings::set(const QString &name, const QVariant &value)
         return false;
     read();
     return true;
+}
+
+QString TerminalSettings::startAgain()
+{
+    read(); // it may have been put right since
+    const QString aside = m_file + QStringLiteral(".corrupt-") + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    if (m_problem != QLatin1String("unreadable") || !QFile::rename(m_file, aside))
+        return {};
+    read();
+    return aside;
 }
 
 QVariant TerminalSettings::byDefault(const QString &name)

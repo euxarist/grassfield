@@ -152,6 +152,12 @@ TestCase {
         compare(tab.pane.width, tab.width);
         compare(tab.panes[0].width, before);
         verify(!tab.panes[0].visible);
+        // A button says so and brings them back.
+        const all = findAll(win.contentItem, "allPanes")[0];
+        verify(all.visible);
+        all.clicked();
+        verify(!all.visible && !tab.zoomed);
+        m.act(win, "zoom-pane", false);
         m.act(win, "zoom-pane", false);
         verify(tab.panes[0].visible && tab.pane.width < tab.width);
         m.act(win, "resize-left", true);
@@ -213,6 +219,61 @@ TestCase {
         win.run("paste");
         answer(win, true);
         verify(b.log.indexOf("paste sudo rm -r build\n") >= 0);
+    }
+
+    Component {
+        id: fakeView
+        QtObject {
+            property int ends: 0
+            property real scrollSize: 0.5
+
+            function scrollToBottom(): void {
+                ends++;
+            }
+            function forceActiveFocus(): void {
+            }
+        }
+    }
+
+    function aView(): var {
+        return fakeView.createObject(testCase);
+    }
+
+    // What was pasted is where the person sees it, though older lines were in view.
+    function test_a_paste_goes_to_the_end() {
+        const win = window(), b = manager.backend, first = win.session;
+        const view = aView(), other = aView();
+        win.tab.pane.view = view;
+        win.run("split-right");
+        win.tab.pane.view = other;
+        win.paste(first, "ls");
+        compare(view.ends, 1);
+        compare(other.ends, 0, "only the pane it went to");
+        b.pasteAsks = true;
+        win.paste(first, "ls\n");
+        tryVerify(() => win.sheet.shown);
+        compare(view.ends, 1, "not before the answer");
+        answer(win, true);
+        compare(view.ends, 2);
+        for (const p of win.tab.panes)
+            p.view = null;
+        view.destroy();
+        other.destroy();
+    }
+
+    // Opened for a program, a pane is asked about as one whose shell runs it.
+    function test_a_window_opened_for_a_program() {
+        const win = window({single: true}), s = win.session;
+        const leader = args => ({pid: 20, ppid: 1, pgid: 20, sid: 20, tpgid: 20, stopped: false, holds: true, shell: false, args: args});
+        s.opened = [leader("nvim notes.md")];
+        win.close();
+        verify(win.visible);
+        tryVerify(() => win.sheet.shown);
+        verify(win.sheet.message.indexOf("“nvim”") >= 0);
+        answer(win, false);
+        s.opened = [leader("btop")];
+        win.close();
+        compare(manager.windows.length, 0, "it only shows something");
     }
 
     function test_clipboard_read() {
@@ -538,6 +599,24 @@ TestCase {
         compare(bar.Accessible.name, s.endText);
     }
 
+    function test_an_ended_program_by_the_keyboard_data() {
+        return [{tag: "Tab", key: Qt.Key_Tab}, {tag: "Shift+Tab", key: Qt.Key_Backtab}];
+    }
+
+    // The view lets go of Tab when its program has ended (tst_view.cpp).
+    function test_an_ended_program_by_the_keyboard(data) {
+        const win = window(), s = win.session;
+        s.running = false;
+        s.lingers = true;
+        s.endText = "“make” ended with an error (2).";
+        win.focusPane();
+        verify(win.activeFocusItem.text !== "Run Again");
+        keyClick(data.key);
+        tryVerify(() => win.activeFocusItem.text === "Run Again");
+        keyClick(Qt.Key_Space);
+        compare(s.log[s.log.length - 1], "restart");
+    }
+
     function test_the_pane_of_a_notification() {
         const win = window(), m = manager, first = win.session;
         win.run("split-right");
@@ -594,6 +673,30 @@ TestCase {
         b.settings.writable = false;
         s.change("bell.sound", true);
         verify(s.failed && !b.settings.values["bell.sound"]);
+    }
+
+    // The reason stays, with the file it is about, and there is a way out that keeps that file.
+    function test_settings_that_cannot_be_read() {
+        window();
+        const m = manager, s = m.settingsWindow, file = m.backend.settings;
+        const note = findAll(s.contentItem, "problem")[0], again = findAll(s.contentItem, "startAgain")[0];
+        verify(!note.visible && !again.visible);
+        file.problem = "unreadable";
+        file.writable = false;
+        s.change("bell.sound", true);
+        verify(s.failed);
+        verify(note.text.indexOf("can’t be read: ~/.config/grassfield/terminal.json") >= 0, note.text);
+        verify(again.visible);
+        again.clicked();
+        verify(again.visible && note.text.indexOf("can’t be read") >= 0, "it could not be moved");
+        file.writable = true;
+        again.clicked();
+        verify(!again.visible && !s.failed);
+        verify(note.text.indexOf("terminal.json.corrupt-1") >= 0, note.text);
+        s.change("bell.sound", true);
+        verify(!note.visible);
+        file.problem = "newer";
+        verify(note.visible && !again.visible, "the settings of another version are not damaged");
     }
 
     function test_menus() {

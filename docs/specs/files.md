@@ -465,7 +465,7 @@ selection").
   Files, the desktop and the Dock read first: for the first one Qt 6.12 asks the documents portal, waits 10 ms and then hands over the
   portal's key in place of the list (audit A4-48; to report to Qt). For another app's drag Files asks the portal itself, 1.5 s at most
   (`FilesApp::readDrop`); a drop that still names nothing says so in the banner.
-- External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <words>`
+- External programs, never through a shell: `localsearch search -l N -- <term>` (never `-f`: names only since 3.12) and `plocate -i -b -l N -- <words>`
   (search backends, ADR-0027), `rg --no-config --no-pre --fixed-strings --files-with-matches … -- <folder or files>` (the Contents rows
   of a search: ADR-0027, amendments 1 and 2; ripgrep comes with kio-extras), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (Open Terminal Here and
   terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1),

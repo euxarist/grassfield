@@ -1,6 +1,7 @@
 #include "terminal.h"
 
 #include "catalog.h"
+#include "run.h"
 #include "words.h"
 
 #include <QLocale>
@@ -11,6 +12,7 @@
 #include <cwchar>
 #include <langinfo.h>
 #include <optional>
+#include <poll.h>
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
@@ -131,7 +133,7 @@ QStringList Table::lines(int width, bool bold) const
         // The flexible columns give way first, then the widest, never below 8 cells.
         for (const bool flexible : {true, false}) {
             for (int c = int(m_columns.size()) - 1; c >= 0 && total > width; --c) {
-                if (m_columns.at(c).flexible != flexible || m_columns.at(c).right)
+                if (m_columns.at(c).flexible != flexible || m_columns.at(c).right || m_columns.at(c).whole)
                     continue;
                 const int cut = qMin(total - width, qMax(0, widths.at(c) - 8));
                 widths[c] -= cut;
@@ -180,6 +182,7 @@ void Terminal::setup(const QString &color, bool quiet)
     m_canAsk = ::isatty(STDIN_FILENO) == 1 && ::isatty(STDERR_FILENO) == 1;
     m_utf8 = qstrcmp(::nl_langinfo(CODESET), "UTF-8") == 0;
     m_quiet = quiet;
+    m_stage.clear();
     const bool plain = !qEnvironmentVariableIsEmpty("NO_COLOR") || qEnvironmentVariable("TERM") == QLatin1String("dumb");
     m_effects = color == QLatin1String("always") || (color != QLatin1String("never") && m_outTty && !plain);
 }
@@ -199,10 +202,22 @@ int Terminal::textWidth() const
     return m_outTty ? qMin(width(), kReadable) : kNoTerminal;
 }
 
-void Terminal::line(const QString &text)
+void Terminal::row(const QString &text)
 {
     endProgress();
     write(stdout, text + QLatin1Char('\n'));
+}
+
+void Terminal::line(const QString &text)
+{
+    if (!m_outTty || cells(text) <= width()) {
+        row(text);
+        return;
+    }
+    int indent = 0;
+    while (indent < text.size() && text.at(indent) == QLatin1Char(' '))
+        ++indent;
+    paragraph(text.mid(indent), indent);
 }
 
 void Terminal::note(const QString &text)
@@ -225,14 +240,14 @@ void Terminal::paragraph(const QString &text, int indent)
     for (const QString &part : text.split(QLatin1Char('\n'))) {
         const QStringList rows = wrapped(QString(indent, QLatin1Char(' ')) + part, m_outTty ? textWidth() : 0, indent);
         for (int i = 0; i < rows.size(); ++i)
-            line(i == 0 && indent > 0 ? QString(indent, QLatin1Char(' ')) + rows.at(i).trimmed() : rows.at(i));
+            row(i == 0 && indent > 0 ? QString(indent, QLatin1Char(' ')) + rows.at(i).trimmed() : rows.at(i));
     }
 }
 
 void Terminal::table(const Table &table)
 {
-    for (const QString &row : table.lines(width(), m_effects))
-        line(row);
+    for (const QString &r : table.lines(width(), m_effects))
+        row(r);
 }
 
 void Terminal::names(const QStringList &names, int indent)
@@ -276,12 +291,31 @@ QString readAnswer(const QString &typed)
 }
 
 namespace {
-// One line typed; nullopt at the end of the input (Ctrl+D).
-std::optional<QString> typedLine()
+// Before anything has changed, Ctrl+C at a question ends the command (130). After that it is a No, so that the command says what was done and
+// what is left to do (GL6).
+struct Kept {
+    Kept()
+    {
+        if (changedAlready())
+            interrupts.emplace();
+    }
+    std::optional<Interrupts> interrupts;
+};
+
+// One line typed; nullopt at the end of the input (Ctrl+D), or at Ctrl+C when it is kept.
+std::optional<QString> typedLine(const Kept &kept)
 {
     QByteArray bytes;
     char c = 0;
     while (true) {
+        while (kept.interrupts) { // poll() comes back from a signal, read() does not
+            pollfd typed{STDIN_FILENO, POLLIN, 0};
+            const int ready = ::poll(&typed, 1, 200);
+            if (Interrupts::asked())
+                return std::nullopt;
+            if (ready > 0)
+                break;
+        }
         const ssize_t n = ::read(STDIN_FILENO, &c, 1);
         if (n < 0 && errno == EINTR)
             continue;
@@ -308,11 +342,12 @@ Answer Terminal::ask(const QString &question, bool yes)
         return Answer::None;
     fflush(stdout);
     const QString letters = yes ? Grassland::tr("[Y/n]") : Grassland::tr("[y/N]");
+    const Kept kept;
     for (int tries = 0; tries < 3; ++tries) {
         forgetTyped();
         write(stderr, Grassland::tr("%1 %2: ").arg(question, letters));
         fflush(stderr);
-        const std::optional<QString> typed = typedLine();
+        const std::optional<QString> typed = typedLine(kept);
         if (!typed) {
             write(stderr, QStringLiteral("\n"));
             return Answer::No;
@@ -322,21 +357,23 @@ Answer Terminal::ask(const QString &question, bool yes)
         const QString answer = readAnswer(*typed);
         if (!answer.isEmpty())
             return answer == QLatin1String("yes") ? Answer::Yes : Answer::No;
+        write(stderr, Grassland::tr("Type y or n.") + QLatin1Char('\n'));
     }
     return Answer::No;
 }
 
-int Terminal::choose(const QString &question, int count, int suggested)
+int Terminal::choose(const QString &question, int count, int suggested, const QStringList &words)
 {
     endProgress();
     if (!m_canAsk)
         return 0;
     fflush(stdout);
+    const Kept kept;
     for (int tries = 0; tries < 3; ++tries) {
         forgetTyped();
         write(stderr, suggested > 0 ? Grassland::tr("%1 [%2]: ").arg(question).arg(suggested) : Grassland::tr("%1: ").arg(question));
         fflush(stderr);
-        const std::optional<QString> typed = typedLine();
+        const std::optional<QString> typed = typedLine(kept);
         if (!typed) {
             write(stderr, QStringLiteral("\n"));
             return 0;
@@ -349,6 +386,10 @@ int Terminal::choose(const QString &question, int count, int suggested)
         const int n = typed->trimmed().toInt(&ok);
         if (ok && n >= 1 && n <= count)
             return n;
+        const QString word = typed->trimmed().toLower();
+        if (words.count(word) == 1)
+            return int(words.indexOf(word)) + 1;
+        write(stderr, Grassland::tr("Type a number from 1 to %1, or n.").arg(count) + QLatin1Char('\n'));
     }
     return 0;
 }
@@ -375,10 +416,11 @@ void Terminal::progress(const QString &stage, double done, const QString &count)
     const QString share = done < 0 ? QString() : Grassland::tr("%1%").arg(int(std::floor(qBound(0.0, done, 1.0) * 100)));
     const QString words = share.isEmpty() || count.isEmpty() ? share + count : share + QStringLiteral("  ") + count;
     const int room = width() - 1;
-    const int head = qMin(cells(stage), room / 2);
-    const int bar = qBound(0, room - head - 2 - 2 - cells(words), 40);
-    QString row = fitted(stage, head) + QStringLiteral("  ") + (bar >= 8 ? horizon(done, bar, m_utf8) + QStringLiteral("  ") : QString()) + words;
-    write(stdout, QStringLiteral("\r\x1b[K") + fitted(row, room));
+    // Nothing to measure yet: the words have the whole line.
+    const int head = qMin(cells(stage), done < 0 ? room : room / 2);
+    const int bar = done < 0 ? 0 : qBound(0, room - head - 2 - 2 - cells(words), 40);
+    const QString drawn = fitted(stage, head) + QStringLiteral("  ") + (bar >= 8 ? horizon(done, bar, m_utf8) + QStringLiteral("  ") : QString()) + words;
+    write(stdout, QStringLiteral("\r\x1b[K") + fitted(drawn.trimmed(), room));
     fflush(stdout);
     m_drawn = true;
 }

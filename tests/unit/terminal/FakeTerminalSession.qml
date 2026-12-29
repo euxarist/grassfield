@@ -23,8 +23,10 @@ QtObject {
     property bool searching: false
     property bool hasSelection: false
 
-    // The program that would be lost with the pane, "" for a shell at its prompt.
+    // The program that runs in front of the shell, "" for a shell at its prompt.
     property string program: ""
+    // The processes of a pane that was opened for a program, null for a shell's.
+    property var opened: null
     property string text: ""
     property var log: []
 
@@ -37,8 +39,11 @@ QtObject {
     function currentDirectory(): string {
         return root.directory;
     }
-    function busyProgram(): string {
-        return root.program;
+    function processes(): var {
+        if (root.opened !== null)
+            return root.opened;
+        const shell = {pid: 10, ppid: 1, pgid: 10, sid: 10, tpgid: root.program === "" ? 10 : 11, stopped: false, holds: true, shell: true, args: "bash"};
+        return root.program === "" ? [shell] : [shell, Object.assign({}, shell, {pid: 11, ppid: 10, pgid: 11, shell: false, args: root.program})];
     }
     function find(words: string): void {
         root.note("find " + words);

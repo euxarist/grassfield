@@ -5,6 +5,8 @@
 
 #include "change.h"
 
+#include <QElapsedTimer>
+
 using namespace grassfield::land;
 namespace store = grassfield::store;
 
@@ -31,6 +33,97 @@ TEST_F(Change, NobodyToAnswer)
     EXPECT_EQ(go("install --assumeno openssl"), exits::Failed);
     EXPECT_TRUE(said.contains(QStringLiteral("Nothing was changed.")));
     EXPECT_FALSE(here("openssl"));
+    EXPECT_EQ(asked, QString());
+}
+
+// Where the Store was never opened, nothing says which app of Flathub's a package of Arch's is: the list is fetched, from pacman's mirror.
+TEST_F(Change, FlathubsCopyIsKnownWithoutTheStore)
+{
+    flathub();
+    const QString list = fixture + QStringLiteral("/swcatalog");
+    ASSERT_TRUE(QDir(list).removeRecursively());
+    // Not to be had: said, and never "is not in the source".
+    EXPECT_EQ(go("install -y --from-repo=flathub firefox"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("could not be read")) && wrong.contains(QStringLiteral("grassland search firefox"))) << qPrintable(wrong);
+    EXPECT_FALSE(wrong.contains(QStringLiteral("is not in the source"))) << qPrintable(wrong);
+    EXPECT_EQ(go("switch chromium --to flathub"), exits::Failed);
+    EXPECT_FALSE(wrong.contains(QStringLiteral("is not in the source"))) << qPrintable(wrong);
+
+    const QString tree = home.filePath(QStringLiteral("tree"));
+    ASSERT_TRUE(QDir().mkpath(tree + QStringLiteral("/usr/share/swcatalog/xml")));
+    const QString package = fixture + QStringLiteral("/mirror/archlinux-appstream-data-20261017-1-any.pkg.tar.zst");
+    ASSERT_EQ(QProcess::execute(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("gzip -c \"$1/arch.xml\" >\"$2/usr/share/swcatalog/xml/extra.xml.gz\" && bsdtar -c -f \"$3\" -C \"$2\" usr"),
+                                                            QStringLiteral("sh"), QStringLiteral(GRASSLAND_FIXTURES), tree, package}), 0);
+    touch("mirror/archlinux-appstream-data-20261017-1-any.pkg.tar.zst.sig", "signature");
+    ASSERT_TRUE(QDir().mkpath(fixture + QStringLiteral("/gnupg")));
+    touch("gnupg/pubring.gpg", "keys");
+    touch("gnupg/trustdb.gpg", "trust");
+    EXPECT_EQ(go("install --assumeno firefox"), exits::Failed);
+    EXPECT_TRUE(said.contains(QStringLiteral("Flathub"))) << qPrintable(said + wrong); // the two sources, to choose from
+    EXPECT_TRUE(said.contains(QStringLiteral("Reading Arch’s list of apps"))) << qPrintable(said);
+    ASSERT_TRUE(QFile::remove(package));
+    EXPECT_EQ(go("info firefox"), exits::Done); // read once
+    EXPECT_TRUE(said.contains(QStringLiteral("Flathub")) && !said.contains(QStringLiteral("Reading Arch’s list"))) << qPrintable(said + wrong);
+}
+
+TEST_F(Change, ASourceIsChosenByItsNameToo)
+{
+    flathub();
+    EXPECT_EQ(answer("install firefox", "flatub\narch\nn\n"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("Type a number from 1 to 2, or n."))) << qPrintable(wrong);
+    EXPECT_TRUE(said.contains(QStringLiteral("To install"))) << qPrintable(said + wrong); // Arch's plan
+    EXPECT_EQ(answer("install mariadb-server", "mariadb-lts\nok\ny\n"), exits::Done) << qPrintable(said + wrong);
+    EXPECT_EQ(asked, QStringLiteral("install mariadb-lts"));
+    EXPECT_TRUE(wrong.contains(QStringLiteral("Type y or n."))) << qPrintable(wrong);
+}
+
+TEST_F(Change, WhatACommandOrAFileIsIn)
+{
+    append("sync.txt", "Repository      : extra\nName            : imagemagick\nVersion         : 7.1.2-1\nDescription     : An image viewing/manipulation program\n\n");
+    EXPECT_EQ(go("install convert"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("grassland install imagemagick"))) << qPrintable(wrong);
+    EXPECT_EQ(go("install /usr/bin/convert"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("grassland provides /usr/bin/convert"))) << qPrintable(wrong);
+    EXPECT_FALSE(wrong.contains(QStringLiteral("search"))) << qPrintable(wrong);
+}
+
+// dnf 4's "list installed", and what a word with a sign finds.
+TEST_F(Change, TheFormsPeopleKnow)
+{
+    ASSERT_EQ(go("list --installed"), exits::Done);
+    const QString whole = said;
+    EXPECT_EQ(go("list installed"), exits::Done) << qPrintable(wrong);
+    EXPECT_EQ(said, whole);
+    EXPECT_NE(go("list updates"), exits::Usage);
+    EXPECT_FALSE(wrong.contains(QStringLiteral("Nothing matches"))) << qPrintable(wrong);
+
+    append("sync.txt", "Repository      : extra\nName            : c-ares\nVersion         : 1-1\nDescription     : A C library for asynchronous DNS requests\n\n"
+                       "Repository      : extra\nName            : boost\nVersion         : 1-1\nDescription     : Free C++ libraries\n\n");
+    EXPECT_EQ(go("search c++"), exits::Done) << qPrintable(wrong);
+    EXPECT_TRUE(said.contains(QStringLiteral("boost")) && !said.contains(QStringLiteral("c-ares"))) << qPrintable(said);
+}
+
+// Chromium is Omarchy's and never leaves: the refusal says how to have the other copy beside it.
+TEST_F(Change, WhatCannotMoveCanBeThereTwice)
+{
+    flathub();
+    append("local.txt", "Name            : firefox\nVersion         : 162.0.2-1\nDescription     : Browser\nInstall Reason  : Explicitly installed\nRequired By     : None\n\n");
+    touch("omarchy/install/omarchy-base.packages", "chromium\nmpv\nfirefox\n");
+    EXPECT_EQ(go("switch firefox --to flathub"), exits::Failed);
+    EXPECT_TRUE(wrong.contains(QStringLiteral("To have both: grassland install --from-repo=flathub org.mozilla.firefox"))) << qPrintable(said + wrong);
+}
+
+// One wait, one message, and no wait at all when what holds the lock is gone.
+TEST_F(Change, ALockLeftBehindIsSaidAtOnce)
+{
+    settings(R"({"version":1,"store":{"sources":{"flathub":false}}})");
+    touch("db.lck");
+    QElapsedTimer since;
+    since.start();
+    EXPECT_EQ(go("install -y openssl"), exits::Failed);
+    EXPECT_LT(since.elapsed(), 20 * 1000);
+    EXPECT_EQ(wrong.count(QStringLiteral("grassland doctor")), 1) << qPrintable(wrong);
+    EXPECT_FALSE(wrong.contains(QStringLiteral("Try again when it has finished"))) << qPrintable(wrong);
     EXPECT_EQ(asked, QString());
 }
 

@@ -119,7 +119,8 @@ FileSearch::FileSearch(quint64 generation, const Settings &settings)
 FileSearch::Program FileSearch::indexed(const QString &text) const
 {
     return {m_settings.localsearch,
-            {QStringLiteral("search"), QStringLiteral("-f"), QStringLiteral("-l"), QString::number(kMaxResults), QStringLiteral("--"), text},
+            // Never -f: since localsearch 3.12 it answers by the names only.
+            {QStringLiteral("search"), QStringLiteral("-l"), QString::number(kMaxResults), QStringLiteral("--"), text},
             true};
 }
 
