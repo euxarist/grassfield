@@ -16,6 +16,11 @@ The offscreen pattern (headless): link the real `shell/*` modules into a tempora
 `HOME`, `XDG_RUNTIME_DIR` and `GRASSFIELD_STATE_HOME` under a scratch directory. See `tests/shell/desktop_new_folder.sh` and
 `tests/shell/folder_styles_apply.sh`.
 
+What the offscreen platform draws: Qt Quick's software renderer, which runs no shader (GF-RQ-006). A symbol, a check mark, the mark and
+an app's icon are drawn there by a stand-in (`docs/specs/ui.md`, "Without a graphics driver"), so a headless test sees a symbol that is
+missing, misplaced or in the wrong colour. It does not see the shaders themselves, the icon modes, the Mist's grain, or a blur: those need a
+graphics driver (`QT_QPA_PLATFORM=xcb` under Xvfb with Mesa's software driver, or the nested session's captures).
+
 ## `tests/inventory.json`
 
 ```json

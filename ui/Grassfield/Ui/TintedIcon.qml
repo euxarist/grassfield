@@ -67,8 +67,9 @@ Item {
     // The image only provides the effect's texture (at its decoded size) while an effect draws; when the shader failed it is
     // the icon itself again, at the item's size.
     readonly property bool textureOnly: root.modeActive && !root.effectFailed
-    // The shader could not be loaded or compiled: the plain image is shown instead of an effect that draws nothing.
-    readonly property bool effectFailed: root.modeActive && (Appearance.iconShaderBroken || (effectLoader.item !== null && (effectLoader.item as IconEffect).failed))
+    // The shader could not be loaded or compiled, or the software renderer runs none (GF-RQ-006): the plain image is shown instead of
+    // an effect that draws nothing.
+    readonly property bool effectFailed: root.modeActive && (Appearance.iconShaderBroken || root.GraphicsInfo.api === GraphicsInfo.Software || (effectLoader.item !== null && (effectLoader.item as IconEffect).failed))
 
     // The own-tile rule (docs/specs/ui.md "Icon shader"): an icon that is already a rounded square filling its box is not put inside the system
     // plate again; the shape of the icon file is measured once (IconShape, a CPU test of the alpha mask) and the artwork scaled so that its own tile

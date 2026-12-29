@@ -56,7 +56,7 @@ Item {
         y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
         width: PixelGrid.snap(glyph.paintedWidth * root.drawnSize / Math.max(1, root.width), root.pixelRatio)
         height: PixelGrid.snap(glyph.paintedHeight * root.drawnSize / Math.max(1, root.height), root.pixelRatio)
-        visible: glyph.status === Image.Ready && !tinted.failed
+        visible: glyph.status === Image.Ready && !tinted.failed && !root.software
         // Dev-only glyph mask (Appearance.devGlyphMode, tests/visual): a hidden marker colour hides the icon. Never true in
         // production. Otherwise the colour's alpha is the item's opacity (the ink itself is opaque).
         opacity: Appearance.devGlyphMode === "hidden" && Appearance.isGlyphMarker(root.color) ? 0 : root.color.a
@@ -74,18 +74,49 @@ Item {
     // The compiled shader; overridable for tests of the failure path.
     property url shaderUrl: Qt.resolvedUrl("shaders/glyph.frag.qsb")
 
-    // Only when the shader cannot run: the former MultiEffect (brightness lifts the black glyph to white, colorization tints it).
+    // Qt Quick's software renderer runs no shader and says nothing of it (GF-RQ-006). It is what a machine without a usable graphics
+    // driver falls back to, and what the offscreen tests draw with.
+    readonly property bool software: root.GraphicsInfo.api === GraphicsInfo.Software
+
+    // Only when the shader cannot run: Qt's own tinted image under the software renderer, else the former MultiEffect (brightness
+    // lifts the black glyph to white, colorization tints it).
     Loader {
         anchors.fill: parent
-        active: tinted.failed
+        active: tinted.failed || root.software
+        sourceComponent: root.software ? softwareGlyph : effectGlyph
+    }
 
-        sourceComponent: MultiEffect {
+    Component {
+        id: effectGlyph
+        MultiEffect {
             source: glyph
             autoPaddingEnabled: false
             brightness: 1.0
             colorization: 1.0
             colorizationColor: tinted.ink
             opacity: tinted.opacity
+        }
+    }
+
+    Component {
+        id: softwareGlyph
+        Item {
+            // By its file's name: a session with a graphics driver never loads it, nor the Qt module it needs.
+            Loader {
+                x: tinted.x
+                y: tinted.y
+                width: tinted.width
+                height: tinted.height
+                source: "IconSoftware.qml"
+                onLoaded: {
+                    const drawn = item as IconSoftware;
+                    drawn.source = Qt.binding(() => glyph.source);
+                    drawn.visible = Qt.binding(() => glyph.status === Image.Ready);
+                    drawn.sourceSize = Qt.binding(() => glyph.sourceSize);
+                    drawn.color = Qt.binding(() => tinted.ink);
+                    drawn.opacity = Qt.binding(() => tinted.opacity);
+                }
+            }
         }
     }
 }

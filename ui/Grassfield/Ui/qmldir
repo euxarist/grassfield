@@ -60,6 +60,7 @@ DisplayName 1.0 DisplayName.js
 SwatchRow 1.0 SwatchRow.qml
 TintedIcon 1.0 TintedIcon.qml
 IconEffect 1.0 IconEffect.qml
+IconSoftware 1.0 IconSoftware.qml
 Accent 1.0 Accent.js
 IconModes 1.0 IconModes.js
 FolderStyle 1.0 FolderStyle.js
