@@ -1585,7 +1585,8 @@ Scope {
     function sayPlaceAgain(): void {
         for (const l of details) {
             if (viewsBy[l.id] !== undefined && l.id !== why.levelId)
-                updateDetail(l.id, {subtitle: l.id === about.textId || l.id === about.answerId ? about.here : localPlace});
+                // A text that waits for Send says it beside Send.
+                updateDetail(l.id, l.id === "ask" && l.actions.some(a => a.id === "send") ? {message: unsent()} : {subtitle: l.id === about.textId || l.id === about.answerId ? about.here : localPlace});
         }
     }
 
@@ -1701,7 +1702,7 @@ Scope {
 
     // Try Again once it would go another way than the last time: the same rule as for a first time.
     function againWhole(): bool {
-        if (detail.id === texts.answerId && texts.current !== null && !whole(texts.current.text)) {
+        if (detail.id === texts.answerId && texts.current !== null && !whole(mkText(texts.current).title)) {
             texts.review(texts.current.what, texts.current.to, texts.current.text);
             return true;
         }
@@ -1824,6 +1825,10 @@ Scope {
         return true;
     }
 
+    function unsent(): string {
+        return qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(localPlace);
+    }
+
     // The view of a text before it leaves, for `service` or, when it is null, through what LocalModel.by names.
     function reviewed(text: string, service: var): bool {
         if (!openDetail({
@@ -1833,7 +1838,7 @@ Scope {
             state: "done",
             text: text,
             message: service !== null ? qsTr("%1 gets this text when you choose Send, and nothing before.", "%1: a company's name; under the text, shown whole").arg(service.service.to)
-                : qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(localPlace),
+                : unsent(),
             actions: [{id: "send", text: service !== null ? qsTr("Send to %1", "%1: a company's name").arg(service.service.to) : qsTr("Send")}]
         }))
             return false;

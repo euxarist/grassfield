@@ -103,7 +103,7 @@ seen = [json.loads(e["body"])["prompt"] for e in map(json.loads, open(sys.argv[1
 long = "a long question " + "that goes on " * 20 + "to its end"
 # The summary and the question about the screen hold Grassfield's own words too: their text is looked for.
 want = [long, "turn into socat", "a short one", "turn into ssh"]
-if seen[:4] != want or len(seen) != 6 or any(long not in s for s in seen[4:]) or "Words of the screen" not in seen[5]:
+if seen[:4] != want or len(seen) != 7 or "x x x x" not in seen[4] or seen[5] != "turn into socat" or long not in seen[6] or "Words of the screen" not in seen[6]:
     sys.exit("seen: %r" % seen)
 PY
 exit $fail

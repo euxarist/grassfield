@@ -136,5 +136,9 @@ TestCase {
         const over = /readonly property bool typedOver: (.*)/.exec(text)[1];
         for (const one of ["root.fullAttention", "switcher.open", "layoutEditor.open", "partPicker.open"])
             verify(over.split(" || ").includes(one), one);
+        // The one holder that is made for each display ends with it: a display that goes while its menu is open leaves nothing held.
+        xhr.open("GET", Qt.resolvedUrl("../../shell/desktop/DesktopWidgets.qml"), false);
+        xhr.send();
+        verify(/Component\.onDestruction: FocusReturn\.closed\("widgets-menu-" \+ screenName, true\)/.test(xhr.responseText));
     }
 }

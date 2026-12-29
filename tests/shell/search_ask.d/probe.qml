@@ -135,8 +135,18 @@ ShellRoot {
         });
     }
 
+    // Fits in a row, but not after the name of its command.
+    function near(): string {
+        let text = "x";
+        while (search.whole(search.mkText({what: "summarize", to: "", text: text}).title))
+            text += " x";
+        return text;
+    }
+
     function inAView(): void {
-        search.setQuery("summarize " + root.long);
+        const near = root.near();
+        check("the text alone fits in a row", search.whole(near));
+        search.setQuery("summarize " + near);
         search.activate(search.items.find(i => i.kind === "text"), false);
         check("the view says where the text goes: " + search.detail.subtitle, search.detail.subtitle === "Through socat, with test:1b");
         turned("ssh", () => {
@@ -146,7 +156,7 @@ ShellRoot {
                     && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through ssh, with test:1b");
                 check("every open view says the new way: " + JSON.stringify(search.details), search.details.length === 2 && search.details.every(l => l.subtitle === "Through ssh, with test:1b"));
                 search.runDetailAction("again");
-                check("the new way: read whole again first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(ids()));
+                check("the new way: read whole again first", search.detail.state === "done" && search.detail.text === near && /^send-/.test(ids()));
                 search.runDetailAction(search.detail.actions[0].id);
                 when("the summary", ended, () => {
                     check("then it goes", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
@@ -165,11 +175,20 @@ ShellRoot {
         search.setQuery(root.long);
         search.activate(search.items.find(i => i.kind === "about"), false);
         check("a long question about the screen is shown whole first: " + JSON.stringify(search.detail), search.detail.text === root.long && ids() === "send");
-        search.runDetailAction("send");
-        when("the answer about the screen", ended, () => {
-            check("and goes when it is chosen", search.detail.id === about.answerId && search.detail.state === "done");
-            check("a sentence for the actions too: " + search.detail.title, search.readFirst("open " + root.long, () => {}) && search.detail.text === "open " + root.long && ids() === "send");
-            finish();
+        turned("socat", () => {
+            search.runDetailAction("send");
+            when("the refusal of what waited for Send", ended, () => {
+                check("it does not go another way either: " + search.detail.state, search.detail.id === about.answerId && search.detail.state === "failed");
+                search.leaveDetail();
+                check("and the way is said anew beside Send: " + JSON.stringify(search.detail), ids() === "send" && search.detail.subtitle === "Not sent yet"
+                    && search.detail.message === "Through socat, with test:1b. Nothing is sent before you choose Send.");
+                search.runDetailAction("send");
+                when("the answer about the screen", ended, () => {
+                    check("and goes when it is chosen", search.detail.id === about.answerId && search.detail.state === "done");
+                    check("a sentence for the actions too: " + search.detail.title, search.readFirst("open " + root.long, () => {}) && search.detail.text === "open " + root.long && ids() === "send");
+                    finish();
+                });
+            });
         });
     }
 
