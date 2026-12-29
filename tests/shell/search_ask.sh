@@ -48,17 +48,26 @@ cp tests/shell/search_ask.d/probe.qml "$tmp/cfg/shell.qml"
 proxy=18935 elsewhere=18936
 echo "proxy = \"http://127.0.0.1:$proxy\"" >"$tmp/home/.curlrc"
 echo "location" >>"$tmp/home/.curlrc"
-python3 -I tests/shell/search_ask.d/ollama.py "$tmp/seen" "$proxy" "$elsewhere" $lo >"$tmp/ready" 2>"$tmp/server.err" &
-server=$!
-for _ in {1..100}; do [[ -s $tmp/ready ]] && break; sleep 0.05; done
-[[ -s $tmp/ready ]] || { cat "$tmp/server.err"; echo "FAIL: search_ask: the stand-in did not start"; exit 1; }
+stand_in() { # NAME LOG: the stand-in for Ollama, under the name of a program
+  : >"$tmp/ready"
+  OLLAMA_STAND_IN=$1 python3 -I tests/shell/search_ask.d/ollama.py "$tmp/$2" "$proxy" "$elsewhere" $lo >"$tmp/ready" 2>"$tmp/server.err" &
+  server=$!
+  for _ in {1..100}; do [[ -s $tmp/ready ]] && return; sleep 0.05; done
+  cat "$tmp/server.err"
+  echo "FAIL: search_ask: the stand-in did not start"
+  exit 1
+}
 
 p=http://127.0.0.1:$proxy
-env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS -u no_proxy -u NO_PROXY \
-  http_proxy=$p https_proxy=$p all_proxy=$p HTTP_PROXY=$p HTTPS_PROXY=$p ALL_PROXY=$p HOME="$tmp/home" \
-  GRASSFIELD_DEV=1 GRASSFIELD_LOCAL_MODEL=1 GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en \
-  GRASSFIELD_TRANSLATIONS_DIR="$root/.dev/translations" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
-  XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen timeout 60 qs -p "$tmp/cfg" --no-color >"$tmp/out" 2>&1 || true
+probe() { # PART OUT
+  env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS -u no_proxy -u NO_PROXY \
+    http_proxy=$p https_proxy=$p all_proxy=$p HTTP_PROXY=$p HTTPS_PROXY=$p ALL_PROXY=$p HOME="$tmp/home" \
+    GRASSFIELD_DEV=1 GRASSFIELD_LOCAL_MODEL=1 GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en \
+    GRASSFIELD_TRANSLATIONS_DIR="$root/.dev/translations" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" \
+    XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen ASK_PART=$1 timeout 60 qs -p "$tmp/cfg" --no-color >"$tmp/$2" 2>&1 || true
+}
+stand_in ollama seen
+probe all out
 sleep 0.3 # the last closed connection reaches the log
 desc="1 the probe: $(grep -o 'search-ask: .*' "$tmp/out" | head -n 1 || true)"
 check grep -q "search-ask: PASS" "$tmp/out"
@@ -81,4 +90,20 @@ desc="5 Stop, closing Search, a new query and a lock closed the connection"
 check test "$(grep -c '"at": "closed"' "$tmp/seen")" = 4
 desc="6 nothing of a question is in the shell's log"
 check bash -c '! grep -E "what is a lake|slow (one|two|three)|cut here" "$1"' - "$tmp/out"
+kill "$server" && wait "$server" 2>/dev/null || true
+stand_in ssh seen-passed
+probe passed out-passed
+desc="7 a program that is not Ollama's and passes the questions on is named: $(grep -o 'search-ask: .*' "$tmp/out-passed" | head -n 1 || true)"
+check grep -q "search-ask: PASS" "$tmp/out-passed"
+grep -q "search-ask: PASS" "$tmp/out-passed" || tail -n 20 "$tmp/out-passed"
+desc="8 what went through it: each question once, when it was chosen, and none that would have gone another way than was said"
+check python3 -I - "$tmp/seen-passed" <<'PY'
+import json, sys
+seen = [json.loads(e["body"])["prompt"] for e in map(json.loads, open(sys.argv[1], encoding="utf-8")) if e["body"]]
+long = "a long question " + "that goes on " * 20 + "to its end"
+# The summary and the question about the screen hold Grassfield's own words too: their text is looked for.
+want = [long, "turn into socat", "a short one", "turn into ssh"]
+if seen[:4] != want or len(seen) != 7 or "x x x x" not in seen[4] or seen[5] != "turn into socat" or long not in seen[6] or "Words of the screen" not in seen[6]:
+    sys.exit("seen: %r" % seen)
+PY
 exit $fail

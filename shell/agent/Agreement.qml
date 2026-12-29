@@ -64,8 +64,8 @@ Singleton {
             return root.run(channel, asked, step);
         if (root.clock.elapsedMs() < root.refusedUntil)
             return root.refused.indexOf(channel) >= 0 ? "declined" : "paused";
-        // Never in the place of what the person has open.
-        if (root.current !== null || Popups.kind !== "")
+        // Never in the place of what the person has open, nor over the field they type in: a space would answer it unread.
+        if (root.current !== null || Popups.kind !== "" || SessionState.attention)
             return "later";
         root.current = {channel: channel, asked: asked, step: step, title: title};
         Popups.openCentered(root.kind, {}, "");

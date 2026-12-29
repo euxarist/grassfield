@@ -47,7 +47,7 @@ program  {"cancel": 1}                (the agent gave the request up before the 
 | `paused` | the person is asked for no program for now, after a refusal or requests given up (section 4): try again later |
 | `unanswered` | the person did not answer in 30 s |
 | `cancelled` | the program gave this request up |
-| `later` | another request or popup is open, or a sheet that asks for a password: the person was not asked |
+| `later` | another request or popup, Search, Apps or the Overview is open, or a sheet that asks for a password: the person was not asked |
 | `window` | no window has this handle on this channel, or it is another application's by now |
 | `often` | the look of the whole screen changed less than a second ago: ask again in a second |
 | `unavailable` | this computer cannot do it now (no sound output, no player, no Night Light, no plugin) |
@@ -103,14 +103,15 @@ from its own, whatever the program says.
 - **It says** what will happen, in the words of the command in Search ("Turn Calm On"; for a window, its app), and who asks: "A program that calls
   itself “Claude Code”". Then what an agreement that lasts would cover.
 - **Don't Allow** is the default. It is also what Esc, a click outside, another popup in its place, the lock, and 30 s without an answer mean. **Allow
-  Once**: this call. **Allow Until It Ends**: every tool, on this channel. There is no "Always".
+  Once**: this call. **Allow Until It Closes**: every tool, on this channel; the panel says that this can be days. There is no "Always".
 - **Return and Space answer Don't Allow** until the person moves the focus (Tab goes down the buttons, and round). Esc always refuses.
 - **What is typed for another window counts for nothing**, when the panel appears or at any time after (`ui/Grassfield/Ui/AnswerGuard.qml`, with
   `panel.alertArmMs`, 500 ms). Nothing answers or moves in the first 500 ms, nor within 500 ms of a key typed meanwhile. Later, any key that is not the
   panel's own (Tab, an arrow, Return, Space, Esc) starts that time again and puts the focus back on Don't Allow. So does a Return or a Space within
   500 ms of the key that moved the focus: the focus rests a moment on a button before its key counts. A click counts 500 ms after the last key.
-- **One request at a time**, and never over a popup the person has open: the program is told to try later. An agent that gives up its call, or ends,
-  takes its request away.
+- **One request at a time**, and never over a popup the person has open, nor over anything of the shell that holds the keyboard: Search, Apps, the
+  Overview, the Switcher, the Layout Editor, the choice of a part, the feed, the tools of a capture (`SessionState.attention`): the program is told to
+  try later. An agent that gives up its call, or ends, takes its request away.
 - **After a refusal the person is asked for no program**, whatever its name or its channel: 30 s, then twice as long after each other refusal, 8 min at
   most. The program that was refused is told `declined`; the others `paused`, which says that the person is not asked for now, not that they refused.
   The time is elapsed time: setting the clock changes nothing. The count ends when the person allows something, an hour after that time, or when the
@@ -126,8 +127,9 @@ from its own, whatever the program says.
 
 ## 5. Settings
 Settings › Privacy & Security › Agents (`apps/settings/qml/AgentsPage.qml`): the switch `agents.enabled`, what an agent can read, what is asked first,
-where what it reads goes, and the line to paste for each agent, with Copy. **Grassfield writes nothing in an agent's own settings.** The two lines were checked with
-`claude mcp add` and `codex mcp add` (Codex 0.180.0).
+where what it reads goes, and the line to paste for each agent, with Copy. **Grassfield writes nothing in an agent's own settings**, so turning agents off
+leaves the line there: the page says so, with the command that takes it out. The two lines were checked with `claude mcp add` and `codex mcp add`
+(Codex 0.180.0), the two others with the help of `claude mcp remove` and `codex mcp remove`.
 
 **Tests:** `tests/unit/tst_agentlink.qml`, `tst_agenttools.qml`, `tst_ongoing.qml`; `tests/shell/agent_link.sh` (the real program, `qs ipc` and shell:
 programs that do not behave, the two forms of the protocol, then the agreement); `tests/shell/agent_request` (the panel, with real keys and clicks,

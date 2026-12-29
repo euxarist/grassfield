@@ -2069,12 +2069,12 @@
         <translation>%1 demande ce changement.</translation>
     </message>
     <message>
-        <source>Allowed until it ends, it can also list your windows, move them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.</source>
-        <translation>Autorisé jusqu’à sa fin, il pourra aussi lister vos fenêtres, les déplacer, et modifier l’apparence, le son, les médias, Calme et l’éclairage nocturne, sans redemander.</translation>
+        <source>Allowed until it closes, which can be days, it can also list your windows, move or minimize them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.</source>
+        <translation>Autorisé jusqu’à sa fermeture, ce qui peut durer des jours, il pourra aussi lister vos fenêtres, les déplacer ou les réduire, et modifier l’apparence, le son, les médias, Calme et l’éclairage nocturne, sans redemander.</translation>
     </message>
     <message>
-        <source>Allow Until It Ends</source>
-        <translation>Autoriser jusqu’à sa fin</translation>
+        <source>Allow Until It Closes</source>
+        <translation>Autoriser jusqu’à sa fermeture</translation>
     </message>
     <message>
         <source>Allow Once</source>
@@ -2383,6 +2383,15 @@
     <message>
         <source>Another agent can connect too: add the command grassfield-mcp to its MCP servers.</source>
         <translation>Un autre agent peut aussi se connecter&#xa0;: ajoutez la commande grassfield-mcp à ses serveurs MCP.</translation>
+    </message>
+    <message>
+        <source>Turning agents off here leaves the line in the agent, which then offers tools that all refuse. To take it out: %1</source>
+        <translation>Désactiver les agents ici laisse la ligne dans l’agent, qui propose alors des outils qui refusent tous. Pour l’enlever&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a line to paste in a terminal, then the name of an agent</comment>
+        <translation>%1 (%2)</translation>
     </message>
     <message>
         <source>Copied</source>
@@ -8589,8 +8598,20 @@
         <translation>Jumelé avec cet ordinateur</translation>
     </message>
     <message>
+        <source>What It May Do…</source>
+        <translation>Ce qu’il peut faire…</translation>
+    </message>
+    <message>
+        <source>What %1 may do</source>
+        <translation>Ce que peut faire %1</translation>
+    </message>
+    <message>
         <source>Waiting for a phone or a tablet</source>
         <translation>En attente d’un téléphone ou d’une tablette</translation>
+    </message>
+    <message>
+        <source>Nothing yet. The device has to be on the same network as this computer, not on a guest network or behind a VPN. Otherwise, choose Done, then Add Address…</source>
+        <translation>Rien pour l’instant. L’appareil doit être sur le même réseau que cet ordinateur, et non sur un réseau d’invités ou derrière un VPN. Sinon, choisissez Terminé, puis Ajouter une adresse…</translation>
     </message>
 </context>
 <context>
@@ -8600,8 +8621,16 @@
         <translation>Partager le presse-papiers avec «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
-        <source>What you copy on one can be pasted on the other. A copied password never leaves this computer. You can change this at any time.</source>
-        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Un mot de passe copié ne quitte jamais cet ordinateur. Vous pourrez changer d’avis à tout moment.</translation>
+        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
+    </message>
+    <message>
+        <source>You can change this at any time.</source>
+        <translation>Vous pourrez changer d’avis à tout moment.</translation>
+    </message>
+    <message>
+        <source>What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
         <source>Share</source>
@@ -8671,12 +8700,12 @@
         <translation>Le nom ou le numéro de la personne qui appelle s’affiche ici. Pour répondre ici, connectez le téléphone en Bluetooth.</translation>
     </message>
     <message>
-        <source>What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.</source>
-        <translation>Ce que vous copiez ici peut être collé là-bas, sauf les mots de passe. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect.</translation>
+        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
-        <source>What you copy on one can be pasted on the other, except passwords.</source>
-        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre, sauf les mots de passe.</translation>
+        <source>What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
         <source>To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.</source>
@@ -8818,6 +8847,22 @@
     <message>
         <source>%1%, charging</source>
         <translation>%1&#xa0;%, en charge</translation>
+    </message>
+    <message>
+        <source>“%1” did not answer.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas répondu.</translation>
+    </message>
+    <message>
+        <source>Another change is still in progress. Try again when it is done.</source>
+        <translation>Une autre modification est encore en cours. Réessayez quand elle sera terminée.</translation>
+    </message>
+    <message>
+        <source>The change could not be made. Try again in a moment.</source>
+        <translation>La modification n’a pas pu être faite. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>The change could not be made: %1.</source>
+        <translation>La modification n’a pas pu être faite&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Files go to Downloads, links open in the browser, text goes to the clipboard. Only while this computer is unlocked.</source>
@@ -9005,6 +9050,10 @@
     <message>
         <source>Turning on Connect opens the firewall to private networks. An administrator’s password is needed.</source>
         <translation>Activer Connect ouvre le pare-feu aux réseaux privés. Le mot de passe d’un administrateur est nécessaire.</translation>
+    </message>
+    <message>
+        <source>Once Connect is on, the devices of your network can see this computer and its name. The devices you paired are kept while it is off.</source>
+        <translation>Une fois Connect activé, les appareils de votre réseau peuvent voir cet ordinateur et son nom. Vos appareils jumelés sont gardés quand il est désactivé.</translation>
     </message>
     <message>
         <source>Connect is not running. Turn it off, then on again.</source>
@@ -20608,6 +20657,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
     </message>
     <message>
+        <source>Bring Back “%1”</source>
+        <comment>%1: the name of a command just deleted</comment>
+        <translation>Rétablir «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Deleted. It can come back until Search closes</source>
+        <translation>Supprimée. Elle peut revenir tant que la Recherche est ouverte</translation>
+    </message>
+    <message>
         <source>Rename…</source>
         <translation>Renommer…</translation>
     </message>
@@ -29570,6 +29628,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ctrl+Retour arrière</translation>
     </message>
     <message>
+        <source>A model can be wrong.</source>
+        <comment>under a whole answer</comment>
+        <translation>Un modèle peut se tromper.</translation>
+    </message>
+    <message>
         <source>Image</source>
         <translation>Image</translation>
     </message>
@@ -29638,6 +29701,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>This File</source>
         <comment>the results&apos; group while the field asks about a file</comment>
         <translation>Ce fichier</translation>
+    </message>
+    <message>
+        <source>Through %1, with %2</source>
+        <comment>where a question goes; %1 is the name of a program that passes it on, perhaps to another computer; %2 a model&apos;s name</comment>
+        <translation>Par %1, avec %2</translation>
+    </message>
+    <message>
+        <source>Through a program that can’t be named, with %1</source>
+        <comment>where a question goes; %1 is a model&apos;s name</comment>
+        <translation>Par un programme impossible à nommer, avec %1</translation>
     </message>
     <message>
         <source>Say</source>
@@ -29816,6 +29889,33 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le texte n’a pas pu être copié</translation>
     </message>
     <message>
+        <source>Read It Before It Leaves</source>
+        <translation>À relire avant l’envoi</translation>
+    </message>
+    <message>
+        <source>Not sent yet</source>
+        <translation>Pas encore envoyé</translation>
+    </message>
+    <message>
+        <source>%1 gets this text when you choose Send, and nothing before.</source>
+        <comment>%1: a company&apos;s name; under the text, shown whole</comment>
+        <translation>%1 reçoit ce texte quand vous choisissez Envoyer, et rien avant.</translation>
+    </message>
+    <message>
+        <source>%1. Nothing is sent before you choose Send.</source>
+        <comment>%1: where a question goes, for example Through ssh, with llama3.2</comment>
+        <translation>%1. Rien n’est envoyé avant que vous choisissiez Envoyer.</translation>
+    </message>
+    <message>
+        <source>Send to %1</source>
+        <comment>%1: a company&apos;s name</comment>
+        <translation>Envoyer à %1</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Envoyer</translation>
+    </message>
+    <message>
         <source>Waiting for an answer…</source>
         <translation>En attente d’une réponse…</translation>
     </message>
@@ -29838,6 +29938,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Ollama isn’t running on this computer any more</source>
         <translation>Ollama ne fonctionne plus sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Nothing was sent, because it would go another way than it was said: %1</source>
+        <comment>%1: for example Through ssh, with llama3.2</comment>
+        <translation>Rien n’a été envoyé, car le chemin n’est plus celui qui était annoncé&#xa0;: %1</translation>
     </message>
     <message>
         <source>This model isn’t installed any more</source>
@@ -29968,8 +30073,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>SearchPage</name>
     <message>
+        <source>Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.</source>
+        <translation>Envoie ce que vous avez tapé à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, le nom et la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.</source>
+        <translation>Envoie ce que vous avez tapé à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute l’heure, le nom et la version du système, sa propre version, une description de ses outils et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
         <source>Search</source>
         <translation>Recherche</translation>
+    </message>
+    <message>
+        <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a model that is not on it.</source>
+        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous choisissez de chercher sur Internet ou d’interroger un modèle qui n’y est pas.</translation>
     </message>
     <message>
         <source>Show %1 in Search</source>
@@ -30018,6 +30135,51 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>System Commands</source>
         <translation>Commandes système</translation>
+    </message>
+    <message>
+        <source>When you choose it, Search puts what you typed, or what it shows you, to a model that Ollama runs, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.</source>
+        <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qu’Ollama fait fonctionner, et n’envoie rien d’autre. Cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: chaque résultat dit où cela va.</translation>
+    </message>
+    <message>
+        <source>Your questions go through %1, a program that may send them to another computer.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>Vos questions passent par %1, un programme qui peut les envoyer à un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Your questions go through a program that can’t be named, and that may send them to another computer.</source>
+        <translation>Vos questions passent par un programme impossible à nommer, qui peut les envoyer à un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>
+        <translation>Ollama, un programme gratuit qui fait fonctionner des modèles sur cet ordinateur, n’est pas installé. Pour l’installer, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Ollama isn’t running. To start it, now and with the computer, paste this line in a terminal: %1</source>
+        <translation>Ollama ne fonctionne pas. Pour le démarrer, maintenant et avec l’ordinateur, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Ollama has no model that runs on this computer. To get one, of a few gigabytes, paste this line in a terminal: %1</source>
+        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. Pour en obtenir un, de quelques gigaoctets, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.</source>
+        <translation>Un autre compte de cet ordinateur, ou un conteneur, fait fonctionner Ollama. La Recherche n’interroge que le vôtre ou celui du système.</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copied the line for the terminal</source>
+        <translation>Ligne pour le terminal copiée</translation>
+    </message>
+    <message>
+        <source>Copy the line for the terminal</source>
+        <translation>Copier la ligne pour le terminal</translation>
     </message>
     <message>
         <source>Results from Clipboard</source>
@@ -30133,10 +30295,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Demander</translation>
     </message>
     <message>
-        <source>When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.</source>
-        <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qui fonctionne sur cet ordinateur avec Ollama. Rien d’autre n’est envoyé, et cela reste sur cet ordinateur.</translation>
-    </message>
-    <message>
         <source>Ask a model from Search</source>
         <translation>Demander à un modèle depuis la Recherche</translation>
     </message>
@@ -30166,14 +30324,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucun modèle trouvé</translation>
     </message>
     <message>
-        <source>Ollama has no model that runs on this computer. The row appears in Search once it has one.</source>
-        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il en aura un.</translation>
-    </message>
-    <message>
-        <source>Ollama isn’t running on this computer. The row appears in Search once it is.</source>
-        <translation>Ollama ne fonctionne pas sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il fonctionnera.</translation>
-    </message>
-    <message>
         <source>Clipboard</source>
         <translation>Presse-papiers</translation>
     </message>
@@ -30181,10 +30331,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Signed in as %1</source>
         <comment>%1: an account, as Claude Code says it</comment>
         <translation>Connecté en tant que %1</translation>
-    </message>
-    <message>
-        <source>Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the system’s version and a number that identifies this computer.</source>
-        <translation>Envoie ce que vous avez tapé à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute la version du système et un numéro qui identifie cet ordinateur.</translation>
     </message>
     <message>
         <source>Signed in</source>
@@ -30230,10 +30376,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Connecté avec %1</translation>
     </message>
     <message>
-        <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a service you turned on here.</source>
-        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous choisissez de chercher sur Internet ou d’interroger un service que vous avez activé ici.</translation>
-    </message>
-    <message>
         <source>Ask a Service on the Internet</source>
         <comment>the results&apos; group whose rows send a question to a service</comment>
         <translation>Demander à un service sur Internet</translation>
@@ -30251,10 +30393,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Ask %1 from Search</source>
         <comment>%1: a service&apos;s name, for example Claude</comment>
         <translation>Demander à %1 depuis la Recherche</translation>
-    </message>
-    <message>
-        <source>Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.</source>
-        <translation>Envoie ce que vous avez tapé à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -38284,6 +38422,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ouvrir Wi-Fi</translation>
     </message>
     <message>
+        <source>Explain: %1</source>
+        <comment>the button Explain, then where the text goes, for example On this computer, with llama3.2</comment>
+        <translation>Expliquer&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
@@ -40040,16 +40183,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Connect</translation>
     </message>
     <message>
-        <source>“%1” wants to connect</source>
-        <translation>«&#xa0;%1&#xa0;» veut se connecter</translation>
-    </message>
-    <message>
         <source>Open Connect to compare the codes, then choose.</source>
         <translation>Ouvrez Connect pour comparer les codes, puis choisissez.</translation>
     </message>
     <message>
         <source>Open Connect</source>
         <translation>Ouvrir Connect</translation>
+    </message>
+    <message>
+        <source>“%1” wants to pair</source>
+        <translation>«&#xa0;%1&#xa0;» veut se jumeler</translation>
     </message>
     <message numerus="yes">
         <source>%n files in Downloads</source>
@@ -40269,6 +40412,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Les fichiers n’ont pas été envoyés à «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
+        <source>Not everything arrived</source>
+        <translation>Tout n’est pas arrivé</translation>
+    </message>
+    <message>
+        <source>Not everything arrived from “%1”</source>
+        <translation>Tout n’est pas arrivé de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The files were not sent</source>
+        <translation>Les fichiers n’ont pas été envoyés</translation>
+    </message>
+    <message>
         <source>It did not take them.</source>
         <translation>Il ne les a pas acceptés.</translation>
     </message>
@@ -40314,6 +40469,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>This computer was locked before the end.</source>
+        <translation>Cet ordinateur a été verrouillé avant la fin.</translation>
+    </message>
+    <message>
+        <source>The transfer stopped before the end. Try again.</source>
+        <translation>Le transfert s’est arrêté avant la fin. Réessayez.</translation>
+    </message>
+    <message>
+        <source>It is not connected any more.</source>
+        <translation>Il n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>Its arrival is not confirmed</source>
+        <translation>Son arrivée n’est pas confirmée</translation>
     </message>
 </context>
 <context>

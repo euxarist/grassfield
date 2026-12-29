@@ -53,6 +53,10 @@ TestCase {
             property var answers: []
             property int asked: 0
             signal finished(string tag, bool ok, string output)
+            property bool installed: false
+            function hasCommand(name: string): bool {
+                return name === "ollama" && installed;
+            }
             function askShellForModels(tag: string): void {
                 const a = answers[Math.min(asked, answers.length - 1)];
                 asked++;
@@ -254,14 +258,16 @@ TestCase {
     function test_promise() {
         const t = make([twoModels]);
         verify(t.page.headingDetail.indexOf("never leaves") < 0);
-        verify(/unless you choose to search the web or to ask a service you turned on here\.$/.test(t.page.headingDetail), t.page.headingDetail);
+        verify(/unless you choose to search the web or to ask a model that is not on it\.$/.test(t.page.headingDetail), t.page.headingDetail);
     }
 
     function test_noModel_data() {
         return [
-            {tag: "no Ollama", answer: {state: "absent", models: []}, line: "running"},
-            {tag: "no model", answer: {state: "present", models: []}, line: "no model"},
-            {tag: "not a model", answer: {state: "present", models: [null, {name: 3, size: 1}, {name: "", size: 9}, {name: "a:1b"}]}, line: "no model"},
+            {tag: "not installed", answer: {state: "absent", models: []}, line: "isn’t installed", remedy: "grassland install ollama"},
+            {tag: "not running", answer: {state: "absent", models: []}, installed: true, line: "isn’t running", remedy: "systemctl enable --now ollama"},
+            {tag: "another account's", answer: {state: "absent", models: [], other: true}, installed: true, line: "a container", remedy: ""},
+            {tag: "no model", answer: {state: "present", models: [], sayWith: "good:4b"}, installed: true, line: "no model", remedy: "ollama pull good:4b"},
+            {tag: "not a model", answer: {state: "present", models: [null, {name: 3, size: 1}, {name: "", size: 9}, {name: "a:1b"}], sayWith: "good:4b"}, installed: true, line: "no model", remedy: "ollama pull good:4b"},
             {tag: "no shell", answer: null, line: ""},
             {tag: "not an answer", answer: "refused", line: ""}
         ];
@@ -269,14 +275,54 @@ TestCase {
 
     function test_noModel(data) {
         const t = make([data.answer]);
+        t.backend.installed = data.installed === true;
         tryCompare(t.backend, "asked", 1);
         wait(0);
         wait(0);
         verify(!row(t, "Model").visible);
         const none = row(t, "No model found");
         compare(none.visible, data.line !== "");
-        if (data.line !== "")
-            verify(none.subtitle.indexOf(data.line) > 0, none.subtitle);
+        if (data.line === "")
+            return;
+        verify(none.subtitle.indexOf(data.line) > 0, none.subtitle);
+        // The line to type is on the page and goes to the clipboard as it is.
+        const copy = find(none, i => i.push === true && i.text !== undefined);
+        compare(copy.visible, data.remedy !== "");
+        verify(none.subtitle.indexOf("%1") < 0 && none.subtitle.endsWith(data.remedy), none.subtitle);
+        if (data.remedy === "")
+            return;
+        copy.clicked();
+        compare(copy.text, "Copied");
+        pasted.clear();
+        pasted.paste();
+        compare(pasted.text, data.remedy);
+    }
+
+    TextEdit {
+        id: pasted
+        visible: false
+    }
+
+    // Ollama started, or a model that came, while the page is there: the page sees it without being asked.
+    function test_modelComes() {
+        const t = make([{state: "absent", models: []}, {state: "looking", models: []}, twoModels]);
+        tryVerify(() => row(t, "No model found").visible);
+        t.page.watchMs = 50;
+        tryVerify(() => t.backend.asked === 2);
+        wait(0);
+        verify(row(t, "No model found").visible, "what was found stays while the shell looks again");
+        tryVerify(() => row(t, "Model").visible, 3000);
+        verify(!row(t, "No model found").visible);
+        const asked = t.backend.asked;
+        wait(200);
+        compare(t.backend.asked, asked, "found: asked no more");
+    }
+
+    // The person's own program that passes the questions on is named.
+    function test_passedOn() {
+        const t = make([Object.assign({by: "ssh"}, twoModels)]);
+        tryVerify(() => row(t, "Model").visible);
+        verify(row(t, "Model").subtitle.indexOf("ssh") > 0 && row(t, "Model").subtitle.indexOf("2.0 GB") > 0, row(t, "Model").subtitle);
     }
 
     function find(item, pred) {

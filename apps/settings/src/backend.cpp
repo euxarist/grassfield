@@ -92,24 +92,6 @@ QProcessEnvironment cLocaleEnvironment()
 
 const QString kConnectSet = QStringLiteral("/usr/lib/grassfield/grassfield-connect-set");
 
-// The written reason for grassfield-connect-set's exit status (ADR-0103 D5; its header lists them).
-QString writtenConnectFailure(int code)
-{
-    switch (code) {
-    case 3:
-        return QCoreApplication::translate("SystemBus", "another installation is running");
-    case 4:
-        return QCoreApplication::translate("SystemBus", "the last system update did not finish: update the system first");
-    case 5:
-        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed on this system as it is: update the system first");
-    case 6:
-        return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
-    case 7:
-        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed without the Grassfield Store: install one or the other first");
-    }
-    return QCoreApplication::translate("SystemBus", "the system did not complete it");
-}
-
 // The tool's own words about a failure: the first non-empty line of stderr, else of stdout (bluetoothctl reports errors there).
 // English and a developer's (wpctl, bluetoothctl, pkexec): the journal and Show Details only, never the reason a page shows.
 QString toolMessage(const QByteArray &err, const QByteArray &out)
@@ -129,17 +111,43 @@ QString toolMessage(const QByteArray &err, const QByteArray &out)
 // failure to report, whatever the page. SystemService.cancelMark; nothing is shown for it.
 const QString kCancelled = QStringLiteral("\u0001cancelled");
 
+bool closedByPerson(const QString &message)
+{
+    static const QRegularExpression dismissed(QStringLiteral("request dismissed|password request was dismissed"), QRegularExpression::CaseInsensitiveOption); // i18n-ignore: a match on the tool's English
+    return dismissed.match(message).hasMatch();
+}
+
 // The written reason for a tool that ended with an error, from what it said (UI audit 2026-12-09, section 10.6: one written,
 // translated sentence per kind of failure): refused by the system (polkit, permissions), or not done.
 QString writtenToolFailure(const QString &message)
 {
     static const QRegularExpression refused(QStringLiteral("not authori[sz]ed|not allowed|permission denied|access denied|authentication failed|dismissed"), // i18n-ignore: a match on the tool's English
                                             QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression dismissed(QStringLiteral("request dismissed|password request was dismissed"), QRegularExpression::CaseInsensitiveOption); // i18n-ignore: a match on the tool's English
-    if (dismissed.match(message).hasMatch())
+    if (closedByPerson(message))
         return kCancelled;
     if (refused.match(message).hasMatch())
         return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
+    return QCoreApplication::translate("SystemBus", "the system did not complete it");
+}
+
+// The written reason for grassfield-connect-set's exit status (ADR-0103 D5; its header lists them). Its 6 covers a password request that
+// was closed and one that was refused: pkexec's own line, which it lets through, tells the two apart.
+QString writtenConnectFailure(int code, const QString &errors)
+{
+    switch (code) {
+    case 3:
+        return QCoreApplication::translate("SystemBus", "another installation is running");
+    case 4:
+        return QCoreApplication::translate("SystemBus", "the last system update did not finish: update the system first");
+    case 5:
+        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed on this system as it is: update the system first");
+    case 6:
+        if (closedByPerson(errors))
+            return kCancelled;
+        return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
+    case 7:
+        return QCoreApplication::translate("SystemBus", "KDE Connect cannot be installed without the Grassfield Store: install one or the other first");
+    }
     return QCoreApplication::translate("SystemBus", "the system did not complete it");
 }
 
@@ -201,6 +209,7 @@ Backend::Backend(QObject *parent)
         emit displayKeepSettled(id, QStringLiteral("silent"), QString());
     });
     m_elevator = QStringLiteral("/usr/bin/pkexec");
+    m_connectSet = kConnectSet;
     connect(this, &Backend::fileChanged, this, [this](const QString &path) {
         if (!m_keepId.isEmpty() && path == displaysStateFile())
             settleDisplayKeep();
@@ -322,13 +331,13 @@ void Backend::start(const QStringList &argv, const QString &tag, int timeoutMs, 
                 const QByteArray err = errors.trimmed();
                 const QString message = toolMessage(connect ? err.mid(err.lastIndexOf('\n') + 1) : errors, out);
                 const QString said = message.isEmpty() ? QStringLiteral("exit status %1").arg(code) : message; // i18n-ignore: a log line
-                fail(tag, connect ? writtenConnectFailure(code) : writtenToolFailure(message), program + QStringLiteral(": ") + said);
+                fail(tag, connect ? writtenConnectFailure(code, QString::fromUtf8(errors)) : writtenToolFailure(message), program + QStringLiteral(": ") + said);
             }
         }
         emit finished(tag, ok, reduce ? reduce(out) : QString::fromUtf8(out));
         p->deleteLater();
     });
-    p->start(argv.first(), argv.mid(1), QIODevice::ReadOnly);
+    p->start(program == kConnectSet ? m_connectSet : program, argv.mid(1), QIODevice::ReadOnly);
     timer->start(timeoutMs);
 }
 
