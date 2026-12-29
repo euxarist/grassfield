@@ -126,6 +126,7 @@ def page(service, do, seen, fake, now):
     # A busy page: the copy alone is asked for again until it comes.
     got = seen("a copy that does not come is asked for again", lambda s: ['"CTRL", "L"' in a for a in s["asked"][-3:]] == [True, False, False])["asked"][-2:]
     check("the copy alone", all('"CTRL", "C"' in a for a in got), got)
+    check("the helper knows of each", helper.read_text().splitlines()[-3:] == ["SENT 4242", "AGAIN", "AGAIN"], helper.read_text())
     do("lock", True)
     service.asked()
     do("lock", False)
