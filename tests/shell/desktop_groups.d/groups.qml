@@ -97,6 +97,8 @@ ShellRoot {
                 root.check("the tiles and their counts: " + root.tiles(), root.tiles() === "document:3,image:2");
                 root.check("folder, groups, the file alone of its kind: " + root.shown(), root.shown() === "Dossier," + texts + ",Table.csv," + images);
                 root.check("no plate while closed", view.openColumns.length === 0);
+                // Asked of every item at each layout (GF-RQ-205): looked up, not searched for in the whole list.
+                root.check("the folders are known by name", Object.keys(files.folderNames).join() === "Dossier" && files.isDir("Dossier") && !files.isDir("a.png") && !files.isDir("toString"));
                 view.selectOnly(texts);
                 root.check("a group is no file to act on", view.selectedPaths.length === 0 && view.selectedVolumes.length === 0);
                 view.toggleGroup(texts);
