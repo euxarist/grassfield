@@ -60,7 +60,6 @@ DisplayName 1.0 DisplayName.js
 SwatchRow 1.0 SwatchRow.qml
 TintedIcon 1.0 TintedIcon.qml
 IconEffect 1.0 IconEffect.qml
-IconSoftware 1.0 IconSoftware.qml
 Accent 1.0 Accent.js
 IconModes 1.0 IconModes.js
 FolderStyle 1.0 FolderStyle.js
@@ -97,6 +96,7 @@ TextArea 1.0 TextArea.qml
 internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
+internal IconSoftware IconSoftware.qml
 internal FieldFrame FieldFrame.qml
 internal HoverInk HoverInk.qml
 internal HitRoom HitRoom.qml
