@@ -132,24 +132,17 @@ Scope {
             }
         }
 
-        // Idle time: fills the cell pool while nothing is shown (the first query would pay for it otherwise).
-        Connections {
-            target: root.controller
-
-            function onItemsChanged(): void {
-                if (!win.shown)
-                    Qt.callLater(grid.warmPool);
-            }
-        }
-
-        Component.onCompleted: {
-            if (!shown)
-                Qt.callLater(grid.warmPool);
+        // The panel stands and has been drawn: the time to fill the cell pool (the first query would pay for it otherwise), never
+        // between the request and its first frame. The window is built by that request (ADR-0056 amendment 2), so there is no idle
+        // time before it.
+        readonly property bool settled: shown && progress === 1 && firstFrame.done
+        onSettledChanged: {
+            if (settled)
+                grid.warmPool();
         }
 
         onShownChanged: {
             if (shown) {
-                grid.warmPool();
                 field.text = "";
                 grid.toBeginning();
                 host.focusZone("search");
@@ -157,6 +150,7 @@ Scope {
                 // that moves the focus (R-8.3; ADR-0039 step 8: a surface that gives an item the focus when it opens).
                 fieldFocus.pointer = true;
                 host.updateView();
+            } else {
                 firstFrame.done = false;
             }
         }
@@ -165,7 +159,8 @@ Scope {
         Connections {
             id: firstFrame
 
-            property bool done: true
+            // Drawn since Apps opened.
+            property bool done: false
 
             target: win.shown ? frame.Window.window : null
 
