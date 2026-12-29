@@ -256,7 +256,7 @@ TestCase {
         verify(says(t.page, "No phone in Bluetooth gives its calls"));
         const read = phones => t.backend.finished("connect.state", true, JSON.stringify(Object.assign(JSON.parse(stateOf([])), {phones: phones})));
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}, {address: "aa", name: "x", calls: true}, null]);
-        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "open"}]); // "link" came later than "calls"
+        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "open", names: true}]); // the last two came later than "calls"
         verify(says(t.page, "Calls of “Pixel”"));
         verify(!says(t.page, "No phone in Bluetooth") && !says(t.page, "Not connected. Bring it near"));
         const toggle = findChild(t.page, "calls-AA:BB:CC:DD:EE:0F");
@@ -274,6 +274,11 @@ TestCase {
         verify(!says(t.page, "Not connected. Bring it near") && says(t.page, "Connected, but its calls do not come here. Turn this off and on again to ask for them."));
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "opening"}]);
         verify(!says(t.page, "Not connected. Bring it near") && !says(t.page, "Connected, but"));
+        // It does not give its contacts: where to allow them, and only while its calls come.
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "open", names: false}]);
+        verify(says(t.page, "Its calls show numbers. For names, allow contacts for this computer in the phone’s Bluetooth settings."));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "open", names: true}]);
+        verify(!says(t.page, "Its calls show numbers"));
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: false, link: "away"}]);
         verify(!says(t.page, "Not connected. Bring it near"));
         compare(Connect.calls("AA:BB", true), null);

@@ -8999,6 +8999,10 @@
         <translation>Non connecté. Approchez-le de cet ordinateur, Bluetooth activé.</translation>
     </message>
     <message>
+        <source>Its calls show numbers. For names, allow contacts for this computer in the phone’s Bluetooth settings.</source>
+        <translation>Ses appels affichent des numéros. Pour voir les noms, autorisez les contacts pour cet ordinateur dans les réglages Bluetooth du téléphone.</translation>
+    </message>
+    <message>
         <source>No phone in Bluetooth gives its calls</source>
         <translation>Aucun téléphone en Bluetooth ne donne ses appels</translation>
     </message>

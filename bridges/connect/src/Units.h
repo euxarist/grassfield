@@ -1,12 +1,13 @@
 #pragma once
 
-// Two parts of an iPhone's messages that this service does not run itself (ADR-0103 lot C7): each is a unit of the user's systemd, bound to
+// Two parts of a phone's messages and contacts that this service does not run itself (ADR-0103 lot C7): each is a unit of the user's systemd, bound to
 // this one's, started only while it is needed.
 
 #include "Bluetooth.h"
 
 #include <QDBusConnection>
 #include <QObject>
+#include <QSet>
 #include <QTimer>
 
 #include <functional>
@@ -23,7 +24,8 @@ namespace gf::connect {
       public:
         Obex(const QDBusConnection& sessionBus, Units units, QObject* parent = nullptr);
 
-        void    want(bool on);
+        // It runs as long as somebody wants it.
+        void    want(const QString& who, bool on);
         QString owner() const { return m_owner; } // "" while there is none
 
         static inline const QString kUnit = QStringLiteral("grassfield-connect-messages.service");
@@ -37,9 +39,9 @@ namespace gf::connect {
       private:
         Units   m_units;
         QString m_owner;
-        bool    m_known  = false; // whether there is one was answered
-        bool    m_wanted = false;
-        bool    m_ours   = false;
+        bool    m_known = false; // whether there is one was answered
+        bool    m_ours  = false;
+        QSet<QString> m_wanted; // by whom
     };
 
     // An iPhone gives its messages to what says that it is hands-free equipment, as a car's, and to nothing else: while one is added or

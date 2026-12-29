@@ -302,6 +302,12 @@ second click. The exception is a ringing phone call and nothing else. The owner 
 **What the engine adds** is the caller's name (its telephony plugin, open at pairing under "Say who is calling"), which many phones do not send over Bluetooth, and, for a
 phone that is not connected in Bluetooth, a notification that somebody calls.
 
+**A call's name comes from the phone's contacts** (added on 2026-12-29, before 1.0). The engine names the calls that come on a phone that has its app, an iPhone's notification names those it receives, and nothing named a call made on the phone, nor
+any call of a phone without the app: PipeWire reads a number, and nothing else, of what the Hands-Free Profile says. `PhoneBooks` reads the contacts once each time the link of the calls opens, through `obexd`, which lot C7 brought for an
+iPhone's messages: no new dependency, and one reading for both. Considered: asking the phone for the one number that calls (`Search`), which tells less but takes a session of one to several seconds while it rings, and which an iPhone is not
+known to answer; keeping the contacts on the disk, which names the first call sooner and leaves other people's names on this computer: refused. No switch of ours: the phone asks its owner, and the switch of its calls stops both. `obexd` runs
+for the reading alone. **Not verified**: a real phone, so neither how it asks its owner nor whether an iPhone shows its switch to a computer added before this.
+
 **A defect found on the way**, older than this lot: at 1.25 a capsule clamped to the bar's right inset changed its size while it was coming, since a popup learns its scale only once
 shown, and sway drew nothing. It now takes the bar's scale. Whether Hyprland drew it is not known.
 

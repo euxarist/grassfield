@@ -38,21 +38,24 @@ namespace gf::connect {
             return;
         m_owner = now;
         // The person's own has gone; ours is started again by systemd.
-        if (m_wanted && !m_ours && m_owner.isEmpty()) {
+        if (!m_wanted.isEmpty() && !m_ours && m_owner.isEmpty()) {
             m_ours = true;
             m_units(kUnit, QStringLiteral("StartUnit"));
         }
         emit changed();
     }
 
-    void Obex::want(bool on) {
-        if (on == m_wanted)
+    void Obex::want(const QString& who, bool on) {
+        if (on == m_wanted.contains(who))
             return;
-        m_wanted = on;
+        if (on)
+            m_wanted.insert(who);
+        else
+            m_wanted.remove(who);
         if (on && m_known && m_owner.isEmpty() && !m_ours) {
             m_ours = true;
             m_units(kUnit, QStringLiteral("StartUnit"));
-        } else if (!on && std::exchange(m_ours, false)) {
+        } else if (m_wanted.isEmpty() && std::exchange(m_ours, false)) {
             m_units(kUnit, QStringLiteral("StopUnit"));
         }
     }

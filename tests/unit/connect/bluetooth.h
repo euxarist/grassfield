@@ -8,6 +8,7 @@
 #include "AlertSession.h"
 #include "Bluetooth.h"
 #include "PhoneAlerts.h"
+#include "PhoneBooks.h"
 #include "PhoneTexts.h"
 
 #include <QCoreApplication>
@@ -494,9 +495,11 @@ namespace gf::connect::pretend {
             bluetooth  = std::make_unique<Bluetooth>(*m_ours);
             media      = std::make_unique<MediaPause>(*m_ours);
             link       = std::make_unique<CallLink>(*bluetooth, *telephony, *grants);
-            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *bluetooth, *media, *link);
-            texts      = std::make_unique<PhoneTexts>(*bluetooth, *grants, *m_ours, m_dir.path() + QStringLiteral("/letters"),
-                                                 [this](const QString& unit, const QString& verb) { units.append(verb + QLatin1Char(' ') + unit); });
+            const Units systemd = [this](const QString& unit, const QString& verb) { units.append(verb + QLatin1Char(' ') + unit); };
+            carrier    = std::make_unique<Obex>(*m_ours, systemd);
+            books      = std::make_unique<PhoneBooks>(*m_ours, *carrier, m_dir.path() + QStringLiteral("/contacts"));
+            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *bluetooth, *media, *link, *books);
+            texts      = std::make_unique<PhoneTexts>(*bluetooth, *grants, *carrier, *books, *m_ours, m_dir.path() + QStringLiteral("/letters"), systemd);
             phones     = std::make_unique<PhoneAlerts>(*bluetooth, *calls, *notices, *grants, *texts);
             bluetooth->start();
             ASSERT_TRUE(waitFor([this] { return phones->available(); }));
@@ -505,6 +508,8 @@ namespace gf::connect::pretend {
             phones.reset();
             texts.reset();
             calls.reset();
+            books.reset();
+            carrier.reset();
             link.reset();
             media.reset();
             bluetooth.reset();
@@ -558,6 +563,8 @@ namespace gf::connect::pretend {
         std::unique_ptr<Bluetooth>     bluetooth;
         std::unique_ptr<MediaPause>    media;
         std::unique_ptr<CallLink>      link;
+        std::unique_ptr<Obex>          carrier;
+        std::unique_ptr<PhoneBooks>    books;
         std::unique_ptr<Calls>         calls;
         std::unique_ptr<PhoneTexts>    texts;
         std::unique_ptr<PhoneAlerts>   phones;

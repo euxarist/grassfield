@@ -363,10 +363,12 @@ SettingsPage {
                 required property string name
                 required property bool calls
                 required property string link
+                required property bool names
 
                 title: qsTr("Calls of “%1”").arg(caller.name)
                 subtitle: !caller.calls ? "" : caller.link === "closed" ? qsTr("Connected, but its calls do not come here. Turn this off and on again to ask for them.")
-                    : caller.link === "away" ? qsTr("Not connected. Bring it near this computer, with its Bluetooth on.") : ""
+                    : caller.link === "away" ? qsTr("Not connected. Bring it near this computer, with its Bluetooth on.")
+                    : !caller.names ? qsTr("Its calls show numbers. For names, allow contacts for this computer in the phone’s Bluetooth settings.") : ""
                 symbol: "phone"
                 Toggle {
                     objectName: "calls-" + caller.address

@@ -126,6 +126,10 @@ namespace {
         bool    phase(const char* name) {
             return waitFor([&] { return word("phase") == QLatin1String(name); });
         }
+        bool ends() {
+            pipewire->call({});
+            return waitFor([this] { return telephony->calls(telephony->gateways().first().path).isEmpty(); });
+        }
         void clicks(uint number, const char* action) { says("ActionInvoked", {number, QLatin1String(action)}); }
         void TearDown() override {
             pipewire.reset();
@@ -244,6 +248,78 @@ namespace {
         EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
         EXPECT_TRUE(waitFor([this] { return bluez->links == QStringList({kOpen, kClose}); }, 500));
         EXPECT_EQ(calls->setAllowed(QStringLiteral("AA:BB:CC:DD:EE:01"), false), QStringLiteral("unknown"));
+    }
+
+    const QByteArray kAma = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ama Mensah\r\nTEL;TYPE=CELL:+237 6 99 12 34 56\r\nEND:VCARD\r\n";
+    const QString    kAsked = QStringLiteral("pbap AA:BB:CC:DD:EE:0F");
+
+    // Bluetooth says a number and nothing else: the phone's contacts have the name, for a call that comes and for one that is made there.
+    TEST_F(OnTheLink, ACallHasTheNameOfTheContacts) {
+        obex->book = kAma;
+        ASSERT_TRUE(obex->starts());
+        heard();
+        ASSERT_TRUE(open());
+        ASSERT_TRUE(waitFor([this] { return obex->closed.size() == 1; })); // read, and the phone has its session back
+        EXPECT_EQ(obex->opened, QStringList{kAsked});
+        for (const QString& file : std::as_const(obex->files))
+            EXPECT_FALSE(QFile::exists(file)) << qPrintable(file);
+        pipewire->call(QStringLiteral("incoming"), QStringLiteral("699123456"));
+        ASSERT_TRUE(phase("ringing"));
+        EXPECT_EQ(word("title"), QStringLiteral("Ama Mensah"));
+        ASSERT_TRUE(ends());
+        pipewire->call(QStringLiteral("dialing"), QStringLiteral("+237699123456"));
+        ASSERT_TRUE(phase("dialing"));
+        EXPECT_EQ(word("title"), QStringLiteral("Ama Mensah"));
+        ASSERT_TRUE(ends());
+        // Nobody's: the number, and what is known is not read again for it.
+        pipewire->call(QStringLiteral("incoming"), QStringLiteral("+33102030405"));
+        ASSERT_TRUE(phase("ringing"));
+        EXPECT_EQ(word("title"), QStringLiteral("+33102030405"));
+        EXPECT_TRUE(calls->phones().first().names);
+        EXPECT_EQ(obex->opened, QStringList{kAsked});
+        pipewire->call({});
+        // They go with the phone.
+        pipewire->closes();
+        EXPECT_TRUE(waitFor([this] { return books->nameOf(bluez->kAddress, QStringLiteral("699123456")).isEmpty(); }));
+    }
+
+    // Its owner has not allowed them yet: it is asked a few times, then once more for a number that nobody knows, and the call that rings
+    // takes its name.
+    TEST_F(OnTheLink, ContactsAllowedLaterNameTheCallThatRings) {
+        obex->book    = kAma;
+        obex->refuses = {QStringLiteral("pbap")};
+        ASSERT_TRUE(obex->starts());
+        heard();
+        books->setTimes(20);
+        ASSERT_TRUE(open());
+        ASSERT_TRUE(waitFor([this] { return obex->opened.size() == PhoneBooks::kTries; }));
+        EXPECT_TRUE(waitFor([this] { return !calls->phones().first().names; }));
+        EXPECT_FALSE(waitFor([this] { return obex->opened.size() > PhoneBooks::kTries; }, 200));
+        obex->refuses.clear();
+        pipewire->call(QStringLiteral("incoming"), QStringLiteral("0699123456"));
+        ASSERT_TRUE(phase("ringing"));
+        EXPECT_TRUE(waitFor([this] { return word("title") == QStringLiteral("Ama Mensah"); }));
+        EXPECT_EQ(obex->opened.size(), PhoneBooks::kTries + 1);
+        EXPECT_TRUE(calls->phones().first().names);
+    }
+
+    // obexd runs while they are read, and no longer. Without the calls they are neither read nor kept.
+    TEST_F(OnTheLink, ContactsAreReadForTheCallsAlone) {
+        const QString start = QStringLiteral("StartUnit ") + Obex::kUnit, stop = QStringLiteral("StopUnit ") + Obex::kUnit;
+        obex->book = kAma;
+        heard();
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        pipewire->opens();
+        ASSERT_TRUE(waitFor([this] { return !telephony->gateways().isEmpty(); }));
+        EXPECT_FALSE(waitFor([this] { return !units.isEmpty(); }, 200));
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, true), QString());
+        ASSERT_TRUE(waitFor([&] { return units == QStringList{start}; }));
+        ASSERT_TRUE(obex->starts());
+        ASSERT_TRUE(waitFor([&] { return units == QStringList({start, stop}); }));
+        EXPECT_EQ(books->nameOf(bluez->kAddress, QStringLiteral("699123456")), QStringLiteral("Ama Mensah"));
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        EXPECT_TRUE(books->of(bluez->kAddress).people().isEmpty());
+        EXPECT_EQ(obex->opened, QStringList{kAsked});
     }
 
     // Another computer offers the same profile, and a phone can be blocked.

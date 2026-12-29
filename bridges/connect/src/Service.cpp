@@ -90,7 +90,8 @@ namespace gf::connect {
         }
         QJsonArray phones;
         for (const Calls::Phone& phone : m_calls.phones())
-            phones.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("calls"), phone.allowed}, {QStringLiteral("link"), links.at(int(phone.link))}});
+            phones.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("calls"), phone.allowed}, {QStringLiteral("link"), links.at(int(phone.link))},
+                                      {QStringLiteral("names"), phone.names}});
         static const QStringList states{QStringLiteral("away"), QStringLiteral("waiting"), QStringLiteral("live")};
         static const QStringList reading{QStringLiteral("away"), QStringLiteral("waiting"), QStringLiteral("refused"), QStringLiteral("ready")};
         QJsonArray               alerting;

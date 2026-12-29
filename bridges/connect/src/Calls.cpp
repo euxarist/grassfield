@@ -13,6 +13,7 @@ namespace gf::connect {
 
     namespace {
         const QString kPrefix = QStringLiteral("call:");
+        const QString kWho    = QStringLiteral("calls");
         constexpr int kMaxText = 64;
 
         qint64 monotonicMs() { return QDeadlineTimer::current().deadline(); }
@@ -50,8 +51,8 @@ namespace gf::connect {
         return x == y || (std::min(x.size(), y.size()) >= 7 && (x.right(kTail).endsWith(y.right(kTail)) || y.right(kTail).endsWith(x.right(kTail))));
     }
 
-    Calls::Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, QObject* parent)
-        : QObject(parent), m_telephony(telephony), m_activities(activities), m_notices(notices), m_grants(grants), m_bluetooth(bluetooth), m_media(media), m_link(link) {
+    Calls::Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, PhoneBooks& books, QObject* parent)
+        : QObject(parent), m_telephony(telephony), m_activities(activities), m_notices(notices), m_grants(grants), m_bluetooth(bluetooth), m_media(media), m_link(link), m_books(books) {
         m_resume.setSingleShot(true);
         m_resume.setInterval(kResumeMs);
         connect(&m_resume, &QTimer::timeout, &m_media, &MediaPause::resume);
@@ -69,6 +70,7 @@ namespace gf::connect {
         });
         connect(&m_telephony, &Telephony::gatewayRemoved, this, [this](const QString& gateway) {
             retire(m_sound.take(gateway).waiting);
+            meet();
             emit changed();
         });
         connect(&m_telephony, &Telephony::callChanged, this, [this](const QString& path) {
@@ -78,6 +80,13 @@ namespace gf::connect {
             }
         });
         connect(&m_link, &CallLink::changed, this, &Calls::changed);
+        connect(&m_books, &PhoneBooks::changed, this, [this](const QString& address) {
+            for (const Gateway& gateway : m_telephony.gateways()) {
+                if (gateway.address == address)
+                    showAll(gateway.path);
+            }
+            emit changed();
+        });
         connect(&m_telephony, &Telephony::callEnded, this, &Calls::ended);
         connect(&m_bluetooth, &Bluetooth::changed, this, [this] {
             for (const Gateway& gateway : m_telephony.gateways())
@@ -101,7 +110,23 @@ namespace gf::connect {
         m_telephony.refuse(path, !stays);
         if (gateway->sound && !stays)
             unasked(path);
+        meet();
         emit changed();
+    }
+
+    void Calls::meet() {
+        QSet<QString> here;
+        for (const Gateway& gateway : m_telephony.gateways()) {
+            if (may(gateway.path))
+                here.insert(gateway.address);
+        }
+        const QSet<QString> before = std::exchange(m_met, here);
+        for (const QString& address : before - here)
+            m_books.need(address, kWho, false);
+        for (const QString& address : here - before) {
+            const auto phone = m_bluetooth.phone(address);
+            m_books.need(address, kWho, true, phone && phone->iphone() ? PhoneBooks::kTries : 1);
+        }
     }
 
     // The phone was in a call when this service opened the link, and gave it the sound before it was told not to. Nothing but the end of
@@ -146,12 +171,12 @@ namespace gf::connect {
     QList<Calls::Phone> Calls::phones() const {
         QList<Phone> out;
         for (const Gateway& gateway : m_telephony.gateways())
-            out.append({gateway.address, phoneName(gateway.path), m_grants.calls(gateway.address), CallLink::State::Open});
+            out.append({gateway.address, phoneName(gateway.path), m_grants.calls(gateway.address), CallLink::State::Open, !m_books.refused(gateway.address)});
         // Those whose calls do not come now: what the person sees when nothing rings here.
         for (const Bluetooth::Phone& phone : m_bluetooth.phones()) {
             const bool there = std::any_of(out.cbegin(), out.cend(), [&phone](const Phone& p) { return p.address == phone.address; });
             if (phone.gives() && !there)
-                out.append({phone.address, phone.name.isEmpty() ? tr("Phone") : phone.name, m_grants.calls(phone.address), m_link.state(phone.address)});
+                out.append({phone.address, phone.name.isEmpty() ? tr("Phone") : phone.name, m_grants.calls(phone.address), m_link.state(phone.address), true});
         }
         std::sort(out.begin(), out.end(), [](const Phone& a, const Phone& b) { return std::pair(a.name, a.address) < std::pair(b.name, b.address); });
         return out;
@@ -176,6 +201,7 @@ namespace gf::connect {
             m_sound[found->path].wanted = false;
             m_telephony.refuse(found->path, true);
         }
+        meet();
         showAll(found->path);
         follow();
         emit changed();
@@ -193,6 +219,8 @@ namespace gf::connect {
             return name;
         if (const QString who = m_rings.value(call.path).who; !who.isEmpty())
             return who;
+        if (const QString name = m_books.nameOf(addressOf(call.gateway), call.number); !name.isEmpty())
+            return name;
         return !call.name.isEmpty() ? call.name : !call.number.isEmpty() ? call.number : tr("Unknown Number");
     }
 
@@ -290,6 +318,11 @@ namespace gf::connect {
             m_ringing.erase(ring);
         }
         show(call);
+        // Its owner may have allowed the contacts since the phone refused them.
+        if (may(call.gateway) && !call.number.isEmpty() && !m_nameless.contains(call.path) && caller(call) == call.number) {
+            m_nameless.insert(call.path);
+            m_books.again(address);
+        }
         if (first && may(call.gateway))
             emit shown(address);
         bring(call.gateway);
@@ -353,6 +386,7 @@ namespace gf::connect {
         m_callers.remove(path);
         m_rings.remove(path);
         m_seen.remove(path);
+        m_nameless.remove(path);
         m_activities.end(kPrefix + path);
         // The caller gave up as the person answered: nothing of it is to come. The path of a call that is over is given to another.
         if (const auto answer = m_answers.find(addressOf(gateway)); answer != m_answers.end() && !answer->before.remove(path)) {

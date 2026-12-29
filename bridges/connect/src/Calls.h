@@ -10,6 +10,7 @@
 #include "Grants.h"
 #include "MediaPause.h"
 #include "Notices.h"
+#include "PhoneBooks.h"
 #include "Telephony.h"
 
 #include <QHash>
@@ -33,9 +34,10 @@ namespace gf::connect {
             QString name;
             bool    allowed = true;
             CallLink::State link = CallLink::State::Open; // its calls come here now, or why not
+            bool    names   = true; // false: it does not give its contacts, and its calls show a number
         };
 
-        Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, QObject* parent = nullptr);
+        Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, PhoneBooks& books, QObject* parent = nullptr);
         // Each phone may bring the sound here again as before Connect.
         ~Calls() override;
 
@@ -101,6 +103,7 @@ namespace gf::connect {
 
         void    arrived(const QString& gateway);
         void    unasked(const QString& gateway); // its sound came
+        void    meet(); // asks the phones whose calls show here for their contacts
         void    came(const Call& call); // seen for the first time, or changed
         void    bring(const QString& gateway); // answered in the phone's notification
         QString addressOf(const QString& gateway) const;
@@ -124,12 +127,15 @@ namespace gf::connect {
         Bluetooth&              m_bluetooth;
         MediaPause&             m_media;
         CallLink&               m_link;
+        PhoneBooks&             m_books;
         QHash<QString, Sound>   m_sound; // by gateway
         QHash<QString, qint64>  m_since; // by call: when it was answered (Unix ms)
         QHash<QString, QString> m_callers; // by call: the name found for it, kept as long as the call
         QHash<QString, Ring>    m_ringing; // by address: notified, and its call not seen yet
         QHash<QString, Ring>    m_rings;   // by call: what the phone's notification said of it
         QSet<QString>           m_seen;    // the calls
+        QSet<QString>           m_nameless; // of these, those whose number was looked for once more
+        QSet<QString>           m_met;     // by address: the phones whose contacts are needed
         QHash<QString, Answer>  m_answers; // by address
         QList<Known>            m_known;
         QTimer                  m_forget;

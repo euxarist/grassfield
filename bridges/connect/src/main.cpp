@@ -143,7 +143,6 @@ int main(int argc, char** argv) {
     Bluetooth      bluetooth(dev && qEnvironmentVariable("DBUS_SYSTEM_BUS_ADDRESS").isEmpty() ? QDBusConnection(QStringLiteral("none")) : QDBusConnection::systemBus());
     MediaPause     media(bus);
     CallLink       callLink(bluetooth, telephony, grants);
-    Calls          calls(telephony, activities, notices, grants, bluetooth, media, callLink);
     // systemd's own manager of this session, which runs what is not this program's to run. A development run has none.
     const auto units = [&bus, dev](const QString& unit, const QString& verb) {
         if (dev)
@@ -153,9 +152,12 @@ int main(int argc, char** argv) {
         message.setArguments({unit, QStringLiteral("replace")});
         bus.asyncCall(message);
     };
-    // The messages (lot C7) and the notifications (lot C5) an iPhone gives over Bluetooth by itself.
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    PhoneTexts    phoneTexts(bluetooth, grants, bus, runtime + QStringLiteral("/grassfield/iphone"), units);
+    Obex          obex(bus, units);
+    PhoneBooks    books(bus, obex, runtime + QStringLiteral("/grassfield/contacts"));
+    Calls         calls(telephony, activities, notices, grants, bluetooth, media, callLink, books);
+    // The messages (lot C7) and the notifications (lot C5) an iPhone gives over Bluetooth by itself.
+    PhoneTexts    phoneTexts(bluetooth, grants, obex, books, bus, runtime + QStringLiteral("/grassfield/iphone"), units);
     PhoneAlerts   alerts(bluetooth, calls, notices, grants, phoneTexts);
     // Continue and resume, between two Grassfield computers (lot C4).
     Shown    shown(bus);

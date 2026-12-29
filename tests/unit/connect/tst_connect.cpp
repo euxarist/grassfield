@@ -715,6 +715,8 @@ namespace {
             alerts.reset();
             iphones.reset();
             calls.reset();
+            books.reset();
+            carrier.reset();
             callLink.reset();
             names.reset();
             telephony.reset();
@@ -748,8 +750,10 @@ namespace {
             names      = std::make_unique<Bluetooth>(*m_connectBus);
             media      = std::make_unique<MediaPause>(*m_connectBus);
             callLink   = std::make_unique<CallLink>(*names, *telephony, *grants);
-            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *names, *media, *callLink);
-            iphones    = std::make_unique<PhoneTexts>(*names, *grants, *m_connectBus, m_dir.path() + QStringLiteral("/letters"), [](const QString&, const QString&) {});
+            carrier    = std::make_unique<Obex>(*m_connectBus, [](const QString&, const QString&) {});
+            books      = std::make_unique<PhoneBooks>(*m_connectBus, *carrier, m_dir.path() + QStringLiteral("/names"));
+            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *names, *media, *callLink, *books);
+            iphones    = std::make_unique<PhoneTexts>(*names, *grants, *carrier, *books, *m_connectBus, m_dir.path() + QStringLiteral("/letters"), [](const QString&, const QString&) {});
             alerts     = std::make_unique<PhoneAlerts>(*names, *calls, *notices, *grants, *iphones);
             apps       = std::make_unique<Shown>(*m_connectBus);
             sessions   = std::make_unique<Sessions>(*client, *notices, *apps, *transfers, m_dir.path() + QStringLiteral("/home"));
@@ -842,6 +846,8 @@ namespace {
         std::unique_ptr<PhoneAlerts>   alerts;
         std::unique_ptr<MediaPause>    media;
         std::unique_ptr<CallLink>      callLink;
+        std::unique_ptr<Obex>          carrier;
+        std::unique_ptr<PhoneBooks>    books;
         std::unique_ptr<Calls>         calls;
         std::unique_ptr<Shown>         apps;
         std::unique_ptr<Sessions>      sessions;
@@ -2106,7 +2112,7 @@ namespace {
     TEST_F(OnThePhone, APhoneMayKeepItsCalls) {
         ready();
         const auto phones = [this] { return state().value(QLatin1String("phones")).toArray(); };
-        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}, {QStringLiteral("link"), QStringLiteral("open")}}}));
+        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}, {QStringLiteral("link"), QStringLiteral("open")}, {QStringLiteral("names"), true}}}));
         EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:01"), false}), QStringLiteral("Unknown"));
         phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
         ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));

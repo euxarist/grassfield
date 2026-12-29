@@ -7,6 +7,7 @@
 #include "Bluetooth.h"
 #include "Grants.h"
 #include "People.h"
+#include "PhoneBooks.h"
 #include "TextSession.h"
 #include "Texts.h"
 #include "Units.h"
@@ -30,7 +31,8 @@ namespace gf::connect {
         enum class State { Away, Waiting, Refused, Ready };
 
         // `folder`: of the session, for this service alone.
-        PhoneTexts(Bluetooth& bluetooth, Grants& grants, const QDBusConnection& sessionBus, const QString& folder, const Units& units, QObject* parent = nullptr);
+        PhoneTexts(Bluetooth& bluetooth, Grants& grants, Obex& obex, PhoneBooks& books, const QDBusConnection& sessionBus, const QString& folder, const Units& units,
+                   QObject* parent = nullptr);
         ~PhoneTexts() override;
 
         // "AA:BB:CC:DD:EE:0F": a phone of these; the others have the engine's identifiers.
@@ -97,9 +99,10 @@ namespace gf::connect {
 
         Bluetooth&            m_bluetooth;
         Grants&               m_grants;
+        Obex&                 m_obex;
+        PhoneBooks&           m_books;
         QDBusConnection       m_bus;
         QString               m_folder;
-        Obex                  m_obex;
         HandsFree             m_handsFree;
         QHash<QString, Phone> m_phones; // by address: those allowed and connected
         QDBusServiceWatcher   m_window; // Messages

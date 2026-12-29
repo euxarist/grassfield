@@ -35,8 +35,10 @@ set(CONNECT_LOGIC
     src/Advertisement.cpp src/Advertisement.h
     src/PhoneAlerts.cpp src/PhoneAlerts.h
     src/TextProtocol.cpp src/TextProtocol.h
+    src/ObexWork.cpp src/ObexWork.h
     src/TextSession.cpp src/TextSession.h
     src/Units.cpp src/Units.h
+    src/PhoneBooks.cpp src/PhoneBooks.h
     src/PhoneTexts.cpp src/PhoneTexts.h
     src/Peer.cpp src/Peer.h
     src/Shown.cpp src/Shown.h
