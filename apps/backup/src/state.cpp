@@ -15,6 +15,8 @@ namespace grassfield::backup {
 
 namespace {
 
+constexpr qint64 kMostState = 4 * 1024 * 1024; // bytes of backup.json
+
 QString thisMachine()
 {
     static const QString mark = [] {
@@ -53,7 +55,7 @@ std::optional<State> readState()
         return State();
     if (!f.open(QIODevice::ReadOnly))
         return std::nullopt;
-    const QJsonDocument document = QJsonDocument::fromJson(f.read(4 * 1024 * 1024));
+    const QJsonDocument document = QJsonDocument::fromJson(f.read(kMostState));
     const QJsonObject o = document.object();
     if (o.value(QLatin1String("version")).toInt() != 1)
         return std::nullopt;
@@ -71,6 +73,12 @@ std::optional<State> readState()
     }
     if (!isOwner(s.owner))
         s.owner.clear();
+    const QJsonValue sheets = o.value(QLatin1String("sheetAt"));
+    for (const QJsonValue &v : sheets.isArray() ? sheets.toArray() : QJsonArray{sheets}) { // one name, before there could be several
+        if (v.toString().startsWith(QLatin1Char('/')) && s.sheetsAt.size() < State::kMostSheets)
+            s.sheetsAt << v.toString();
+    }
+    s.sheetAway = o.value(QLatin1String("sheetAway")).toBool();
     const QJsonArray unfinished = o.value(QLatin1String("unfinished")).toArray();
     for (const QJsonValue &v : unfinished)
         s.unfinished << v.toString();
@@ -111,8 +119,25 @@ bool updateState(const std::function<void(State &)> &change)
                         {QStringLiteral("keep"), state->keep},
                         {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("destinations"), destinations},
                         {QStringLiteral("owner"), state->owner}, {QStringLiteral("machine"), state->machine}, {QStringLiteral("unfinished"), QJsonArray::fromStringList(state->unfinished)},
-                        {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore}};
-    return writePrivate(path, QJsonDocument(o).toJson(QJsonDocument::Indented));
+                        {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore},
+                        {QStringLiteral("sheetAt"), QJsonArray::fromStringList(state->sheetsAt)}, {QStringLiteral("sheetAway"), state->sheetAway}};
+    const QByteArray bytes = QJsonDocument(o).toJson(QJsonDocument::Indented);
+    if (bytes.size() >= kMostState) { // it could not be read again, and every backup would stop
+        std::fprintf(stderr, "grassfield-backup: backup.json would be too large: left as it is\n");
+        return false;
+    }
+    return writePrivate(path, bytes);
+}
+
+bool setStateAside()
+{
+    const QString path = statePath();
+    QLockFile lock(path + QStringLiteral(".lock"));
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock(10000) || readState())
+        return false;
+    const QString aside = QFileInfo(path).path() + QStringLiteral("/backup-damaged-%1.json").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMddHHmmss")));
+    return QFile::rename(path, aside); // never over another one
 }
 
 QString runtimeDir()
@@ -126,10 +151,10 @@ QString runtimeDir()
     return dir;
 }
 
-bool writePrivate(const QString &path, const QByteArray &bytes)
+bool writePrivate(const QString &path, const QByteArray &bytes, bool anywhere)
 {
     QSaveFile f(path);
-    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) && f.write(bytes) == bytes.size() && f.commit();
+    return f.open(QIODevice::WriteOnly) && (f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) || anywhere) && f.write(bytes) == bytes.size() && f.commit();
 }
 
 } // namespace grassfield::backup

@@ -1374,7 +1374,7 @@ TEST(Snapshots, TheOneTheComputerRunsFrom)
 TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
 {
     const QString id = QStringLiteral("0a1b2c3d");
-    for (const QString &verb : {QStringLiteral("state"), QStringLiteral("now"), QStringLiteral("stop"), QStringLiteral("clouds")}) {
+    for (const QString &verb : {QStringLiteral("state"), QStringLiteral("now"), QStringLiteral("stop"), QStringLiteral("clouds"), QStringLiteral("older"), QStringLiteral("repair")}) {
         EXPECT_TRUE(isBackupCall(verb, {}, false));
         EXPECT_FALSE(isBackupCall(verb, {}, true));
         EXPECT_FALSE(isBackupCall(verb, {id}, false));
@@ -1400,4 +1400,5 @@ TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
     }
     EXPECT_TRUE(isBackupQuery(QStringLiteral("state")));
     EXPECT_FALSE(isBackupQuery(QStringLiteral("snapshots"))) << "it may ask for the Vault";
+    EXPECT_GT(backupTimeoutMs(QStringLiteral("older")), 60000) << "so may this one";
 }

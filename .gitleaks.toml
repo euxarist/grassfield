@@ -44,6 +44,18 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "A made-up password of thirty letters and digits, in the test of the backups"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+paths = [
+  '''^tests/integration/backup\.sh$''',
+]
+regexes = [
+  '''abcdefghjk0123456789mnpqrstvwx''',
+]
+
+[[allowlists]]
 description = "WireGuard's example key from its manual page, wg(8), in the tests of the VPN import"
 targetRules = ["generic-api-key"]
 condition = "AND"

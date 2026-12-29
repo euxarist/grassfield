@@ -136,10 +136,53 @@ QString normalizeKey(const QString &typed)
     return raw.size() == kKeyLength ? grouped(raw) : QString();
 }
 
-QString keyInSheet(const QString &sheet)
+bool isOwnKey(const QString &key)
+{
+    return !key.isEmpty() && normalizeKey(key) == key;
+}
+
+QStringList keysInSheet(const QString &sheet)
 {
     static const QRegularExpression key(QStringLiteral("(?<![0-9A-Z-])[0-9A-HJKMNP-TV-Z]{5}(?:-[0-9A-HJKMNP-TV-Z]{5}){5}(?![0-9A-Z-])"));
-    return key.match(sheet).captured();
+    QStringList out;
+    const auto add = [&out](const QString &one) {
+        if (!one.isEmpty() && !out.contains(one))
+            out << one;
+    };
+    // A sheet of ours has its name first, in every language, then its keys between two lines of dashes, each on a line of its own that four
+    // spaces set in (Engine::sheetText).
+    static const QRegularExpression rule(QStringLiteral("^-{72}\\s*$"), QRegularExpression::MultilineOption);
+    const QStringList parts = sheet.split(rule);
+    const QStringList lines = parts.size() > 2 && parts.first().startsWith(QLatin1String("Grassfield")) ? parts.at(1).split(QLatin1Char('\n')) : QStringList();
+    for (const QString &line : lines) {
+        if (line.startsWith(QLatin1String("    ")))
+            add(line.trimmed());
+    }
+    for (auto it = key.globalMatch(sheet); it.hasNext();)
+        add(it.next().captured());
+    return out;
+}
+
+QStringList placesInSheet(const QString &sheet)
+{
+    QStringList out;
+    if (!sheet.startsWith(QLatin1String("Grassfield")))
+        return out;
+    // Those under a key, up to the empty line that ends them: what opens a place itself is said in such a list too.
+    const QStringList lines = sheet.split(QLatin1Char('\n'));
+    bool key = false, listed = false;
+    for (const QString &line : lines) {
+        if (line.startsWith(QLatin1String("    "))) {
+            key = true;
+        } else if (key && line.startsWith(kSheetPlace)) {
+            listed = true;
+            if (line.contains(kSheetWhere))
+                out << line.trimmed();
+        } else if (listed && line.trimmed().isEmpty()) {
+            key = listed = false;
+        }
+    }
+    return out;
 }
 
 QString Destination::location(const QString &where) const
@@ -170,7 +213,8 @@ QString Destination::address() const
         return endpoint + QLatin1Char('/') + folder;
     if (kind == QLatin1String("rclone"))
         return remote + QLatin1Char(':') + folder;
-    return QStringLiteral("%1@%2:%3").arg(user, host, folder);
+    // A port has no place in that form; the other one has it.
+    return port > 0 ? location() : QStringLiteral("%1@%2:%3").arg(user, host, folder);
 }
 
 QJsonObject toJson(const Destination &d)
@@ -205,13 +249,18 @@ QJsonObject toJson(const Destination &d)
     count("lastCheck", d.lastCheck);
     count("bytes", d.bytes);
     count("backups", d.backups);
+    count("others", d.others);
     count("unread", d.unread);
+    if (!d.unreadNames.isEmpty())
+        o.insert(QStringLiteral("unreadNames"), QJsonArray::fromStringList(d.unreadNames));
     count("damaged", d.damaged);
     count("trouble", d.trouble);
     count("warned", d.warned);
     count("unlocked", d.unlocked);
     if (d.barred)
         o.insert(QStringLiteral("barred"), true);
+    if (d.sheetOlder)
+        o.insert(QStringLiteral("sheetOlder"), true);
     if (!d.undated.isEmpty()) {
         o.insert(QStringLiteral("undated"), QJsonArray::fromStringList(d.undated));
         count("undatedSince", d.undatedSince);
@@ -219,6 +268,25 @@ QJsonObject toJson(const Destination &d)
     if (d.gaveUp)
         o.insert(QStringLiteral("gaveUp"), true);
     return o;
+}
+
+QString shownName(const QString &path)
+{
+    constexpr qsizetype most = 512;
+    QString out = path;
+    if (path.size() > most) {
+        QString first = path.left(most / 2), last = path.right(most / 2);
+        if (first.back().isHighSurrogate())
+            first.chop(1);
+        if (last.front().isLowSurrogate())
+            last.remove(0, 1);
+        out = first + QChar(0x2026) + last;
+    }
+    for (QChar &c : out) {
+        if (c.category() == QChar::Other_Control)
+            c = QChar(0xfffd);
+    }
+    return out;
 }
 
 Destination destinationFrom(const QJsonObject &o)
@@ -241,6 +309,7 @@ Destination destinationFrom(const QJsonObject &o)
     d.port = int(number(o, "port"));
     d.repository = text(o, "repository");
     d.sheet = o.value(QLatin1String("sheet")).toBool();
+    d.sheetOlder = o.value(QLatin1String("sheetOlder")).toBool();
     d.lastSuccess = number(o, "lastSuccess");
     d.lastAttempt = number(o, "lastAttempt");
     d.lastPrune = number(o, "lastPrune");
@@ -248,7 +317,11 @@ Destination destinationFrom(const QJsonObject &o)
     d.lastResult = text(o, "lastResult", 32);
     d.bytes = number(o, "bytes");
     d.backups = int(number(o, "backups"));
+    d.others = int(number(o, "others"));
     d.unread = int(number(o, "unread"));
+    const QJsonArray names = o.value(QLatin1String("unreadNames")).toArray();
+    for (const QJsonValue &v : names)
+        d.unreadNames << v.toString();
     d.damaged = int(number(o, "damaged"));
     d.trouble = number(o, "trouble");
     d.warned = number(o, "warned");
@@ -597,6 +670,23 @@ QList<Snapshot> parseSnapshots(const QByteArray &json)
     return out;
 }
 
+int madeByOthers(const QList<Snapshot> &snapshots, const QString &owner)
+{
+    return int(std::count_if(snapshots.begin(), snapshots.end(), [&owner](const Snapshot &s) { return s.owner != owner; }));
+}
+
+QStringList forgottenDates(const QByteArray &json)
+{
+    QStringList out;
+    const QJsonArray groups = QJsonDocument::fromJson(json).array();
+    for (const QJsonValue &group : groups) {
+        const QJsonArray gone = group.toObject().value(QLatin1String("remove")).toArray();
+        for (const QJsonValue &one : gone)
+            out << one.toObject().value(QLatin1String("time")).toString();
+    }
+    return out;
+}
+
 QStringList oldest(const QList<Snapshot> &snapshots, const QString &owner)
 {
     QStringList out;
@@ -833,6 +923,44 @@ bool isPlainPath(const QString &path)
 bool isWithin(const QString &path, const QString &root)
 {
     return path == root || path.startsWith(root.endsWith(QLatin1Char('/')) ? root : root + QLatin1Char('/'));
+}
+
+QStringList mountsIn(const QByteArray &mountinfo, const QString &home, const std::function<bool(const QString &)> &isAnother)
+{
+    struct Mount {
+        QByteArray device;
+        QString point;
+    };
+    QList<Mount> inside;
+    Mount own;
+    for (const QByteArray &line : mountinfo.split('\n')) {
+        const QList<QByteArray> fields = line.split(' ');
+        if (fields.size() < 5)
+            continue;
+        // A space, a tab, a newline and a backslash are written as \040 and so on (proc_pid_mountinfo(5)).
+        QByteArray point;
+        const QByteArray &raw = fields.at(4);
+        for (qsizetype i = 0; i < raw.size(); ++i) {
+            bool octal = false;
+            const int code = raw.at(i) == '\\' ? raw.mid(i + 1, 3).toInt(&octal, 8) : 0;
+            point += octal ? char(code) : raw.at(i);
+            i += octal ? 3 : 0;
+        }
+        const Mount mount{fields.at(2), QString::fromUtf8(point)};
+        if (mount.point != home && isWithin(mount.point, home))
+            inside << mount;
+        else if (isWithin(home, mount.point) && mount.point.size() >= own.point.size())
+            own = mount;
+    }
+    std::sort(inside.begin(), inside.end(), [](const Mount &a, const Mount &b) { return a.point < b.point; });
+    QStringList out;
+    for (const Mount &mount : std::as_const(inside)) {
+        if (std::any_of(out.cbegin(), out.cend(), [&mount](const QString &known) { return isWithin(mount.point, known); }))
+            continue;
+        if (mount.device != own.device || isAnother(mount.point))
+            out << mount.point;
+    }
+    return out;
 }
 
 } // namespace grassfield::backup

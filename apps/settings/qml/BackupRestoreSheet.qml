@@ -21,7 +21,10 @@ Sheet {
     property bool inPlace: false
 
     title: qsTr("Restore your home folder")
-    message: root.places.length > 0 ? qsTr("Choose a backup, then where its files go.") : qsTr("No place can be read now. Connect the backup disk, then try again.")
+    readonly property bool several: root.list !== null && root.list.length > 0 && Backups.ofSeveralComputers(root.list)
+    message: root.places.length === 0 ? qsTr("No place can be read now. Connect the backup disk, then try again.")
+        : root.several ? qsTr("Several computers keep their backups in this place. Choose the one whose files you want, then where they go.")
+        : qsTr("Choose a backup, then where its files go.")
     confirmText: qsTr("Restore")
     confirmEnabled: !root.busy && root.backupId !== ""
     holdInput: root.system.busy(root.tag)
@@ -111,7 +114,8 @@ Sheet {
                         objectName: "backupPicker"
                         visible: root.list !== null && root.list.length > 0
                         accessibleName: qsTr("Backup")
-                        model: (root.list ?? []).map(s => ({id: s.id, text: s.from === "" ? words.whenAlone(s.time) : qsTr("%1, from “%2”", "a date, another computer").arg(words.whenAlone(s.time)).arg(s.from)}))
+                        // None is chosen for the person when several computers are there.
+                        model: (root.backupId === "" ? [{id: "", text: qsTr("Choose…")}] : []).concat((root.list ?? []).map(s => ({id: s.id, text: s.from === "" ? words.whenAlone(s.time) : qsTr("%1, from “%2”", "a date, another computer").arg(words.whenAlone(s.time)).arg(s.from)})))
                         value: root.backupId
                         onPicked: id => root.backupId = id
                     }
@@ -137,7 +141,7 @@ Sheet {
                     onClicked: root.inPlace = true
                 }
                 Caption {
-                    text: qsTr("Missing files come back. A file that differs is set aside in a folder before the older one takes its place. New files stay.")
+                    text: qsTr("Missing files come back. A file that differs is set aside in a folder before the older one takes its place. New files stay. Close your apps first, and log out when it is done: one that stays open goes on with the files that were set aside.")
                 }
             }
         }
