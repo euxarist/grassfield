@@ -189,11 +189,14 @@ TestCase {
         compare(s.past.length, 2);
         s = WindowLayouts.undone(s);
         compare(WindowLayouts.shown(s).zones, halves, "the whole move of the divider");
-        s = WindowLayouts.renamed(s, "  Reading  ", max);
+        s = WindowLayouts.renamed(s, "  Reading  ", "%1 %2", max);
         compare(WindowLayouts.shown(s).name, "Reading");
-        compare(WindowLayouts.renamed(s, " ", max), s, "a layout keeps a name");
+        compare(WindowLayouts.renamed(s, " ", "%1 %2", max), s, "a layout keeps a name");
+        compare(WindowLayouts.renamed(s, "Reading", "%1 %2", max), s, "its own name is free for it");
+        compare(WindowLayouts.shown(WindowLayouts.renamed(s, "Work", "%1 %2", max)).name, "Work 2", "never the name of another");
         s = WindowLayouts.added(s, "Work", quarters, "%1 %2", max);
         compare(WindowLayouts.shown(s), {id: "user-5", name: "Work 2", zones: quarters});
+        compare(WindowLayouts.shown(WindowLayouts.added(s, "Work 2", quarters, "%1 %2", max)).name, "Work 3", "a copy of a copy");
         s = WindowLayouts.removed(s);
         compare(WindowLayouts.shown(s).id, "user-4");
         s = WindowLayouts.removed(s);

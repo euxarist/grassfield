@@ -274,13 +274,7 @@ function canAdd(session) {
 
 // A name no layout of the session has: `wanted`, then `wanted` 2, 3… (`numbered`: "%1 %2", translated), within `nameMax`.
 function freeName(session, wanted, numbered, nameMax) {
-    const taken = name => session.layouts.some(l => l.name === name);
-    let name = DesktopNames.clean(wanted, nameMax);
-    for (let n = 2; taken(name); n++) {
-        const tail = String(numbered).replace("%1", "").replace("%2", String(n));
-        name = String(numbered).replace("%2", String(n)).replace("%1", DesktopNames.clean(wanted, Math.max(1, nameMax - tail.length)));
-    }
-    return name;
+    return DesktopNames.free(wanted, session.layouts.map(l => l.name), numbered, nameMax);
 }
 
 // A new layout with these zones, shown (New, from a built-in layout or one zone; Duplicate). `name` is made free.
@@ -304,9 +298,11 @@ function select(session, index) {
         : {layouts: session.layouts, current: index, saved: session.saved, past: session.past};
 }
 
-function renamed(session, text, nameMax) {
+// The shown layout's new name, made free among the others' (`numbered`: "%1 %2", translated): two that read the same could not be told apart
+// in the menu, in Search or by a screen reader.
+function renamed(session, text, numbered, nameMax) {
     const layout = shown(session);
-    const name = DesktopNames.clean(text, nameMax);
+    const name = DesktopNames.free(text, session.layouts.filter(l => l !== layout).map(l => l.name), numbered, nameMax);
     return !layout || name === "" || name === layout.name ? session : step(session, withShown(session, {name: name}), session.current);
 }
 

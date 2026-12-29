@@ -118,6 +118,8 @@ TestCase {
             property string homeDir: "/home/u"
             property string bindingsFile: "/nowhere/bindings.lua"
             property var files: ({})
+            // Files that are there and cannot be read (an old encoding, too large).
+            property var broken: []
             property var writes: []
             property var asked: []
             function query(argv: var, tag: string): void {
@@ -132,7 +134,8 @@ TestCase {
                 queries.push(argv.join(" ") + " > " + tag);
             }
             function readText(path: string): var {
-                return {exists: files[path] !== undefined, ok: files[path] !== undefined, text: files[path] ?? ""};
+                const ok = files[path] !== undefined && broken.indexOf(path) < 0;
+                return {exists: files[path] !== undefined, ok: ok, text: ok ? files[path] : ""};
             }
             function writeText(path: string, text: string): string {
                 writes.push({path: path, text: text});
@@ -151,6 +154,26 @@ TestCase {
             function set(key: string, value: var): void {
             }
         }
+    }
+
+    // Edited by hand and saved in an old encoding: the file is left as it is, and the page says why its values are not the person's.
+    function test_aFileThatCannotBeReadIsNeverWrittenOver() {
+        const path = "/home/u/.config/grassfield/keyboard.lua";
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        backend.files = {[path]: "return {\n  kb_layout = \"fr,us\",\n}\n"};
+        backend.broken = [path];
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml"));
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        verify(page.unreadable, "said when the page opens");
+        page.change("desktopKeys", "control");
+        page.setWins(true);
+        compare(backend.writes, []);
+        compare(page.choices, {}, "nothing is shown as changed");
+        // Corrected meanwhile: the change goes with what the file says.
+        backend.broken = [];
+        page.change("desktopKeys", "control");
+        verify(!page.unreadable);
+        compare(Keyboard.parse(backend.files[path]), {desktopKeys: "control", sources: [{layout: "fr", variant: ""}, {layout: "us", variant: ""}]});
     }
 
     function test_pageWritesOnlyWhatIsChosen() {

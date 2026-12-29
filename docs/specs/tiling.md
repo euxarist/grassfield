@@ -527,7 +527,7 @@ Each requirement says what is built. The payloads and the token values are fixed
 - **TL37** The Layout Editor (8b). A full-screen surface of the shell on the display it edits, opened from the layout menu, Settings ›
   Windows and Search. Split a zone, merge two neighbours whose union is a rectangle, move a divider (it stops on halves, thirds and
   quarters, never under the minimum size); undo, duplicate, rename, remove, reset. Whole keyboard path, a name and a size for each
-  zone and divider. Written on Save only. Refused while locked (TL34).
+  zone and divider. No two layouts have the same name: a name that is taken gets the next free number (“Work 2”, then “Work 3”). Written on Save only. Refused while locked (TL34).
   As built (8b): `shell/layouts/`. `LayoutEditor.qml` is the editor itself (no compositor, no settings: `tst_layouteditor.qml`);
   every move is a function of `shell/lib/WindowLayouts.js`, and a zone is drawn where the plugin places a window (`frameOf`, the
   same arithmetic). `LayoutEditorHost.qml` opens and closes it; `LayoutEditorWindow.qml`, built only while it is open, holds two
