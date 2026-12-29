@@ -1297,7 +1297,8 @@ apply to every app.
   themes: libadwaita's named colours for both appearances (`@media (prefers-color-scheme: dark)`: accent and its text colour,
   4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour, given to libadwaita's `--accent-color` (1.6 and
   later read no `accent_color`); progress bars, sliders, level bars and selected tabs in `accentLine`, except where libadwaita has a
-  colour of its own, over a picture or for an error, a warning or a success; window, view, header bar,
+  colour of its own, over a picture or for an error, a warning or a success; the focus it draws on another widget than the focused
+  one (a list's field, a slider's knob, a tab) in the ring's colour, at full strength; window, view, header bar,
   sidebars, cards, popovers, dialogs), the radii by role (window `radius.sheet`, controls, cards `radius.group`, popovers, menus
   and their rows, alerts), selected text in the accent, links blue, the focus ring and the capsule (Increase Contrast: its outline
   doubled). libadwaita's header bar takes GTK's metrics (46 px of content) so the capsule keeps its height. The session links

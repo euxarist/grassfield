@@ -902,6 +902,14 @@ OWN_FILLS = (".osd:not(progressbar)", ".osd popover > contents", ".app-notificat
 # What it draws a thin mark in, from that variable. None is one of the above: its two variables would each be made from the other.
 LINE_MARKS = (*(f"{mark}:not(.error):not(.warning):not(.success)" for mark in ("progressbar", "scale:not(.osd)", "levelbar:not(.osd)")),
               "entry > progress", "spinbutton > progress", "notebook > header > tabs > tab")
+# Where libadwaita draws the focus of one widget on another (FOCUSED is the focused one), and the thin marks it makes from the accent's
+# text colour: both at half its strength, which the accent's ink does not have to spare (2.6:1 in the dark appearance).
+FOCUS_ELSEWHERE = (*(f"row.{kind}.focused:not(.error):not(.warning):not(.success)" for kind in ("entry", "spin")),
+                   "expander-widget:focus:focus-visible > box > title", "notebook:focus:focus-visible > header > tabs > tab:checked",
+                   "scale:focus:focus-visible > trough > slider", "tabbar tabbox > tabboxchild:focus-within:focus-visible",
+                   "tabgrid > tabgridchild:focus:focus-visible .card", "columnview row cell editablelabel:focus-within",
+                   "calendar > grid > label:focus")
+SOFT_MARKS = ("tabbar tabbox > revealer > indicator", "tabbar tab indicator", "dnd tab indicator")
 
 
 def libadwaita_colours(p):
@@ -944,7 +952,7 @@ def libadwaita_css(tokens, name):
                   f"windowcontrols:hover {{ background-color: {p['capsuleHoverFill']}; "
                   f"box-shadow: inset 0 0 0 1px {p['capsuleHoverEdge']}; }}",
                   f"windowcontrols:hover:active {{ background-color: {p['capsulePressedFill']}; }}",
-                  f"{FOCUSED} {{ outline-color: {p['focusRing']}; }}",
+                  f"{FOCUSED}, {', '.join(FOCUS_ELSEWHERE)} {{ outline-color: {p['focusRing']}; }}",
                   f"link, button.link, link:visited, button.link:visited {{ color: {p['link']}; }}"]
         return "".join(indent + line + "\n" for line in lines)
 
@@ -965,6 +973,7 @@ def libadwaita_css(tokens, name):
             f":root {{ --grassfield-line: @grassfield_accent_line; }}\n"
             f"{', '.join(OWN_FILLS)} {{ --grassfield-line: var(--accent-bg-color); }}\n"
             f"{', '.join(LINE_MARKS)} {{ --accent-bg-color: var(--grassfield-line); }}\n"
+            f"{', '.join(SOFT_MARKS)} {{ background: var(--grassfield-line); }}\n"
             f"/* A window that fills the display has square corners (libadwaita's own rule, which the line above would outweigh) */\n"
             f"window.maximized, window.fullscreen {{ --window-radius: 0px; }}\n"
             f"/* libadwaita's header bar takes GTK's metrics (its content {GTK_BAR_HEIGHT} px high, no padding above and below), so\n"

@@ -428,12 +428,19 @@ with tempfile.TemporaryDirectory() as out:
     check(light_field == gen.value(tokens["color"]["light"]["fieldFill"]), f"the light fields are fieldFill [{light_field}]")
 
     # On the focused widget alone: in GTK 4 `:focus-visible` matches every widget around it too (audit of 2026-12-24, A3-31: lines
-    # across the window, a ring round a whole question); a text view has none (its ring crossed the window above the text).
-    around = []
+    # across the window, a ring round a whole question); a text view has none (its ring crossed the window above the text). The
+    # places where libadwaita itself draws a focus on another widget are only coloured: a rule that names them sets nothing else.
+    around, elsewhere = [], set(gen.FOCUS_ELSEWHERE)
     for f in sorted(root.glob("Grassfield-*/gtk-4.0/*.css")):
-        for selector in re.findall(r"(?:^|[},])\s*([^{},]*:focus-visible[^{},]*)", re.sub(r"/\*.*?\*/", "", f.read_text(), flags=re.S)):
+        css = re.sub(r"/\*.*?\*/", "", f.read_text(), flags=re.S)
+        for selector in re.findall(r"(?:^|[},])\s*([^{},]*:focus-visible[^{},]*)", css):
+            if selector.strip() in elsewhere:
+                continue
             if ":focus:focus-visible" not in selector or ":not(textview)" not in selector:
                 around.append(f"{f.parent.parent.name}/{f.name}: {selector.strip()}")
+        for selectors, body in re.findall(r"([^{}]*)\{([^{}]*)\}", css):
+            if elsewhere & {s.strip() for s in selectors.split(",")} and not re.fullmatch(r"\s*outline-color: [^;]*;\s*", body):
+                around.append(f"{f.parent.parent.name}/{f.name}: more than a colour: {body.strip()[:60]}")
     check(not around, f"GTK 4: the focus ring is on the focused widget alone, never a text view {around[:3]}")
     # A libadwaita window that fills the display has square corners: the sheet's own :root radius outweighs libadwaita's rule.
     round_ = [f.parent.parent.name for f in sorted(root.glob("Grassfield-*/gtk-4.0/libadwaita.css"))
@@ -474,7 +481,10 @@ with tempfile.TemporaryDirectory() as out:
         # libadwaita 1.6 and later read no accent_color: its variable is set (GF-RQ-107), and the marks take the line (GF-RQ-103);
         # what libadwaita makes of it is tests/integration/libadwaita_sheet.sh.
         needs += [":root { --accent-color: @accent_color; }", ":root { --grassfield-line: @grassfield_accent_line; }",
-                  "{ --accent-bg-color: var(--grassfield-line); }", "{ --grassfield-line: var(--accent-bg-color); }"]
+                  "{ --accent-bg-color: var(--grassfield-line); }", "{ --grassfield-line: var(--accent-bg-color); }",
+                  "tabbar tab indicator, dnd tab indicator { background: var(--grassfield-line); }"]
+        # The focus libadwaita draws on another widget than the focused one takes the ring's colour, in both appearances.
+        needs += [f"{', '.join(gen.FOCUS_ELSEWHERE)} {{ outline-color: {p['focusRing']}; }}" for p in (light, dark)]
         sheets += [f"{accent} {n}" for n in needs if n not in text]
         if "GTK_THEME" in text:
             sheets.append(f"{accent} names GTK_THEME")

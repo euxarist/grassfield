@@ -4,6 +4,7 @@
 # colour it gives a text in the accent, and the screenshot's histogram says the colour of the marks.
 #  * a text in the accent takes the palette's accentInk (GF-RQ-107: libadwaita 1.6 and later read no accent_color);
 #  * the progress bar, slider, level bar and selected tab take accentLine (GF-RQ-103), the default button keeps the accent;
+#  * the focus of a field in a list, which libadwaita draws on the row, holds 3:1 on its ground (R-8.3);
 #  * where libadwaita has a colour of its own (over a picture, for an error, a warning, a success), the marks do not change by one pixel;
 #  * GTK reports no error in the sheet.
 # The control: the same sheet without the two rules shows neither colour.
@@ -65,6 +66,21 @@ spec = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.u
 p = g.palette(g.load(), sys.argv[2], sys.argv[3] == "dark")
 print(p["accentInk"], p["accentLine"], p["accent"])' "$root/ui/tools/gen-gtk-themes.py" "$1" "$2"
 }
+# ring_of <case>: the contrast of the focused field's ring with the ground inside it, at the middle of its left edge
+ring_of() {
+  local x y w h
+  read -r x y w h < <(sed -n 's/^FIELD //p' "$tmp/$1.log")
+  [[ -n ${h:-} && $w -gt 0 ]] || { echo 0; return; }
+  magick "$tmp/$1.png" -crop "16x1+$((x - 6))+$((y + h / 2))" +repage txt:- | python3 -I -c '
+import re, sys
+def lum(rgb):
+    c = [v / 255 for v in rgb]
+    c = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+row = [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in re.findall(r"#([0-9A-F]{6})", sys.stdin.read())]
+ground = lum(row[-1])
+print("%.2f" % max((max(lum(p), ground) + 0.05) / (min(lum(p), ground) + 0.05) for p in row))'
+}
 ink_of() { sed -n 's/^ACCENT-TEXT //p' "$tmp/$1.log"; }
 
 # Yellow and green: a light accent, whose marks have a shade of their own. The default accent in the dark appearance: a line of its own.
@@ -84,6 +100,9 @@ for c in "yellow light" "green light" "multicolor dark" "multicolor light" "blue
     desc="$accent, $scheme: the default button and the switch keep the accent $fill [$fills px]"
     check test "$fills" -gt 2000
   fi
+  ring=$(ring_of "$name")
+  desc="$accent, $scheme: the ring of the focused field holds 3:1 on its ground [$ring]"
+  check awk -v r="$ring" 'BEGIN { exit !(r >= 3) }'
   desc="$accent, $scheme: GTK reports no error in the sheet"
   check test "$(grep -ciE "parsing error|parser error|parser warning" "$tmp/$name.log")" -eq 0
 done
@@ -100,5 +119,9 @@ check test "$differ" = 0 -a "$colours" -gt 10
 render control "$tmp/control.css" light
 desc="control: without the two rules libadwaita makes its own colour of the accent's text [$(ink_of control)] and draws the marks in the accent"
 check test "$(ink_of control)" != "$ink" -a -n "$(ink_of control)" -a "$(count "$tmp/control.png" "$line")" -lt 200
+sed 's/row\.entry\.focused/row.none.focused/g' "$tmp/themes/Grassfield-multicolor/gtk-4.0/libadwaita.css" >"$tmp/control-ring.css"
+render control-ring "$tmp/control-ring.css" dark
+desc="control: without its rule the ring of the focused field is under 3:1 in the dark appearance [$(ring_of control-ring)]"
+check awk -v r="$(ring_of control-ring)" 'BEGIN { exit !(r > 1 && r < 3) }'
 [[ -n ${LIBADWAITA_SHEET_KEEP:-} ]] && cp "$tmp"/*.png "$LIBADWAITA_SHEET_KEEP"
 exit "$fail"

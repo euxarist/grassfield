@@ -2,8 +2,8 @@
 """A libadwaita window with the places the libadwaita sheet (ui/tools/gen-gtk-themes.py libadwaita_css, owner decision Q-26)
 colours and rounds: a header bar with the window controls, a boxed list (a card) with a switch on, a check box and an entry
 with selected text, a suggested and a plain button, a progress bar, a slider, a level bar, a selected tab, a link and a text in the
-accent. Once drawn it prints "ACCENT-TEXT #rrggbb", the colour libadwaita gives a
-text in the accent, then READY; it quits after argv[1] seconds (0: stays).
+accent. Once drawn it prints "ACCENT-TEXT #rrggbb", the colour libadwaita gives a text in the accent, "FIELD x y width height", the
+focused field's place in the window, then READY; it quits after argv[1] seconds (0: stays).
 
     adw-specimen.py SECONDS
     GF_SPECIMEN_SCHEME=dark adw-specimen.py SECONDS        the dark appearance
@@ -122,6 +122,8 @@ def main():
                 entry_row.select_region(0, 8)
                 c = accent.get_color()
                 print("ACCENT-TEXT #%02X%02X%02X" % tuple(round(min(max(v, 0), 1) * 255) for v in (c.red, c.green, c.blue)), flush=True)
+                _, field = entry_row.compute_bounds(window)
+                print("FIELD %d %d %d %d" % (field.get_x(), field.get_y(), field.get_width(), field.get_height()), flush=True)
             print("READY", flush=True)
             return False
 
