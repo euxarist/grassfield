@@ -602,7 +602,7 @@ Inter 13/600, the time or the percent in tabular figures (a check when done, the
 line along its lower edge (`accentLine`, the Dock's line weight, pale and pulsing without an amount). It comes at a moment (done,
 stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a time, or after the pointer rests on the item for
 `control.tooltipDelay`; then folds back into the item. A phone's call that rings (ADR-0103 lot C3) is the one capsule with buttons: Decline (destructive) then Answer
-(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 400 wide, for as long as it rings. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
+(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 400 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
 ### 12.6 Menus and context menus

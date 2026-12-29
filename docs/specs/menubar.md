@@ -124,7 +124,10 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
    - Ongoing activities ("In Progress", ADR-0052; host: docs/specs/menu-bridge.md MB18): one item per activity an application
      published through `org.grassfield.Ongoing1` (or Grassfield Connect through its own socket, docs/specs/connect.md), right of the third-party items, at most `ongoing.barMax` (3, the most recently
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there
-     is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures; the
+     is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures. A phone's
+     call (docs/specs/connect.md CN-12) has the name of who it is with between the two, elided past `ongoing.callNameMaxWidth`
+     (160), from the moment it is made or answered to its end, and gives way to nothing, neither to newer activities nor in a crowded bar
+     (`Ongoing.js` `barName`, `holds`). The
      time moves every `ongoing.tickMs`. A click opens popup kind `ongoing` (`shell/overlay/OngoingPopover.qml`, `ongoing.popoverWidth`
      wide, on Grassfield.Ui's one popover form, `Popover`, as Now Playing: the panel class at the menu's elevation,
      `radius.popover`, docs/design-system.md section 12.10; it hangs `popover.tailHeight` under the bar, right-aligned on the
