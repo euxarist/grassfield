@@ -63,6 +63,7 @@ Only the roles that change are listed; every other role keeps its value in `toke
 | Role | Light | Dark | Note |
 |---|---|---|---|
 | `accent` | `#27723F` (white text 5.9:1) | `#52AE71` (text `#06240F`, 6.0:1) | Default accent ("multicolor") |
+| `selection` | `#27723F` (white text 5.9:1) | `#2F804B` (white text 4.87:1) | The accent as a fill under white: a default button, what is on or checked, a selected row (12.7, 12.9) |
 | `accentLine` (new) | `#27723F` | `#8FCB9B` | The horizon line: every progress and wait (12.22, Q-53), the selection, drop and focus rings; no longer on the active window (Q-44) |
 | `windowBackground` | `#FBFCFA` | `#1F2722` | Vegetal paper, not warm paper |
 | `groupFill` | `#F3F6F2` | `#28322C` | Grouped rows |
@@ -532,7 +533,7 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
 - **No window wears a line** (owner decision Q-44, 2026-12-12, cahier § 13: the 2 px `accentLine` across the top edge of
   the key window is retired in the apps, the file panels and the plugin's titlebars). The heading keeps its name because
   token sources cite it.
-- **Active**: the active shadow; selection in `accent`; the capsule filled; the title in full ink.
+- **Active**: the active shadow; selection in `selection`; the capsule filled; the title in full ink.
 - **Inactive**: inactive shadow; selection in `inactiveSelection`; the capsule turns to an outline; the title and glyphs at
   `window.inactiveTextOpacity*`.
 - `window.activeLineHeight` stays: it is the weight of the horizon line elsewhere (the visual alert's band, the Overview's
@@ -613,7 +614,13 @@ the pointer resting on a strip (`menu.scrollStepMs` a row), the keyboard, which 
 of reach.
 
 ### 12.7 Buttons and controls
-Height 24, radius 6. Primary: `accent` fill, `accentText`. Secondary: `text` at 8 % fill. Destructive: `destructive`.
+Height 24, radius 6. Primary: `selection` fill, `selectionText`. Secondary: `text` at 8 % fill. Destructive: `destructive`.
+
+**Two fills of the accent, one rule each** (owner's answer to Q4 of ADR-0039, 2026-10-29). *What is chosen, on or the default* is
+`selection`: a primary button, a switch, a checked box or radio button, a selected row, so that one green says "on" and a white mark reads
+on it (4.87:1 in dark, where white on `accent` would not). *The menu row the pointer or a key is on* is `accent` with `accentText`
+(12.6). They are the same colour in light and two greens in dark (`tst_selectionroles`).
+
 Switch, segmented control, slider, checkbox and radio keep their components (`ui/Grassfield/Ui/`) with the new colours.
 Focus ring as section 11. **The slider's track is the horizon line** (12.22, Q-53): `horizon.thickness` in `accentLine` up to the knob
 (the inactive fill while the window is not key) over its track; the pill knob and its target are unchanged and its place carries
@@ -666,7 +673,7 @@ floating corner (18) and place, the field as its first row (not a separate field
 ### 12.9 Sidebars and toolbars
 Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em
 (`SidebarHeader`, one component for Files and the Store; its words are written in sentence case, and read so by a screen reader);
-selection in `accent` (active) or `inactiveSelection`.
+selection in `selection` (active) or `inactiveSelection`.
 
 **The one row** (UI audit of 2026-12-12, K1: five apps drew five selection rules and three row heights) is Grassfield.Ui's
 `SidebarRow`: the selected row is filled with the accent (`colors.selection`, its text `selectionText`) while the window is key
@@ -1427,7 +1434,8 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   Feed, banners, cards, the Apps delete badge (gone since the still delete mode, below), the search fields, Files' tabs, chips, Go to Folder and copy progress, the
   capture toolbar and card, and Activity's Stop; the close targets reach `density.minHit`. Retired: `xmark-circle-fill.svg`,
   `xmark-octagon.svg`, `notification.closeGlyphInset`, `launcher.deleteBadgeGlyphScale`, `capture.toolbarCloseIconSize`
-  (`tst_closeglyph`). Files' tab close button keeps its 16 px disc and target (a 24 px disc does not fit the 28 px tab).
+  (`tst_closeglyph`). Files' tab close button kept a 16 px disc and target; it is the 24 px compact button since
+  12 December (K14; R-5.4.3).
 - No blank slot for an app without an icon: `TintedIcon.fallback` "app" draws a Sauge tile with the app's initial in the brand
   ink (Dock, Apps, Search; new `iconMode.fallbackInitialScale`; `tst_iconfallback`). Appearance has its own symbol,
   `appearance` (a sun on the horizon line), in Quick Settings, its Auto choice and Settings' sidebar: the moon stays Quiet's.
@@ -1800,7 +1808,7 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 | Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10); the Switcher's and the overlay alerts' blur follows their 96 % entrance (2026-12-12, O6) | 5.8: What's New's alert form; captures on Hyprland |
 | Lock and login | Gaps (R12) | 5.9 |
 | Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10); the sidebar, pickers and input sources on the one row rule, the colour well on `Popover`, the accent swatches on `Swatch` (2026-12-12, K1, K6, K12) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
-| Files | One close symbol, the toolbar grammar (2026-12-09); the sidebar and every view on the one row rule, the hand-made fields and the toolbar search on the shared fields, the scope bar's hover (2026-12-12, K1, K2, K5); the sidebar and the Open and Save panels on Grassfield's symbols, Group By on the grid, Show Card's cut labels with their tooltip (2026-12-12, T2, T3, T11) | 5.11; the tab close target is 16 px (R-5.4.3); the new sidebar symbols unverified on screen |
+| Files | One close symbol, the toolbar grammar (2026-12-09); the sidebar and every view on the one row rule, the hand-made fields and the toolbar search on the shared fields, the scope bar's hover (2026-12-12, K1, K2, K5); the sidebar and the Open and Save panels on Grassfield's symbols, Group By on the grid, Show Card's cut labels with their tooltip (2026-12-12, T2, T3, T11) | 5.11; the new sidebar symbols unverified on screen |
 | Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09); its body, sidebar, lockup names and hero text at 13 px (Q-50, 2026-12-12); the sidebar on the one row rule, rows of 32 (2026-12-12, K1); card titles on the scale's 26 with their line height, the hero's lift and the cards' wash drawn from tokens (2026-12-12, T6, T7, T12); the Store by its categories, which stands without a catalogue (2026-12-27, ADR-0107): nine grounds, "Recently Updated", the category's banner, an app's band and facts, Updates on one card | 5.12: the Grassfield catalogue itself is not published (owner decision 5); captures on Hyprland at 1 and 1.25 (offscreen only so far); Q-143 to Q-147 to be confirmed |
 | Terminal | Built from the shared pieces (2026-12-25, Q-60, ADR-0102, section 12.28): light, dark, French, 1.25, Increase Contrast, Reduce Motion and Reduce Transparency looked at on Xvfb | Its tab strip and Files' are two drawings of one form, to merge in `Grassfield.Ui`; captures on Hyprland; gates P1, P2, P3 on the reference machine |
 | Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09); Activity's and the Viewer's sidebars and Preview's thumbnails on the one row rule, the Viewer's Info on `Popover`, Screenshot's colours on `SwatchRow` (2026-12-12, K1, K6, K12) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
