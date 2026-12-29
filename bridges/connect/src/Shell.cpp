@@ -159,7 +159,7 @@ namespace gf::connect {
         }
         QJsonArray callers;
         for (const Calls::Phone& phone : m_calls.callers())
-            callers.append(QJsonObject{{QStringLiteral("phone"), phone.address}, {QStringLiteral("name"), phone.name}});
+            callers.append(QJsonObject{{QStringLiteral("phone"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("contacts"), phone.contacts}});
         const QJsonObject state{{QStringLiteral("type"), QStringLiteral("state")}, {QStringLiteral("v"), QStringLiteral("connect/1")}, {QStringLiteral("devices"), devices}, {QStringLiteral("callers"), callers}};
         if (state == m_told)
             return;

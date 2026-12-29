@@ -22,7 +22,8 @@ TestCase {
     function test_calls() {
         const pixel = "AA:BB:CC:DD:EE:0F";
         compare(stateOf([]).callers, [], "an older service says nothing of them");
-        compare(stateOf([], {callers: [{phone: pixel, name: "Pi\u202Exel"}, {phone: "x", name: "x"}, {phone: pixel, name: ""}, null]}).callers, [{phone: pixel, name: "Pixel"}]);
+        compare(stateOf([], {callers: [{phone: pixel, name: "Pi\u202Exel"}, {phone: "x", name: "x"}, {phone: pixel, name: ""}, null]}).callers, [{phone: pixel, name: "Pixel", contacts: 0}]);
+        compare(stateOf([], {callers: [{phone: pixel, name: "Pixel", contacts: 7}]}).callers[0].contacts, 7);
         const people = (list, seq = 3) => Logic.parse(JSON.stringify({type: "people", seq: seq, people: list}));
         const ewa = {name: "Ewa", number: "+237699123456", phone: pixel};
         compare(people([ewa, {name: "Code", number: "*21*1#", phone: pixel}, {name: "", number: "112", phone: pixel}, {name: "Nobody", number: "112", phone: ""}, null]), {type: "people", seq: 3, people: [ewa]});
@@ -30,8 +31,9 @@ TestCase {
         compare(people([], 0), null);
         compare(people("ewa"), null);
         compare(JSON.parse(Logic.callLine(pixel, "112", 0)), {type: "call", phone: pixel, number: "112", seq: 0});
-        for (const bad of ["", "*#06#", "1", "112\n", "+", "112;113"])
+        for (const bad of ["", "*#06#", "1", "21", "112\n", "+", "112;113", "123456789012345678"])
             compare(Logic.callLine(pixel, bad, 0), "", bad);
+        verify(Logic.callLine(pixel, "15", 0) !== "", "an emergency number");
         compare(Logic.callLine("pixel", "112", 0), "");
     }
 

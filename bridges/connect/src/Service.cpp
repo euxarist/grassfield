@@ -215,9 +215,13 @@ namespace gf::connect {
     }
 
     QString Service::callerOf(const QString& name, const QString& address) const {
-        const QList<Calls::Phone> callers = m_calls.callers();
-        const auto                same    = std::find_if(callers.cbegin(), callers.cend(), [&](const Calls::Phone& p) { return address.isEmpty() ? p.name == name : p.address == address; });
-        return same != callers.cend() ? same->address : callers.size() == 1 ? callers.first().address : QString();
+        QList<Calls::Phone> own = m_calls.phones();
+        const auto          is  = [&](const Calls::Phone& p) { return address.isEmpty() ? p.name == name : p.address == address; };
+        // The network gives no Bluetooth address: the phone of this name, else the only one there is. Never another person's line: two of the same
+        // name are none, and so is one whose calls stay on it.
+        if (!address.isEmpty() || own.size() != 1)
+            own.removeIf([&](const Calls::Phone& p) { return !is(p); });
+        return own.size() == 1 && own.first().allowed && own.first().link == CallLink::State::Open ? own.first().address : QString();
     }
 
     QString Service::MessageFile(const QString& device, qlonglong part, const QString& file) {

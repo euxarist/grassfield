@@ -306,6 +306,10 @@ namespace {
         // They go with the phone, and with its calls.
         EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
         EXPECT_TRUE(found("ewa").isEmpty());
+        obex->book = kAma;
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, true), QString());
+        EXPECT_TRUE(waitFor([this] { return !calls->callees(QStringLiteral("ama")).isEmpty(); }));
+        EXPECT_TRUE(found("ewa").isEmpty());
     }
 
     // Its owner has not allowed them yet: it is asked a few times, then once more for a number that nobody knows, and the call that rings

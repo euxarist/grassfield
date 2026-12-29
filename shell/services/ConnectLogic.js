@@ -48,12 +48,12 @@ function isPhone(address) {
     return typeof address === "string" && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(address);
 }
 function isNumber(number) {
-    return typeof number === "string" && /^\+?[0-9]{2,20}$/.test(number);
+    return typeof number === "string" && /^(?:\+?[0-9]{3,17}|1[0-9])$/.test(number);
 }
 
-// The phones a call can be placed with: [{phone, name}].
+// The phones a call can be placed with: [{phone, name, contacts}] (how many people it knows: a change is a reason to ask again).
 function callers(value) {
-    return (Array.isArray(value) ? value.slice(0, limits.devices) : []).filter(c => c && isPhone(c.phone)).map(c => ({phone: c.phone, name: Bridge.plainText(c.name, limits.name)})).filter(c => c.name !== "");
+    return (Array.isArray(value) ? value.slice(0, limits.devices) : []).filter(c => c && isPhone(c.phone)).map(c => ({phone: c.phone, name: Bridge.plainText(c.name, limits.name), contacts: Number.isInteger(c.contacts) ? c.contacts : 0})).filter(c => c.name !== "");
 }
 
 function isExchange(id) {

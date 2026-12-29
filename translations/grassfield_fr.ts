@@ -40227,6 +40227,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>L’appel n’a pas pu être passé</translation>
     </message>
     <message>
+        <source>“%1” is not connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas connecté.</translation>
+    </message>
+    <message>
         <source>“%1” is in another call.</source>
         <translation>«&#xa0;%1&#xa0;» est dans un autre appel.</translation>
     </message>

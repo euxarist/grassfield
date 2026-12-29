@@ -38,6 +38,7 @@ namespace gf::connect {
             bool    allowed = true;
             CallLink::State link = CallLink::State::Open; // its calls come here now, or why not
             bool    names   = true; // false: it does not give its contacts, and its calls show a number
+            int     contacts = 0; // how many people it told of
         };
 
         Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, PhoneBooks& books, QObject* parent = nullptr);
@@ -53,9 +54,9 @@ namespace gf::connect {
         // The phones a call can be placed with now, by name: theirs come here.
         QList<Phone> callers() const;
         // Their contacts whose name has each of these words at the start of one of its own, or whose number has these digits.
-        QList<Callee> callees(const QString& words) const;
+        QList<Callee> callees(const QString& words);
         // The phone calls this number, and the sound comes here. `done`: "" once it took it, "unknown" for no such phone or number, "busy" during
-        // another call; the person is told of the rest.
+        // another call, on any phone; the person is told of what does not work, a number that is none apart.
         void place(const QString& address, const QString& number, Telephony::Done done);
 
         // The calls of this phone show here.
@@ -106,6 +107,9 @@ namespace gf::connect {
             bool    wanted  = false; // asked here, during the calls that are going on
             QTimer* placing = nullptr; // a call asked for here has not come yet
             QTimer* waiting = nullptr;
+            int     dial    = 0; // which Dial it has not answered yet; its call may have been given up meanwhile
+            QString to; // the number of the call asked for here
+            Telephony::Done say; // tells the person that this call could not be placed
         };
         struct Ring {
             QString who;
@@ -123,7 +127,14 @@ namespace gf::connect {
             QString name;
             qint64  at = 0;
         };
+        // Somebody in a phone's contacts, as callees() looks for them.
+        struct Entry {
+            QString     name;
+            QStringList words;
+            QStringList numbers; // dialable(), each once
+        };
 
+        const QList<Entry>& entries(const QString& address);
         void    arrived(const QString& gateway);
         void    unasked(const QString& gateway); // its sound came
         void    meet(); // asks the phones whose calls show here for their contacts
@@ -161,10 +172,12 @@ namespace gf::connect {
         QSet<QString>           m_nameless; // of these, those whose number was looked for once more
         QSet<QString>           m_met;     // by address: the phones whose contacts are needed
         QHash<QString, Answer>  m_answers; // by address
+        QHash<QString, QList<Entry>> m_entries; // by address, from the first words typed until the contacts change
         QList<Known>            m_known;
         QTimer                  m_forget;
         QTimer                  m_resume;
         int                     m_placedMs = kPlacedMs;
+        int                     m_dials    = 0;
         qint64                  m_shownAt = 0; // when a call was last shown
     };
 

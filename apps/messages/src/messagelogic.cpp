@@ -123,7 +123,10 @@ QList<Phone> phonesOf(const QByteArray &state)
 QString callable(const QString &number)
 {
     static const QRegularExpression form(QRegularExpression::anchoredPattern(QStringLiteral("\\s*\\+?[0-9\\s./()-]{2,40}")), QRegularExpression::UseUnicodePropertiesOption);
-    return form.match(number).hasMatch() && digits(number).size() >= 2 ? number : QString();
+    const QString own = digits(number);
+    // As Grassfield Connect takes them (dialable(), bridges/connect/src/Calls.cpp).
+    const bool length = (own.size() >= 3 && own.size() <= 17) || (own.size() == 2 && own.startsWith(QLatin1Char('1')));
+    return form.match(number).hasMatch() && length ? number : QString();
 }
 
 QString titleOf(const QJsonArray &people)

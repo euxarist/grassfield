@@ -472,7 +472,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
 - **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-167, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page que le navigateur dit privée reste où elle est, et la personne le sait.
-- **R-6.16.10** **On appelle depuis l'ordinateur, avec son téléphone** : un nom ou un numéro dans la recherche, ou la personne d'une conversation de Messages (Q-168, ADR-0111). Rien n'appelle par surprise : Entrée ne lance un appel que si la personne l'a demandé par un mot (« appeler Ewa ») ou l'a choisi. Seul un numéro part, jamais un code. L'appel se voit tout de suite dans la barre de menus, et son son vient ici.
+- **R-6.16.10** **On appelle depuis l'ordinateur, avec son téléphone** : un nom ou un numéro dans la recherche, ou la personne d'une conversation de Messages (Q-168, ADR-0111). Rien n'appelle par surprise : Entrée ne lance un appel que si la personne l'a demandé par un mot (« appeler Ewa ») ou l'a choisi. Seul un numéro part, jamais un code. L'appel se voit dans la barre de menus dès que le téléphone l'annonce, et son son vient ici.
 
 ### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
 

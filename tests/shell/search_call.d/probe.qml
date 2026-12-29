@@ -112,6 +112,12 @@ ShellRoot {
         search.show("");
         search.setQuery("2026");
         check("a year is no number to call", calls().length === 0);
+        search.setQuery("maman");
+        when("a nickname", () => calls().length === 1, digits);
+    }
+
+    function digits(): void {
+        check("a nickname finds its person", said() === "Call Ama | +33611299900 \u00b7 Pixel 9");
         search.setQuery("06 12 34 56 78");
         check("a number is, and Return does not call it", said() === "Call 0612345678 | Pixel 9" && (search.selected < 0 || search.items[search.selected].kind !== "call"));
         search.setQuery("call *21*0612345678#");
@@ -121,14 +127,15 @@ ShellRoot {
         check("nothing without the commands", calls().length === 0);
         search.showCommands = true;
         search.setQuery("call 112");
-        when("the second phone", () => calls().length === 2, () => {
-            check("each phone can call it", said() === "Call 112 | Pixel 9; Call 112 | iPhone" && search.selected === 0);
+        when("the second phone", () => calls().length === 3, () => {
+            check("each phone can call it, before whoever has these digits", said() === "Call 112 | Pixel 9; Call 112 | iPhone; Call Ama | +33611299900 \u00b7 Pixel 9" && search.selected === 0);
             search.selected = search.items.findIndex(i => i.phone === "AA:BB:CC:DD:EE:10");
             press();
             when("the phones to go", () => Connect.callers.length === 0, () => {
                 search.show("");
                 search.setQuery("call ewa");
                 check("nobody can be called without a phone", calls().length === 0);
+                check("nobody is chosen in their place", search.selected < 0 || search.items[search.selected].kind !== "call");
                 finish();
             });
         });

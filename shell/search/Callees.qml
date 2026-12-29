@@ -18,15 +18,20 @@ Scope {
     readonly property var callers: Connect.callers
     readonly property var words: ({call: qsTr("Call %1", "a result of Search that places a phone call; %1 is a person's name or a number")})
     property var people: []
-    // The words `people` answers to, or is about to.
+    // The words that were asked last, and those `people` answers to.
     property string looked: ""
+    property string answered: ""
 
     onHereChanged: {
         root.people = [];
         root.looked = "";
+        root.answered = "";
     }
-    onCallersChanged: if (root.on)
-        root.changed()
+    // Another phone, or its contacts are read: the same words may find somebody now.
+    onCallersChanged: if (root.on) {
+        root.looked = "";
+        root.changed();
+    }
 
     // The rows for what is typed. `sum`: it is a calculation, not a number.
     function rows(query: string, sum: bool): var {
@@ -38,12 +43,14 @@ Scope {
             Connect.people(want.words, found => {
                 if (root.looked !== want.words)
                     return;
-                const same = JSON.stringify(found) === JSON.stringify(root.people);
+                // The same people as before may not have been shown for these words (a nickname).
+                const same = JSON.stringify(found) === JSON.stringify(root.people) && found.every(p => Logic.still(p, want.words));
                 root.people = found;
+                root.answered = want.words;
                 if (!same)
                     root.changed();
             });
         }
-        return Logic.rows(want, root.people.filter(p => Logic.still(p, want.words)), root.callers, root.words);
+        return Logic.rows(want, root.answered === want.words ? root.people : root.people.filter(p => Logic.still(p, want.words)), root.callers, root.words);
     }
 }

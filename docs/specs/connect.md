@@ -37,7 +37,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
 | CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step, with What It May Do… once it is paired (its sheet, where its messages are allowed). When none has come after 30 s, the guide says what may keep it away. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
 | CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+B. The browser gives the address by its own keys, on the command only; a page that the browser says is private stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
-| CN-26 | **A call is placed from here** (R-6.16.10, ADR-0111), with a phone whose calls come here: a name or a number in Search, or the Call button of a conversation in Messages. The call shows in the menu bar at once, and its sound comes here. Return calls nobody unless it was asked for by its word ("call ewa") or chosen. Digits only, never a code; never while locked; one call at a time | C3 built |
+| CN-26 | **A call is placed from here** (R-6.16.10, ADR-0111), with a phone whose calls come here: a name or a number in Search, or the Call button of a conversation in Messages. The call shows in the menu bar as soon as the phone says it has begun, and its sound comes here. Return calls nobody unless it was asked for by its word ("call ewa") or chosen. Digits only, never a code; never while locked; one call at a time | C3 built |
 
 ## Parts
 
@@ -83,7 +83,7 @@ that have the service or were added: `address`, `name`, `on` (kept as `alerts` i
 `live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most. Each also has `connected`, `messages`
 (kept as `texts` in `connect.json`, changed by `SetTexts`) and `messagesState` (`away`, `waiting`, `refused`: not allowed on the phone, or no longer; `ready`). Its address stands for a
 device in `Conversations`, `Conversation`, `People`, `Answer` and `WriteTo`. A device and a phone of `alerts` have `caller`, the Bluetooth address of the phone that places
-their calls: itself, the one of the same name, or the only one there is; empty for none now. `Call(phone, number)` places one with it (CN-26). A conversation says `answers`: whether it can be answered from here.
+their calls: itself, or the one of the same name, or the only one this computer knows; empty for none now, for two of the same name and for one whose calls stay on it. `Call(phone, number)` places one with it (CN-26). A conversation says `answers`: whether it can be answered from here.
 
 A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
 (`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
@@ -116,7 +116,7 @@ while the service listens: the shell watches that file and never polls.
 
 | From the service | |
 |---|---|
-| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`); and `callers` (`phone`, `name`), the phones a call can be placed with now |
+| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`); and `callers` (`phone`, `name`, `contacts`: how many people it told of), the phones a call can be placed with now |
 | `people` (`seq`, `people`) | who can be called, for the words of that number |
 | `windows` (`id`) | another computer that may ask, asks what is open here |
 | `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `host`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url` (`host`: where that page is). `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
@@ -277,12 +277,13 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
   of other apps), Keypad (also the keyboard's digits, `*` and `#`) and Sound (the output list), only while the sound is here. `shell/overlay/CallControls.qml`,
   `shell/services/Audio.qml` (`muteCall`). A microphone that was muted stays so until its call ends, also when Connect goes away in the middle of it and the sound goes on; the next
   call does not start muted. (A restart of the shell itself during a call forgets it: the microphone is then open, and shown so.)
-- **A call from here** (CN-26, ADR-0111). `Calls::place` checks the number (`dialable`: digits, "+" first; no `*`, no `#`), the phone (allowed here, its link open) and that no other call goes on, lets the sound in and has the phone
-  dial (PipeWire's `Dial`). The call then shows as those made on the phone do, with its name, and its sound is awaited as when one is answered here. Refused, or not there within 12 s (`kPlacedMs`), it is said and the next sound
-  is refused again. Somebody who calls before it leaves rings as usual, and their sound does not come unasked. `Calls::callees` finds people by the beginning of the words of their name, accents and capitals apart, or by three digits
-  of a number.
-  *Search* (`shell/search/Callees.qml`, `Callees.js`): a group "Calls", after the Settings pages. The rows carry `ordered: false` unless the query begins with "call", "phone", "dial", "appeler" or "téléphoner", so Return runs
-  none; with one of these words the first is the best result. A number without such a word needs eight digits, and is no date. *Messages*: the Call button of the window's bar and of the File menu.
+- **A call from here** (CN-26, ADR-0111). `Calls::place` checks the number (`dialable`: 3 to 17 digits, "+" first, or two that begin with 1; no `*`, no `#`; "(0)" after a country's code is not dialled, and two
+  numbers around a "/" are none), the phone (allowed here, its link open) and that no call goes on with any phone, lets the sound in and has the phone dial (PipeWire's `Dial`). The call then shows as those made on the phone do, with its name, and its sound is awaited as when one is answered here. Refused, not there within 12 s (`kPlacedMs`), or the phone gone before, it is said and the next sound
+  is refused again; a phone that has not answered yet is not asked for another number, and the same number asked twice is one call. Somebody who calls before it leaves rings as usual, and their sound does not come unasked. `Calls::callees` finds people by the beginning of the words of their name, accents and capitals apart, or by three digits
+  of a number. What it looks in is prepared at the first words and goes with the phone's contacts.
+  *Search* (`shell/search/Callees.qml`, `Callees.js`): a group "Calls", after the Settings pages. The rows carry `ordered: false` unless the query begins with a verb ("call", "dial", "appeler", "appelle", "appelez", "téléphoner", "téléphone à"), so Return runs
+  none; with one of these words the first is the best result, unless an app or a document begins with the whole query. A number that is asked for comes before the people whose number only holds its digits, and the row of
+  somebody who is gone leaves its place to nobody: Return does nothing then. A number without such a word needs eight digits, and is no date. *Messages*: the Call button of the window's bar and of the File menu.
 - **Known limit**: PipeWire (1.6.12) waits for the phone's answer to each of its commands. One that is lost leaves the call shown, and no other can be placed, until the link is closed and opened again (Settings › Bluetooth).
   Seen once, with the pretend phone of the test machine under heavy load.
 - **Not drawn**: a list of contacts, a dial pad before a call, voicemail, conferences, the calls of another app (WhatsApp, Telegram) begun from here: the Hands-Free Profile has no word for them. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).

@@ -60,9 +60,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Backups**: the places you chose, the folders left out, how the last backups went, the names of the files that could not be read or did not
   come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.
-- **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, they are also read over
-  Bluetooth if you allow it on the phone; those stay in memory and go when the phone does. A call you place from here is placed by your
-  phone; whom you call is written nowhere here. Connect opens ports to the private networks you are on, and shows your computer's name to
+- **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, and to
+  find whom to call when you type in Search, they are also read over Bluetooth if you allow it on the phone; those stay in memory and go
+  when the phone does. A call you place from here is placed by your phone; whom you call is written nowhere here. Connect opens ports to the private networks you are on, and shows your computer's name to
   devices nearby. A device you pair receives your computer's battery level and, unless you turn it off, what is playing; and, once you
   allow each, what you copy, the text of this computer's notifications, and, for another Grassfield computer, the names of your open
   desktops, apps and documents. "Continue on" asks the browser for the page's address, at that moment only, and sends it to the device you

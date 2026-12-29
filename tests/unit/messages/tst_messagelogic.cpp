@@ -73,9 +73,9 @@ TEST(MessageLogic, AnIPhoneIsAPhoneToo)
 
 TEST(MessageLogic, ANumberIsCalled)
 {
-    for (const char *number : {"+33 6 12 34 56 78", "(415) 555-0132", "36180", "112"})
+    for (const char *number : {"+33 6 12 34 56 78", "(415) 555-0132", "36180", "112", "15"})
         EXPECT_EQ(callable(QString::fromLatin1(number)), QString::fromLatin1(number));
-    for (const char *other : {"", "BANK24", "ewa@example.org", "*21*612#", "1", "12;13"})
+    for (const char *other : {"", "BANK24", "ewa@example.org", "*21*612#", "1", "21", "12;13", "123456789012345678"})
         EXPECT_EQ(callable(QString::fromLatin1(other)), QString()) << other;
 }
 

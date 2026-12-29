@@ -64,8 +64,9 @@ namespace gf::connect {
             case Kind::People: request.words = object.value(QStringLiteral("words")).toString().left(64); break;
             case Kind::Call:
                 request.phone = object.value(QStringLiteral("phone")).toString();
-                request.words = object.value(QStringLiteral("number")).toString().left(64);
-                if (!PhoneTexts::isOne(request.phone))
+                request.words = object.value(QStringLiteral("number")).toString();
+                // Cut, it would be another number.
+                if (!PhoneTexts::isOne(request.phone) || request.words.size() > 64)
                     return std::nullopt;
                 break;
             case Kind::Windows: {

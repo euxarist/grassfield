@@ -78,7 +78,7 @@ namespace gf::connect {
         std::function<void(const QString& error, const QString& path)> answerPath();
         void         refuse(const char* error);
         // The phone that places this device's calls ("" for none now): itself, or the same one over Bluetooth, which most often has the same
-        // name, else the only one there is.
+        // name, else the only one this computer knows.
         QString      callerOf(const QString& name, const QString& address = {}) const;
         void         watchBatteries();
 

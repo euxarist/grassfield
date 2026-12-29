@@ -288,8 +288,9 @@ Scope {
             showQuery("");
         about.gone();
         if (!clipboardView) {
-            // The way back of a deleted command ended with Search (Kept.qml): opened again on the same text, its row would do nothing.
-            if (items.some(i => i.command === "kept.back"))
+            // The way back of a deleted command ended with Search (Kept.qml): opened again on the same text, its row would do nothing. And
+            // no name of the phone's contacts stays here.
+            if (items.some(i => i.command === "kept.back" || i.kind === "call"))
                 compute();
             return;
         }
@@ -813,7 +814,10 @@ Scope {
         cmds = cmds.filter(c => ordered(c)).concat(cmds.filter(c => !ordered(c)));
         // Best Result: best app or command, else a command of the application's menus, else a document. Never when an inline answer exists.
         let top = copied ? mkText(text) : null;
-        // "Call Ewa": nothing else is asked for.
+        // "Call Ewa": nothing else is asked for, unless something here begins with these very words ("Call of Duty").
+        const begins = title => Ranking.norm(title).startsWith(Ranking.norm(q));
+        if (calls.length > 0 && calls[0].ordered && (apps.some(a => begins(a.app.name)) || docs.concat(recents).some(d => begins(d.title))))
+            calls = calls.map(c => Object.assign({}, c, {ordered: false}));
         if (top === null && calls.length > 0 && calls[0].ordered) {
             top = calls[0];
             calls = calls.slice(1);
@@ -904,7 +908,11 @@ Scope {
         const flat = [];
         const rowList = [];
         let sel = -1;
-        const prevKey = selected >= 0 && selected < items.length ? items[selected].key : "";
+        const before = selected >= 0 && selected < items.length ? items[selected] : null;
+        // The call that came first by itself does no more: a file has these very words.
+        const passed = before !== null && before.kind === "call" && before.ordered && calls.length > 0 && !calls[0].ordered;
+        const prevKey = before !== null && !passed ? before.key : "";
+        const calling = prevKey !== "" && fileHitsOnly && before.kind === "call";
         for (const grp of g) {
             for (const it of grp.items) {
                 // The filters' row was first only until a file is found: then the file is.
@@ -917,8 +925,9 @@ Scope {
         groups = g;
         setResults(flat, rowList);
         // The first row Return may run: none when all that is left is a command nobody asked for. Say and Ask are never chosen for the
-        // person: Return right after typing opens a result, and sends nothing when there is none.
-        selected = sel >= 0 ? sel : flat.findIndex(it => it.ordered !== false && !isOffer(it));
+        // person: Return right after typing opens a result, and sends nothing when there is none. Whoever was about to be called is gone:
+        // Return does not call somebody else.
+        selected = sel >= 0 ? sel : calling ? -1 : flat.findIndex(it => it.ordered !== false && !isOffer(it));
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }
