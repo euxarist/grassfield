@@ -14,6 +14,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+// What the browsers mark a private window's copies with.
+static const QByteArray kBrowserMark = QByteArrayLiteral("x-kde-passwordManagerHint");
+
 struct Insertion::Writer {
     int fd = -1;
     QByteArray bytes;
@@ -106,7 +109,12 @@ void Insertion::command(const QByteArray &line)
         m_toCome = 1;
         m_unread.start(m_glyph.isEmpty() ? kCopyMs : kUnreadMs);
     } else if (line == "AGAIN" && m_glyph.isEmpty() && m_sent) {
-        ++m_toCome;
+        if (m_toCome++ == 0 && m_state == State::Lent && !m_outcome.isEmpty()) {
+            // Asked for before the shell read that a copy came.
+            m_more.start(kMoreMs);
+            if (!lend())
+                m_quit(1);
+        }
     }
 }
 
@@ -268,7 +276,12 @@ void Insertion::copied(WaylandClipboard::Offer *offer)
     // Reading it says who wrote it, which nothing else does. One marked as a password is never asked for: only its mark is.
     m_text = plan.refusal == ClipLogic::Refusal::None && plan.kind == ClipLogic::Kind::Text;
     m_secret = plan.refusal == ClipLogic::Refusal::Secret;
-    m_type = m_secret ? QByteArray("x-kde-passwordManagerHint") : plan.reads().value(0, offer->types.value(0));
+    m_type = plan.reads().value(0, offer->types.value(0));
+    if (m_secret) {
+        // The browsers' mark before any other.
+        const auto mark = std::find(offer->types.cbegin(), offer->types.cend(), kBrowserMark);
+        m_type = mark != offer->types.cend() ? *mark : *std::find_if(offer->types.cbegin(), offer->types.cend(), ClipLogic::isSecretType);
+    }
     m_state = State::Reading;
     m_offer = offer;
     m_bytes.clear();
@@ -280,6 +293,12 @@ void Insertion::copied(WaylandClipboard::Offer *offer)
     }
     m_notifier = new QSocketNotifier(m_fd, QSocketNotifier::Read, this);
     connect(m_notifier, &QSocketNotifier::activated, this, [this] { readable(); });
+}
+
+// Whether the window's process alone wrote what was read.
+bool Insertion::byWindow() const
+{
+    return m_writer > 1 && (m_writer == m_window || (m_x11 && m_writer == m_compositor));
 }
 
 // The copy was read, `whole` or up to kAddressBytes.
@@ -297,10 +316,9 @@ void Insertion::addressRead(bool whole)
             giveBack(m_outcome);
         return;
     }
-    const bool window = m_writer > 1 && (m_writer == m_window || (m_x11 && m_writer == m_compositor));
     // Another program's, at the same moment: it is a copy as any other, and stays. (A mark that says nothing, as GTK 4 leaves it, names nobody:
     // it is taken for the browser's.)
-    if (!window && !(m_secret && nothing)) {
+    if (!byWindow() && !(nothing && m_type == kBrowserMark)) {
         leaveCopy();
         return;
     }
@@ -311,19 +329,19 @@ void Insertion::addressRead(bool whole)
                                                                                        : QByteArray("DONE none"));
 }
 
-// One of the browser's copies came; the first says what is answered. While others may follow, the clipboard is lent again: they are the
+// One of the browser's copies came; the first that says something is the answer. While others may follow, the clipboard is lent again: they are the
 // browser's too, and nobody records them.
 void Insertion::answered(const QByteArray &outcome)
 {
     m_wl->release(m_offer);
     m_offer = nullptr;
-    if (m_outcome.isEmpty())
+    if (m_outcome.isEmpty() || m_outcome == "DONE none") // a text of the page can come first, then its address
         m_outcome = outcome;
+    m_state = State::Lent;
     if (m_toCome == 0) {
-        giveBack(m_outcome);
+        m_more.start(kLastMs);
         return;
     }
-    m_state = State::Lent;
     m_more.start(kMoreMs);
     if (!lend())
         m_quit(1);
@@ -335,6 +353,10 @@ void Insertion::over()
     if (m_state == State::Reading) {
         if (!std::exchange(m_late, true)) {
             m_unread.start(kReadMs);
+            return;
+        }
+        if (m_writer == 0 ? m_type != kBrowserMark : !byWindow()) {
+            leaveCopy(); // another program's, or it never said whose: it may be the person's
             return;
         }
         if (m_secret && m_outcome.isEmpty())

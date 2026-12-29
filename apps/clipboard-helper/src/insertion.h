@@ -44,6 +44,8 @@ public:
     // The shell asks for that copy again while none comes ("AGAIN"), and a busy browser may then make several, one right after the other: how
     // long the loan goes on after each while some are still to come. Once the former copy is given back, nothing is taken back any more.
     static constexpr int kMoreMs = 800;
+    // And after the last: the shell may be asking once more at that very moment, before it reads "COPIED".
+    static constexpr int kLastMs = 100;
     static constexpr qsizetype kAddressBytes = 4096;
 
     using Output = std::function<void(const QByteArray &line)>;
@@ -79,6 +81,7 @@ private:
     bool lend();
     void leaveCopy();
     bool letGo();
+    bool byWindow() const;
     void take();
     void send(const QByteArray &mime, int fd);
     void giveBack(const QByteArray &outcome);
@@ -108,7 +111,7 @@ private:
     bool m_late = false; // the last one is waited for past the time
     QByteArray m_outcome; // the browser's answer, "ADDRESS <address>" or the reason, while others may still come
     int m_toCome = 0; // the copies asked for that did not come
-    QTimer m_more; // runs for kMoreMs after each, while some are to come
+    QTimer m_more; // runs for kMoreMs after each while some are to come, for kLastMs after the last
     QSocketNotifier *m_notifier = nullptr;
     QList<QPair<QByteArray, QByteArray>> m_kept;
     qint64 m_keptBytes = 0;
