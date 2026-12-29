@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Le test à l'aveugle (D1b)</title>
+<!-- Shown by tests/visual/d1b.sh beside its captures; the procedure is docs/testing/d1-protocol.md. Offline: no request leaves the page. -->
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; background: #808080; color: #fff; font: 20px/1.5 sans-serif; }
+  main { max-width: 44em; padding: 1em; }
+  img, iframe { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; border: 0; background: #808080; }
+  button { font: inherit; padding: .5em 1.2em; margin: .3em .5em .3em 0; }
+  input, select, textarea { font: inherit; padding: .3em; }
+  label { display: block; margin: .6em 0; }
+  textarea { width: 100%; height: 16em; font: 15px monospace; }
+</style>
+<main id="page"></main>
+<script>
+const SETS = [/*SETS*/], BUILD = "/*BUILD*/";
+const CAPTURES = [["1-bureau", "Le bureau"], ["2-fenetre", "Une fenêtre"], ["3-overview", "La vue d'ensemble"], ["4-capsule", "La capsule"]];
+const page = document.getElementById("page"), KEY = "grassfield-d1b " + BUILD;
+const people = JSON.parse(localStorage.getItem(KEY) || "[]");
+const escape = text => String(text).replace(/[&<>"|\n]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c] || " ");
+const wait = seconds => new Promise(done => setTimeout(done, seconds * 1000));
+const shuffled = list => list.map(item => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(pair => pair[1]);
+
+// One screen of the page; resolves with the pressed button's value.
+function ask(html, buttons) {
+  return new Promise(done => {
+    page.innerHTML = html + "<p>" + buttons.map(([value, text]) => `<button data-value="${value}">${text}</button>`).join("") + "</p>";
+    (page.querySelector("input, textarea") || page.querySelector("button")).focus();
+    for (const button of page.querySelectorAll("button"))
+      button.onclick = () => done({value: button.dataset.value, fields: Object.fromEntries([...page.querySelectorAll("[name]")].map(f => [f.name, f.value.trim()]))});
+  });
+}
+
+// A picture for so many seconds, already loaded when the time starts; then the grey ground.
+async function show(set, capture, seconds) {
+  const picture = new Image();
+  picture.src = `${set}/${capture}.png`;
+  await picture.decode();
+  page.replaceChildren(picture);
+  await wait(seconds);
+  page.replaceChildren();
+}
+
+async function person() {
+  const start = await ask(`<h1>Personne ${people.length + 1}</h1>
+    <label>Captures <select name="set">${SETS.map(s => `<option${s === "sombre-horizon" ? " selected" : ""}>${s}</option>`).join("")}</select></label>
+    <label>Son ordinateur principal est un Mac depuis un an ou plus <select name="mac"><option>non</option><option>oui</option></select></label>
+    <label>Les autres systèmes de tous les jours <input name="others"></label>
+    <p>Aucun nom. Dites seulement : « Vous allez voir quatre écrans d'un ordinateur, un à la fois, chacun pendant quelques secondes. »</p>`,
+    [["go", "Commencer"], ...(people.length ? [["end", "Voir les résultats"]] : [])]);
+  if (start.value === "end") return false;
+  const row = {...start.fields, mac1: {}, system: {}};
+  for (const [capture] of shuffled(CAPTURES)) {
+    await ask("<p>Prêt ?</p>", [["go", "Montrer"]]);
+    await show(row.set, capture, 3);
+    const from = performance.now(), answer = await ask("<h1>Était-ce un Mac ?</h1>", [["non", "Non"], ["oui", "Oui"], ["ne sait pas", "Je ne sais pas"]]);
+    row.mac1[capture] = [answer.value, ((performance.now() - from) / 1000).toFixed(1)];
+  }
+  await ask("<p>Voici une planche, pendant vingt secondes. Aucun commentaire.</p>", [["go", "Montrer"]]);
+  page.innerHTML = '<iframe src="planche/brandboard.html"></iframe>';
+  await wait(20);
+  for (const [capture] of shuffled(CAPTURES)) {
+    await ask("<p>Prêt ?</p>", [["go", "Montrer"]]);
+    await show(row.set, capture, 5);
+    const from = performance.now();
+    const answer = await ask('<h1>Quel système est-ce ?</h1><label>Ses mots <input name="words"></label>', [["oui", "Grassfield, ou ce que montrait la planche"], ["non", "Un autre système, ou ne sait pas"]]);
+    row.system[capture] = [answer.value, ((performance.now() - from) / 1000).toFixed(1), answer.fields.words];
+  }
+  row.why = (await ask('<h1>Qu\'est-ce qui vous l\'a dit ?</h1><label>Ses mots, tels quels <input name="why" size="50"></label>', [["go", "Terminer"]])).fields.why;
+  people.push(row);
+  localStorage.setItem(KEY, JSON.stringify(people));
+  return true;
+}
+
+// The report of docs/testing/d1-protocol.md: a set at a time, a person fails a question when one capture fails it.
+function report() {
+  const lines = [`# D1b, ${new Date().toISOString().slice(0, 10)}, Grassfield ${BUILD}`];
+  for (const set of SETS) {
+    const rows = people.filter(p => p.set === set);
+    if (!rows.length) continue;
+    const notMac = rows.filter(p => CAPTURES.every(([c]) => p.mac1[c][0] === "non")).length, known = rows.filter(p => CAPTURES.every(([c]) => p.system[c][0] === "oui")).length;
+    lines.push("", `## ${set}`, "", `- « Pas un Mac » pour les quatre captures : ${notMac} sur ${rows.length} (il en faut 7 sur 8)`, `- Grassfield reconnu sur les quatre : ${known} sur ${rows.length} (il en faut 6 sur 8)`,
+      `- Personnes sur Mac : ${rows.filter(p => p.mac === "oui").length} (il en faut 4 sur 8)`, "", `| Personne | Mac | Autres | ${CAPTURES.map(c => c[1] + " : un Mac ?").join(" | ")} | ${CAPTURES.map(c => c[1] + " : Grassfield ?").join(" | ")} | Ce qui l'a dit |`,
+      "|" + "---|".repeat(4 + 2 * CAPTURES.length));
+    rows.forEach((p, i) => lines.push(`| ${i + 1} | ${p.mac} | ${escape(p.others)} | ${CAPTURES.map(([c]) => p.mac1[c].join(", ") + " s").join(" | ")} | ${CAPTURES.map(([c]) => `${p.system[c][0]}, ${p.system[c][1]} s ${escape(p.system[c][2])}`.trim()).join(" | ")} | ${escape(p.why)} |`));
+  }
+  return lines.join("\n");
+}
+
+(async () => {
+  while (true) {
+    if (await person()) continue;
+    const next = await ask(`<h1>Les résultats</h1><p>Copiez ce texte dans le rapport.</p><textarea readonly>${report()}</textarea>`, [["back", "Une autre personne"], ["clear", "Tout effacer"]]);
+    if (next.value === "clear" && confirm("Effacer les réponses de toutes les personnes ?")) {
+      people.length = 0;
+      localStorage.removeItem(KEY);
+    }
+  }
+})();
+</script>
+</html>

@@ -143,17 +143,16 @@ gate_power_text() { # <gate_power's line>
   echo "$source, $profile"
 }
 
-# Why a measurement on the owner's session has no verdict because of its power, or nothing when it can have one. The thresholds are
-# those of mains; the owner has not set those of battery yet. The power is read at the start and at the end: a charger plugged in
-# between makes two halves of nothing.
+# Why a measurement on the owner's session has no verdict because of its power, or nothing when it can have one. The owner set the
+# thresholds of both conditions (Q-166); any other power is neither. It is read at the start and at the end: a charger plugged in between
+# makes two halves of nothing.
 gate_no_verdict() { # <power at the start> <power at the end>
   if [[ $1 != "$2" ]]; then
     echo "the power changed during the measurement: $(gate_power_text "$1"), then $(gate_power_text "$2")"
     return
   fi
   case $(gate_condition "$1") in
-    mains) ;;
-    battery) echo "$(gate_power_text "$1"): the owner has not set the thresholds on battery yet (Q-164)" ;;
+    mains | battery) ;;
     *) echo "$(gate_power_text "$1"): the gate is measured on mains in Balanced, and on battery in Low Power Mode" ;;
   esac
 }
