@@ -13,10 +13,12 @@ Sheet {
     property var backups: null
     readonly property string tag: "backup.excludes.act"
     readonly property var folders: root.backups !== null ? root.backups.excludes : []
+    readonly property var mounts: root.backups !== null ? root.backups.mounts : []
     readonly property string home: root.backups !== null ? root.backups.home : ""
 
     title: qsTr("Folders left out of the backups")
-    message: qsTr("Caches, the Trash and the backups themselves are always left out.")
+    message: [qsTr("Caches, the Trash, the backups themselves, and other disks and volumes inside your home folder are always left out."), root.mounts.length === 0 ? ""
+        : qsTr("Not saved now: %1.").arg(root.mounts.map(p => Backups.shortPath(p, root.home)).join(", "))].filter(s => s !== "").join(" ")
     confirmText: qsTr("Done")
     showCancel: false
 

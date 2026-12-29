@@ -21,14 +21,16 @@ What must not be seen in a list of processes comes on its standard input.
 
 | Verb | For | Does |
 |---|---|---|
-| `state` | Settings, Files | what is set up, where each place is now, the last results, the next run, a run's progress; starts no restic |
+| `state` | Settings, Files | what is set up, where each place is now, the last results, the next run, a run's progress; this computer's name (`host`), the other disks and volumes in the home (`mounts`), the recovery sheet's file while one that was saved or used is on the home's disk (`sheetHere`), whether the last one was saved elsewhere (`sheetAway`) and whether it is older than what it is for (`sheetOlder`); starts no restic |
 | `setup` (stdin) | Settings | a place: `{kind: folder \| s3 \| sftp \| smb \| webdav \| rclone, name, path \| endpoint, bucket, region, accessKey, secretKey, plain? \| host, port, user, folder, key?, sheet?, connect?}`; `smb`: `host` (an address, `smb://server/share/folder`), `user`, `password`; `webdav`: `endpoint`, `user`, `password`; `rclone`: `remote`; `plain`: `http://` is accepted |
 | `remove ID` | Settings | forgets a place; its backups stay there |
-| `sheet FILE` | Settings | writes the recovery sheet |
+| `sheet FILE` | Settings | writes the recovery sheet, never over one that holds a key it does not write |
 | `set` (stdin) | Settings | `{automatic, pauseHours, excludes, keep: year \| all}` |
+| `older` | Settings | how many backups "One year" would remove, by a removal on trial, and the places that could not be asked (`unknown`) |
+| `repair` | Settings | puts a `backup.json` that cannot be read aside (`backup-damaged-….json`, beside it), so that the places can be set up again; refused when it can be read |
 | `clouds` | Settings | the clouds of the person's own rclone: their names and types |
 | `now`, `stop` | Settings | starts, stops the unit |
-| `snapshots ID` | Settings | a place's backups, newest first; `own`: made by this account of this computer, else `host` says whose |
+| `snapshots ID` | Settings | a place's backups, newest first; `own`: made by this account of this computer, else `host` says whose, and `owner` tells two computers of one name apart |
 | `restore` (stdin) | Settings | `{destination, snapshot, mode: new \| place, items}`: starts the restore's unit |
 | `versions PATH` | Files | the different versions of an item, each with the places that have it; `from`: the other computer, when no backup of this one has it |
 | `list ID SNAPSHOT PATH` | Files | what a folder held |
@@ -37,7 +39,7 @@ What must not be seen in a list of processes comes on its standard input.
 | `run [--scheduled]`, `run-restore` | the units | the work |
 
 Reasons, which Settings and Files turn into sentences: `absent` (the disk is not connected), `missing` (the place is there, not the backups),
-`other` (another repository there), `none` (no backups there), `needsKey`, `key`, `vault` (locked, or without the key), `sheet`,
+`other` (another repository there), `none` (no backups there), `needsKey`, `key`, `vault` (locked, or without the key), `sheet` (not a recovery sheet), `nosheet` (not saved yet), `othersheet` (the file holds other keys),
 `offline`, `login`, `hostkey`, `metered`, `full` (the place), `homefull` (this computer's disk), `readonly`, `busy`, `occupied`, `already`, `outside`, `trash`,
 `kept` (the Vault, the settings of the backups or a place would be replaced), `onplace` (a sheet with the backups), `plain` (no encryption, not accepted),
 `stopped`, `interrupted` (killed, or the computer stopped), `program` (restic is not installed), `unit`, `state` (`backup.json` damaged or of a later version), `address`, `bucket`, `user`, `port`, `folder`, `share` (no such
@@ -50,15 +52,33 @@ Setting up
   that name with other files in it is refused. Nothing is ever formatted.
 - BK2. A disk is known by its file system's identifier and the folder on it, wherever it is mounted. A place is used only when
   its repository answers with the key and has the identifier recorded at set-up.
-- BK3. The first place makes the key. The next ones take the same key, so one sheet opens them all.
+- BK3. The first place makes the key. The next ones take the same key, so one sheet opens them all. The password of another program's
+  backups opens these only: a new place beside them gets a key of ours, whose sheet is asked for. A place set up before keeps the key it has.
 - BK4. No automatic backup before the recovery sheet is saved. The program writes it, readable by the person only; its key is in
   no other file. The sheet is the one text of Grassfield that names restic and its commands (an exception to
   `docs/design-system.md` section 13): it must work without Grassfield. Settings names S3, SSH, WebDAV and rclone where the fields need
   them: a provider's page uses these words, and there are no others.
-  The sheet is refused in a place, and on a disk that is one (`onplace`): another folder is asked for.
+  The sheet is refused in a place, and on a disk that is one (`onplace`): another folder is asked for. It never takes the place of a file that
+  holds a key it does not write, or that names a place it does not name (`othersheet`): Settings proposes a name with this computer's name and the date, then the same with a number.
+  Its restic command names this account of this computer (`--tag`), and a line says how to list the others. Under the keys it says what each
+  server or cloud asks for as well (its password, its keys, the sign-in), which is not on it. While it is on the disk of the home, Settings says
+  where, and that it would be lost with the files; once another is saved elsewhere, that this one still gives the key to whoever reads the files.
+  It says to delete it only when that other one holds every key and every place that it holds (`sheetSpare`, by the text that was compared). Else it may be the only way to
+  other backups, those of a place that was removed for example: Settings says to keep it, and to copy it elsewhere too.
+  A sheet that was saved before one of the places, or before this computer had its present identifier (it was set up again), still opens the
+  backups but does not name that place, or gives the command for the older ones: Settings asks to save it again (`sheetOlder`), before all that is said of where it is, and no
+  backup waits for it. It is written whole or not at all, on a USB key too: the one it takes the place of may be the only one. A place whose sheet is not saved has the reason `nosheet`; the others go on, and "Back Up Now"
+  asks for the sheet when no place has it.
 - BK5. "Use Existing Backups…" takes the key typed (case, spaces and dashes do not matter; O reads as 0, I and L as 1) or the sheet
   itself. It also opens what restic or Déjà Dup made there, with the password given to them: listed, read and restored, never removed. And
-  Déjà Dup opens what Grassfield made, with the key of the sheet (ADR-0104 section 9, checked with Déjà Dup 50.2).
+  Déjà Dup opens what Grassfield made, with the key of the sheet (ADR-0104 section 9, checked with Déjà Dup 50.2). Each key of the sheet is
+  tried, and what is typed is tried as our key, then as it is. The field hides it, since it may be a password of the person's own, until
+  "Show the key"; it stays when it is refused.
+- BK28. A place in the list whose key the Vault no longer has gets it back the same way: "Use Existing Backups…", the place, its sheet. The key
+  goes into the Vault only once it has opened this place's own backups; its settings and its backups stay. With its key there, it is `already` in the list.
+- BK29. When `backup.json` cannot be read, no backup is made: one notification, and Settings says it with "Set Up Again…" (`repair`), then
+  "Use Existing Backups…". The backups and the keys in the Vault stay where they are; the folders left out are to be chosen again, which the
+  row says. The program never writes a file that it would refuse to read: the names it keeps are cut to 512 characters, by the middle.
 
 - BK24. A shared folder, a WebDAV server and a cloud of the person's own rclone go through rclone, an optional package (ADR-0104 section
   8). Without it, the sheet says so and "Install rclone…" opens the terminal set-up. An address is taken however people have it
@@ -72,11 +92,18 @@ Backing up
   "Back Up Now" does not.
 - BK8. The first folder or disk present gets the backup, and the other places the backups they miss. Without one, each server is
   backed up to. When the first one turns out damaged, the others are backed up to directly, and Settings says it is damaged until a whole
-  verification (at the next run) finds nothing. "Last backup" of a place is a backup that was read back in its list.
+  verification (at the next run) finds nothing. "Last backup" of a place is a backup that was read back in its list. Damage, found there or by
+  the monthly verification, is told once in a notification; the pane's first line and the place's row say it before any date. A failure is
+  called damage only when the place is still there and answers after it: a disk pulled out while it is read fails the same way. A server's
+  failed verification is made a second time first. Else the verification is made at the next run.
 - BK9. Left out: `~/.cache`, folders tagged as caches, the Trash, sandboxed apps' caches, the places themselves, other file
-  systems, unfinished restores, and the folders the person adds.
+  systems, unfinished restores, and the folders the person adds. The other disks that open inside the home are named in "Folders left out"
+  (from `/proc/self/mountinfo`; a second way to a folder of the same disk is not one), and so are the separate volumes of btrfs, which restic takes
+  for other file systems (asked of the system, `BTRFS_IOC_GET_SUBVOL_ROOTREF`), but for those of the Trash and the volumes of the containers' storage (`~/.local/share/containers/storage/btrfs`). The files that a backup could not read are counted beside
+  its date, and named in the place's sheet (the first 5 of the 100 kept).
 - BK10. Kept per place: everything of the last day, then 24 hourly, 7 daily, 5 weekly and 12 monthly, and the first one of all until there
-  are that many. Or everything, when the person chooses "Everything, until the space runs out". Only this account's own backups are counted and removed: each has a tag with an identifier made once, kept in
+  are that many. Or everything, when the person chooses "Everything, until the space runs out". Going back
+  to one year asks first, with the number of backups that will go (`older`). Only this account's own backups are counted and removed: each has a tag with an identifier made once, kept in
   `backup.json`. Two computers of one name can share a place. The backups of another one, of an earlier installation, or of this program
   before it had the identifier, or of another program (restic itself, Déjà Dup), are listed ("from “moss”"), restored like the others, and never removed here. A home copied to a
   second computer makes an identifier of its own there: `backup.json` also names the computer that wrote it, by a value made from
@@ -94,9 +121,11 @@ Backing up
   for, and is counted again after each removal. A count that cannot be had: nothing goes. When the room that was counted is there and the
   backup still does not fit, nothing more goes; and a place that gave up backups for a count that proved
   wrong gives up no more (`gaveUp` in `backup.json`) before a backup works there or the person changes what is saved or kept. A run removes a
-  quarter eight times at most, and the next one goes on. A file that a killed backup was writing goes a day later.
+  quarter eight times at most, and the next one goes on. A file that a killed backup was writing goes a day later. A full place's sheet
+  advises only what can help there: keeping less when everything is kept, and never for the backups that this computer did not make, which it counts.
 - BK12. A place of this computer is tidied once a day, a server once a week. Each is verified once a month: all of its lists, and 5 %
-  of the data of a folder or a disk. All three wait while a lock of the last 30 minutes is there: another computer is at work.
+  of the data of a folder or a disk. One that does not end (stopped, out of memory) says nothing of the place: a line in the journal, and the next run tries
+  again. All three wait while a lock of the last 30 minutes is there: another computer is at work.
   An older lock is taken away, and then they wait 10 minutes at least, which puts them in a later run: only a clock said that it was old, and
   a program at work writes its lock again within 5. After the lock of a program that was removing things, the backup waits as long (`busy`).
   A date more than an hour ahead says nothing, nor does a damaged or empty lock: the date of the lock's file decides, and without one
@@ -115,6 +144,8 @@ Getting back
   its path, to a folder "Replaced by a restore (date)". Everything is first read into a hidden folder of the home; then each item takes its
   place with one rename. After a stop, a failure, a power cut or a full disk every file is whole, today's or the older one, and Settings names
   the folder where the replaced ones are. A folder that exists keeps its rights. The hidden folder of an interrupted restore goes a day later.
+  Before a restore in place, Settings says to close the apps, and to log out afterwards: one that stays open goes on with the files that
+  were set aside. When several computers have backups in the place, no backup is chosen in advance, and those of one name have a number each.
 - BK18. In place, the Vault's files, `backup.json` and the places in the home are left alone, whatever holds them has become since. A folder
   that is a link to a folder now is left as it is, and what is on another disk. Files that are not in the backup stay. Only what was chosen changes. A program that
   ran as its owner (set-user-ID, set-group-ID) comes back without that right, here, in a new folder and from Files. The items that did
@@ -147,11 +178,11 @@ System snapshots (ADR-0105)
 ## Tests
 - `tests/unit/backup/tst_logic.cpp`: the key, the destinations and what they refuse, restic's words and lists, versions, names.
   `tst_placing.cpp`: how a restored item takes its place (`placing.h`).
-- `tests/integration/backup.sh`: the program with the real restic on a scratch home: about 70 checks (set-up, copies, conditions, failures,
-  versions, restores, another computer).
+- `tests/integration/backup.sh`: the program with the real restic on a scratch home: about 120 checks (set-up, copies, conditions, failures,
+  versions, restores, another computer; the sheets and the keys of several places, a Vault that lost its keys, damaged settings).
 - `tests/integration/backup_safety.sh`: what must never be lost, with the real restic: a restore killed after each rename, stopped or without room,
   names that are not text, damaged items; the locks (old, damaged, empty, dated in the future) and the backups of another computer; a wrong
-  clock; what restic and ssh are given; a full disk whose old backups would go for nothing, one where they make the room, and what a wrong
+  clock; a disk pulled out while it is read; the volumes of btrfs (with `GRASSFIELD_TEST_BTRFS`, a folder there); what restic and ssh are given; a full disk whose old backups would go for nothing, one where they make the room, and what a wrong
   count of that room costs at most.
 - `tests/integration/backup_places.sh`: the same program with a real Samba, a real WebDAV server (rclone's) and a cloud of rclone's own
   settings: the refusals, backups, copies, versions, a full restore elsewhere, a server gone, a damaged lock, a place without room, what is kept, and the
@@ -189,5 +220,6 @@ session, In Progress, sleep during a backup, and everything of the system snapsh
 - Google Drive and OneDrive ask for `rclone config` in a terminal first: a sign-in button needs an application registered in the owner's
   name (ADR-0104 section 8).
 - An SFTP server needs an SSH key and must already be known to SSH: Settings says so, and does not add it.
+- A verification that never ends, on a computer without the memory for it, is said in the journal only, not in Settings.
 - One home folder per account; each account sets up its own.
 - The rescue key and a restore during an installation belong to the Grassfield image (ADR-0045 OC-15), not to this repository.

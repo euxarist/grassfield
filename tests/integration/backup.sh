@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # grassfield-backup against the real restic, on a scratch home (ADR-0104; docs/specs/backup.md, "Tests"): set-up and the recovery
 # sheet, a backup and its copies, the failures (disk gone, another repository in its place, wrong key, a full disk, an interruption), a file's
-# versions, a version put back beside or in place, a full restore in a new folder and in place, on another computer with the sheet.
+# versions, a version put back beside or in place, a full restore in a new folder and in place, on another computer with the sheet; the keys and
+# the sheets of several places, a Vault that lost its keys, what is said of what is not saved.
 # No real home, Vault, unit or notification is touched: a development process with its own HOME and a test Vault (ADR-0019). SKIP
-# without restic. Its two halves run side by side (about 45 s: every restic command
+# without restic. Its three parts run side by side (about 45 s: every restic command
 # spends a third of a second on the key alone).
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -14,7 +15,8 @@ command -v jq >/dev/null || { echo "SKIP backup: jq is not installed"; exit 0; }
 bin=${GRASSFIELD_BACKUP_BIN:-$root/.dev/build/grassfield-backup}
 
 t=$(mktemp -d)
-trap 'chmod -R u+rwx "$top" 2>/dev/null; rm -rf "$top"' EXIT
+other=$(mktemp -d /dev/shm/grassfield-backup.XXXXXX) # on another disk than the scratch homes
+trap 'chmod -R u+rwx "$top" 2>/dev/null; rm -rf "$top" "$other"' EXIT
 top=$t
 pids=()
 # shellcheck source=tests/integration/backup-lib.sh
@@ -52,10 +54,11 @@ part_one() {
   is "the same place twice is refused" "$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb\"}" | jq -r .reason)" already
   mkdir -p "$t/busy/Grassfield Backups" && touch "$t/busy/Grassfield Backups/mine"
   is "a folder of that name with other files is refused" "$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/busy\"}" | jq -r .reason)" occupied
-  is "no backup before the recovery sheet" "$(gb run --scheduled; json '.destinations[0].lastResult')" sheet
+  is "no backup before the recovery sheet" "$(gb run --scheduled; json '.destinations[0].lastResult')" nosheet
   is "the sheet is saved" "$(gb sheet "$t/sheet.txt" | jq -r .ok)" true
   ok "the sheet holds the key" grep -qF "$key" "$t/sheet.txt"
   is "the sheet is private" "$(mode "$t/sheet.txt")" 600
+  is "and nothing waits for it any more" "$(json '"\(.waiting)\(.destinations[0].lastResult)"')" null
 
   echo "backup"
   gb set <<<"{\"excludes\":[\"$home/Videos\"]}" >/dev/null
@@ -254,14 +257,234 @@ part_two() {
   is "ours are beside them, and nothing was removed" "$(gb snapshots "$id" | jq -c '[.snapshots[].own]') $(theirs snapshots --tag=deja-dup | jq length)" "[true,false] 1"
 }
 
-# Each half in a process and a folder of its own.
-for part in one two; do
+part_three() {
+  folder() { jq -nc --arg p "$t/$1" --argjson more "${2:-{\}}" '{kind: "folder", path: $p} + $more'; } # the request for a place
+  bring() { (mkdir -p "$c/new" && cd "$c/new" && RESTIC_PASSWORD=$1 bash -c "$(grep -F "restic -r '$2" "$3" | sed "s|^ *restic|$restic|")" >/dev/null 2>&1; cat "restored$home/f" 2>/dev/null); }
+  mkdir -p "$t"/{old,new,shared,shared2,theirs,ours,far,stick}
+
+  echo "the sheet of one place, then of another"
+  computer one
+  echo "of ada" >"$home/f"
+  id=$(gb setup <<<"$(folder old)" | jq -r .id)
+  key=$(key "$id")
+  gb sheet "$t/stick/sheet.txt" >/dev/null
+  gb run
+  gb remove "$id" >/dev/null
+  id=$(gb setup <<<"$(folder new)" | jq -r .id)
+  is "a sheet that opens other backups is not written over" "$(gb sheet "$t/stick/sheet.txt" | jq -r .reason) $(grep -cF "$key" "$t/stick/sheet.txt")" "othersheet 1"
+  is "nor saved for that" "$(json '.destinations[0].sheet')" false
+  is "under another name it is" "$(gb sheet "$t/stick/second.txt" | jq -r .ok) $(gb sheet "$t/stick/second.txt" | jq -r .ok)" "true true"
+  echo "a letter" >"$t/stick/letter.txt"
+  is "a file that is not a sheet is the person's to replace" "$(gb sheet "$t/stick/letter.txt" | jq -r .ok)" true
+  chmod 000 "$t/stick/letter.txt"
+  is "one that cannot be read stays" "$(gb sheet "$t/stick/letter.txt" | jq -r .reason)" readonly
+  is "the first sheet still opens the first place" "$(gb setup <<<"$(folder old "$(jq -nc --arg s "$t/stick/sheet.txt" '{sheet: $s, connect: true}')")" | jq -c '[.existing, .sheet]')" "[true,true]"
+  is "a sheet in the home is known to be there" "$(gb sheet "$home/sheet.txt" | jq -r .sameDisk) $(gb state | jq -r .sheetHere)" "true $home/sheet.txt"
+  gb sheet "$other/sheet.txt" >/dev/null
+  is "still, once there is one elsewhere that holds as much" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$home/sheet.txt true true"
+  echo "and a word of the person" >>"$home/sheet.txt"
+  is "not one that was written since: only what was read can go" "$(gb state | jq -r .sheetSpare)" false
+  gb sheet "$home/sheet 2.txt" >/dev/null
+  is "the last of two is named" "$(gb state | jq -r .sheetHere)" "$home/sheet 2.txt"
+  rm "$home/sheet 2.txt"
+  is "then the one that is still there" "$(gb state | jq -r .sheetHere)" "$home/sheet.txt"
+  rm "$home/sheet.txt"
+  is "wherever it is on that disk, the one that was used first" "$(gb state | jq -r .sheetHere)" "$t/stick/sheet.txt"
+  rm "$t/stick/sheet.txt"
+  is "then the one that was saved" "$(gb state | jq -r .sheetHere)" "$t/stick/letter.txt"
+  rm -f "$t/stick"/*.txt
+  is "until each is moved" "$(gb state | jq -r .sheetHere)" ""
+  before=$(cat "$other/sheet.txt")
+  is "a sheet that cannot be written whole leaves the one that was there" \
+    "$(trap '' XFSZ; ulimit -f 1; gb sheet "$other/sheet.txt" | jq -r .reason) $([[ $(cat "$other/sheet.txt") == "$before" ]] && echo whole)" "readonly whole"
+
+  echo "a sheet that is older than what it is for"
+  computer old
+  echo "of 2025" >"$home/f"
+  mkdir -p "$t"/{one,two}
+  gb setup <<<"$(folder one)" >/dev/null
+  gb sheet "$t/old.txt" >/dev/null
+  gb run
+  is "a new sheet is up to date" "$(gb state | jq '.sheetOlder')" false
+  gb setup <<<"$(folder two)" >/dev/null
+  is "until a place is added with its key, which holds up nothing" "$(gb state | jq '.sheetOlder') $(gb run; json '[.destinations[].lastResult] | join(" ")')" "true ok ok"
+  gb sheet "$t/old.txt" >/dev/null
+  is "then the sheet names it" "$(gb state | jq '.sheetOlder') $(grep -c "$t/two" "$t/old.txt")" "false 2"
+  key=$(key "$(json '.destinations[0].id')")
+  rm -r "$home/.local/state/grassfield" "$c/vault.json" # the computer is set up again
+  sleep 1
+  echo "of 2026" >"$home/f"
+  gb setup <<<"$(folder one "$(jq -nc --arg s "$t/old.txt" '{sheet: $s, connect: true}')")" >/dev/null
+  gb run
+  is "it says so when the computer was set up again" "$(gb state | jq '.sheetOlder') $(json '.destinations[0].lastResult')" "true ok"
+  is "a sheet that says where other backups are is not written over" "$(gb sheet "$t/old.txt" | jq -r .reason) $(grep -c "$t/two" "$t/old.txt")" "othersheet 2"
+  gb sheet "$t/newer.txt" >/dev/null
+  is "and a new one brings back the last backup" "$(gb state | jq '.sheetOlder') $(bring "$key" "$t/one" "$t/newer.txt")" "false of 2026"
+  gb sheet "$other/newer.txt" >/dev/null
+  rm "$t/newer.txt"
+  is "the one that was used is still there, and named, not as one to delete: it says where other backups are" \
+    "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$t/old.txt true false"
+
+  echo "a place removed, then another with a key of its own"
+  computer two
+  echo "of ada" >"$home/f"
+  mkdir -p "$t"/{gone,next}
+  id=$(gb setup <<<"$(folder gone)" | jq -r .id)
+  gb sheet "$home/first.txt" >/dev/null
+  gb run
+  gb remove "$id" >/dev/null
+  gb setup <<<"$(folder next)" >/dev/null
+  gb sheet "$other/second.txt" >/dev/null
+  is "the only sheet of the first is never one to delete" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway) \(.sheetSpare)"')" "$home/first.txt true false"
+  is "it still opens it" "$(gb setup <<<"$(folder gone "$(jq -nc --arg s "$home/first.txt" '{sheet: $s, connect: true}')")" | jq -r .existing)" true
+  gb sheet "$other/both.txt" >/dev/null
+  is "it is one once a sheet elsewhere opens both" "$(gb state | jq -r '"\(.sheetHere) \(.sheetSpare)"')" "$home/first.txt true"
+  rm "$other/second.txt" "$other/both.txt"
+
+  echo "two computers in one place"
+  computer ada
+  echo "of ada" >"$home/f"
+  id=$(gb setup <<<"$(folder shared)" | jq -r .id)
+  key=$(key "$id")
+  gb sheet "$t/ada.txt" >/dev/null
+  gb run
+  computer ben
+  echo "of ben" >"$home/f"
+  id=$(gb setup <<<"$(folder shared "$(jq -nc --arg s "$t/ada.txt" '{sheet: $s, connect: true}')")" | jq -r .id)
+  gb sheet "$t/ben.txt" >/dev/null
+  sleep 1
+  gb run
+  is "each place knows how many are not of this computer" "$(json '.destinations[0].others')" 1
+  is "the command of ben's sheet brings ben's files back" "$(bring "$key" "$t/shared" "$t/ben.txt")" "of ben"
+  computer ada
+  is "that of ada's, hers, although his are newer" "$(bring "$key" "$t/shared" "$t/ada.txt")" "of ada"
+
+  echo "a Vault that lost its keys"
+  mv "$c/vault.json" "$c/lost.json"
+  id=$(json '.destinations[0].id')
+  gb run --scheduled
+  is "it is told" "$(json '.destinations[0].lastResult') $(gb setup <<<"$(folder shared2)" | jq -r .reason) $(gb setup <<<"$(folder shared)" | jq -r .reason)" "vault vault vault"
+  is "a key that does not open the backups is not taken" "$(gb setup <<<"$(folder shared '{"connect":true,"key":"1234"}')" | jq -r .reason) $(key "$id" 2>/dev/null)" "key "
+  is "the sheet gives it back to the place in the list" "$(gb setup <<<"$(folder shared "$(jq -nc --arg s "$t/ada.txt" '{sheet: $s, connect: true}')")" | jq -r .id) $(json '.destinations | length') $(key "$id")" "$id 1 $key"
+  is "and nothing waits any more" "$(json '"\(.waiting)\(.destinations[0].lastResult)"')" null
+  gb run --scheduled
+  is "the backups go on" "$(json '.destinations[0].lastResult')" ok
+  is "with its key there, it is in the list already" "$(gb setup <<<"$(folder shared "$(jq -nc --arg s "$t/ada.txt" '{sheet: $s, connect: true}')")" | jq -r .reason)" already
+
+  echo "beside the backups of another program"
+  computer cleo
+  echo "of cleo" >"$home/f"
+  RESTIC_PASSWORD='my own words 1' "$restic" -q -r "$t/theirs/restic" init
+  id=$(gb setup <<<"$(folder theirs/restic '{"key":"my own words 1"}')" | jq -r .id)
+  a=$(gb setup <<<"$(folder ours)")
+  id2=$(jq -r .id <<<"$a")
+  key=$(key "$id2")
+  ok "a new place gets a key of ours" grep -qE '^([0-9A-HJKMNP-TV-Z]{5}-){5}[0-9A-HJKMNP-TV-Z]{5}$' <<<"$key"
+  is "whose sheet is asked for" "$(jq -r .sheet <<<"$a")" false
+  gb run
+  is "until then the first one has its backups, with the key it had" "$(json '[.destinations[].lastResult] | join(" ")') $(key "$id")" "ok nosheet my own words 1"
+  gb sheet "$t/cleo.txt" >/dev/null
+  sleep 1
+  gb run
+  is "then both" "$(json '[.destinations[].lastResult] | join(" ")')" "ok ok"
+  is "a third one takes the key of ours, and its sheet" "$(a=$(gb setup <<<"$(folder far)"); jq -r .sheet <<<"$a"; key "$(jq -r .id <<<"$a")")" "true"$'\n'"$key"
+  is "a sheet that has both is not written over by one that has one" "$(gb remove "$id" >/dev/null; gb sheet "$t/cleo.txt" | jq -r .reason)" othersheet
+  mkdir -p "$t/thirty"
+  RESTIC_PASSWORD=abcdefghjk0123456789mnpqrstvwx "$restic" -q -r "$t/thirty/restic" init
+  is "a password of the form of our keys is tried as it was typed" \
+    "$(gb setup <<<"$(folder thirty/restic '{"key":"abcdefghjk0123456789mnpqrstvwx","connect":true}')" | jq -r .existing)" true
+  computer dan
+  with() { jq -nc --arg s "$t/cleo.txt" '{sheet: $s, connect: true}'; }
+  is "one sheet opens each with its own" "$(gb setup <<<"$(folder ours "$(with)")" | jq -r .existing) $(gb setup <<<"$(folder theirs/restic "$(with)")" | jq -r .existing)" "true true"
+
+  echo "what is not saved is said"
+  computer eve
+  mkdir -p "$home/Documents" "$home/Photos" "$t/eve" "$t/eve2"
+  echo x >"$home/Documents/f"
+  echo x >"$home/Documents/closed"
+  chmod 000 "$home/Documents/closed"
+  printf '1 0 8:1 / / rw - ext4 a rw\n2 1 8:2 / %s rw - ext4 b rw\n3 1 8:3 / %s rw - ext4 c rw\n4 1 8:4 / %s rw - ext4 d rw\n5 1 8:5 / %s rw - ext4 e rw\n6 1 0:9 / %s rw - btrfs f rw\n' \
+    "$home/Photos" "$home/.cache/x" "$home/Left\\040out/x" "$home/.local/share/containers" "$home/.local/share/containers/storage/btrfs/subvolumes/x" >"$c/mounts"
+  gb set <<<"{\"excludes\":[\"$home/Left out\"]}" >/dev/null
+  is "the other disks that open in the home, by name" "$(mountinfo=$c/mounts gb state | jq -c .mounts)" "[\"$home/.local/share/containers\",\"$home/Photos\"]"
+  id=$(gb setup <<<"$(folder eve)" | jq -r .id)
+  key=$(key "$id")
+  gb setup <<<"$(folder eve2)" >/dev/null
+  gb sheet "$t/eve.txt" >/dev/null
+  gb run 2>/dev/null
+  is "the files that could not be read, by name, in each place" "$(json '[.destinations[] | "\(.lastResult) \(.unread) \(.unreadNames[0])"] | unique | join(",")')" "ok 1 $home/Documents/closed"
+  chmod 600 "$home/Documents/closed"
+  gb run
+  # Names that an archive could have: 100 of 4,000 bytes that each take six in the file.
+  python3 -I - "$home/Documents/long" <<'EOF2'
+import os, sys
+os.mkdir(sys.argv[1]); os.chdir(sys.argv[1])
+have = len(sys.argv[1])
+while have + 256 < 3800:
+    os.mkdir("\x01" * 255); os.chdir("\x01" * 255); have += 256
+for i in range(110):
+    os.close(os.open("%03d" % i, os.O_CREAT | os.O_WRONLY, 0))
+EOF2
+  gb run 2>/dev/null
+  is "names of any length never make the settings of the backups too large" \
+    "$(json '[.destinations[].unread] | join(" ")') $(gb state | jq .ok) $(($(stat -c %s "$home/.local/state/grassfield/backup.json") < 1000000))" "110 110 true 1"
+  python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1])' "$home/Documents/long"
+  gb run
+  is "until they are read" "$(json '[.destinations[] | "\(.unread)\(.unreadNames)"] | unique | join(",")')" nullnull
+
+  echo "what one year would remove"
+  gb set <<<'{"keep":"all"}' >/dev/null
+  for m in 05 15 25 35; do # one hour: its last one is kept, and the first of all
+    RESTIC_PASSWORD=$key "$restic" -q -r "$t/eve/Grassfield Backups" backup --tag "grassfield,grassfield-$(json .owner)" --time "$(date -d '700 days ago' +%F) 09:$m:00" "$home" 2>/dev/null
+  done
+  RESTIC_PASSWORD=$key "$restic" -q -r "$t/eve/Grassfield Backups" backup --time "$(date -d '4 years ago' '+%F %T')" "$home" 2>/dev/null
+  mv "$t/eve2" "$t/gone"
+  before=$(snaps "$t/eve" | jq length)
+  a=$(gb older)
+  is "a place that is not there is named" "$(jq -c .unknown <<<"$a")" '["eve2"]'
+  is "nothing goes by asking" "$(snaps "$t/eve" | jq length)" "$before"
+  gb set <<<'{"keep":"year"}' >/dev/null
+  gb run
+  is "as many go as was said" "$(jq -r .count <<<"$a") $((before + 1 - $(snaps "$t/eve" | jq length)))" "2 2"
+
+  echo "the settings of the backups are damaged"
+  echo '{"version":1,"dest' >"$home/.local/state/grassfield/backup.json"
+  is "it is said, once" "$(gb run --scheduled 2>&1 | grep -c '^notification: The backups have stopped') $(gb run --scheduled 2>&1 | grep -c '^notification') $(gb state | jq -r .reason)" "1 0 state"
+  is "they are put aside" "$(gb repair | jq -r .ok) $(cat "$home/.local/state/grassfield"/backup-damaged-*.json) $(gb state | jq -c .destinations)" 'true {"version":1,"dest []'
+  is "and the places set up again with the sheet" "$(gb setup <<<"$(folder eve "$(jq -nc --arg s "$t/eve.txt" '{sheet: $s, connect: true}')")" | jq -r .existing) $(gb run; json '.destinations[0].lastResult')" "true ok"
+  is "good ones stay where they are" "$(gb repair | jq -r .ok) $(json '.destinations | length')" "false 1"
+
+  echo "what opens the place itself"
+  computer far
+  mkdir -p "$home/.local/state/grassfield"
+  jq -nc --arg r "$(printf '%064d' 0)" '{version: 1, destinations: [
+    {id: "00000001", kind: "s3", name: "Storage", endpoint: "https://s3.example.org", bucket: "files", folder: "f"},
+    {id: "00000002", kind: "sftp", name: "Attic — Paris", host: "nas.example", port: 2222, user: "ada", folder: "f"},
+    {id: "00000003", kind: "smb", name: "Drive", host: "nas.example", share: "all", user: "ada", folder: "f"},
+    {id: "00000004", kind: "webdav", name: "Files", endpoint: "https://cloud.example.org/dav", user: "ada", folder: "f"},
+    {id: "00000005", kind: "rclone", name: "Cloud", remote: "drive", folder: "f"}] | map(. + {repository: $r})}' >"$home/.local/state/grassfield/backup.json"
+  jq -nc --arg k "$key" '[range(1; 6) | {key: "0000000\(.)", value: ({key: $k, accessKey: "AKNAME", secretKey: "hush-1", password: "hush-2"} | tojson)}] | from_entries' >"$c/vault.json"
+  is "a sheet for servers is saved, and saved again" "$(gb sheet "$t/far.txt" | jq -r .ok) $(gb sheet "$t/far.txt" | jq -r .ok)" "true true"
+  ok "with the port of a server" grep -qF "  • Attic — Paris — sftp://ada@nas.example:2222/f" "$t/far.txt"
+  sed -i 's|sftp://ada@nas.example:2222/f$|ada@nas.example:f|' "$t/far.txt"
+  is "also over one of rc18, which had no port there" "$(gb sheet "$t/far.txt" | jq -r .ok)" true
+  sed -i 's|:2222/f$|:22022/f|' "$t/far.txt"
+  is "not over one that says another port" "$(gb sheet "$t/far.txt" | jq -r .reason)" othersheet
+  for line in "Storage: the access key and the secret key" "Attic — Paris: an SSH key" "Drive: the name and the password" "Files: the name and the password" "Cloud: the sign-in"; do
+    ok "it says what else is needed ($line)" grep -qF "  • $line" "$t/far.txt"
+  done
+  ok "and holds none of it" bash -c "! grep -qE 'AKNAME|hush' '$t/far.txt'"
+  ok "nothing of the kind for a folder" bash -c "! grep -qF 'You also need' '$t/eve.txt'"
+}
+
+# Each part in a process and a folder of its own.
+for part in one two three; do
   (trap - EXIT; t=$top/$part && mkdir "$t" && "part_$part" && exit $((fails > 0))) >"$top/$part.out" 2>&1 &
   pids+=($!)
 done
 rc=0
 for pid in "${pids[@]}"; do wait "$pid" || rc=1; done
-cat "$top/one.out" "$top/two.out"
+cat "$top"/{one,two,three}.out
 echo
 if ((rc)); then echo "FAIL backup: $(cat "$top"/*.out | grep -c '^  FAIL') failed"; exit 1; fi
 echo "PASS backup"

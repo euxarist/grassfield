@@ -116,7 +116,8 @@ Seven kinds, one or several at once (the last three go through rclone, section 8
 ### 4. The key
 
 - One key per computer, made by `grassfield-backup` from the system's random source: 30 characters of a 32-character alphabet
-  without I, L, O and U, in six groups (150 bits). Every destination set up here uses it.
+  without I, L, O and U, in six groups (150 bits). Every destination set up here uses it. A repository that another program made keeps
+  its own password, which opens that one only.
 - It is kept in the Vault (Secret Service, through libsecret, whose session is encrypted), one item per destination, with the
   server's identifiers. It is never in an argument, an environment variable that we set, a log, `backup.json` or a file, except
   the recovery sheet. restic reads it from a pipe. The accounts of the servers are the one exception: restic reads the S3
@@ -125,11 +126,15 @@ Seven kinds, one or several at once (the last three go through rclone, section 8
   program leaves a core file, wherever it is started.
 - **The recovery sheet is mandatory.** The first automatic backup waits until the sheet has been saved. The program writes the
   file itself (0600), so the key never goes through Settings. It is refused where the backups are (it would be lost with them, or
-  give their key to whoever takes the disk). When the chosen place is on the home's disk, Settings asks for another copy elsewhere.
+  give their key to whoever takes the disk). When the chosen place is on the home's disk, Settings asks for another copy elsewhere. It says what else a server asks for, without giving it, and it is never written
+  over a file that holds a key it does not have: that sheet may be the only way to other backups.
 - Losing both the Vault and the sheet loses the backups. Settings says it before the sheet is saved. There is no other way in,
   and no copy of the key is sent anywhere.
-- Connecting to an existing backup asks for its key, which Settings passes to the program on its standard input and clears at
-  once.
+- Connecting to an existing backup asks for its key, which Settings passes to the program on its standard input. The key is copied from a
+  paper: its field hides it, since it may be a password of the person's own, until "Show the key", and keeps it when it is refused; it is cleared when the sheet closes. The passwords and the keys of the servers
+  are cleared at once.
+- When the Vault has lost the key of a destination in the list, the same way gives it back, once the key has opened that destination's own
+  repository.
 
 ### 5. What is saved, and how long
 
@@ -141,7 +146,7 @@ servers; a full destination is tidied at once and the backup tried again, and a 
 room. Each destination is verified once a month.
 
 The person may choose to keep **everything, until the space runs out** (Déjà Dup's choice, taken from it). Nothing is then removed
-as long as there is room. When a place is full, its oldest quarter of this computer's backups goes, and so on until the new one fits.
+as long as there is room. Going back to the year removes the older ones at the next backup: Settings says how many, and asks. When a place is full, its oldest quarter of this computer's backups goes, and so on until the new one fits.
 The newest backup never goes, nor another computer's. Before the first one goes, two sizes are compared:
 - **What the removal would free**, by restic's own count, a removal on trial: the size of the old backups says more than they free (restic
   keeps together what it wrote together).

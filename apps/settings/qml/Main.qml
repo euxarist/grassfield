@@ -430,6 +430,7 @@ Window {
                 addRequested: connect => addBackupPlace.made().openFor(connect),
                 placeRequested: id => backupPlace.made().openFor(id),
                 sheetRequested: () => recoverySheet.made().openSheet(),
+                keepYearRequested: () => keepYear.made().openSheet(),
                 exclusionsRequested: () => backupExclusions.made().openSheet(),
                 restoreRequested: () => backupRestore.made().openSheet(),
                 snapshotsRequested: () => snapshotsSheet.made().openSheet(),
@@ -2110,6 +2111,13 @@ Window {
         id: recoverySheet
         file: "RecoverySheet.qml"
         given: ({system: sys})
+        follow: ({backups: () => root.backupsState()})
+    }
+
+    LazySheet {
+        id: keepYear
+        file: "KeepYearSheet.qml"
+        given: ({system: sys})
     }
 
     LazySheet {
@@ -2202,5 +2210,5 @@ Window {
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet, installFont, allFonts, hotspotSheet,
-        addBackupPlace, recoverySheet, backupPlace, removeBackupPlace, backupExclusions, backupRestore, snapshotsSheet, startSnapshot]
+        addBackupPlace, recoverySheet, keepYear, backupPlace, removeBackupPlace, backupExclusions, backupRestore, snapshotsSheet, startSnapshot]
 }

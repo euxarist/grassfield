@@ -16,6 +16,7 @@ SettingsPage {
     signal addRequested(bool connect)
     signal placeRequested(string id)
     signal sheetRequested
+    signal keepYearRequested
     signal exclusionsRequested
     signal restoreRequested
     signal snapshotsRequested
@@ -36,6 +37,7 @@ SettingsPage {
     // How the last restore ended (Backups.parseState), null for none or while something runs; and whether its missing items are listed.
     readonly property var lastRestore: root.setUp && !root.running ? root.backups.lastRestore : null
     property bool showMissed: false
+    readonly property string repairTag: "backup.repair.act"
     readonly property string stateFile: root.backend.grassfieldStateDir + "/backup.json"
     // The time the words are for: they are read again with every answer.
     property double now: Date.now()
@@ -88,6 +90,9 @@ SettingsPage {
                 if (tag === "backup.act" && !answer.ok)
                     root.problem = answer.reason;
                 root.refresh();
+                // The damaged settings are put aside: the places come back with their recovery sheet.
+                if (tag === root.repairTag && answer.ok)
+                    root.addRequested(true);
             }
         }
 
@@ -116,11 +121,17 @@ SettingsPage {
     }
 
     StateMessage {
+        objectName: "backupsUnavailable"
+        // Its settings are damaged: never a dead end, as with Settings' own file.
+        readonly property bool damaged: root.installed && root.stateError === "state"
         visible: !root.installed || root.stateError !== ""
         width: parent.width
         glyph: "exclamationmark-triangle"
         text: qsTr("Backups aren’t available")
         detail: root.words.reason(root.installed ? root.stateError : "program")
+            + (damaged ? " " + qsTr("The backups themselves are still in their places: set these up again with your recovery sheet, then choose again the folders to leave out, and whether backups are automatic. The damaged file is kept.") : "")
+        actionText: damaged && !root.system.busy(root.repairTag) ? qsTr("Set Up Again…") : ""
+        onActionTriggered: root.system.backup("repair", [], null, root.repairTag)
     }
 
     StateMessage {
@@ -162,6 +173,8 @@ SettingsPage {
                     return qsTr("Backing up");
                 case "restoring":
                     return qsTr("Restoring");
+                case "damaged":
+                    return qsTr("Damaged data found in “%1”").arg(Backups.damagedPlace(root.backups).name);
                 case "none":
                     return qsTr("No backup yet");
                 }
@@ -174,7 +187,12 @@ SettingsPage {
                 push: true
                 enabled: !root.busy
                 text: root.running ? qsTr("Stop") : qsTr("Back Up Now")
-                onClicked: root.act(root.running ? "stop" : "now", [], null)
+                onClicked: {
+                    if (!root.running && Backups.waitsForSheet(root.backups))
+                        root.sheetRequested(); // nothing would be saved
+                    else
+                        root.act(root.running ? "stop" : "now", [], null);
+                }
             }
         }
 
@@ -226,15 +244,25 @@ SettingsPage {
                 enabled: !root.busy
                 model: [{id: "year", text: qsTr("One year")}, {id: "all", text: qsTr("Everything, until the space runs out")}]
                 value: root.setUp ? root.backups.keep : "year"
-                onPicked: id => root.act("set", [], {keep: id})
+                onPicked: id => {
+                    if (id === "year" && root.backups.keep === "all")
+                        root.keepYearRequested(); // years of backups go: asked first
+                    else
+                        root.act("set", [], {keep: id});
+                }
             }
         }
 
         SettingsRow {
             objectName: "backupsSheet"
             title: qsTr("Recovery sheet")
-            subtitle: root.setUp && root.backups.sheet ? qsTr("Saved. Without it and without this computer, nobody can open the backups.")
-                : qsTr("Not saved yet. Without it, the loss of this computer is the loss of the backups.")
+            subtitle: !root.setUp || !root.backups.sheet ? qsTr("Not saved yet. Without it, the loss of this computer is the loss of the backups.")
+                // First: what is told next is about the one that is saved again.
+                : root.backups.sheetOlder ? qsTr("Saved before one of the places, or this computer, was set up. It still opens the backups: save it again to have all that it says up to date.")
+                : root.backups.sheetHere !== "" && root.backups.sheetSpare ? qsTr("Saved elsewhere, and still on this computer, in “%1”: whoever reads your files would have the key. Delete it here.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
+                : root.backups.sheetHere !== "" && root.backups.sheetAway ? qsTr("Saved elsewhere. Another sheet, on this computer in “%1”, may open other backups: keep it, and copy it elsewhere too.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
+                : root.backups.sheetHere !== "" ? qsTr("Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.").arg(Backups.shortPath(root.backups.sheetHere, root.backups.home))
+                : qsTr("Saved. Without it and without this computer, nobody can open the backups.")
             Button {
                 push: true
                 enabled: !root.busy
@@ -302,7 +330,9 @@ SettingsPage {
             navigation: true
             title: qsTr("Folders left out")
             symbol: "folder"
-            valueText: root.setUp && root.backups.excludes.length > 0 ? String(root.backups.excludes.length) : qsTr("None")
+            objectName: "backupsLeftOut"
+            subtitle: root.setUp && root.backups.mounts.length > 0 ? qsTr("On another disk or volume, so not saved: %1").arg(root.backups.mounts.map(p => Backups.shortPath(p, root.backups.home)).join(", ")) : ""
+            valueText: root.setUp && root.backups.excludes.length + root.backups.mounts.length > 0 ? String(root.backups.excludes.length + root.backups.mounts.length) : qsTr("None")
             onClicked: root.exclusionsRequested()
         }
         SettingsRow {
