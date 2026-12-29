@@ -1,0 +1,6 @@
+Apps opens faster, the first time too.
+Terminal asks before closing when that would stop an update or an editor.
+Backups say what went wrong, and never write over another recovery sheet.
+Search and Files find documents by what they hold again, where localsearch is installed.
+A long question is shown whole before it leaves your computer.
+Connect keeps the code on the screen until the phone answers, and says why a transfer stopped.

@@ -4,6 +4,24 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc19 (release candidate, 2026-12-29)
+
+What the measures of rc18 and a usage audit of the parts that had none taught (docs/testing/usage-audit-2026-12-29.md). No new feature (Q-163).
+
+- **A click opens at once.** Apps' first opening after a while makes only what it shows; a full desktop is laid out without stopping the shell.
+- **Terminal** asks before it stops what a window was opened for (an update, an editor), a program put aside or one in the background; Hebrew and
+  Arabic letters stay in their cells; a screen reader finds each pane.
+- **Backups** say what goes wrong, and where one looks: a place found damaged, a disk or a separate volume that is not saved, a place without its recovery sheet, files that
+  could not be read. The sheet has the computer's name and the date in its name, is never written over another one, and gives back the key a Vault lost.
+- **`grassland`** answers what a person from Fedora types, names Flathub's copy on a new computer, and undoes only the last thing done.
+- **Connect** keeps the code on the screen until the phone answers, says that a transfer broke and why, and helps when no phone comes.
+- **Ask, Say and Act** say what a question needs and what is missing, show a long text whole before it is sent to a service, and never put an agent's
+  request over Search.
+- **Search and Files** find documents by their contents again where localsearch is installed, and it reads them on the power adapter only.
+- **Layouts, keyboard and shortcuts**: a file that cannot be read is no longer written over, and Put All Back can be undone.
+- **GTK, libadwaita and Qt apps** have the shell's contrast, and one title bar; symbols are drawn without a graphics driver; Settings is sharp at 125 %.
+- The ten-minute check judges the start, Apps and Search by thresholds, on the power adapter and on battery (Q-166, docs/testing/gates.md).
+
 ## 1.0.0-rc18 (release candidate, 2026-12-28)
 
 One more cause of useless work, found the day rc17 was made, and what Grassfield needs on neighbouring versions of Qt and Hyprland. No new feature (Q-163).
