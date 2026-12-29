@@ -28,10 +28,14 @@ namespace {
 
 bool waitFor(const std::function<bool()> &done, int ms = 10000)
 {
+    // Asked once a turn: the program goes on writing meanwhile, and what was there may be gone when it is asked again.
     QDeadlineTimer limit(ms);
-    while (!done() && !limit.hasExpired())
+    bool is = done();
+    while (!is && !limit.hasExpired()) {
         QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
-    return done();
+        is = done();
+    }
+    return is;
 }
 
 Session::Request request(const QList<QByteArray> &command = {})
@@ -120,7 +124,7 @@ TEST(Session, WhatIsPutAsideIsAProgramToo)
     Running r(q);
     ASSERT_TRUE(r.shows("ready>"));
     // What a prompt starts for itself: one that left the terminal's session, one that only let go of the terminal.
-    r.session.write("setsid sleep 32 & (exec sleep 33 <&- >/dev/null 2>&1) & clear; echo helpers\r");
+    r.session.write("setsid sleep 32 & (exec sleep 33 <&- >/dev/null 2>&1) & clear; echo help''ers\r"); // the command as it is typed does not hold the word
     ASSERT_TRUE(r.shows("helpers\n"));
     EXPECT_TRUE(waitFor([&] {
         int groups = 0;
