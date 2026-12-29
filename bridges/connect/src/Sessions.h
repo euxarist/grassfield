@@ -66,6 +66,8 @@ namespace gf::connect {
 
         // Whether this file, just received, is one that was asked for: it is then opened, and nobody else has to speak of it.
         bool arrived(const QString& device, const QString& path);
+        // Whether a document asked for has yet to come from `device`: this says itself when it does not.
+        bool awaits(const QString& device) const;
 
         Standing standing(const Item& item) const;
 

@@ -47,8 +47,8 @@ namespace gf::connect {
         // Something that a click opens (`button` "": nothing to open, only told). One for each `key`: a new one takes the place of the last.
         // `shown` once the server has it.
         void offer(const QString& key, const QString& title, const QString& body, const QString& button, const std::function<void()>& click, const std::function<void()>& shown);
-        // One sentence and its detail, nothing to click.
-        void say(const QString& title, const QString& body);
+        // One sentence and its detail, nothing to click. `from`: the phone whose message or caller the title names, "" for none.
+        void say(const QString& title, const QString& body, const QString& from = {});
 
         // `sent` gets the number the server gave; it is not called when nothing was sent.
         void post(const Post& post, const std::function<void(uint number)>& sent);
@@ -77,7 +77,7 @@ namespace gf::connect {
         };
 
         void sendArrivals(const QString& id);
-        void send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint number)>& sent, uint replaces = 0);
+        void send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint number)>& sent, uint replaces = 0, const QString& from = {});
 
         QDBusConnection                                              m_bus;
         Launch                                                       m_launch;

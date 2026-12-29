@@ -95,7 +95,7 @@ bool validConnectAction(const QVariantMap &op)
     if (name == QLatin1String("connect.pair") || name == QLatin1String("connect.unpair") || name == QLatin1String("connect.ring"))
         return op.size() == 2 && isId(id);
     if (name == QLatin1String("connect.answer"))
-        return op.size() == 3 && isId(id) && isSwitch(on);
+        return isId(id) && isSwitch(on) && (on.toBool() ? op.size() == 4 && isText(op.value(QStringLiteral("code")), 64) : op.size() == 3);
     if (name == QLatin1String("connect.allow")) {
         // Which permissions there are is the service's to say (Invalid for one it does not know).
         static const QRegularExpression word(QRegularExpression::anchoredPattern(QStringLiteral("[a-z]{1,24}")));
@@ -129,7 +129,7 @@ QString runConnectAction(BusCaller &bus, const QVariantMap &op)
         args = {id};
     } else if (name == QLatin1String("connect.answer")) {
         member = QStringLiteral("AnswerPairing"); // i18n-ignore: a D-Bus method name
-        args = {id, on};
+        args = {id, on, op.value(QStringLiteral("code")).toString()};
     } else if (name == QLatin1String("connect.unpair")) {
         member = QStringLiteral("Unpair"); // i18n-ignore: a D-Bus method name
         args = {id};

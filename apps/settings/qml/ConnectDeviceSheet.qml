@@ -15,6 +15,14 @@ Sheet {
 
     readonly property var switches: Connect.switches(root.device)
 
+    // What was asked last from this sheet: "" nothing yet, "ring", "change".
+    property string asked: ""
+    // Why it was not done, said here and not in the pane behind (ConnectPage.deviceShown).
+    readonly property string failure: root.asked !== "" && root.page && root.page.system ? (root.page.system.errors["connect.act"] ?? "") : ""
+    onFailureChanged: root.errorText = root.failure === "" ? "" : root.failure === root.page.system.busyMark ? qsTr("Another change is still in progress. Try again when it is done.")
+        : root.asked === "ring" ? qsTr("“%1” did not answer.").arg(root.title)
+        : root.failure === "-" ? qsTr("The change could not be made. Try again in a moment.") : qsTr("The change could not be made: %1.").arg(root.failure)
+
     signal unpairRequested(string id, string name)
 
     title: root.device ? root.device.name : ""
@@ -23,7 +31,17 @@ Sheet {
 
     function openFor(id: string): void {
         root.deviceId = id;
+        root.asked = "";
         root.open();
+    }
+
+    onShownChanged: {
+        if (!root.page)
+            return;
+        root.page.deviceShown = root.shown;
+        // It was read here.
+        if (!root.shown && root.failure !== "")
+            root.page.system.clearError("connect.act");
     }
 
     function titleOf(permission: string): string {
@@ -39,8 +57,8 @@ Sheet {
     function lineOf(permission: string): string {
         return permission === "calls" ? qsTr("The name or the number of who is calling comes here. To answer here, connect the phone in Bluetooth.")
             : permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard. Only while this computer is unlocked.")
-            : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there, except passwords. What you copy there is sent from its KDE Connect app.")
-                                                          : qsTr("What you copy on one can be pasted on the other, except passwords."))
+            : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.")
+                                                          : qsTr("What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too."))
             : permission === "session" ? qsTr("To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.")
             : permission === "control" ? qsTr("As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked, and never while it asks for a password.")
             : permission === "messages" ? qsTr("In the Messages app. The names of its contacts are kept here while this is on.")
@@ -107,7 +125,10 @@ Sheet {
                         accessibleName: edge.title
                         model: [{id: "left", text: qsTr("To the Left")}, {id: "right", text: qsTr("To the Right")}, {id: "above", text: qsTr("Above")}, {id: "below", text: qsTr("Below")}]
                         value: root.device ? root.device.edge : ""
-                        onPicked: id => root.page.edge(root.deviceId, id)
+                        onPicked: id => {
+                            root.asked = "change";
+                            root.page.edge(root.deviceId, id);
+                        }
                     }
                 }
             }
@@ -134,9 +155,13 @@ Sheet {
                     title: root.titleOf(row.modelData)
                     subtitle: root.lineOf(row.modelData)
                     Toggle {
+                        objectName: "may-" + row.modelData
                         accessibleName: row.title
                         checked: root.device !== null && root.device.allowed[row.modelData] === true
-                        onToggled: c => root.page.allow(root.deviceId, row.modelData, c)
+                        onToggled: c => {
+                            root.asked = "change";
+                            root.page.allow(root.deviceId, row.modelData, c);
+                        }
                     }
                 }
             }
@@ -166,7 +191,10 @@ Sheet {
                     push: true
                     enabled: root.device !== null && root.device.reachable && root.device.canRing
                     text: qsTr("Make It Ring")
-                    onClicked: root.page.ring(root.deviceId)
+                    onClicked: {
+                        root.asked = "ring";
+                        root.page.ring(root.deviceId);
+                    }
                 }
 
                 Button {

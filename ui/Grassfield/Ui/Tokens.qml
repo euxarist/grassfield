@@ -1882,6 +1882,8 @@ QtObject {
     readonly property int settingsWifiScanMs: 8000
     // Wi-Fi: the pane asks for a new scan this often while it is open, ms, so the list stays current [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsWifiRescanMs: 30000
+    // Connect: how long Add Phone… looks for a phone before it says what may keep it away, ms: the time a device has to answer a question to pair, far more than one on the same network needs to be found [ref: docs/cahier-des-charges.md; docs/design-system.md § 13. Words; docs/specs/connect.md § Behaviour]
+    readonly property int settingsConnectAdviceMs: 30000
     // an empty list's group (VPN: No VPN configurations): 36 tall, the text centred in the secondary colour [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
     readonly property int settingsEmptyListHeight: 36
     // the glyph of a list row's end button, the (i) and the (...) alike: the symbol grid's 20 optical size (docs/design-system.md section 10), in a hit target of density.minHit (R-5.4.3; the UI audit of 2026-12-09, 5.10: the buttons were 17 to 22 and their glyphs two sizes); now the compact icon button's symbol, the row buttons being compact icon buttons in the 38 row (UI audit of 2026-12-12, K14: 20 in a 24 box was a third size) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

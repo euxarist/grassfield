@@ -266,7 +266,7 @@ Window {
                 phoneRequested: () => connectPhone.made().open(),
                 appRequested: () => connectApp.made().openFor("play"),
                 // The sheet with the code closes in the same reading, and gives the keyboard back first.
-                clipboardRequested: (device, name) => Qt.callLater(() => connectClipboard.made().openFor(device, name))
+                clipboardRequested: (device, name, handheld) => Qt.callLater(() => connectClipboard.made().openFor(device, name, handheld))
             }};
         case "network":
             return {file: "NetworkPage.qml", given: machine, on: {
@@ -1560,7 +1560,14 @@ Window {
         id: connectDevice
         file: "ConnectDeviceSheet.qml"
         follow: ({page: () => root.pageMade("ConnectPage.qml")})
-        on: ({unpairRequested: (device, name) => unpairDevice.made().openFor(device, name)})
+        on: ({
+                unpairRequested: (device, name) => unpairDevice.made().openFor(device, name),
+                // Opened from the guide, which has the keyboard again after it.
+                shownChanged: () => {
+                    if (!connectDevice.shown)
+                        connectApp.sheet?.resume();
+                }
+            })
     }
 
     LazySheet {
@@ -1586,7 +1593,13 @@ Window {
     LazySheet {
         id: unpairDevice
         file: "UnpairDeviceSheet.qml"
-        on: ({unpair: device => root.pageMade("ConnectPage.qml")?.unpair(device)})
+        on: ({
+                unpair: device => root.pageMade("ConnectPage.qml")?.unpair(device),
+                shownChanged: () => {
+                    if (!unpairDevice.shown)
+                        connectApp.sheet?.resume();
+                }
+            })
     }
 
     LazySheet {
