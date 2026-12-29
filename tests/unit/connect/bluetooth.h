@@ -192,6 +192,10 @@ namespace gf::connect::pretend {
                     m_paged = asked;
                     return true;
                 }
+                if (falls) {
+                    usual();
+                    usual(falls);
+                }
                 if (!linkError.isEmpty())
                     return bus.send(asked.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), linkError));
                 bus.send(asked.createReply());
@@ -236,6 +240,7 @@ namespace gf::connect::pretend {
         void                  pageFails() { m_bus.send(m_paged.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), QStringLiteral("br-connection-page-timeout"))); }
         QString               modalias, icon;
         bool                  blocked = false;
+        const char*           falls   = nullptr; // the usual link rises for each request, and falls for this reason
         std::optional<bool>   classic; // the usual link is there; nothing: an older bluetoothd, which does not say
 
         const QString kAdapter = QStringLiteral("/org/bluez/hci0"), kPhone = kAdapter + QStringLiteral("/dev_AA_BB_CC_DD_EE_0F"), kAddress = QStringLiteral("AA:BB:CC:DD:EE:0F");

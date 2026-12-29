@@ -74,7 +74,7 @@ function validPhone(address) {
     return typeof address === "string" && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(address);
 }
 function parsePhone(raw) {
-    return raw !== null && typeof raw === "object" && validPhone(raw.address) ? {address: raw.address, name: text(raw.name, 64), calls: raw.calls === true, open: raw.open !== false, near: raw.near === true} : null;
+    return raw !== null && typeof raw === "object" && validPhone(raw.address) ? {address: raw.address, name: text(raw.name, 64), calls: raw.calls === true, link: ["away", "opening", "closed"].includes(raw.link) ? raw.link : "open"} : null;
 }
 
 // A paired phone that can give its notifications over Bluetooth by itself, and its messages, and where each stands.

@@ -32,8 +32,7 @@ namespace gf::connect {
             QString address;
             QString name;
             bool    allowed = true;
-            bool    open    = false; // its calls come here now
-            bool    near    = false; // it is connected in Bluetooth
+            CallLink::State link = CallLink::State::Open; // its calls come here now, or why not
         };
 
         Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, QObject* parent = nullptr);
@@ -92,7 +91,7 @@ namespace gf::connect {
         // Answered in the phone's notification, and the sound not asked yet.
         struct Answer {
             QTimer*       timer = nullptr;
-            QSet<QString> before; // the calls that went on already: another one was answered
+            QSet<QString> before; // the calls that were there and did not ring: another one was answered
         };
         struct Known {
             QString number;
@@ -109,6 +108,7 @@ namespace gf::connect {
         void    showAll(const QString& gateway);
         void    ended(const QString& call, const QString& gateway);
         void    want(const QString& gateway);
+        void    await(const QString& gateway, int ms, bool asked); // its sound: then it is asked, then its absence is said
         void    follow(); // pauses and resumes the media
         bool    may(const QString& gateway) const;
         QString phoneName(const QString& gateway) const;

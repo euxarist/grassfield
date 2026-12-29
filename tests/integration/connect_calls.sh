@@ -7,8 +7,8 @@
 #   2  a call rings: it is said with its number; answered here, the phone hears it; the keypad reaches it; a second call is answered and
 #      the first one waits; both are ended
 #   3  declined here; answered on the phone, its sound stays there
-#   4  a link that the phone closed is opened again, and that of a phone that comes back
-#   5  nothing is said of the calls of a phone that is switched off, and no link opened to it
+#   4  a link that the phone closed is left so until it comes back
+#   5  a phone whose calls are switched off is let go: nothing is said of them, and no link opened to it
 #
 # There is no radio: the sound of a call (SCO) cannot be tried here. A Python program stands for the shell on its socket (connect/1).
 # Everything runs on buses and in directories of the test's own; no sound card, camera or Bluetooth adapter is opened.
@@ -114,7 +114,7 @@ act() { # <title> <action>
 heard() { [[ $(grep -c -Fx -- "$1" "$tmp/phone.log") -ge ${2:-1} ]]; }
 phones() {
   gdbus call --session --timeout 5 --dest org.grassfield.Connect1 --object-path /org/grassfield/Connect1 --method org.grassfield.Connect1.State 2>/dev/null \
-    | python3 -I -c 'import ast, sys; print(ast.literal_eval(sys.stdin.read())[0])' | jq -r '[.phones[] | "\(.name)|\(.address)|\(.calls)|\(.open)"] | join(" ")'
+    | python3 -I -c 'import ast, sys; print(ast.literal_eval(sys.stdin.read())[0])' | jq -r '[.phones[] | "\(.name)|\(.address)|\(.calls)|\(.link)"] | join(" ")'
 }
 is() { [[ $("${@:2}") == "$1" ]]; }
 refuses() { # is the sound of the calls refused?
@@ -128,8 +128,8 @@ calls_of=0000111f-0000-1000-8000-00805f9b34fb
 until_ok heard AT+CLCC
 check "the phone's calls are asked for, since it does not bring them" yes "$(heard "#asked $calls_of" && echo yes || echo no)"
 check "it finds a hands-free set here, by default" yes "$(heard AT+CLCC && echo yes || echo no)"
-until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|true|true" phones
-check "the phone and its name are known" "Pixel 9|AA:BB:CC:DD:EE:0F|true|true" "$(phones)"
+until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|true|open" phones
+check "the phone and its name are known" "Pixel 9|AA:BB:CC:DD:EE:0F|true|open" "$(phones)"
 until_ok is true refuses
 check "its sound is refused as long as nobody answers here" true "$(refuses)"
 
@@ -184,30 +184,30 @@ until_shows "it ends there" ""
 # 4
 asked=$(grep -c "^#asked" "$tmp/phone.log")
 echo unlink >&7
-until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|true|false" phones
-check "a phone that closed the link is said to" "Pixel 9|AA:BB:CC:DD:EE:0F|true|false" "$(phones)"
+until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|true|closed" phones
+check "a phone that closed the link is said to" "Pixel 9|AA:BB:CC:DD:EE:0F|true|closed" "$(phones)"
 echo leave >&7
 sleep 0.5
 echo back >&7
-until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|true|true" phones
-check "back, its calls come here again" "Pixel 9|AA:BB:CC:DD:EE:0F|true|true" "$(phones)"
+until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|true|open" phones
+check "back, its calls come here again" "Pixel 9|AA:BB:CC:DD:EE:0F|true|open" "$(phones)"
 check "asked for once more, and once" $((asked + 1)) "$(grep -c "^#asked" "$tmp/phone.log")"
 
 # 5
 gdbus call --session --timeout 5 --dest org.grassfield.Connect1 --object-path /org/grassfield/Connect1 --method org.grassfield.Connect1.SetCalls AA:BB:CC:DD:EE:0F false >/dev/null
-check "the calls of this phone are switched off" "Pixel 9|AA:BB:CC:DD:EE:0F|false|true" "$(phones)"
+until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|false|closed" phones
+check "the calls of this phone are switched off" "Pixel 9|AA:BB:CC:DD:EE:0F|false|closed" "$(phones)"
+check "and it is let go" yes "$(heard "#left $calls_of" && echo yes || echo no)"
 echo "ring $first" >&7
-calls=$(grep -c -Fx AT+CLCC "$tmp/phone.log")
-until_ok heard AT+CLCC $((calls + 1))
-sleep 0.5
+sleep 1
 check "and nothing is said of one" "" "$(now)"
 echo end >&7
 asked=$(grep -c "^#asked" "$tmp/phone.log")
 echo leave >&7
-until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|false|false" phones
-check "a phone that left keeps its line, to be allowed again" "Pixel 9|AA:BB:CC:DD:EE:0F|false|false" "$(phones)"
+until_ok is "Pixel 9|AA:BB:CC:DD:EE:0F|false|away" phones
+check "a phone that left keeps its line, to be allowed again" "Pixel 9|AA:BB:CC:DD:EE:0F|false|away" "$(phones)"
 echo back >&7
-sleep 2.5
+sleep 7 # one that comes over the usual link is asked after 6 s
 check "and nothing is opened to it when it is back" "$asked" "$(grep -c "^#asked" "$tmp/phone.log")"
 
 ((fail == 0)) || { for log in connect phone wireplumber shell; do echo "--- $log"; tail -30 "$tmp/$log.log" 2>/dev/null || tail -20 "$tmp/$log"; done; }

@@ -2059,6 +2059,20 @@ namespace {
         EXPECT_TRUE(waitFor([&] { return shows(QStringLiteral("active"), kThere); }));
     }
 
+    // The phone, or PipeWire, says yes and nothing comes: that is said too.
+    TEST_F(OnThePhone, SaysThatASoundDidNotCome) {
+        ready();
+        phone->call(QStringLiteral("112"), QStringLiteral("active"));
+        ASSERT_TRUE(shows(QStringLiteral("active"), kThere));
+        press("move-here");
+        ASSERT_TRUE(waitFor([this] { return phone->acts.count(QStringLiteral("ag0 Activate")) == 2; }));
+        EXPECT_TRUE(server.shown.isEmpty());
+        ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
+        EXPECT_EQ(server.shown.first().value(3).toString(), QStringLiteral("The sound of the call stayed on the phone"));
+        EXPECT_TRUE(waitFor([&] { return shows(QStringLiteral("active"), kThere); }));
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 1; }, 500));
+    }
+
     // The sound comes at the moment when it would be asked for: it is not asked again.
     TEST_F(OnThePhone, TheSoundThatComesAsItWouldBeAskedForIsKept) {
         ready();
@@ -2092,7 +2106,7 @@ namespace {
     TEST_F(OnThePhone, APhoneMayKeepItsCalls) {
         ready();
         const auto phones = [this] { return state().value(QLatin1String("phones")).toArray(); };
-        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}, {QStringLiteral("open"), true}, {QStringLiteral("near"), true}}}));
+        EXPECT_EQ(phones(), (QJsonArray{QJsonObject{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("calls"), true}, {QStringLiteral("link"), QStringLiteral("open")}}}));
         EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:01"), false}), QStringLiteral("Unknown"));
         phone->call(QStringLiteral("112"), QStringLiteral("incoming"));
         ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));

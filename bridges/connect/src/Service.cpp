@@ -78,6 +78,7 @@ namespace gf::connect {
             if (!m_input.possible(QLatin1String(permission)))
                 impossible.append(QLatin1String(permission));
         }
+        static const QStringList links{QStringLiteral("none"), QStringLiteral("away"), QStringLiteral("opening"), QStringLiteral("closed"), QStringLiteral("open")}; // CallLink::State
         static const QStringList open{QStringLiteral("closed"), QStringLiteral("opening"), QStringLiteral("open")};
         for (const Device& device : m_engine.devices()) {
             QJsonObject one = toJson(device, impossible);
@@ -89,7 +90,7 @@ namespace gf::connect {
         }
         QJsonArray phones;
         for (const Calls::Phone& phone : m_calls.phones())
-            phones.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("calls"), phone.allowed}, {QStringLiteral("open"), phone.open}, {QStringLiteral("near"), phone.near}});
+            phones.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("calls"), phone.allowed}, {QStringLiteral("link"), links.at(int(phone.link))}});
         static const QStringList states{QStringLiteral("away"), QStringLiteral("waiting"), QStringLiteral("live")};
         static const QStringList reading{QStringLiteral("away"), QStringLiteral("waiting"), QStringLiteral("refused"), QStringLiteral("ready")};
         QJsonArray               alerting;

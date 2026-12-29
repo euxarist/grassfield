@@ -288,7 +288,9 @@ Rejected: `Device1.Connect`, which brings the phone's music here too; a setting 
 Who closes the link is told apart with the reasons that `bluetoothd` gives (`Device1.Disconnected`, `Bearer.BREDR1.Disconnected`), and music asked for by the person from music that came along with the state of the usual link
 (`Bearer.BREDR1.Connected`): only the second goes back to the phone. An older `bluetoothd` does not have them: an iPhone then counts as there over the low-energy link, any other phone over the usual one.
 **Tried** in a virtual machine with rc18's packages, `bluetoothd` 5.88, BlueZ's own virtual controller and a pretend iPhone (Bumble) that has the notification service and the Hands-Free Profile: rc18 shows the notification and no call; with
-the correction the link opens 1.5 s after the phone comes, the call shows in the bar, and once answered a 1000 Hz tone said into the microphone is heard on the phone and the phone's 440 Hz tone on the speakers. **Not verified**: a
+the correction the link opens 1.5 s after the phone comes, the call shows in the bar, and once answered a 1000 Hz tone said into the microphone is heard on the phone and the phone's 440 Hz tone on the speakers. The same when Answer is pressed in the
+notification before the link could open: the voice came 7 s after the click, once the phone could be reached. A phone that does not negotiate the voice's codec (before the Hands-Free Profile 1.6 of 2011) can only bring the
+sound itself: PipeWire 1.6.12 opens the voice link it is asked for and then drops it (`hfp_hf_transport_activate` keeps nothing of `sco_do_connect`), so "Move Here" says that the sound stayed there. **Not verified**: a
 real phone; which apps an Android phone gives to its hands-free equipment; and what a phone does with a call answered by hand, or with its earphones on, now that this computer is one more hands-free set beside it.
 
 **The sound stays on the phone until someone answers here.** By default PipeWire takes any call's sound as soon as the phone offers it, so a phone in a pocket answered by hand would

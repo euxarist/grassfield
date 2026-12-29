@@ -21,8 +21,9 @@ namespace gf::connect {
         Q_OBJECT
 
       public:
-        // None: this phone never said that it has calls to give.
-        enum class State { None, Closed, Opening, Open };
+        // None: this phone never said that it has calls to give. Closed: it is there, and its calls do not come: it failed, or somebody
+        // closed it.
+        enum class State { None, Away, Opening, Closed, Open };
 
         CallLink(Bluetooth& bluetooth, Telephony& telephony, Grants& grants, QObject* parent = nullptr);
         ~CallLink() override;
@@ -56,8 +57,9 @@ namespace gf::connect {
             bool                         was     = false; // the phone was connected when last seen
             bool                         usual   = false; // over the usual link
             bool                         opening = false;
-            bool                         again   = false; // while it was opening, the phone came or somebody called: a failure is not waited after
+            bool                         again   = false; // the phone came while it was opening: a failure is not waited after
             bool                         ours    = false; // the phone had no usual link when it was asked: all that comes by it is because of us
+            bool                         far     = false; // nor any other
             std::optional<Bluetooth::End> left;           // who closed it, until there is a reason to open it again
             int                          waits  = kFirstMs;
             qint64                       opened = 0; // when our own request was granted; 0 when the link is not ours

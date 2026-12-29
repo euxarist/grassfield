@@ -362,12 +362,11 @@ SettingsPage {
                 required property string address
                 required property string name
                 required property bool calls
-                required property bool open
-                required property bool near
+                required property string link
 
                 title: qsTr("Calls of “%1”").arg(caller.name)
-                subtitle: !caller.calls || caller.open ? "" : caller.near ? qsTr("Connected, but its calls do not come here. They will when it rings.")
-                    : qsTr("Not connected. Bring it near this computer, with its Bluetooth on.")
+                subtitle: !caller.calls ? "" : caller.link === "closed" ? qsTr("Connected, but its calls do not come here. Turn this off and on again to ask for them.")
+                    : caller.link === "away" ? qsTr("Not connected. Bring it near this computer, with its Bluetooth on.") : ""
                 symbol: "phone"
                 Toggle {
                     objectName: "calls-" + caller.address

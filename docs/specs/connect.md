@@ -72,7 +72,8 @@ again, at most every 100 ms. The other methods act: `Refresh`, `RequestPairing`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
 
 `phones` lists the phones paired in Bluetooth that have calls to give, near or not, and neither the computers that offer the same profile nor a blocked phone: `address`, `name`, `calls` (shown here or
-not, on until the person says no; kept as `withoutCalls` in `connect.json`), `open` (its calls can come now) and `near` (it is connected in Bluetooth). `SetCalls(address, on)` changes `calls`.
+not, on until the person says no; kept as `withoutCalls` in `connect.json`), and `link`, that of its calls: `away` (the phone is), `opening`, `closed` (the phone is there and its calls do not come: it refused, or somebody closed it) and
+`open` (they can come). `SetCalls(address, on)` changes `calls`.
 
 `alerts` is what CN-16 needs: `available` and `name` (this computer's Bluetooth can be found, under that name), `inviting`, and `phones`, the paired phones
 that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
@@ -233,18 +234,19 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
   that is near comes over the low-energy one, for its notifications: it then rang here with Answer and Decline, and neither the call nor its voice could come (found on 2026-12-29). So the service asks
   `bluetoothd` for that link (`ConnectProfile`, the calls' and no other), for the phones of `phones` whose switch is on:
   - 1.5 s after the phone is there; 6 s when it came over the usual link, which opens this one by itself most often;
-  - at once when the phone notifies a call, when Answer is pressed, and when its switch is turned on;
-  - for a phone that does not come by itself (an Android phone): 4 s after Bluetooth is on, when the computer wakes, and when the phone says over the network that it rings, at most once every 30 s. An iPhone that
+  - at once when the phone notifies a call, or says over the network that it rings (under the name it has in Bluetooth), when Answer is pressed, and when its switch is turned on;
+  - for a phone that does not come by itself (an Android phone): 4 s after Bluetooth is on, when the computer wakes, and when any phone says over the network that it rings, at most once every 30 s. An iPhone that
     is away is left alone: `bluetoothd` would be busy with that call when it comes;
-  - after a failure, again after 8 s, then twice as long each time up to 10 min, for as long as the phone is there. A link that lasted a minute starts that over; so does one that was lost by distance.
+  - after a failure, again after 8 s (1.5 s when it rings or was answered: somebody waits), then twice as long each time up to 10 min, for as long as the phone is there. A link that lasted a minute starts that over; so does one that was lost by distance (`bluetoothd` says why a link ended).
 - **Whoever closes it is heard.** A phone that was disconnected here, or whose link was closed on the phone, is left alone until it rings, comes back, or its switch is turned on; one that was disconnected here,
-  until it comes over the usual Bluetooth. Switching its calls off closes the link that this service opened.
+  until it comes over the usual Bluetooth. Bluetooth or PipeWire that starts again forgets it. Switching its calls off closes the link that this service opened.
 - **Music** that comes within 20 s of our request goes back to the phone, if the phone was away or there over the low-energy link alone when we asked: nobody had asked for it. In every other case it is not touched.
 - **The sound** is refused (`RejectSCO`) from the moment a phone is seen until a call is answered or moved here, and again when its last call ends. A phone answered by hand
   keeps its sound. Answered here, the phone has 1.5 s to bring it, then it is asked once; a refusal is said ("The sound of the call stayed on the phone").
   The phone can be in a call when we open the link, and send its sound before it is told not to: the link is then closed, which gives the sound back.
 - **The name** is the one the phone announced for that number (its last nine digits) in the last two minutes, over the network or, for a call that rings, in its own notification; else PipeWire's, else the number, else "Unknown
-  Number". A notification gives its name to the call it announced and to no other: it is forgotten when the notification leaves, when the phone leaves, and after two minutes. The phone itself is named by BlueZ (`Bluetooth.cpp`).
+  Number". A notification gives its name to the call it announced and to no other: it is forgotten when the notification leaves, when the phone leaves, and after two minutes. (Two calls that ring at
+  once on one phone, of which the link brings one only, cannot be told apart.) The phone itself is named by BlueZ (`Bluetooth.cpp`).
 - **What plays** pauses over MPRIS when one talks, wherever the sound is, and only what was paused by the call starts again, 0.7 s after the last one ends. The phone's own
   player, as the engine shows it, is left alone.
 - **In the menu bar** (`docs/specs/menubar.md`): Decline and Answer in the capsule; in the popover Mute (this computer's microphone towards the call, never the microphone

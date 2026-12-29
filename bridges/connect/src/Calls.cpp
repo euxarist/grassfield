@@ -108,7 +108,8 @@ namespace gf::connect {
     // the link gives it back.
     void Calls::unasked(const QString& path) {
         const QString address = addressOf(path);
-        if (!m_link.fresh(address))
+        // Somebody has just answered it here, and waits for it.
+        if (!m_link.fresh(address) || m_answers.contains(address))
             return;
         log(QStringLiteral("the sound of a call came unasked: its link is closed"));
         m_link.close(address);
@@ -145,12 +146,12 @@ namespace gf::connect {
     QList<Calls::Phone> Calls::phones() const {
         QList<Phone> out;
         for (const Gateway& gateway : m_telephony.gateways())
-            out.append({gateway.address, phoneName(gateway.path), m_grants.calls(gateway.address), true, true});
+            out.append({gateway.address, phoneName(gateway.path), m_grants.calls(gateway.address), CallLink::State::Open});
         // Those whose calls do not come now: what the person sees when nothing rings here.
         for (const Bluetooth::Phone& phone : m_bluetooth.phones()) {
             const bool there = std::any_of(out.cbegin(), out.cend(), [&phone](const Phone& p) { return p.address == phone.address; });
             if (phone.gives() && !there)
-                out.append({phone.address, phone.name.isEmpty() ? tr("Phone") : phone.name, m_grants.calls(phone.address), false, m_bluetooth.phone(phone.address)->connected});
+                out.append({phone.address, phone.name.isEmpty() ? tr("Phone") : phone.name, m_grants.calls(phone.address), m_link.state(phone.address)});
         }
         std::sort(out.begin(), out.end(), [](const Phone& a, const Phone& b) { return std::pair(a.name, a.address) < std::pair(b.name, b.address); });
         return out;
@@ -237,7 +238,7 @@ namespace gf::connect {
         auto*  timer = answer.timer = new QTimer(this);
         for (const Gateway& gateway : m_telephony.gateways()) {
             for (const Call& call : m_telephony.calls(gateway.path)) {
-                if (gateway.address == address && call.phase == Call::Phase::Active)
+                if (gateway.address == address && !rings(call))
                     answer.before.insert(call.path);
             }
         }
@@ -354,8 +355,11 @@ namespace gf::connect {
         m_seen.remove(path);
         m_activities.end(kPrefix + path);
         // The caller gave up as the person answered: nothing of it is to come. The path of a call that is over is given to another.
-        if (const auto answer = m_answers.find(addressOf(gateway)); answer != m_answers.end() && !answer->before.remove(path) && m_telephony.calls(gateway).isEmpty())
-            answerFailed(addressOf(gateway));
+        if (const auto answer = m_answers.find(addressOf(gateway)); answer != m_answers.end() && !answer->before.remove(path)) {
+            const QList<Call> calls = m_telephony.calls(gateway);
+            if (std::all_of(calls.cbegin(), calls.cend(), [&answer](const Call& c) { return answer->before.contains(c.path); }))
+                answerFailed(addressOf(gateway));
+        }
         if (m_telephony.calls(gateway).isEmpty() && m_sound.contains(gateway)) {
             Sound& sound = m_sound[gateway];
             sound.wanted = false;
@@ -394,22 +398,40 @@ namespace gf::connect {
         m_telephony.refuse(gateway, false);
         Sound& sound = m_sound[gateway];
         sound.wanted = true;
-        if (sound.waiting)
-            return;
-        sound.waiting = new QTimer(this);
-        sound.waiting->setSingleShot(true);
-        connect(sound.waiting, &QTimer::timeout, this, [this, gateway] {
+        if (!sound.waiting)
+            await(gateway, kSoundMs, false);
+        showAll(gateway);
+    }
+
+    void Calls::await(const QString& gateway, int ms, bool asked) {
+        auto* timer = m_sound[gateway].waiting = new QTimer(this);
+        timer->setSingleShot(true);
+        connect(timer, &QTimer::timeout, this, [this, gateway, asked] {
             Sound& now = m_sound[gateway];
             retire(std::exchange(now.waiting, nullptr));
             const Gateway*    phone = m_telephony.gateway(gateway);
             const QList<Call> calls = m_telephony.calls(gateway);
             const bool        going = std::any_of(calls.cbegin(), calls.cend(), [](const Call& c) { return !rings(c); });
-            if (phone && !phone->sound && now.wanted && going)
-                m_telephony.bringSound(gateway, orSay(gateway, tr("The sound of the call stayed on the phone")));
-            showAll(gateway);
+            const auto        say   = orSay(gateway, tr("The sound of the call stayed on the phone"));
+            if (!phone || phone->sound || !now.wanted || !going) {
+                showAll(gateway);
+            } else if (asked) {
+                // It said yes, and nothing came.
+                say(QStringLiteral("silence"));
+                showAll(gateway);
+            } else {
+                await(gateway, 2 * kSoundMs, true);
+                m_telephony.bringSound(gateway, [this, gateway, say](const QString& error) {
+                    const auto sound = m_sound.find(gateway);
+                    if (error.isEmpty() || sound == m_sound.end() || !sound->waiting)
+                        return;
+                    retire(std::exchange(sound->waiting, nullptr));
+                    say(error);
+                    showAll(gateway);
+                });
+            }
         });
-        sound.waiting->start(kSoundMs);
-        showAll(gateway);
+        timer->start(ms);
     }
 
     bool Calls::act(const QString& key, const QString& action) {
@@ -460,7 +482,11 @@ namespace gf::connect {
             for (const Gateway& gateway : m_telephony.gateways())
                 showAll(gateway.path);
         }
-        // It is near: its calls can come before it stops ringing.
+        // It is near: its calls can come before it stops ringing. Over the network it has another identity, and most often the same name.
+        for (const Bluetooth::Phone& phone : m_bluetooth.phones()) {
+            if (phone.gives() && phone.name == device)
+                m_link.hurry(phone.address);
+        }
         m_link.look();
         const QString who = !known.name.isEmpty() && (numbered || known.name != known.number) ? known.name : numbered ? known.number : tr("Unknown Number");
         // Here over Bluetooth: said in the menu bar, now or in a moment.

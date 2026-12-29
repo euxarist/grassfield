@@ -258,8 +258,10 @@ namespace gf::connect {
                 act(address, key, action == QLatin1String("positive"));
         };
         note->post = post;
+        // The phone says something else of it now: Answer is not one any more, and no call has its name.
+        if (std::exchange(note->ringing, event.ringing) && !event.ringing)
+            m_calls.unnotified(address, event.id);
         if (event.ringing) {
-            note->ringing = true;
             // Its calls come here: this one is about to, unless its app does not make a call of the phone's of it.
             if (note->shown == 0 && m_calls.showsFrom(address)) {
                 note->held = true;

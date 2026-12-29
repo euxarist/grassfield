@@ -8991,8 +8991,8 @@
         <translation>Appels de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Connected, but its calls do not come here. They will when it rings.</source>
-        <translation>Connecté, mais ses appels n’arrivent pas ici. Ils arriveront quand il sonnera.</translation>
+        <source>Connected, but its calls do not come here. Turn this off and on again to ask for them.</source>
+        <translation>Connecté, mais ses appels n’arrivent pas ici. Désactivez puis réactivez pour les redemander.</translation>
     </message>
     <message>
         <source>Not connected. Bring it near this computer, with its Bluetooth on.</source>

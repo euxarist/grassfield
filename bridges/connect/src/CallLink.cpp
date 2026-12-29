@@ -32,16 +32,18 @@ namespace gf::connect {
                 return;
             if (end == Bluetooth::End::Lost) {
                 // The phone went too far for its calls, and not for its notifications: nobody closed anything.
-                link->lost  = monotonicMs();
-                link->waits = kFirstMs;
-                if (link->left == Bluetooth::End::There && link->ended != 0 && link->lost - link->ended < kTogetherMs) {
+                link->lost          = monotonicMs();
+                const bool together = link->ended != 0 && link->lost - link->ended < kTogetherMs;
+                if (together || link->since != 0)
+                    link->waits = kFirstMs;
+                if (together && link->left == Bluetooth::End::There) {
                     link->left.reset();
                     review();
                 }
                 return;
             }
-            // What our own request left behind is closed from here too.
-            if (end == Bluetooth::End::Here && (link->opening || (link->failed != 0 && monotonicMs() - link->failed < kFirstMs)))
+            // The link that our own request had just raised, closed here since it failed, or by a phone that refuses it.
+            if ((end == Bluetooth::End::Here ? link->far : link->ours) && (link->opening || (link->failed != 0 && monotonicMs() - link->failed < kTogetherMs)))
                 return;
             link->left = end;
             retire(std::exchange(link->timer, nullptr));
@@ -75,9 +77,13 @@ namespace gf::connect {
     CallLink::State CallLink::state(const QString& address) const {
         if (served(address))
             return State::Open;
-        if (const std::optional<Bluetooth::Phone> phone = m_bluetooth.phone(address); !phone || !phone->gives())
+        const std::optional<Bluetooth::Phone> phone = m_bluetooth.phone(address);
+        if (!phone || !phone->gives())
             return State::None;
-        return m_links.value(address).opening ? State::Opening : State::Closed;
+        if (!phone->connected)
+            return State::Away;
+        const Link link = m_links.value(address);
+        return link.left || link.failed != 0 ? State::Closed : State::Opening;
     }
 
     bool CallLink::fresh(const QString& address) const {
@@ -94,18 +100,26 @@ namespace gf::connect {
             QTimer::singleShot(kNearMs, this, &CallLink::look);
         }
         for (const Bluetooth::Phone& phone : phones()) {
+            if (!phone.gives() && !m_links.contains(phone.address))
+                continue;
+            Link& link = m_links[phone.address];
             if (!wanted(phone)) {
-                if (const auto link = m_links.find(phone.address); link != m_links.end()) {
-                    retire(std::exchange(link->timer, nullptr));
-                    if (!phone.connected || !m_telephony.there())
-                        link->opened = 0;
-                    link->since = !served(phone.address) ? 0 : link->since ? link->since : monotonicMs();
-                    link->was   = phone.connected;
-                    link->usual = phone.usual();
+                retire(std::exchange(link.timer, nullptr));
+                if (!phone.connected || !m_telephony.there())
+                    link.opened = 0;
+                // One that could not be asked until now counts as one that comes.
+                const bool open = served(phone.address);
+                if (!open) {
+                    link.since = 0;
+                } else if (link.since == 0) {
+                    // Open, whoever did it: what was before does not count any more.
+                    link.since = monotonicMs();
+                    link.left.reset();
                 }
+                link.was   = open && phone.connected;
+                link.usual = open && phone.usual();
                 continue;
             }
-            Link& link = m_links[phone.address];
             // It was served, and is not any more.
             if (const qint64 since = std::exchange(link.since, 0); since != 0) {
                 if (monotonicMs() - since >= kLastedMs)
@@ -116,6 +130,8 @@ namespace gf::connect {
                     link.left = Bluetooth::End::There;
             }
             const bool came = phone.connected && !link.was, itself = phone.usual() && !link.usual && !link.opening;
+            if (came)
+                link.failed = 0;
             if (itself || (came && link.left == Bluetooth::End::There))
                 link.left.reset();
             if (phone.connected && link.opening)
@@ -127,6 +143,7 @@ namespace gf::connect {
                 retire(std::exchange(link.timer, nullptr));
                 link.waits  = kFirstMs;
                 link.opened = 0;
+                link.failed = 0;
             }
             link.was   = phone.connected;
             link.usual = phone.usual();
@@ -149,8 +166,8 @@ namespace gf::connect {
     void CallLink::hurry(const QString& address) {
         if (const auto link = m_links.find(address); link != m_links.end()) {
             link->left.reset();
-            link->waits = kFirstMs;
-            link->again = link->opening;
+            // Somebody waits: a failure is followed by another try at once, then less and less often.
+            link->waits = kSettleMs;
         }
         open(address);
     }
@@ -186,6 +203,7 @@ namespace gf::connect {
         link.opening = true;
         link.again   = false;
         link.ours    = !phone->usual();
+        link.far     = !phone->connected;
         emit changed();
         m_bluetooth.openCalls(address, [this, address](const QString& error) {
             Link& now   = m_links[address];

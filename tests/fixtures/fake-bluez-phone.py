@@ -8,8 +8,8 @@ PipeWire makes a real gateway of it.
 PipeWire registers its hands-free profile. The phone does not open it by itself, as a real one that was paired from its own list does not
 always: it does when this computer asks (Device1.ConnectProfile), with a socket pair, and answers its AT commands. There is no radio: the
 call's sound (SCO) cannot come. Commands, one a line: `ring NUMBER` (waiting when a call is on), `answered` (on the phone itself), `end`
-(every call), `unlink` (it closes the profile and stays connected), `leave` (it disconnects), `back`, `quit`. Prints "#asked UUID", "#connected",
-then each AT command it receives ("AT ...").
+(every call), `unlink` (it closes the profile and stays connected), `leave` (it disconnects), `back`, `quit`. Prints "#asked UUID", "#connected", "#left UUID"
+(this computer closed it), then each AT command it receives ("AT ...").
 Refuses any bus that is not under GF_TEST_BUS_DIR. Test data only. Run it with python3 -I.
 """
 import argparse
@@ -149,6 +149,9 @@ def main():
             return invocation.return_value(GLib.Variant("(a{oa{sa{sv}}})", (OBJECTS,)))
         if method == "RegisterProfile" and parameters.unpack()[1] == HF_UUID:
             phone.profile = (sender, parameters.unpack()[0])
+        if method == "DisconnectProfile" and parameters.unpack()[0] == AG_UUID and phone.line:
+            print("#left", AG_UUID, flush=True)
+            phone.line.shutdown(socket.SHUT_RDWR)
         if method == "ConnectProfile":
             print("#asked", parameters.unpack()[0], flush=True)
             if parameters.unpack()[0] != AG_UUID or not phone.profile or not OBJECTS[PHONE]["org.bluez.Device1"]["Connected"].unpack():

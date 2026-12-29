@@ -148,11 +148,11 @@ namespace {
     // The phone is connected and does not open it: this computer does, once, and for the calls alone.
     TEST_F(OnTheLink, IsOpenedToAPhoneThatIsHere) {
         heard();
-        EXPECT_FALSE(calls->phones().isEmpty() || calls->phones().first().open);
+        EXPECT_FALSE(calls->phones().isEmpty() || calls->phones().first().link != CallLink::State::Opening);
         ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Open; }));
         EXPECT_EQ(bluez->links, QStringList{kOpen});
         ASSERT_TRUE(waitFor([this] { return pipewire->acts == QStringList{QStringLiteral("refuse")}; })); // no sound before someone answers here
-        EXPECT_TRUE(calls->phones().first().open);
+        EXPECT_EQ(calls->phones().first().link, CallLink::State::Open);
         // What it plays comes along: nobody asked for it.
         bluez->plays();
         ASSERT_TRUE(waitFor([this] { return bluez->links == QStringList({kOpen, kLeave}); }));
@@ -191,6 +191,24 @@ namespace {
         ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Closed; }));
         bluez->usual("Local");
         EXPECT_FALSE(waitFor([this] { return bluez->links.count(kOpen) > 3; }, CallLink::kFirstMs));
+    }
+
+    // A link that rises for our request and falls with it is not one that was lost: the next tries come later and later. Nor is it one that
+    // the phone closed.
+    TEST_F(OnTheLink, ARefusalIsNotALoss) {
+        bluez->classic   = false;
+        bluez->linkError = QStringLiteral("br-connection-refused");
+        bluez->falls     = "Remote";
+        heard();
+        ASSERT_TRUE(waitFor([this] { return bluez->links.size() == 1; }));
+        ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Closed; }));
+        EXPECT_EQ(calls->phones().first().link, CallLink::State::Closed);
+        bluez->falls = "Authentication";
+        ASSERT_TRUE(waitFor([this] { return bluez->links.size() == 2; }, CallLink::kFirstMs + 1000));
+        EXPECT_FALSE(waitFor([this] { return bluez->links.size() == 3; }, CallLink::kFirstMs + 2000));
+        // The person disconnects it, a moment after a failure: heard all the same.
+        bluez->parts("org.bluez.Device1", "Local");
+        EXPECT_FALSE(waitFor([this] { return bluez->links.size() == 3; }, CallLink::kFirstMs));
     }
 
     // The person disconnects the phone here. Its notifications come back by themselves, its calls only when it rings.
@@ -243,7 +261,7 @@ namespace {
         bluez->says({{QStringLiteral("Icon"), QStringLiteral("phone")}, {QStringLiteral("Blocked"), true}});
         EXPECT_FALSE(waitFor([this] { return !calls->phones().isEmpty() || !bluez->links.isEmpty(); }, CallLink::kSettleMs + 500));
         bluez->says({{QStringLiteral("Blocked"), false}});
-        EXPECT_TRUE(waitFor([this] { return !calls->phones().isEmpty() && calls->phones().first().near; }));
+        EXPECT_TRUE(waitFor([this] { return !calls->phones().isEmpty() && calls->phones().first().link == CallLink::State::Opening; }));
     }
 
     TEST_F(OnTheLink, AMusicOfTheirOwnIsLeftAlone) {
@@ -274,6 +292,19 @@ namespace {
         pipewire->sounds();
         EXPECT_TRUE(waitFor([this] { return bluez->links.contains(kClose); }, 1000));
         EXPECT_FALSE(pipewire->acts.contains(QStringLiteral("Activate")));
+    }
+
+    // Over the network a phone says that it rings with its own name: the one that has this name in Bluetooth is asked for its calls, also after
+    // somebody closed them.
+    TEST_F(OnTheLink, APhoneThatRingsOverTheNetworkIsAsked) {
+        heard();
+        ASSERT_TRUE(open());
+        pipewire->closes();
+        ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Closed; }));
+        calls->announced(QStringLiteral("Another phone"), QStringLiteral("112"), QStringLiteral("Kofi"));
+        EXPECT_FALSE(waitFor([this] { return bluez->links.size() > 1; }, 500));
+        calls->announced(calls->phones().first().name, QStringLiteral("112"), QStringLiteral("Kofi"));
+        EXPECT_TRUE(waitFor([this] { return bluez->links == QStringList({kOpen, kOpen}); }, 500));
     }
 
     // It rings: the link is opened at once, the call takes the notification's place in the menu bar, with the name and the app that the
@@ -355,7 +386,19 @@ namespace {
         ASSERT_TRUE(shown(2));
         clicks(2, "positive");
         EXPECT_FALSE(waitFor([this] { return pipewire->acts.contains(QStringLiteral("Activate")); }, 500));
+        // The phone says something else in the place of that call, with a button of its own: it is no answer any more.
+        bluez->tell(2, 0, 10, 1);
         pipewire->call({});
+        notifies("net.x.Chat", 11);
+        ASSERT_TRUE(shown(3));
+        bluez->news[11].positive = "OK";
+        bluez->tell(1, 8 | 16, 11, 4);
+        ASSERT_TRUE(shown(4));
+        EXPECT_EQ(server.actions(3).value(1), QStringLiteral("OK"));
+        notifies("net.x.Chat", 12);
+        ASSERT_TRUE(shown(5));
+        clicks(5, "positive");
+        ASSERT_TRUE(waitFor([this] { return bluez->written.contains(alerts::action(12, true).toHex()); }));
         // The one that was answered comes, and its caller gives up.
         pipewire->call(QStringLiteral("incoming"), QStringLiteral("113"));
         ASSERT_TRUE(waitFor([this] { return word("title") == QStringLiteral("Ama Mensah"); }));
@@ -403,9 +446,11 @@ namespace {
         notifies();
         ASSERT_TRUE(shown(1));
         ASSERT_TRUE(waitFor([this] { return bluez->links.size() == 2; }));
-        bluez->linkError.clear();
         clicks(1, "positive");
-        ASSERT_TRUE(waitFor([this] { return bluez->written.contains(alerts::action(9, true).toHex()); }));
+        ASSERT_TRUE(waitFor([this] { return bluez->written.contains(alerts::action(9, true).toHex()) && bluez->links.size() == 3; }));
+        // The phone does not hear that one either. The person waits: the next is not 8 s later.
+        bluez->linkError.clear();
+        ASSERT_TRUE(waitFor([this] { return bluez->links.size() == 4; }, CallLink::kSettleMs + 1000));
         bluez->tell(2, 0, 9, 1); // it no longer rings there
         pipewire->call(QStringLiteral("active"), QStringLiteral("699123456"));
         ASSERT_TRUE(waitFor([this] { return pipewire->acts.contains(QStringLiteral("Activate")); }));
