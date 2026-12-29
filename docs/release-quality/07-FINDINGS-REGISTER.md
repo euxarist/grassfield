@@ -15,7 +15,7 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-003 | fixed | a network's title has three lines (audit of 25 December, A2a-01) |
 | GF-RQ-004 | fixed | the off switch has an edge at 3:1 (`control.offEdgeOpacity`) |
 | GF-RQ-005 | fixed | What's New is an alert, its title is Inter bold: the cahier says so since 26 December (R-5.3.2, § 6.11) |
-| GF-RQ-006 | open | `Icon.qml` draws nothing with Qt Quick's software renderer |
+| GF-RQ-006 | fixed | symbols, the mark and the apps' icons are drawn with Qt Quick's software renderer too (`IconSoftware.qml`, `tst_iconsoftware.qml`); what the offscreen tests cannot see (shaders, grain, blur) is written in `docs/testing/README.md` |
 | GF-RQ-007 | open | the code has 24 px; § 16.3 and one sentence of `docs/design-system.md` still say 16 |
 | GF-RQ-100 | fixed | Grassfield's appearance in every Chromium profile (ADR-0015, amendment of 14 December) |
 | GF-RQ-101 | superseded | a whole session was looked at on 24 and 25 December ("Other people's applications") |
@@ -38,7 +38,7 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | GF-RQ-209 | open | `docs/testing/runs/` holds D1a alone; the three scenarios P3s lacked are written (28 December, `scripts/gates/frame-pacing.sh`), never run on a real session |
 | GF-RQ-210 | fixed | the recipe no longer speaks of magnification |
 | GF-RQ-300 | fixed | a clip box follows the pass into the transform's canvas (`docs/specs/compositor.md`, HV3) |
-| GF-RQ-301 | open | the label is still centred without the pixel grid |
+| GF-RQ-301 | fixed | the cause was not the label's centring: the whole control stood on half a device pixel, by the rows' inset of 10 at 1.25. Settings' rows, groups and pages, and the segmented controls their hosts centre, stand on the device grid (`tst_pixelgrid.qml`) |
 | GF-RQ-302 | partly fixed | the scenarios reach a control by its name and wait for the state they show (`tests/visual/test_scenarios.py`); looked at in a test container at 1 and 1.25; the Overview, the Plateaux and the title bar need Hyprland, and are not verified |
 | GF-RQ-303 | fixed | `vs_reset` sets the day; `menubar-night` keeps one night (`tests/visual/test_scenarios.py`) |
 | GF-RQ-304 | fixed | the sources are rewritten, and the provenance test knows Apple's words |
@@ -868,6 +868,13 @@ Every capture is of the nested session's `GF-REF` output (1920 × 1080 device pi
   centring inside the item; add the control to `tst_pixelgrid`.
 - **Regression risk.** Low.
 - **Validation.** The same capture at 1.25: the four letters as crisp as at 1; `tst_pixelgrid` at 1.25 covers a segmented control.
+- **What was found on 29 December.** The hypothesis was wrong: with the label placed as recommended, the same capture still lost the
+  stem. The pixels say why. The stem of "i" should cover 100 and 43 % of two columns and covered 43 % of one: a column was missing, not
+  soft. Exactly between two device pixels, native text rounds the two edges of a letter apart: 60 words of 300 lose a column at 12.5
+  device pixels, none at 12 or 13. The control stood there because a row of Settings places it at an inset of 10 logical pixels, 12.5
+  at 1.25, with every switch, check box, symbol and title of the page.
+- **What is left.** At 1.5, which nothing tests yet (GF-RQ-001), the second line of a row and an alert's text still stand on half a
+  pixel in height.
 
 ## GF-RQ-302: the visual scenarios are written for scale 1 and some no longer reach their target at any scale
 

@@ -213,7 +213,7 @@ Window {
     SegmentedControl {
         id: tabs
         objectName: "inspectTabs"
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: PixelGrid.snap((parent.width - width) / 2, pixelRatio)
         y: header.y + header.height + Tokens.spacingMd
         model: [{id: "memory", text: qsTr("Memory")}, {id: "statistics", text: qsTr("Statistics")},
             {id: "files", text: qsTr("Open Files and Ports")}]

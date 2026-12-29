@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import Grassfield.Ui
+import "../../apps/settings/qml" as SettingsQml
 
 // The shared controls draw their edges on whole DEVICE pixels at every scale (ADR-0024, ADR-0073; docs/audits/ui-finesse-2026-10-25.md
 // F5; UI audit of 2026-12-12, C2 and P): a rectangle, image, effect, shader or shape whose position or size in device pixels has a
@@ -9,8 +10,11 @@ import Grassfield.Ui
 // text-sized controls, a menu with right-aligned shortcuts, the window lights), from origins on the device grid (multiples of 4
 // logical pixels are whole at 1, 1.25 and 2). Items at opacity 0 are checked too (they fade in where they stand). Shadows are not
 // (a blur has no edge). Text: Qt's scene graph puts glyph rows on device rows itself (measured 2026-12-12: a label at y 10 and at
-// y 10.4 draws the same rows, native and Qt rendering, at 1 and 1.25), so a text's own position is free; what blurs a text is a
-// layer that resamples it (the menu bar's shadowed labels, UI audit of 2026-12-12, P2): a Text under an enabled layer fails.
+// y 10.4 draws the same rows, native and Qt rendering, at 1 and 1.25), so a text's own position is free, but for one place: exactly
+// between two device pixels the two edges of a letter are rounded apart and a column of it is lost ("M st" for "Mist", GF-RQ-301;
+// measured 2026-12-29 with native text at 1.25: 60 words of 300 at 12.5 device pixels from a parent on the grid, none at 12 or 13). A
+// Text there fails, and so does one under an enabled layer, which resamples it (the menu bar's shadowed labels, UI audit of
+// 2026-12-12, P2).
 // A slider's value-dependent fill and knob are not checked. The second half of the window holds the shared surfaces (UI audit of
 // 2026-12-12, P9): the Popover with its tail on top and on a side, an AlertFrame with its buttons, a Sheet open in a window's
 // content, and an app window's top (SidebarPanel, UnifiedToolbar over it and beside it with a ToolbarGroup and a SearchField, a
@@ -108,6 +112,57 @@ TestCase {
                 count: 3
                 current: 1
             }
+        }
+
+        // Settings' rows (GF-RQ-301): what a row holds stands on the grid when the row does, and segments that share a width too.
+        Column {
+            x: 880
+            y: 24
+            // As SettingsPage stacks them.
+            spacing: PixelGrid.snap(Tokens.settingsGroupGap, tc.ratio)
+            SettingsQml.SettingsGroup {
+                width: 400
+                footnote: "What the group is for."
+                SettingsQml.SettingsRow { title: "First"; Toggle { checked: false } }
+            }
+            SettingsQml.SettingsGroup {
+                width: 400
+                caption: "Windows"
+                SettingsQml.SettingsRow { title: "Second"; Toggle { checked: false } }
+            }
+        }
+        SettingsQml.SettingsGroup {
+            id: rows
+            x: 332
+            y: 332
+            width: 260
+            SettingsQml.SettingsRow {
+                title: "Material"
+                SegmentedControl {
+                    model: [{id: "o", text: "Opaque"}, {id: "m", text: "Mist"}, {id: "l", text: "Light Mist"}]
+                    value: "m"
+                }
+            }
+            SettingsQml.SettingsRow {
+                title: "Grid"
+                subtitle: "One line under it"
+                Toggle { checked: true }
+            }
+            SettingsQml.SettingsRow { title: "Zoom"; symbol: "zoom-in"; navigation: true; valueText: "Off" }
+            SettingsQml.SettingsRow { title: "Clock"; check: true; checkedState: true }
+            SettingsQml.SettingsRow {
+                title: "Double-click a title bar"
+                ComboBox { inline: true; model: [{id: "a", text: "Automatic"}]; value: "a" }
+            }
+        }
+        SegmentedControl {
+            x: 880
+            y: 240
+            width: PixelGrid.snap(301, tc.ratio)
+            fill: true
+            prominent: true
+            model: [{id: "a", text: "Last 24 Hours"}, {id: "b", text: "Last 10 Days"}, {id: "c", text: "All"}]
+            value: "b"
         }
 
         Material {
@@ -255,6 +310,12 @@ TestCase {
         return !PixelGrid.onGrid(v, tc.ratio);
     }
 
+    // Exactly between two device pixels: where a text loses a column or a row of a letter (see the head of this file).
+    function half(v) {
+        const d = v * tc.ratio;
+        return Math.abs(d - Math.floor(d) - 0.5) < 0.02;
+    }
+
     // What an item draws, by what it is rather than by its class name: a QML type built on a Rectangle (FieldFrame, RimmedCapsule)
     // or a Shape (a glyph) reports its own name, so the name alone missed every one of them before the UI audit of 2026-12-12, P9.
     function kind(item) {
@@ -302,6 +363,8 @@ TestCase {
             if (kind(item) === "QQuickText") {
                 if (inLayer && item.text.length > 0)
                     out.push("text '" + item.text + "' resampled by a layer in " + String(item.parent).split("(")[0]);
+                else if (item.text.length > 0 && (half(p.x) || half(p.y)))
+                    out.push("text '" + item.text + "' on half a device pixel at " + p.x + "," + p.y + " in " + String(item.parent).split("(")[0]);
             } else if (frac(p.x) || frac(p.y) || frac(item.width) || frac(item.height)) {
                 out.push(where(item, p) + (item.objectName ? " (" + item.objectName + ")" : ""));
             } else if (kind(item) === "QQuickRectangle" && item.border.width > 0 && item.border.color.a > 0.01 && !(item.border.width === 1 && String(item.border.color) === "#000000") && frac(item.border.width)) {
