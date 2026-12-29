@@ -30,6 +30,8 @@ Singleton {
     // sets the two; omarchy-powerprofiles-init does it once at login). Never in a dev session.
     readonly property bool onBattery: UPower.onBattery
     onOnBatteryChanged: {
+        if (!root.devSession)
+            indexSource.restart();
         if (!root.present || root.devSession) {
             if (root.devSession && root.present)
                 console.info("dev guard: power profile for the power source suppressed");
@@ -53,6 +55,21 @@ Singleton {
                 running = true;
             }
         }
+    }
+
+    // The index of documents reads their contents on the adapter only, and chooses at its start (ADR-0027 amendment 4): told once the source has
+    // stayed the same for a while (a plug that is moved, a computer that wakes). The program does nothing when the index runs as it should, or not at all.
+    property list<string> indexCommand: ["/usr/lib/grassfield/grassfield-document-index", "--power"]
+
+    Timer {
+        id: indexSource
+        interval: 15000
+        onTriggered: indexPower.running = true
+    }
+
+    Process {
+        id: indexPower
+        command: root.indexCommand
     }
 
     function setLowPower(on: bool): void {
