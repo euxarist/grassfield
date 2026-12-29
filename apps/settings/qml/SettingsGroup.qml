@@ -40,7 +40,7 @@ Item {
         objectName: "settingsGroupHeader"
         visible: root.caption !== ""
         width: parent.width - root.inset
-        y: PixelGrid.snap(root.captionBaseline - baselineOffset, root.pixelRatio)
+        y: PixelGrid.snap(root.captionBaseline, root.pixelRatio) - baselineOffset
         inset: root.inset
         text: root.caption
         detail: root.captionDetail

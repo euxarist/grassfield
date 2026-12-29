@@ -313,7 +313,7 @@ TestCase {
     // Exactly between two device pixels: where a text loses a column or a row of a letter (see the head of this file).
     function half(v) {
         const d = v * tc.ratio;
-        return Math.abs(d - Math.floor(d) - 0.5) < 0.02;
+        return Math.abs(d - Math.floor(d) - 0.5) < 0.005;
     }
 
     // What an item draws, by what it is rather than by its class name: a QML type built on a Rectangle (FieldFrame, RimmedCapsule)
