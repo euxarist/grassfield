@@ -56,11 +56,16 @@ function keysRequest(address, chords) {
         + "end end";
 }
 
-// The page's address is selected and copied, as every browser has it; then the page has the keyboard back.
+// The time the clipboard's helper has to put the former copy aside (insertion.h kKeepForPageMs: 4 s) and to take the clipboard, which is four
+// exchanges with a compositor that may be busy.
+const LEND_WAIT_MS = 11000;
+
+// The page's address is selected and copied: every browser has these keys.
 const COPY_ADDRESS = [["CTRL", "L"], ["CTRL", "C"]];
+// Then the page has the keyboard back, and its field. Escape only closes the suggestions when they are open, and a second one would go to the
+// page when they are not. Chromium has a key for it. In Firefox that key forgets the page's field; opening the find bar and closing it does
+// not, suggestions or not.
 function leaveAddress(app) {
-    // Escape only closes the suggestions when they are open, and a second one would go to the page when they are not. Chromium has a key
-    // for it. In Firefox that key forgets the page's field; opening the find bar and closing it does not, suggestions or not.
     if (/chrome|chromium|brave|vivaldi|edge|opera|helium|thorium/i.test(app))
         return [["CTRL", "F6"]];
     if (/firefox|zen|librewolf|waterfox|floorp|icecat|mullvad|tor.?browser/i.test(app))

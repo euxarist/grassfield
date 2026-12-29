@@ -71,7 +71,7 @@ Singleton {
         }) as Process;
         root.pending = Object.assign({}, root.pending, {reader: reader});
         root.expired = false;
-        deadline.interval = Emojis.LEND_WAIT_MS;
+        deadline.interval = Logic.LEND_WAIT_MS;
         deadline.restart();
         reader.running = true;
     }
