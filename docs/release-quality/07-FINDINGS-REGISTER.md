@@ -11,12 +11,12 @@ that day (1.0.0-rc16 in preparation): nothing was measured again. "Superseded": 
 | Finding | State | Why |
 |---|---|---|
 | GF-RQ-001 | open | there is still no approved baseline, and `matrix.sh` runs 1, 1.25 and 2 |
-| GF-RQ-002 | open | `docs/design-system.md` § 12.7 says `accent`, the controls draw the selection fill |
+| GF-RQ-002 | fixed | the owner had decided on 29 October (ADR-0039, Q4: one green for "on") and the code follows; `docs/design-system.md` §§ 2.2, 12.2, 12.7 and 12.9 say it now, `tst_selectionroles.qml` holds both |
 | GF-RQ-003 | fixed | a network's title has three lines (audit of 25 December, A2a-01) |
 | GF-RQ-004 | fixed | the off switch has an edge at 3:1 (`control.offEdgeOpacity`) |
 | GF-RQ-005 | fixed | What's New is an alert, its title is Inter bold: the cahier says so since 26 December (R-5.3.2, § 6.11) |
 | GF-RQ-006 | open | `Icon.qml` draws nothing with Qt Quick's software renderer |
-| GF-RQ-007 | open | the code has 24 px; § 16.3 and one sentence of `docs/design-system.md` still say 16 |
+| GF-RQ-007 | fixed | both sentences of `docs/design-system.md` say what the code does: 24 px |
 | GF-RQ-100 | fixed | Grassfield's appearance in every Chromium profile (ADR-0015, amendment of 14 December) |
 | GF-RQ-101 | superseded | a whole session was looked at on 24 and 25 December ("Other people's applications") |
 | GF-RQ-102 | open | no fixture for a GTK 4 app outside the list of S1b |

@@ -9,6 +9,10 @@ import Grassfield.Ui
 // neutral selection for the horizon ring (UI audit of 2026-12-09, 5.8; owner decision Q-35).
 TestCase {
     name: "SelectionRoles"
+    width: 400
+    height: 100
+    visible: true
+    when: windowShown
 
     function source(path) {
         const xhr = new XMLHttpRequest();
@@ -47,6 +51,47 @@ TestCase {
             const r = ratio(over(palette.hover, Tokens.materialSelectionOpacity, palette.materialTint), Qt.color(palette.materialTint));
             verify(r >= 1.7, palette.materialTint + ": " + r.toFixed(2));
         }
+    }
+
+    Component {
+        id: accentFills
+        Row {
+            property alias button: button
+            property alias box: box
+            property alias row: row
+            property alias menuRow: menuRow
+            Button { id: button; text: "OK"; push: true; primary: true }
+            CheckBox { id: box; checked: true }
+            SidebarRow { id: row; width: 120; selected: true }
+            MenuItem { id: menuRow; text: "Sleep"; highlighted: true }
+        }
+    }
+
+    // Every colour a shown item and its children fill with.
+    function fills(item, out) {
+        if ("border" in item && "gradient" in item && item.visible && item.color.a > 0.99)
+            out.push(String(item.color));
+        for (const c of item.children)
+            fills(c, out);
+        return out;
+    }
+
+    // The two fills of the accent (docs/design-system.md section 12.7; owner's answer to Q4 of ADR-0039; GF-RQ-002): what is chosen, on or
+    // the default is the selection's, a menu's row under the pointer is the accent's. In dark they are two greens; the page said one.
+    function test_theTwoFillsOfTheAccent() {
+        const p = Tokens.colorDark;
+        verify(!Qt.colorEqual(Tokens.colorSelectionDark.multicolor, p.accent), "two greens in dark");
+        verify(ratio(Qt.color(Tokens.colorSelectionDark.multicolor), Qt.color("white")) >= 4.5, "white reads on the selection's");
+        verify(ratio(Qt.color(p.accent), Qt.color("white")) < 4.5, "and not on the accent's");
+        const c = createTemporaryObject(accentFills, this);
+        const chosen = String(Qt.color(Appearance.colors.selection)), pointed = String(Qt.color(Appearance.colors.accent));
+        verify(chosen !== pointed, "drawn in the dark appearance");
+        for (const it of [c.button, c.box, c.row])
+            verify(fills(it, []).indexOf(chosen) >= 0 && fills(it, []).indexOf(pointed) < 0, String(it) + " " + fills(it, []));
+        verify(fills(c.menuRow, []).indexOf(pointed) >= 0, "a menu's row");
+        const page = source("docs/design-system.md");
+        verify(page.indexOf("Primary: `selection` fill, `selectionText`") >= 0, "the page says so");
+        verify(page.indexOf("selection in `accent`") < 0, "nowhere the other fill");
     }
 
     function test_theSurfacesTakeTheRole_data() {
