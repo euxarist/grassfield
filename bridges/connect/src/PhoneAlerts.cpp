@@ -305,10 +305,10 @@ namespace gf::connect {
             const QString name = self->m_bluetooth.name(address).isEmpty() ? tr("iPhone") : self->m_bluetooth.name(address);
             if (end == TextSession::End::Failed)
                 return self->m_notices.say(tr("Your reply to %1 was not sent").arg(title),
-                                           self->m_texts.state(address) == PhoneTexts::State::Away ? tr("“%1” is not connected.").arg(name) : tr("The phone did not take it."));
+                                           self->m_texts.state(address) == PhoneTexts::State::Away ? tr("“%1” is not connected.").arg(name) : tr("The phone did not take it."), name);
             // It may have left: said again without looking, it would be there twice.
             if (end == TextSession::End::Unknown)
-                self->m_notices.say(tr("Your reply to %1 may not have been sent").arg(title), tr("“%1” did not confirm it. Look there before you send it again.").arg(name));
+                self->m_notices.say(tr("Your reply to %1 may not have been sent").arg(title), tr("“%1” did not confirm it. Look there before you send it again.").arg(name), name);
             const Note* note = self->byKey(address, key);
             if (note && note->shown)
                 self->m_notices.close(note->shown);

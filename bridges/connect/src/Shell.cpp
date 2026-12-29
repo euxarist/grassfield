@@ -35,6 +35,14 @@ namespace gf::connect {
             m_sessions.setShell(false);
             m_engine.setUnlocked(false);
         });
+        // What left or was coming, and did not go to its end: the capsule goes at once, so a notice says it.
+        connect(&m_transfers, &Transfers::broke, this, [this](const QString& device, const QString& name, bool incoming, const QString& why) {
+            if (incoming && m_sessions.awaits(device))
+                return;
+            const QString title = incoming ? (name.isEmpty() ? tr("Not everything arrived") : tr("Not everything arrived from “%1”").arg(name))
+                                           : (name.isEmpty() ? tr("The files were not sent") : tr("The files were not sent to “%1”").arg(name));
+            m_notices.say(title, why);
+        });
         connect(&m_sessions, &Sessions::windowsWanted, this, [this](const QString& id) { m_link.send({{QStringLiteral("type"), QStringLiteral("windows")}, {QStringLiteral("id"), id}}); });
         connect(&m_sessions, &Sessions::listed, this, &Shell::sendSession);
         connect(&m_sessions, &Sessions::opened, this, &Shell::sendOpening);

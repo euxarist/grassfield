@@ -12,16 +12,16 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 
 | # | Requirement | Lot |
 |---|---|---|
-| CN-1 | **Off by default.** Off: no process, no socket, no open port. Settings › Connect says what it does and what turning it on changes, beside one switch. `grassfield-connect-set` is the same switch as a command | C1 built |
-| CN-2 | Turning it on installs what is missing and opens the firewall to private networks, with one administrator password for both; a step that fails says so and can be tried again. Turning it off stops the service and closes the firewall, without a password; the paired devices are kept | C1 built |
+| CN-1 | **Off by default.** Off: no process, no socket, no open port. Settings › Connect says what it does and what turning it on changes, beside one switch: what is installed and opened, or, when neither has to be, that the devices of the network then see this computer and its name and that the paired devices are kept. `grassfield-connect-set` is the same switch as a command | C1 built |
+| CN-2 | Turning it on installs what is missing and opens the firewall to private networks, with one administrator password for both; a step that fails says so and can be tried again, and a password request that the person closed says nothing. Turning it off stops the service and closes the firewall, without a password; the paired devices are kept | C1 built |
 | CN-3 | **Devices nearby** appear by themselves, with their name and the symbol of their kind (phone, tablet, laptop, desktop, television). None found: "Search Again", what to install on the device, and "Add Address…" for a network that keeps its devices apart, such as a VPN | C1 built |
-| CN-4 | **Pairing**, asked from either side: a sheet with the device's name and the same 8-character code as on the other screen; Pair or Don't Pair, and Return never pairs; it closes when the device takes its question back or after its 30 s. **Both people compare**: asked from here, the other device accepts first, then the person answers here, and until then the device may do nothing. The policy of ADR-0103 D3 is written before the answer is sent. One notice at a time, and three devices that wait at most: one more is refused. The answer is only in that sheet, so never while the session is locked | C1 built |
-| CN-5 | **A device's sheet**: connected or last seen, battery, Make It Ring, its permissions, Unpair… (asked first). What a device can't do is not offered as a switch: one line names it, "Its app does not offer: …" (R-6.16.6) | C1, C2 built |
+| CN-4 | **Pairing**, asked from either side: a sheet with the device's name and the same 8-character code as on the other screen; Pair or Don't Pair, and Return never pairs; it stays from the question to its end, then closes, or says that the device did not accept, did not answer in time or left, with Try Again. **Both people compare**: asked from here, the other device accepts first, then the person answers here, and until then the device may do nothing. The policy of ADR-0103 D3 is written before the answer is sent. One notice at a time, and three devices that wait at most: one more is refused. The answer is only in that sheet, so never while the session is locked | C1 built |
+| CN-5 | **A device's sheet**: connected or last seen, battery, Make It Ring, its permissions, Unpair… (asked first). What is asked in the sheet and fails is said in it. What a device can't do is not offered as a switch: one line names it, "Its app does not offer: …" (R-6.16.6) | C1, C2 built |
 | CN-6 | Received files go to Downloads, never over an existing file; a notification offers Open and Show in Folder. A program, a script or a web page has no Open. Only while this computer is unlocked | C1 built |
-| CN-7 | **Clipboard**: a copy that passes ADR-0034's filters reaches the other devices, and theirs reaches this one. Never a secret, a protected app's copy, or anything while locked. Off for a device: neither way. **Off until the person says otherwise**: the pane asks once, right after a pairing ("Share the clipboard with “Pixel”?", Share or Not Now) | C2 built |
+| CN-7 | **Clipboard**: a copy that passes ADR-0034's filters reaches the other devices, and theirs reaches this one. Never a secret, a protected app's copy, or anything while locked. Off for a device: neither way. **Off until the person says otherwise**: the pane asks once, right after a pairing ("Share the clipboard with “Pixel”?", Share or Not Now), in the words of its switch: a phone's or a tablet's own copies are sent from its app, and what is held back is what a password manager copies | C2 built |
 | CN-8 | **Quick Settings**: a Connect tile once a device is paired (its name and battery, or "2 devices"); its detail lists them with Ring, Send Clipboard, Send Files…, Open Its Messages and Open Its Files, each only where the device allows it, and "Connect Settings…" last | C2, C6 built |
 | CN-9 | **Files**: Share › the paired devices that are reachable, then LocalSend. A folder is sent as a zip archive. (Dropping items on a device in Quick Settings was planned and is not built: the panel closes at the first press outside it, so it cannot be open during a drag) | C2 built |
-| CN-10 | A transfer either way is an In Progress activity (ADR-0052) with its size, its device and Stop | C2 built |
+| CN-10 | A transfer either way is an In Progress activity (ADR-0052) with its size, its device and Stop. A sending too short to be shown under way shows as finished. One that breaks says so in a notification, unless the person stopped it | C2 built |
 | CN-11 | **A phone's notification** shows under its own app's name, with "on <device>". **It is answered in place** (R-6.16.7) when it came with a reply (`replyId`): a field in the notification, Return sends, Esc keeps the text, one reply per notification, text only; the engine carries it (`kdeconnect.notification.reply`, tried on the bench). Without a reply, no field. Dismissed here, dismissed there. Calm applies. Never sent back to where it came from. Not drawn: the buttons the phone's app put on it ("Mark as read"), which the engine does not give | C2 built |
 | CN-12 | **Calls** of a phone connected in Bluetooth, any phone, without an app: an incoming call brings the In Progress capsule forward (Q-51) with the caller's name or number, Decline and Answer, for as long as it rings; during it, its popover has Hang Up, Mute, Keypad and the output. A second call is answered over the first, which waits (Resume). Calm lets it through when the person said so. What plays here pauses while one talks and goes on after | C3 built |
 | CN-13 | The sound of a call goes to the computer only when it is answered here ("Move the Call Here" brings it later); the phone can take it back at any time, and it is then not asked again | C3 built |
@@ -35,7 +35,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-21 | **An iPhone's messages**, SMS and iMessage, in Messages, over Bluetooth and without an app: read, answered, begun, with the names of its contacts. A switch of its own in Settings › Connect, off; the iPhone's owner allows it there too, and what to do on it is said until it is done. **Said, not hidden** (R-6.16.6): a group is read but not answered from here, and what the iPhone does not give (pictures, a group's other people, older messages) stays on it | C7 built |
 | CN-22 | **An iPhone's message is answered in its notification** (R-6.16.7), when it is certain who wrote it: the notification has a name and words only, so the message is looked for among the iPhone's own. Found, one person: a field. A group, two that could be it, or none: no field | C7 built |
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
-| CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
+| CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step, with What It May Do… once it is paired (its sheet, where its messages are allowed). When none has come after 30 s, the guide says what may keep it away. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
 
 ## Parts
 
@@ -68,7 +68,8 @@ Ports: UDP 1716 and TCP 1716 to 1764, from 10/8, 172.16/12, 192.168/16, 169.254/
 `/org/grassfield/Connect1`, described in `bridges/connect/dbus/org.grassfield.Connect1.xml` (a test compares it with the object). `State` answers one
 JSON document, version 1: `engine`, `name`, `addresses` and `devices`, each with `id`, `name`, `kind`, `pairing` (`none`, `asked`, `asking`, `paired`,
 or `confirming`: asked from here, accepted there, waiting for `AnswerPairing`), `reachable`, `code`, `failure` (`refused`, `timeout`), `battery`, `charging`, `lastSeen`, `canRing`, `usable` and `allowed`. `Changed` says to read it
-again, at most every 100 ms. The other methods act: `Refresh`, `RequestPairing`, `AnswerPairing`, `Unpair`, `SetPermission`, `Ring`, `AddAddress`,
+again, at most every 100 ms. `RequestPairing` answers once what became of the question was read from the engine: the next `State` has it, or the
+refusal. The other methods act: `Refresh`, `RequestPairing`, `AnswerPairing`, `Unpair`, `SetPermission`, `Ring`, `AddAddress`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
 
 `phones` lists the phones connected in Bluetooth that let this computer take their calls: `address`, `name` and `calls` (shown here or not, on until the
@@ -155,7 +156,7 @@ Settings › Connect (`docs/specs/settings.md`): `apps/settings/qml/ConnectPage.
 `GRASSFIELD_CONNECT_FIXTURE` (a file: `{"way": "on open", "state": {…}}`, ADR-0019), and changes nothing.
 
 **Adding a phone** (CN-24, owner decision Q-139; `ConnectAppSheet.qml`, `ConnectSteps.qml`, `ConnectPicture.qml`, `QrCode.qml`, `ConnectApp.js`): opening the guide looks for devices once, as Search Again does. Only phones and tablets show in it; one that was paired before
-it opened does not, one paired meanwhile does. Add Phone… is off while the firewall is closed (the pane says so above it): no phone would show. The code to compare opens above it, then the clipboard's question, and the keyboard comes back to it.
+it opened does not, one paired meanwhile does. Add Phone… is off while the firewall is closed (the pane says so above it): no phone would show. The code to compare opens above it, then the clipboard's question or the phone's sheet, and the keyboard comes back to it.
 
 - **The codes** are written in `ConnectApp.js`: the three addresses never change with the person or the computer, so nothing makes a code here and nothing is asked of the network. A code holds the store's address and nothing else, neither this computer's name nor its
   address on the network: KDE Connect has no address that pairs a device. `tests/unit/tst_connectapp.qml` reads each one back, module by module. When a store moves the app, the address and its code change together (the file says how they are made).
@@ -165,8 +166,9 @@ it opened does not, one paired meanwhile does. Add Phone… is off while the fir
 
 ### Notifications
 
-"“Pixel” wants to connect", with Open Connect as its click and no Accept: the code has to be compared. "Received from “Pixel”", one for the files
-that arrive together. Their texts are the device's, escaped and cut. A click starts its program in a unit of its own.
+"“Pixel” wants to pair", with Open Connect as its click and no Accept: the code has to be compared. "Received from “Pixel”", one for the files
+that arrive together. "The files were not sent to “Pixel”" and "Not everything arrived from “Pixel”", for a transfer that broke (below). Their texts are the device's, escaped and cut. A notice whose title names who wrote on the phone
+carries the phone's name as the phone's own notifications do (`x-kde-origin-name`): the history keeps the app, the phone's name and the time of it. A click starts its program in a unit of its own.
 
 **A phone's own** come under their app's name, "on “Pixel”" beside it, with their picture (CN-11). The service reads what the engine holds and sends the
 notification; the engine's own copy is silenced (`kdeconnect.notifyrc`). At most 64 at a time. An answer is at most 4,000 characters; it is sent when
@@ -217,8 +219,16 @@ never sent, and the last copy of an application that was closed does not go out 
 ### Transfers
 
 The engine reports its transfers to `org.kde.kuiserver`, KDE's name for "who shows progress". The service takes that name when nobody has it, answers the engine
-only, and shows each transfer longer than half a second in In Progress: "Sending to “Pixel”", "2 files, 12.4 MB of 80 MB", Stop. Any other KDE application is
-told to draw its own window, as without us. A folder being packed is an activity of its own, "Packing “Holiday”", with Stop. Its archive is removed
+only, and shows a transfer in In Progress once the engine has reported it for a second: "Sending to “Pixel”", "2 files, 12.4 MB of 80 MB", Stop. Any other KDE application is
+told to draw its own window, as without us.
+
+- **A short sending** shows as finished, for the usual time of that moment (ADR-0074): one that ended within that second, and one that the engine did not report at all, since it says nothing of what lasts less than half a second. In that
+  last case the service waits a second after the engine took the files, and shows nothing when the device left meanwhile or when the engine reported a transfer. What arrives has its notification instead.
+- **A transfer that breaks** is told a second after its end: "The files were not sent to “Pixel”" or "Not everything arrived from “Pixel”", and why ("It is not connected any more.", "This computer was locked before the end.", "The transfer stopped
+  before the end. Try again."). Broken: the engine gave an error, or a sending ended short of its size; what arrives counts as cut short of its size only at the lock. Nothing is said when Stop was pressed here, when the device was unpaired or its permission taken
+  away, or for a document asked for by "Resume the Session", which has its own sentence. A sending that fails within half a second is not told by the engine, so not by us.
+
+A folder being packed is an activity of its own, "Packing “Holiday”", with Stop. Its archive is removed
 once nothing is being sent, one minute after the engine was given it at the earliest, since the engine does not say when it begins one; at once when the engine refuses it.
 
 ### Calls

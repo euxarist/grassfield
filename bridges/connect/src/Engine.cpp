@@ -447,10 +447,12 @@ namespace gf::connect {
         if (!m_grants.expect(id))
             return done(QStringLiteral("failed"));
         m_devices[id].granted.clear();
-        // Nothing was asked: nobody has a code to confirm.
         const Done asking = [this, id, done](const QString& error) {
+            if (error.isEmpty())
+                return readAsked(id, done);
+            // Nothing was asked: nobody has a code to confirm.
             const Device* known = device(id);
-            if (!error.isEmpty() && (!known || known->pairing == Pairing::None))
+            if (!known || known->pairing == Pairing::None)
                 m_grants.forget(id);
             done(error);
         };
@@ -459,6 +461,20 @@ namespace gf::connect {
                 return asking(error);
             m_askedAt.insert(id, monotonicMs());
             act(kDevices + id, kDevice, QStringLiteral("requestPairing"), {}, asking);
+        });
+    }
+
+    // The engine took the question: what became of it is read before Settings has its answer, so that the state it reads next says so (a
+    // device that refused at once included). Without this it could read a device of which nothing was asked yet.
+    void Engine::readAsked(const QString& id, const Done& done) {
+        call(kDevices + id, kProperties, QStringLiteral("GetAll"), {kDevice}, [this, id, done](const QDBusMessage& reply) {
+            if (!failed(reply) && m_running) {
+                const auto known = m_devices.find(id);
+                if (known != m_devices.end() && known->pairing == Pairing::None)
+                    known->pairing = Pairing::Asked;
+                take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+            }
+            done({});
         });
     }
 

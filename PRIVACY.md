@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 27 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 29 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -54,7 +54,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Memos**: their text, until you delete them.
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. Connect opens ports to the private networks you
-  are on, and shows your computer's name to devices nearby.
+  are on, and shows your computer's name to devices nearby. A device you pair receives your computer's battery level and, unless you turn it off,
+  what is playing; and, once you allow each, what you copy, the text of this computer's notifications, and, for another Grassfield computer, the
+  names of your open desktops, apps and documents.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 

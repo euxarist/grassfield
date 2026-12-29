@@ -151,6 +151,7 @@ namespace gf::connect {
         void write(const QString& id, const PluginStates& states, const Done& done);
         // `fresh`: a device about to be paired starts from the values at pairing, whatever an earlier pairing left.
         void writePolicy(const QString& id, bool fresh, const Done& done);
+        void readAsked(const QString& id, const Done& done);
         // Everything closed, while a pairing asked from here has no answer.
         void writeClosed(const QString& id, const Done& done);
         void confirm(const QString& id, const Done& done);

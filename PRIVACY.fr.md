@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 27 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -60,7 +60,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Mémos** : leur texte, jusqu'à ce que vous les supprimiez.
 - **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Connect ouvre des ports aux
-  réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches.
+  réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. Un appareil que vous jumelez reçoit le niveau de
+  batterie de votre ordinateur et, sauf si vous le refusez, ce qui est en lecture ; puis, une fois que vous autorisez chacun, ce que vous copiez,
+  le texte des notifications de cet ordinateur et, pour un autre ordinateur Grassfield, les noms de vos bureaux, apps et documents ouverts.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 

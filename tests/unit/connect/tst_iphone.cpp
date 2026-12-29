@@ -468,6 +468,8 @@ namespace {
         says("NotificationReplied", {1u, QStringLiteral(" J’arrive ")});
         ASSERT_TRUE(shown(2));
         EXPECT_EQ(server.text(1, 3), QStringLiteral("Your reply to Ama was not sent"));
+        EXPECT_EQ(hints(1).value(QStringLiteral("x-kde-origin-name")).toString(), hints(0).value(QStringLiteral("x-kde-origin-name")).toString());
+        EXPECT_FALSE(hints(1).value(QStringLiteral("x-kde-origin-name")).toString().isEmpty());
         EXPECT_TRUE(server.closed.isEmpty());
         obex->end = QStringLiteral("complete");
         says("NotificationReplied", {1u, QStringLiteral(" J’arrive ")});

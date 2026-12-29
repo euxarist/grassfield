@@ -16,7 +16,9 @@ Sheet {
     property string name: ""
 
     readonly property var device: root.page ? root.page.deviceOf(root.deviceId) : null
-    readonly property string error: root.page && root.page.system ? (root.page.system.errors["connect.act"] ?? "") : ""
+    // Why the question asked from this sheet did not leave, "" for one that did.
+    readonly property string error: root.asked && root.page && root.page.system ? (root.page.system.errors["connect.pair.act"] ?? "") : ""
+    property bool asked: false
     // "asked" (from here), "asking" (the other device), "confirming" (asked from here, accepted there), "paired", "refused", "timeout", "gone", "failed", "over" (nothing asked any more).
     readonly property string stage: root.device === null ? "gone" : root.device.pairing !== "none" ? root.device.pairing : root.page.pairingSent ? "asked" : root.error !== "" ? "failed"
         : root.device.failure !== "" ? root.device.failure : "over"
@@ -40,6 +42,7 @@ Sheet {
         root.deviceId = id;
         const d = root.device;
         root.name = d ? d.name : "";
+        root.asked = false;
         root.ask();
         root.hold();
         root.open();
@@ -59,6 +62,7 @@ Sheet {
         if (root.device === null || root.device.pairing !== "none")
             return;
         root.page.pair(root.deviceId);
+        root.asked = true;
     }
 
     Timer {

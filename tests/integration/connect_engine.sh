@@ -48,7 +48,7 @@ echo pair >&7
 until_ok phone_is .pairing asking
 until_ok test -s "$tmp/notices"
 sleep 0.5 # the engine's own question would come with ours
-check "one question, ours, without an answer in it" "1|“Test phone” wants to connect|default" "$(jq -rs '"\(length)|\(.[0].title)|\(.[0].actions[0])"' "$tmp/notices")"
+check "one question, ours, without an answer in it" "1|“Test phone” wants to pair|default" "$(jq -rs '"\(length)|\(.[0].title)|\(.[0].actions[0])"' "$tmp/notices")"
 check "the code to compare is there" 8 "$(state ".devices[] | select(.id == \"$phone\") | .code | length")"
 check "the permissions are written before the answer" "$open_at_pairing" "$(enabled "$phone")"
 check "nothing is paired" false "$(engine "$K/devices/$phone" org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device isPaired | grep -o 'true\|false')"

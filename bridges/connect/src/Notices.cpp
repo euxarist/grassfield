@@ -46,14 +46,16 @@ namespace gf::connect {
         m_bus.connect(kName, kPath, kName, QStringLiteral("NotificationReplied"), this, SIGNAL(replied(uint, QString)));
     }
 
-    void Notices::send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint)>& sent, uint replaces) {
+    void Notices::send(const QString& title, const QString& body, const QStringList& actions, int timeoutMs, const std::function<void(uint)>& sent, uint replaces, const QString& from) {
         // Kept out of what a device receives of this computer's notifications: it is about a device.
-        const QVariantMap hints{{QStringLiteral("x-kdeconnect-source-device"), QStringLiteral("connect")}};
+        QVariantMap hints{{QStringLiteral("x-kdeconnect-source-device"), QStringLiteral("connect")}};
+        if (!from.isEmpty())
+            hints.insert(QStringLiteral("x-kde-origin-name"), from);
         post({tr("Connect"), QStringLiteral("org.grassfield.Connect"), title, body, actions, hints, timeoutMs, replaces}, sent);
     }
 
-    void Notices::say(const QString& title, const QString& body) {
-        send(title, body, {}, -1, [](uint) {});
+    void Notices::say(const QString& title, const QString& body, const QString& from) {
+        send(title, body, {}, -1, [](uint) {}, 0, from);
     }
 
     void Notices::offer(const QString& key, const QString& title, const QString& body, const QString& button, const std::function<void()>& click,
@@ -114,7 +116,7 @@ namespace gf::connect {
 
     void Notices::tellPairing() {
         const Asking first = m_asking.first();
-        send(tr("“%1” wants to connect").arg(first.deviceName), tr("Open Connect to compare the codes, then choose."), {QStringLiteral("default"), tr("Open Connect")}, kPairingMs,
+        send(tr("“%1” wants to pair").arg(first.deviceName), tr("Open Connect to compare the codes, then choose."), {QStringLiteral("default"), tr("Open Connect")}, kPairingMs,
              [this, id = first.id](uint number) {
                  if (m_asking.isEmpty() || m_asking.first().id != id)
                      return close(number); // it ended before the server answered
