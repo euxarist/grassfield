@@ -22,6 +22,12 @@ printf 'processor\t: 0\nmodel name\t: Test Processor\n' >"$work/root/proc/cpuinf
 mkdir "$work/root/proc/77"
 echo '77 (busy (one)) S 1 1 1 0 -1 0 0 0 0 0 100 50 0 0 20 0 1 0 1 1 1' >"$work/root/proc/77/stat"
 
+# The shell itself: it began 600 s ago on this kernel's clock, its ended programs used 37.5 s (user and system).
+hz=$(getconf CLK_TCK)
+mkdir "$work/root/proc/4242"
+echo "4242 (quickshell) S 1 1 1 0 -1 0 0 0 0 0 9000 900 $((30 * hz)) $((15 * hz / 2)) 20 0 9 0 $((100 * hz)) 1 1" >"$work/root/proc/4242/stat"
+echo "700.00 2000.00" >"$work/root/proc/uptime"
+
 # The journal: rc17's session (a start of 9.5 s, everyday openings and the same check on battery and on mains), then rc18's boot (a start
 # of 4.2 s, a restart of the shell). $work/journal grows with what the stand-ins below write.
 cat >"$work/journal.py" <<'PY'
@@ -58,9 +64,10 @@ cat >"$work/bin/journalctl" <<STUB
 #!/bin/bash
 echo "\$*" >"$work/journalctl.args"
 [ -e "$work/no-journal" ] && exit 3
-cat "$work/journal"
+if [ -e "$work/late" ]; then rm "$work/late"; head -n -2 "$work/journal"; else cat "$work/journal"; fi
 STUB
-# The shell answers 50 ms after it was asked and says 40 ms; a closed session answers nothing. Search only knows toggle.
+# The shell answers 60 ms after it was asked and says 40 ms; a closed session answers nothing. Search only knows toggle. The journal has
+# its line 50 ms after the request, or $work/delay seconds later.
 cat >"$work/bin/qs" <<STUB
 #!/usr/bin/python3 -I
 import json, os, sys, time
@@ -73,7 +80,7 @@ if what == ["search", "toggle"]:
     open(state, "w").close() if shown else os.remove(state)
 if shown and not os.path.exists("$work/locked"):
     message = "  INFO qml: grassfield-shell: " + what[0] + " open->visible 40 ms" + (", 96 items" if what[0] == "apps" else "")
-    open("$work/journal", "a").write(json.dumps({"__REALTIME_TIMESTAMP": str(int((time.time() + 0.05) * 1e6)), "_BOOT_ID": "b", "_PID": "4242", "MESSAGE": message}) + "\n")
+    open("$work/journal", "a").write(json.dumps({"__REALTIME_TIMESTAMP": str(int((time.time() + 0.05 + (float(open("$work/delay").read()) if os.path.exists("$work/delay") else 0)) * 1e6)), "_BOOT_ID": "b", "_PID": "4242", "MESSAGE": message}) + "\n")
     time.sleep(0.06)
 STUB
 cat >"$work/bin/systemd-cat" <<STUB
@@ -98,10 +105,12 @@ expect "the version and the power" "$(has "$out" "Grassfield 1.0.0-rc18, on batt
 expect "Apps by open and close, Search by toggle, three times each" "$(sort "$work/qs.log" | uniq -c | awk '{ print $1, $6, $7 }' | tr '\n' ';')" "3 apps close;3 apps open;6 search toggle;"
 expect "the start is the boot's first, from the launch to usable" "$(has "$out" "from the shell's launch to usable: 4.2 s")" yes
 expect "Apps, by the shell's own time" "$(has "$out" "Apps, open->visible: median 40 ms, 95 % within 40 ms, slowest 40 ms (3)")" yes
-expect "Search, from outside: what the shell took to answer is in it" "$(grep -cE '^Search, asked->visible: median (4[0-9]|[5-9][0-9]|1[0-9][0-9]) ms.*\(3\)$' <<<"$out")" 1
+expect "Search, from outside: what the shell took to answer is in it" "$(grep -cE '^Search, asked->answered: median ([6-9][0-9]|[1-9][0-9][0-9]) ms.*\(3\)$' <<<"$out")" 1
 expect "the shell's limits since it started" \
   "$(has "$out" "since it started: processor quota 3 times (2.5 s), memory ceiling 593 times, killed for memory 1 times; restarted by systemd 1 times")" yes
 expect "the shell's limits during the openings" "$(has "$out" "during the openings: processor quota 0 times (0.0 s), memory ceiling 0 times")" yes
+expect "what the shell's ended programs cost since it started (GF-RQ-401)" \
+  "$(has "$out" "Programs the shell started and that have ended: 37.5 s of processor in 10 minutes")" yes
 expect "the same check on the earlier version, on the same power only (900 to 920 ms, not the 7 ms on mains)" \
   "$(grep -E '^  Apps open->visible' <<<"$out" | tr -s ' ')" " Apps open->visible 910 / 920 (3) 40 / 40 (3) faster"
 expect "everyday use leaves the checks out, by version" "$(grep -E '^  1\.0\.0-rc1[78] ' <<<"$out" | tr -s ' ' | tr '\n' ';')" \
@@ -115,6 +124,22 @@ for l in open(sys.argv[1]):
     except ValueError: pass' "$work/journal" | tail -n 8))" 2
 expect "the journal is the user's own, the last 30 days" "$(grep -c -- '--user .*--since -30d' "$work/journalctl.args")" 1
 
+# The owner's check of rc18 (29 December): on a computer whose disk was busy the lines reached the journal seconds late, and "3 of 10 did
+# not show" was said of ten openings that all had.
+echo 5 >"$work/delay"
+touch "$work/late"
+check --openings 3
+rm "$work/delay"
+expect "openings whose lines reach the journal late are counted" "$(has "$out" "Apps, open->visible: median 40 ms, 95 % within 40 ms, slowest 40 ms (3)")" yes
+expect "and none is said missing" "$(grep -c "did not show" <<<"$out")" 0
+
+# The same check: its start was rc16's, the computer had not been restarted since the update.
+sed -i 's/line(2002, "b", 600, list((q + "started, version 1.0.0-rc18/line(2002, "b", 600, list((q + "started, version 1.0.0-rc17/' "$work/journal.py"
+check --openings 1
+sed -i 's/line(2002, "b", 600, list((q + "started, version 1.0.0-rc17/line(2002, "b", 600, list((q + "started, version 1.0.0-rc18/' "$work/journal.py"
+expect "a start by the version before the update is not this one's" \
+  "$(has "$out" "Start of 1.0.0-rc18: not measured, the computer has not been restarted since the update (this session began with 1.0.0-rc17, in 4.2 s).")" yes
+
 # A slower candidate is said so.
 sed -i 's/open->visible 40 ms/open->visible 2000 ms/' "$work/bin/qs"
 check --openings 1
@@ -122,19 +147,34 @@ expect "a slower version is marked" "$(grep -E '^  Search open->visible' <<<"$ou
 
 # The programs, by their share of one core between two samples of /proc; one that was already there counts what it used since.
 expect "a program that did nothing is not listed" "$(has "$out" "in % of one core: none")" yes
-expect "two processes of a program are added up; a number given again to another program starts from nothing" "$(python3 -I -c '
+of_tool() { # <python that uses t and hz>
+  python3 -I -B -c '
 import importlib.util, os, sys
 spec = importlib.util.spec_from_file_location("t", sys.argv[1]); t = importlib.util.module_from_spec(spec); spec.loader.exec_module(t)
 hz = os.sysconf("SC_CLK_TCK")
-print(t.busiest({"1": ("a", 5 * hz), "2": ("old", 9 * hz)}, {"1": ("a", 6 * hz), "2": ("b", hz), "3": ("a", 2 * hz)}, 10))' "$tool")" \
+exec(sys.argv[2])' "$tool" "$1"
+}
+expect "two processes of a program are added up; a number given again to another program starts from nothing" \
+  "$(of_tool 'print(t.busiest({("1", "10"): ("a", 5 * hz), ("2", "11"): ("old", 9 * hz)}, {("1", "10"): ("a", 6 * hz), ("2", "90"): ("b", hz), ("3", "91"): ("a", 2 * hz)}, 10))')" \
   "[(30.0, 'a', 2), (10.0, 'b', 1)]"
+# A worker of the kernel takes the name of its work: 282 s since the computer started were read as ten seconds' (2826 % of one core).
+expect "a process that took another name counts what it used since, under the name it has" \
+  "$(of_tool 'print(t.busiest({("9", "5"): (t.program("kworker/u32:0-events"), 282 * hz)}, {("9", "5"): (t.program("kworker/u32:0-btrfs-endio"), 283 * hz)}, 10))')" \
+  "[(10.0, 'kernel: btrfs-endio', 1)]"
+expect "the kernel's workers by their work" \
+  "$(of_tool 'print([t.program(n) for n in ("kworker/u32:21+flush-btrfs-2", "kworker/0:1", "kworker/3:0H-kblockd", "kitty")])')" \
+  "['kernel: flush-btrfs-2', 'kernel worker', 'kernel: kblockd', 'kitty']"
+expect "a process is known by its number and its start" \
+  "$(GRASSFIELD_TEN_ROOT=$work/root of_tool 'print(t.processor_times()[("77", "1")])')" "('busy (one)', 150)"
 
 # What is missing is said, never made up.
 touch "$work/locked"
 check --openings 2
-expect "a session that shows nothing: said for each surface" "$(has "$out" "Apps, asked->visible: not measured; 2 of 2 did not show")" yes
+expect "a session that shows nothing: said for each surface" "$(has "$out" "Apps, open->visible: not measured; 2 of 2 did not show")" yes
 rm "$work/locked"
+rm "$work/root/proc/uptime"
 check --no-play
+expect "a cost that cannot be read is said so" "$(has "$out" "that have ended: not readable")" yes
 expect "--no-play asks the shell nothing" "$([[ -e $work/qs.log ]] && echo asked || echo no)" no
 touch "$work/no-journal"
 check --no-play

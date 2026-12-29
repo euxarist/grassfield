@@ -45,7 +45,7 @@ looked at it, its document holds what is left.
 | GF-RQ-304 | fixed | the sources are rewritten, and the provenance test knows Apple's words |
 | GF-RQ-305 | fixed | the first memo's window is taller (`memos.firstWindowHeight`) |
 | GF-RQ-400 | fixed | the packages ship the interface compiled (ADR-0056, amendment); to be measured on the test laptop |
-| GF-RQ-401 | partly fixed | the compilation is gone from these minutes; the rest was not measured again |
+| GF-RQ-401 | partly fixed | on the bench the programs the shell starts cost 0.4 s of processor in the first 45 s (100 apps), 1.7 s with 40 icons of the person's own, and the shell 0.3 % of a core once settled (29 December); P1 and the ten-minute check now print this cost, to be read on the laptop at the next candidate |
 | GF-RQ-402 | fixed | the stand-in reads the last used profile (ADR-0015, amendment of 14 December) |
 | GF-RQ-403 | fixed | `dialogs` is declared before its use |
 | GF-RQ-404 | open | for the security review (R12) |

@@ -110,7 +110,18 @@ bg+=("$idle")
 out=$("$root/scripts/gates/idle-cpu.sh" --pid "$idle=idle-sleep" --seconds 4 --interval 1 --min-seconds 2 --gate-seconds 1 --real-session 2>&1)
 rc=$?
 expect "P1 idle process passes" "$rc" 0
+expect "P1 of a process that starts nothing: its programs cost nothing, and it says since when" \
+  "$(grep -c "^P1:   programs it started and that ended: 0.000 % of one core in the window, 0.0 s of processor in the [0-9]* minutes since it began (not in the sum)$" <<<"$out")" 1
 expect "P1 prints the verdict with samples" "$([[ $out == *"P1: PASS"*"4 samples"* ]] && echo yes)" yes
+# A process that sleeps while the programs it starts work: P1's sum does not see them (GF-RQ-401), the line under it does.
+bash -c 'while :; do timeout 0.4 yes >/dev/null; sleep 0.1; done' &
+parent=$!
+bg+=("$parent")
+sleep 1
+out=$("$root/scripts/gates/idle-cpu.sh" --pid "$parent=starts-programs" --seconds 4 --interval 1 --min-seconds 2 --gate-seconds 1 --real-session 2>&1)
+expect "P1 says what the programs a process started cost, beside its own time" \
+  "$(sed -n 's/^P1:   programs it started and that ended: \([0-9]*\)\..* % of one core in the window, \([0-9]*\)\.[0-9] s of processor.*/\1 \2/p' <<<"$out" | awk '{ print ($1 >= 20 && $2 >= 1) ? "yes" : "no: " $0 }')" yes
+kill "$parent"
 out=$("$root/scripts/gates/idle-cpu.sh" --pid "$busy=busy-yes" --seconds 4 --interval 1 --min-seconds 2 --gate-seconds 1 --real-session 2>&1)
 rc=$?
 expect "P1 busy process fails" "$rc" 1

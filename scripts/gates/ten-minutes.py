@@ -7,11 +7,12 @@ One file, the standard library, no source tree: the owner runs it on the install
 Low Power Mode (owner decision Q-164; docs/testing/gates.md, "The ten-minute check"). It takes a little over a minute, during
 which nobody touches the computer. It prints:
   - the start of this boot's session: from the shell's launch to "grassfield-shell: usable" (gate P5's figure; just gate-startup gives
-    every phase);
+    every phase). It says so when the computer has not been restarted since the update: that start is an earlier version's;
   - Apps and Search opened N times (default 10), timed by the shell itself ("open->visible": from the request it received to the first
-    frame drawn) and from outside ("asked->visible": from the moment this program asked, which also counts a shell too busy to answer;
-    the start of the qs program that carries the request is in it);
+    frame drawn) and from outside ("asked->answered": from the moment this program asked to the shell's answer, which also counts a
+    shell too busy to answer; the start of the qs program that carries the request is in it);
   - how often the shell's own limits held it back or stopped it: its cgroup's counters, since it started and during the openings;
+  - what the programs the shell started and that have ended cost since it started (the work of a login: GF-RQ-401);
   - the programs that used the processor most during ten quiet seconds;
   - two versions side by side: the same openings by an earlier version on the same power, when this check ran on it, and everyday use
     over the last days (30), version by version.
@@ -176,6 +177,17 @@ def journal(*since):
                   "USER_UNIT=" + UNIT, "+", "_SYSTEMD_USER_UNIT=" + UNIT, "+", "SYSLOG_IDENTIFIER=" + TAG, fine=(0, 1))
 
 
+def read_runs(args, complete):
+    """-> (the journal's text or None, the shell's starts). A line may reach the journal seconds after what it says, on a computer whose
+    disk is busy: read again until `complete(runs)`, for ten seconds at most."""
+    for left in range(10, -1, -1):
+        text = journal("--since", f"-{args.days}d")
+        runs = [r for r in runs_of(text or "") if r.version]
+        if left == 0 or text is None or complete(runs):
+            return text, runs
+        pause(1)
+
+
 def mark(text):
     try:
         subprocess.run(["systemd-cat", "-t", TAG, "echo", f"{TAG}: {text}"], stdin=subprocess.DEVNULL, timeout=10, check=False)
@@ -236,8 +248,15 @@ def limits_text(c):
 
 
 # --- the programs ---------------------------------------------------------------------------------------------------------------------
+def program(name):
+    """The name a program is counted under. The kernel's workers ("kworker/u32:8-btrfs-endio-write") are named after their work of the
+    moment: that work is what says something, not the worker."""
+    worker = re.match(r"kworker/[^-+]*(?:[-+](.+))?$", name)
+    return ("kernel: " + worker.group(1) if worker.group(1) else "kernel worker") if worker else name
+
+
 def processor_times():
-    """pid -> (name, clock ticks used)."""
+    """(pid, when it started) -> (name, clock ticks used). The kernel gives a number again, and a process may take another name."""
     found = {}
     try:
         pids = [p for p in os.listdir(ROOT + "/proc") if p.isdigit()]
@@ -247,17 +266,27 @@ def processor_times():
         text = read(f"/proc/{pid}/stat")
         head, _paren, tail = text.rpartition(")")
         fields = tail.split()
-        if len(fields) > 12 and int(pid) != os.getpid():
-            found[pid] = (head.partition("(")[2], int(fields[11]) + int(fields[12]))
+        if len(fields) > 19 and int(pid) != os.getpid():
+            found[(pid, fields[19])] = (program(head.partition("(")[2]), int(fields[11]) + int(fields[12]))
     return found
+
+
+def ended_programs(pid):
+    """What the programs the shell started and that have ended used: (seconds of one core, seconds since the shell began), or None."""
+    fields = read(f"/proc/{pid}/stat").rpartition(")")[2].split()
+    up = read("/proc/uptime").split()
+    if len(fields) < 20 or not up:
+        return None
+    hz = os.sysconf("SC_CLK_TCK")
+    return (int(fields[13]) + int(fields[14])) / hz, max(0.0, float(up[0]) - int(fields[19]) / hz)
 
 
 def busiest(before, after, seconds):
     """-> [(share of one core in %, name, how many processes)], the busiest first."""
     hz = os.sysconf("SC_CLK_TCK")
     names = {}
-    for pid, (name, ticks) in after.items():
-        used = ticks - (before[pid][1] if pid in before and before[pid][0] == name else 0)
+    for process, (name, ticks) in after.items():
+        used = ticks - (before[process][1] if process in before else 0)
         total, count = names.get(name, (0, 0))
         names[name] = (total + max(0, used), count + 1)
     return sorted(((100 * t / hz / seconds, name, count) for name, (t, count) in names.items() if t > 0), reverse=True)
@@ -265,31 +294,27 @@ def busiest(before, after, seconds):
 
 # --- the openings --------------------------------------------------------------------------------------------------------------------------
 def play(pid, openings):
-    """Opens and closes each surface; -> [(surface, when it was asked)]. Apps answers open and close; Search only toggle."""
+    """Opens and closes each surface; -> (when the first was asked, {surface: [ms from each request to its answer]}). Apps answers open
+    and close; Search only toggle."""
     def ask(*words):
+        at = time.monotonic()
         output("qs", "ipc", "--pid", pid, "call", *words, timeout=20)
+        return (time.monotonic() - at) * 1000
 
-    asked = []
+    since, answered = time.time(), {}
     for surface, _name in SURFACES:
         opening, closing = ("open", "close") if surface == "apps" else ("toggle", "toggle")
         for _ in range(openings):
-            asked.append((surface, time.time()))
-            ask(surface, opening)
+            answered.setdefault(surface, []).append(ask(surface, opening))
             pause(2.0)  # a slow opening is what this looks for: time to show
             ask(surface, closing)
             pause(0.7)
-    return asked
+    return since, answered
 
 
-def from_outside(asked, run):
-    """-> {surface: [ms from the request to the first frame]}; an opening that never showed is left out."""
-    found = {}
-    for i, (surface, at) in enumerate(asked):
-        until = asked[i + 1][1] if i + 1 < len(asked) else at + 30
-        shown = [t for t, what, _ms, _played in run.timed if what == surface + " open->visible" and at <= t < until]
-        if shown:
-            found.setdefault(surface, []).append((shown[0] - at) * 1000)
-    return found
+def shown(runs, pid, surface, since):
+    """The openings of `surface` that the running shell timed after `since`, in ms."""
+    return [ms for r in runs if r.pid == pid for at, what, ms, _p in r.timed if what == surface + " open->visible" and at >= since]
 
 
 def of(runs, what, version=None, played=None, everyday=False):
@@ -325,7 +350,7 @@ def main():
     print(f"Grassfield {version}, {power_text(condition)}, {time.strftime('%Y-%m-%d %H:%M')}")
     model = re.search(r"^model name\s*: (.+)$", read("/proc/cpuinfo"), re.M)
     print(f"{model.group(1).strip() if model else 'processor unknown'}, {os.cpu_count()} threads")
-    asked, before, group = [], {}, unit.get("ControlGroup", "")
+    since, answered, before, group = 0, {}, {}, unit.get("ControlGroup", "")
     if not args.no_play:
         print(f"Do not touch the computer for about {round(15 + args.openings * 6)} seconds.", flush=True)
         pause(2)
@@ -337,37 +362,41 @@ def main():
         mark(f"begin {condition[0]} {condition[1]}")
         pause(0.5)
         try:
-            asked = play(pid, args.openings)
+            since, answered = play(pid, args.openings)
+            after, changed = counters(group), power() != condition
+            text, runs = read_runs(args, lambda found: all(len(shown(found, pid, s, since)) >= args.openings for s, _n in SURFACES))
         finally:
             mark("end")
-        pause(1)
-    after = counters(group)
-    changed = power() != condition
-
-    text = journal("--since", f"-{args.days}d")
+    else:
+        after, changed = counters(group), False
+        text, runs = read_runs(args, lambda _found: True)
     if text is None:
         print("The user's journal could not be read (journalctl --user): no time below.")
-    runs = [r for r in runs_of(text or "") if r.version]
     here = [r for r in runs if r.pid == pid]
     now = here[-1] if here else Run("", pid)
 
     print()
     first_run = next((r for r in runs if r.boot == now.boot and r.first_of_boot), None)
-    print("Start of this session, from the shell's launch to usable: "
-          + (f"{first_run.start:.1f} s" if first_run and first_run.start is not None else "not in the journal"))
+    if first_run and first_run.start is not None and first_run.version != version:
+        print(f"Start of {version}: not measured, the computer has not been restarted since the update (this session began with {first_run.version}, "
+              f"in {first_run.start:.1f} s). Restart it, log in, and run this again.")
+    else:
+        print("Start of this session, from the shell's launch to usable: "
+              + (f"{first_run.start:.1f} s" if first_run and first_run.start is not None else "not in the journal"))
     if not args.no_play:
-        outside = from_outside(asked, now)
-        since = asked[0][1] if asked else 0
         for surface, name in SURFACES:
-            own = [ms for at, what, ms, _p in now.timed if what == surface + " open->visible" and at >= since]
-            missing = args.openings - len(outside.get(surface, []))
-            print(f"{name}, open->visible: {times(own)}")
-            print(f"{name}, asked->visible: {times(outside.get(surface, []))}" + (f"; {missing} of {args.openings} did not show" if missing > 0 else ""))
+            own = shown(runs, pid, surface, since)
+            missing = args.openings - len(own)
+            print(f"{name}, open->visible: {times(own)}" + (f"; {missing} of {args.openings} did not show" if missing > 0 else ""))
+            print(f"{name}, asked->answered: {times(answered.get(surface, []))}")
         if changed:
             print("The power changed during the openings: run it again.")
     print(f"The shell's limits since it started: {limits_text(after)}; restarted by systemd {unit.get('NRestarts', '?')} times")
     if before and after:
         print("The shell's limits during the openings: " + limits_text({k: after[k] - before.get(k, 0) for k in after}))
+    ended = ended_programs(pid)
+    print("Programs the shell started and that have ended: "
+          + (f"{ended[0]:.1f} s of processor in {ended[1] / 60:.0f} minutes" if ended else "not readable"))
     print("Busiest programs over ten quiet seconds, in % of one core: "
           + (", ".join(f"{name}{f' x{count}' if count > 1 else ''} {share:.1f}" for share, name, count in busy[:8]) or "none"))
 
