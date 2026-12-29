@@ -392,6 +392,33 @@ TestCase {
         clock += 1000;
         compare(detectNow(d).state, "absent");
         compare(requests.length, n);
+        // For some seconds only: Ollama started meanwhile is seen, not a minute later.
+        clock += 4500;
+        init();
+        clock = 1000 + 5500;
+        compare(detectNow(d).state, "present");
+    }
+
+    // Who holds the port, when it is the person's own program and not Ollama: the questions may leave this computer through it.
+    function test_passedOn_data() {
+        const line = name => 'LISTEN 0 128 127.0.0.1:11434 0.0.0.0:* users:(("' + name + '",pid=4242,fd=4))\n';
+        return [
+            {tag: "Ollama", held: line("ollama"), by: ""},
+            {tag: "the system's Ollama, which ss does not name", held: "LISTEN 0 4096 127.0.0.1:11434 0.0.0.0:*\n", by: ""},
+            {tag: "without ss", held: "", by: ""},
+            {tag: "a tunnel", held: line("ssh"), by: "ssh"},
+            {tag: "a container's", held: line("rootlessport"), by: "rootlessport"},
+            {tag: "one of two", held: line("ollama") + line("ssh"), by: "ssh"},
+            {tag: "a name that would not read as one", held: line("On this\u202e computer"), by: "Onthiscomputer"},
+            {tag: "nothing left of its name", held: line("\u202e\u200b"), by: "?"}
+        ];
+    }
+
+    function test_passedOn(data) {
+        identity.held = data.held;
+        const r = detectNow(detector());
+        compare(r.state, "present");
+        compare(r.by, data.by);
     }
 
     // ---- one question ----
@@ -538,10 +565,10 @@ TestCase {
 
     function test_identity() {
         const m = LocalModel.IDENTITY_MARK + "\n";
-        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + "tcp6\n" + m + "root:x:0\n"), {uid: 1000, tcp: "tcp\n", tcp6: "tcp6\n", passwd: "root:x:0\n"});
-        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + m + "p\n").tcp6, "", "a machine without IPv6");
-        compare(LocalModel.parseIdentity("1000\n" + m + m + m + "p\n"), null);
-        compare(LocalModel.parseIdentity(m + "tcp\n" + m + m), null);
+        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + "tcp6\n" + m + "root:x:0\n" + m + "held\n"), {uid: 1000, tcp: "tcp\n", tcp6: "tcp6\n", passwd: "root:x:0\n", held: "held\n"});
+        compare(LocalModel.parseIdentity("1000\n" + m + "tcp\n" + m + m + "p\n" + m).tcp6, "", "a machine without IPv6");
+        compare(LocalModel.parseIdentity("1000\n" + m + m + m + "p\n" + m), null);
+        compare(LocalModel.parseIdentity(m + "tcp\n" + m + m + m), null);
         compare(LocalModel.parseIdentity(""), null);
     }
 

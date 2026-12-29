@@ -287,8 +287,12 @@ Scope {
         if (asked)
             showQuery("");
         about.gone();
-        if (!clipboardView)
+        if (!clipboardView) {
+            // The way back of a deleted command ended with Search (Kept.qml): opened again on the same text, its row would do nothing.
+            if (items.some(i => i.command === "kept.back"))
+                compute();
             return;
+        }
         view = "";
         // Its rows go with it: Search opened again right after would show them under its own empty field.
         query = "";
@@ -424,6 +428,7 @@ Scope {
         store: commandStoreItem
         describe: builtins.describe
         front: builtins.windowAddress
+        shown: root.open
         onAsked: text => root.showQuery(text)
         onTold: text => root.say(text, true)
     }
@@ -480,6 +485,7 @@ Scope {
         onLeft: root.hide()
     }
 
+    readonly property alias keptCommands: keeper
     readonly property alias textCommands: texts
     readonly property alias screenText: about
     TextCommands {
@@ -605,8 +611,8 @@ Scope {
 
     function mkCommand(c: var): var {
         return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, window: c.window ?? "", actions: c.actions, stays: c.stays === true,
-            // Not a script, nor a row made of the words typed: keys of the person's own run a command by its id alone.
-            keyed: c.kind !== "script" && Commands.find(commandRegistry, c.id) === c, keyName: c.name ?? c.title,
+            // Not a script, nor a row made of the words typed, nor one that passes: keys of the person's own run a command by its id alone.
+            keyed: c.kind !== "script" && c.passing !== true && Commands.find(commandRegistry, c.id) === c, keyName: c.name ?? c.title,
             ordered: Commands.ordered(c, query.trim(), SearchIndex.asksForAction(query.trim()))};
     }
 
@@ -619,7 +625,9 @@ Scope {
 
     // Where a text goes, in words, on every row that sends one.
     readonly property string placeWords: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name")
-    readonly property string localPlace: placeWords.arg(localModel.model)
+    // A program of the person's that passes the question on, over the network perhaps: never said to be this computer.
+    readonly property string passedWords: qsTr("Through %1, with %2", "where a question goes; %1 is the name of a program that passes it on, perhaps to another computer; %2 a model's name")
+    readonly property string localPlace: localModel.by !== "" ? passedWords.arg(localModel.by).arg(localModel.model) : placeWords.arg(localModel.model)
 
     // The rows of a text command: on the text typed in the field, which the row shows, or on the copied one, which its view shows first.
     function mkText(t: var): var {
@@ -630,7 +638,23 @@ Scope {
     // The rows that ask (ADR-0094): what is sent, word for word, and where it goes. `service`: an AskService, null for the model of this computer.
     function mkAsk(text: string, service: var): var {
         const id = service?.service.id ?? "";
-        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text, subtitle: service ? servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+    }
+
+    // Whether a row shows the whole of `text`, on its one line (SearchPanel.qml).
+    function whole(text: string): bool {
+        rowMetrics.text = text;
+        return !/[\n\r]/.test(text) && rowMetrics.advanceWidth <= Tokens.searchWidth - Tokens.searchRowInset - Tokens.searchRowTextInset - Tokens.spacingMd;
+    }
+
+    TextMetrics {
+        id: rowMetrics
+        font {
+            family: Appearance.fontFamily
+            pixelSize: Tokens.searchTitleSize
+            letterSpacing: Appearance.tracking(Tokens.searchTitleSize)
+            weight: Tokens.typographyMenuWeight
+        }
     }
 
     readonly property string serviceWords: qsTr("Sent to %1, with %2", "where a question goes; %1 is a company's name, %2 its model's")
@@ -1240,7 +1264,7 @@ Scope {
                 about.action("ask");
             return;
         case "ask":
-            askModel(item.title, item.to);
+            askModel(item.text, item.to, false);
             return;
         case "text":
             if (item.text === "")
@@ -1609,7 +1633,9 @@ Scope {
         else if (detail.id === saying.levelId)
             saying.action(id);
         else if (id === "again")
-            askModel(askedText, askedTo);
+            askModel(askedText, askedTo, true);
+        else if (id === "send")
+            askModel(askedText, askedTo, true);
     }
 
     // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8); `paste`: then closes Search and pastes it into
@@ -1704,19 +1730,35 @@ Scope {
             q.handle.stop();
     }
 
-    // Shows the view of a question of the person's and puts it where its row said (`to`), never elsewhere. Only from an Ask row and from Try Again, each
-    // showing the text and where it goes.
-    function askModel(text: string, to: string): void {
+    // Shows the view of a question of the person's and puts it where its row said (`to`), never elsewhere. Only from an Ask row, from Try Again and from
+    // Send, each showing the text and where it goes. A text for a service that its row does not show whole is first shown whole, with Send: `seen`, it was.
+    function askModel(text: string, to: string, seen: bool): void {
         const service = askServices.find(s => s.service.id === to) ?? null;
         if (to !== "" ? !service?.enabled : localModel.model === "")
             return;
         if (SessionState.refuses("search"))
             return;
         dropQuestion();
+        const row = mkAsk(text, service);
+        if (service !== null && !seen && !whole(text)) {
+            if (openDetail({
+                id: "ask",
+                title: qsTr("Read It Before It Leaves"),
+                subtitle: qsTr("Not sent yet"),
+                state: "done",
+                text: text,
+                message: qsTr("%1 gets this text when you choose Send, and nothing before.", "%1: a company's name; under the text, shown whole").arg(service.service.to),
+                actions: [{id: "send", text: qsTr("Send to %1", "%1: a company's name").arg(service.service.to)}]
+            })) {
+                askedText = text;
+                askedTo = to;
+            }
+            return;
+        }
         if (!openDetail({
             id: "ask",
-            title: text,
-            subtitle: mkAsk(text, service).subtitle,
+            title: row.title,
+            subtitle: row.subtitle,
             state: "waiting",
             message: qsTr("Waiting for an answer…"),
             actions: [{id: "stop", text: qsTr("Stop")}]
@@ -1822,7 +1864,7 @@ Scope {
         updateDetail(level, {
             text: text,
             state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
-            message: service ? serviceEndText(why, text === "", service.service) : endText(why, text === ""),
+            message: (service ? serviceEndText(why, text === "", service.service) : endText(why, text === "")) || qsTr("A model can be wrong.", "under a whole answer"),
             actions: actions
         });
     }
@@ -2164,8 +2206,7 @@ Scope {
         onFileChanged: recentReload.restart()
         onLoaded: {
             root.recentList = Files.parseXbel(recentFile.text(), root.filesRoot);
-            if (root.open)
-                root.compute();
+            root.recompute();
         }
     }
 
@@ -2180,8 +2221,8 @@ Scope {
 
         function onListChanged(): void {
             root.rebuildApps();
-            if (root.open)
-                root.compute();
+            // An app that comes or goes meanwhile never moves the person's choice to another row.
+            root.recompute();
         }
     }
 

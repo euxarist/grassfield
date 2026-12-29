@@ -2061,12 +2061,12 @@
         <translation>%1 demande ce changement.</translation>
     </message>
     <message>
-        <source>Allowed until it ends, it can also list your windows, move them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.</source>
-        <translation>Autorisé jusqu’à sa fin, il pourra aussi lister vos fenêtres, les déplacer, et modifier l’apparence, le son, les médias, Calme et l’éclairage nocturne, sans redemander.</translation>
+        <source>Allowed until it closes, which can be days, it can also list your windows, move or minimize them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.</source>
+        <translation>Autorisé jusqu’à sa fermeture, ce qui peut durer des jours, il pourra aussi lister vos fenêtres, les déplacer ou les réduire, et modifier l’apparence, le son, les médias, Calme et l’éclairage nocturne, sans redemander.</translation>
     </message>
     <message>
-        <source>Allow Until It Ends</source>
-        <translation>Autoriser jusqu’à sa fin</translation>
+        <source>Allow Until It Closes</source>
+        <translation>Autoriser jusqu’à sa fermeture</translation>
     </message>
     <message>
         <source>Allow Once</source>
@@ -2375,6 +2375,15 @@
     <message>
         <source>Another agent can connect too: add the command grassfield-mcp to its MCP servers.</source>
         <translation>Un autre agent peut aussi se connecter&#xa0;: ajoutez la commande grassfield-mcp à ses serveurs MCP.</translation>
+    </message>
+    <message>
+        <source>Turning agents off here leaves the line in the agent, which then offers tools that all refuse. To take it out: %1</source>
+        <translation>Désactiver les agents ici laisse la ligne dans l’agent, qui propose alors des outils qui refusent tous. Pour l’enlever&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a line to paste in a terminal, then the name of an agent</comment>
+        <translation>%1 (%2)</translation>
     </message>
     <message>
         <source>Copied</source>
@@ -20397,6 +20406,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
     </message>
     <message>
+        <source>Bring Back “%1”</source>
+        <comment>%1: the name of a command just deleted</comment>
+        <translation>Rétablir «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Deleted. It can come back until Search closes</source>
+        <translation>Supprimée. Elle peut revenir tant que la Recherche est ouverte</translation>
+    </message>
+    <message>
         <source>Rename…</source>
         <translation>Renommer…</translation>
     </message>
@@ -29343,6 +29361,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ctrl+Retour arrière</translation>
     </message>
     <message>
+        <source>A model can be wrong.</source>
+        <comment>under a whole answer</comment>
+        <translation>Un modèle peut se tromper.</translation>
+    </message>
+    <message>
         <source>Image</source>
         <translation>Image</translation>
     </message>
@@ -29411,6 +29434,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>This File</source>
         <comment>the results&apos; group while the field asks about a file</comment>
         <translation>Ce fichier</translation>
+    </message>
+    <message>
+        <source>Through %1, with %2</source>
+        <comment>where a question goes; %1 is the name of a program that passes it on, perhaps to another computer; %2 a model&apos;s name</comment>
+        <translation>Par %1, avec %2</translation>
     </message>
     <message>
         <source>Say</source>
@@ -29589,6 +29617,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le texte n’a pas pu être copié</translation>
     </message>
     <message>
+        <source>Read It Before It Leaves</source>
+        <translation>À relire avant l’envoi</translation>
+    </message>
+    <message>
+        <source>Not sent yet</source>
+        <translation>Pas encore envoyé</translation>
+    </message>
+    <message>
+        <source>%1 gets this text when you choose Send, and nothing before.</source>
+        <comment>%1: a company&apos;s name; under the text, shown whole</comment>
+        <translation>%1 reçoit ce texte quand vous choisissez Envoyer, et rien avant.</translation>
+    </message>
+    <message>
+        <source>Send to %1</source>
+        <comment>%1: a company&apos;s name</comment>
+        <translation>Envoyer à %1</translation>
+    </message>
+    <message>
         <source>Waiting for an answer…</source>
         <translation>En attente d’une réponse…</translation>
     </message>
@@ -29741,6 +29787,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>SearchPage</name>
     <message>
+        <source>Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.</source>
+        <translation>Envoie ce que vous avez tapé à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, le nom et la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.</source>
+        <translation>Envoie ce que vous avez tapé à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute l’heure, le nom et la version du système, sa propre version, une description de ses outils et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
         <source>Search</source>
         <translation>Recherche</translation>
     </message>
@@ -29791,6 +29845,43 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>System Commands</source>
         <translation>Commandes système</translation>
+    </message>
+    <message>
+        <source>Your questions go through %1, a program that may send them to another computer.</source>
+        <comment>%1: a program&apos;s name</comment>
+        <translation>Vos questions passent par %1, un programme qui peut les envoyer à un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>
+        <translation>Ollama, un programme gratuit qui fait fonctionner des modèles sur cet ordinateur, n’est pas installé. Pour l’installer, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Ollama isn’t running. To start it, now and with the computer, paste this line in a terminal: %1</source>
+        <translation>Ollama ne fonctionne pas. Pour le démarrer, maintenant et avec l’ordinateur, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Ollama has no model that runs on this computer. To get one, of a few gigabytes, paste this line in a terminal: %1</source>
+        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. Pour en obtenir un, de quelques gigaoctets, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.</source>
+        <translation>Un autre compte de cet ordinateur, ou un conteneur, fait fonctionner Ollama. La Recherche n’interroge que le vôtre ou celui du système.</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copied the line for the terminal</source>
+        <translation>Ligne pour le terminal copiée</translation>
+    </message>
+    <message>
+        <source>Copy the line for the terminal</source>
+        <translation>Copier la ligne pour le terminal</translation>
     </message>
     <message>
         <source>Results from Clipboard</source>
@@ -29939,14 +30030,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucun modèle trouvé</translation>
     </message>
     <message>
-        <source>Ollama has no model that runs on this computer. The row appears in Search once it has one.</source>
-        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il en aura un.</translation>
-    </message>
-    <message>
-        <source>Ollama isn’t running on this computer. The row appears in Search once it is.</source>
-        <translation>Ollama ne fonctionne pas sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il fonctionnera.</translation>
-    </message>
-    <message>
         <source>Clipboard</source>
         <translation>Presse-papiers</translation>
     </message>
@@ -29954,10 +30037,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Signed in as %1</source>
         <comment>%1: an account, as Claude Code says it</comment>
         <translation>Connecté en tant que %1</translation>
-    </message>
-    <message>
-        <source>Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the system’s version and a number that identifies this computer.</source>
-        <translation>Envoie ce que vous avez tapé à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute la version du système et un numéro qui identifie cet ordinateur.</translation>
     </message>
     <message>
         <source>Signed in</source>
@@ -30024,10 +30103,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Ask %1 from Search</source>
         <comment>%1: a service&apos;s name, for example Claude</comment>
         <translation>Demander à %1 depuis la Recherche</translation>
-    </message>
-    <message>
-        <source>Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.</source>
-        <translation>Envoie ce que vous avez tapé à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
     </message>
 </context>
 <context>

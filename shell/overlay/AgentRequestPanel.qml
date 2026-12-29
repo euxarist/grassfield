@@ -43,7 +43,7 @@ Dialog {
 
     icon: "wrench"
     title: root.asked !== null ? root.asked.title : ""
-    message: root.asked === null ? "" : (root.listOnly ? qsTr("%1 asks for this list: the app and the display of each window, never its title.") : qsTr("%1 asks for this change.")).arg(Agreement.who(root.asked.channel.name)) + "\n\n" + qsTr("Allowed until it ends, it can also list your windows, move them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.")
+    message: root.asked === null ? "" : (root.listOnly ? qsTr("%1 asks for this list: the app and the display of each window, never its title.") : qsTr("%1 asks for this change.")).arg(Agreement.who(root.asked.channel.name)) + "\n\n" + qsTr("Allowed until it closes, which can be days, it can also list your windows, move or minimize them, and change the appearance, the sound, the media, Calm and Night Light, without asking again.")
 
     Component.onCompleted: root.asked = Agreement.current === null ? null : {
         title: Agreement.current.title,
@@ -60,7 +60,7 @@ Dialog {
         Choice {
             id: session
             answer: "session"
-            text: qsTr("Allow Until It Ends")
+            text: qsTr("Allow Until It Closes")
             next: deny
             previous: once
         },

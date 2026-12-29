@@ -92,6 +92,9 @@ check("another popup in its place is a refusal", "did not allow" in got(b) and a
 ipc("probe", "forget", "")
 check("and a request never takes the place of a popup", "something else open" in straight(other, "set_calm", calm="off") and sees()["popup"] == "notice")
 ipc("probe", "popup", "")
+ipc("probe", "attention", "on")
+check("nor over Search, Apps or the Overview, where the person types", "something else open" in straight(other, "set_calm", calm="off") and asked() is None and sees()["popup"] == "")
+ipc("probe", "attention", "off")
 b.end()
 
 ipc("probe", "patience", "700")

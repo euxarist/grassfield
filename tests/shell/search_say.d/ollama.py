@@ -6,6 +6,7 @@ ANSWERS is a JSON file: the answer to each sentence, a string sent as it is or t
 in it never gets one. The answer to a request that holds menus (section 5) is under "in the menus: " and its sentence. LOG gets a line for each request to /api/generate, and "closed" when the asker went away before its answer. `lo` brings the
 loopback up first (a new network namespace starts without it). Prints "ready" once it listens.
 """
+import ctypes
 import fcntl
 import http.server
 import json
@@ -13,6 +14,9 @@ import select
 import socket
 import struct
 import sys
+
+# As Ollama's own program: Search says so when another one holds the port (passedBy, shell/search/LocalModel.js).
+ctypes.CDLL(None).prctl(15, b"ollama", 0, 0, 0)
 
 log_path, answers = sys.argv[1], json.load(open(sys.argv[2], encoding="utf-8"))
 MODELS = [{"name": n, "model": n, "size": 2000000000, "capabilities": ["completion"]} for n in ("other:1b", "qwen3.5:4b")]

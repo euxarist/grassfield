@@ -58,7 +58,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   disque. Ce que vous épinglez est toujours sur le disque, jusqu'à ce que vous l'enleviez. Les copies qu'un gestionnaire de mots de passe
   marque comme secrètes ne sont jamais enregistrées.
 - **Mémos** : leur texte, jusqu'à ce que vous les supprimiez.
-- **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
+- **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface. Les commandes, les liens et
+  les remplacements de texte que vous avez faits, avec les noms que vous leur avez donnés, jusqu'à ce que vous les supprimiez.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Connect ouvre des ports aux
   réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés

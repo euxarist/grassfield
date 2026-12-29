@@ -345,7 +345,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   typing therefore never sends anything: ↓ then Return does, or a click.
 - **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when Search opened over a window
   (the targeted paste of ADR-0034, after Search closed), and Try Again when it did not end by itself. What came before a stop or a
-  failure is kept. A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
+  failure is kept. Under a whole answer: "A model can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
   become "•"; a reasoning (`thinking`, or `<think>` in the text) is not shown.
 - **Ends in words:** stopped, too long (64 KiB), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
@@ -356,7 +356,11 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
   size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
   (`search localModels`, which looks and answers `{state, models, sayWith}`) when it is shown, when its window is active again and when the
-  switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing. "Keep
+  switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing, with the
+  one line to paste in a terminal for it and Copy: Ollama is not installed (`grassland install ollama`), is not running
+  (`systemctl enable --now ollama`), or has no model (`ollama pull` and the first model that passed Say's measure). Grassfield installs none of
+  them. When another account of the computer or a container holds the port, it says that Search asks only the person's own Ollama or the
+  system's. Meanwhile, and while its window is active, it asks again every `settings.modelWatchMs`, so the next step shows by itself. "Keep
   conversations" has no control: conversations are out of 1.0 (A4, A5).
 - **When nothing is found** (slice 1.4): "No Results for “…”" stays, with the ways on it holds (docs/specs/search.md, "Nothing found"), and Ask
   stands under them. It waits for the file search, as before, so it does not blink. Return still does nothing by itself: a word mistyped is
@@ -395,11 +399,14 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
   `LocalModel.js` accepts the user's uid or the uid of an account named `ollama` that is a system uid (1..999), and nothing else.
 - **Built (A1):** `shell/search/LocalModel.js` (pure): `parseProcNet`, `serviceUid`, `checkListener`, `parseVersion`,
   `parseTags`, `chooseModel`, and `create(deps)` whose `detect(cb, force)` reads the identity, checks the listener **before any
-  request**, asks 127.0.0.1 then [::1] (2 s per request), caches the answer (an absent one too) for 60 s and shares one run
+  request**, asks 127.0.0.1 then [::1] (2 s per request), caches the answer for 60 s (an absent one for 5 s: Ollama may be starting) and shares one run
   among concurrent callers. The base URLs are constants; `create` has no URL, host, port or proxy option (tested with such
   options passed in). Tests: `tests/unit/tst_searchlocalmodel.qml`.
 - **Done with A2 (`LocalModel.qml`, section 3.8):** the reading of `/proc/net/tcp{,6}`, `/etc/passwd` and the uid, the real
   `XMLHttpRequest`, and the **proxy test of D-4** (`tests/shell/search_ask.sh`).
+- **A program between Search and Ollama:** the listener's uid proves whose it is, not where the question goes: a way to another computer (`ssh -L`) or a
+  container's (`rootlessport`) is the person's own too. The rows and Settings then name it, "Through ssh, with …", in the place of "On this computer"
+  (`passedBy`, from `ss -Hltnp`). Limit: a program that calls itself `ollama`, or one of the system account, is taken for Ollama.
 - **Seen in a real Ollama 0.40.25 (2026-12-26, a small model made for the test, loopback only):** `/api/tags` entries also carry
   `capabilities`; an entry that has them without `completion` does not write text and is dropped. `/api/generate` answers one JSON
   object a line, `{"response", "done"}`; a model that is not there answers 404 with `{"error": "model '…' not found"}`. Search asked it

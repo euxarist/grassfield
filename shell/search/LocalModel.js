@@ -16,6 +16,8 @@ const PORT = 11434;
 // The only bases ever requested (127.0.0.1 first, then [::1]).
 const BASES = ["http://127.0.0.1:11434", "http://[::1]:11434"];
 const CACHE_MS = 60000;
+// Nothing found stands for a moment only: the person may be starting Ollama at that very time.
+const ABSENT_CACHE_MS = 5000;
 const TIMEOUT_MS = 2000;
 const MAX_BODY = 4 * 1024 * 1024;
 const MAX_MODELS = 200;
@@ -92,14 +94,25 @@ function serviceUid(passwd) {
 }
 
 // What readIdentity reads, one text after another, each but the last closed by a line that holds only IDENTITY_MARK: the user's uid, /proc/net/tcp,
-// /proc/net/tcp6 (empty without IPv6) and /etc/passwd. null when it is not that.
+// /proc/net/tcp6 (empty without IPv6), /etc/passwd, and what `ss` says of the port (empty without it). null when it is not that.
 const IDENTITY_MARK = "--grassfield--";
 
 function parseIdentity(text) {
     const parts = String(text).split(IDENTITY_MARK + "\n");
-    if (parts.length !== 4 || !/^[0-9]+\n$/.test(parts[0]) || parts[1] === "")
+    if (parts.length !== 5 || !/^[0-9]+\n$/.test(parts[0]) || parts[1] === "")
         return null;
-    return {uid: parseInt(parts[0], 10), tcp: parts[1], tcp6: parts[2], passwd: parts[3]};
+    return {uid: parseInt(parts[0], 10), tcp: parts[1], tcp6: parts[2], passwd: parts[3], held: parts[4]};
+}
+
+// The person's own program that holds the port and is not Ollama, by its name: a way to another computer (ssh) or a container's (rootlessport),
+// most often. "" for Ollama, for another account's program, which ss does not name, and when it is not known. `held`: the lines of
+// `ss -Hltnp 'sport = :11434'`.
+function passedBy(held) {
+    const names = [];
+    const each = /\("([^"]{1,64})",pid=/g;
+    for (let m = each.exec(String(held ?? "")); m !== null; m = each.exec(String(held ?? "")))
+        names.push(m[1].replace(/[^A-Za-z0-9._+-]/g, ""));
+    return names.every(n => n === "ollama") ? "" : names.find(n => n !== "ollama" && n !== "") ?? "?";
 }
 
 // {ok, reason} for the listener(s) on 127.0.0.1:11434 / [::1]:11434 (and the wildcard sockets that also answer there): at
@@ -251,13 +264,13 @@ function askFailure(error) {
 
 // ---- the detector -----------------------------------------------------------------------------------------------------------
 
-const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, readers: [], base: ""};
+const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, readers: [], base: "", by: ""};
 
 // deps:
 //   newRequest()          -> an XMLHttpRequest-like (open, send, abort, onreadystatechange, readyState, status, responseText)
 //   startTimer(ms, fn)    -> a function that cancels the timer
 //   now()                 -> milliseconds
-//   readIdentity(cb)      -> cb({tcp, tcp6, passwd, uid}) : the texts of /proc/net/tcp, /proc/net/tcp6, /etc/passwd and the
+//   readIdentity(cb)      -> cb({tcp, tcp6, passwd, uid, held}) : the texts of /proc/net/tcp, /proc/net/tcp6, /etc/passwd and the
 //                            user's uid (null on a read error -> absent)
 //   startStream(argv, input, line, exit) -> runs argv with `input` on its standard input; line(text) for each line it writes,
 //                            exit(code) once; returns a function that stops it
@@ -352,16 +365,17 @@ function create(deps) {
                 cb(result("absent", c.reason));
                 return;
             }
-            tryBase(0, cb);
+            const by = passedBy(id.held);
+            tryBase(0, r => cb(Object.assign(r, {by: r.state === "present" ? by : ""})));
         });
     }
 
-    // detect(cb, force): cb(result) once; the result is cached for 60 s, an absent one too. Calls made while one is running
+    // detect(cb, force): cb(result) once; the result is cached for 60 s, an absent one for 5 s. Calls made while one is running
     // share its answer.
     // The clock is not monotonic: a backward jump (now < cachedAt) expires the cache.
     function fresh() {
         const age = d.now() - cachedAt;
-        return cache !== null && age >= 0 && age < CACHE_MS;
+        return cache !== null && age >= 0 && age < (cache.state === "absent" ? ABSENT_CACHE_MS : CACHE_MS);
     }
 
     function detect(cb, force) {

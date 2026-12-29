@@ -52,7 +52,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always
   on the disk, until you remove it. Copies that a password manager marks as secret are never recorded.
 - **Memos**: their text, until you delete them.
-- **Search**: the results you chose, to put them first. Settings > Search deletes them.
+- **Search**: the results you chose, to put them first. Settings > Search deletes them. The commands, links and text replacements you made, with
+  the names you gave them, until you delete them.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. Connect opens ports to the private networks you
   are on, and shows your computer's name to devices nearby.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can

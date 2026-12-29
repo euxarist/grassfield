@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.search
+import qs.services
 
 // Ask on the REAL Search, its LocalModel and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
 // reads what the servers saw). Prints "search-ask: PASS" or the failures.
@@ -77,7 +78,22 @@ ShellRoot {
         return search.detail.actions.map(a => a.id).join(" ");
     }
 
+    // The stand-in has another program's name: what Search says of where a question goes names it.
+    function passedOn(): void {
+        search.show("");
+        when("the model behind a tunnel", () => search.localModel.model !== "", () => {
+            search.setQuery("zqx lake");
+            check("the row names what passes it on: " + root.rows[0]?.subtitle, root.rows[0]?.subtitle === "Through ssh, with test:1b");
+            check("and Settings hears it", JSON.parse(search.ipc.localModels()).by === "ssh");
+            finish();
+        });
+    }
+
     Component.onCompleted: {
+        if (Quickshell.env("ASK_PART") === "passed") {
+            passedOn();
+            return;
+        }
         check("no model before a look", search.localModel.model === "");
         check("Settings hears that it is looking", JSON.parse(search.ipc.localModels()).state === "looking");
         search.show("");
@@ -88,7 +104,7 @@ ShellRoot {
 
     function offered(): void {
         check("the local model, not the cloud one", search.localModel.model === "test:1b");
-        check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b"}');
+        check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b","other":false,"by":""}');
         const row = root.rows[0];
         check("the row joins the results", root.rows.length === 1 && row.kind === "ask" && row.title === "zqx lake");
         check("the row says where it goes", row.subtitle.startsWith("On this computer") && row.subtitle.indexOf("test:1b") >= 0);
@@ -98,6 +114,9 @@ ShellRoot {
         check("Return right after typing asks nothing", search.detail === null);
         search.move(1);
         check("Down chooses it", search.selected === 0);
+        // An app installed or removed meanwhile makes the rows again, and the choice stays (UA-06).
+        Apps.listChanged();
+        check("a change of the apps leaves the choice", search.selected === 0);
         search.setQuery("lock");
         check("last after the results, which are chosen", !root.none && search.items.length > 1 && search.items[search.items.length - 1].kind === "ask" && search.selected === 0);
         search.toggleFilter(search.chips[0] ?? "commands");
@@ -109,7 +128,8 @@ ShellRoot {
 
     function answered(): void {
         check("the whole answer, its marks off: " + search.detail.text, search.detail.text === "Un lac est une étendue d’eau.");
-        check("it is done", search.detail.state === "done" && search.detail.message === "");
+        check("it is done", search.detail.state === "done");
+        check("and says that a model can be wrong: " + search.detail.message, search.detail.message === "A model can be wrong.");
         check("Copy, and no Paste without a window: " + ids(), ids() === "copy");
         ask("slow one");
         when("its first words", () => search.detail.text !== "", () => {
@@ -150,7 +170,7 @@ ShellRoot {
                 search.localModel.enabled = false;
                 search.setQuery("zqx off");
                 check("turned off: no row", root.rows.length === 0);
-                check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b"}');
+                check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b","other":false,"by":""}');
                 finish();
             });
         });

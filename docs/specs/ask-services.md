@@ -15,13 +15,17 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings
 - **A row of its own**, one for each service that is on, in the group "Ask", under the one of the model of this computer: the text that will be sent,
   word for word, and "Sent to Anthropic, with Claude" or "Sent to OpenAI, with Codex". It is there when the agent is signed in and can be limited to a question. As the other Ask rows, it is never chosen for
   the person: Return right after typing sends nothing.
+- **A text that the row does not show whole is shown whole first**, a long one or one of several lines: choosing the row opens it in the detail view, with
+  "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button. Esc, or typing something else, gives it up. The row shows a line
+  break as a space (`Search.qml`, `whole`).
 - **Only what was typed in the field.** The text commands, a file, a text or a picture of the screen, the diagnosis, Say and the menus go to a model
   of this computer or nowhere. No row for them names a service.
-- **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Try Again goes to the same service.
+- **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Under a whole answer: "A model can be wrong.". Try Again goes to the same service.
 - **A refusal is said, and nothing goes elsewhere**: signed out, set up for another server, a version that cannot be limited, the account refused,
   its limit reached, no network, three minutes passed. The service's own words are not shown.
 - **Installed with mise or asdf only**, a service keeps its row in Settings, without a switch, with why and what to do: its maker's installer or a package.
-- **Settings** says who receives the question, what the agent adds by itself, and which account it is signed in with, in the agent's words (Codex says
+- **Settings** says who receives the question, what the agent adds by itself (each line of the table of section 2 that is about the person or their
+  computer), and which account it is signed in with, in the agent's words (Codex says
   only whether it is ChatGPT or an API key). The page
   no longer says that what is typed never leaves the computer: it stays there unless the person sends it to a service they turned on.
 

@@ -8,14 +8,19 @@ answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in t
 (tests/shell/search_explain.sh, a request with `think`) always hold "slow": only "Snail" makes those wait. `lo` brings the loopback up first (a new
 network namespace starts without it). Prints "ready" once the three listen.
 """
+import ctypes
 import fcntl
 import http.server
 import json
+import os
 import select
 import socket
 import struct
 import sys
 import threading
+
+# As Ollama's own program: Search says so when another one holds the port (passedBy, shell/search/LocalModel.js). OLLAMA_STAND_IN gives another name.
+ctypes.CDLL(None).prctl(15, os.environ.get("OLLAMA_STAND_IN", "ollama").encode(), 0, 0, 0)
 
 log_path, proxy_port, elsewhere_port = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 lock = threading.Lock()

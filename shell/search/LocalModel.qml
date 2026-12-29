@@ -29,7 +29,10 @@ Scope {
 
     property bool looking: false
 
-    // Looks for Ollama; an answer less than a minute old is used again.
+    // The person's own program that passes the questions on, when it is not Ollama that listens (LocalModel.js, passedBy); "" for Ollama.
+    readonly property string by: root.found.by ?? ""
+
+    // Looks for Ollama; an answer less than a minute old is used again, "nothing" for some seconds.
     function look(): void {
         if (!root.enabled || !root.allowed)
             return;
@@ -41,14 +44,16 @@ Scope {
     }
 
     // What Settings > Search shows, after a look: {state: "off" | "looking" | "absent" | "present", models: [{name, size, say (whether Say is
-    // offered with it)}], sayWith (a model that it is offered with)}.
+    // offered with it)}], sayWith (a model that it is offered with), other (another account holds Ollama's port), by (as above)}.
     function summary(): var {
         root.look();
         const present = root.enabled && root.found.state === "present";
         return {
             state: !root.enabled ? "off" : root.looking ? "looking" : root.found.state,
             models: present ? root.found.models.map(name => ({name: name, size: root.found.sizes[name], say: Say.passed(name)})) : [],
-            sayWith: Say.PASSED[0]
+            sayWith: Say.PASSED[0],
+            other: root.enabled && root.found.state === "absent" && root.found.reason === "bad-uid",
+            by: present ? root.by : ""
         };
     }
 
@@ -99,7 +104,7 @@ Scope {
     // Who listens on the port, read again for each look and each question.
     Process {
         id: identity
-        command: ["sh", "-c", "id -u; echo \"$1\"; cat /proc/net/tcp; echo \"$1\"; cat /proc/net/tcp6 2>/dev/null; echo \"$1\"; cat /etc/passwd", "sh", Ollama.IDENTITY_MARK]
+        command: ["sh", "-c", "id -u; echo \"$1\"; cat /proc/net/tcp; echo \"$1\"; cat /proc/net/tcp6 2>/dev/null; echo \"$1\"; cat /etc/passwd; echo \"$1\"; ss -Hltnp \"sport = :$2\" 2>/dev/null", "sh", Ollama.IDENTITY_MARK, String(Ollama.PORT)]
         stdout: StdioCollector {
             onStreamFinished: {
                 const list = root.identityWaiting;

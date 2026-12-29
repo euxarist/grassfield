@@ -18,9 +18,19 @@ SettingsPage {
     // Asks the shell for the models (backend.h askShellForModels); null in a test that does not need them.
     property var backend: null
 
-    // The models Search can ask: {state, models: [{name, size, say}], sayWith} as the shell says it (LocalModel.qml `summary`); state "" while
-    // it has not answered, or when no shell can be asked.
-    property var found: ({state: "", models: [], sayWith: ""})
+    // The models Search can ask: {state, models: [{name, size, say}], sayWith, other, by} as the shell says it (LocalModel.qml `summary`); state ""
+    // while it has not answered, or when no shell can be asked.
+    property var found: ({state: "", models: [], sayWith: "", other: false, by: ""})
+    // Ollama's program is on this computer.
+    property bool installed: false
+    // What is missing before a question can be asked, "" for nothing: "program", "running", "model", or "other" (another account's Ollama).
+    readonly property string missing: !root.askOn || root.model !== null ? "" : root.found.state === "present" ? "model" : root.found.state !== "absent" ? "" : root.found.other ? "other" : root.installed ? "running" : "program"
+    // What to type in a terminal for it: one step at a time, the page sees when it is done and says the next. Grassfield installs no model (cahier 6.15).
+    readonly property string remedy: ({program: "grassland install ollama", running: "systemctl enable --now ollama", model: "ollama pull " + root.found.sayWith})[root.missing] ?? ""
+    // Between two looks while something is missing; a test shortens it.
+    property int watchMs: Tokens.settingsModelWatchMs
+    property bool copied: false
+    onRemedyChanged: root.copied = false
     readonly property bool askOn: root.store.value("search.localModel.enabled") === true
     // The one a question goes to, chosen as the shell does: the setting while it is installed, else the first.
     readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models[0] ?? null
@@ -36,11 +46,11 @@ SettingsPage {
     readonly property var services: [
         {
             id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code",
-            says: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s version, the shell, the path of an empty folder and a number that identifies this computer.")
+            says: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.")
         },
         {
             id: "codex", name: "Codex", to: "OpenAI", agent: "Codex",
-            says: qsTr("Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the system’s version and a number that identifies this computer.")
+            says: qsTr("Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.")
         }
     ]
     // How each is, by its id, as the shell says it (AskService.qml `summary`): {on, state, account}; nothing while no shell has answered.
@@ -138,8 +148,14 @@ SettingsPage {
                     serviceTimer.restart();
                 return;
             }
+            // Still looking: what it found before stays on the page.
+            if (answer?.state === "looking" && root.found.state !== "" && root.asks < Tokens.settingsModelRetryMax) {
+                askTimer.restart();
+                return;
+            }
             const models = Array.isArray(answer?.models) ? answer.models.filter(m => typeof m?.name === "string" && m.name !== "" && m.size > 0) : [];
-            root.found = {state: String(answer?.state ?? ""), models: models, sayWith: String(answer?.sayWith ?? "")};
+            root.installed = typeof root.backend.hasCommand === "function" && root.backend.hasCommand("ollama");
+            root.found = {state: String(answer?.state ?? ""), models: models, sayWith: String(answer?.sayWith ?? ""), other: answer?.other === true, by: String(answer?.by ?? "")};
             // It is still looking, or has not read the switch yet.
             if ((root.found.state === "looking" || root.found.state === "off") && root.asks < Tokens.settingsModelRetryMax)
                 askTimer.restart();
@@ -150,6 +166,30 @@ SettingsPage {
         id: askTimer
         interval: Tokens.settingsModelRetryMs
         onTriggered: root.askAgain()
+    }
+
+    // Nothing to show: looked for again, while the person is here, until there is.
+    Timer {
+        interval: root.watchMs
+        repeat: true
+        running: root.missing !== "" && root.visible && Application.state === Qt.ApplicationActive
+        onTriggered: root.findModels()
+    }
+
+    // Never shown: the line goes to the clipboard through it.
+    TextEdit {
+        id: carrier
+        visible: false
+        textFormat: TextEdit.PlainText
+        Accessible.ignored: true
+    }
+
+    function copyRemedy(): void {
+        carrier.text = root.remedy;
+        carrier.selectAll();
+        carrier.copy();
+        carrier.text = "";
+        root.copied = true;
     }
 
     Timer {
@@ -269,7 +309,8 @@ SettingsPage {
             visible: root.askOn && root.model !== null
             title: qsTr("Model")
             // Ollama loads the whole model to answer, and keeps it a few minutes.
-            subtitle: root.model === null ? "" : qsTr("Takes at least %1 of memory while it answers and for a few minutes after.").arg(Qt.locale().formattedDataSize(root.model.size, 1, Locale.DataSizeSIFormat))
+            subtitle: root.model === null ? "" : (root.found.by !== "" ? qsTr("Your questions go through %1, a program that may send them to another computer.", "%1: a program's name").arg(root.found.by) + " " : "")
+                + qsTr("Takes at least %1 of memory while it answers and for a few minutes after.").arg(Qt.locale().formattedDataSize(root.model.size, 1, Locale.DataSizeSIFormat))
 
             ComboBox {
                 inline: true
@@ -289,9 +330,22 @@ SettingsPage {
         }
 
         SettingsRow {
-            visible: root.askOn && root.model === null && (root.found.state === "absent" || root.found.state === "present")
+            visible: root.missing !== ""
             title: qsTr("No model found")
-            subtitle: root.found.state === "present" ? qsTr("Ollama has no model that runs on this computer. The row appears in Search once it has one.") : qsTr("Ollama isn’t running on this computer. The row appears in Search once it is.")
+            subtitle: ({
+                    program: qsTr("Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1"),
+                    running: qsTr("Ollama isn’t running. To start it, now and with the computer, paste this line in a terminal: %1"),
+                    model: qsTr("Ollama has no model that runs on this computer. To get one, of a few gigabytes, paste this line in a terminal: %1"),
+                    other: qsTr("Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.")
+                })[root.missing]?.replace("%1", root.remedy) ?? ""
+
+            Button {
+                visible: root.remedy !== ""
+                push: true
+                text: root.copied ? qsTr("Copied") : qsTr("Copy")
+                Accessible.name: root.copied ? qsTr("Copied the line for the terminal") : qsTr("Copy the line for the terminal")
+                onClicked: root.copyRemedy()
+            }
         }
     }
 
