@@ -95,4 +95,13 @@ stand_in ssh seen-passed
 probe passed out-passed
 desc="7 a program that is not Ollama's and passes the questions on is named: $(grep -o 'search-ask: .*' "$tmp/out-passed" | head -n 1 || true)"
 check grep -q "search-ask: PASS" "$tmp/out-passed"
+grep -q "search-ask: PASS" "$tmp/out-passed" || tail -n 20 "$tmp/out-passed"
+desc="8 what went through it: each question once, when it was chosen, and none that would have gone another way than was said"
+check python3 -I - "$tmp/seen-passed" <<'PY'
+import json, sys
+seen = [json.loads(e["body"])["prompt"] for e in map(json.loads, open(sys.argv[1], encoding="utf-8")) if e["body"]]
+want = ["a long question " + "that goes on " * 20 + "to its end", "turn into socat", "a short one"]
+if seen != want:
+    sys.exit("seen: %r" % seen)
+PY
 exit $fail

@@ -105,14 +105,22 @@ function parseIdentity(text) {
 }
 
 // The person's own program that holds the port and is not Ollama, by its name: a way to another computer (ssh) or a container's (rootlessport),
-// most often. "" for Ollama, for another account's program, which ss does not name, and when it is not known. `held`: the lines of
-// `ss -Hltnp 'sport = :11434'`.
-function passedBy(held) {
+// most often. "" for Ollama and for the packaged service, which `ss` does not name; "?" for one of the person's that has no name here: nothing
+// then says that it is Ollama. `held`: the lines of `ss -Hltnp 'sport = :11434'`; `own`: how many of the listeners are the person's.
+function passedBy(held, own) {
+    const text = String(held ?? "");
     const names = [];
     const each = /\("([^"]{1,64})",pid=/g;
-    for (let m = each.exec(String(held ?? "")); m !== null; m = each.exec(String(held ?? "")))
+    for (let m = each.exec(text); m !== null; m = each.exec(text))
         names.push(m[1].replace(/[^A-Za-z0-9._+-]/g, ""));
-    return names.every(n => n === "ollama") ? "" : names.find(n => n !== "ollama" && n !== "") ?? "?";
+    if (names.some(n => n !== "ollama"))
+        return names.find(n => n !== "ollama" && n !== "") ?? "?";
+    return text.split("\n").filter(line => line.indexOf('",pid=') >= 0).length < own ? "?" : "";
+}
+
+// The same from what readIdentity gave.
+function passedOn(id) {
+    return passedBy(id.held, parseProcNet(id.tcp).concat(parseProcNet(id.tcp6)).filter(r => r.uid === id.uid).length);
 }
 
 // {ok, reason} for the listener(s) on 127.0.0.1:11434 / [::1]:11434 (and the wildcard sockets that also answer there): at
@@ -365,7 +373,7 @@ function create(deps) {
                 cb(result("absent", c.reason));
                 return;
             }
-            const by = passedBy(id.held);
+            const by = passedOn(id);
             tryBase(0, r => cb(Object.assign(r, {by: r.state === "present" ? by : ""})));
         });
     }
@@ -375,7 +383,7 @@ function create(deps) {
     // The clock is not monotonic: a backward jump (now < cachedAt) expires the cache.
     function fresh() {
         const age = d.now() - cachedAt;
-        return cache !== null && age >= 0 && age < (cache.state === "absent" ? ABSENT_CACHE_MS : CACHE_MS);
+        return cache !== null && age >= 0 && age < (cache.models.length === 0 ? ABSENT_CACHE_MS : CACHE_MS); // none yet: one may be on its way
     }
 
     function detect(cb, force) {
@@ -401,9 +409,10 @@ function create(deps) {
 
     // ask({model, text, quick, room, picture, body}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
     // request of another form (Say.js `body`). `piece` gets the answer as it comes; `end`
-    // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "model", "memory",
+    // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "moved"
+    // (another program than at the last look holds the port: the person was told another place), "model", "memory",
     // "silent" (STALL_MS without a word), "cut" (it ended before its end) or "failed". Nothing is called after it.
-    // The listener is checked again right before the text leaves: the detection may be a minute old.
+    // The listener is checked again right before the text leaves, whose it is and which program: the detection may be a minute old.
     function ask(request, on) {
         let over = false;
         let stopStream = function () {};
@@ -438,6 +447,13 @@ function create(deps) {
                 cache = null;
                 known = null;
                 end("absent");
+                return;
+            }
+            if (passedOn(id) !== (from.by ?? "")) {
+                log("port " + PORT + " is held by another program than before, nothing sent");
+                cache = null;
+                known = null;
+                end("moved");
                 return;
             }
             stopStream = d.startStream(askCommand(from.base), typeof request.body === "string" ? request.body : askBody(request.model, text, request.quick, request.room, request.picture), line => {

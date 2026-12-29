@@ -399,13 +399,29 @@ TestCase {
         compare(detectNow(d).state, "present");
     }
 
+    // Ollama without a model yet: the one that is being fetched is seen soon after, not a minute later.
+    function test_noModelYetIsLookedForSoon() {
+        const tags = "http://127.0.0.1:11434/api/tags";
+        const there = routes[tags];
+        routes[tags] = {status: 200, body: '{"models":[]}'};
+        const d = detector();
+        compare(detectNow(d).models, []);
+        routes[tags] = there;
+        clock += 4500;
+        compare(detectNow(d).models, []);
+        clock += 1000;
+        compare(detectNow(d).models, ["llama3.2:3b"]);
+    }
+
     // Who holds the port, when it is the person's own program and not Ollama: the questions may leave this computer through it.
     function test_passedOn_data() {
         const line = name => 'LISTEN 0 128 127.0.0.1:11434 0.0.0.0:* users:(("' + name + '",pid=4242,fd=4))\n';
         return [
             {tag: "Ollama", held: line("ollama"), by: ""},
-            {tag: "the system's Ollama, which ss does not name", held: "LISTEN 0 4096 127.0.0.1:11434 0.0.0.0:*\n", by: ""},
-            {tag: "without ss", held: "", by: ""},
+            {tag: "the system's Ollama, which ss does not name", held: "LISTEN 0 4096 127.0.0.1:11434 0.0.0.0:*\n", uid: 963, by: ""},
+            {tag: "without ss, the person's own", held: "", by: "?"},
+            {tag: "one of the person's two has no name", held: line("ollama"), rows: 2, by: "?"},
+            {tag: "without ss, the packaged service", held: "", uid: 963, by: ""},
             {tag: "a tunnel", held: line("ssh"), by: "ssh"},
             {tag: "a container's", held: line("rootlessport"), by: "rootlessport"},
             {tag: "one of two", held: line("ollama") + line("ssh"), by: "ssh"},
@@ -415,6 +431,7 @@ TestCase {
     }
 
     function test_passedOn(data) {
+        identity.tcp = head + row(v4Loop, "0A", data.uid ?? 1000).repeat(data.rows ?? 1);
         identity.held = data.held;
         const r = detectNow(detector());
         compare(r.state, "present");
@@ -436,6 +453,30 @@ TestCase {
 
     function answer(response, done) {
         return JSON.stringify({model: "llama3.2:3b", created_at: "2026-12-26T08:42:19Z", response: response, done: done === true});
+    }
+
+    // The person was told where a question goes: when another program holds the port by then, it goes nowhere, and the next look is a new one.
+    function test_askGoesWhereItWasSaid() {
+        const held = name => 'LISTEN 0 128 127.0.0.1:11434 0.0.0.0:* users:(("' + name + '",pid=4242,fd=4))\n';
+        const now = to => () => identity = Object.assign({}, identity, {held: to});
+        for (const [from, to, by] of [["ollama", "ssh", "ssh"], ["ssh", "ollama", ""], ["ssh", "socat", "socat"]]) {
+            init();
+            identity.held = held(from);
+            const d = detector();
+            detectNow(d);
+            now(held(to))();
+            const ends = [];
+            d.ask({model: "llama3.2:3b", text: "hi"}, {piece: () => {}, end: why => ends.push(why)});
+            compare(streams.length, 0, from + " then " + to);
+            compare(ends, ["moved"]);
+            compare(detectNow(d).by, by, "looked at again");
+            d.ask({model: "llama3.2:3b", text: "hi"}, {piece: () => {}, end: why => ends.push(why)});
+            compare(streams.length, 1, "then it goes");
+        }
+        init();
+        identity.held = held("ssh");
+        asked("llama3.2:3b", "hi");
+        compare(streams.length, 1, "the same program as before");
     }
 
     function test_askSendsTheTextAlone() {

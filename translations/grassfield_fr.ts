@@ -29441,6 +29441,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Par %1, avec %2</translation>
     </message>
     <message>
+        <source>Through a program that can’t be named, with %1</source>
+        <comment>where a question goes; %1 is a model&apos;s name</comment>
+        <translation>Par un programme impossible à nommer, avec %1</translation>
+    </message>
+    <message>
         <source>Say</source>
         <comment>the results&apos; group whose row turns a sentence into actions</comment>
         <translation>Dire</translation>
@@ -29630,9 +29635,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 reçoit ce texte quand vous choisissez Envoyer, et rien avant.</translation>
     </message>
     <message>
+        <source>%1. Nothing is sent before you choose Send.</source>
+        <comment>%1: where a question goes, for example Through ssh, with llama3.2</comment>
+        <translation>%1. Rien n’est envoyé avant que vous choisissiez Envoyer.</translation>
+    </message>
+    <message>
         <source>Send to %1</source>
         <comment>%1: a company&apos;s name</comment>
         <translation>Envoyer à %1</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Envoyer</translation>
     </message>
     <message>
         <source>Waiting for an answer…</source>
@@ -29657,6 +29671,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Ollama isn’t running on this computer any more</source>
         <translation>Ollama ne fonctionne plus sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Nothing was sent, because it would go another way than it was said: %1</source>
+        <comment>%1: for example Through ssh, with llama3.2</comment>
+        <translation>Rien n’a été envoyé, car le chemin n’est plus celui qui était annoncé&#xa0;: %1</translation>
     </message>
     <message>
         <source>This model isn’t installed any more</source>
@@ -29799,6 +29818,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Recherche</translation>
     </message>
     <message>
+        <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a model that is not on it.</source>
+        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous choisissez de chercher sur Internet ou d’interroger un modèle qui n’y est pas.</translation>
+    </message>
+    <message>
         <source>Show %1 in Search</source>
         <translation>Afficher %1 dans la Recherche</translation>
     </message>
@@ -29847,9 +29870,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Commandes système</translation>
     </message>
     <message>
+        <source>When you choose it, Search puts what you typed, or what it shows you, to a model that Ollama runs, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.</source>
+        <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qu’Ollama fait fonctionner, et n’envoie rien d’autre. Cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: chaque résultat dit où cela va.</translation>
+    </message>
+    <message>
         <source>Your questions go through %1, a program that may send them to another computer.</source>
         <comment>%1: a program&apos;s name</comment>
         <translation>Vos questions passent par %1, un programme qui peut les envoyer à un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Your questions go through a program that can’t be named, and that may send them to another computer.</source>
+        <translation>Vos questions passent par un programme impossible à nommer, qui peut les envoyer à un autre ordinateur.</translation>
     </message>
     <message>
         <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>
@@ -29997,10 +30028,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Demander</translation>
     </message>
     <message>
-        <source>When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.</source>
-        <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qui fonctionne sur cet ordinateur avec Ollama. Rien d’autre n’est envoyé, et cela reste sur cet ordinateur.</translation>
-    </message>
-    <message>
         <source>Ask a model from Search</source>
         <translation>Demander à un modèle depuis la Recherche</translation>
     </message>
@@ -30080,10 +30107,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Signed in with %1</source>
         <comment>%1: a service&apos;s name, for example ChatGPT</comment>
         <translation>Connecté avec %1</translation>
-    </message>
-    <message>
-        <source>Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a service you turned on here.</source>
-        <translation>Recherche trouve les apps, les documents, les réglages et des réponses sur cet ordinateur, et lance les commandes système. Ce que vous tapez reste sur cet ordinateur, sauf si vous choisissez de chercher sur Internet ou d’interroger un service que vous avez activé ici.</translation>
     </message>
     <message>
         <source>Ask a Service on the Internet</source>
@@ -38114,6 +38137,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Open Wi-Fi</source>
         <translation>Ouvrir Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Explain: %1</source>
+        <comment>the button Explain, then where the text goes, for example On this computer, with llama3.2</comment>
+        <translation>Expliquer&#xa0;: %1</translation>
     </message>
     <message>
         <source>Copy</source>

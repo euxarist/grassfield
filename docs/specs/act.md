@@ -109,7 +109,7 @@ from its own, whatever the program says.
   `panel.alertArmMs`, 500 ms). Nothing answers or moves in the first 500 ms, nor within 500 ms of a key typed meanwhile. Later, any key that is not the
   panel's own (Tab, an arrow, Return, Space, Esc) starts that time again and puts the focus back on Don't Allow. So does a Return or a Space within
   500 ms of the key that moved the focus: the focus rests a moment on a button before its key counts. A click counts 500 ms after the last key.
-- **One request at a time**, and never over a popup the person has open, nor over Search, Apps or the Overview, where they type
+- **One request at a time**, and never over a popup the person has open, nor over Search, Apps, the Overview, the Switcher, the Layout Editor or the choice of a part, where they type
   (`SessionState.attention`): the program is told to try later. An agent that gives up its call, or ends,
   takes its request away.
 - **After a refusal the person is asked for no program**, whatever its name or its channel: 30 s, then twice as long after each other refusal, 8 min at

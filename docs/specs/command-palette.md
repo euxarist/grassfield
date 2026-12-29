@@ -399,14 +399,17 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
   `LocalModel.js` accepts the user's uid or the uid of an account named `ollama` that is a system uid (1..999), and nothing else.
 - **Built (A1):** `shell/search/LocalModel.js` (pure): `parseProcNet`, `serviceUid`, `checkListener`, `parseVersion`,
   `parseTags`, `chooseModel`, and `create(deps)` whose `detect(cb, force)` reads the identity, checks the listener **before any
-  request**, asks 127.0.0.1 then [::1] (2 s per request), caches the answer for 60 s (an absent one for 5 s: Ollama may be starting) and shares one run
+  request**, asks 127.0.0.1 then [::1] (2 s per request), caches the answer for 60 s (5 s for an absent one, and for one without a model yet: Ollama may be starting, or fetching it) and shares one run
   among concurrent callers. The base URLs are constants; `create` has no URL, host, port or proxy option (tested with such
   options passed in). Tests: `tests/unit/tst_searchlocalmodel.qml`.
 - **Done with A2 (`LocalModel.qml`, section 3.8):** the reading of `/proc/net/tcp{,6}`, `/etc/passwd` and the uid, the real
   `XMLHttpRequest`, and the **proxy test of D-4** (`tests/shell/search_ask.sh`).
 - **A program between Search and Ollama:** the listener's uid proves whose it is, not where the question goes: a way to another computer (`ssh -L`) or a
-  container's (`rootlessport`) is the person's own too. The rows and Settings then name it, "Through ssh, with …", in the place of "On this computer"
-  (`passedBy`, from `ss -Hltnp`). Limit: a program that calls itself `ollama`, or one of the system account, is taken for Ollama.
+  container's (`rootlessport`) is the person's own too. Every row that sends something (a question, a text command, a picture, a file, Say, Explain) and Settings then name it, "Through ssh, with …", in the
+  place of "On this computer" (`passedBy`, from `ss -Hltnp`); a program of the person's that has no name there, or no `ss`, is "a program that can’t be
+  named", never this computer. A question or a typed text command that its row does not show whole is then first shown whole, as for a service. Who holds
+  the port is read again right before the text leaves: when it is another program than was said, nothing is sent, and the view says where it would go
+  now (`moved`). Limit: a program that calls itself `ollama`, or one of the system account, is taken for Ollama.
 - **Seen in a real Ollama 0.40.25 (2026-12-26, a small model made for the test, loopback only):** `/api/tags` entries also carry
   `capabilities`; an entry that has them without `completion` does not write text and is dropped. `/api/generate` answers one JSON
   object a line, `{"response", "done"}`; a model that is not there answers 404 with `{"error": "model '…' not found"}`. Search asked it

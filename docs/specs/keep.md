@@ -13,7 +13,7 @@ nothing that the closed list of `docs/specs/command-palette.md` section 3.9 does
   command, and the row says so before Return. When renaming, another command's name is refused.
 - A kept command is a row of Search like any other: its name, and what it does under it. Its Actions (Tab) are **Rename…** and
   **Delete Command**; both keep Search open.
-- **Deleted, it can come back until Search closes**: a row "Bring Back “…”" puts it back as it was, with its keys. Then the deletion stays (`Kept.qml`, `gone`).
+- **Deleted, it can come back until Search closes**: a row "Bring Back “…”" puts it back as it was, with its keys; not while another command has its name, which the row says. Then the deletion stays (`Kept.qml`, `gone`).
 - **All of it runs, or none of it.** Before the first step, Search checks that the apps are installed, that the windows are there (or that an
   earlier step opens their app) and that the computer has what each step sets. If not, a line says which one is missing and nothing is run.
 - **Undo All** puts it back like any other list.

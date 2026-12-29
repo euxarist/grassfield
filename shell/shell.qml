@@ -952,8 +952,9 @@ ShellRoot {
     Binding {
         target: SessionState
         property: "attention"
-        value: root.fullAttention
+        value: root.typedOver
     }
+    readonly property bool typedOver: root.fullAttention || switcher.open || layoutEditor.open || partPicker.open
     LazyLoader {
         id: captureLoader
         activeAsync: root.desktopShown
@@ -962,7 +963,7 @@ ShellRoot {
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.
             locked: SessionState.locked
             // The floating thumbnail steps aside for the other full-attention surfaces.
-            attention: root.fullAttention || switcher.open || layoutEditor.open || partPicker.open
+            attention: root.typedOver
         }
     }
     readonly property var captureSurface: captureLoader.item

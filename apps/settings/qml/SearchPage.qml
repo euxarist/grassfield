@@ -217,7 +217,7 @@ SettingsPage {
 
     title: qsTr("Search")
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
-    headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a service you turned on here.")
+    headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a model that is not on it.")
 
     // One kind of result: its symbol, its name and its switch (a row of the one anatomy, SettingsRow).
     component ResultRow: SettingsRow {
@@ -292,7 +292,7 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Ask", "the results' group whose row asks a model")
-        captionDetail: qsTr("When you choose it, Search puts what you typed, or what it shows you, to a model that runs on this computer with Ollama. Nothing else is sent, and it stays on this computer.")
+        captionDetail: qsTr("When you choose it, Search puts what you typed, or what it shows you, to a model that Ollama runs, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.")
 
         SettingsRow {
             place: "ask"
@@ -309,7 +309,7 @@ SettingsPage {
             visible: root.askOn && root.model !== null
             title: qsTr("Model")
             // Ollama loads the whole model to answer, and keeps it a few minutes.
-            subtitle: root.model === null ? "" : (root.found.by !== "" ? qsTr("Your questions go through %1, a program that may send them to another computer.", "%1: a program's name").arg(root.found.by) + " " : "")
+            subtitle: root.model === null ? "" : (root.found.by === "?" ? qsTr("Your questions go through a program that can’t be named, and that may send them to another computer.") + " " : root.found.by !== "" ? qsTr("Your questions go through %1, a program that may send them to another computer.", "%1: a program's name").arg(root.found.by) + " " : "")
                 + qsTr("Takes at least %1 of memory while it answers and for a few minutes after.").arg(Qt.locale().formattedDataSize(root.model.size, 1, Locale.DataSizeSIFormat))
 
             ComboBox {

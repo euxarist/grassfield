@@ -34,8 +34,9 @@ programme qui y répond ne tient aucun journal.
 - **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
 - **Demander, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
   ordinateur et avec votre propre compte. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre
-  installation. Grassfield ne garde ni la question ni la réponse. Leurs propres règles de confidentialité s'appliquent. Demander avec
-  Ollama reste sur votre ordinateur.
+  installation. Grassfield ne garde ni la question ni la réponse. Leurs propres règles de confidentialité s'appliquent.
+- **Demander, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
+  SSH vers un autre ordinateur, la question passe par lui : la recherche nomme alors ce programme avant que vous demandiez.
 - **Usage des agents** : toutes les quinze minutes, un programme d'Omarchy demande à chaque service d'IA que vous utilisez ce qui reste de
   votre abonnement. Pour cela, il lit les identifiants et les clés que les outils de ces services gardent sur votre ordinateur, et envoie
   chacun à son propre service.

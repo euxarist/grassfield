@@ -124,4 +124,16 @@ TestCase {
         drawing.open = true;
         verify(drawing.open && !toolbar.open);
     }
+
+    // What takes the keyboard keeps an agent's question away (SessionState.attention, shell/agent/Agreement.qml): the Layout Editor too, where Space acts.
+    function test_nothingIsAskedOverWhatTakesTheKeyboard() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/shell.qml"), false);
+        xhr.send();
+        const text = xhr.responseText;
+        verify(/property: "attention"\s+value: root\.typedOver\b/.test(text));
+        const over = /readonly property bool typedOver: (.*)/.exec(text)[1];
+        for (const one of ["root.fullAttention", "switcher.open", "layoutEditor.open", "partPicker.open"])
+            verify(over.split(" || ").includes(one), one);
+    }
 }

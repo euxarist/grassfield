@@ -640,6 +640,12 @@ Variants {
             // Where Apps opens (cahier des charges section 6.9): Search and Apps are one form.
             y: PixelGrid.snap(win.height * Tokens.searchTopFraction, PixelGrid.ratio(win, Screen.devicePixelRatio))
             width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
+            Binding {
+                target: root.controller
+                property: "panelWidth"
+                value: panel.width
+                when: win.shown
+            }
             // The height the panel glides to (the Behavior below): its Mist is judged over the panel at rest, so a keystroke
             // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
             readonly property real restHeight: fieldBlock + chipBlock + (hasResults ? Math.min(list.contentHeight + Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height + (hasResults ? 0 : Tokens.spacingSm) : 0) + (used ? 0 : Tokens.searchFieldInset - Tokens.spacingSm)

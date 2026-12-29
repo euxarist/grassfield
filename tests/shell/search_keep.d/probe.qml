@@ -221,6 +221,20 @@ ShellRoot {
         check("back, as it was: " + JSON.stringify(root.file), root.file.length === 2 && root.file[1].id === id && root.file[1].name === "Two halves" && root.file[1].steps.length === 2 && search.open);
         check("and the way back is gone", root.row("Bring Back “Two halves”") === undefined && root.row("Two halves") !== undefined);
         act("Two halves", "delete");
+        // Its name was taken meanwhile: two commands never have one.
+        const name = to => {
+            search.setQuery(root.file[0].name);
+            act(root.file[0].name, "rename");
+            search.setQuery(to);
+            search.activateSelected(false);
+        };
+        const before = root.file[0].name;
+        name("Two halves");
+        search.setQuery("Two halves");
+        search.activate(search.items.find(i => i.command === "kept.back"), false);
+        check("not back under a name that is taken: " + JSON.stringify(root.file) + search.clipNotice, root.file.length === 1 && root.file[0].name === "Two halves"
+            && search.keptCommands.gone !== null && search.clipNotice === "“Two halves” is already a command");
+        name(before);
         search.hide();
         check("Search closed: the deletion stays", search.keptCommands.gone === null && root.file.length === 1);
         search.show("Two halves");

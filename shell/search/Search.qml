@@ -481,7 +481,8 @@ Scope {
         }
         onChanged: patch => root.updateDetail(why.levelId, patch)
         model: root.localModel.model
-        onAsked: text => root.putQuestion({text: text, quick: true}, why.levelId, text => why.wording(text), (how, text) => why.worded(how, text, root.endText(how, text === "")))
+        place: root.localPlace
+        onAsked: text => root.putQuestion({text: text, quick: true}, why.levelId, text => why.wording(text), (how, text) => why.worded(how, text, root.endText(how, text === "", root.localPlace)))
         onLeft: root.hide()
     }
 
@@ -505,7 +506,7 @@ Scope {
         model: root.localModel.model
         place: root.localPlace
         reader: root.localModel.reader
-        readerPlace: root.placeWords.arg(reader)
+        readerPlace: root.placeOf(reader)
         query: root.query
         title: texts.title
         onLeft: root.hide()
@@ -518,7 +519,7 @@ Scope {
         }
         onChanged: patch => root.updateDetail(textId, patch)
         onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(about.answerId, {text: text, message: ""}), (why, text) => {
-            root.answerEnded(about.answerId, why, text);
+            root.answerEnded(about.answerId, why, text, null, about.here);
             about.answered(why);
         })
         onTold: message => root.updateDetail(answerId, {message: message})
@@ -571,7 +572,7 @@ Scope {
             root.openDetail(level);
         }
         onChanged: patch => root.updateDetail(saying.levelId, patch)
-        onAsked: request => root.putQuestion(request, saying.levelId, () => {}, (how, text, answer) => saying.answered(how, answer, root.endText(how, false)))
+        onAsked: request => root.putQuestion(request, saying.levelId, () => {}, (how, text, answer) => saying.answered(how, answer, root.endText(how, false, root.localPlace)))
         onQuestion: text => root.askModel(text, "")
         onKeep: text => keeper.begin(text)
         onLeft: root.hide()
@@ -627,7 +628,13 @@ Scope {
     readonly property string placeWords: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name")
     // A program of the person's that passes the question on, over the network perhaps: never said to be this computer.
     readonly property string passedWords: qsTr("Through %1, with %2", "where a question goes; %1 is the name of a program that passes it on, perhaps to another computer; %2 a model's name")
-    readonly property string localPlace: localModel.by !== "" ? passedWords.arg(localModel.by).arg(localModel.model) : placeWords.arg(localModel.model)
+    readonly property string namelessWords: qsTr("Through a program that can’t be named, with %1", "where a question goes; %1 is a model's name")
+    readonly property string localPlace: placeOf(localModel.model)
+
+    function placeOf(name: string): string {
+        const by = localModel.by;
+        return by === "" ? placeWords.arg(name) : by === "?" ? namelessWords.arg(name) : passedWords.arg(by).arg(name);
+    }
 
     // The rows of a text command: on the text typed in the field, which the row shows, or on the copied one, which its view shows first.
     function mkText(t: var): var {
@@ -641,10 +648,13 @@ Scope {
         return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? servicePlace(service.service) : localPlace, glyph: "lightbulb"};
     }
 
+    // The panel's width: less than the token on a narrow display (SearchPanel.qml).
+    property real panelWidth: Tokens.searchWidth
+
     // Whether a row shows the whole of `text`, on its one line (SearchPanel.qml).
     function whole(text: string): bool {
         rowMetrics.text = text;
-        return !/[\n\r]/.test(text) && rowMetrics.advanceWidth <= Tokens.searchWidth - Tokens.searchRowInset - Tokens.searchRowTextInset - Tokens.spacingMd;
+        return !/[\n\r]/.test(text) && rowMetrics.advanceWidth <= panelWidth - Tokens.searchRowInset - Tokens.searchRowTextInset - Tokens.spacingMd;
     }
 
     TextMetrics {
@@ -1269,6 +1279,8 @@ Scope {
         case "text":
             if (item.text === "")
                 texts.open(item.what, item.to);
+            else if (localModel.by !== "" && !whole(item.title))
+                texts.review(item.what, item.to, item.text);
             else
                 texts.ask(item.what, item.to, item.text);
             return;
@@ -1633,7 +1645,7 @@ Scope {
         else if (detail.id === saying.levelId)
             saying.action(id);
         else if (id === "again")
-            askModel(askedText, askedTo, true);
+            askModel(askedText, askedTo, askedBy === localModel.by);
         else if (id === "send")
             askModel(askedText, askedTo, true);
     }
@@ -1721,6 +1733,8 @@ Scope {
     // The text of the last one, for Try Again (the view's title is shortened), and the service it went to, "" for the model of this computer.
     property string askedText: ""
     property string askedTo: ""
+    // What passed it on then (LocalModel.by): through another program, it is a text that the person has not read whole.
+    property string askedBy: ""
 
     function dropQuestion(): void {
         const q = question;
@@ -1731,7 +1745,8 @@ Scope {
     }
 
     // Shows the view of a question of the person's and puts it where its row said (`to`), never elsewhere. Only from an Ask row, from Try Again and from
-    // Send, each showing the text and where it goes. A text for a service that its row does not show whole is first shown whole, with Send: `seen`, it was.
+    // Send, each showing the text and where it goes. A text that may leave this computer, for a service or through another program than Ollama, and that
+    // its row does not show whole, is first shown whole, with Send: `seen`, it was.
     function askModel(text: string, to: string, seen: bool): void {
         const service = askServices.find(s => s.service.id === to) ?? null;
         if (to !== "" ? !service?.enabled : localModel.model === "")
@@ -1740,18 +1755,20 @@ Scope {
             return;
         dropQuestion();
         const row = mkAsk(text, service);
-        if (service !== null && !seen && !whole(text)) {
+        if ((service !== null || localModel.by !== "") && !seen && !whole(text)) {
             if (openDetail({
                 id: "ask",
                 title: qsTr("Read It Before It Leaves"),
                 subtitle: qsTr("Not sent yet"),
                 state: "done",
                 text: text,
-                message: qsTr("%1 gets this text when you choose Send, and nothing before.", "%1: a company's name; under the text, shown whole").arg(service.service.to),
-                actions: [{id: "send", text: qsTr("Send to %1", "%1: a company's name").arg(service.service.to)}]
+                message: service !== null ? qsTr("%1 gets this text when you choose Send, and nothing before.", "%1: a company's name; under the text, shown whole").arg(service.service.to)
+                    : qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(row.subtitle),
+                actions: [{id: "send", text: service !== null ? qsTr("Send to %1", "%1: a company's name").arg(service.service.to) : qsTr("Send")}]
             })) {
                 askedText = text;
                 askedTo = to;
+                askedBy = localModel.by;
             }
             return;
         }
@@ -1766,6 +1783,7 @@ Scope {
             return;
         askedText = text;
         askedTo = to;
+        askedBy = localModel.by;
         putQuestion({text: text, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
     }
 
@@ -1815,13 +1833,14 @@ Scope {
         ended(why, Ask.shown(answer), answer);
     }
 
-    // How an answer ended, in words, "" when there is nothing to say.
-    function endText(why: string, empty: bool): string {
+    // How an answer ended, in words, "" when there is nothing to say. `place`: where the question would go now.
+    function endText(why: string, empty: bool, place: string): string {
         const told = {
             done: empty ? qsTr("The model gave no answer") : "",
             stopped: qsTr("Stopped"),
             long: qsTr("The answer is too long: this is its start"),
             absent: qsTr("Ollama isn’t running on this computer any more"),
+            moved: qsTr("Nothing was sent, because it would go another way than it was said: %1", "%1: for example Through ssh, with llama3.2").arg(place),
             model: qsTr("This model isn’t installed any more"),
             room: qsTr("This is too long for this model"),
             memory: qsTr("There isn’t enough free memory for this model"),
@@ -1851,8 +1870,9 @@ Scope {
         return told[why] ?? qsTr("%1 could not answer", "%1: a model's name").arg(service.name);
     }
 
-    // The answer of the level `level` ended. What came is kept, whatever the end. `service`: the one it was sent to, null for the model of this computer.
-    function answerEnded(level: string, why: string, text: string, service: var): void {
+    // The answer of the level `level` ended. What came is kept, whatever the end. `service`: the one it was sent to, null for the model of this computer,
+    // whose `place` it is when it is not localPlace.
+    function answerEnded(level: string, why: string, text: string, service: var, place: var): void {
         const actions = [];
         if (text !== "") {
             actions.push({id: "copy", text: qsTr("Copy")});
@@ -1864,7 +1884,7 @@ Scope {
         updateDetail(level, {
             text: text,
             state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
-            message: (service ? serviceEndText(why, text === "", service.service) : endText(why, text === "")) || qsTr("A model can be wrong.", "under a whole answer"),
+            message: (service ? serviceEndText(why, text === "", service.service) : endText(why, text === "", place ?? localPlace)) || qsTr("A model can be wrong.", "under a whole answer"),
             actions: actions
         });
     }

@@ -119,6 +119,11 @@ Scope {
         const item = root.gone;
         if (item === null || SessionState.refuses("search"))
             return;
+        // Two commands never have one name: another may have taken it meanwhile.
+        if (Logic.verdict(item.name, {id: item.id}, root.kept).does === "taken") {
+            root.told(qsTr("“%1” is already a command").arg(item.name));
+            return;
+        }
         // Before the store says that it changed: the rows are made again then.
         root.gone = null;
         if (!root.store.change("kept", item, "add").ok) {

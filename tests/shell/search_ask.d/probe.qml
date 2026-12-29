@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import qs.search
 import qs.services
+import Grassfield.Ui
 
 // Ask on the REAL Search, its LocalModel and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
 // reads what the servers saw). Prints "search-ask: PASS" or the failures.
@@ -85,6 +86,39 @@ ShellRoot {
             search.setQuery("zqx lake");
             check("the row names what passes it on: " + root.rows[0]?.subtitle, root.rows[0]?.subtitle === "Through ssh, with test:1b");
             check("and Settings hears it", JSON.parse(search.ipc.localModels()).by === "ssh");
+            check("so does the row that hands a picture over: " + search.screenText.entries.map(e => e.subtitle).join("; "),
+                search.screenText.entries.length === 2 && search.screenText.entries.every(e => /Through ssh, with (test|vision):1b/.test(e.subtitle)));
+            search.panelWidth = 320;
+            ask("a text that fits in a panel, but not in one so narrow");
+            check("the width is the panel's", search.detail.state === "done" && ids() === "send");
+            search.panelWidth = Tokens.searchWidth;
+            search.setQuery("summarize " + root.long);
+            search.activate(search.items.find(i => i.kind === "text"), false);
+            check("a text command on a long text shows it whole first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(ids()));
+            ask(root.long);
+            check("so does a long question: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === root.long && ids() === "send"
+                && search.detail.message === "Through ssh, with test:1b. Nothing is sent before you choose Send.");
+            search.runDetailAction("send");
+            when("its answer", ended, () => {
+                check("sent when it is chosen", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
+                ask("turn into socat");
+                when("another program on the port", ended, () => {
+                    ask("a short one");
+                    when("the refusal", ended, wentElsewhere);
+                });
+            });
+        });
+    }
+
+    readonly property string long: "a long question " + "that goes on ".repeat(20) + "to its end"
+
+    // Another program answers on the port than the one that was named.
+    function wentElsewhere(): void {
+        check("nothing went another way than it was said: " + JSON.stringify(search.detail), search.detail.state === "failed" && ids() === "again"
+            && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through socat, with test:1b");
+        search.runDetailAction("again");
+        when("the same question", ended, () => {
+            check("then it goes, and says where", search.detail.state === "done" && search.detail.subtitle === "Through socat, with test:1b");
             finish();
         });
     }

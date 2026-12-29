@@ -29,7 +29,8 @@ Scope {
 
     property bool looking: false
 
-    // The person's own program that passes the questions on, when it is not Ollama that listens (LocalModel.js, passedBy); "" for Ollama.
+    // The person's own program that passes the questions on, when it is not Ollama that listens (LocalModel.js, passedBy); "" for Ollama,
+    // "?" when it cannot be named.
     readonly property string by: root.found.by ?? ""
 
     // Looks for Ollama; an answer less than a minute old is used again, "nothing" for some seconds.
@@ -57,11 +58,24 @@ Scope {
         };
     }
 
-    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), picture (it goes to `reader`)}.
+    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), picture (it goes to `reader`)}. "moved" is told once `by` is the new one,
+    // so that the person reads where the model is now.
     function ask(request: var, on: var): var {
         return detector.ask(Object.assign({}, request, {
             model: request.picture ? root.reader : root.model
-        }), on);
+        }), {
+            piece: on.piece,
+            end: why => {
+                if (why !== "moved") {
+                    on.end(why);
+                    return;
+                }
+                root.detector.detect(result => {
+                    root.found = result;
+                    on.end(root.model === "" ? "absent" : why);
+                }, false);
+            }
+        });
     }
 
     readonly property var detector: Ollama.create({

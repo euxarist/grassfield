@@ -3,7 +3,7 @@
   ollama.py LOG PROXY_PORT ELSEWHERE_PORT [lo]
 
 One line of JSON in LOG for each thing seen: {"at": "ollama" | "proxy" | "elsewhere", "path", "body"}, and {"at": "closed"} when the
-asker went away before the end of an answer. What the question holds chooses the answer: "slow" says one word then waits, "redirect"
+asker went away before the end of an answer. What the question holds chooses the answer: "turn into socat" gives this program that name, "slow" says one word then waits, "redirect"
 answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle, "cite it" cites a passage that there is and one that there is not. The words of Explain
 (tests/shell/search_explain.sh, a request with `think`) always hold "slow": only "Snail" makes those wait. `lo` brings the loopback up first (a new
 network namespace starts without it). Prints "ready" once the three listen.
@@ -71,6 +71,10 @@ def handler(name):
             if name != "ollama":
                 self.whole(200, b'{"response":"from elsewhere","done":true}\n')
                 return
+            # Another program holds the port from now on, as far as Search can see.
+            if "turn into socat" in body:
+                with open("/proc/self/task/%d/comm" % os.getpid(), "w", encoding="ascii") as f:
+                    f.write("socat")
             if "redirect" in body:
                 self.whole(307, b"", Location="http://127.0.0.1:%d/api/generate" % elsewhere_port)
                 return
