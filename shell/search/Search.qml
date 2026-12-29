@@ -1564,7 +1564,20 @@ Scope {
         leaveChips();
         showDetails(next);
         notePlace(level.id, [level.subtitle, level.message], true);
+        detailSince = Date.now();
         return true;
+    }
+
+    // When the last view was opened.
+    property double detailSince: 0
+
+    // An action that the person chose in the view, by a key or a click. What sends a text shown there to be read does nothing until it has been there for that:
+    // the second of two quick Returns, or clicks, was meant for the row.
+    function chooseDetailAction(id: string): void {
+        const shownFor = Date.now() - detailSince;
+        if (/^send(-|$)/.test(id) && shownFor >= 0 && shownFor < Tokens.panelAlertArmMs)
+            return;
+        runDetailAction(id);
     }
 
     // What held Ollama's port (LocalModel.by) when what is on the screen said where a text goes: for the rows, for each view that says it, and

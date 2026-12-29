@@ -16,7 +16,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings
   word for word, and "Sent to Anthropic, with Claude" or "Sent to OpenAI, with Codex". It is there when the agent is signed in and can be limited to a question. As the other Ask rows, it is never chosen for
   the person: Return right after typing sends nothing.
 - **A text that the row does not show whole is shown whole first**, a long one or one of several lines: choosing the row opens it in the detail view, with
-  "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button. Esc, or typing something else, gives it up. The row shows a line
+  "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button, which answers once the text has been there for a moment (`panel.alertArmMs`): a second quick Return sends nothing. Esc, or typing something else, gives it up. The row shows a line
   break as a space (`Search.qml`, `whole`).
 - **Only what was typed in the field.** The text commands, a file, a text or a picture of the screen, the diagnosis, Say and the menus go to a model
   of this computer or nowhere. No row for them names a service.

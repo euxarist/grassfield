@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.search
 import qs.services
 
@@ -126,9 +127,16 @@ ShellRoot {
         whole(lines);
         const long = "a long question " + "with many words ".repeat(12) + "and its end";
         whole(long);
-        // Sent once it was read.
+        // Sent once it was read: the second of two quick Returns was meant for the row.
         ask(lines);
-        search.runDetailAction("send");
+        search.chooseDetailAction("send");
+        check("a second Return at once sends nothing", search.question === null && search.detail.state === "done" && ids() === "send");
+        const from = Date.now();
+        when("the time to read", () => Date.now() - from > Tokens.panelAlertArmMs + 50, read);
+    }
+
+    function read(): void {
+        search.chooseDetailAction("send");
         check("Send sends it: " + JSON.stringify(search.detail), search.detail.state === "waiting" && search.detail.title === "first line the rest of it" && ids() === "stop");
         when("the answer to the text shown whole", ended, () => slow());
     }

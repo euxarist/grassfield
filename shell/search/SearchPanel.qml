@@ -380,15 +380,15 @@ Variants {
                 c.ringDetail(Details.stepAction(c.detailAction, actions.length, -1));
                 return;
             case "press":
-                c.runDetailAction(actions[c.detailAction]?.id ?? "");
+                c.chooseDetailAction(actions[c.detailAction]?.id ?? "");
                 return;
             case "primary":
                 // Nothing while an answer is awaited: a second Return, or one held down, would stop the question it has just asked.
                 if (c.detail.state !== "waiting")
-                    c.runDetailAction(actions[0]?.id ?? "");
+                    c.chooseDetailAction(actions[0]?.id ?? "");
                 return;
             case "copy":
-                c.runDetailAction("copy");
+                c.chooseDetailAction("copy");
                 return;
             }
             detail.scrollBy(action);
@@ -1570,7 +1570,7 @@ Variants {
             level: root.controller.detail
             ringed: root.controller.detailAction
             copied: root.controller.detailCopied
-            onActionTriggered: id => root.controller.runDetailAction(id)
+            onActionTriggered: id => root.controller.chooseDetailAction(id)
         }
 
         // The row menu (secondary click, the Menu key, Shift+F10) and the More menu, inside this window: it already covers the
