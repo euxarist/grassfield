@@ -91,7 +91,7 @@ count() { tr "$US" '|' <"$1" 2>/dev/null | grep -a -c -E -- "$2"; }
 field() { # <line with |> <n>
   awk -F'|' -v n="$2" '{ print $n }' <<<"$1"
 }
-hex() { printf '%s' "$1" | od -An -tx1 | tr -d ' \n'; }
+hex() { printf '%s' "$1" | od -v -An -tx1 | tr -d ' \n'; }
 
 # answers the next offer of helper <name> with Y; prints the item line
 approve() { # <helper> <offers seen before> <app>
@@ -838,6 +838,7 @@ page='https://example.org/recette?a=1&b=caf%C3%A9#haut'
 start_insert a1 ins ""
 start_announce_beside() { # what Connect hears of it: nothing
   mkfifo "$tmp/annb.in"
+  : >"$tmp/annb.out"
   env -i PATH=/usr/bin:/bin "$helper" --announce --display "$tmp/ins.sock" <"$tmp/annb.in" >"$tmp/annb.out" 2>"$tmp/annb.err" &
   pids+=($!)
   exec {annb}>"$tmp/annb.in"
@@ -854,7 +855,8 @@ offers=$(count "$tmp/insh.out" '^O\|')
 heard=$(count "$tmp/annb.out" '^O\|')
 start_insert a2 ins ""
 said a2 READY 5 >/dev/null
-ins a2 "SENT $$"
+# (This server writes what is copied, as the compositor does for an X11 window.)
+ins a2 "SENT $$ x11"
 srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
 check "address: the page's, as the browser copied it" "ADDRESS $page" "$(said a2 'ADDRESS .*' 5)"
 sleep 0.2
@@ -871,7 +873,7 @@ srv ins "SELECT text/plain|hex:$(hex 'copied before')"
 start_insert a3 ins ""
 said a3 READY 5 >/dev/null
 receives=$(count "$tmp/ins.out" '^RECEIVE')
-ins a3 "SENT $$"
+ins a3 "SENT $$ x11"
 srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(hex secret)"
 check "address: a private window's is not told" "DONE private" "$(said a3 'DONE private' 5)"
 check "address: nor read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
@@ -884,7 +886,7 @@ rm" file:///etc/hosts "https://example.org/$(printf 'a%.0s' {1..4200})"; do
   n=$((n + 1))
   start_insert "b$n" ins ""
   said "b$n" READY 5 >/dev/null
-  ins "b$n" "SENT $$"
+  ins "b$n" "SENT $$ x11"
   srv ins "SELECT text/plain|hex:$(hex "$text")"
   check "address: not one ($n)" "DONE none" "$(said "b$n" 'DONE none' 5)"
 done
@@ -896,9 +898,47 @@ waitline "$tmp/ins.out" '^APP [0-9]' 5 >/dev/null
 start_insert a4 ins ""
 said a4 READY 5 >/dev/null
 ins a4 "SENT $$"
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
 srv ins "SELECT text/plain|hex:$(hex "$page")"
-check "address: copied by another program" "DONE none" "$(said a4 'DONE none' 5)"
+check "address: copied by another program" "DONE cancelled" "$(said a4 'DONE cancelled' 5)"
+sleep 0.2
+check "address: whose copy stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
 srv ins APP_END
+# A window whose process is not known, and one that is no X11 window while the compositor writes (this server, for the next copies).
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+for whose in "" 0 "$$"; do
+  n=$((n + 1))
+  start_insert "b$n" ins ""
+  said "b$n" READY 5 >/dev/null
+  ins "b$n" "SENT $whose"
+  srv ins "SELECT text/plain|hex:$(hex "$page")"
+  check "address: nobody knows that it is the window's ($whose)" "DONE cancelled" "$(said "b$n" 'DONE cancelled' 5)"
+done
+# Nobody waits for it any more, and the browser has its keys: the loan goes on until its copy came, which nobody reads nor records.
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+sleep 0.2
+offers=$(count "$tmp/insh.out" '^O\|')
+heard=$(count "$tmp/annb.out" '^O\|')
+start_insert c1 ins ""
+said c1 READY 5 >/dev/null
+ins c1 "SENT $$ x11"
+ins c1 CANCEL
+check "address: cancelled after the keys" "DONE cancelled" "$(said c1 'DONE cancelled' 5)"
+receives=$(count "$tmp/ins.out" '^RECEIVE')
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+sleep 0.3
+check "address: that copy is not read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+paste_is "address: and the former one is back all the same" ins text/plain "copied before"
+check "address: neither the history nor Connect was asked" "$offers $heard" "$(count "$tmp/insh.out" '^O\|') $(count "$tmp/annb.out" '^O\|')"
+# The same when the shell ends at that moment.
+start_insert c2 ins ""
+said c2 READY 5 >/dev/null
+ins c2 "SENT $$ x11"
+exec {ins_c2}>&-
+sleep 0.2
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+sleep 0.3
+paste_is "address: and when the shell ended" ins text/plain "copied before"
 # A copy that the person makes before the keys left stays.
 start_insert a5 ins ""
 said a5 READY 5 >/dev/null

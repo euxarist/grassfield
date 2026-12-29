@@ -14,14 +14,15 @@ import "ResumeLogic.js" as Logic
 // The page of the browser in front goes on in the browser of another device (docs/specs/connect.md CN-25, ADR-0110): from the Window menu
 // ("Continue on “Pixel 9”") or the key, and only then. No browser says which page it shows, so it is asked as a person would: its own keys for the
 // address, then Copy, sent to that window alone; the clipboard's helper lends the clipboard to that copy, reads it, and gives back what
-// was there (apps/clipboard-helper/src/insertion.h). A private window marks its copies as secret: its page stays here.
+// was there (apps/clipboard-helper/src/insertion.h). What a private window marks as secret is not read: its page stays here.
 Singleton {
     id: root
 
     // A few words for the on-screen display (Osd), with the symbol of what they are about.
     signal said(string text, string symbol)
 
-    // The page on its way: {device, name, window (what is said of it to another computer), target, closed, reader, sent}; null for none.
+    // The page on its way: {device, name, window (what is said of it to another computer), target, closed, reader (null until the window has
+    // the keyboard), ready, sent}; null for none.
     property var pending: null
     property bool expired: false
     // The device the last page went to: the key sends the next one there. Kept for this session only.
@@ -41,13 +42,11 @@ Singleton {
     function start(id: string, toplevel: var, window: var): void {
         const device = root.devices.find(d => d.id === id);
         const target = Emojis.addressHex(Compositor.addressOf(toplevel));
-        if (SessionState.locked || !device || target === "" || Clipboard.display === "")
+        // A browser that has its keys copies in a moment: one page at a time.
+        if (SessionState.locked || !device || target === "" || Clipboard.display === "" || (root.pending !== null && root.pending.sent))
             return;
         root.cancel("another page");
-        Compositor.refreshToplevels(); // for the window's process (pidOf)
-        const reader = readerComponent.createObject(root, {
-            command: Apps.helperScoped([Clipboard.tool, "--address", "--display", Clipboard.display], "Grassfield Connect")
-        }) as Process;
+        Compositor.refreshToplevels(); // for the window's process (windowProcess)
         root.expired = false;
         root.pending = {
             device: id,
@@ -55,14 +54,32 @@ Singleton {
             window: window,
             target: target,
             closed: false,
-            reader: reader,
+            reader: null,
             ready: false,
             sent: false
         };
-        reader.running = true;
-        deadline.interval = Emojis.LEND_WAIT_MS;
+        deadline.interval = Emojis.INSERT_WAIT_MS;
         deadline.restart();
         watch.restart();
+        root.tick();
+    }
+
+    // The clipboard is lent once the window has the keyboard: what is copied before is a copy as any other.
+    function lend(): void {
+        const reader = readerComponent.createObject(root, {
+            command: Apps.helperScoped([Clipboard.tool, "--address", "--display", Clipboard.display], "Grassfield Connect")
+        }) as Process;
+        root.pending = Object.assign({}, root.pending, {reader: reader});
+        root.expired = false;
+        deadline.interval = Emojis.LEND_WAIT_MS;
+        deadline.restart();
+        reader.running = true;
+    }
+
+    // The process of the window in front and how it is shown, for the helper: "4242", "4242 x11"; "" while Hyprland has not said it.
+    function windowProcess(): string {
+        const pid = Compositor.pidOf(Compositor.focusedToplevel);
+        return pid > 1 ? pid + (Compositor.copySources().x11 === pid ? " x11" : "") : "";
     }
 
     // The key: the page in front, to the device that is meant (ResumeLogic.pick).
@@ -111,9 +128,6 @@ Singleton {
             return;
         if (line === "READY") {
             root.pending = Object.assign({}, p, {ready: true});
-            // The window's time starts now.
-            deadline.interval = Emojis.INSERT_WAIT_MS;
-            deadline.restart();
             root.tick();
             return;
         }
@@ -131,12 +145,15 @@ Singleton {
             root.end("locked", "");
         else {
             root.end("sent", "");
-            root.lastDevice = p.device;
             const done = error => {
                 root.outcome = error === "" ? "sent" : error;
-                // The service says why one did not leave.
-                if (error === "")
-                    root.said(qsTr("Sent to “%1”").arg(DisplayName.text(p.name)), "phone");
+                // The service says why one did not leave, but for what it does not take for a page's address.
+                if (error === "address")
+                    root.said(qsTr("No page address here"), "phone");
+                if (error !== "")
+                    return;
+                root.lastDevice = p.device;
+                root.said(qsTr("Sent to “%1”").arg(DisplayName.text(p.name)), "phone");
             };
             const url = line.slice(8);
             // Another Grassfield computer shows it with a button: nothing opens there by itself.
@@ -158,11 +175,15 @@ Singleton {
             activeAddress: active ? active.address : "",
             closedSinceOpen: p.closed,
             otherSurfaceOpen: FocusReturn.anyOpen(),
-            ready: p.ready,
+            ready: (p.reader === null || p.ready) && root.windowProcess() !== "",
             expired: root.expired
         });
         if (step === "wait")
             return;
+        if (step === "send" && p.reader === null) {
+            root.lend();
+            return;
+        }
         if (step !== "send") {
             root.cancel(step);
             if (step === Emojis.LATE)
@@ -173,7 +194,7 @@ Singleton {
         deadline.stop();
         root.pending = Object.assign({}, p, {sent: true});
         // Said before the keys go: only a copy that comes after it, from that window's process, is the address.
-        p.reader.write("SENT " + Compositor.pidOf(Compositor.focusedToplevel) + "\n");
+        p.reader.write("SENT " + root.windowProcess() + "\n");
         if (!Compositor.dispatchRequest(Logic.keysRequest(p.target, Logic.COPY_ADDRESS))) {
             root.cancel("the keys could not be sent");
             root.said(qsTr("The page was not sent"), "phone");
@@ -196,7 +217,9 @@ Singleton {
         if (p === null)
             return;
         root.end(why, "");
-        p.reader.write("CANCEL\n");
+        // Once the browser has its keys, the helper keeps the loan until that copy came.
+        if (p.reader !== null)
+            p.reader.write("CANCEL\n");
     }
 
     readonly property bool locked: SessionState.locked

@@ -81,11 +81,8 @@ namespace gf::connect {
                     return std::nullopt;
                 if (request.kind == Kind::Continue)
                     request.window = openWindow(object.value(QStringLiteral("window")).toObject());
-                if (request.kind == Kind::Page) {
+                if (request.kind == Kind::Page)
                     request.url = pageAddress(object.value(QStringLiteral("url")).toString());
-                    if (request.url.isEmpty())
-                        return std::nullopt;
-                }
                 if (request.kind != Kind::Take)
                     break;
                 request.id = object.value(QStringLiteral("id")).toString();

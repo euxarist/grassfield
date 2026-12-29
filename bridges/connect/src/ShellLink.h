@@ -28,7 +28,7 @@ namespace gf::connect {
         QString     id;             // Action: the activity; Take: the session; Windows: the question
         QString     action;         // Action: its button
         OpenWindow         window;   // Continue
-        QString            url;      // Page: http or https
+        QString            url;      // Page: http or https, "" when it is no address to send
         QList<OpenDesktop> desktops; // Windows
         QList<int>         items;    // Take
     };

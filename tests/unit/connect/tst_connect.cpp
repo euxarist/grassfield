@@ -1276,7 +1276,7 @@ namespace {
         EXPECT_EQ(page("http://caf\u00e9.example/")->url, QStringLiteral("http://xn--caf-dma.example/"));
         for (const QByteArray& bad : {QByteArray("file:///etc/hosts"), QByteArray("javascript:alert(1)"), QByteArray("tel:112"), QByteArray("intent://x#Intent;end"), QByteArray("https://"),
                                       QByteArray("https://me:secret@example.org/"), QByteArray("grassfield-connect:abc"), QByteArray(""), "https://example.org/" + QByteArray(4100, 'a')})
-            EXPECT_FALSE(page(bad)) << bad.left(40).toStdString();
+            EXPECT_EQ(page(bad)->url, QString()) << bad.left(40).toStdString();
         const auto open = shellRequest(R"({"type":"windows","id":"0123456789abcdef","desktops":[{"name":"Work","windows":[{"app":"a","title":"t","pid":1},{"app":"b"}]},{"name":""}]})");
         ASSERT_TRUE(open);
         ASSERT_EQ(open->desktops.size(), 2);
@@ -1531,6 +1531,11 @@ namespace {
         ASSERT_EQ(engine->shared.size(), 1);
         EXPECT_EQ(engine->shared.first(), QStringList{QStringLiteral("https://example.org/recette?a=1#haut")});
         EXPECT_TRUE(server.shown.isEmpty()); // the shell says that it left
+        // What is no address of a page is answered too, and leaves nothing.
+        shell.say("{\"type\":\"page\",\"seq\":7,\"device\":\"" + kPhone.toLatin1() + R"(","url":"https://me:secret@example.org/"})");
+        ASSERT_TRUE(shell.last(QStringLiteral("answer"), [](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == 7; }));
+        EXPECT_EQ(error(), QStringLiteral("address"));
+        EXPECT_EQ(engine->shared.size(), 1);
         // The engine does not take it: said, with the phone's name and not the page's.
         engine->refuse.insert(QStringLiteral("shareUrls"));
         ASSERT_TRUE(say(2));

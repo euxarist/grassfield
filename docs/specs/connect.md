@@ -36,7 +36,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-22 | **An iPhone's message is answered in its notification** (R-6.16.7), when it is certain who wrote it: the notification has a name and words only, so the message is looked for among the iPhone's own. Found, one person: a field. A group, two that could be it, or none: no field | C7 built |
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
 | CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
-| CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+B. The browser gives the address by its own keys, on the command only; a private window's page stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
+| CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+B. The browser gives the address by its own keys, on the command only; a page that the browser says is private stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
 
 ## Parts
 
@@ -103,7 +103,7 @@ while the service listens: the shell watches that file and never polls.
 | `copied` (`pid`) | a copy that passed ADR-0034's filters: it goes to the devices that may have it, unless the engine itself made it |
 | `ring`, `send-clipboard`, `choose-files` (`seq`, `device`) | answered by `answer` (`seq`, `error`: empty, or a sentence for the person). `choose-files` opens the desktop's file chooser (the portal) |
 | `continue` (`seq`, `device`, `window`: `app`, `name`, `title`, `pid`, `url`) | offers what this window shows to another Grassfield computer |
-| `page` (`seq`, `device`, `url`) | the page `url` for the browser of that device: http or https, 4,096 characters at most, without a password in it; any other line is refused whole. Answered by `answer` |
+| `page` (`seq`, `device`, `url`) | the page `url` for the browser of that device: http or https, 4,096 characters at most, without a password in it. Answered by `answer`, with `address` for what is not one |
 | `ask-session` (`seq`, `device`) | asks what is open there: `session` comes, then `answer`; or `answer` alone with `closed`, `busy`, `silent` or `unknown` |
 | `take` (`device`, `id`, `items`) | the items of that session to open here, by their number: an `open` comes for each |
 | `windows` (`id`, `desktops`: `name`, `windows`) | the answer to the service's `windows` |
@@ -298,15 +298,15 @@ means nothing elsewhere (the Trash, a search, a server) says an empty address; a
 `shell/services/ContinuePage.qml`, CN-25, ADR-0110. No browser says which page it shows, so it is asked as a person would ask it.
 
 - **Where.** "Continue on “Pixel 9”" in the Window menu of a browser (an app whose desktop entry has the category `WebBrowser`), a row for each paired device in reach that may
-  have files. Super+Ctrl+B sends the page to the device the last one went to in this session, or to the only device, or to the only phone; with several and none of these, it says
-  "Choose a device in the Window menu". A web app in a window of its own is no browser: it has no address to give.
-- **How.** The clipboard's helper is started for this reading (`grassfield-clipboard-helper --address`, docs/specs/clipboard.md "A page's address"). Once the window has the keyboard (2 s at most), it gets Ctrl+L then Ctrl+C,
+  have files. Super+Ctrl+B sends the page to the device the last one went to in this session; before that, to the only device, or to the only phone. Otherwise, and when the last one is away, it says
+  "Choose a device in the Window menu": a page never goes to another device than the one meant. A web app in a window of its own is no browser: it has no address to give.
+- **How.** Once the window has the keyboard (2 s at most), the clipboard's helper is started for this reading (`grassfield-clipboard-helper --address`, docs/specs/clipboard.md "A page's address"). The window then gets Ctrl+L and Ctrl+C,
   sent to it alone and by the letters' places on the keyboard (`ResumeLogic.keysRequest`), then Esc once the address is read or refused: the page has the keyboard back, and its field its selection. The clipboard holds again what it held.
 - **Where it goes.** A phone, or a computer with KDE Connect alone: the engine's "share a link" (`Engine::sharePage`), which its default browser opens. Another Grassfield computer: the notice of CN-14, "Continue “A recipe” from “Atelier”" with Open.
 - **What is said**, on the on-screen display with the phone's symbol: "Sent to “Pixel 9”" once the engine took it; "A private page stays here"; "No page address here" (a page of the browser itself, a file, a word typed in the address
   field, a page that keeps Ctrl+L for itself); "No web page in front" and "No device to continue on" for the key; "The page was not sent" when the window did not come back in time or something else was copied at that moment. When the engine refuses it, a notice names the device and why.
 - **What is not known here**: whether the page opened. KDE Connect on Android opens it at once when it is in front, else its notification is to be tapped; on an iPhone it must be open.
-- **Never**: a page nobody asked to send, a page of a private window (Chromium, Firefox and Sanaga mark its copies as a password; they are not read), an address in the journal, in a file or in a notice. Nothing goes while the session is locked.
+- **Never**: a page nobody asked to send, a page of a private window marked as one (Chromium, Firefox and Sanaga mark its copies as a password, and they are not read; a browser that does not cannot be told apart, ADR-0110), an address in the journal, in a file or in a notice. Nothing goes while the session is locked.
 - **From the phone**: Share › KDE Connect › this computer, in the phone's browser. The engine opens the page in the browser chosen here, while the session is unlocked and files are allowed.
 
 ### A phone's files

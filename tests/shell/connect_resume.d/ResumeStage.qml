@@ -41,6 +41,9 @@ Singleton {
     function pidOf(toplevel: var): int {
         return 4242;
     }
+    function copySources(): var {
+        return {x11: 0, windows: [4242]};
+    }
     function addressOf(toplevel: var): string {
         return toplevel ? toplevel.address : "";
     }

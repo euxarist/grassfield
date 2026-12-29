@@ -481,8 +481,11 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         m_recentId.clear();
         return;
     }
-    // The address of a page, asked for by Grassfield: the former copy comes back right after it.
+    // The address of a page, asked for by Grassfield: the former copy comes back right after it. (Or what the person copied just before the
+    // keys left: it stays, and ours is older.)
     if (asked) {
+        m_holder = Holder::Unknown;
+        dropKept();
         m_wl->release(offer);
         return;
     }

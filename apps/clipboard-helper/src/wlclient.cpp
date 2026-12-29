@@ -236,6 +236,9 @@ void WaylandClipboard::offerType(void *data, ext_data_control_offer_v1 *, const 
         o->tooMany = true;
     else
         o->types << type;
+    // Past the cap too, a password's mark counts.
+    if (o->tooMany && ClipLogic::isSecretType(type) && !o->types.contains(type))
+        o->types << type;
 }
 
 void WaylandClipboard::deviceSelection(void *data, ext_data_control_device_v1 *, ext_data_control_offer_v1 *offer)

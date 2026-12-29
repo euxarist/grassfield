@@ -86,6 +86,8 @@ struct Plan {
 
 // `types`: the offer's types as the compositor sent them (the caller stops collecting past kMaxTypes and sets `tooMany`).
 Plan plan(const QList<QByteArray> &types, bool tooMany);
+// Whether it marks its copy as a password's.
+bool isSecretType(const QByteArray &type);
 // A MIME type as compared here: lower case, no spaces ("text/plain; charset=UTF-8" -> "text/plain;charset=utf-8").
 QByteArray normalizeType(const QByteArray &type);
 

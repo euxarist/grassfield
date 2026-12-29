@@ -35,7 +35,9 @@ Insertion::Insertion(QByteArray display, QString glyph, Output output, Quit quit
             take(); // with what was read in time
     });
     connect(&m_quiet, &QTimer::timeout, this, [this] { giveBack("DONE read"); });
-    connect(&m_unread, &QTimer::timeout, this, [this] { giveBack(m_read ? "DONE read" : !m_sent ? "DONE cancelled" : m_glyph.isEmpty() ? "DONE none" : "DONE unread"); });
+    connect(&m_unread, &QTimer::timeout, this, [this] {
+        giveBack(m_read ? "DONE read" : m_unwanted ? "" : !m_sent ? "DONE cancelled" : m_glyph.isEmpty() ? "DONE none" : "DONE unread");
+    });
 }
 
 Insertion::~Insertion()
@@ -87,10 +89,15 @@ int Insertion::start()
 void Insertion::command(const QByteArray &line)
 {
     if (line == "CANCEL") {
-        giveBack("DONE cancelled");
-    } else if ((line == "SENT" || line.startsWith("SENT ")) && m_state == State::Lent) {
+        if (letGo())
+            m_output("DONE cancelled");
+        else
+            giveBack("DONE cancelled");
+    } else if ((line == "SENT" || line.startsWith("SENT ")) && m_state == State::Lent && !m_sent) {
+        const QList<QByteArray> words = line.split(' ');
         m_sent = true;
-        m_window = line.mid(5).toLongLong();
+        m_window = words.value(1).toLongLong();
+        m_x11 = words.value(2) == "x11";
         m_unread.start(m_glyph.isEmpty() ? kCopyMs : kUnreadMs);
     }
 }
@@ -98,8 +105,16 @@ void Insertion::command(const QByteArray &line)
 void Insertion::shellGone()
 {
     m_output = [](const QByteArray &) {}; // nobody reads any more
-    if (m_state != State::GivenBack)
+    if (m_state != State::GivenBack && !letGo())
         giveBack("");
+}
+
+// The browser was sent its keys, and its copy has not come: the loan goes on until it does, or until its time is over. Given back sooner,
+// the former copy would be lost to that one, which the history would take for the person's. Whether it is so.
+bool Insertion::letGo()
+{
+    m_unwanted = m_unwanted || (m_glyph.isEmpty() && m_sent && m_state == State::Lent);
+    return m_unwanted && m_state == State::Lent;
 }
 
 // --- The former copy ----------------------------------------------------------------------------------------------------------
@@ -114,7 +129,8 @@ void Insertion::selection(WaylandClipboard::Offer *offer)
         m_output("READY");
         return;
     }
-    if (m_state == State::Lent && m_glyph.isEmpty() && offer) {
+    // Another loan, or its end, is no copy.
+    if (m_state == State::Lent && m_glyph.isEmpty() && offer && !passing) {
         copied(offer);
         return;
     }
@@ -176,8 +192,8 @@ void Insertion::readable()
         const ssize_t n = address ? WaylandClipboard::readNamed(m_fd, chunk, sizeof chunk, &writer) : ::read(m_fd, chunk, sizeof chunk);
         if (n > 0) {
             m_bytes.append(chunk, qsizetype(n));
-            if (writer > 0)
-                m_writer = writer;
+            if (address)
+                m_writer = writer > 0 && (m_writer == 0 || m_writer == writer) ? writer : -1;
             if (address ? m_bytes.size() <= kAddressBytes : m_keptBytes + m_bytes.size() <= kKeepBytes)
                 continue;
         } else if (n < 0 && errno == EINTR) {
@@ -188,10 +204,14 @@ void Insertion::readable()
         if (address) {
             const QByteArray text = n == 0 ? m_bytes.trimmed() : QByteArray();
             readEnded(false);
-            // The service reads it as an address (Peer.cpp, pageAddress); here, that it is one line that could be, and this window's.
-            const bool theirs = m_writer <= 1 || m_window <= 1 || m_writer == m_window || m_writer == m_compositor;
+            // Another program's, at the same moment: it is a copy as any other, and stays.
+            if (m_writer != 0 && !(m_writer > 1 && (m_writer == m_window || (m_x11 && m_writer == m_compositor)))) {
+                leaveCopy();
+                return;
+            }
+            // The service reads it as an address (Peer.cpp, pageAddress); here, that it is one line that could be.
             const bool line = std::none_of(text.cbegin(), text.cend(), [](char byte) { return static_cast<unsigned char>(byte) <= ' ' || byte == 0x7f; });
-            giveBack(theirs && line && (text.startsWith("https://") || text.startsWith("http://")) ? "ADDRESS " + text : QByteArray("DONE none"));
+            giveBack(line && (text.startsWith("https://") || text.startsWith("http://")) ? "ADDRESS " + text : QByteArray("DONE none"));
             return;
         }
         readEnded(n == 0);
@@ -222,12 +242,21 @@ void Insertion::readEnded(bool whole)
 void Insertion::copied(WaylandClipboard::Offer *offer)
 {
     const ClipLogic::Plan plan = ClipLogic::plan(offer->types, offer->tooMany);
+    if (!m_sent && readCommands)
+        readCommands(); // on a busy computer the copy and the line that announces it arrive together
+    if (m_state != State::Lent) {
+        m_wl->release(offer); // cancelled by one of them
+        return;
+    }
     if (!m_sent) {
-        // Somebody copied something before the keys left: it stays on the clipboard.
+        // Somebody copied something before the keys left.
         m_wl->release(offer);
-        m_state = State::GivenBack;
-        m_output("DONE cancelled");
-        m_quit(0);
+        leaveCopy();
+        return;
+    }
+    if (m_unwanted) {
+        m_wl->release(offer);
+        giveBack("");
         return;
     }
     if (plan.refusal != ClipLogic::Refusal::None || plan.kind != ClipLogic::Kind::Text) {
@@ -245,6 +274,15 @@ void Insertion::copied(WaylandClipboard::Offer *offer)
     }
     m_notifier = new QSocketNotifier(m_fd, QSocketNotifier::Read, this);
     connect(m_notifier, &QSocketNotifier::activated, this, [this] { readable(); });
+}
+
+// What was copied meanwhile stays on the clipboard: it is newer than the former copy.
+void Insertion::leaveCopy()
+{
+    m_unread.stop();
+    m_state = State::GivenBack;
+    m_output("DONE cancelled");
+    m_quit(0);
 }
 
 // --- The glyph ----------------------------------------------------------------------------------------------------------------
@@ -374,7 +412,8 @@ void Insertion::giveBack(const QByteArray &outcome)
     m_quiet.stop();
     m_unread.stop();
     m_state = State::GivenBack;
-    m_output(outcome);
+    if (!outcome.isEmpty())
+        m_output(outcome);
     if (!lent || m_kept.isEmpty()) {
         // Nothing was taken, or nothing was there: the clipboard is empty again as this process ends, once it is ours.
         if (lent && m_glyph.isEmpty())

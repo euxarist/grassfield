@@ -469,7 +469,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
 - **R-6.16.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
-- **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-166, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page d'une fenêtre privée reste où elle est, et c'est dit.
+- **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-166, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page que le navigateur dit privée reste où elle est, et la personne le sait.
 
 ### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
 
@@ -800,7 +800,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-163 | 28 déc. | Les nouveautés | **Aucune fonctionnalité nouvelle avant la 1.0.** Corriger, mesurer, tester, documenter et retirer restent permis ; une idée est notée pour après (`docs/release/1.0-plan.md`). |
 | Q-164 | 28 déc. | La fluidité sur batterie | **Le système est aussi fluide sur batterie que sur secteur**, le mode économie d'énergie compris : c'est un choix de la personne, il ne doit rien bloquer. Rien de Grassfield n'attend une limite de processeur, ne démarre un programme au moment du clic, ni ne redessine quand rien ne bouge (ADR-0006, modification du 28 décembre). |
 | Q-165 | 28 déc. | Changer d'utilisateur depuis sa session | **« Changer d'utilisateur… » dans le menu Grassfield**, avec plusieurs comptes. La session se verrouille d'abord, puis l'écran de connexion s'ouvre. Demande du propriétaire, première exception à Q-163 (ADR-0096, modification du 28 décembre). |
-| Q-166 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page d'une fenêtre privée ne part pas (R-6.16.9, ADR-0110). |
+| Q-166 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page que le navigateur dit privée ne part pas (R-6.16.9, ADR-0110). |
 
 Toutes les questions de direction sont tranchées.
 

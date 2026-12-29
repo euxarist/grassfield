@@ -51,9 +51,10 @@ public:
     // Reads the shell's lines that have come (command()): done before a read of the glyph is judged, for on a busy computer the window's
     // read and the line that names the window arrive together.
     std::function<void()> readCommands;
-    // "SENT <pid>": the paste's keys are being sent to a window of that process (0 or absent: not known). "CANCEL": there will be no paste.
+    // "SENT <pid>": the paste's keys are being sent to a window of that process (0 or absent: not known); "SENT <pid> x11": an X11 window,
+    // for which the compositor reads and writes. "CANCEL": there will be no paste.
     void command(const QByteArray &line);
-    // The shell is gone: the former copy is given back at once and stays served.
+    // The shell is gone: the former copy is given back and stays served.
     void shellGone();
 
 private:
@@ -65,6 +66,8 @@ private:
     void readable();
     void readEnded(bool whole);
     void copied(WaylandClipboard::Offer *offer);
+    void leaveCopy();
+    bool letGo();
     void take();
     void send(const QByteArray &mime, int fd);
     void giveBack(const QByteArray &outcome);
@@ -85,7 +88,9 @@ private:
     QByteArray m_type;
     QByteArray m_bytes;
     int m_fd = -1;
-    qint64 m_writer = 0; // who wrote the address, 0 not known
+    qint64 m_writer = 0; // who wrote the address, 0 not known; -1: more than one, or one that was not known
+    bool m_x11 = false;
+    bool m_unwanted = false; // the browser's copy is on its way, and nobody waits for it any more
     QSocketNotifier *m_notifier = nullptr;
     QList<QPair<QByteArray, QByteArray>> m_kept;
     qint64 m_keptBytes = 0;

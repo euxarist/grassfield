@@ -374,7 +374,7 @@ namespace gf::connect {
         const QUrl      url(address);
         const QFileInfo info(url.isLocalFile() ? QDir::cleanPath(url.toLocalFile()) : QString());
         const QString   full = info.filePath();
-        if (const QString web = webAddress(address); !web.isEmpty()) {
+        if (const QString web = pageAddress(address); !web.isEmpty()) {
             item.kind = Item::Kind::Url;
             item.url  = web;
         } else if (url.isLocalFile() && info.isReadable() && (info.isFile() || info.isDir())) {

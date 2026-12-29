@@ -24,13 +24,17 @@ function isBrowser(categories) {
     return list.indexOf("WebBrowser") >= 0;
 }
 
-// The device the key sends the page to: where the last one went, the only one, or the only phone. null: the person says it in the menu.
+// The device the key sends the page to: where the last one went; before that, the only one, or the only phone. null: the person says it in
+// the menu, also when the last one is away (the page does not go to another one by itself).
 function pick(devices, last) {
+    if (last !== "")
+        return devices.find(d => d.id === last) || null;
     const phones = devices.filter(d => d.kind === "phone");
-    return devices.find(d => d.id === last) || (devices.length === 1 ? devices[0] : phones.length === 1 ? phones[0] : null);
+    return devices.length === 1 ? devices[0] : phones.length === 1 ? phones[0] : null;
 }
 
-// Lua for Hyprland: `chords` ([[modifiers, key]]) one after the other, to the window `address` alone and only while it is the active one.
+// Lua for Hyprland: `chords` ([[modifiers, key]]) one after the other, to the window `address` alone and only while it is the active one
+// (asked again before each: X11 windows share one keyboard, and the keys would go to the one that has it by then).
 // A letter goes by its place on the keyboard (config/hypr/grassfield/keys.lua, to_send). "" for no window.
 function keysRequest(address, chords) {
     const hex = Minimized.normalizeAddress(address || "");
@@ -38,15 +42,17 @@ function keysRequest(address, chords) {
         return "";
     const quote = s => "\"" + s + "\"";
     return "function() "
-        + "local w = hl.get_active_window(); "
-        + "if not w or (string.lower(tostring(w.address or \"\")):gsub(\"^0x\", \"\")) ~= " + quote(hex) + " then return end; "
+        + "local function front() local w = hl.get_active_window(); "
+        + "return w ~= nil and (string.lower(tostring(w.address or \"\")):gsub(\"^0x\", \"\")) == " + quote(hex) + " end; "
+        + "if not front() then return end; "
         + "local known, keys = pcall(require, \"grassfield.keys\"); "
         + "local function send(mods, key, state) "
         + "if known and type(keys) == \"table\" and keys.to_send then key = keys.to_send(key) end; "
         + "hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = state, window = " + quote("address:0x" + hex) + " })) end; "
         + "for i, c in ipairs({ " + chords.map(c => "{ " + quote(c[0]) + ", " + quote(c[1]) + " }").join(", ") + " }) do "
-        + "hl.timer(function() send(c[1], c[2], \"up\") end, { timeout = 100 * i - 50, type = \"oneshot\" }); "
-        + "if i == 1 then send(c[1], c[2], \"down\") else hl.timer(function() send(c[1], c[2], \"down\") end, { timeout = 100 * (i - 1), type = \"oneshot\" }) end "
+        + "local pressed = i == 1; "
+        + "if pressed then send(c[1], c[2], \"down\") else hl.timer(function() pressed = front(); if pressed then send(c[1], c[2], \"down\") end end, { timeout = 100 * (i - 1), type = \"oneshot\" }) end; "
+        + "hl.timer(function() if pressed then send(c[1], c[2], \"up\") end end, { timeout = 100 * i - 50, type = \"oneshot\" }) "
         + "end end";
 }
 

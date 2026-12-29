@@ -51,6 +51,8 @@ TEST(Plan, TooManyTypes)
     for (int i = 0; i <= kMaxTypes; ++i)
         many << "x-type/" + QByteArray::number(i);
     EXPECT_EQ(plan(many, false).refusal, Refusal::TooManyTypes);
+    many << "x-kde-passwordManagerHint";
+    EXPECT_EQ(plan(many, true).refusal, Refusal::Secret) << "a password, however many types it has";
 }
 
 TEST(Plan, Kinds)

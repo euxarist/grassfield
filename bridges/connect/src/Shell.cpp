@@ -76,6 +76,10 @@ namespace gf::connect {
             case Kind::ChooseFiles: choose(request.device); break;
             case Kind::Continue: m_sessions.continueOn(request.device, request.window, answer(request.seq)); break;
             case Kind::Page:
+                if (request.url.isEmpty()) {
+                    answer(request.seq)(QStringLiteral("address"));
+                    break;
+                }
                 m_engine.sharePage(request.device, request.url, [this, device = request.device, answered = answer(request.seq)](const QString& error) {
                     const Device* to = m_engine.device(device);
                     if (!error.isEmpty() && to)

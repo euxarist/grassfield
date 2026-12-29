@@ -104,13 +104,15 @@ TestCase {
         compare(Logic.pick([phone, second], ""), null);
         compare(Logic.pick([phone, second], "second").id, "second");
         compare(Logic.pick([phone, second], "gone"), null);
+        compare(Logic.pick([pc], "phone"), null, "the phone is away: not the computer in its place");
     }
 
     // The keys go to one window, by its address, and to none when it is not an address.
     function test_theKeysOfTheBrowser() {
         const copy = Logic.keysRequest("0xAB12", Logic.COPY_ADDRESS);
         verify(copy.startsWith("function() ") && copy.endsWith(" end"), copy);
-        verify(copy.indexOf('~= "ab12" then return end;') > 0, copy);
+        verify(copy.indexOf('== "ab12" end; if not front() then return end;') > 0, copy);
+        verify(copy.indexOf('pressed = front(); if pressed then send(c[1], c[2], "down")') > 0, copy);
         verify(copy.indexOf('window = "address:0xab12"') > 0, copy);
         verify(copy.indexOf('{ { "CTRL", "L" }, { "CTRL", "C" } }') > 0, copy);
         verify(Logic.keysRequest("ab12", Logic.LEAVE_ADDRESS).indexOf('{ { "", "Escape" } }') > 0);
