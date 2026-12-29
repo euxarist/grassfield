@@ -198,6 +198,11 @@ function legibleFloor(backdrop, tint, texts, fill, fillAlpha, margin) {
                  : floorAlpha(tint, texts, fill, fillAlpha, 0, 1, 4.5);
 }
 
+// True when black text has a better worst case than white text over a luminance range {lumMin, lumMax} (WCAG ratios).
+function brightRange(range) {
+    return (range.lumMin + 0.05) / 0.05 > 1.05 / (range.lumMax + 0.05);
+}
+
 // The tint of the menu bar's band over a strip whose luminance range is known (cahier des charges § 6.1: the band adapts to the
 // wallpaper; the Mist bar class): `least` (the bar class density at the level and slider) raised to the smallest alpha that keeps
 // the bar's text legible in every state the band can show, over each end of the range (and the colours that bound it,

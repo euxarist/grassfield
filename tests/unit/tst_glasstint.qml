@@ -78,9 +78,9 @@ TestCase {
     }
 
     // Independent check of a band (not GlassTint.bandAlpha's own loop): the text's contrast over the tint, at rest, under the
-    // open title's capsule at its real fill (BarButton: hover opacity x active factor, in the palette's hover colour) and dimmed
+    // open title's capsule at its real fill (BarButton: hover opacity x active factor, in the band's hover colour, `hover`) and dimmed
     // (band and text at the inactive opacity), over the greys at both ends of the range.
-    function bandStates(c, alpha, range) {
+    function bandStates(c, alpha, range, hover) {
         const ink = GlassTint.channels(c.text);
         const cap = Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor;
         const r = {rest: 99, capsule: 99, dim: 99};
@@ -88,7 +88,7 @@ TestCase {
         for (const back of GlassTint.backdropsOf(range.lumMin).concat(GlassTint.backdropsOf(range.lumMax))) {
             const base = GlassTint.over(GlassTint.channels(c.materialTint), alpha, back);
             r.rest = Math.min(r.rest, GlassTint.ratio(ink, base));
-            r.capsule = Math.min(r.capsule, GlassTint.ratio(ink, GlassTint.over(GlassTint.channels(c.hover), cap, base)));
+            r.capsule = Math.min(r.capsule, GlassTint.ratio(ink, GlassTint.over(GlassTint.channels(hover), cap, base)));
             const dimBase = GlassTint.over(GlassTint.channels(c.materialTint), alpha * Tokens.menubarInactiveOpacity, back);
             r.dim = Math.min(r.dim, GlassTint.ratio(GlassTint.over(ink, Tokens.menubarInactiveOpacity, dimBase), dimBase));
         }
@@ -98,7 +98,7 @@ TestCase {
     function bandOf(range, t) {
         const tone = BarLogic.stripTone(range.lumMin, range.lumMax, "", Tokens.menubarToneNeededContrast, Tokens.menubarToneMargin).tone;
         Appearance.transparency = t;
-        return Appearance.barBand(range, BarLogic.bandIsDark(tone));
+        return Appearance.barBand(range, BarLogic.bandIsDark(tone, Appearance.dark));
     }
 
     // The bar class's density of a tint at slider t, never over Opaque: the least the band takes.
@@ -109,10 +109,12 @@ TestCase {
     readonly property var strips: ({owner: {lumMin: 0.0528, lumMax: 0.35}, dark: {lumMin: 0.005, lumMax: 0.02}, light: {lumMin: 0.8, lumMax: 0.95}, mixed: {lumMin: 0.01, lumMax: 0.45}})
 
     // The tone mapping and the palettes: light text sits on the dark Mist (the dark palette: its tint and its text), dark text on the
-    // light Mist, whatever the appearance; the colours are the real ones, not only the flag.
+    // light Mist, in the light appearance; the dark appearance takes the dark Mist over every strip. The colours are the real ones, not only the flag.
     function test_bandTonePalette() {
-        compare(BarLogic.bandIsDark("light"), true);
-        compare(BarLogic.bandIsDark("dark"), false);
+        compare(BarLogic.bandIsDark("light", false), true);
+        compare(BarLogic.bandIsDark("dark", false), false);
+        compare(BarLogic.bandIsDark("light", true), true);
+        compare(BarLogic.bandIsDark("dark", true), true);
         for (const appearanceDark of [false, true]) {
             Appearance.dark = appearanceDark;
             const dk = Appearance.mistBand(0.49, strips.dark, true);
@@ -141,7 +143,7 @@ TestCase {
                     for (const name of Object.keys(strips)) {
                         for (const darkGlass of [true, false]) {
                             const b = Appearance.mistBand(t, strips[name], darkGlass);
-                            const st = bandStates(b.colors, b.alpha, strips[name]);
+                            const st = bandStates(b.colors, b.alpha, strips[name], b.hover);
                             if (level === "mist" && (t === 0.25 || t === 0.49))
                                 rows.push((appearanceDark ? "dark" : "light") + " appearance t=" + t + " " + name + " " + (darkGlass ? "dark" : "light") + " Mist: alpha=" + b.alpha.toFixed(2) + " text=" + b.colors.text + " rest=" + st.rest.toFixed(2) + " capsule=" + st.capsule.toFixed(2) + " dim=" + st.dim.toFixed(2));
                             verify(st.rest >= 4.5, "rest " + name + " " + darkGlass + " " + t + " " + level);
@@ -198,7 +200,54 @@ TestCase {
         verify(b.alpha < 0.79);
         verify(b.alpha < Appearance.tintAlpha(0.49));
         verify(b.alpha >= barLeast(0.49, true) - 1e-9);
-        verify(bandStates(b.colors, b.alpha, strips.owner).capsule >= 4.5);
+        verify(bandStates(b.colors, b.alpha, strips.owner, b.hover).capsule >= 4.5);
+    }
+
+    // A bright strip: the band stays dark in the dark appearance, dense enough for its text in every state; the light appearance
+    // keeps the light Mist there.
+    function test_brightStripKeepsTheDarkAppearance() {
+        for (const t of [0.1, 0.25, 0.49, 0.6]) {
+            Appearance.dark = true;
+            const b = bandOf(strips.light, t);
+            compare(b.dark, true);
+            compare(b.colors.text, Tokens.colorDark.text);
+            const st = bandStates(b.colors, b.alpha, strips.light, b.hover);
+            verify(st.rest >= 4.5 && st.capsule >= 4.5 && st.dim >= 3, "A2 at " + t);
+            Appearance.dark = false;
+            compare(bandOf(strips.light, t).dark, false);
+        }
+    }
+
+    // The dark Mist over a bright strip takes the dark hover ink (the open title's capsule): a white one there would hold the
+    // whole band denser. Every other band keeps its palette's own.
+    function test_bandHoverInk() {
+        const hoverOf = (range, dark) => Appearance.barForeground(true, Appearance.mistBand(0.49, range, dark), false).hover;
+        for (const appearanceDark of [false, true]) {
+            Appearance.dark = appearanceDark;
+            compare(hoverOf(strips.light, true), Tokens.colorLight.hover);
+            compare(hoverOf(strips.light, false), Tokens.colorLight.hover);
+            for (const name of ["owner", "dark", "mixed"]) {
+                compare(hoverOf(strips[name], true), Tokens.colorDark.hover);
+                compare(hoverOf(strips[name], false), Tokens.colorLight.hover);
+            }
+        }
+    }
+
+    // One display: its bar never dims, so the dimmed state does not make the band denser. Over a bright strip the dark Mist stays
+    // translucent (under Opaque) and keeps its text at rest and under the open capsule.
+    function test_oneDisplayBandIsNotJudgedDimmed() {
+        Appearance.dark = true;
+        for (const t of [0.1, 0.25, 0.49, 0.6]) {
+            Appearance.transparency = t;
+            const alone = Appearance.barBand(strips.light, true, "", false);
+            const several = Appearance.barBand(strips.light, true, "", true);
+            verify(alone.alpha <= Math.max(0.72, barLeast(t, true)), "translucent at " + t + ": " + alone.alpha);
+            verify(alone.alpha < several.alpha);
+            verify(alone.alpha >= barLeast(t, true) - 1e-9);
+            const st = bandStates(alone.colors, alone.alpha, strips.light, alone.hover);
+            verify(st.rest >= 4.5 && st.capsule >= 4.5, "A2 at " + t);
+            compare(Appearance.barBand(strips.light, true).alpha, several.alpha);
+        }
     }
 
     // Reduce Transparency, an unknown strip: the appearance's own colours (Appearance.barBand, what MenuBar draws), Opaque or the

@@ -404,43 +404,45 @@ QtObject {
     }
 
     // The menu bar's band over a strip whose luminance range the host measured (cahier des charges § 6.1: the band adapts to the
-    // wallpaper, in the Mist bar class). `darkTone` is the host's choice of tone (the bar's own: the text tone with the better worst
-    // case over the strip, BarTone): the dark Mist with light text, or the light Mist with dark text; the alpha is the bar class
-    // density of that tint, raised to what keeps that text legible over the range in every state of the bar (rest, the open
-    // title's capsule, dimmed; GlassTint.bandAlpha). The bar carries primary text and glyphs only, so only the primary text is
-    // judged. Returns {dark, alpha, colors}, alpha before Increase Contrast (Material raises it), above Opaque (up to 1) only where
-    // nothing under it keeps the text legible (the tone the bar does not choose over that strip); Reduce Transparency (t <= 0) and
-    // an unknown range keep the appearance's own colours and the bar class's own tint.
+    // wallpaper, in the Mist bar class). `darkTone` is the host's choice of tone (BarTone.bandDarkOf: dark in the dark
+    // appearance, else the text tone with the better worst case over the strip): the dark Mist with light text, or the light
+    // Mist with dark text; the alpha is the bar class density of that tint, raised to what keeps that text legible over the range
+    // in every state of the bar (rest, the open title's capsule, dimmed; GlassTint.bandAlpha). The bar carries primary text and glyphs
+    // only, so only the primary text is judged. Returns {dark, alpha, colors, hover, tint}, alpha before Increase Contrast (Material
+    // raises it), above Opaque (up to 1) only where nothing under it keeps the text legible (the dark Mist over a bright strip,
+    // dimmed); Reduce Transparency (t <= 0) and an unknown range keep the appearance's own colours and the bar class's own tint.
     // `screenName` (optional): the band's output, whose phase tint (mistTintOn) the band draws and is judged on; `tint` in the
-    // result is that colour.
-    function mistBand(t: real, backdrop: var, darkTone: bool, screenName: var): var {
+    // result is that colour. `dims` (optional, default true): false where the bar never dims (a single display), so that state
+    // does not make the band denser.
+    function mistBand(t: real, backdrop: var, darkTone: bool, screenName: var, dims: var): var {
         const output = screenName ?? "";
         if (t <= 0 || !backdrop)
-            return {dark: dark, alpha: mistTint("bar", t, backdrop, mistTintOn(output, dark)), colors: colors, tint: mistTintOn(output, dark)};
+            return {dark: dark, alpha: mistTint("bar", t, backdrop, mistTintOn(output, dark)), colors: colors, hover: colors.hover, tint: mistTintOn(output, dark)};
         const palette = darkTone ? darkColors : lightColors;
         const tint = mistTintOn(output, darkTone);
         const least = Math.min(Tokens.mistLevelOpaque, mistDensity("bar", t, darkTone));
-        const alpha = GlassTint.bandAlpha(least, backdrop, tint, palette.text, palette.hover, Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor, Tokens.menubarInactiveOpacity, 4.5, 3, Tokens.mistContrastMargin);
-        return {dark: darkTone, alpha: alpha, colors: palette, tint: tint};
+        // White over the dark Mist on a bright strip would hold the whole band denser for the open title's capsule: dark ink there.
+        const hover = darkTone && GlassTint.brightRange(backdrop) ? lightColors.hover : palette.hover;
+        const alpha = GlassTint.bandAlpha(least, backdrop, tint, palette.text, hover, Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor, dims === false ? 1 : Tokens.menubarInactiveOpacity, 4.5, 3, Tokens.mistContrastMargin);
+        return {dark: darkTone, alpha: alpha, colors: palette, hover: hover, tint: tint};
     }
 
-    // The foreground of the menu bar, {text, hover}: over the band the band's own palette (its tone), or the appearance's when
-    // the band has no strip to adapt to; without a band the bar sits on the wallpaper and follows the wallpaper's tone.
+    // The foreground of the menu bar, {text, hover}: over the band the band's own text and hover (its tone), or the
+    // appearance's when the band has no strip to adapt to; without a band the bar sits on the wallpaper and follows the wallpaper's tone.
     function barForeground(showBackground: bool, band: var, darkTone: bool): var {
         if (!showBackground) {
             const p = darkTone ? lightColors : darkColors;
             return {text: p.barText, hover: p.hover};
         }
-        const c = band ? band.colors : colors;
-        return {text: c.text, hover: c.hover};
+        return band ? {text: band.colors.text, hover: band.hover} : {text: colors.text, hover: colors.hover};
     }
 
     // The menu bar's band for the strip under it, or null when there is none to judge it on: no range (the artwork, a colour, a
     // bar that overlaps windows or a full-screen window) or Reduce Transparency (the appearance's own Opaque Mist).
-    function barBand(range: var, darkTone: bool, screenName: var): var {
+    function barBand(range: var, darkTone: bool, screenName: var, dims: var): var {
         if (!range || effectiveTransparency <= 0)
             return null;
-        return mistBand(effectiveTransparency, range, darkTone, screenName);
+        return mistBand(effectiveTransparency, range, darkTone, screenName, dims);
     }
 
     // Compositor blur follows the transparency (GF-125, docs/specs/ui.md "Material blur"): Hyprland carries one blur size and
