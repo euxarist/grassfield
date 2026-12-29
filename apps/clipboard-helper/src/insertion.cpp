@@ -139,6 +139,13 @@ void Insertion::selection(WaylandClipboard::Offer *offer)
         m_output("READY");
         return;
     }
+    if (m_state == State::Reading && offer && !passing) {
+        // Newer than the one being read, whose data goes with it: this one is read instead.
+        readEnded(false);
+        m_wl->release(m_offer);
+        m_offer = nullptr;
+        m_state = m_replaced ? State::GivenBack : State::Lent;
+    }
     // Another loan, or its end, is no copy.
     if (m_state == State::Lent && m_glyph.isEmpty() && offer && !passing) {
         copied(offer);
@@ -217,7 +224,15 @@ void Insertion::readable()
         }
         if (address) {
             const QByteArray text = n == 0 ? m_bytes.trimmed() : QByteArray();
+            const bool nothing = n == 0 && m_bytes.isEmpty();
             readEnded(false);
+            if (nothing && !m_replaced) {
+                // The browser made another one meanwhile, which is on its way.
+                m_wl->release(m_offer);
+                m_offer = nullptr;
+                m_state = State::Lent;
+                return;
+            }
             const bool other = m_writer != 0 && !(m_writer > 1 && (m_writer == m_window || (m_x11 && m_writer == m_compositor)));
             // The service reads it as an address (Peer.cpp, pageAddress); here, that it is one line that could be.
             const bool line = std::none_of(text.cbegin(), text.cend(), [](char byte) { return static_cast<unsigned char>(byte) <= ' ' || byte == 0x7f; });
@@ -225,7 +240,7 @@ void Insertion::readable()
             if (m_replaced) {
                 m_state = State::GivenBack;
                 // The same address once more, or the one that was no longer waited for.
-                if (!other && found.startsWith("ADDRESS ") && (found == m_outcome || !m_outcome.startsWith("ADDRESS ")))
+                if (nothing || (!other && found.startsWith("ADDRESS ") && (found == m_outcome || !m_outcome.startsWith("ADDRESS "))))
                     offerKept();
                 else
                     m_quit(0);
@@ -312,6 +327,7 @@ bool Insertion::readCopy(WaylandClipboard::Offer *offer, const QByteArray &type)
 void Insertion::echoed(WaylandClipboard::Offer *offer)
 {
     m_replaced = true;
+    --m_toCome;
     const ClipLogic::Plan plan = ClipLogic::plan(offer->types, offer->tooMany);
     if (plan.refusal == ClipLogic::Refusal::None && plan.kind == ClipLogic::Kind::Text) {
         if (!readCopy(offer, plan.reads().value(0)))
@@ -476,7 +492,7 @@ void Insertion::giveBack(const QByteArray &outcome)
 // The former copy, on the clipboard again.
 void Insertion::offerKept()
 {
-    if (m_replaced && --m_toCome <= 0)
+    if (m_replaced && m_toCome <= 0)
         m_echo.stop();
     m_replaced = false;
     m_wl->release(m_offer);
