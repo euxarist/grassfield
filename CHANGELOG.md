@@ -4,7 +4,9 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc20 (release candidate, 2026-12-29)
+
+The computer and the phone, further: two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-167 and Q-168. Nothing else changes.
 
 - **Continue a page on your phone.** In any browser, Window › Continue on “Pixel 9”, or Super+Ctrl+B: the page opens in the phone's own browser. No extension, and what you had copied is still copied. A page that the browser says is private stays
   here. From the phone, Share › KDE Connect does the other way, as before (Q-167, ADR-0110).
