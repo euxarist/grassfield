@@ -141,9 +141,9 @@ Singleton {
         console.info("wallpaper tone=" + r.tone + " worst=" + r.best.toFixed(2) + " assist=" + r.assist + " output=" + output);
     }
 
-    // True when the band over this output's strip is dark glass (light text), false for light glass.
+    // True when the band over this output's strip is the dark Mist (light text), false for the light Mist.
     function bandDarkOf(output: string): bool {
-        return Logic.bandIsDark(toneOf(output));
+        return Logic.bandIsDark(toneOf(output), Appearance.dark);
     }
 
     function forcedOutputs(): var {

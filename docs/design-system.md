@@ -586,10 +586,10 @@ Three forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.f
 
 ### 12.5 Menu bar
 24 px, transparent by default (owner decision of 2026-12-09, cahier Q-19): text and glyphs take the tone of the wallpaper
-strip under the bar. The band, when one is needed, is the Mist bar class and adapts to the wallpaper: the "Show menu bar
-background" setting, a strip over which neither text tone reaches 4.5:1, a full-screen window, Reduce Transparency (Opaque)
-and Increase Contrast. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
-desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
+strip under the bar. The band, when one is needed, is the Mist bar class, dark in the dark appearance and adapted to the
+wallpaper in the light one: the "Show menu bar background" setting, a strip over which neither text tone reaches 4.5:1, a
+full-screen window, Reduce Transparency (Opaque) and Increase Contrast. Left: the Grassfield mark, the app name (bold), its
+menus. Right: the named desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
 others), the clock. What is at each end of the bar stops `spacing.md` (12) from the screen's edge (`menubar.insetLeft`, `insetRight`;
 R-4.5.2). The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
 every item. Compact mode follows density.
