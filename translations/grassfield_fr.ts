@@ -8992,7 +8992,7 @@
     </message>
     <message>
         <source>Not connected. Bring it near this computer, with its Bluetooth on.</source>
-        <translation>Non connecté. Approchez-le de cet ordinateur, avec son Bluetooth activé.</translation>
+        <translation>Non connecté. Approchez-le de cet ordinateur, Bluetooth activé.</translation>
     </message>
     <message>
         <source>No phone in Bluetooth gives its calls</source>
