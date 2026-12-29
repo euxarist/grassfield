@@ -464,6 +464,9 @@ namespace gf::connect {
             if (error.isEmpty())
                 return readAsked(id, done);
             m_asking.remove(id);
+            const bool off = m_calledOff.remove(id);
+            if (off && *sent)
+                act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
             // Nothing was asked: nobody has a code to confirm.
             const Device* known = device(id);
             if (!*sent && (!known || known->pairing == Pairing::None))
@@ -471,11 +474,11 @@ namespace gf::connect {
             // It asked meanwhile: that question stands alone now.
             else if (known && known->pairing == Pairing::AskedByPeer)
                 announce(id);
-            done(error);
+            done(off ? QString() : error);
         };
         writeClosed(id, [this, id, asking, sent](const QString& error) {
-            if (!error.isEmpty())
-                return asking(error);
+            if (!error.isEmpty() || m_calledOff.contains(id))
+                return asking(error.isEmpty() ? QStringLiteral("unknown") : error);
             m_askedAt.insert(id, monotonicMs());
             *sent = true;
             act(kDevices + id, kDevice, QStringLiteral("requestPairing"), {}, asking);
@@ -495,7 +498,12 @@ namespace gf::connect {
             m_asking.remove(id);
             if (!failed(reply) && m_devices.contains(id) && m_devices.value(id).pairing == Pairing::None && m_grants.forget(id))
                 m_devices[id].granted.clear();
-            if (m_devices.value(id).pairing == Pairing::AskedByPeer)
+            // Called off while it went: taken back, whatever came of it.
+            const Pairing pairing = m_devices.value(id).pairing;
+            if (m_calledOff.remove(id)) {
+                if (failed(reply) || pairing != Pairing::None)
+                    act(kDevices + id, kDevice, pairing == Pairing::Confirming ? QStringLiteral("unpair") : QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+            } else if (pairing == Pairing::AskedByPeer)
                 announce(id);
             done({});
         });
@@ -506,6 +514,12 @@ namespace gf::connect {
         // Yes to the code that the person compared, not to one that took its place since.
         if (accept && (!asked || asked->code.isEmpty() || asked->code != code))
             return done(QStringLiteral("unknown"));
+        // Our own question has not reached the engine yet: it does not go, or it is taken back at once.
+        if (asked && !accept && m_asking.contains(id)) {
+            m_calledOff.insert(id);
+            if (asked->pairing == Pairing::None)
+                return done({});
+        }
         if (asked && asked->pairing == Pairing::Confirming)
             return accept ? confirm(id, done) : act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, done);
         if (!asked || (asked->pairing != Pairing::AskedByPeer && (accept || asked->pairing != Pairing::Asked)))

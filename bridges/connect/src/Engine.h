@@ -172,7 +172,8 @@ namespace gf::connect {
         Grants&                m_grants;
         QHash<QString, Device> m_devices;
         QHash<QString, qint64> m_askedAt;  // when this computer asked (monotonic ms); no entry once cancelled here
-        QSet<QString>          m_asking; // our question to it is on its way to the engine
+        QSet<QString>          m_asking;    // our question to it is on its way to the engine
+        QSet<QString>          m_calledOff; // and the person called it off meanwhile
         QSet<QString>          m_reading;
         QSet<QString>          m_readAgain;
         QStringList            m_addresses;

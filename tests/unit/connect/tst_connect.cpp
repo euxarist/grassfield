@@ -1009,6 +1009,38 @@ namespace {
         EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
     }
 
+    // Cancel while the question has not reached the engine, while the engine takes it, and while the engine does not answer.
+    TEST_F(OnABus, ANoCallsOffTheQuestionThatIsOnItsWay) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        for (const QString& when : {QStringLiteral("closing"), QStringLiteral("taken"), QStringLiteral("silent")}) {
+            engine->calls.clear();
+            QString    answer = QStringLiteral("-"), no = QStringLiteral("-");
+            const auto cancel = [this, &no] { client->answerPairing(kPhone, false, QString(), [&no](const QString& error) { no = error; }); };
+            if (when == QLatin1String("closing"))
+                engine->onSet = [&cancel](int n) {
+                    if (n == 1)
+                        cancel();
+                };
+            if (when == QLatin1String("silent"))
+                engine->silent = QStringLiteral("requestPairing");
+            client->requestPairing(kPhone, [&answer](const QString& error) { answer = error; });
+            if (when != QLatin1String("closing"))
+                cancel();
+            ASSERT_TRUE(waitFor([&answer, &no] { return answer != QStringLiteral("-") && no != QStringLiteral("-"); }, 8000)) << qPrintable(when);
+            EXPECT_EQ(answer + no, QString()) << qPrintable(when);
+            const auto called = [this](const char* method) { return engine->acts().join(QLatin1Char('\n')).contains(QLatin1String(method)); };
+            EXPECT_EQ(waitFor([&called] { return called("cancelPairing"); }, 300), when != QLatin1String("closing")) << qPrintable(when);
+            EXPECT_EQ(called("requestPairing"), when != QLatin1String("closing")) << qPrintable(when);
+            EXPECT_TRUE(pairing(QStringLiteral("none"))) << qPrintable(when);
+            engine->onSet = {};
+        }
+        // The next one goes.
+        engine->silent.clear();
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        EXPECT_TRUE(pairing(QStringLiteral("asked")));
+    }
+
     TEST_F(OnABus, OneQuestionAtATimeToADevice) {
         start();
         ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));

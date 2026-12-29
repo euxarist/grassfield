@@ -67,7 +67,7 @@ Ports: UDP 1716 and TCP 1716 to 1764, from 10/8, 172.16/12, 192.168/16, 169.254/
 
 `/org/grassfield/Connect1`, described in `bridges/connect/dbus/org.grassfield.Connect1.xml` (a test compares it with the object). `State` answers one
 JSON document, version 1: `engine`, `name`, `addresses` and `devices`, each with `id`, `name`, `kind`, `pairing` (`none`, `asked`, `asking`, `paired`,
-or `confirming`: asked from here, accepted there, waiting for `AnswerPairing`, which carries the code that the person compared: a yes to another one is `Unknown`, and the device is read again right before the yes goes out), `reachable`, `code`, `failure` (`refused`, `timeout`), `battery`, `charging`, `lastSeen`, `canRing`, `usable` and `allowed`. `Changed` says to read it
+or `confirming`: asked from here, accepted there, waiting for `AnswerPairing`, which carries the code that the person compared: a yes to another one is `Unknown`, and a device that asks is read again right before the yes goes out; a no while our own question is on its way calls it off), `reachable`, `code`, `failure` (`refused`, `timeout`), `battery`, `charging`, `lastSeen`, `canRing`, `usable` and `allowed`. `Changed` says to read it
 again, at most every 100 ms. `RequestPairing` answers once what became of the question was read from the engine: the next `State` has it, or the
 refusal. The other methods act: `Refresh`, `RequestPairing`, `AnswerPairing`, `Unpair`, `SetPermission`, `Ring`, `AddAddress`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
