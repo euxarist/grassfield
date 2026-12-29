@@ -22,6 +22,7 @@ QtObject {
         id: file
 
         property string problem: ""
+        property string path: "/home/ana/.config/grassfield/terminal.json"
         property bool writable: true
         property var values: ({
                 "text.family": "",
@@ -48,6 +49,12 @@ QtObject {
             if (file.writable)
                 file.values = Object.assign({}, file.values, {[name]: value});
             return file.writable;
+        }
+        function startAgain(): string {
+            if (!file.writable)
+                return "";
+            file.problem = "";
+            return file.path + ".corrupt-1";
         }
         function range(name: string): var {
             return {minimum: name === "text.size" ? 8 : name === "text.lineHeight" ? 1 : name === "dropDown.height" ? 20 : 0,
