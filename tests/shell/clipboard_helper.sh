@@ -864,6 +864,14 @@ paste_is "address: the copy made before is back" ins "text/plain;charset=utf-8" 
 paste_is "address: in all its types" ins text/html "<b>copied before</b>"
 check "address: the history was asked nothing" "$offers" "$(count "$tmp/insh.out" '^O\|')"
 check "address: neither was Connect" "$heard" "$(count "$tmp/annb.out" '^O\|')"
+# A busy browser copies it once more, asked twice: the former copy is given back again.
+srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
+sleep 0.3
+paste_is "address: a second copy of it changes nothing" ins "text/plain;charset=utf-8" "copied before"
+paste_is "address: in no type" ins text/html "<b>copied before</b>"
+check "address: which is told once" 1 "$(count "$tmp/a2.out" '^ADDRESS')"
+offers=$(count "$tmp/insh.out" '^O\|')
+heard=$(count "$tmp/annb.out" '^O\|')
 srv ins "SELECT text/plain|hex:$(hex 'copied after')"
 sleep 0.2
 check "address: the copy after it is one again, for both" "$((offers + 1)) $((heard + 1))" "$(count "$tmp/insh.out" '^O\|') $(count "$tmp/annb.out" '^O\|')"
@@ -879,6 +887,10 @@ check "address: a private window's is not told" "DONE private" "$(said a3 'DONE 
 check "address: nor read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
 sleep 0.2
 paste_is "address: and what was copied is back" ins text/plain "copied before"
+srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(hex secret)"
+sleep 0.3
+paste_is "address: after a second copy too" ins text/plain "copied before"
+check "address: not read either" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
 # What is no address of a page: a text, two lines, a file, one too long.
 n=0
 for text in 'a word' "https://example.org/
@@ -953,6 +965,8 @@ start_insert a6 ins ""
 said a6 READY 5 >/dev/null
 ins a6 "SENT $$"
 check "address: a window that copies nothing is told" "DONE none" "$(said a6 'DONE none' 10)"
+# The one that comes when nobody waits for it any more goes the same way: the clipboard is empty again.
+srv ins "SELECT text/plain|hex:$(hex "$page")"
 # shellcheck disable=SC2154
 wait "$pid_a6" 2>/dev/null
 check "address: nothing to give back, it ends" 0 $?

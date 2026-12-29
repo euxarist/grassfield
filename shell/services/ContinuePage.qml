@@ -208,12 +208,16 @@ Singleton {
         if (!Compositor.dispatchRequest(Logic.keysRequest(p.target, Logic.COPY_ADDRESS))) {
             root.cancel("the keys could not be sent");
             root.said(qsTr("The page was not sent"), "phone");
+            return;
         }
+        again.asked = 0;
+        again.restart();
     }
 
     function end(outcome: string, words: string): void {
         watch.stop();
         deadline.stop();
+        again.stop();
         root.pending = null;
         root.outcome = outcome;
         if (outcome !== "sent")
@@ -242,6 +246,18 @@ Singleton {
         interval: Emojis.INSERT_POLL_MS
         repeat: true
         onTriggered: root.tick()
+    }
+    // The copy, asked for again while it does not come.
+    readonly property Timer again: Timer {
+        property int asked: 0
+        interval: Logic.COPY_AGAIN_MS[asked] || 0
+        onTriggered: {
+            // Not while something of the shell's is open over the browser: the person does something else.
+            if (root.pending !== null && !FocusReturn.anyOpen())
+                Compositor.dispatchRequest(Logic.keysRequest(root.pending.target, Logic.COPY_AGAIN));
+            if (++asked < Logic.COPY_AGAIN_MS.length)
+                restart();
+        }
     }
     readonly property Timer deadline: Timer {
         onTriggered: {

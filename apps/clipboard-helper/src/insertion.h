@@ -39,6 +39,9 @@ public:
     static constexpr int kUnreadMs = 10000;
     // How long a browser may take to copy its page's address after the keys.
     static constexpr int kCopyMs = 6000;
+    // The shell asks for that copy again while none comes (ResumeLogic.COPY_AGAIN_MS), and a busy browser may make two: how long after the end
+    // a copy of that address is no copy of the person's.
+    static constexpr int kEchoMs = 2000;
     static constexpr qsizetype kAddressBytes = 4096;
 
     using Output = std::function<void(const QByteArray &line)>;
@@ -73,6 +76,9 @@ private:
     void take();
     void send(const QByteArray &mime, int fd);
     void giveBack(const QByteArray &outcome);
+    void offerKept();
+    void echoed(WaylandClipboard::Offer *offer);
+    bool readCopy(WaylandClipboard::Offer *offer, const QByteArray &type);
     void closeWriter(Writer *w);
     // Whether the process that reads what is written to `fd` is the window's (or the compositor, which reads for an X11 window).
     bool askedByWindow(int fd) const;
@@ -93,6 +99,9 @@ private:
     qint64 m_writer = 0; // who wrote the address, 0 not known; -1: more than one, or one that was not known
     bool m_x11 = false;
     bool m_unwanted = false; // the browser's copy is on its way, and nobody waits for it any more
+    QByteArray m_outcome; // what was answered, "ADDRESS <address>" or the reason
+    QTimer m_echo; // runs for kEchoMs after the end
+    bool m_replaced = false; // the former copy, given back, was replaced by another one
     QSocketNotifier *m_notifier = nullptr;
     QList<QPair<QByteArray, QByteArray>> m_kept;
     qint64 m_keptBytes = 0;
