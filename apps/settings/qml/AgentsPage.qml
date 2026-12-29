@@ -10,8 +10,8 @@ SettingsPage {
     required property var store
 
     // The agents whose command was checked, with what each one takes (docs/specs/act.md).
-    readonly property var agents: [{name: "Claude Code", line: "claude mcp add --scope user grassfield -- grassfield-mcp"},
-        {name: "Codex", line: "codex mcp add grassfield -- grassfield-mcp"}]
+    readonly property var agents: [{name: "Claude Code", line: "claude mcp add --scope user grassfield -- grassfield-mcp", off: "claude mcp remove --scope user grassfield"},
+        {name: "Codex", line: "codex mcp add grassfield -- grassfield-mcp", off: "codex mcp remove grassfield"}]
     // The line copied last on this page.
     property string copied: ""
 
@@ -52,7 +52,8 @@ SettingsPage {
     SettingsGroup {
         caption: qsTr("Connect an Agent")
         captionDetail: qsTr("Paste the agent’s line in a terminal, once.")
-        footnote: qsTr("Another agent can connect too: add the command grassfield-mcp to its MCP servers.")
+        footnote: qsTr("Another agent can connect too: add the command grassfield-mcp to its MCP servers.") + "\n"
+            + qsTr("Turning agents off here leaves the line in the agent, which then offers tools that all refuse. To take it out: %1").arg(root.agents.map(a => qsTr("%1 (%2)", "a line to paste in a terminal, then the name of an agent").arg(a.off).arg(a.name)).join(", "))
 
         Repeater {
             model: root.agents

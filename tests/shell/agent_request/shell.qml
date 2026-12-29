@@ -155,7 +155,7 @@ ShellRoot {
         }, past);
         step(() => {
             keys.mouseClick(root.button("session"));
-            root.check("Allow Until It Ends: done, and agreed", root.answers.length === 1 && Notifications.calm && root.agent.agreed && root.agent.entry !== "");
+            root.check("Allow Until It Closes: done, and agreed", root.answers.length === 1 && Notifications.calm && root.agent.agreed && root.agent.entry !== "");
             const entry = root.agent.entry;
             MenuBridge.handleLine(JSON.stringify({type: "ongoing-end", id: entry}));
             root.check("its entry, with Stop, goes with the shell's word alone", MenuBridge.ongoing.items[entry] !== undefined);

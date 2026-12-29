@@ -87,5 +87,11 @@ TestCase {
             verify(/ -- grassfield-mcp$/.test(a.line), a.line);
             verify(/^[a-z -]+$/.test(a.line), a.line);
         }
+        // Turned off, the line stays in the agent: the page says how to take it out.
+        const page = make().page;
+        const note = all(page, i => typeof i.footnote === "string" && i.footnote.indexOf("grassfield-mcp") > 0)[0].footnote;
+        compare(page.agents.map(a => a.off), ["claude mcp remove --scope user grassfield", "codex mcp remove grassfield"]);
+        for (const a of page.agents)
+            verify(note.indexOf(a.off) > 0, note);
     }
 }

@@ -948,6 +948,14 @@ ShellRoot {
     // The capture toolbar (Shift-Super-5, ADR-0045 OC-1) and the countdown of its timer.
     // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): the toolbar is opened by a key press,
     // never at login. A press before that (the loader's item is null) does nothing, as a press before the shell has started does.
+    readonly property bool fullAttention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false)
+    Binding {
+        target: SessionState
+        property: "attention"
+        // And whatever else holds the keyboard: the feed, where one replies, the tools of a capture, a menu.
+        value: root.typedOver || Object.keys(FocusReturn.holders).length > 0
+    }
+    readonly property bool typedOver: root.fullAttention || switcher.open || layoutEditor.open || partPicker.open
     LazyLoader {
         id: captureLoader
         activeAsync: root.desktopShown
@@ -956,7 +964,7 @@ ShellRoot {
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.
             locked: SessionState.locked
             // The floating thumbnail steps aside for the other full-attention surfaces.
-            attention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false) || switcher.open || layoutEditor.open || partPicker.open
+            attention: root.typedOver
         }
     }
     readonly property var captureSurface: captureLoader.item

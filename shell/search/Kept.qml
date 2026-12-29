@@ -20,6 +20,12 @@ Scope {
     // The list being named: {id ("" for a new command), steps}, null when none is.
     property var naming: null
 
+    // The command deleted last, while Search is open: {id, name, steps}, null for none. Until Search closes a row brings it back, with its keys.
+    property var gone: null
+    property bool shown: false
+    onShownChanged: if (!root.shown)
+        root.settle()
+
     // Search shows the field with `text` in it.
     signal asked(text: string)
     // A sentence for the notice under the rows.
@@ -90,8 +96,40 @@ Scope {
     }
 
     function remove(id: string): void {
-        if (!SessionState.refuses("search") && root.store.remove("kept", id).ok)
-            SessionConfig.renameCommands({[id]: ""});
+        const item = root.kept.find(x => x.id === id);
+        if (item === undefined || SessionState.refuses("search"))
+            return;
+        root.settle();
+        root.gone = {id: item.id, name: item.name, steps: item.steps};
+        if (!root.store.remove("kept", id).ok)
+            root.gone = null;
+        else if (!root.shown)
+            root.settle();
+    }
+
+    // The deletion stays: the command's keys go too.
+    function settle(): void {
+        const item = root.gone;
+        root.gone = null;
+        if (item !== null)
+            SessionConfig.renameCommands({[item.id]: ""});
+    }
+
+    function bringBack(): void {
+        const item = root.gone;
+        if (item === null || SessionState.refuses("search"))
+            return;
+        // Two commands never have one name: another may have taken it meanwhile.
+        if (Logic.verdict(item.name, {id: item.id}, root.kept).does === "taken") {
+            root.told(qsTr("“%1” is already a command").arg(item.name));
+            return;
+        }
+        // Before the store says that it changed: the rows are made again then.
+        root.gone = null;
+        if (!root.store.change("kept", item, "add").ok) {
+            root.gone = item;
+            root.told(qsTr("This command could not be kept"));
+        }
     }
 
     function steps(id: string): var {
@@ -116,7 +154,24 @@ Scope {
         }[why[at]].arg(what);
     }
 
-    readonly property var entries: kept.map(k => ({
+    readonly property var back: root.gone === null ? [] : [{
+            id: "kept.back",
+            title: qsTr("Bring Back “%1”", "%1: the name of a command just deleted").arg(root.gone.name),
+            subtitle: qsTr("Deleted. It can come back until Search closes"),
+            keywords: [root.gone.name],
+            keywordsEn: [],
+            glyph: "undo",
+            kind: "kept",
+            provider: "kept",
+            available: true,
+            stays: true,
+            // Gone in a moment: no keys of its own.
+            passing: true,
+            run: () => root.bringBack(),
+            actions: []
+        }]
+
+    readonly property var entries: root.back.concat(kept.map(k => ({
         id: k.id,
         title: k.name,
         subtitle: root.titles(k.steps).join(", "),
@@ -131,5 +186,5 @@ Scope {
             {id: "rename", title: qsTr("Rename…"), stays: true, run: () => root.rename(k.id)},
             {id: "delete", title: qsTr("Delete Command"), destructive: true, stays: true, run: () => root.remove(k.id)}
         ]
-    }))
+    })))
 }
