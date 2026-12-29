@@ -124,7 +124,10 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
    - Ongoing activities ("In Progress", ADR-0052; host: docs/specs/menu-bridge.md MB18): one item per activity an application
      published through `org.grassfield.Ongoing1` (or Grassfield Connect through its own socket, docs/specs/connect.md), right of the third-party items, at most `ongoing.barMax` (3, the most recently
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there
-     is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures; the
+     is one, its time (a countdown rounded up, or the elapsed time, m:ss and h:mm:ss) or its percent, in tabular figures. A phone's
+     call (docs/specs/connect.md CN-12) has the name of who it is with between the two, elided past `ongoing.callNameMaxWidth`
+     (160), from the moment it is made or answered to its end. A call that rings, and one that is going on, give way to nothing, neither
+     to newer activities nor in a crowded bar; the others of a conference do (`Ongoing.js` `barName`, `holding`). The
      time moves every `ongoing.tickMs`. A click opens popup kind `ongoing` (`shell/overlay/OngoingPopover.qml`, `ongoing.popoverWidth`
      wide, on Grassfield.Ui's one popover form, `Popover`, as Now Playing: the panel class at the menu's elevation,
      `radius.popover`, docs/design-system.md section 12.10; it hangs `popover.tailHeight` under the bar, right-aligned on the
@@ -212,7 +215,8 @@ surface under the bar. It reaches from the bar's top so the menu shadow round th
 whole number of device pixels (`Ongoing.js` `frame`, `gridStep`: 4 logical px at 1.25), the capsule's edges and line on the
 device grid (ADR-0073, with the bar's own ratio: a popup knows its own only once it shows, and a size that changed as it came left a capsule against the right
 inset undrawn at 1.25); its input region is the capsule and the gap above it, so the bar's items and the windows under the shadow
-keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur` and its own `BackgroundEffect` region, which
+keep every click. The bar's popups blur by the layer rule `gf-menubar-popup-blur`, which leaves
+their shadow out (it lies over the bar's icons), and its own `BackgroundEffect` region, which
 follows the capsule's scale (`scaledRect`; a region that follows an item ignores its scale, UI audit O6) and is asked for from
 half its fade, in and out (`Appearance.blurShown`, Q-47).
 

@@ -6,14 +6,19 @@
 
 #include "Activities.h"
 #include "Bluetooth.h"
+#include "CallLink.h"
 #include "Grants.h"
 #include "MediaPause.h"
 #include "Notices.h"
+#include "PhoneBooks.h"
 #include "Telephony.h"
 
 #include <QHash>
 #include <QObject>
+#include <QSet>
 #include <QTimer>
+
+#include <optional>
 
 namespace gf::connect {
 
@@ -28,17 +33,21 @@ namespace gf::connect {
             QString address;
             QString name;
             bool    allowed = true;
+            CallLink::State link = CallLink::State::Open; // its calls come here now, or why not
+            bool    names   = true; // false: it does not give its contacts, and its calls show a number
         };
 
-        Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, QObject* parent = nullptr);
+        Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, CallLink& link, PhoneBooks& books, QObject* parent = nullptr);
         // Each phone may bring the sound here again as before Connect.
         ~Calls() override;
 
         // The calls of this phone show here.
         bool showsFrom(const QString& address) const;
-        // The phones connected now, by name.
+        // One of them rings now.
+        bool ringing(const QString& address) const;
+        // The phones that have calls to give, by name.
         QList<Phone> phones() const;
-        // "" when it was done, "unknown" when no such phone is connected, "failed" when it could not be written.
+        // "" when it was done, "unknown" when there is no such phone, "failed" when it could not be written.
         QString setAllowed(const QString& address, bool on);
 
         // What the person asked of the activity `key`; false when it is not a call's.
@@ -48,6 +57,18 @@ namespace gf::connect {
         // is not here over Bluetooth, a notification says it.
         void announced(const QString& device, const QString& number, const QString& name);
 
+        // An iPhone notifies a call: who it is, as its owner knows them, and the app it comes by ("" for the phone's own). Its calls over
+        // Bluetooth say a number at most, and nothing at all for an app's.
+        void notified(const QString& address, quint32 id, const QString& who, const QString& app);
+        // That notification left the phone; without a number, all of them: the phone itself left.
+        void unnotified(const QString& address, std::optional<quint32> id = {});
+        // The person answers in that notification, since the call was not in the menu bar: its sound comes here as soon as the phone's
+        // calls do.
+        void answers(const QString& address);
+        // It did not: the phone refused, or the call was gone.
+        void answerFailed(const QString& address);
+
+        static constexpr int kAnswerMs   = 12000;  // after that, the person is told that the sound stayed there
         static constexpr int kSoundMs    = 1500;   // the phone brings the sound by itself after an answer here; later it is asked
         static constexpr int kAloneMs    = 800;    // a call can be announced over the network before it rings over Bluetooth
         static constexpr int kKnownMs    = 120000; // how long a name is kept for the call to come; a call keeps its own to its end
@@ -56,11 +77,23 @@ namespace gf::connect {
 
       signals:
         void changed(); // phones()
+        void shown(const QString& address); // one more call of this phone is in the menu bar
 
       private:
         struct Sound {
             bool    wanted  = false; // asked here, during the calls that are going on
             QTimer* waiting = nullptr;
+        };
+        struct Ring {
+            QString who;
+            QString app;
+            quint32 id = 0; // the notification's, on the phone
+            qint64  at = 0;
+        };
+        // Answered in the phone's notification, and the sound not asked yet.
+        struct Answer {
+            QTimer*       timer = nullptr;
+            QSet<QString> before; // the calls that were there and did not ring: another one was answered
         };
         struct Known {
             QString number;
@@ -69,10 +102,16 @@ namespace gf::connect {
         };
 
         void    arrived(const QString& gateway);
+        void    unasked(const QString& gateway); // its sound came
+        void    meet(); // asks the phones whose calls show here for their contacts
+        void    came(const Call& call); // seen for the first time, or changed
+        void    bring(const QString& gateway); // answered in the phone's notification
+        QString addressOf(const QString& gateway) const;
         void    show(const Call& call);
         void    showAll(const QString& gateway);
         void    ended(const QString& call, const QString& gateway);
         void    want(const QString& gateway);
+        void    await(const QString& gateway, int ms, bool asked); // its sound: then it is asked, then its absence is said
         void    follow(); // pauses and resumes the media
         bool    may(const QString& gateway) const;
         QString phoneName(const QString& gateway) const;
@@ -87,9 +126,17 @@ namespace gf::connect {
         Grants&                 m_grants;
         Bluetooth&              m_bluetooth;
         MediaPause&             m_media;
+        CallLink&               m_link;
+        PhoneBooks&             m_books;
         QHash<QString, Sound>   m_sound; // by gateway
         QHash<QString, qint64>  m_since; // by call: when it was answered (Unix ms)
         QHash<QString, QString> m_callers; // by call: the name found for it, kept as long as the call
+        QHash<QString, Ring>    m_ringing; // by address: notified, and its call not seen yet
+        QHash<QString, Ring>    m_rings;   // by call: what the phone's notification said of it
+        QSet<QString>           m_seen;    // the calls
+        QSet<QString>           m_nameless; // of these, those whose number was looked for once more
+        QSet<QString>           m_met;     // by address: the phones whose contacts are needed
+        QHash<QString, Answer>  m_answers; // by address
         QList<Known>            m_known;
         QTimer                  m_forget;
         QTimer                  m_resume;

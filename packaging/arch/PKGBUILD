@@ -349,7 +349,8 @@ package_grassfield-desktop() {
   # dependency and not installed with the engine when Connect is turned on: the Store's root helper installs applications only, and this
   # one is a command of 90 KB whose libraries are already there. Nothing of it runs before a phone's files are opened.
   # bluez-obex (lot C7): BlueZ's obexd, through which an iPhone's messages are read and answered; 0.6 MB, and libical with it (6.6 MB). The
-  # same reason; its own unit is never started, and ours runs only while an iPhone whose messages are allowed is connected.
+  # same reason; its own unit is never started, and ours runs only while an iPhone whose messages are allowed is connected, and while the contacts of
+  # a phone are read to name its calls.
   # libxcrypt: Settings hashes a new password with crypt(3) before AccountsService's SetPassword; in core, already there.
   # libghostty-vt: the engine of Grassfield Terminal (ADR-0102, owner decision Q-60), linked at its soname 1: the upper bound keeps
   # that library until a Grassfield built for the next one is in the channel, or the session's terminal would not start.

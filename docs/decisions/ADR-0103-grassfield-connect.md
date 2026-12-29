@@ -282,14 +282,34 @@ replies. The notification arrived with a reply field and its app's own name; the
 changed and no second Bluetooth program runs. Calls therefore work with an iPhone as with an Android phone, and without KDE Connect on it; the group "Calls" of the
 pane lists the phones by their Bluetooth name, apart from the paired devices.
 
+**The link of the calls is asked for by this computer** (corrected on 2026-12-29, before 1.0). Lot C3 relied on the phone, or on `bluetoothd`, to open it. `bluetoothd` does so only when the phone comes over the usual Bluetooth; since
+lot C5 an iPhone comes over the low-energy one, for its notifications, and its calls never came: the person could answer in the notification and not speak. `CallLink` asks for that profile alone (`Device1.ConnectProfile`), as a car does.
+Rejected: `Device1.Connect`, which brings the phone's music here too; a setting of `bluetoothd` or WirePlumber, which are the system's and change every phone and headset. The times and the exceptions are in `docs/specs/connect.md`, "Calls".
+Who closes the link is told apart with the reasons that `bluetoothd` gives (`Device1.Disconnected`, `Bearer.BREDR1.Disconnected`), and music asked for by the person from music that came along with the state of the usual link
+(`Bearer.BREDR1.Connected`): only the second goes back to the phone. An older `bluetoothd` does not have them: an iPhone then counts as there over the low-energy link, any other phone over the usual one.
+**Tried** in a virtual machine with rc18's packages, `bluetoothd` 5.88, BlueZ's own virtual controller and a pretend iPhone (Bumble) that has the notification service and the Hands-Free Profile: rc18 shows the notification and no call; with
+the correction the link opens 1.5 s after the phone comes, the call shows in the bar, and once answered a 1000 Hz tone said into the microphone is heard on the phone and the phone's 440 Hz tone on the speakers. The same when Answer is pressed in the
+notification before the link could open: the voice came 7 s after the click, once the phone could be reached. A phone that does not negotiate the voice's codec (before the Hands-Free Profile 1.6 of 2011) can only bring the
+sound itself: PipeWire 1.6.12 opens the voice link it is asked for and then drops it (`hfp_hf_transport_activate` keeps nothing of `sco_do_connect`), so "Move Here" says that the sound stayed there. **Not verified**: a
+real phone; which apps an Android phone gives to its hands-free equipment; and what a phone does with a call answered by hand, or with its earphones on, now that this computer is one more hands-free set beside it.
+
 **The sound stays on the phone until someone answers here.** By default PipeWire takes any call's sound as soon as the phone offers it, so a phone in a pocket answered by hand would
 be heard on the desk. `RejectSCO` is set for each phone as it arrives. `grassfield-connect` stopped or absent, PipeWire goes back to its own rule.
 
 **Buttons in the capsule.** ADR-0074 P1 says that the capsule has none (Q-51.3). CN-12, accepted with Q-131, asks for Answer and Decline there: a call does not wait for a
 second click. The exception is a ringing phone call and nothing else. The owner kept them (Q-138).
 
+**The name in the bar** (added on 2026-12-29, asked by the owner). ADR-0074 leaves an item its symbol and its time. A phone's call has the caller's name between them for as long as it lasts: who one is talking to is
+what the bar is looked at for, and a call made on the phone has no capsule to say it.
+
 **What the engine adds** is the caller's name (its telephony plugin, open at pairing under "Say who is calling"), which many phones do not send over Bluetooth, and, for a
 phone that is not connected in Bluetooth, a notification that somebody calls.
+
+**A call's name comes from the phone's contacts** (added on 2026-12-29, before 1.0). The engine names the calls that come on a phone that has its app, an iPhone's notification names those it receives, and nothing named a call made on the phone, nor
+any call of a phone without the app: PipeWire reads a number, and nothing else, of what the Hands-Free Profile says. `PhoneBooks` reads the contacts once each time the link of the calls opens, through `obexd`, which lot C7 brought for an
+iPhone's messages: no new dependency, and one reading for both. Considered: asking the phone for the one number that calls (`Search`), which tells less but takes a session of one to several seconds while it rings, and which an iPhone is not
+known to answer; keeping the contacts on the disk, which names the first call sooner and leaves other people's names on this computer: refused. No switch of ours: the phone asks its owner, and the switch of its calls stops both. `obexd` runs
+for the reading alone. **Not verified**: a real phone, so neither how it asks its owner nor whether an iPhone shows its switch to a computer added before this.
 
 **A defect found on the way**, older than this lot: at 1.25 a capsule clamped to the bar's right inset changed its size while it was coming, since a popup learns its scale only once
 shown, and sway drew nothing. It now takes the bar's scale. Whether Hyprland drew it is not known.

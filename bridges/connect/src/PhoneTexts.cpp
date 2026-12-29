@@ -18,16 +18,26 @@ namespace gf::connect {
 
     namespace {
         const QString kWindow = QStringLiteral("org.grassfield.Messages");
+        const QString kWho    = QStringLiteral("messages");
 
         qint64 now() { return QDeadlineTimer::current().deadline(); }
     }
 
-    PhoneTexts::PhoneTexts(Bluetooth& bluetooth, Grants& grants, const QDBusConnection& sessionBus, const QString& folder, const Units& units, QObject* parent)
-        : QObject(parent), m_bluetooth(bluetooth), m_grants(grants), m_bus(sessionBus), m_folder(folder), m_obex(sessionBus, units), m_handsFree(bluetooth, units),
+    PhoneTexts::PhoneTexts(Bluetooth& bluetooth, Grants& grants, Obex& obex, PhoneBooks& books, const QDBusConnection& sessionBus, const QString& folder, const Units& units,
+                           QObject* parent)
+        : QObject(parent), m_bluetooth(bluetooth), m_grants(grants), m_obex(obex), m_books(books), m_bus(sessionBus), m_folder(folder), m_handsFree(bluetooth, units),
           m_window(kWindow, sessionBus, QDBusServiceWatcher::WatchForOwnerChange) {
         QDir(m_folder).removeRecursively();
         connect(&m_bluetooth, &Bluetooth::changed, this, &PhoneTexts::review);
         connect(&m_obex, &Obex::changed, this, &PhoneTexts::review);
+        connect(&m_books, &PhoneBooks::changed, this, [this](const QString& address) {
+            const auto phone = m_phones.find(address);
+            if (phone == m_phones.end())
+                return;
+            phone->contacts = m_books.of(address);
+            search(address);
+            emit changed(address, -1);
+        });
         // A phone that does not say when a message comes is asked while somebody reads them.
         m_poll.setInterval(kPollMs);
         connect(&m_poll, &QTimer::timeout, this, [this] {
@@ -97,7 +107,7 @@ namespace gf::connect {
                 here.append(phone.address);
         }
         m_handsFree.want(m_inviting || wanted);
-        m_obex.want(!here.isEmpty());
+        m_obex.want(kWho, !here.isEmpty());
 
         // obexd's objects are worth nothing once it is gone.
         const bool other = std::exchange(m_owner, m_obex.owner()) != m_obex.owner();
@@ -115,18 +125,15 @@ namespace gf::connect {
             news          = true;
             phone.session = new TextSession(m_bus, m_owner, address, m_folder, this);
             connect(phone.session, &TextSession::changed, this, [this, address] {
-                // Nobody can be found in a list that is not read.
-                if (state(address) != State::Ready)
-                    search(address);
+                // Its owner allows the messages first, then the contacts.
+                if (state(address) == State::Ready)
+                    m_books.need(address, kWho, true, PhoneBooks::kTries);
+                else
+                    search(address); // nobody can be found in a list that is not read
                 emit stateChanged();
                 emit changed(address, -1);
             });
             connect(phone.session, &TextSession::listed, this, [this, address](const QList<mail::Entry>& entries, bool whole) { listed(address, entries, whole); });
-            connect(phone.session, &TextSession::contacts, this, [this, address](const Contacts& contacts) {
-                m_phones[address].contacts = contacts;
-                search(address);
-                emit changed(address, -1);
-            });
         }
         if (news)
             emit stateChanged();
@@ -134,6 +141,7 @@ namespace gf::connect {
 
     void PhoneTexts::drop(const QString& address) {
         Phone phone = m_phones.take(address);
+        m_books.need(address, kWho, false);
         retire(phone.look);
         for (const Search& one : std::as_const(phone.searches))
             one.found({});

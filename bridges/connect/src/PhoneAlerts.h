@@ -54,6 +54,8 @@ namespace gf::connect {
         // A message is shown without its answer field when the one who wrote was not found by then; the field can still come.
         static constexpr int kFindMs   = 1500;
         static constexpr int kMaxReply = 2000;
+        // A call is notified a moment before or after it rings over Bluetooth, where the menu bar shows it.
+        static constexpr int kRingMs = 1200;
 
       signals:
         void changed(); // phones(), available(), here(), inviting()
@@ -67,6 +69,7 @@ namespace gf::connect {
             Post                   post  = {};
             bool                   held  = false; // not sent yet: the one who wrote is looked for
             QString                to    = {};    // whom an answer goes to
+            bool                   ringing = false; // a call
         };
 
         void  review();

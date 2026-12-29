@@ -665,7 +665,9 @@ Scope {
             // Width of an item for the crowding decision: the glyph, and its text at the widest digits of its form.
             function ongoingWidth(item: var): real {
                 const text = win.ongoingText(item);
-                return statusIconWidth + (text !== "" ? Tokens.spacingXs + ongoingDigits.advanceWidth * text.length : 0);
+                const name = OngoingLogic.barName(item);
+                return statusIconWidth + (name !== "" ? Tokens.spacingXs + Math.min(Math.ceil(ongoingNames.advanceWidth(name)), Tokens.ongoingCallNameMaxWidth) : 0)
+                    + (text !== "" ? Tokens.spacingXs + ongoingDigits.advanceWidth * text.length : 0);
             }
             // "Microphone in use: Firefox", as the tooltip and assistive technologies say it.
             readonly property string inputUseText: {
@@ -752,8 +754,9 @@ Scope {
                 const trays = Settings.menubarShowTrayItems ? TrayHost.items : [];
                 for (let i = 0; i < trays.length; i++)
                     list.push({key: "tray" + i, width: statusIconWidth, optional: true});
+                const holding = OngoingLogic.holding(ongoingItems);
                 for (let i = 0; i < ongoingItems.length; i++)
-                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: ongoingItems[i].stays !== true});
+                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: !holding.includes(ongoingItems[i])});
                 if (Settings.menubarShowScreenCapture)
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)
@@ -1992,6 +1995,22 @@ Scope {
                                     name: ongoingButton.modelData.ended === true && ongoingButton.modelData.outcome === "done" ? "checkmark" : OngoingLogic.symbolOf(ongoingButton.modelData.kind)
                                 }
 
+                                // A phone's call: who it is with, for as long as it lasts.
+                                ElidedText {
+                                    objectName: "menubar-ongoing-name"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    // Its capsule shows the whole name (Q-51.4).
+                                    tipEnabled: false
+                                    visible: text !== ""
+                                    textFormat: Text.PlainText
+                                    text: OngoingLogic.barName(ongoingButton.modelData)
+                                    width: Math.min(implicitWidth, Tokens.ongoingCallNameMaxWidth)
+                                    color: win.barText
+                                    font.family: Appearance.fontFamily
+                                    font.pixelSize: Tokens.typographyMenuSize
+                                    font.weight: Tokens.typographyMenuWeight
+                                }
+
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: text !== ""
@@ -2007,7 +2026,13 @@ Scope {
                             }
                         }
 
-                        // The widest digit of the bar's font, for ongoingWidth.
+                        // The names and the widest digit in the bar's font, for ongoingWidth.
+                        FontMetrics {
+                            id: ongoingNames
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyMenuSize
+                            font.weight: Tokens.typographyMenuWeight
+                        }
                         TextMetrics {
                             id: ongoingDigits
                             text: "0"

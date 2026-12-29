@@ -34,12 +34,18 @@ namespace gf::connect {
         // By name.
         void                 sort();
         const QList<Person>& people() const { return m_people; }
-        // Whose number or address it is, nullptr when it is nobody's.
+        // Whose number or address it is, nullptr when it is nobody's. A number of seven or eight digits is the one of a longer number that
+        // ends with it, unless two people have such a number.
         const Person* whose(const QString& address) const;
 
       private:
+        struct End {
+            QString   same; // sameAs()
+            qsizetype whose;
+        };
         QList<Person>              m_people;
         QHash<QString, qsizetype>  m_whose; // by sameAs()
+        QMultiHash<QString, End>   m_ends;  // of the numbers, by their last seven digits
     };
     // Many cards one after the other.
     Contacts contactsOf(const QByteArray& cards);
