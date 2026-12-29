@@ -774,7 +774,8 @@ Window {
                             return qsTr("There is nothing to restore: this version is the current one.");
                         const what = DisplayName.text(Versions.nameOf(root.target));
                         return root.gone ? qsTr("“%1” is no longer there: it comes back to its place.").arg(what)
-                                         : qsTr("“%1”: Replace moves the current version to the Trash first.").arg(what);
+                            : root.onFolder ? qsTr("“%1”: Replace moves the current folder to the Trash first, with the items added since.").arg(what)
+                                            : qsTr("“%1”: Replace moves the current version to the Trash first.").arg(what);
                     }
                     Accessible.role: root.message !== "" ? Accessible.AlertMessage : Accessible.StaticText
                     Accessible.name: text

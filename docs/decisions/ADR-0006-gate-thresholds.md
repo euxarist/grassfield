@@ -21,7 +21,7 @@ The 60 s sample is not a 10-minute idle run (P1 needs an owner-run idle measurem
 | P2 | grassfield-shell RSS ≤ 458 MB + 150 MB = **608 MB** after 10 min with Dock, menu bar, Overview opened once |
 | P3† | unchanged (≥ 95 % frames < 16.7 ms, Balanced) — method fixed in M1 (Hyprland `debug.overlay` is visual only; use `wp_presentation` timestamps from a probe client) |
 | P4 | unchanged |
-| P5† | unchanged (≤ 2 s); **replaced** by the amendment of 2026-12-28 on P5 (from the shell's launch, no budget yet) |
+| P5† | unchanged (≤ 2 s); **replaced** by the amendment of 2026-12-28 on P5 (from the shell's launch); its budget is set by that of 2026-12-29 |
 | C1 | 8 h nested soak with scripted churn; a **1 h shortened soak** is acceptable for M1 exit if the full run is scheduled before M2 exit |
 | others | unchanged from §10 |
 
@@ -163,3 +163,24 @@ battery and no gate could say so.
 - **Every report says its power**, read by the tool itself (`gate_power`, `scripts/gates/lib.sh`), at the start and at the end where the measurement lasts.
 - **The thresholds of this ADR are those of mains.** Those on battery are the owner's to set (proposed in `docs/release/1.0-plan.md`, section 6); until then the tools
   measure on battery and give no verdict.
+
+## Amendment 2026-12-29 (the thresholds on battery, of the start and of a click)
+Decider: owner, 2026-12-29 (cahier Q-166), on the proposal of `docs/release/1.0-plan.md`, section 6. It replaces the last point of the amendment above and "Budget:
+none yet" in the one on P5.
+
+**What was measured first.** rc18 on the owner's laptop, on battery in Low Power Mode, after a restart (`docs/testing/runs/20261229T110100Z-ten-minutes-rc18-battery-restarted.md`):
+2.8 s from the shell's launch to usable (rc16: 17.3 s); 95 % of the openings within 153 ms for Apps and 59 ms for Search. Nothing was measured on mains yet.
+
+| Gate | On mains, Balanced | On battery, Low Power Mode |
+|---|---|---|
+| P1 | baseline + 0.5 point of one core (unchanged) | **baseline + 1 point**: the same work takes a processor at half the speed about twice the time |
+| P3, P3s | 95 % of the frames on time, 99 % for the signature gestures (unchanged) | **the same** (Q-164) |
+| P5 | **a median of 4 s**, the top of what OD-1 aimed at | **6 s**, once and a half |
+| A click: Apps, and Search | **95 % of the openings within 300 ms**, from the request to the first frame (`docs/specs/apps.md` A10) | **the same** |
+
+- **A click is judged by the ten-minute check** (`scripts/gates/ten-minutes.py`), on every published candidate. An opening that did not show counts as not within 300 ms. A surface
+  whose median is more than a fifth (and more than 20 ms) above the previous version's on the same power also fails: a slower candidate is corrected before anything else.
+- **Any other power has no verdict**, nor has one that changed on the way.
+- **P5 needs the power of the login**, which the journal does not say. `just gate-startup` takes this boot's login to be on the power of the moment it is run, and says so;
+  `--power mains` or `--power battery` says it for a saved journal or several boots, which have no verdict without it.
+- These are floors for the release, not aims: a change that makes a surface slower inside them is still a regression.

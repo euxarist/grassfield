@@ -22,6 +22,11 @@ Sheet {
         root.open();
     }
 
+    // How the last run went; the damage has its own message, above everything.
+    readonly property string code: root.place !== null ? Backups.lastState(root.place) : "new"
+    // The files that were not read, by name: how many show.
+    readonly property int shownNames: 5
+
     BackupWords {
         id: words
     }
@@ -30,11 +35,26 @@ Sheet {
         Column {
             spacing: Tokens.spacingMd
 
+            StateMessage {
+                objectName: "placeDamaged"
+                visible: root.place !== null && root.place.damaged
+                width: parent.width
+                leading: true
+                alert: true
+                text: qsTr("The last check found damaged data in this place. Add another place now, then remove this one.")
+            }
+
             SettingsGroup {
                 SettingsRow {
-                    readonly property string code: root.place !== null ? Backups.placeState(root.place) : "new"
-                    title: root.place !== null ? words.status(root.place) : ""
-                    subtitle: code === "new" || code === "ok" ? "" : words.reason(code)
+                    objectName: "placeState"
+                    title: root.place !== null ? words.stateText(root.code, root.place) : ""
+                    subtitle: root.place === null || root.code === "new" || root.code === "ok" ? "" : words.placeReason(root.code, root.place, root.backups.keep)
+                }
+                SettingsRow {
+                    objectName: "placeLast"
+                    visible: root.place !== null && root.place.lastSuccess > 0 && root.code !== "ok"
+                    title: qsTr("Last backup")
+                    valueText: root.place !== null ? words.whenAlone(root.place.lastSuccess) : ""
                 }
                 SettingsRow {
                     title: root.place !== null ? words.kind(root.place.kind) : ""
@@ -58,19 +78,19 @@ Sheet {
             }
 
             StateMessage {
-                visible: root.place !== null && root.place.damaged
-                width: parent.width
-                leading: true
-                alert: true
-                text: qsTr("The last check found damaged data in this place. Add another place now, then remove this one.")
-            }
-
-            StateMessage {
+                objectName: "placeUnread"
                 visible: root.place !== null && root.place.unread > 0
                 width: parent.width
                 leading: true
                 text: root.place !== null && root.place.unread === 1 ? qsTr("One file could not be read and is not in the last backup.")
                     : qsTr("%n files could not be read and are not in the last backup.", "", root.place !== null ? root.place.unread : 0)
+                detail: {
+                    if (root.place === null)
+                        return "";
+                    const known = root.place.unreadNames.slice(0, root.shownNames);
+                    const more = root.place.unread - known.length;
+                    return known.map(n => Backups.shortPath(n, root.backups.home)).concat(known.length > 0 && more > 0 ? [qsTr("and %n more", "", more)] : []).join("\n");
+                }
             }
 
             StateMessage {

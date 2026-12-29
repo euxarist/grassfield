@@ -3,7 +3,8 @@
 # percent of ONE core, from /proc/<pid>/stat
 # (utime + stime; pidstat/sysstat is not installed). Verdict: PASS when the summed mean CPU over the window is at most
 # <baseline> + 0.5 points (master-prompt §10 P1: "baseline + 0.5 pt of one core, 10 min idle"; the baseline is the
-# omarchy-shell's idle CPU, 0 when none is given, the strictest reading).
+# omarchy-shell's idle CPU, 0 when none is given, the strictest reading); + 1 point on battery in Low Power Mode, where the same
+# work takes a slower processor about twice the time (owner decision Q-166).
 #
 #   scripts/gates/idle-cpu.sh [--nested | --real | --pid PID[=label]]... [options]
 #     --nested         this tree's nested session: .dev/{shell,security,menu-bridge}.pid (records verified by start time)
@@ -14,7 +15,7 @@
 #     --baseline PCT   a baseline measured earlier (percent of one core), instead of --baseline-pid
 #     --seconds N      window length, default 600 (10 minutes)
 #     --interval S     sampling period, default 10 s
-#     --max-delta PCT  allowed excess over the baseline, default 0.5
+#     --max-delta PCT  allowed excess over the baseline, default 0.5, or 1 on battery in Low Power Mode
 #     --min-seconds N  a shorter window is INCONCLUSIVE, default 60
 #     --real-session   asserts that the --pid processes belong to the owner's real session (--real implies it); without it
 #                      a --pid measurement is never a PASS (it could be the nested shell)
@@ -23,7 +24,7 @@
 #
 # The desktop must be idle (nothing open, nothing moving): the script reports what it measured, not what the screen did.
 # Measured twice (owner decision Q-164): on mains in Balanced, and on battery in Low Power Mode. The power is printed, read at the start
-# and at the end; the threshold is that of mains, so any other power gives the numbers and NO VERDICT (exit 2).
+# and at the end; any other power, or one that changed, gives the numbers and NO VERDICT (exit 2).
 # Prints per process: pid, name, samples, window, CPU ticks, mean and peak interval CPU, then what the programs it started and that ended
 # used, in the window and since it began (GF-RQ-401: P1 counts the process alone, and a login's work is done by programs that are gone
 # when it is measured; read, not judged); then one verdict line. Measure at least 15 minutes after the login: the first minutes are its work.
@@ -33,7 +34,7 @@ root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 # shellcheck source=lib.sh
 . "$root/scripts/gates/lib.sh"
 
-seconds=600 gatesec=600 interval=10 maxdelta=0.5 minseconds=60 baseline="" baseline_pid="" nested=0 real=0 realsession=0
+seconds=600 gatesec=600 interval=10 maxdelta="" minseconds=60 baseline="" baseline_pid="" nested=0 real=0 realsession=0
 pids=() labels=()
 while (($#)); do
   case $1 in
@@ -78,6 +79,7 @@ for p in "${pids[@]}" ${baseline_pid:+"$baseline_pid"}; do
 done
 power0=$(gate_power)
 echo "P1: $(gate_power_text "$power0")"
+[[ -n $maxdelta ]] || { [[ $(gate_condition "$power0") == battery ]] && maxdelta=1.0 || maxdelta=0.5; }
 samples=0
 t_prev=$t_begin
 end=$(awk -v b="$t_begin" -v s="$seconds" 'BEGIN { printf "%.3f", b + s }')
@@ -147,7 +149,7 @@ if [[ -z $proxy ]]; then
 fi
 if [[ -z $proxy && -n $novote ]]; then
   gate_le "$total" "$bound" && side="within" || side="over"
-  echo "P1: MEASURED, NO VERDICT ($novote): sum $total % of one core over ${window} s, $samples samples, ${#pids[@]} process(es); $side the $bound % of mains (baseline $base + $maxdelta)"
+  echo "P1: MEASURED, NO VERDICT ($novote): sum $total % of one core over ${window} s, $samples samples, ${#pids[@]} process(es); $side $bound % (baseline $base + $maxdelta)"
   exit 2
 fi
 if gate_le "$total" "$bound"; then

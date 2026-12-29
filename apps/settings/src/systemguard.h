@@ -72,7 +72,7 @@ bool namesWallpaperTool(const QString &program);
 bool isActionProgram(const QString &program);
 
 // General > Backups (ADR-0104): the verbs of /usr/lib/grassfield/grassfield-backup that Settings runs, with exactly their arguments:
-//   state | now | stop            nothing
+//   state | now | stop | clouds | older | repair   nothing
 //   snapshots <id> | remove <id>  a place's identifier, 8 hexadecimal digits
 //   sheet <file>                  a clean absolute path
 //   setup | set | restore         nothing: the request is JSON on the standard input (`withRequest`), so no key is in a list of processes
