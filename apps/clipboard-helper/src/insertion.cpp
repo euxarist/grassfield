@@ -103,7 +103,12 @@ void Insertion::command(const QByteArray &line)
         m_sent = true;
         m_window = words.value(1).toLongLong();
         m_x11 = words.value(2) == "x11";
+        m_toCome = 1;
         m_unread.start(m_glyph.isEmpty() ? kCopyMs : kUnreadMs);
+    } else if (line == "AGAIN" && m_glyph.isEmpty() && m_sent) {
+        ++m_toCome;
+        if (m_state == State::GivenBack)
+            m_echo.start(kEchoMs); // it crossed the answer
     }
 }
 
@@ -273,6 +278,7 @@ void Insertion::copied(WaylandClipboard::Offer *offer)
         leaveCopy();
         return;
     }
+    --m_toCome;
     if (m_unwanted) {
         m_wl->release(offer);
         giveBack("");
@@ -302,7 +308,7 @@ bool Insertion::readCopy(WaylandClipboard::Offer *offer, const QByteArray &type)
     return true;
 }
 
-// A copy right after the end: the browser's second one, or the person's, which stays.
+// A copy right after the end: another one that the browser was asked for, or the person's, which stays.
 void Insertion::echoed(WaylandClipboard::Offer *offer)
 {
     m_replaced = true;
@@ -461,16 +467,17 @@ void Insertion::giveBack(const QByteArray &outcome)
         m_quit(0); // nothing was taken
         return;
     }
-    if (m_glyph.isEmpty() && m_sent) {
-        m_outcome = outcome;
+    m_outcome = outcome;
+    if (m_glyph.isEmpty() && m_toCome > 0)
         m_echo.start(kEchoMs);
-    }
     offerKept();
 }
 
 // The former copy, on the clipboard again.
 void Insertion::offerKept()
 {
+    if (m_replaced && --m_toCome <= 0)
+        m_echo.stop();
     m_replaced = false;
     m_wl->release(m_offer);
     m_offer = nullptr;

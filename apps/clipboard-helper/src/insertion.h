@@ -39,9 +39,9 @@ public:
     static constexpr int kUnreadMs = 10000;
     // How long a browser may take to copy its page's address after the keys.
     static constexpr int kCopyMs = 6000;
-    // The shell asks for that copy again while none comes (ResumeLogic.COPY_AGAIN_MS), and a busy browser may make two: how long after the end
-    // a copy of that address is no copy of the person's.
-    static constexpr int kEchoMs = 2000;
+    // The shell asks for that copy again while none comes ("AGAIN"), and a busy browser may then make several: how long after the end one of those
+    // still to come is no copy of the person's.
+    static constexpr int kEchoMs = 5000;
     static constexpr qsizetype kAddressBytes = 4096;
 
     using Output = std::function<void(const QByteArray &line)>;
@@ -57,7 +57,7 @@ public:
     // read and the line that names the window arrive together.
     std::function<void()> readCommands;
     // "SENT <pid>": the paste's keys are being sent to a window of that process (0 or absent: not known); "SENT <pid> x11": an X11 window,
-    // for which the compositor reads and writes. "CANCEL": there will be no paste.
+    // for which the compositor reads and writes. "AGAIN": the browser is asked for its copy once more. "CANCEL": there will be no paste.
     void command(const QByteArray &line);
     // The shell is gone: the former copy is given back and stays served.
     void shellGone();
@@ -100,7 +100,8 @@ private:
     bool m_x11 = false;
     bool m_unwanted = false; // the browser's copy is on its way, and nobody waits for it any more
     QByteArray m_outcome; // what was answered, "ADDRESS <address>" or the reason
-    QTimer m_echo; // runs for kEchoMs after the end
+    int m_toCome = 0; // the copies asked for that did not come
+    QTimer m_echo; // runs for kEchoMs after the end, while some are to come
     bool m_replaced = false; // the former copy, given back, was replaced by another one
     QSocketNotifier *m_notifier = nullptr;
     QList<QPair<QByteArray, QByteArray>> m_kept;

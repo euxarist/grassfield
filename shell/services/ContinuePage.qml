@@ -253,8 +253,10 @@ Singleton {
         interval: Logic.COPY_AGAIN_MS[asked] || 0
         onTriggered: {
             // Not while something of the shell's is open over the browser: the person does something else.
-            if (root.pending !== null && !FocusReturn.anyOpen())
+            if (root.pending !== null && !FocusReturn.anyOpen()) {
+                root.pending.reader.write("AGAIN\n");
                 Compositor.dispatchRequest(Logic.keysRequest(root.pending.target, Logic.COPY_AGAIN));
+            }
             if (++asked < Logic.COPY_AGAIN_MS.length)
                 restart();
         }

@@ -857,6 +857,7 @@ start_insert a2 ins ""
 said a2 READY 5 >/dev/null
 # (This server writes what is copied, as the compositor does for an X11 window.)
 ins a2 "SENT $$ x11"
+ins a2 AGAIN
 srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
 check "address: the page's, as the browser copied it" "ADDRESS $page" "$(said a2 'ADDRESS .*' 5)"
 sleep 0.2
@@ -864,7 +865,7 @@ paste_is "address: the copy made before is back" ins "text/plain;charset=utf-8" 
 paste_is "address: in all its types" ins text/html "<b>copied before</b>"
 check "address: the history was asked nothing" "$offers" "$(count "$tmp/insh.out" '^O\|')"
 check "address: neither was Connect" "$heard" "$(count "$tmp/annb.out" '^O\|')"
-# A busy browser copies it once more, asked twice: the former copy is given back again.
+# Asked twice, a busy browser copies it once more: the former copy is given back again.
 srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
 sleep 0.3
 paste_is "address: a second copy of it changes nothing" ins "text/plain;charset=utf-8" "copied before"
@@ -882,6 +883,7 @@ start_insert a3 ins ""
 said a3 READY 5 >/dev/null
 receives=$(count "$tmp/ins.out" '^RECEIVE')
 ins a3 "SENT $$ x11"
+ins a3 AGAIN
 srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(hex secret)"
 check "address: a private window's is not told" "DONE private" "$(said a3 'DONE private' 5)"
 check "address: nor read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
@@ -891,6 +893,18 @@ srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(he
 sleep 0.3
 paste_is "address: after a second copy too" ins text/plain "copied before"
 check "address: not read either" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+# Asked once, the same address copied after it is the person's, and stays.
+start_insert a7 ins ""
+said a7 READY 5 >/dev/null
+ins a7 "SENT $$ x11"
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+said a7 'ADDRESS .*' 5 >/dev/null
+sleep 0.2
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+sleep 0.3
+check "address: copied by the person after it, it stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
 # What is no address of a page: a text, two lines, a file, one too long.
 n=0
 for text in 'a word' "https://example.org/
