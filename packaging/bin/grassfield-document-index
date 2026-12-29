@@ -1,0 +1,33 @@
+#!/bin/sh
+# The index of documents (localsearch, optional) reads their contents on the power adapter only (ADR-0027 amendment 4). localsearch 3.12 has
+# no setting left for it (index-on-battery is deprecated, and read by nothing), but an option of its start: without its extractor it goes on
+# following the names of the files and answering the searches, in the contents it has read already too.
+#
+#   grassfield-document-index PROGRAM...   starts the indexer (packaging/systemd/localsearch-3.service.d/10-grassfield.conf)
+#   grassfield-document-index --power      the power source changed (shell/services/Battery.qml): the indexer that runs starts again, only when
+#                                          it should now read what it leaves out, or the other way round
+#
+# In the Grassfield session only: elsewhere nothing would start it again on the adapter. A computer without UPower has no battery.
+unit=localsearch-3.service
+
+on_battery() {
+    [ "$(busctl --system --timeout=2 get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery 2>/dev/null)" = "b true" ]
+}
+
+if [ "${1:-}" = --power ]; then
+    pid=$(systemctl --user show --property=MainPID --value "$unit" 2>/dev/null)
+    [ "${pid:-0}" -gt 0 ] 2>/dev/null || exit 0
+    if tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null | grep -qx -- --no-extractor; then
+        on_battery && exit 0
+    else
+        on_battery || exit 0
+    fi
+    exec systemctl --user --no-block try-restart "$unit"
+fi
+
+[ $# -gt 0 ] || exit 2
+# An older localsearch, without the option, still has the setting (packaging/dconf/grassfield.d/60-document-index.conf).
+if [ "${GRASSFIELD_SESSION:-}" = 1 ] && on_battery && "$1" --help 2>/dev/null | grep -q -- --no-extractor; then
+    exec "$@" --no-extractor
+fi
+exec "$@"

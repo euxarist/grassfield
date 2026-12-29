@@ -1,5 +1,5 @@
 # ADR-0027: Files search: scopes, backends and saved searches
-> Amended on 2026-12-25 (Amendment 1, at the end): the backends are a union completed by the disk, and "This Computer" is "Home".
+> Amended on 2026-12-25 (Amendment 1, at the end): the backends are a union completed by the disk, and "This Computer" is "Home". Amendment 4 (2026-12-29): contents are read on the adapter only, and found again.
 
 Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0). Before:
 Proposed (integrator, under owner delegation D-5); applied with the combined Files PR 3–5 (2026-11-01) · Date: 2026-10-26 · Decider: integrator
@@ -159,3 +159,19 @@ document; a person who keeps documents elsewhere adds the folder to `org.freedes
 
 **Rejected.** Taking the session's class back (contents would be searched nowhere, A4-23); an index of the whole home folder at a low priority (the disk is encrypted: the kernel's own threads write for
 it, at a priority of theirs).
+
+## Amendment 4 (2026-12-29): the index as localsearch 3.12 has it
+**What was seen.** The ten-minute check of rc18, on battery in Low Power Mode, shows localsearch's extractor at 18 % of a core. Read in localsearch 3.12.0 and tried on it with a stand-in for UPower:
+- its settings `index-on-battery` and `index-on-battery-first-time` are deprecated, and nothing reads them: on battery it only goes slower. Point 2 of amendment 3 was not true there;
+- `localsearch search -f` answers by the names only. Files and Search asked it that way: the contents that the index had read were found by neither. The suites, on stand-ins, could not see it.
+
+**Decision.**
+1. **On battery the indexer runs without its reader of contents** (`--no-extractor`, its own option): the names are followed, the searches answered, what was read before still found. Its unit
+   starts it through `packaging/bin/grassfield-document-index`, in the Grassfield session only. The shell tells that program when the power source has changed and stayed so for 15 s
+   (`shell/services/Battery.qml`): it starts the indexer again only when it should run otherwise, and then what is new is read.
+2. **Both callers ask without `-f`.**
+3. **The real program is tried**: `tests/shell/document_index.sh`, with localsearch among the packages of the continuous integration.
+
+**Consequences.** A document that arrives on battery is found by its name at once, by its contents once the computer is on the adapter. The two settings stay for an older localsearch.
+
+**Rejected.** Its `Pause` call: tried, the extractor goes on. Not starting it on battery: it is also what answers the searches.

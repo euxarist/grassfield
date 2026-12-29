@@ -216,7 +216,8 @@ def main(argv):
             print("whole")
         return 0
     end = time.monotonic() + SOURCE_SECONDS
-    contents = started(["localsearch", "search", "-f", "-l", str(KEEP), "--", query.strip()])
+    # Never -f: since localsearch 3.12 it answers by the names only.
+    contents = started(["localsearch", "search", "-l", str(KEEP), "--", query.strip()])
     index = started(["plocate", "-i", "-b", "-l", str(INDEX_LINES)] + (["-d", db] if db else []) + ["--"] + [pattern(w) for w in words])
     fresh = [path for _, path in walk(home, dirs, words)]
     known = names_from_index(answer(index, end), words, home)
