@@ -81,7 +81,7 @@ int Insertion::start()
         m_output("LOCKED");
         return 4;
     }
-    m_keepDeadline.start(kKeepReadMs);
+    m_keepDeadline.start(m_glyph.isEmpty() ? kKeepForPageMs : kKeepReadMs);
     m_wl->setCapturing(true); // the compositor answers with the selection as it is
     return 0;
 }

@@ -27,6 +27,8 @@ class Insertion : public QObject
 public:
     // How long the copy that is on the clipboard may take to hand its data over, before the glyph is offered.
     static constexpr int kKeepReadMs = 1500;
+    // The same before a page's address is asked for: nobody waits for a paste, and the copy may be that busy browser's own.
+    static constexpr int kKeepForPageMs = 4000;
     // What is kept to be given back, all types together.
     static constexpr qint64 kKeepBytes = 32LL * 1024 * 1024;
     // After the last read of the glyph: a window may read it once more (another type, the same one again).

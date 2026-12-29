@@ -58,7 +58,15 @@ function keysRequest(address, chords) {
 
 // The page's address is selected and copied, as every browser has it; then the page has the keyboard back.
 const COPY_ADDRESS = [["CTRL", "L"], ["CTRL", "C"]];
-const LEAVE_ADDRESS = [["", "Escape"]];
+function leaveAddress(app) {
+    // Escape only closes the suggestions when they are open, and a second one would go to the page when they are not. Chromium has a key
+    // for it. In Firefox that key forgets the page's field; opening the find bar and closing it does not, suggestions or not.
+    if (/chrome|chromium|brave|vivaldi|edge|opera|helium|thorium/i.test(app))
+        return [["CTRL", "F6"]];
+    if (/firefox|zen|librewolf|waterfox|floorp|icecat|mullvad|tor.?browser/i.test(app))
+        return [["CTRL", "F"], ["", "Escape"]];
+    return [["", "Escape"]];
+}
 
 // What is told of the session: the desktops in order, each with its windows; one whose desktop is not known (minimized, hidden) goes
 // with the first. `desktops` [{id, name}] ("" when the person gave it none), `windows` [{desktop, app, name, title, pid, url}].

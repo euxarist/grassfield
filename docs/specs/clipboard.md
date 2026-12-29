@@ -340,7 +340,7 @@ file), `tests/shell/emoji_insert.sh` (the command chain on stubs), `tests/unit/t
 | Emoji grid · Categories (accessible names) | Grille d’emojis · Catégories |
 
 ### A page's address (docs/specs/connect.md CN-25, ADR-0110)
-`grassfield-clipboard-helper --address` is the same loan the other way: the helper puts aside what is copied, as for a glyph (ES-7), takes the clipboard with nothing in it, and says `READY`. The shell writes `SENT <process>` (`SENT <process> x11` for an X11 window) and sends the browser its keys. The copy that
+`grassfield-clipboard-helper --address` is the same loan the other way: the helper puts aside what is copied, as for a glyph (ES-7; 4 s at most), takes the clipboard with nothing in it, and says `READY`. The shell writes `SENT <process>` (`SENT <process> x11` for an X11 window) and sends the browser its keys. The copy that
 follows is read when it has text and is no password's, and is the address when that process alone wrote it (the compositor, for an X11 window) and it has 4,096 bytes at most; the end is `ADDRESS <address>` for one line that begins with `http://` or `https://`, else `DONE private` (marked as a
 password: a private window), `DONE none` (something else, or nothing within 6 s) or `DONE cancelled` (another program copied something at that moment, or something was copied before the keys left: it stays). In every other case the former copy is given back; when there was none, or it was a password's, the clipboard is empty.
 `CANCEL`, or the end of the shell, after the keys: the loan goes on until the browser's copy came, unread, or until those 6 s are over, for that copy would take the place of the one given back.

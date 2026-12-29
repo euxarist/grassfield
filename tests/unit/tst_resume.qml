@@ -115,7 +115,12 @@ TestCase {
         verify(copy.indexOf('pressed = front(); if pressed then send(c[1], c[2], "down")') > 0, copy);
         verify(copy.indexOf('window = "address:0xab12"') > 0, copy);
         verify(copy.indexOf('{ { "CTRL", "L" }, { "CTRL", "C" } }') > 0, copy);
-        verify(Logic.keysRequest("ab12", Logic.LEAVE_ADDRESS).indexOf('{ { "", "Escape" } }') > 0);
+        for (const app of ["org.grassfield.Sanaga", "org.gnome.Epiphany", "qutebrowser", ""])
+            verify(Logic.keysRequest("ab12", Logic.leaveAddress(app)).indexOf('{ { "", "Escape" } }') > 0, app);
+        for (const app of ["firefox", "org.mozilla.firefox", "firefox-developer-edition", "zen", "app.zen_browser.zen", "librewolf", "Tor Browser"])
+            verify(Logic.keysRequest("ab12", Logic.leaveAddress(app)).indexOf('{ { "CTRL", "F" }, { "", "Escape" } }') > 0, app);
+        for (const app of ["chromium", "google-chrome", "brave-browser", "microsoft-edge", "vivaldi-stable", "helium", "com.google.Chrome"])
+            verify(Logic.keysRequest("ab12", Logic.leaveAddress(app)).indexOf('{ { "CTRL", "F6" } }') > 0, app);
         for (const no of ["", undefined, null, "ab12\" })--", "zz", "0x"])
             compare(Logic.keysRequest(no, Logic.COPY_ADDRESS), "", String(no));
     }

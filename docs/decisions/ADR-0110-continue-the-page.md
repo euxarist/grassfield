@@ -22,7 +22,7 @@ Ways looked at:
 ## Decision
 
 1. **The browser is asked as a person would ask it.** On the command, the window in front gets Ctrl+L then Ctrl+C, sent to it alone and only while it is the
-   active one, then Esc, after which the page has the keyboard back where it was. (Tried with Chromium 159 and Firefox 162.)
+   active one, then the keys that give the page its keyboard back where it was: Ctrl+F6 in Chromium's family, Ctrl+F then Esc in Firefox's, Esc elsewhere. The page itself receives none of these last ones. (Tried with Chromium 159 and Firefox 162.)
 2. **The clipboard is lent, and given back.** The clipboard's helper, started for this one reading (`--address`), puts aside what is copied, in all its types,
    and gives it back once the address is read, as it does for an emoji (ES-7). Neither the history nor Connect takes that copy for one of the person's.
 3. **Only that window's copy is an address**: the process that wrote it must be the window's (the compositor, for an X11 window), it must be one line, and http or https

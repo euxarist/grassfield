@@ -134,7 +134,7 @@ Singleton {
         if (!line.startsWith("ADDRESS ") && !line.startsWith("DONE"))
             return; // it could not work: its end says so
         if (p.sent)
-            Compositor.dispatchRequest(Logic.keysRequest(p.target, Logic.LEAVE_ADDRESS));
+            Compositor.dispatchRequest(Logic.keysRequest(p.target, Logic.leaveAddress(p.window.app)));
         if (line === "DONE private")
             root.end("private", qsTr("A private page stays here"));
         else if (line === "DONE none")
