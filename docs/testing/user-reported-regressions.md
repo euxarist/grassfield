@@ -1004,6 +1004,17 @@ None of these reports came with a diagnostic report.
   on mains, and the reporter's word that the wait is gone, are pending. No gate measured a click: step 4 of `docs/release/1.0-plan.md`
 - First shipped version: 1.0.0-rc17
 
+### URR-077: The computer fails during a Google Meet call
+- Status: open
+- Severity (1.0 threshold): high until the cause is known
+- Reported: 2026-12-29, owner, version not said, rc18 the day's published one ("pendant un appel Google Meet sur le PC, il plante beaucoup": during a call, it crashes a lot;
+  heavy sites and heavy work must not be able to bring the system down; diagnostic report: no)
+- Reproduction: a Google Meet call on the owner's laptop. Not known yet: what fails (the browser, the picture, the session, the whole computer), on mains or battery
+- Cause: not known. Read in the code: the slowing of the apps one cannot see (ADR-0048) leaves out every app with sound or a camera open, so it should not touch a call. A
+  measure on the computer is asked first: `scripts/gates/heavy-check.py`, during a call
+- Fix: none yet
+- Verification: none yet
+
 ### Requests of December that are not failures
 
 Pull requests 95 to 137 also brought ideas. They were not defects, and they were taken on 26 December with their authors: the menu on the Dock's
@@ -1095,3 +1106,4 @@ Its 514 findings are not reports of a person, so they have no URR number: they a
 | URR-074 | A new window grew from its own centre and stretched slow apps | medium | fixed in source |
 | URR-075 | A floating window stayed over a full-screen one after switching back | medium | fixed in source |
 | URR-076 | Every click made the person wait, in every app, on battery and in Low Power Mode | high | fixed in source |
+| URR-077 | The computer fails during a Google Meet call | high | open |

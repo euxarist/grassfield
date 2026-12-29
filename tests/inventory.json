@@ -687,6 +687,7 @@
  {"path": "tests/shell/qt_platform_theme.sh", "layer": "logic"},
  {"path": "tests/shell/cursor_env.sh", "layer": "logic"},
  {"path": "tests/shell/session_end.sh", "layer": "logic"},
+ {"path": "tests/shell/heavy_check.sh", "layer": "logic"},
  {"path": "tests/shell/lid.sh", "layer": "logic"},
  {"path": "tests/shell/display_use.sh", "layer": "logic"},
  {"path": "tests/shell/text_editor_default.sh", "layer": "logic"},

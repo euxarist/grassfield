@@ -49,6 +49,12 @@ Restart the computer first: the start it prints is the boot's first, and it says
 **No threshold yet**: the numbers have no verdict until the owner sets one (`docs/release/1.0-plan.md` section 6). `docs/specs/apps.md` A10 asks for 300 ms from the
 request to the first frame. Offline test: `tests/shell/ten_minutes.sh` (stand-ins for the journal, the shell and the power).
 
+### When a heavy site or app brings something down
+`scripts/gates/heavy-check.py`, one file like the ten-minute check, run in the session during the heavy work itself (a video call). It only reads: the starts of the computer that
+ended without shutting down, the programs that crashed, what the kernel said of memory, the graphics card, heat and disks, and the session's services that failed, over
+seven days; then, for thirty seconds, the processor's speed and heat, the memory, how long programs wait for either, who uses the most, and how long the compositor takes
+to answer. It has no verdict: it says where to look (URR-077). Offline test: `tests/shell/heavy_check.sh`.
+
 ## P2 and the security process (ADR-0041 step 1; S2 of 2026-11-08)
 P2 counts both Quickshell processes of the session: the UI (`grassfield-shell`) and the security process
 (`grassfield-security`, the lock, idle and the sleep inhibitor since S2). `just gate-rss --nested` sums the security
