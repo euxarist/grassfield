@@ -96,15 +96,18 @@ T.AbstractButton {
     // The leading column: the check box, then the symbol or the picture.
     readonly property real leadWidth: (root.check ? checkBox.width : 0) + (root.check && (root.hasSymbol || root.hasPicture || root.hasMark) ? Tokens.spacingSm : 0)
         + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : Math.max(root.leadingWidth, root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0))
-    readonly property real labelX: Tokens.settingsRowInset + (root.leadWidth > 0 ? root.leadWidth + Tokens.spacingMd : 0)
+    // What the row holds stands on whole device pixels when the row does (PixelGrid, ADR-0073): the inset is 12.5 of them at 1.25, where
+    // an edge is soft and a letter loses a column (GF-RQ-301).
+    readonly property real inset: root.grid(Tokens.settingsRowInset)
+    readonly property real labelX: root.grid(root.inset + (root.leadWidth > 0 ? root.leadWidth + Tokens.spacingMd : 0))
     // The trailing column: the chevron, the count and the value, then the controls before them.
-    readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Appearance.symbolSize(Tokens.settingsNavChevronSize) + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
+    readonly property real trailEnd: root.width - root.grid(root.navigation ? Tokens.settingsNavChevronInset + Appearance.symbolSize(Tokens.settingsNavChevronSize) + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
     readonly property real badgeWidth: countBadge.visible ? countBadge.width + Tokens.settingsNavValueGap : 0
     readonly property bool hasControls: slot.visibleChildren.length > 0
     readonly property bool popupAlone: slot.visibleChildren.length === 1 && (slot.visibleChildren[0] as ComboBox)?.inline === true
     readonly property real valueNatural: root.valueText !== "" ? Math.ceil(valueMetrics.advanceWidth) : 0
     // Beside the controls, the labels get what the controls leave; a wide control takes the trailing half.
-    readonly property real sideControlWidth: !root.hasControls ? 0 : root.wide ? Math.round((root.trailEnd - root.labelX - Tokens.spacingLg) / 2) : slot.implicitWidth
+    readonly property real sideControlWidth: !root.hasControls ? 0 : root.wide ? root.grid((root.trailEnd - root.labelX - Tokens.spacingLg) / 2) : slot.implicitWidth
     readonly property real sideLabelWidth: root.trailEnd - root.badgeWidth - root.labelX
         - (root.hasControls ? root.sideControlWidth + Tokens.spacingLg : 0) - (root.valueNatural > 0 ? Math.min(root.valueNatural, root.maxValueWidth) + Tokens.spacingSm : 0)
     // A value never takes more than the room past the label column.
@@ -131,6 +134,10 @@ T.AbstractButton {
         : Math.max(labels.implicitHeight + 2 * Tokens.spacingSm, Math.max(slot.implicitHeight, root.leadHeight, root.valueText !== "" ? Math.ceil(valueLine.height) : 0) + 2 * root.controlPad)
     // The labels' middle in a side-by-side row; the top of the labels in a stacked one.
     readonly property real middle: root.separator + (root.height - root.separator) / 2
+
+    function grid(v: real): real {
+        return PixelGrid.snap(v, root.pixelRatio);
+    }
 
     text: root.title
     width: parent ? parent.width : implicitWidth
@@ -179,8 +186,8 @@ T.AbstractButton {
     background: Item {
         Rectangle {
             visible: root.separator > 0 && !root.selected
-            x: Tokens.settingsRowInset
-            width: parent.width - 2 * Tokens.settingsRowInset
+            x: root.inset
+            width: parent.width - 2 * root.inset
             height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
         }
@@ -237,8 +244,8 @@ T.AbstractButton {
 
     contentItem: Item {
         // The labels' block: centred beside the controls, or at the top of a stacked row.
-        readonly property real labelsTop: root.stacked ? root.separator + Tokens.spacingSm + Math.max(0, (root.labelsHeight - labels.implicitHeight) / 2)
-            : Math.round(root.middle - labels.implicitHeight / 2)
+        readonly property real labelsTop: root.stacked ? root.grid(root.separator + Tokens.spacingSm + Math.max(0, (root.labelsHeight - labels.implicitHeight) / 2))
+            : root.grid(root.middle - labels.implicitHeight / 2)
         readonly property real leadMiddle: root.stacked ? root.separator + Tokens.spacingSm + root.labelsHeight / 2 : root.middle
 
         // Made for a check row only: a plain row holds no hidden box.
@@ -246,8 +253,8 @@ T.AbstractButton {
             id: checkBox
             active: root.check
             visible: root.check
-            x: Tokens.settingsRowInset
-            y: Math.round(parent.leadMiddle - height / 2)
+            x: root.inset
+            y: root.grid(parent.leadMiddle - height / 2)
             sourceComponent: CheckBox {
                 enabled: root.checkEnabled
                 accessibleName: root.checkAccessibleName
@@ -260,8 +267,8 @@ T.AbstractButton {
             id: symbolIcon
             objectName: "rowSymbol"
             visible: root.hasSymbol && !root.hasPicture && root.symbolComponent === null
-            x: root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2
-            y: Math.round(parent.leadMiddle - height / 2)
+            x: root.grid(root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2)
+            y: root.grid(parent.leadMiddle - height / 2)
             name: root.symbol
             size: Tokens.settingsRowSymbolSize
             color: root.selected ? Appearance.colors.selectionText : root.symbolColor
@@ -272,16 +279,16 @@ T.AbstractButton {
             id: symbolItem
             objectName: "rowSymbolItem"
             active: root.symbolComponent !== null && !root.hasPicture
-            x: root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2
-            y: Math.round(parent.leadMiddle - height / 2)
+            x: root.grid(root.labelX - Tokens.spacingMd - Appearance.symbolSize(Tokens.settingsRowSymbolSize) + (Appearance.symbolSize(Tokens.settingsRowSymbolSize) - width) / 2)
+            y: root.grid(parent.leadMiddle - height / 2)
             sourceComponent: root.symbolComponent
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
         }
 
         AppIcon {
             visible: root.useAppIcon
-            x: root.labelX - Tokens.spacingMd - Tokens.settingsRowPictureSize
-            y: Math.round(parent.leadMiddle - height / 2)
+            x: root.grid(root.labelX - Tokens.spacingMd - Tokens.settingsRowPictureSize)
+            y: root.grid(parent.leadMiddle - height / 2)
             width: Tokens.settingsRowPictureSize
             height: width
             icon: root.appIcon
@@ -291,8 +298,8 @@ T.AbstractButton {
         Item {
             id: leadSlot
             visible: root.leadingWidth > 0
-            x: root.labelX - Tokens.spacingMd - root.leadingWidth
-            y: Math.round(parent.leadMiddle - height / 2)
+            x: root.grid(root.labelX - Tokens.spacingMd - root.leadingWidth)
+            y: root.grid(parent.leadMiddle - height / 2)
             width: root.leadingWidth
             height: childrenRect.height
         }
@@ -366,8 +373,8 @@ T.AbstractButton {
             visible: root.valueText !== ""
             // The natural width comes from TextMetrics, not from this Text's implicitWidth, which changes as the text elides.
             width: Math.min(root.valueNatural, root.maxValueWidth)
-            x: (root.stacked || !root.hasControls ? root.trailEnd - root.badgeWidth : slot.x - Tokens.spacingSm) - width
-            y: root.stacked ? parent.labelsTop + (titleText.visible ? titleText.y : 0) : Math.round(root.middle - height / 2)
+            x: root.grid((root.stacked || !root.hasControls ? root.trailEnd - root.badgeWidth : slot.x - Tokens.spacingSm) - width)
+            y: root.stacked ? parent.labelsTop + (titleText.visible ? titleText.y : 0) : root.grid(root.middle - height / 2)
             text: root.valueText
             horizontalAlignment: Text.AlignRight
             color: root.selected ? Appearance.colors.selectionText : Appearance.windowSecondary
@@ -381,24 +388,24 @@ T.AbstractButton {
             objectName: "rowControls"
             // Side by side: before the value's column end, centred on the row; stacked: under the labels, at the title's edge, but a pop-up
             // (its value is written at its end) stays with the other rows' controls (audit 2, A2b-15: it floated in the middle).
-            x: root.stacked && !root.popupAlone ? root.labelX : root.trailEnd - root.badgeWidth - width
-            y: root.stacked ? Math.round(root.separator + Tokens.spacingSm + root.labelsHeight + Tokens.spacingSm) : Math.round(root.middle - height / 2)
+            x: root.stacked && !root.popupAlone ? root.labelX : root.grid(root.trailEnd - root.badgeWidth - width)
+            y: root.stacked ? root.grid(root.separator + Tokens.spacingSm + root.labelsHeight + Tokens.spacingSm) : root.grid(root.middle - height / 2)
             width: root.wide ? (root.stacked ? root.trailEnd - root.badgeWidth - root.labelX : root.sideControlWidth) : implicitWidth
             spacing: Tokens.spacingSm
         }
 
         CountBadge {
             id: countBadge
-            x: root.trailEnd - width
-            y: Math.round(root.middle - height / 2)
+            x: root.grid(root.trailEnd - width)
+            y: root.grid(root.middle - height / 2)
             count: root.badge
         }
 
         Icon {
             id: chevron
             visible: root.navigation
-            x: root.width - width - Tokens.settingsNavChevronInset
-            y: Math.round(root.middle - height / 2)
+            x: root.grid(root.width - width - Tokens.settingsNavChevronInset)
+            y: root.grid(root.middle - height / 2)
             name: "chevron-right"
             size: Tokens.settingsNavChevronSize
             color: Appearance.withAlpha(root.selected ? Appearance.colors.selectionText : Appearance.colors.text, Tokens.settingsNavChevronOpacity)

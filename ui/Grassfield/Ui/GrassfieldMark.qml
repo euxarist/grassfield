@@ -31,6 +31,8 @@ Item {
     property string accessibleName: ""
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073); a host whose window cannot report it sets it.
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    // Qt Quick's software renderer runs no shader (Icon.qml).
+    readonly property bool software: root.GraphicsInfo.api === GraphicsInfo.Software
     // Told apart from other items by tests and scanners (tests/ci/mark_places.py).
     readonly property bool isGrassfieldMark: true
 
@@ -146,7 +148,7 @@ Item {
             id: tinted
             width: hills.width
             height: hills.height
-            visible: hills.status === Image.Ready && !tinted.failed
+            visible: hills.status === Image.Ready && !tinted.failed && !root.software
             opacity: root.color.a
             // Uniforms (names match shaders/glyph.frag).
             readonly property var source: hills
@@ -172,6 +174,22 @@ Item {
                 colorization: 1.0
                 colorizationColor: tinted.ink
                 opacity: tinted.opacity
+            }
+        }
+
+        // Qt's own tinted image under the software renderer, which runs no shader (Icon.qml, `software`).
+        Loader {
+            width: hills.width
+            height: hills.height
+            active: root.software
+            source: "IconSoftware.qml"
+            onLoaded: {
+                const drawn = item as IconSoftware;
+                drawn.fillMode = Image.Stretch;
+                drawn.source = Qt.binding(() => hills.source);
+                drawn.sourceSize = Qt.binding(() => hills.sourceSize);
+                drawn.color = Qt.binding(() => tinted.ink);
+                drawn.opacity = Qt.binding(() => tinted.opacity);
             }
         }
 

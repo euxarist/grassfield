@@ -223,9 +223,10 @@ SettingsPage {
             height: Tokens.settingsChartHeaderHeight
 
             SegmentedControl {
-                x: Tokens.settingsRowInset
-                y: Tokens.settingsRowInset
-                width: parent.width - 2 * Tokens.settingsRowInset
+                // The rows' inset on the device grid, as SettingsRow (GF-RQ-301).
+                x: PixelGrid.snap(Tokens.settingsRowInset, pixelRatio)
+                y: x
+                width: parent.width - 2 * x
                 height: Tokens.controlButtonHeight
                 fill: true
                 prominent: true

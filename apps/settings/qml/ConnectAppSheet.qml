@@ -68,7 +68,7 @@ Sheet {
 
             SegmentedControl {
                 objectName: "stores"
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: PixelGrid.snap((parent.width - width) / 2, pixelRatio)
                 accessibleName: qsTr("Store")
                 model: ConnectApp.STORES.map(s => ({id: s.id, text: s.name}))
                 value: root.store

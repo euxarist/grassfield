@@ -575,11 +575,12 @@ TestCase {
         Appearance.iconMode = "dark";
         const icon = createTemporaryObject(iconComponent, testCase, {shaderUrl: Qt.resolvedUrl("missing/icon.frag.qsb"), source: Qt.resolvedUrl("../fixtures/icons/blue-plate-white-glyph.svg")});
         verify(icon);
-        compare(icon.plainVisible, false, "with a working shader the effect draws");
-        // Whether a missing shader reports an error here depends on the scene graph (the software renderer never
-        // compiles shaders); where it does, the plain image takes over.
-        tryVerify(() => icon.effectItem.status !== ShaderEffect.Uncompiled || icon.effectFailed === false, 500, "status settles or stays uncompiled");
-        compare(icon.plainVisible, icon.effectFailed);
+        // The software renderer never compiles a shader and reports nothing: the plain image is there from the start (GF-RQ-006).
+        // Elsewhere it takes over once the missing shader is an error, at once or a frame later.
+        if (testCase.GraphicsInfo.api === GraphicsInfo.Software)
+            compare(icon.plainVisible, true);
+        tryCompare(icon, "effectFailed", true, 2000);
+        verify(icon.plainVisible);
     }
 
     // Files rows over an accent fill (selected, focused) pass overAccent down to the icon they draw (FileIcon -> TintedIcon/FolderIcon).

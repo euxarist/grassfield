@@ -45,6 +45,11 @@ T.Control {
     Accessible.description: root.currentIndex >= 0 ? root.model[root.currentIndex].text : ""
     Accessible.focusable: true
 
+    // Where segment `n` starts in fill mode, on the device grid (PixelGrid, ADR-0073).
+    function edge(n: int): real {
+        return PixelGrid.snap(root.width * n / root.model.length, root.pixelRatio);
+    }
+
     function step(direction: int): void {
         if (root.model.length === 0)
             return;
@@ -152,7 +157,8 @@ T.Control {
                 required property int index
                 readonly property bool selected: segment.index === root.currentIndex
 
-                width: root.fill && root.model.length > 0 ? root.width / root.model.length : PixelGrid.snapUp(label.implicitWidth + 2 * Tokens.spacingLg, root.pixelRatio)
+                // An equal share of the control, from one whole device pixel to another: 301 pixels in three make 100, 101 and 100.
+                width: root.fill && root.model.length > 0 ? root.edge(segment.index + 1) - root.edge(segment.index) : PixelGrid.snapUp(label.implicitWidth + 2 * Tokens.spacingLg, root.pixelRatio)
                 height: root.height
                 text: segment.modelData.text
                 hoverEnabled: true

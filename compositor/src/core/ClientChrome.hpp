@@ -55,17 +55,18 @@ namespace gf::chrome {
     // ---- P9: the decoration the client negotiated (owner report on 1.0.0-rc6: two title bars on Telegram and ArtCraft) ----
     // A Wayland client says whether it draws its own title bar through xdg-decoration (zxdg_toplevel_decoration_v1.set_mode:
     // client_side 1, server_side 2; unset_mode: the compositor's choice) or KDE's server-decoration
-    // (org_kde_kwin_server_decoration.request_mode: none 0, client 1, server 2; GTK 3 and GTK 4 announce their header bars
-    // there). Hyprland 0.56.2 answers server_side to every request of both (read from the binary: xdgModeOnRequestCSD and
+    // (org_kde_kwin_server_decoration.request_mode: none 0, client 1, server 2; GTK 3 announces its header bars there, GTK 4
+    // binds the manager and makes no object for a window with a header bar: measured with GTK 4.24.2 and libadwaita 1.10).
+    // Hyprland 0.56.2 answers server_side to every request of both (read from the binary: xdgModeOnRequestCSD and
     // kdeModeOnRequestCSD return 2) and keeps what the client asked (mostRecentlyRequested, public). The values are the
     // protocols' enums. What a request proves (review of 3ca47a4b, nested at 1.25): an xdg client_side request does not prove a
     // title bar (foot -o csd.preferred=client asks it, takes Hyprland's server_side answer and draws nothing; Chromium asks it
     // and draws its tab strip: S1b names it), and neither does the absence of any negotiation (imv binds no decoration manager
-    // and draws nothing). A KDE client request does (GTK's header bars draw themselves whatever the answer). A client that
-    // bound a decoration manager yet made no decoration object at all (Qt does that for every frameless window) proves only
-    // that it decorates itself or wants no decoration: it draws its own title bar when it also draws its own frame, its
-    // xdg window geometry inside its surface (the shadow margins Telegram's lib_ui sets through QtWayland's custom margins);
-    // a frameless window that draws nothing has none and keeps the plugin's titlebar (rc7 audit R7-REQ-01, owner 2026-11-08:
+    // and draws nothing). A KDE client request does (GTK 3's header bars draw themselves whatever the answer). A client that
+    // bound a decoration manager yet made no decoration object at all (Qt does that for every frameless window, GTK 4 for
+    // every header bar) proves only that it decorates itself or wants no decoration: it draws its own title bar when it also
+    // draws its own frame, its xdg window geometry inside its surface (GTK 4's shadow; the margins Telegram's lib_ui sets
+    // through QtWayland); a frameless window that draws nothing has none and keeps the plugin's titlebar (rc7 audit R7-REQ-01, owner 2026-11-08:
     // every window has its controls).
     inline constexpr uint32_t kXdgModeClientSide = 1;
     inline constexpr uint32_t kXdgModeServerSide = 2;

@@ -414,7 +414,8 @@ Window {
             SegmentedControl {
                 id: tabsControl
                 objectName: "tabs"
-                anchors.horizontalCenter: parent.horizontalCenter
+                // Centred from a whole device pixel (PixelGrid, GF-RQ-301), as every segmented control centred by its host.
+                x: PixelGrid.snap((parent.width - width) / 2, pixelRatio)
                 anchors.bottom: parent.bottom
                 // Wider than its row (a larger text size in a narrow window): the segments share the row and their labels
                 // elide, so none runs outside the track.

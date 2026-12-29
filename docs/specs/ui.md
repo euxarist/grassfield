@@ -352,6 +352,11 @@ lock and the login screen (R12 follow-up), the plugin's tiling preview (ADR-0075
 A2 on every phase tint and level in `tests/visual/test_contrast_tokens.py`. Not verified here: the glide on screen beside the
 wallpaper's crossfade (no nested session; `qs ipc call wallpaper phase <dawn|day|evening|night>` forces a phase there).
 
+**Without a graphics driver** (GF-RQ-006). Qt Quick's software renderer runs no shader and reports nothing. There, `Icon` and
+`GrassfieldMark` draw with `IconSoftware.qml` (Qt's own tinted image, loaded by its file's name so that a session with a driver never
+loads it), and `TintedIcon` draws the plain icon whatever the mode. The offscreen tests draw with this renderer: they see a symbol, a
+check mark and the mark's hills, not the shaders' own drawing (`tests/unit/tst_iconsoftware.qml`; `docs/testing/README.md`).
+
 ## Pixel grid (ADR-0073; docs/design-system.md section 16.1 Geometry; UI audit of 2026-12-12, C2 and P)
 
 - **One module**, `Grassfield.Ui/PixelGrid.js`: `ratio(window, fallback)`, `axisRatio(extent, r)` (along one side of a window
@@ -362,6 +367,9 @@ wallpaper's crossfade (no nested session; `qs ipc call wallpaper phase <dawn|day
   an item is in a window. An item binds `property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)`; a
   Window object passes itself; a Quickshell window passes itself too (its `devicePixelRatio`). Every shared component exposes
   `pixelRatio` (not read-only) so a host can set the output's scale if a window cannot report it (ADR-0073 decision 3).
+- **Text.** Its place is free, but for one: exactly between two device pixels, native text rounds the two edges of a letter apart and
+  loses a column of it ("M st" for "Mist", GF-RQ-301). An inset of 10 is 12.5 device pixels at 1.25: what places a text or a control
+  snaps its inset (`SettingsRow`, `SettingsGroup`, `SettingsPage`). `tests/unit/tst_pixelgrid.qml` fails on such a text.
 - **What is snapped.** Hairlines, seams and the Mist's edge and rim: one device pixel (`hairline`). Borders and strokes a token
   gives in logical pixels (`control.borderWidth`, `apps.borderWidth`, the rings, the Dock's lines, the capsule's outline and
   symbols): whole device pixels, at least one (`stroke`: 1 px at 1 and 1.25, 2 px at 2). Positions computed inside a component

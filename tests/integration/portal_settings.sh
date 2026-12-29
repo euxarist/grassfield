@@ -169,20 +169,22 @@ scenario() { # scenario <name> <yes|no|broken> [variant]: broken = the backend's
   # grassfield-portal-config first); omarchy45-bare = no link and "Hyprland", the Omarchy session as it is, and what the Grassfield
   # session was before this fix (the control); omarchy45-leftover = "Hyprland" with the link a Grassfield session left in the
   # user's directory (the Omarchy session after one); omarchy45-dangling = the Grassfield session with a link whose target is gone
-  # (Grassfield removed). Without a variant: the Grassfield session and no user file. Sets d, desktop, user_conf.
+  # (Grassfield removed); omarchy46 = the Grassfield session with Omarchy 4.6's routing in that file, which names its own file
+  # chooser (folio). Without a variant: the Grassfield session and no user file. Sets d, desktop, user_conf.
   d=$tmp/$1
   mkdir -p "$d/services" "$d/config" "$d/home" "$d/run" "$d/cfg" "$d/xdg"
   chmod 700 "$d/run"
   desktop=$session_desktop
   user_conf=$d/cfg/xdg-desktop-portal/hyprland-portals.conf
-  if [[ ${3:-} == omarchy45* ]]; then
+  if [[ ${3:-} == omarchy4* ]]; then
     mkdir -p "$d/cfg/xdg-desktop-portal"
     printf '[preferred]\ndefault=hyprland;gtk\norg.freedesktop.impl.portal.Secret=gnome-keyring\n' >"$user_conf"
+    [[ $3 == omarchy46* ]] && printf 'org.freedesktop.impl.portal.FileChooser=folio;gtk\n' >>"$user_conf"
     cp "$user_conf" "$d/omarchy-hyprland-portals.conf.orig"
   fi
   case ${3:-} in
-    omarchy45) GRASSFIELD_SESSION=1 XDG_CONFIG_HOME=$d/cfg HOME=$d/home sh "$tmp/portal-config" ;;
-    omarchy45-bare) desktop=Hyprland ;;
+    omarchy45 | omarchy46) GRASSFIELD_SESSION=1 XDG_CONFIG_HOME=$d/cfg HOME=$d/home sh "$tmp/portal-config" ;;
+    omarchy45-bare | omarchy46-bare) desktop=Hyprland ;;
     omarchy45-leftover)
       desktop=Hyprland
       GRASSFIELD_SESSION=1 XDG_CONFIG_HOME=$d/cfg HOME=$d/home sh "$tmp/portal-config"
@@ -195,6 +197,8 @@ scenario() { # scenario <name> <yes|no|broken> [variant]: broken = the backend's
   # installed. Its name is never owned on the private bus (the real one is not either); only the frontend's choice is read.
   printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.hyprland\nInterfaces=org.freedesktop.impl.portal.Screenshot;org.freedesktop.impl.portal.ScreenCast;org.freedesktop.impl.portal.GlobalShortcuts;\nUseIn=wlroots;Hyprland;sway;Wayfire;river\n' \
     >"$d/xdg/xdg-desktop-portal/portals/hyprland.portal"
+  [[ ${3:-} == omarchy46* ]] && printf '[portal]\nDBusName=org.freedesktop.impl.portal.desktop.folio\nInterfaces=org.freedesktop.impl.portal.FileChooser;\nUseIn=Hyprland\n' \
+    >"$d/xdg/xdg-desktop-portal/portals/folio.portal"
   printf '#!/bin/sh\necho $$ >%s/gtk.pid\nexport GF_TEST_BUS=1 GF_TEST_BUS_DIR=%s DBUS_SESSION_BUS_ADDRESS="$(head -n 1 %s/bus.address)"\nexec python3 -I %s gtk --log %s/gtk.log\n' \
     "$d" "$d" "$d" "$fakes" "$d" >"$d/gtk.sh"
   printf '[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.gtk\nExec=%s/gtk.sh\n' "$d" >"$d/services/gtk.service"
@@ -383,11 +387,24 @@ check bash -c '[[ $1 == *"Using grassfield.portal for org.freedesktop.impl.porta
   ( ! -r /usr/share/xdg-desktop-portal/portals/gnome-keyring.portal || $1 == *"Using gnome-keyring.portal for org.freedesktop.impl.portal.Secret"* ) ]]' _ "$got"
 desc="4c the link the session made points to the session's routing, and Omarchy's hyprland-portals.conf is byte for byte what the migration wrote"
 check bash -c '[[ $(readlink "$1/cfg/xdg-desktop-portal/grassfield-portals.conf") == "$2/xdg-desktop-portal/hyprland-portals.conf" ]] && cmp -s "$1/cfg/xdg-desktop-portal/hyprland-portals.conf" "$1/omarchy-hyprland-portals.conf.orig" && [[ ! -L $1/cfg/xdg-desktop-portal/hyprland-portals.conf ]]' _ "$d" "$tmp/gf"
+# Omarchy 4.6 names its own file chooser there (GF-RQ-105): the Open and Save panels stay Grassfield's in the Grassfield session.
+frontend_env() { tr '\0' '\n' <"/proc/$frontend_pid/environ" 2>/dev/null | sort | tr '\n' ' '; }
+fenv=$(frontend_env)
+fenv_dir=$d
+stop_bus
+chooser() { grep -oE "Using [a-z-]+\.portal for org\.freedesktop\.impl\.portal\.FileChooser" "$d/frontend.log" | sort -u | tr '\n' ';'; }
+scenario shadow46-control yes omarchy46-bare || exit 1
+desc="4c control: in the Omarchy 4.6 session the file chooser is Omarchy's [$(chooser)]"
+check test "$(chooser)" = "Using folio.portal for org.freedesktop.impl.portal.FileChooser;"
+stop_bus
+scenario shadow46 yes omarchy46 || exit 1
+got=$(call read-one org.gnome.desktop.interface gtk-theme)
+desc="4c with Omarchy 4.6's file, the Grassfield session keeps its panels and its Settings [$(chooser) $got]"
+check test "$(chooser)$got" = 'Using grassfield.portal for org.freedesktop.impl.portal.FileChooser;"Grassfield-multicolor-dark"'
 # What the frontend is given is what the session gave it, so is what the applications it launches (OpenURI, OpenFile,
 # autostart files of the Background portal) inherit: the user's XDG_CONFIG_HOME, the session's XDG_CURRENT_DESKTOP, no extra variable.
-fenv=$(tr '\0' '\n' <"/proc/$frontend_pid/environ" 2>/dev/null | sort | tr '\n' ' ')
 desc="4c the frontend's environment is the session's: XDG_CONFIG_HOME stays the user's, XDG_CURRENT_DESKTOP is the session's, nothing Grassfield-specific is added [$fenv]"
-check bash -c '[[ $1 == *" XDG_CONFIG_HOME=$2/cfg "* && $1 == *" XDG_CURRENT_DESKTOP=$3 "* && $1 != *GRASSFIELD_PORTAL* && $(tr " " "\n" <<<"$1" | grep -c .) == 8 ]]' _ " $fenv" "$d" "$session_desktop"
+check bash -c '[[ $1 == *" XDG_CONFIG_HOME=$2/cfg "* && $1 == *" XDG_CURRENT_DESKTOP=$3 "* && $1 != *GRASSFIELD_PORTAL* && $(tr " " "\n" <<<"$1" | grep -c .) == 8 ]]' _ " $fenv" "$fenv_dir" "$session_desktop"
 stop_bus
 # grassfield-portal-config on its own: it only runs in the Grassfield session, never overwrites a file of the user's, and
 # never touches Omarchy's hyprland-portals.conf.
