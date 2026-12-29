@@ -120,23 +120,39 @@ function validSlot(p, cols, rows) {
 // The order of two names, as Files sorts them: by the language's own order (accents and case beside their letter), and a number in
 // a name by its value ("Facture 2" before "Facture 10").
 function compareNames(a, b) {
-    const runs = s => String(s).match(/\d+|\D+/g) || [];
-    const x = runs(a);
-    const y = runs(b);
-    for (let i = 0; i < Math.min(x.length, y.length); i++) {
-        const both = /^\d/.test(x[i]) && /^\d/.test(y[i]);
-        const m = both ? x[i].replace(/^0+(?=\d)/, "") : x[i];
-        const n = both ? y[i].replace(/^0+(?=\d)/, "") : y[i];
-        const d = both ? (m.length - n.length || (m < n ? -1 : m > n ? 1 : 0)) : m.toLowerCase().localeCompare(n.toLowerCase());
+    return compareKeys(nameKey(a), nameKey(b));
+}
+
+// What two names are compared by, made once for each name: {name, runs: its runs of figures and of other characters}. A run of figures
+// is without its leading zeros, any other run in lower case.
+function nameKey(name) {
+    return {name: name, runs: (String(name).match(/\d+|\D+/g) || []).map(r => isFigures(r) ? r.replace(/^0+(?=\d)/, "") : r.toLowerCase())};
+}
+
+function isFigures(run) {
+    const c = run.charCodeAt(0);
+    return c >= 48 && c <= 57;
+}
+
+function compareKeys(x, y) {
+    const n = Math.min(x.runs.length, y.runs.length);
+    for (let i = 0; i < n; i++) {
+        const p = x.runs[i];
+        const q = y.runs[i];
+        // Most names of a folder of many begin alike, and the language's own order costs far more than this.
+        if (p === q)
+            continue;
+        const d = isFigures(p) && isFigures(q) ? p.length - q.length || (p < q ? -1 : 1) : p.localeCompare(q);
         if (d !== 0)
             return d;
     }
-    return x.length - y.length || (a < b ? -1 : a > b ? 1 : 0);
+    return x.runs.length - y.runs.length || (x.name < y.name ? -1 : x.name > y.name ? 1 : 0);
 }
 
-// Names in that order (stable: two names that sort alike keep a fixed order).
+// Names in that order (stable: two names that sort alike keep a fixed order). Each name is read once, not at each comparison: a desktop
+// of 10,000 files held the shell for more than a second each time it was laid out (GF-RQ-205).
 function sortNames(names) {
-    return names.slice().sort(compareNames);
+    return names.map(nameKey).sort(compareKeys).map(k => k.name);
 }
 
 // First free slot in column-first order from the top-right corner, or null when the grid is full.

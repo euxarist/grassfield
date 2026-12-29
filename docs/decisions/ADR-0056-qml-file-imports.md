@@ -209,7 +209,8 @@ quiet session.
 
 Follow-up, not done here: `AppsController.rebuildApps` (the Launchpad's list, 75 apps) runs as one 321 ms step on the main thread about
 4 s after "started", when the apps list becomes ready (a stutter after the start, not part of R1). It wants to be incremental or built
-on first use; the surfaces' windows could also be built one per frame.
+on first use; the surfaces' windows could also be built one per frame. (29 December 2026, GF-RQ-203: built on first use since amendment 2;
+measured again, the list takes 3 ms and the grid's cells the rest, now less than half of it: `docs/specs/apps.md` A10.)
 
 Consequences. A request in the first second after "started" still takes effect (delayed until the surface exists); a request older than
 5 s when the surface appears is dropped. Open until measured on the real session: the first-frame behaviour of windows built after the
@@ -245,7 +246,7 @@ first opening after the linger: request to surface built 4 to 7 ms (Overview), 1
 Overview chrome's first frame 74 to 107 ms; built and opened 537 to 557 MB, 30 s after closing 439 to 448 MB (Apps no longer keeps
 its 87 MB). Search's script folder watcher (inotifywait) goes with it.
 
-Limits. The first opening after 30 s out of use pays the build: Apps' grid cell pool and ranking cache are warmed at the first idle
+Limits. (29 December 2026: Apps' pool is filled after the first frame, out of sight, `docs/specs/apps.md` A10.) The first opening after 30 s out of use pays the build: Apps' grid cell pool and ranking cache are warmed at the first idle
 moment after the build (A10, P4), so the first keystroke of that opening may cost more than the later ones. `GRASSFIELD_SURFACE_LINGER_MS`
 (dev only, ADR-0019) shortens the linger for the tests; `deferred status` (dev) also says which surfaces are wanted.
 

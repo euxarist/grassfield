@@ -16,6 +16,26 @@ gate_ticks() { # <pid>
   echo $((f[11] + f[12]))
 }
 
+# The clock ticks of the programs a process started and that have ended (cutime + cstime, fields 16 and 17): not in gate_ticks.
+gate_child_ticks() { # <pid>
+  local stat rest
+  local -a f
+  stat=$(cat "/proc/$1/stat" 2>/dev/null) || return 1
+  rest=${stat##*) }
+  read -ra f <<<"$rest"
+  [[ -n ${f[14]:-} ]] || return 1
+  echo $((f[13] + f[14]))
+}
+
+# How long a process has run, in whole seconds.
+gate_age() { # <pid>
+  local began up hz
+  began=$(gate_start "$1") || return 1
+  read -r up _ </proc/uptime || return 1
+  hz=$(getconf CLK_TCK)
+  awk -v u="$up" -v b="$began" -v h="$hz" 'BEGIN { s = u - b / h; printf "%d", s < 0 ? 0 : s }'
+}
+
 # Start time (ticks since boot, field 22): a pid whose start time changed is another process.
 gate_start() { # <pid>
   local stat rest

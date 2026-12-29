@@ -450,6 +450,22 @@ TestCase {
         compare(Logic.sortNames(twins.slice().reverse()), twins, "one order for two names that sort alike");
     }
 
+    // GF-RQ-205: a full desktop was sorted by reading both names again at each comparison, a second and more for 10,000 files.
+    function test_aNameIsReadOnceToBeSorted() {
+        let read = 0;
+        const names = [];
+        for (let i = 0; i < 300; i++) {
+            const text = "file " + (i * 7 % 300) + ".txt";
+            names.push({toString: () => {
+                    ++read;
+                    return text;
+                }});
+        }
+        const sorted = Logic.sortNames(names);
+        compare(read, 300, "once each, whatever the number of comparisons");
+        compare(sorted.map(String).slice(0, 3).concat(String(sorted[299])), ["file 0.txt", "file 1.txt", "file 2.txt", "file 299.txt"]);
+    }
+
     // A4-16: more items than slots: the last slot says how many are not shown.
     function test_aFullDesktopSaysWhatItDoesNotShow() {
         const names = [];

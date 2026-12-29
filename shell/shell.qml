@@ -1136,6 +1136,7 @@ ShellRoot {
                 return;
             newestOpen = p.seq;
             replaying = true;
+            const waited = clock.elapsedMs() - p.at;
             try {
                 if (surface === "search") {
                     if (p.clip)
@@ -1145,6 +1146,9 @@ ShellRoot {
                 } else {
                     item.show();
                 }
+                // The surface times its opening from the request, which had to wait for it to be built (the line "open->visible").
+                if (item.openStartMs !== undefined)
+                    item.openStartMs -= waited;
             } finally {
                 replaying = false;
             }

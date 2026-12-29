@@ -1000,7 +1000,8 @@ None of these reports came with a diagnostic report.
 - Fix: 5b11e63dd, 0a1ad7106, ac84e4bb1, 7e0e056d4, 6a58f2be1 (merge 9e5e9c06d; ADR-0006 as amended on 2026-12-28, owner decision Q-164); regression tests:
   tests/shell/shell_unit.sh, tests/shell/state_file, tests/ci/import_order.py, tests/unit/tst_dockmodel.qml, tests/unit/tst_mousetrackpad.qml
 - Verification: the tests; the test machine and the test bench, which say what work is no longer done and not how long a click takes on the laptop; the reporter's check
-  on rc18, on mains and then on battery in Low Power Mode, is pending. No gate measured a click: step 4 of `docs/release/1.0-plan.md`
+  on rc18, on battery in Low Power Mode (29 December): Apps within 223 ms, Search within 74 ms, no limit met (`runs/20261229T064300Z-ten-minutes-rc18-battery.md`);
+  on mains, and the reporter's word that the wait is gone, are pending. No gate measured a click: step 4 of `docs/release/1.0-plan.md`
 - First shipped version: 1.0.0-rc17
 
 ### Requests of December that are not failures

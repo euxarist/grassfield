@@ -20,8 +20,10 @@ GridView {
     // Keep the scroll position when `items` is replaced (the installed apps changed), otherwise the view
     // returns to the top (a filter).
     property bool keepScroll: false
-    // True once the cell pool has been filled by warmPool().
+    // True once warmPool() has filled the cell pool, or a change of the list came first.
     property bool warmed: false
+    // The rows warmPool() keeps beyond the view while it fills the pool, else 0.
+    property int poolRows: 0
 
     // Deleting apps (ADR-0046), a static mode: while `editing` the removable apps stand on their plates with their Remove
     // buttons; `removable` is the controller's check of one item.
@@ -74,7 +76,7 @@ GridView {
     reuseItems: true
     // One row beyond the view is enough to scroll smoothly; the default buffer creates several more rows on every restore. While an item is
     // dragged every row stays: the cell that holds the pointer must not be reused as the grid scrolls.
-    cacheBuffer: dragItem !== null ? Math.max(cellHeight, contentHeight) : cellHeight
+    cacheBuffer: dragItem !== null ? Math.max(cellHeight, contentHeight) : cellHeight * (1 + poolRows)
     Accessible.role: Accessible.List
     Accessible.name: qsTr("Apps")
 
@@ -85,6 +87,9 @@ GridView {
     // The list is replaced in two steps (empty, then the new items): a filter reorders and drops most rows,
     // and rebinding the few pooled cells in view is much cheaper than diffing and moving every row.
     onItemsChanged: {
+        // What is typed comes first: no cell more than it needs.
+        poolFill.stop();
+        poolRows = 0;
         const y = contentY;
         scriptModel.values = [];
         scriptModel.values = items;
@@ -104,21 +109,30 @@ GridView {
         contentY = originY - topMargin;
     }
 
-    // Fills the pool of cells without painting anything. The first change of a freshly built view destroys the
-    // cells of the first layout and creates a second screenful (about 55 ms for 200 entries, offscreen), which
-    // the first keystroke would pay. forceLayout() does that now: the owner calls it while the window is not
-    // yet shown (idle time after the list is built), so neither the opening nor a keystroke pays. Once per view.
+    // Fills the pool of cells, out of sight. The first change of a freshly built view destroys the cells of its first layout and creates
+    // a second screenful, which the first keystroke would pay. One more screenful is created below the view instead, a row at a time so
+    // that no step is longer than a frame, then let go: the pool keeps it. What is on screen, a press or a drag is not touched. The owner
+    // calls it once the opening has been drawn, never before: the click that opens Apps would wait for it. Once per view.
     function warmPool(): void {
         if (warmed || items.length < 2)
             return;
         warmed = true;
-        scriptModel.values = items;
-        forceLayout();
-        scriptModel.values = [];
-        scriptModel.values = items.slice().reverse();
-        forceLayout();
-        scriptModel.values = items;
-        forceLayout();
+        poolFill.start();
+    }
+
+    Timer {
+        id: poolFill
+        // The next turn of the event loop: the row just asked for is laid out in between.
+        interval: 1
+        repeat: true
+        onTriggered: {
+            if (root.poolRows * root.cellHeight < root.height) {
+                ++root.poolRows;
+                return;
+            }
+            stop();
+            root.poolRows = 0;
+        }
     }
 
     // Near its top or its foot the grid scrolls under the drag.
