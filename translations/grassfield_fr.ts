@@ -9132,8 +9132,20 @@
         <translation>Appels de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>No phone connected in Bluetooth</source>
-        <translation>Aucun téléphone connecté en Bluetooth</translation>
+        <source>Connected, but its calls do not come here. Turn this off and on again to ask for them.</source>
+        <translation>Connecté, mais ses appels n’arrivent pas ici. Désactivez puis réactivez pour les redemander.</translation>
+    </message>
+    <message>
+        <source>Not connected. Bring it near this computer, with its Bluetooth on.</source>
+        <translation>Non connecté. Approchez-le de cet ordinateur, Bluetooth activé.</translation>
+    </message>
+    <message>
+        <source>Its calls show numbers. For names, allow contacts for this computer in the phone’s Bluetooth settings.</source>
+        <translation>Ses appels affichent des numéros. Pour voir les noms, autorisez les contacts pour cet ordinateur dans les réglages Bluetooth du téléphone.</translation>
+    </message>
+    <message>
+        <source>No phone in Bluetooth gives its calls</source>
+        <translation>Aucun téléphone en Bluetooth ne donne ses appels</translation>
     </message>
     <message>
         <source>Bluetooth…</source>
@@ -40088,6 +40100,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Numéro inconnu</translation>
     </message>
     <message>
+        <source>“%1” was added without its calls. In Bluetooth settings, forget it, then add it again.</source>
+        <translation>«&#xa0;%1&#xa0;» a été ajouté sans ses appels. Dans les réglages Bluetooth, oubliez-le, puis ajoutez-le à nouveau.</translation>
+    </message>
+    <message>
         <source>Hang Up</source>
         <translation>Raccrocher</translation>
     </message>
@@ -40098,6 +40114,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Incoming call on “%1”</source>
         <translation>Appel entrant sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Incoming %1 call on “%2”</source>
+        <translation>Appel %1 entrant sur «&#xa0;%2&#xa0;»</translation>
     </message>
     <message>
         <source>Decline</source>
@@ -40118,6 +40138,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The sound is on “%1”.</source>
         <translation>Le son est sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>%1 call on “%2”</source>
+        <translation>Appel %1 sur «&#xa0;%2&#xa0;»</translation>
     </message>
     <message>
         <source>On hold on “%1”</source>
@@ -40195,6 +40219,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>iPhone</source>
         <translation>iPhone</translation>
+    </message>
+    <message>
+        <source>Answer</source>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Refuser</translation>
     </message>
     <message>
         <source>Reply in WhatsApp Web</source>

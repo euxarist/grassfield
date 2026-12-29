@@ -4,3 +4,4 @@ Vos sauvegardes disent ce qui ne va pas et n’écrasent aucune autre fiche.
 La recherche et Fichiers retrouvent les documents par leur contenu, si localsearch est installé.
 Une longue question s’affiche en entier avant de quitter votre ordinateur.
 Connect garde le code à l’écran jusqu’à la réponse du téléphone, et dit pourquoi un transfert s’est arrêté.
+Pendant un appel sur votre téléphone, parlez depuis l’ordinateur et voyez avec qui.

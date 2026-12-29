@@ -28,14 +28,17 @@ set(CONNECT_LOGIC
     src/Telephony.cpp src/Telephony.h
     src/Bluetooth.cpp src/Bluetooth.h
     src/MediaPause.cpp src/MediaPause.h
+    src/CallLink.cpp src/CallLink.h
     src/Calls.cpp src/Calls.h
     src/AlertProtocol.cpp src/AlertProtocol.h
     src/AlertSession.cpp src/AlertSession.h
     src/Advertisement.cpp src/Advertisement.h
     src/PhoneAlerts.cpp src/PhoneAlerts.h
     src/TextProtocol.cpp src/TextProtocol.h
+    src/ObexWork.cpp src/ObexWork.h
     src/TextSession.cpp src/TextSession.h
     src/Units.cpp src/Units.h
+    src/PhoneBooks.cpp src/PhoneBooks.h
     src/PhoneTexts.cpp src/PhoneTexts.h
     src/Peer.cpp src/Peer.h
     src/Shown.cpp src/Shown.h
@@ -104,7 +107,7 @@ find_package(GTest)
 if(GRASSFIELD_BUILD_TESTS AND GTest_FOUND)
     enable_testing()
     add_executable(connect-unit-tests ../../tests/unit/connect/tst_connect.cpp ../../tests/unit/connect/tst_alerts.cpp
-                   ../../tests/unit/connect/tst_shared.cpp ../../tests/unit/connect/tst_iphone.cpp input/Typist.cpp ${CONNECT_LOGIC})
+                   ../../tests/unit/connect/tst_shared.cpp ../../tests/unit/connect/tst_iphone.cpp ../../tests/unit/connect/tst_calllink.cpp input/Typist.cpp ${CONNECT_LOGIC})
     target_include_directories(connect-unit-tests PRIVATE src input class ${BRIDGE})
     target_compile_definitions(connect-unit-tests PRIVATE GRASSFIELD_CONNECT_DBUS_XML="${CMAKE_CURRENT_SOURCE_DIR}/dbus/org.grassfield.Connect1.xml")
     target_link_libraries(connect-unit-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Network GTest::gtest PkgConfig::INPUT)

@@ -16,11 +16,15 @@ namespace gf::connect {
 
     namespace {
         constexpr int kNameLength = 80;
+        constexpr int kEnd        = 7; // digits: what a number has at the least once its country and its area are left out
+
+        // A number, as sameAs() has it, that can be the end of a longer one.
+        bool isLong(const QString& same) { return same.size() >= kEnd && std::all_of(same.cbegin(), same.cend(), [](QChar c) { return c >= QLatin1Char('0') && c <= QLatin1Char('9'); }); }
 
         // The lines of a card, joined again where they were folded (RFC 6350 3.2, and the soft breaks of quoted-printable).
         QList<QByteArray> linesOf(const QByteArray& card) {
             QList<QByteArray> out;
-            bool              soft = false;
+            bool              quoted = false, soft = false; // said once, in the first line of each
             for (QByteArray line : card.split('\n')) {
                 if (line.endsWith('\r'))
                     line.chop(1);
@@ -28,9 +32,11 @@ namespace gf::connect {
                     out.last() += line;
                 else if ((line.startsWith(' ') || line.startsWith('\t')) && !out.isEmpty())
                     out.last() += line.mid(1);
-                else
+                else {
+                    quoted = line.left(line.indexOf(':')).toUpper().contains("QUOTED-PRINTABLE");
                     out.append(line);
-                soft = out.last().endsWith('=') && out.last().toUpper().contains("QUOTED-PRINTABLE");
+                }
+                soft = quoted && out.last().endsWith('=');
                 if (soft)
                     out.last().chop(1);
             }
@@ -96,8 +102,11 @@ namespace gf::connect {
         if (person.name.isEmpty() || (person.numbers.isEmpty() && person.emails.isEmpty()) || m_people.size() >= People::kMaxPeople)
             return;
         for (const QString& address : person.numbers + person.emails) {
-            if (const QString same = sameAs(address); !same.isEmpty() && !m_whose.contains(same))
+            const QString same = sameAs(address);
+            if (!same.isEmpty() && !m_whose.contains(same))
                 m_whose.insert(same, m_people.size());
+            if (isLong(same))
+                m_ends.insert(same.right(kEnd), {same, m_people.size()});
         }
         m_people.append(std::move(person));
     }
@@ -115,11 +124,25 @@ namespace gf::connect {
         m_people = std::move(sorted);
         for (qsizetype& whose : m_whose)
             whose = now.at(whose);
+        for (End& end : m_ends)
+            end.whose = now.at(end.whose);
     }
 
     const Person* Contacts::whose(const QString& address) const {
-        const auto found = m_whose.constFind(sameAs(address));
-        return found == m_whose.cend() ? nullptr : &m_people.at(*found);
+        const QString same = sameAs(address);
+        if (const auto found = m_whose.constFind(same); found != m_whose.cend())
+            return &m_people.at(*found);
+        if (!isLong(same))
+            return nullptr;
+        const Person* person = nullptr;
+        for (auto [end, last] = m_ends.equal_range(same.right(kEnd)); end != last; ++end) {
+            if (!end->same.endsWith(same) && !same.endsWith(end->same))
+                continue;
+            if (person && person->name != m_people.at(end->whose).name)
+                return nullptr;
+            person = &m_people.at(end->whose);
+        }
+        return person;
     }
 
     Contacts contactsOf(const QByteArray& cards) {

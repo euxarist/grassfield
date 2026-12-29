@@ -5,9 +5,11 @@ PipeWire makes a real gateway of it.
 
   fake-bluez-phone.py --commands FIFO
 
-PipeWire registers its hands-free profile; the phone connects to it with a socket pair and answers its AT commands. There is no radio: the
+PipeWire registers its hands-free profile. The phone does not open it by itself, as a real one that was paired from its own list does not
+always: it does when this computer asks (Device1.ConnectProfile), with a socket pair, and answers its AT commands. There is no radio: the
 call's sound (SCO) cannot come. Commands, one a line: `ring NUMBER` (waiting when a call is on), `answered` (on the phone itself), `end`
-(every call), `leave` (the phone disconnects), `quit`. Prints "#connected", then each AT command it receives ("AT ...").
+(every call), `unlink` (it closes the profile and stays connected), `leave` (it disconnects), `back`, `quit`. Prints "#asked UUID", "#connected", "#left UUID"
+(this computer closed it), then each AT command it receives ("AT ...").
 Refuses any bus that is not under GF_TEST_BUS_DIR. Test data only. Run it with python3 -I.
 """
 import argparse
@@ -27,7 +29,8 @@ XML = {
 <signal name="InterfacesAdded"><arg type="o"/><arg type="a{sa{sv}}"/></signal><signal name="InterfacesRemoved"><arg type="o"/><arg type="as"/></signal>""",
     "org.bluez.ProfileManager1": """<method name="RegisterProfile"><arg type="o" direction="in"/><arg type="s" direction="in"/><arg type="a{sv}" direction="in"/></method>
 <method name="UnregisterProfile"><arg type="o" direction="in"/></method>""",
-    "org.bluez.Adapter1": "", "org.bluez.Device1": """<method name="Connect"/><method name="Disconnect"/><method name="ConnectProfile"><arg type="s" direction="in"/></method>""",
+    "org.bluez.Adapter1": "", "org.bluez.Device1": """<method name="Connect"/><method name="Disconnect"/><method name="ConnectProfile"><arg type="s" direction="in"/></method>
+<method name="DisconnectProfile"><arg type="s" direction="in"/></method>""",
 }
 ACTIVE, HELD, INCOMING, WAITING = 0, 1, 4, 5
 
@@ -51,8 +54,10 @@ class Phone:
 
     def __init__(self):
         self.line, self.calls, self.buffer = None, [], b""
+        self.profile = None  # PipeWire's: (its name on the bus, the profile's path)
 
-    def connect(self, bus, sender, path):
+    def connect(self, bus):
+        sender, path = self.profile
         ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
         fds = Gio.UnixFDList.new()
         handle = fds.append(theirs.fileno())
@@ -143,7 +148,16 @@ def main():
         if method == "GetManagedObjects":
             return invocation.return_value(GLib.Variant("(a{oa{sa{sv}}})", (OBJECTS,)))
         if method == "RegisterProfile" and parameters.unpack()[1] == HF_UUID:
-            GLib.timeout_add(300, lambda: phone.connect(bus, sender, parameters.unpack()[0]))
+            phone.profile = (sender, parameters.unpack()[0])
+        if method == "DisconnectProfile" and parameters.unpack()[0] == AG_UUID and phone.line:
+            print("#left", AG_UUID, flush=True)
+            phone.line.shutdown(socket.SHUT_RDWR)
+        if method == "ConnectProfile":
+            print("#asked", parameters.unpack()[0], flush=True)
+            if parameters.unpack()[0] != AG_UUID or not phone.profile or not OBJECTS[PHONE]["org.bluez.Device1"]["Connected"].unpack():
+                return invocation.return_dbus_error("org.bluez.Error.NotAvailable", "br-connection-profile-unavailable")
+            if not phone.line:
+                phone.connect(bus)
         invocation.return_value(None)
 
     def get(_bus, _sender, path, interface, name):
@@ -155,6 +169,11 @@ def main():
         bus.register_object(path, node.interfaces[0], call, get, None)
     Gio.bus_own_name_on_connection(bus, "org.bluez", Gio.BusNameOwnerFlags.NONE, None, lambda *_: loop.quit())
 
+    def connected(yes):
+        OBJECTS[PHONE]["org.bluez.Device1"]["Connected"] = GLib.Variant("b", yes)
+        bus.emit_signal(None, PHONE, "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                        GLib.Variant("(sa{sv}as)", ("org.bluez.Device1", variants({"Connected": ("b", yes)}), [])))
+
     def command(channel, _condition):
         words = channel.readline().split()
         if not words:
@@ -165,8 +184,13 @@ def main():
             phone.set((INCOMING, ACTIVE))
         elif words[0] == "end":
             phone.move(phone.calls.clear)
-        elif words[0] == "leave" and phone.line:
-            phone.line.shutdown(socket.SHUT_RDWR)
+        elif words[0] in ("unlink", "leave"):
+            if phone.line:
+                phone.line.shutdown(socket.SHUT_RDWR)
+            if words[0] == "leave":
+                connected(False)
+        elif words[0] == "back":
+            connected(True)
         elif words[0] == "quit":
             loop.quit()
         return True

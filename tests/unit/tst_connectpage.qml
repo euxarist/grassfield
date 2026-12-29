@@ -263,12 +263,12 @@ TestCase {
     function test_theCallsOfAPhone() {
         const t = make("on open", []);
         const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "bluetoothRequested"});
-        verify(says(t.page, "No phone connected in Bluetooth"));
+        verify(says(t.page, "No phone in Bluetooth gives its calls"));
         const read = phones => t.backend.finished("connect.state", true, JSON.stringify(Object.assign(JSON.parse(stateOf([])), {phones: phones})));
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}, {address: "aa", name: "x", calls: true}, null]);
-        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true}]);
+        compare(t.page.phones, [{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "open", names: true}]); // the last two came later than "calls"
         verify(says(t.page, "Calls of “Pixel”"));
-        verify(!says(t.page, "No phone connected"));
+        verify(!says(t.page, "No phone in Bluetooth") && !says(t.page, "Not connected. Bring it near"));
         const toggle = findChild(t.page, "calls-AA:BB:CC:DD:EE:0F");
         verify(toggle.checked);
         toggle.toggled(false);
@@ -277,6 +277,20 @@ TestCase {
         toggle.forceActiveFocus();
         read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: false}]);
         verify(!toggle.checked && toggle.activeFocus);
+        // Away, it stays in the list and says why nothing rings here; switched off, there is nothing to say.
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "away"}]);
+        verify(says(t.page, "Not connected. Bring it near this computer, with its Bluetooth on."));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "closed"}]);
+        verify(!says(t.page, "Not connected. Bring it near") && says(t.page, "Connected, but its calls do not come here. Turn this off and on again to ask for them."));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "opening"}]);
+        verify(!says(t.page, "Not connected. Bring it near") && !says(t.page, "Connected, but"));
+        // It does not give its contacts: where to allow them, and only while its calls come.
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "open", names: false}]);
+        verify(says(t.page, "Its calls show numbers. For names, allow contacts for this computer in the phone’s Bluetooth settings."));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: true, link: "open", names: true}]);
+        verify(!says(t.page, "Its calls show numbers"));
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: false, link: "away"}]);
+        verify(!says(t.page, "Not connected. Bring it near"));
         compare(Connect.calls("AA:BB", true), null);
         compare(spy.count, 0);
         t.backend.finished("connect.state", true, JSON.stringify({running: false}));

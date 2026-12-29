@@ -148,6 +148,19 @@ function rings(item) {
     return !!item && item.phase === "ringing" && !item.redacted && item.ended !== true;
 }
 
+// Who a phone's call is with, in its bar item beside the time: neither a click nor the pointer is needed to know. "" while it rings (its
+// capsule says it, with the buttons) and in a locked session.
+function barName(item) {
+    return isPhoneCall(item) && !rings(item) && item.ended !== true && !item.redacted ? item.title : "";
+}
+
+// Those of `list` (by start) that give way to nothing: an agreement's, whose Stop must stay at hand, a phone's call that rings, whose capsule
+// hangs under its item, and one that goes on, under any number of downloads. One: a phone gives a call for each person of a conference.
+function holding(list) {
+    const calls = list.filter(isPhoneCall), call = calls.filter(it => it.phase === "active").pop() ?? calls.pop();
+    return list.filter(it => it.stays === true || it === call || rings(it));
+}
+
 // The buttons an item's capsule carries: Decline and Answer while a phone rings (CN-12), none otherwise (ADR-0074 P1).
 function capsuleButtons(item) {
     return rings(item) ? item.actions.filter(a => a.id === "decline" || a.id === "answer") : [];
@@ -217,12 +230,13 @@ function ordered(state) {
     return Object.keys(state.items).map(k => state.items[k]).sort((a, b) => a.seq - b.seq);
 }
 
-// The menu bar's items: the `max` most recently started, left to right in the order they started. An agreement is always
-// among them (`stays`): its Stop must stay at hand.
+// The menu bar's items: the `max` most recently started, left to right in the order they started. Those that hold their place are
+// always among them.
 function barItems(state, max) {
     const all = ordered(state);
-    let room = Math.max(0, max - all.filter(it => it.stays === true).length);
-    const kept = all.slice().reverse().filter(it => it.stays === true || room-- > 0);
+    const first = holding(all);
+    let room = Math.max(0, max - first.length);
+    const kept = all.slice().reverse().filter(it => first.includes(it) || room-- > 0);
     return kept.reverse();
 }
 

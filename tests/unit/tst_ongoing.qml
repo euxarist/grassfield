@@ -357,6 +357,26 @@ TestCase {
         let all = Ongoing.apply(Ongoing.empty(), ring);
         all = Ongoing.apply(all, Ongoing.parse({id: "b".repeat(16), kind: "timer"}));
         compare(Ongoing.phonesWithCalls(all), ["AA:BB:CC:DD:EE:0F"]);
+        // The bar says who it is with; while it rings its capsule does. Nothing in a locked session, nor for anything else.
+        const active = phoneCall("a", "active");
+        verify(active.title !== "");
+        compare(["dialing", "active", "held"].map(p => Ongoing.barName(phoneCall("a", p))), [active.title, active.title, active.title]);
+        compare([ring, Ongoing.redact(active), Ongoing.parse({id: "b".repeat(16), kind: "call", title: "Ada"}), null].map(Ongoing.barName), ["", "", "", ""]);
+        // It goes on under any number of downloads.
+        for (const id of ["c", "d", "e", "f"])
+            all = Ongoing.apply(all, Ongoing.parse({id: id.repeat(16), kind: "install"}));
+        compare(Ongoing.barItems(all, 3).map(i => i.id), ["a", "e", "f"].map(id => id.repeat(16)));
+        // One of them: a conference is a call for each person.
+        all = Ongoing.apply(all, active);
+        for (const id of ["1", "2", "3", "4", "5"])
+            all = Ongoing.apply(all, phoneCall(id, id === "5" ? "held" : "active"));
+        compare(Ongoing.barItems(all, 3).length, 3);
+        compare(Ongoing.holding(Ongoing.barItems(all, 3)).map(i => i.id), ["4".repeat(16)], "the one that is going on");
+        // A second one rings during the first: its buttons hang under its item.
+        let two = Ongoing.apply(Ongoing.apply(Ongoing.empty(), active), phoneCall("b", "ringing"));
+        for (const id of ["c", "d"])
+            two = Ongoing.apply(two, Ongoing.parse({id: id.repeat(16), kind: "install"}));
+        compare(Ongoing.holding(Ongoing.barItems(two, 3)).map(i => i.id), ["a", "b"].map(id => id.repeat(16)));
     }
 
     // The mute of a phone's microphone goes with its call, and with nothing else: Connect can go away in the middle of one.

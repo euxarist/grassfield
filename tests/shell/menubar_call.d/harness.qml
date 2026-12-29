@@ -15,6 +15,7 @@ import qs.services
 //   - it rings: its capsule comes with Decline and Answer, within ongoing.callCapsuleMaxWidth, and stays past ongoing.momentMs; an open
 //     menu cuts it, and it comes back when the menu closes;
 //   - Answer asks for it, and nothing opens; answered, the capsule folds with its buttons as they were;
+//   - its item says who it is with, and since when, as long as it lasts;
 //   - given up while it rings, it goes and nothing says "stopped";
 //   - a call made from the phone comes without a capsule;
 //   - its popover: Mute, Keypad and Sound while the sound is here, the digits of the keypad and of the keyboard, Hang Up; it stays open.
@@ -197,6 +198,12 @@ ShellRoot {
                 root.check("answered, it folds", !s.visible && s.moment === null);
                 const b = root.win.ongoingButton(root.key);
                 root.check("and its item counts (" + (b ? b.compactText : "") + ")", b !== null && b.compactText.startsWith("1:0"));
+                const who = b ? root.named(b, "menubar-ongoing-name") : null;
+                root.check("beside the name (" + (who ? who.text + ", " + who.width : "") + ")", who !== null && who.text === "Ewa" && who.width > 0 && who.width < Tokens.ongoingCallNameMaxWidth);
+                root.tell(root.key, "active", true, {title: "Marguerite Ngo Bassong épouse Tchakounté"});
+                const long = root.named(root.win.ongoingButton(root.key), "menubar-ongoing-name");
+                root.check("a long one is cut (" + (long ? long.width : "") + ")", long !== null && long.width === Tokens.ongoingCallNameMaxWidth && long.truncated);
+                root.tell(root.key, "active", true);
                 // A second one, given up while it rings.
                 root.tell(root.other, "ringing", false);
                 root.go(5);
@@ -220,6 +227,7 @@ ShellRoot {
                 if (!root.later(400))
                     return;
                 root.check("a call made from the phone has no capsule", !root.state().visible && root.win.ongoingButton(root.other) !== null);
+                root.check("and says who it is with", root.named(root.win.ongoingButton(root.other), "menubar-ongoing-name")?.text === "Ewa");
                 Connect.activityEnded(root.other);
                 // The popover, as the Overlay shows it.
                 popover.activityId = root.key;
@@ -288,6 +296,7 @@ ShellRoot {
                 root.check("no controls for a sound that is not here", root.named(popover, "callMute") === null && root.named(popover, "ongoingAction-move-here") !== null);
                 SessionState.locked = true;
                 root.check("locked: nothing is sent", !MenuBridge.ongoingAction(root.key, "hang-up") && root.asked() === "[]");
+                root.check("locked: no name", root.named(root.win.ongoingButton(root.key), "menubar-ongoing-name") === null);
                 SessionState.locked = false;
                 Connect.lost();
                 root.check("Connect gone: no call left", root.win.ongoingItems.length === 0);

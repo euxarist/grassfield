@@ -43,6 +43,8 @@ namespace gf::connect {
         explicit Telephony(const QDBusConnection& bus, QObject* parent = nullptr);
         void start();
 
+        // PipeWire serves the calls of the phones that come.
+        bool           there() const { return !m_owner.isEmpty(); }
         QList<Gateway> gateways() const { return m_gateways.values(); }
         const Gateway* gateway(const QString& path) const;
         QList<Call>    calls(const QString& gateway) const;
@@ -63,6 +65,7 @@ namespace gf::connect {
         static constexpr int kMaxCalls    = 8; // of one phone
 
       signals:
+        void served(); // there() changed
         void gatewayAdded(const QString& path);
         void gatewayChanged(const QString& path);
         void gatewayRemoved(const QString& path);

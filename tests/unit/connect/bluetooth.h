@@ -1,13 +1,14 @@
 #pragma once
 
 // A pretend bluetoothd with one adapter and one phone, a pretend obexd with that phone's messages and contacts, and a pretend notification
-// server, each on a private bus: what tst_alerts.cpp and tst_iphone.cpp share.
+// server, each on a private bus: what tst_alerts.cpp, tst_calllink.cpp and tst_iphone.cpp share.
 
 #include "Advertisement.h"
 #include "AlertProtocol.h"
 #include "AlertSession.h"
 #include "Bluetooth.h"
 #include "PhoneAlerts.h"
+#include "PhoneBooks.h"
 #include "PhoneTexts.h"
 
 #include <QCoreApplication>
@@ -29,6 +30,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <optional>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -112,6 +114,18 @@ namespace gf::connect::pretend {
                     signal("InterfacesAdded", {QVariant::fromValue(it.key()), QVariant::fromValue(it.value())});
             }
         }
+        // The usual Bluetooth link, beside the low-energy one of its notifications; "": it comes, else why it ends.
+        void usual(const char* why = nullptr) {
+            classic = !why;
+            if (why)
+                parts("org.bluez.Bearer.BREDR1", why);
+            changed(kPhone, QStringLiteral("org.bluez.Bearer.BREDR1"), {{QStringLiteral("Connected"), !why}});
+        }
+        void parts(const char* interface, const char* why) {
+            QDBusMessage message = QDBusMessage::createSignal(kPhone, QLatin1String(interface), QStringLiteral("Disconnected"));
+            message.setArguments({QStringLiteral("org.bluez.Reason.") + QLatin1String(why), QStringLiteral("said")});
+            m_bus.send(message);
+        }
         void leaves() {
             hangUp();
             const Objects all = objects();
@@ -122,10 +136,11 @@ namespace gf::connect::pretend {
             connected = false;
             changed(kPhone, QStringLiteral("org.bluez.Device1"), {{QStringLiteral("Connected"), false}});
         }
-        void pairs() {
+        void pairs(const QStringList& has = {alerts::kService.toUpper()}) {
             paired = true;
-            changed(kPhone, QStringLiteral("org.bluez.Device1"), {{QStringLiteral("Paired"), true}, {QStringLiteral("UUIDs"), QStringList{alerts::kService.toUpper()}}});
+            says({{QStringLiteral("Paired"), true}, {QStringLiteral("UUIDs"), has}});
         }
+        void says(const QVariantMap& properties) { changed(kPhone, QStringLiteral("org.bluez.Device1"), properties); }
 
         void tell(int kind, int flags, quint32 id, int category = 4) {
             const QByteArray bytes = packet(kind, flags, category, id);
@@ -171,6 +186,24 @@ namespace gf::connect::pretend {
                 changed(asked.path(), asked.arguments().value(0).toString(), {{property, value}});
                 return true;
             }
+            if (what == QLatin1String("ConnectProfile") || what == QLatin1String("DisconnectProfile")) {
+                links.append(what + QLatin1Char(' ') + asked.arguments().value(0).toString().left(8));
+                if (paging) {
+                    asked.setDelayedReply(true);
+                    m_paged = asked;
+                    return true;
+                }
+                if (falls) {
+                    usual();
+                    usual(falls);
+                }
+                if (!linkError.isEmpty())
+                    return bus.send(asked.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), linkError));
+                bus.send(asked.createReply());
+                if (what == QLatin1String("ConnectProfile") && opened)
+                    opened();
+                return true;
+            }
             if (what == QLatin1String("AcquireNotify")) {
                 ++acquired;
                 if (refuses)
@@ -201,12 +234,27 @@ namespace gf::connect::pretend {
         QString               announcedPath, advertiser;
         QStringList           set; // the properties that were written, "Discoverable true"
         uint                  kind = 0x6c010c; // a laptop
+        QStringList           links;     // "ConnectProfile 0000111f": what is asked of the phone's links
+        QString               linkError; // the phone refuses them
+        std::function<void()> opened;    // the link of its calls is open
+        bool                  paging = false; // the phone is called and has not answered yet
+        void                  pageFails() { m_bus.send(m_paged.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), QStringLiteral("br-connection-page-timeout"))); }
         QString               modalias, icon;
+        bool                  blocked = false;
+        const char*           falls   = nullptr; // the usual link rises for each request, and falls for this reason
+        std::optional<bool>   classic; // the usual link is there; nothing: an older bluetoothd, which does not say
 
         const QString kAdapter = QStringLiteral("/org/bluez/hci0"), kPhone = kAdapter + QStringLiteral("/dev_AA_BB_CC_DD_EE_0F"), kAddress = QStringLiteral("AA:BB:CC:DD:EE:0F");
 
         QStringList uuids{alerts::kService};
 
+        // The phone sends what it plays here.
+        void plays() {
+            const QString path = kPhone + QStringLiteral("/sep1/fd0");
+            signal("InterfacesAdded", {QVariant::fromValue(QDBusObjectPath(path)),
+                                       QVariant::fromValue(Interfaces{{QStringLiteral("org.bluez.MediaTransport1"), {{QStringLiteral("Device"), QVariant::fromValue(QDBusObjectPath(kPhone))},
+                                                                                                                      {QStringLiteral("UUID"), QStringLiteral("0000110B-0000-1000-8000-00805F9B34FB")}}}})});
+        }
         // The adapter's kind changes: by the unit that this service asks for, or by bluetoothd itself.
         void becomes(uint now) {
             kind = now;
@@ -232,7 +280,9 @@ namespace gf::connect::pretend {
             out[QDBusObjectPath(kPhone)][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), kAddress}, {QStringLiteral("Alias"), QStringLiteral("Ewa’s\u202E phone")},
                                                                                 {QStringLiteral("Paired"), paired}, {QStringLiteral("Connected"), connected},
                                                                                 {QStringLiteral("UUIDs"), paired ? uuids : QStringList()}, {QStringLiteral("Modalias"), modalias},
-                                                                                {QStringLiteral("Icon"), icon}};
+                                                                                {QStringLiteral("Icon"), icon}, {QStringLiteral("Blocked"), blocked}};
+            if (classic)
+                out[QDBusObjectPath(kPhone)][QStringLiteral("org.bluez.Bearer.BREDR1")] = {{QStringLiteral("Connected"), *classic}};
             if (!connected)
                 return out;
             const auto characteristic = [&](const QString& path, const QString& uuid) {
@@ -280,6 +330,7 @@ namespace gf::connect::pretend {
         QDBusConnection    m_bus;
         QString            m_service = QStringLiteral("service0010");
         QHash<QString, int> m_ends;
+        QDBusMessage        m_paged;
     };
 
     // obexd with the messages and contacts of one phone.
@@ -317,6 +368,10 @@ namespace gf::connect::pretend {
                 opened.append(target + QLatin1Char(' ') + asked.arguments().value(0).toString());
                 if (refuses.contains(target))
                     return failed(QStringLiteral("Forbidden"));
+                if (std::exchange(asks, false)) {
+                    m_asked.emplace(asked);
+                    return true;
+                }
                 const QString path = kRoot + QStringLiteral("/client/session%1").arg(m_last++);
                 if (target == QLatin1String("map")) {
                     m_session = path;
@@ -377,8 +432,15 @@ namespace gf::connect::pretend {
             return false;
         }
 
+        // The phone's owner says yes to the session that waits for that.
+        void allows() {
+            const QDBusMessage asked = *std::exchange(m_asked, std::nullopt);
+            m_bus.send(asked.createReply(QVariant::fromValue(QDBusObjectPath(kRoot + QStringLiteral("/client/session%1").arg(m_last++)))));
+        }
+
         QMap<quint64, Message> messages;
         QByteArray             book;
+        bool                   asks = false; // its owner, before it answers the next session
         QStringList            refuses, opened, closed, marked, folders, files;
         QList<QByteArray>      letters;
         QList<QVariantMap>     filters;
@@ -415,8 +477,9 @@ namespace gf::connect::pretend {
         }
 
         QDBusConnection m_bus;
-        QString         m_session;
-        int             m_last = 0;
+        std::optional<QDBusMessage> m_asked;
+        QString                     m_session;
+        int                         m_last = 0;
     };
 
     class OnBluetooth : public ::testing::Test {
@@ -443,9 +506,12 @@ namespace gf::connect::pretend {
             telephony  = std::make_unique<Telephony>(*m_ours);
             bluetooth  = std::make_unique<Bluetooth>(*m_ours);
             media      = std::make_unique<MediaPause>(*m_ours);
-            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *bluetooth, *media);
-            texts      = std::make_unique<PhoneTexts>(*bluetooth, *grants, *m_ours, m_dir.path() + QStringLiteral("/letters"),
-                                                 [this](const QString& unit, const QString& verb) { units.append(verb + QLatin1Char(' ') + unit); });
+            link       = std::make_unique<CallLink>(*bluetooth, *telephony, *grants);
+            const Units systemd = [this](const QString& unit, const QString& verb) { units.append(verb + QLatin1Char(' ') + unit); };
+            carrier    = std::make_unique<Obex>(*m_ours, systemd);
+            books      = std::make_unique<PhoneBooks>(*m_ours, *carrier, m_dir.path() + QStringLiteral("/contacts"));
+            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *bluetooth, *media, *link, *books);
+            texts      = std::make_unique<PhoneTexts>(*bluetooth, *grants, *carrier, *books, *m_ours, m_dir.path() + QStringLiteral("/letters"), systemd);
             phones     = std::make_unique<PhoneAlerts>(*bluetooth, *calls, *notices, *grants, *texts);
             bluetooth->start();
             ASSERT_TRUE(waitFor([this] { return phones->available(); }));
@@ -454,6 +520,9 @@ namespace gf::connect::pretend {
             phones.reset();
             texts.reset();
             calls.reset();
+            books.reset();
+            carrier.reset();
+            link.reset();
             media.reset();
             bluetooth.reset();
             telephony.reset();
@@ -505,6 +574,9 @@ namespace gf::connect::pretend {
         std::unique_ptr<Telephony>     telephony;
         std::unique_ptr<Bluetooth>     bluetooth;
         std::unique_ptr<MediaPause>    media;
+        std::unique_ptr<CallLink>      link;
+        std::unique_ptr<Obex>          carrier;
+        std::unique_ptr<PhoneBooks>    books;
         std::unique_ptr<Calls>         calls;
         std::unique_ptr<PhoneTexts>    texts;
         std::unique_ptr<PhoneAlerts>   phones;

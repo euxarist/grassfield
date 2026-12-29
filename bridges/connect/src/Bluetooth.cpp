@@ -2,6 +2,7 @@
 
 #include "AlertProtocol.h"
 #include "Device.h"
+#include "Log.h"
 
 #include <QDBusMetaType>
 #include <QDBusObjectPath>
@@ -22,10 +23,17 @@ namespace gf::connect {
         const QString kAdapter        = QStringLiteral("org.bluez.Adapter1");
         const QString kAdvertising    = QStringLiteral("org.bluez.LEAdvertisingManager1");
         const QString kDevice         = QStringLiteral("org.bluez.Device1");
+        const QString kUsual          = QStringLiteral("org.bluez.Bearer.BREDR1");
         const QString kService        = QStringLiteral("org.bluez.GattService1");
         const QString kCharacteristic = QStringLiteral("org.bluez.GattCharacteristic1");
+        const QString kTransport      = QStringLiteral("org.bluez.MediaTransport1");
         const QString kObjects        = QStringLiteral("org.freedesktop.DBus.ObjectManager");
         const QString kProperties     = QStringLiteral("org.freedesktop.DBus.Properties");
+        // The phone's side of each profile: its calls, and what it plays; and ours for the second.
+        const QString kCallsOf  = QStringLiteral("0000111f-0000-1000-8000-00805f9b34fb");
+        const QString kMusicOf  = QStringLiteral("0000110a-0000-1000-8000-00805f9b34fb");
+        const QString kPlayedBy = QStringLiteral("0000110b-0000-1000-8000-00805f9b34fb");
+        constexpr int kOpenMs         = 15000; // a phone that is away is looked for during 5 s, and the link itself takes several steps
         constexpr int kMaxNameLength  = 64;
         constexpr int kMaxServices    = 32;
 
@@ -51,8 +59,10 @@ namespace gf::connect {
             return;
         m_bus.connect(kBluez, QStringLiteral("/"), kObjects, QStringLiteral("InterfacesAdded"), this, SLOT(onAdded(QDBusMessage)));
         m_bus.connect(kBluez, QStringLiteral("/"), kObjects, QStringLiteral("InterfacesRemoved"), this, SLOT(onRemoved(QDBusMessage)));
-        // Of these two alone: what a sensor or a headset measures does not wake this service.
-        for (const QString& interface : {kAdapter, kDevice})
+        for (const QString& interface : {kDevice, kUsual})
+            m_bus.connect(kBluez, QString(), interface, QStringLiteral("Disconnected"), this, SLOT(onParted(QDBusMessage)));
+        // Of these alone: what a sensor or a headset measures does not wake this service.
+        for (const QString& interface : {kAdapter, kDevice, kUsual})
             m_bus.connect(kBluez, QString(), kProperties, QStringLiteral("PropertiesChanged"), {interface}, QString(), this, SLOT(onProperties(QDBusMessage)));
         m_bus.connect(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"), QStringLiteral("org.freedesktop.DBus"), QStringLiteral("NameOwnerChanged"),
                       {kBluez}, QString(), this, SLOT(onOwner(QString, QString, QString)));
@@ -71,6 +81,19 @@ namespace gf::connect {
     QString Bluetooth::name(const QString& address) const {
         const auto found = std::find_if(m_phones.cbegin(), m_phones.cend(), [&address](const Phone& p) { return p.address == address; });
         return found == m_phones.cend() ? QString() : found->name;
+    }
+
+    std::optional<Bluetooth::Phone> Bluetooth::phone(const QString& address) const {
+        std::optional<Phone> out;
+        for (const Phone& phone : m_phones) {
+            if (phone.address == address && (!out || (phone.connected && !out->connected)))
+                out = phone;
+        }
+        return out;
+    }
+
+    bool Bluetooth::on() const {
+        return std::any_of(m_adapters.cbegin(), m_adapters.cend(), [](const Adapter& a) { return a.on; });
     }
 
     QString Bluetooth::adapter() const {
@@ -102,6 +125,39 @@ namespace gf::connect {
             if (!m_owner.isEmpty() && m_adapters.contains(path))
                 say(path, false);
         }
+    }
+
+    void Bluetooth::ask(const QString& address, const QString& method, const QString& service, std::function<void(const QString& error)> done) {
+        const std::optional<Phone> found = phone(address);
+        if (!found || m_owner.isEmpty())
+            return done(QStringLiteral("unknown"));
+        QDBusMessage message = QDBusMessage::createMethodCall(m_owner, found->path, kDevice, method);
+        message.setArguments({service});
+        auto* watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kOpenMs), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [watcher, done = std::move(done)] {
+            watcher->deleteLater();
+            // bluetoothd's own words say more than the name, which is "Failed" for all: "br-connection-page-timeout".
+            const QDBusError error = watcher->error();
+            done(watcher->isError() ? cleanText(error.name() + QLatin1Char(' ') + error.message(), 200) : QString());
+        });
+    }
+
+    void Bluetooth::openCalls(const QString& address, std::function<void(const QString& error)> done) {
+        ask(address, QStringLiteral("ConnectProfile"), kCallsOf, std::move(done));
+    }
+
+    void Bluetooth::closeCalls(const QString& address) {
+        ask(address, QStringLiteral("DisconnectProfile"), kCallsOf, [](const QString& error) {
+            if (!error.isEmpty())
+                log(QStringLiteral("the link of a phone's calls could not be closed: %1").arg(error));
+        });
+    }
+
+    void Bluetooth::leaveMusic(const QString& address) {
+        ask(address, QStringLiteral("DisconnectProfile"), kMusicOf, [](const QString& error) {
+            if (!error.isEmpty())
+                log(QStringLiteral("the music of a phone could not be left on it: %1").arg(error));
+        });
     }
 
     void Bluetooth::onOwner(const QString&, const QString&, const QString& now) {
@@ -152,6 +208,12 @@ namespace gf::connect {
         }
         if (interfaces.contains(kDevice))
             news = takePhone(path, interfaces.value(kDevice)) || news;
+        if (const QVariant usual = interfaces.value(kUsual).value(QStringLiteral("Connected")); usual.isValid() && m_phones.contains(path))
+            news = std::exchange(m_phones[path].classic, usual.toBool()) != usual.toBool() || news;
+        if (const QVariantMap transport = interfaces.value(kTransport); transport.value(QStringLiteral("UUID")).toString().toLower() == kPlayedBy) {
+            if (const auto player = m_phones.constFind(pathIn(transport.value(QStringLiteral("Device")))); player != m_phones.cend() && path.startsWith(player.key() + QLatin1Char('/')))
+                emit musicCame(player->address);
+        }
         if (const QVariantMap service = interfaces.value(kService); service.value(QStringLiteral("UUID")).toString().toLower() == alerts::kService) {
             // Its place in the tree says whose it is, and its property says the same.
             if (m_phones.contains(above(path)) && pathIn(service.value(QStringLiteral("Device"))) == above(path) && m_services.size() < kMaxServices)
@@ -188,8 +250,12 @@ namespace gf::connect {
             next.paired = paired.toBool();
         if (const QVariant connected = properties.value(QStringLiteral("Connected")); connected.isValid())
             next.connected = connected.toBool();
-        if (const QVariant uuids = properties.value(QStringLiteral("UUIDs")); uuids.isValid())
+        if (const QVariant blocked = properties.value(QStringLiteral("Blocked")); blocked.isValid())
+            next.blocked = blocked.toBool();
+        if (const QVariant uuids = properties.value(QStringLiteral("UUIDs")); uuids.isValid()) {
             next.offers = uuids.toStringList().contains(alerts::kService, Qt::CaseInsensitive);
+            next.calls  = uuids.toStringList().contains(kCallsOf, Qt::CaseInsensitive);
+        }
         // Its maker, by the number the Bluetooth SIG gave, and that it is a phone, not a pair of earphones.
         if (const QString by = properties.value(QStringLiteral("Modalias")).toString(); !by.isEmpty())
             next.maker = by.startsWith(QLatin1String("bluetooth:v004Cp"), Qt::CaseInsensitive);
@@ -232,6 +298,17 @@ namespace gf::connect {
     void Bluetooth::onRemoved(const QDBusMessage& message) {
         if (forget(pathIn(message.arguments().value(0)), message.arguments().value(1).toStringList()))
             emit changed();
+    }
+
+    void Bluetooth::onParted(const QDBusMessage& message) {
+        const auto phone = m_phones.constFind(message.path());
+        if (phone == m_phones.cend())
+            return;
+        const QString why = message.arguments().value(0).toString().section(QLatin1Char('.'), -1);
+        // The usual link alone is closed from here once nothing uses it: nobody asked for that, and nothing was lost.
+        if (why == QLatin1String("Local") && message.interface() == kUsual)
+            return;
+        emit parted(phone->address, why == QLatin1String("Local") ? End::Here : why == QLatin1String("Remote") ? End::There : End::Lost);
     }
 
     void Bluetooth::onProperties(const QDBusMessage& message) {

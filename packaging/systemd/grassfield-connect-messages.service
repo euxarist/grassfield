@@ -1,9 +1,9 @@
 [Unit]
-Description=Grassfield Connect's way to an iPhone's messages (BlueZ's obexd)
+Description=Grassfield Connect's way to a phone's messages and contacts (BlueZ's obexd)
 Documentation=file:///usr/share/doc/grassfield/README.md
-# ADR-0103 lot C7. Started and stopped by grassfield-connect.service, only while an iPhone whose messages are allowed is connected, and gone
-# with it. BlueZ's own unit (obex.service) also offers this computer's files and contacts to every paired device: this one loads its two
-# client parts only (the transport, and the notices of new messages).
+# ADR-0103 lot C7. Started and stopped by grassfield-connect.service, only while an iPhone whose messages are allowed is connected, and while
+# the contacts of a phone are read to name its calls; gone with it. BlueZ's own unit (obex.service) also offers this computer's files and
+# contacts to every paired device: this one loads its two client parts only (the transport, and the notices of new messages).
 BindsTo=grassfield-connect.service
 After=grassfield-connect.service
 ConditionEnvironment=GRASSFIELD_SESSION=1
@@ -31,8 +31,8 @@ MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
-# No core file, the hard limit included (as grassfield-shell.service): this process holds the phone's messages, and systemd-coredump would write
-# them to the disk (docs/specs/privacy.md PV5). The journal still records the crash.
+# No core file, the hard limit included (as grassfield-shell.service): this process holds the phone's messages and contacts, and
+# systemd-coredump would write them to the disk (docs/specs/privacy.md PV5). The journal still records the crash.
 LimitCORE=0
 MemoryHigh=64M
 MemoryMax=128M

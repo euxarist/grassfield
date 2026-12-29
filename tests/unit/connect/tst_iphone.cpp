@@ -181,6 +181,32 @@ namespace {
         EXPECT_EQ(taxi.whose(QStringLiteral("BANK24")), nullptr);
     }
 
+    // With a country or without, and as it was before the numbers of a country had one more digit; two people who could be meant are nobody.
+    TEST(Contacts, AreFoundByTheEndOfTheirNumber) {
+        const Contacts all = contactsOf("BEGIN:VCARD\r\nFN:Freja\r\nTEL:+45 12 34 56 78\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:Ama\r\nTEL:99 12 34 56\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:Taxi\r\nTEL:3456\r\nEND:VCARD\r\n"
+                                        "BEGIN:VCARD\r\nFN:Kofi\r\nTEL:+33 1 77 65 43 21\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:Yao\r\nTEL:+33 2 77 65 43 21\r\nEND:VCARD\r\n");
+        const auto     who = [&all](const char* number) {
+            const Person* person = all.whose(QString::fromLatin1(number));
+            return person ? person->name : QString();
+        };
+        EXPECT_EQ(who("12345678"), QStringLiteral("Freja"));
+        EXPECT_EQ(who("+237699123456"), QStringLiteral("Ama"));
+        EXPECT_EQ(who("3456"), QStringLiteral("Taxi"));
+        EXPECT_EQ(who("123456"), QString());
+        EXPECT_EQ(who("0177654321"), QStringLiteral("Kofi"));
+        EXPECT_EQ(who("77654321"), QString());
+        EXPECT_EQ(who("+33377654321"), QString());
+    }
+
+    // Its lines cut by quoted-printable are one, however many they are: this service waits for nothing else meanwhile.
+    TEST(Contacts, AreReadInTheTimeTheyTake) {
+        EXPECT_EQ(personOf("BEGIN:VCARD\r\nVERSION:2.1\r\nN;ENCODING=QUOTED-PRINTABLE:Men=\r\ns=C3=A0h;K=\r\nofi\r\nTEL:112=\r\nEND:VCARD\r\n").name, QString::fromUtf8("Kofi Mensàh"));
+        QElapsedTimer time;
+        time.start();
+        contactsOf("BEGIN:VCARD\nN;ENCODING=QUOTED-PRINTABLE:" + QByteArray(500000, 'a') + "=\n" + QByteArray("=\n").repeated(200000) + "END:VCARD\n");
+        EXPECT_LT(time.elapsed(), 3000);
+    }
+
     // ---- with a phone --------------------------------------------------------------------------------------------------------------
 
     const QString kClass    = QStringLiteral("grassfield-connect-class.service");
