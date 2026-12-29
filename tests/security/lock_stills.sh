@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
 # What the lock surfaces show, prepared while the session is unlocked (shell/security/lock/LockStills.qml), made here as Lock.qml makes
-# it: each output has its backdrop, the account picture is decoded, and Qt has nothing to say about it. It said at every start of the
+# it: each output has its backdrop, a plain colour on one and a prepared picture on the other, the account picture is decoded, and Qt has nothing to say about it. It said at every start of the
 # security process that an item was "not placed in the graphics scene" (GF-RQ-404). Offscreen; no lock, no bus, no compositor.
 # Plain shell test: prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$root"
+command -v qs >/dev/null || { echo "SKIP: lock_stills needs Quickshell (qs): NOT VERIFIED"; exit 0; }
 unset QT_QPA_PLATFORMTHEME
 mkdir -p "$root/.dev"
 tmp=$(mktemp -d "$root/.dev/lock-stills.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/runtime" "$tmp/home" "$tmp/state/grassfield" "$tmp/cfg"
 chmod 700 "$tmp/runtime"
-echo '{"screens": [{"name": "ONE-1", "x": 0, "y": 0, "width": 800, "height": 600, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}' >"$tmp/screens.json"
-echo '{"shown": {"ONE-1": {"kind": "color", "color": "#1A2B3C"}}}' >"$tmp/state/grassfield/wallpaper.json" # what the desktop last showed
+echo '{"screens": [{"name": "ONE-1", "x": 0, "y": 0, "width": 800, "height": 600, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1},
+  {"name": "TWO-1", "x": 800, "y": 0, "width": 800, "height": 600, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}' >"$tmp/screens.json"
+# What the desktop last showed: a colour, and a picture that was prepared (the cache of a development process, beside its shell folder).
+prepared=$tmp/.dev/cache/wallpapers/prepared name=0123456789abcdef0123456789abcdef
+mkdir -p "$prepared"
+cp ui/Grassfield/Ui/textures/mist-grain.png "$prepared/$name.png"
+echo '{"shown": {"ONE-1": {"kind": "color", "color": "#1A2B3C"}, "TWO-1": {"kind": "picture", "file": "'"$prepared/$name.png"'"}}}' >"$tmp/state/grassfield/wallpaper.json"
 for entry in shell/*; do
   name=$(basename "$entry")
   [[ $name == shell.qml || $name == security.qml ]] || ln -s "$root/$entry" "$tmp/cfg/$name"

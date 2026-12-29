@@ -29,10 +29,12 @@ ShellRoot {
                 return;
             }
             const backdrop = root.stills.backdropOf("ONE-1");
-            const ready = backdrop !== null && backdrop.color === "#1A2B3C" && root.stills.avatarReady !== "";
+            const picture = root.stills.backdropOf("TWO-1");
+            const ready = backdrop !== null && backdrop.color === "#1A2B3C" && picture !== null && picture.kind === "picture" && picture.still.endsWith("/prepared/0123456789abcdef0123456789abcdef.png")
+                && root.stills.avatarReady !== "";
             if (!ready && ++root.waited < 200)
                 return;
-            console.log("lock-stills: " + (ready ? "PASS" : "FAIL") + " backdrop " + JSON.stringify(backdrop) + ", account picture " + (root.stills.avatarReady !== "" ? "decoded" : "missing"));
+            console.log("lock-stills: " + (ready ? "PASS" : "FAIL") + " backdrops " + JSON.stringify([backdrop, picture]) + ", account picture " + (root.stills.avatarReady !== "" ? "decoded" : "missing"));
             Qt.exit(ready ? 0 : 1);
         }
     }
