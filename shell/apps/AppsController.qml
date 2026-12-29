@@ -141,6 +141,8 @@ Scope {
         if (open || SessionState.refuses("apps") || SessionState.refusesUnderSheet("apps"))
             return;
         openStartMs = Date.now();
+        // The list is the one the grid has, unless the last opening left a query, a chip or a folder: then it is made again.
+        const left = searching || category !== "all" || folderId !== "";
         if (Popups.active)
             Popups.close();
         screenName = Compositor.activeScreenName;
@@ -152,7 +154,8 @@ Scope {
         keyNav = false;
         selected = -1;
         usageFile.reload();
-        rebuildItems();
+        if (left)
+            rebuildItems();
         open = true;
     }
 

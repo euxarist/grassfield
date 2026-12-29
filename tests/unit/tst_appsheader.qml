@@ -244,6 +244,18 @@ TestCase {
         verify(/x: panel\.header\.fieldX/.test(text) && /y: panel\.header\.chipsY - ringRoom/.test(text), "laid out by headerLayout");
     }
 
+    // The click that opens Apps builds the window (ADR-0056, amendment 2): nothing but what the first frame shows is made before it
+    // (GF-RQ-203). The cell pool waits for the panel to stand, and the list is made again only when the last opening left another one.
+    function test_nothingIsMadeAheadBeforeTheFirstFrame() {
+        const text = source("shell/apps/AppsWindow.qml");
+        compare((text.match(/warmPool/g) ?? []).length, 1, "one place fills the pool");
+        verify(/readonly property bool settled: shown && progress === 1 && firstFrame\.done\s*onSettledChanged: \{\s*if \(settled\)\s*grid\.warmPool\(\);\s*\}/.test(text), "once the panel stands and was drawn");
+        verify(/\} else \{\s*firstFrame\.done = false;\s*\}/.test(text) && /property bool done: false/.test(text), "each opening waits for its own first frame");
+        const show = /function show\(\): void \{[\s\S]*?\n    \}/.exec(source("shell/apps/AppsController.qml"))[0];
+        verify(/const left = searching \|\| category !== "all" \|\| folderId !== "";/.test(show));
+        verify(/if \(left\)\s*rebuildItems\(\);/.test(show), "the same list is not made twice");
+    }
+
     function test_theOpeningRisesAndReduceMotionOnlyFades() {
         const text = source("shell/apps/AppsWindow.qml");
         // Rise, not a scale (the zoom of before is gone).

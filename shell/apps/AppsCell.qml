@@ -8,7 +8,8 @@ import Grassfield.Ui
 // elided), a hover highlight and, on the selected cell, the shared selection ring round the icon (R-8.3). As a list (`list`), a row:
 // the icon, the name and its line beside it. A click activates, the right button opens the item's menu, a drag moves it when the
 // person's own arrangement is shown. In the delete mode (ADR-0046) nothing moves: an app the Store may remove stands on a plate of
-// Mist with its Remove button.
+// Mist with its Remove button. What only some cells show (that plate and its button, a folder's tile, a list's two lines) exists only in
+// them: a page of the grid is created in one step, as Apps opens, and those parts were more than half of it (GF-RQ-203).
 Item {
     id: root
 
@@ -69,16 +70,20 @@ Item {
     // The plate of Mist under an app the Store may remove, in the delete mode: the card role's corner round the icon and its name,
     // the panel class over the Apps panel's overlay (no shadow: it lies in the panel). The mode is told by these plates and their
     // buttons, never by motion.
-    Material {
-        objectName: "appsRemovePlate"
-        visible: root.removing
-        mistClass: "panel"
-        shadowEnabled: false
+    Loader {
+        id: plate
+        active: root.removing
         x: Tokens.spacingXs
         y: root.list ? PixelGrid.snap(Tokens.spacingXs / 2, root.pixelRatio) : root.iconTop - Tokens.spacingXs
-        width: root.cellW - 2 * Tokens.spacingXs
-        height: root.list ? root.cellH - 2 * y : Math.min(root.cellH - y, Tokens.launcherIconSize + Tokens.launcherLabelGap + root.labelHeight + 2 * Tokens.spacingXs)
-        radius: Tokens.launcherRemovePlateRadius
+
+        sourceComponent: Material {
+            objectName: "appsRemovePlate"
+            mistClass: "panel"
+            shadowEnabled: false
+            width: root.cellW - 2 * Tokens.spacingXs
+            height: root.list ? root.cellH - 2 * plate.y : Math.min(root.cellH - plate.y, Tokens.launcherIconSize + Tokens.launcherLabelGap + root.labelHeight + 2 * Tokens.spacingXs)
+            radius: Tokens.launcherRemovePlateRadius
+        }
     }
 
     Rectangle {
@@ -146,42 +151,45 @@ Item {
     }
 
     // A folder: its first four apps in a tile of an app's size and corner.
-    Rectangle {
-        objectName: "appsFolder"
-        visible: root.folder
+    Loader {
+        active: root.folder
         x: root.iconLeft
         y: root.iconTop
-        width: root.iconSize
-        height: root.iconSize
-        radius: root.iconSize * Tokens.launcherHighlightRadiusScale
-        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
-        Icon {
-            visible: root.list
-            anchors.centerIn: parent
-            size: Tokens.launcherFolderIconSize
-            name: "folder"
-            color: Appearance.colors.text
-        }
+        sourceComponent: Rectangle {
+            objectName: "appsFolder"
+            width: root.iconSize
+            height: root.iconSize
+            radius: root.iconSize * Tokens.launcherHighlightRadiusScale
+            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
-        Grid {
-            visible: !root.list
-            anchors.centerIn: parent
-            columns: 2
-            rows: 2
-            spacing: Tokens.launcherFolderGap
+            Icon {
+                visible: root.list
+                anchors.centerIn: parent
+                size: Tokens.launcherFolderIconSize
+                name: "folder"
+                color: Appearance.colors.text
+            }
 
-            Repeater {
-                model: root.folder && !root.list ? root.info.apps.slice(0, 4) : []
+            Grid {
+                visible: !root.list
+                anchors.centerIn: parent
+                columns: 2
+                rows: 2
+                spacing: Tokens.launcherFolderGap
 
-                TintedIcon {
-                    required property var modelData
+                Repeater {
+                    model: !root.list ? root.info.apps.slice(0, 4) : []
 
-                    size: Tokens.launcherFolderIconSize
-                    source: ThemeIcons.appIcon(modelData.rec.icon, "application-x-executable")
-                    fallback: "app"
-                    fallbackLabel: modelData.name
-                    asynchronous: true
+                    TintedIcon {
+                        required property var modelData
+
+                        size: Tokens.launcherFolderIconSize
+                        source: ThemeIcons.appIcon(modelData.rec.icon, "application-x-executable")
+                        fallback: "app"
+                        fallbackLabel: modelData.name
+                        asynchronous: true
+                    }
                 }
             }
         }
@@ -212,55 +220,59 @@ Item {
     }
 
     // As a list: the name in the body role over its line in the callout role, as a result of Search.
-    Column {
-        visible: root.list
+    Loader {
+        active: root.list
         anchors.left: parent.left
         anchors.leftMargin: root.iconLeft + root.iconSize + Tokens.spacingMd
         anchors.right: parent.right
         anchors.rightMargin: Tokens.spacingMd + (root.removing ? removeButton.width + Tokens.spacingMd : 0)
         anchors.verticalCenter: parent.verticalCenter
 
-        ElidedText {
-            hostFocused: root.selected
-            width: parent.width
-            text: root.info.name
-            textFormat: Text.PlainText
-            maximumLineCount: 1
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyMenuWeight
-        }
+        sourceComponent: Column {
+            ElidedText {
+                hostFocused: root.selected
+                width: parent.width
+                text: root.info.name
+                textFormat: Text.PlainText
+                maximumLineCount: 1
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographyMenuWeight
+            }
 
-        ElidedText {
-            visible: text !== ""
-            width: parent.width
-            text: root.detail
-            textFormat: Text.PlainText
-            maximumLineCount: 1
-            color: Appearance.colors.textSecondary
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyCalloutSize
+            ElidedText {
+                visible: text !== ""
+                width: parent.width
+                text: root.detail
+                textFormat: Text.PlainText
+                maximumLineCount: 1
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCalloutSize
+            }
         }
     }
 
     // The Remove button of an app the Store may remove, in the delete mode: the shared push button in the place of the name, clear of
     // the icon (audit A4-33: it was written across the icon's foot and the name), at the row's end in a list, above the cell's own
     // pointer area. Its name says the app ("Remove “Files”"), so a screen reader hears which, and so does its tooltip.
-    Button {
+    Loader {
         id: removeButton
-        objectName: "appsRemove"
-
-        visible: root.removing
+        active: root.removing
         z: 2
         x: root.list ? root.cellW - width - Tokens.spacingMd : PixelGrid.snap((root.cellW - width) / 2, root.pixelRatio)
         y: PixelGrid.snap(root.list ? (root.cellH - height) / 2 : root.iconTop + Tokens.launcherIconSize + Tokens.launcherLabelGap, root.pixelRatio)
-        width: Math.min(implicitWidth, root.cellW - 2 * Tokens.spacingXs)
-        push: true
-        focusPolicy: Qt.NoFocus
-        text: qsTr("Remove")
-        Accessible.name: qsTr("Remove “%1”").arg(root.info.name)
-        onClicked: root.deleteRequested()
+
+        sourceComponent: Button {
+            objectName: "appsRemove"
+            width: Math.min(implicitWidth, root.cellW - 2 * Tokens.spacingXs)
+            push: true
+            focusPolicy: Qt.NoFocus
+            text: qsTr("Remove")
+            Accessible.name: qsTr("Remove “%1”").arg(root.info.name)
+            onClicked: root.deleteRequested()
+        }
     }
 
     MouseArea {

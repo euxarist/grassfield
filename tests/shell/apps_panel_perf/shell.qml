@@ -5,7 +5,8 @@ import "Ranking.js" as Ranking
 
 // Apps panel cost with about 200 entries (docs/specs/apps.md, A9 and A4): time from showing the grid to its
 // first rendered frame ("open"), and from a query change (ranking + model update) to the next rendered
-// frame ("keystroke"), over a typing and erasing sequence. Run by scripts/dev/test.sh:
+// frame ("keystroke"), over a typing and erasing sequence. As in AppsWindow, the grid is new when it is shown and fills its cell pool after
+// its first frame, out of sight; "longest step" is the longest the pool held the thread. Run by scripts/dev/test.sh:
 // `qs -p tests/shell/apps_panel_perf` (offscreen); prints the numbers and "apps-panel-perf: PASS" or FAIL.
 // AppsGrid.qml, AppsCell.qml and Ranking.js are symlinks to shell/, next to links to the shell modules (AppsCell loads its
 // icon through qs.services ThemeIcons). The budgets are the spec's: open <= 300 ms (P3),
@@ -24,6 +25,8 @@ ShellRoot {
     property real openMs: 0
     property real changeMs: 0
     property var keyMs: []
+    property real poolMs: 0
+    property bool poolSeen: false
 
     function build(): void {
         const recs = [];
@@ -42,8 +45,6 @@ ShellRoot {
         }
         records = recs;
         allItems = items;
-        // As AppsController does when the list is built: the first keystroke must not pay for the preparation.
-        Ranking.warm(recs);
     }
 
     function itemsFor(q: string): var {
@@ -64,7 +65,7 @@ ShellRoot {
         const sorted = keyMs.slice().sort((x, y) => x - y);
         const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
         const max = sorted[sorted.length - 1];
-        console.info("apps-panel-perf: open", openMs, "ms,", count, "items; keystroke median", median(keyMs), "p95", p95, "max", max, "ms over", keyMs.length, "queries");
+        console.info("apps-panel-perf: open", openMs, "ms,", count, "items; keystroke median", median(keyMs), "p95", p95, "max", max, "ms over", keyMs.length, "queries; the pool's longest step", poolMs, "ms");
         console.info("apps-panel-perf: per query (ms):", keyMs.map((ms, i) => "'" + queries[i] + "' " + ms).join(", "));
         const fails = [];
         if (openMs > 300)
@@ -72,6 +73,11 @@ ShellRoot {
         // P4: a keystroke costs at most 50 ms (p95), and so does the first one after the panel was built.
         if (p95 > 50)
             fails.push("keystroke p95 " + p95 + " ms > 50");
+        // The pool is filled in steps of a row, no keystroke's worth of time each (P4's bound; the whole of it was one step).
+        if (poolMs > 50)
+            fails.push("the cell pool held the thread " + poolMs + " ms > 50");
+        if (!poolSeen)
+            fails.push("the cell pool was not filled");
         if (keyMs[0] > 50)
             fails.push("first keystroke " + keyMs[0] + " ms > 50");
         console.info(fails.length === 0 ? "apps-panel-perf: PASS" : "apps-panel-perf: FAIL " + fails.join("; "));
@@ -110,17 +116,52 @@ ShellRoot {
             target: win.visible ? grid.Window.window : null
 
             function onFrameSwapped(): void {
+                if (pool.running)
+                    return;
                 guard.stop();
                 root.record(Date.now() - root.t0);
             }
         }
     }
 
+    // The pool, from the first frame on: the longest turn of the event loop while it fills, then the first query.
+    Timer {
+        id: pool
+        property real last: 0
+        property int idle: 0
+        interval: 1
+        repeat: true
+        onTriggered: {
+            const now = Date.now();
+            root.poolMs = Math.max(root.poolMs, now - last);
+            last = now;
+            // qmllint disable missing-property
+            root.poolSeen = root.poolSeen || grid.poolRows > 0;
+            idle = grid.poolRows > 0 ? 0 : idle + 1;
+            // qmllint enable missing-property
+            if (idle > 10) {
+                stop();
+                root.next(0);
+            }
+        }
+    }
+
     // One measurement done: store it and start the next query once the frame has finished.
     function record(ms: real): void {
-        if (step < 0)
+        if (step < 0) {
             openMs = ms;
-        else
+            pool.last = Date.now();
+            pool.start();
+            // qmllint disable missing-property
+            grid.warmPool();
+            // qmllint enable missing-property
+            return;
+        }
+        next(ms);
+    }
+
+    function next(ms: real): void {
+        if (step >= 0)
             keyMs.push(ms);
         step++;
         if (step >= queries.length) {
@@ -140,11 +181,9 @@ ShellRoot {
     Component.onCompleted: {
         build();
         Qt.callLater(() => {
-            // Idle time after the list is built (before the window is ever shown): fill the cell pool, as AppsWindow does.
             // qmllint disable missing-property
             grid.items = root.allItems;
             // qmllint enable missing-property
-            grid.warmPool();
             root.t0 = Date.now();
             win.visible = true;
         });

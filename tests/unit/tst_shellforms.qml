@@ -149,9 +149,9 @@ TestCase {
         compare((cell.match(/NumberAnimation/g) ?? []).length, 1, "one animation: the hover plate's fade out");
         verify(cell.indexOf("Tokens.colors.destructive") < 0 && cell.indexOf("colors.destructive") < 0, "no red badge");
         verify(cell.indexOf("CloseGlyph") < 0, "no cross on the icon");
-        verify(/objectName: "appsRemovePlate"\s*visible: root\.removing\s*mistClass: "panel"\s*shadowEnabled: false/.test(cell), "the plate of Mist");
+        verify(/active: root\.removing\s[\s\S]{0,200}sourceComponent: Material \{\s*objectName: "appsRemovePlate"\s*mistClass: "panel"\s*shadowEnabled: false/.test(cell), "the plate of Mist");
         verify(/radius: Tokens\.launcherRemovePlateRadius/.test(cell));
-        verify(/objectName: "appsRemove"\s*visible: root\.removing/.test(cell), "the Remove button");
+        verify(/active: root\.removing\s[\s\S]{0,400}sourceComponent: Button \{\s*objectName: "appsRemove"/.test(cell), "the Remove button");
         verify(cell.indexOf("readonly property bool removing: root.editing && root.removable") > 0);
         // It stands in the place of the name, clear of the icon (audit A4-33).
         verify(/y: PixelGrid\.snap\(root\.list \? \(root\.cellH - height\) \/ 2 : root\.iconTop \+ Tokens\.launcherIconSize \+ Tokens\.launcherLabelGap, root\.pixelRatio\)/.test(cell), "under the icon");
