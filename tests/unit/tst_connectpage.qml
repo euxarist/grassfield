@@ -866,8 +866,13 @@ TestCase {
         verify(says(sheet, "Share the clipboard with “Pixel”?"));
         sheet.cancel();
         compare(yes.count, 0);
+        // It opens by itself: a Return or a click meant for what was there before shares nothing.
         sheet.openFor(phone, "Pixel", true);
-        sheet.confirm();
+        sheet.handleKey(Qt.Key_Return, false);
+        verify(sheet.holdInput && sheet.shown);
+        compare(yes.count, 0);
+        tryCompare(sheet, "holdInput", false);
+        sheet.handleKey(Qt.Key_Return, false);
         compare(yes.signalArguments[0][0], phone);
     }
 

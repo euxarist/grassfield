@@ -24,7 +24,16 @@ Sheet {
         root.deviceId = id;
         root.name = name;
         root.handheld = handheld;
+        // It comes by itself, when the other device accepts: for the time of a double click nothing answers, as with the code (ConnectPairSheet).
+        root.holdInput = true;
+        inputHold.restart();
         root.open();
+    }
+
+    Timer {
+        id: inputHold
+        interval: Application.styleHints.mouseDoubleClickInterval
+        onTriggered: root.holdInput = false
     }
 
     onAccepted: root.share(root.deviceId)
