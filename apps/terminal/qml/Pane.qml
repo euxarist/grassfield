@@ -32,6 +32,10 @@ FocusScope {
         if (root.activeFocus)
             root.tab.session = root.session;
     }
+    // The view lets go of Tab once its program has ended: the button there is what comes next (TM31, TM32).
+    Keys.enabled: ended.visible
+    Keys.onTabPressed: again.forceActiveFocus(Qt.TabFocusReason)
+    Keys.onBacktabPressed: again.forceActiveFocus(Qt.BacktabFocusReason)
     Accessible.role: Accessible.Pane
     Accessible.name: DisplayName.text(root.session.title)
 
@@ -39,7 +43,8 @@ FocusScope {
         root.session.seen = root.seen;
         let view = null;
         try {
-            view = Qt.createQmlObject("import Grassfield.Terminal\nTerminalView {}", root, "TerminalView");
+            // With a role of its own a screen reader finds it in the pane, and is told that the keyboard is there (TM31).
+            view = Qt.createQmlObject("import QtQuick\nimport Grassfield.Terminal\nTerminalView { Accessible.role: Accessible.Terminal }", root, "TerminalView");
         } catch (e) {
             return;
         }

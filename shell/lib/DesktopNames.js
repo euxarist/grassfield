@@ -29,6 +29,23 @@ function clean(text, max) {
     return points.length > limit ? points.slice(0, limit).join("").trim() : line;
 }
 
+// `wanted` when `taken` has none like it, else the same with the first free number (`numbered`: "%1 %2", translated), within `max`
+// characters: "Work" gives "Work 2", and "Work 2" gives "Work 3".
+function free(wanted, taken, numbered, max) {
+    const own = clean(wanted, max);
+    if (taken.indexOf(own) < 0)
+        return own;
+    const [before, after] = String(numbered).split("%1")[1].split("%2");
+    const number = own.endsWith(after) ? /^(.+?)([2-9]|[1-9][0-9]{1,2})$/.exec(own.slice(0, own.length - after.length)) : null;
+    const base = number !== null && number[1].endsWith(before) && number[1].length > before.length ? number[1].slice(0, number[1].length - before.length) : own;
+    for (let n = 2; ; n++) {
+        const tail = before + n + after;
+        const name = clean(base, Math.max(1, max - tail.length)) + tail;
+        if (taken.indexOf(name) < 0)
+            return name;
+    }
+}
+
 // True for a key that names a desktop: a positive workspace id written in decimal, without a sign or leading zeros.
 function isDesktopKey(key) {
     return typeof key === "string" && /^[1-9][0-9]{0,9}$/.test(key) && Number(key) <= 2147483647;

@@ -9,6 +9,8 @@ case "$*" in
     [ ! -f "$here/flatpaks.txt" ] || while read -r id; do printf '%s\torg.freedesktop.Platform/x86_64/25.08\n' "$id"; done <"$here/flatpaks.txt" ;;
   "list --user --runtime --columns=ref") [ -e "$here/no-runtime" ] || echo org.freedesktop.Platform/x86_64/25.08 ;;
   "repair --user") rm -f "$here/no-runtime"; echo "flatpak $*" >>"$here/asked.txt" ;;
+  # What was done after a time: flatpak-since.txt, "change application" a line, with a tab.
+  "history --user --columns=change,application"*) [ ! -f "$here/flatpak-since.txt" ] || cat "$here/flatpak-since.txt" ;;
   "history --user --columns=time,change,application") [ ! -f "$here/flatpak-history.txt" ] || cat "$here/flatpak-history.txt" ;;
   # The updates: flatpak-updates.txt, "id branch ref" a line; what an app may reach before and after: access-<id>.old and .new.
   "remote-ls --user --updates "*)

@@ -4,6 +4,7 @@
 #include <QGlyphRun>
 #include <QPainter>
 #include <QTextLayout>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -19,6 +20,16 @@ QImage emptyAtlas(int width, int height, bool color)
     QImage image(width, height, color ? QImage::Format_RGBA8888_Premultiplied : QImage::Format_Alpha8);
     image.fill(0);
     return image;
+}
+
+// Some of it reads from right to left (Hebrew, Arabic).
+bool turnsAround(const QString &text)
+{
+    const QList<uint> characters = text.toUcs4();
+    return std::any_of(characters.cbegin(), characters.cend(), [](uint c) {
+        const QChar::Direction d = QChar::direction(char32_t(c));
+        return d == QChar::DirR || d == QChar::DirAL;
+    });
 }
 
 // The part of a picture that is not empty.
@@ -196,18 +207,34 @@ const QList<Placed> &Glyphs::shape(const QString &text, const QList<int> &cellOf
     if (const QList<Placed> *known = m_words.object(key))
         return *known;
     auto *out = new QList<Placed>;
-    QTextLayout layout(text, m_fonts[face & 3]);
+    // Hebrew and Arabic keep the order of the cells (TM7): U+202D before them, which has no ink, says that all goes from left to right.
+    // Their letters still take the form that their neighbours give them.
+    const bool turned = turnsAround(text);
+    QTextLayout layout(turned ? QChar(0x202d) + text : text, m_fonts[face & 3]);
+    if (turned)
+        layout.setTextOption(QTextOption(Qt::AlignLeft));
     layout.beginLayout();
     QTextLine whole = layout.createLine();
     whole.setLineWidth(1e6);
     layout.endLayout();
+    QList<qreal> starts; // of each character, when it is turned
+    for (int i = 0; turned && i < text.size(); ++i)
+        starts << whole.cursorToX(i + 1);
     const QList<QGlyphRun> runs = layout.glyphRuns(-1, -1, QTextLayout::RetrieveAll);
     for (const QGlyphRun &run : runs) {
         const QList<quint32> indexes = run.glyphIndexes();
         const QList<QPointF> positions = run.positions();
         const QList<qsizetype> strings = run.stringIndexes();
         for (qsizetype i = 0; i < indexes.size(); ++i) {
-            const int at = i < strings.size() ? int(strings.at(i)) : 0;
+            int at = i < strings.size() ? int(strings.at(i)) : 0;
+            if (turned) {
+                at = qMax(0, at - 1);
+                // Where a second font comes in, Qt gives the stretch's first character for all of it: the place tells which one it is.
+                for (int j = at + 1; j < starts.size() && starts.at(j) <= positions.at(i).x() + 0.5; ++j) {
+                    if (starts.at(j) > starts.at(at))
+                        at = j;
+                }
+            }
             const int cell = cellOf.value(at, 0);
             int next = cells; // where the following character starts: how many cells this one takes
             for (qsizetype j = at + 1; j < cellOf.size(); ++j) {
@@ -219,7 +246,7 @@ const QList<Placed> &Glyphs::shape(const QString &text, const QList<int> &cellOf
             const int glyph = rasterised(run.rawFont(), indexes.at(i), qMax(1, next - cell));
             // The character starts on its cell, whatever the font's own advance; a mark keeps its place over its letter.
             if (glyph >= 0)
-                *out << Placed{cell, m_glyphs.at(glyph).color ? 0.f : float(std::round(positions.at(i).x() - whole.cursorToX(at))), glyph};
+                *out << Placed{cell, m_glyphs.at(glyph).color ? 0.f : float(std::round(positions.at(i).x() - (turned ? starts.at(at) : whole.cursorToX(at)))), glyph};
         }
     }
     if (m_full) { // some of it is missing: not to be found again

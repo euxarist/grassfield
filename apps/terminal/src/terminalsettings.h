@@ -17,6 +17,7 @@ class TerminalSettings : public QObject
     Q_PROPERTY(QVariantMap values READ values NOTIFY changed)
     // The file cannot be used and is left as it is: "newer" (another version's), "unreadable" (not JSON); empty when all is well.
     Q_PROPERTY(QString problem READ problem NOTIFY changed)
+    Q_PROPERTY(QString path READ path CONSTANT)
 
 public:
     explicit TerminalSettings(const QString &file, QObject *parent = nullptr);
@@ -24,9 +25,13 @@ public:
     QVariantMap values() const { return m_values; }
     QVariant value(const QString &name) const { return m_values.value(name); }
     QString problem() const { return m_problem; }
+    QString path() const { return m_file; }
 
     // Writes one setting; false when it was not (the value then stays what it was). The default is written as an absence.
     Q_INVOKABLE bool set(const QString &name, const QVariant &value);
+    // Out of an unreadable file: it is moved aside, under the name that is returned, and every setting has its default again. Empty when
+    // that could not be done, or when there is no such file.
+    Q_INVOKABLE QString startAgain();
     Q_INVOKABLE static QVariant byDefault(const QString &name);
     // {"minimum", "maximum"} of a number.
     Q_INVOKABLE static QVariantMap range(const QString &name);

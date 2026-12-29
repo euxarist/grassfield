@@ -688,6 +688,10 @@
         <translation>Clavier</translation>
     </message>
     <message>
+        <source>the file of the keyboard’s settings could not be read</source>
+        <translation>le fichier des réglages du clavier n’a pas pu être lu</translation>
+    </message>
+    <message>
         <source>One key at a time</source>
         <translation>Une touche à la fois</translation>
     </message>
@@ -917,8 +921,8 @@
         <translation>Certaines apps</translation>
     </message>
     <message>
-        <source>An app is read only as far as its makers described it. Terminal is not read.</source>
-        <translation>Une app n’est lue que si ses auteurs l’ont prévu. Le Terminal n’est pas lu.</translation>
+        <source>An app is read only as far as its makers described it.</source>
+        <translation>Une app n’est lue que si ses auteurs l’ont prévu.</translation>
     </message>
 </context>
 <context>
@@ -16162,6 +16166,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>«&#xa0;%1&#xa0;» n’est pas une commande de grassland ni de dnf.</translation>
     </message>
     <message>
+        <source>To do it: %1</source>
+        <translation>Pour le faire&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Did you mean: %1?</source>
         <translation>Vouliez-vous dire&#xa0;: %1&#xa0;?</translation>
     </message>
@@ -17034,12 +17042,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>App</translation>
     </message>
     <message>
+        <source>These have no number: to take one back, grassland remove or install with the app’s name.</source>
+        <translation>Ces changements n’ont pas de numéro&#xa0;: pour en annuler un, grassland remove ou install avec le nom de l’app.</translation>
+    </message>
+    <message>
         <source>grassland does not have “history %1”. To take one change back: grassland history undo &lt;number&gt;. To go back whole: Settings › Updates, System Snapshots…, or the computer’s start-up menu, which lists them.</source>
         <translation>grassland n’a pas de «&#xa0;history %1&#xa0;». Pour annuler un changement&#xa0;: grassland history undo &lt;numéro&gt;. Pour revenir en arrière en entier&#xa0;: Réglages › Mises à jour, Instantanés du système…, ou le menu de démarrage de l’ordinateur, qui les liste.</translation>
     </message>
     <message>
         <source>history %1 takes a number of grassland history, or “last”.</source>
         <translation>history %1 attend un numéro de grassland history, ou «&#xa0;last&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The last change is not in the packages: %1 was installed from Flathub. To take it back: grassland remove %1</source>
+        <translation>Le dernier changement n’est pas dans les paquets&#xa0;: %1 a été installé depuis Flathub. Pour l’annuler&#xa0;: grassland remove %1</translation>
+    </message>
+    <message>
+        <source>The last change is not in the packages: %1, from Flathub, was removed. To bring it back: grassland install %1</source>
+        <translation>Le dernier changement n’est pas dans les paquets&#xa0;: %1, de Flathub, a été supprimé. Pour le remettre&#xa0;: grassland install %1</translation>
+    </message>
+    <message>
+        <source>The last change of the packages has the number %1. To take it back: grassland history undo %1</source>
+        <translation>Le dernier changement des paquets a le numéro %1. Pour l’annuler&#xa0;: grassland history undo %1</translation>
+    </message>
+    <message>
+        <source>No package was changed yet.</source>
+        <translation>Aucun paquet n’a encore changé.</translation>
     </message>
     <message>
         <source>There is no change number %1. To list them: grassland history</source>
@@ -17067,7 +17095,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>%1 of %2</source>
-        <translation>%1 du %2</translation>
+        <translation>%1 sur %2</translation>
     </message>
     <message>
         <source>Stopped: nothing was changed.</source>
@@ -17236,6 +17264,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Flathub has an isolated copy. To see what it could reach: %1</source>
         <translation>Flathub en a une copie isolée. Pour voir à quoi elle aurait accès&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>To have both: %1</source>
+        <translation>Pour avoir les deux&#xa0;: %1</translation>
     </message>
     <message>
         <source>%1 is an app now: it is in the launcher with the others. To remove it: grassland remove %2</source>
@@ -17562,6 +17594,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>-y ne choisit pas une app trouvée par son titre. Tapez son vrai nom&#xa0;: grassland install %1</translation>
     </message>
     <message>
+        <source>%1 is already installed, from %2.</source>
+        <translation>%1 est déjà installé, depuis %2.</translation>
+    </message>
+    <message>
         <source>%1 is already installed: %2, from %3.</source>
         <translation>%1 est déjà installé&#xa0;: %2, depuis %3.</translation>
     </message>
@@ -17650,10 +17686,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>À télécharger&#xa0;: %1. Sur le disque&#xa0;: %2.</translation>
     </message>
     <message>
-        <source>Already here for another package, and now yours: %1</source>
-        <translation>Déjà ici pour un autre paquet, et maintenant à vous&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>Downloaded, and nothing was installed. The files wait for: grassland install %1</source>
         <translation>Téléchargé, et rien n’a été installé. Les fichiers attendent&#xa0;: grassland install %1</translation>
     </message>
@@ -17694,10 +17726,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Supprimés aussi, parce que rien d’autre n’en a besoin (%1)&#xa0;:</translation>
     </message>
     <message>
-        <source>Space freed: %1.</source>
-        <translation>Place libérée&#xa0;: %1.</translation>
-    </message>
-    <message>
         <source>This is too much to remove at once (packages: %1). Nothing was changed.</source>
         <translation>C’est trop de suppressions en une fois (paquets&#xa0;: %1). Rien n’a été modifié.</translation>
     </message>
@@ -17712,6 +17740,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>--downloadonly works for the packages of the repositories only. Nothing was changed.</source>
         <translation>--downloadonly ne marche que pour les paquets des dépôts. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>The system is up to date, and its sources do not have what this needs yet: %1. Nothing was installed. Try again in a few hours.</source>
+        <translation>Le système est à jour, et ses sources n’ont pas encore ce qu’il faut pour&#xa0;: %1. Rien n’a été installé. Réessayez dans quelques heures.</translation>
     </message>
     <message>
         <source>-y does not choose an app found by its title. Type its own name: %1</source>
@@ -17826,6 +17858,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Les supprimer tous&#xa0;?</translation>
     </message>
     <message>
+        <source>Space freed: %1.</source>
+        <translation>Place libérée&#xa0;: %1.</translation>
+    </message>
+    <message>
         <source>%1 are kept: the installed versions. To remove them too: grassland clean all</source>
         <translation>%1 sont gardés&#xa0;: les versions installées. Pour les supprimer aussi&#xa0;: grassland clean all</translation>
     </message>
@@ -17844,6 +17880,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1 and %2 cannot both be installed: nothing was changed. To remove that one too: grassland remove %2</source>
         <translation>%1 et %2 ne peuvent pas être installés ensemble&#xa0;: rien n’a été modifié. Pour supprimer celui-là aussi&#xa0;: grassland remove %2</translation>
+    </message>
+    <message>
+        <source>Already here for another package, to be kept as yours: %1</source>
+        <translation>Déjà là pour un autre paquet, à garder comme choisi par vous&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>This frees %1.</source>
+        <translation>Cela libère %1.</translation>
     </message>
     <message>
         <source>%1 took the place of %2.</source>
@@ -17890,6 +17934,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Flathub ne peut pas être lu&#xa0;: Flatpak n’est pas installé. Pour réparer&#xa0;: grassland repo enable flathub</translation>
     </message>
     <message>
+        <source>Reading Arch’s list of apps, once</source>
+        <translation>Lecture de la liste des apps d’Arch, une seule fois</translation>
+    </message>
+    <message>
+        <source>Arch’s list of apps could not be read, so Flathub’s copy of a package is not shown. To find it by its own name: grassland search &lt;name&gt;</source>
+        <translation>La liste des apps d’Arch n’a pas pu être lue&#xa0;: la copie de Flathub d’un paquet n’est donc pas montrée. Pour la trouver par son propre nom&#xa0;: grassland search &lt;nom&gt;</translation>
+    </message>
+    <message>
+        <source>%1 is a file. To know which package has it: grassland provides %1</source>
+        <translation>%1 est un fichier. Pour savoir quel paquet le contient&#xa0;: grassland provides %1</translation>
+    </message>
+    <message>
         <source>%1 is a file or an address. grassland installs from its sources only: what they hold is checked, and it is updated with the rest.</source>
         <translation>%1 est un fichier ou une adresse. grassland n’installe que depuis ses sources&#xa0;: ce qu’elles contiennent est vérifié, et mis à jour avec le reste.</translation>
     </message>
@@ -17902,8 +17958,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 est désactivé&#xa0;: rien n’y est cherché. Pour l’activer&#xa0;: grassland repo enable %2</translation>
     </message>
     <message>
+        <source>Flathub may have %1, but Arch’s list of apps, which says so, is not on this computer. To find it by its own name: grassland search %1</source>
+        <translation>Flathub a peut-être %1, mais la liste des apps d’Arch, qui le dit, n’est pas sur cet ordinateur. Pour la trouver par son propre nom&#xa0;: grassland search %1</translation>
+    </message>
+    <message>
         <source>Nothing here is called “%1”.</source>
         <translation>Rien ici ne s’appelle «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The command %1 is in the package %2. To install it: grassland install %2</source>
+        <translation>La commande %1 est dans le paquet %2. Pour l’installer&#xa0;: grassland install %2</translation>
     </message>
     <message>
         <source>The nearest names: %1</source>
@@ -18590,12 +18654,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le verrou des mises à jour d’Omarchy n’a pas pu être ouvert&#xa0;: %1 (%2). Rien n’a été modifié.</translation>
     </message>
     <message>
+        <source>An installation was cut and left its lock. Nothing was changed. To repair this: grassland doctor</source>
+        <translation>Une installation a été coupée et a laissé son verrou. Rien n’a été changé. Pour réparer&#xa0;: grassland doctor</translation>
+    </message>
+    <message>
         <source>An update still runs. Nothing was changed: try again when it has finished.</source>
         <translation>Une mise à jour est toujours en cours. Rien n’a été modifié&#xa0;: réessayez quand elle sera finie.</translation>
     </message>
     <message>
-        <source>Another installation still runs, or one was cut and left its lock. Nothing was changed. To know which: grassland doctor</source>
-        <translation>Une autre installation est toujours en cours, ou l’une d’elles a été coupée et a laissé son verrou. Rien n’a été modifié. Pour savoir laquelle&#xa0;: grassland doctor</translation>
+        <source>Another installation still runs. Nothing was changed: try again when it has finished.</source>
+        <translation>Une autre installation est encore en cours. Rien n’a été changé&#xa0;: réessayez quand elle sera finie.</translation>
     </message>
     <message>
         <source>An update runs. Waiting for its end, one minute at most.</source>
@@ -18734,12 +18802,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 %2&#xa0;: </translation>
     </message>
     <message>
+        <source>Type y or n.</source>
+        <translation>Tapez o ou n.</translation>
+    </message>
+    <message>
         <source>%1 [%2]: </source>
         <translation>%1 [%2]&#xa0;: </translation>
     </message>
     <message>
         <source>%1: </source>
         <translation>%1&#xa0;: </translation>
+    </message>
+    <message>
+        <source>Type a number from 1 to %1, or n.</source>
+        <translation>Tapez un nombre de 1 à %1, ou n.</translation>
     </message>
     <message>
         <source>%1%</source>
@@ -20412,6 +20488,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Clavier</translation>
     </message>
     <message>
+        <source>the file of the keyboard’s settings could not be read</source>
+        <translation>le fichier des réglages du clavier n’a pas pu être lu</translation>
+    </message>
+    <message>
+        <source>%1 can’t be read, so the values shown are the usual ones and nothing is changed here. Correct it in a text editor (its encoding is UTF-8), or remove it to begin again.</source>
+        <translation>%1 ne peut pas être lu&#xa0;: les valeurs affichées sont celles d’origine, et rien n’est modifié ici. Corrigez-le dans un éditeur de texte (son encodage est UTF-8), ou supprimez-le pour repartir de zéro.</translation>
+    </message>
+    <message>
         <source>The change could not be saved: %1.</source>
         <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
@@ -20729,6 +20813,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Put All Back</source>
         <translation>Tout remettre</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -30984,16 +31072,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 (introuvable)</translation>
     </message>
     <message>
+        <source>These settings belong to a newer version of Terminal. They are left as they are, and none can be changed here.</source>
+        <translation>Ces réglages viennent d’une version plus récente de Terminal. Ils sont laissés tels quels, et aucun ne peut être changé ici.</translation>
+    </message>
+    <message>
+        <source>The settings file can’t be read: %1. It is left as it is, and no setting can be changed.</source>
+        <translation>Le fichier des réglages est illisible&#xa0;: %1. Il est laissé tel quel, et aucun réglage ne peut être changé.</translation>
+    </message>
+    <message>
         <source>This setting couldn’t be saved.</source>
         <translation>Ce réglage n’a pas pu être enregistré.</translation>
     </message>
     <message>
-        <source>These settings belong to a newer version of Terminal. They are left as they are.</source>
-        <translation>Ces réglages viennent d’une version plus récente de Terminal. Ils sont laissés tels quels.</translation>
+        <source>The original settings are back. The former file is kept: %1</source>
+        <translation>Les réglages d’origine sont revenus. L’ancien fichier est conservé&#xa0;: %1</translation>
     </message>
     <message>
-        <source>The settings file can’t be read. It is left as it is.</source>
-        <translation>Le fichier des réglages est illisible. Il est laissé tel quel.</translation>
+        <source>Restore Original Settings</source>
+        <translation>Rétablir les réglages d’origine</translation>
     </message>
     <message>
         <source>Text</source>
@@ -35766,6 +35862,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Introuvable</translation>
     </message>
     <message>
+        <source>Show All Panes</source>
+        <translation>Afficher tous les volets</translation>
+    </message>
+    <message>
         <source>Command Palette</source>
         <translation>Palette de commandes</translation>
     </message>
@@ -38608,6 +38708,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Mise en Place %1</source>
         <translation>Mise en place %1</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>

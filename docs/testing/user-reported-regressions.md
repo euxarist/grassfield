@@ -27,9 +27,9 @@ How to fill an entry:
   `accepted limitation (owner, DATE)` (the owner decided on DATE to ship with it as a known limit) · `not reproduced`
   (closed without a fix, with the reason) · `duplicate of URR-NNN`.
 
-**From the source to the person's computer.** On 26 December 2026 no entry is `shipped`: seven release candidates carry most of the fixes below, but
-nobody noted a check of the case on the version it reached. Entries whose first shipped version is filled wait for that check on rc16; the others
-wait for rc16 itself, then for the check. The owner's list of what to look at is the Summary, `high` first.
+**From the source to the person's computer.** On 29 December 2026 no entry is `shipped`: every fix below is in a published candidate (the first one
+that has it was read in the code of each candidate that day), but nobody noted a check of the case on the version it reached. All of them wait for
+that check: `docs/release/feuille-des-preuves.md`, in French, says what to do and what to see. The owner's list of what to look at is the Summary, `high` first.
 
 ## Entries
 
@@ -648,7 +648,7 @@ None of these reports came with a diagnostic report.
   limitation until then
 - Verification: 2026-12-26, Chromium 159 in a virtual machine, a page that calls getDisplayMedia: one picker for one share,
   a new picker for "choose another screen", nothing kept in the permission store; reporter's check pending
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-045: Google Meet's screen-sharing preview was white
 - Status: fixed in source
@@ -668,7 +668,7 @@ None of these reports came with a diagnostic report.
   4. Stop, then do it again with A window.
   5. If the preview is still white: leave it so, run `grassfield-report` in Terminal, and send the file with the browser's
      name and version.
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-046: Some Open and Save windows showed the GTK file chooser instead of Grassfield's panel
 - Status: fixed in source
@@ -716,7 +716,7 @@ None of these reports came with a diagnostic report.
 - Cause: the system clipboard did not reach the editor, and Command+C/V/X/A/Z chords were not forwarded to applications.
 - Fix: merge 2979632a (Command+C/V/X/A/Z reach applications) and grassfield-notes PR #9 (0fcc1fd: the system clipboard and the editing audit), pinned in grassfield-packages PR #24 and the vendored entry (4ca3490d).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-049: Preview did not show Markdown (.md) files
 - Status: fixed in source
@@ -727,7 +727,7 @@ None of these reports came with a diagnostic report.
 - Cause: Preview had no Markdown view: a .md file was not shown rendered.
 - Fix: merge 0a49392e (Markdown files show rendered in Preview; review fixes 5cfc8433, fe10f8b7).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-050: The Preview window could not be moved
 - Status: fixed in source
@@ -738,7 +738,7 @@ None of these reports came with a diagnostic report.
 - Cause: the Glance window's header was not a move area, so the window could not be dragged.
 - Fix: merge 0a49392e (the Glance moves by its header; a toolbar button never moves a window).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-051: Dock settings applied to one display only
 - Status: fixed in source
@@ -750,7 +750,7 @@ None of these reports came with a diagnostic report.
 - Cause: the Dock and its settings were one global surface on one display; the other displays had none.
 - Fix: merge 62d87134 (a Dock and its glass on every display; Dock, menu bar and screen-corner settings for All Displays or one display).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-052: The Dock's translucency was not the same on every display
 - Status: fixed in source
@@ -761,7 +761,7 @@ None of these reports came with a diagnostic report.
 - Cause: the Dock's glass (blur and tint) existed for one display only.
 - Fix: merge 62d87134 (one glass per display's Dock, same translucency everywhere).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-053: No central place to choose the default app per file type (request)
 - Status: fixed in source
@@ -773,7 +773,7 @@ None of these reports came with a diagnostic report.
 - Cause: a request: there was no Default Apps setting.
 - Fix: merge 65960a6f (Settings > Default Apps per kind of file).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-054: The Trash view refreshed late after Empty Trash
 - Status: fixed in source
@@ -788,7 +788,7 @@ None of these reports came with a diagnostic report.
   KIO's record, which gio never updates. Regression test: tests/unit/files/tst_trashlisting.cpp (the rows shown and KIO's
   cache after changes made outside Files, on a private session bus).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-055: No way to choose the default terminal (request)
 - Status: fixed in source
@@ -799,7 +799,7 @@ None of these reports came with a diagnostic report.
 - Cause: a request: the terminal was fixed by Omarchy's default.
 - Fix: merge 65960a6f (the default terminal).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-056: Opening a terminal at a folder in Files went through Services (request)
 - Status: fixed in source
@@ -810,7 +810,7 @@ None of these reports came with a diagnostic report.
 - Cause: a request: Files had no New Terminal at Folder command.
 - Fix: merge 65960a6f (Files > New Terminal at Folder).
 - Verification: integration branch integ/rc9-feedback 80be2154, 2026-11-24: `just check` exit 0, the full `just test` run with only environment/load failures, each re-run alone (see docs/STATE.md); on-screen check by the owner pending
-- First shipped version:
+- First shipped version: 1.0.0-rc10
 
 ### URR-057: The capture tools lack a full screenshot suite (request)
 - Status: fixed in source
@@ -832,7 +832,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: beb4f23f6 (a menu on every app; the delete mode keeps the long press and Alt); regression test: tests/unit/tst_appsarrangement.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-059: About named another system than the one Grassfield runs on
 - Status: fixed in source
@@ -841,7 +841,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 99d71ec3d, d5f16c652; regression test: tests/unit/tst_settingsstore.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-060: The welcome text of the first memo was cut
 - Status: fixed in source
@@ -859,7 +859,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 306e52971 (the picture comes from the window itself); regression test: tests/shell/capture.sh
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-062: The dictation key did nothing
 - Status: fixed in source
@@ -868,7 +868,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: b30cdf2aa; regression test: tests/shell/exec_rules_prefix.sh
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-063: The Overview showed empty places when a window of the desktop was maximized
 - Status: fixed in source
@@ -877,7 +877,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: d8ae93edb; regression test: compositor/tests/OverviewTest.cpp
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-064: An emoji was not inserted in Chromium
 - Status: fixed in source
@@ -886,7 +886,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: af2bd76c5, 0a2f4a239 (one paste, then the former copy comes back; ADR-0034); regression test: tests/shell/clipboard_helper.sh
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-065: Quick Settings and Now Playing closed when the pointer crossed another item of the bar
 - Status: fixed in source
@@ -895,7 +895,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 7baf81eaa; regression test: tests/unit/tst_statuslogic.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-066: Firefox from Snap opened its first window tiny and lost its own zoom
 - Status: fixed in source
@@ -904,7 +904,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 832ed114b; regression test: tests/shell/app_rules.sh
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-067: Settings started Omarchy's security setups under names Omarchy 4.6 no longer has
 - Status: fixed in source
@@ -913,7 +913,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: b25c6e736; regression test: tests/unit/tst_settingssetups.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-068: A line under the title bar of other people's apps cut the window in two
 - Status: fixed in source
@@ -922,7 +922,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 95fe258b2; regression test: compositor/tests/TitlebarLayoutTest.cpp
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-069: Search opened the row under a pointer that had not moved
 - Status: fixed in source
@@ -931,7 +931,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 4c583fcfb; regression test: tests/unit/tst_searchpointer.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-070: A Dock that hides itself stayed out after an app was removed from it
 - Status: fixed in source
@@ -940,7 +940,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: d98ef000d; regression test: tests/unit/tst_dockpresshold.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-071: Claude Desktop showed two title bars
 - Status: fixed in source
@@ -949,7 +949,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 5f1e15c02, then 8faae7564 for every app of that engine; regression test: tests/shell/client_chrome_rules.sh
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-072: A dark tray icon was almost invisible on a dark bar
 - Status: fixed in source
@@ -958,7 +958,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 9a792e686; regression test: tests/unit/tst_statuslogic.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-073: The weather came in the wrong unit when the language and the units differ
 - Status: fixed in source
@@ -967,7 +967,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 81c6c75ff; regression test: tests/unit/tst_weather.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-074: A new window grew from its own centre and stretched slow apps
 - Status: fixed in source
@@ -976,7 +976,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 313adbe47 (it fades in at its size, owner decision Q-54); regression test: tests/unit/tst_minimized.qml
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-075: A floating window stayed over a full-screen one after switching back
 - Status: fixed in source
@@ -985,7 +985,7 @@ None of these reports came with a diagnostic report.
 - Reproduction and cause: written in the pull request
 - Fix: 02aa80450; regression test: tests/compositor/window_stacking.sh
 - Verification: the test; the reporter's check waits for rc16
-- First shipped version:
+- First shipped version: 1.0.0-rc16
 
 ### URR-076: Every click made the person wait, in every app, on battery and in Low Power Mode
 - Status: fixed in source

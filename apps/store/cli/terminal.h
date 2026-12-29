@@ -26,6 +26,7 @@ struct Column {
     QString title;
     bool right = false;    // numbers
     bool flexible = false; // cut first when the table is too wide (the last one: a summary)
+    bool whole = false;    // never cut: a name the person types
 };
 class Table
 {
@@ -55,7 +56,7 @@ public:
     int width() const;      // of the terminal; 0 in a pipe (no limit)
     int textWidth() const;  // for running text: the width, 100 at most, 80 in a pipe
 
-    void line(const QString &text = QString()); // the answer: standard output
+    void line(const QString &text = QString()); // the answer: standard output; longer than the terminal, on several lines, cut at its spaces
     void note(const QString &text);             // what is being done: standard output, not with -q
     void error(const QString &text);            // standard error
     void paragraph(const QString &text, int indent = 0);
@@ -67,16 +68,18 @@ public:
 
     // A question answered by a word; `yes`: what Return answers. None without a terminal to answer in.
     Answer ask(const QString &question, bool yes = false);
-    // A choice between 1 and `count`; `suggested` (1 to count, 0 for none) is what Return answers. 0: none was made.
-    int choose(const QString &question, int count, int suggested);
+    // A choice between 1 and `count`; `suggested` (1 to count, 0 for none) is what Return answers. `words`: what each is called in the table,
+    // taken as well as its number. 0: none was made.
+    int choose(const QString &question, int count, int suggested, const QStringList &words = {});
 
-    // The horizon line: `done` between 0 and 1 (below 0: not known yet), and what it counts in words ("40 of 88 MB"). Each call
-    // redraws it; in a pipe only a new `stage` is written.
+    // The horizon line: `done` between 0 and 1 (below 0: not known yet, the words alone), and what it counts in words ("40 of 88 MB"). Each
+    // call redraws it; in a pipe only a new `stage` is written.
     void progress(const QString &stage, double done, const QString &count);
     void endProgress();
 
 private:
     Terminal();
+    void row(const QString &text); // one line, as it is
     bool m_outTty = false, m_canAsk = false, m_effects = false, m_quiet = false, m_utf8 = true, m_drawn = false;
     QString m_stage;
 };

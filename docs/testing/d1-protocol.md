@@ -31,7 +31,7 @@ cahier is silent; the owner can change it before the first run.
   use daily. No name in the report.
 
 ### Material
-- **Four captures**, taken with `just shot` at 1920 × 1080, scale 1.25, in the default settings, those a new
+- **Four captures**, taken by `tests/visual/d1b.sh` (in a nested session of its own) at 1920 × 1080, scale 1.25, in the default settings, those a new
   account starts with (`config/defaults/grassfield.json`: dark appearance, default accent, Mist level, the default Dock form Ligne
   d'horizon, the default Grassfield wallpaper). People are asked about what they would really see first, so the verdict is the dark
   set's; the same captures in light are a second set, reported apart like the Étagère's:
@@ -51,7 +51,10 @@ cahier is silent; the owner can change it before the first run.
 - The brand kit sheet (`branding/brandkit-proposal/`, palette v2 and Fraunces) for the second question.
 
 ### Procedure
-For each person, in a quiet place, on a screen of at least 24 inches or a laptop at full screen:
+`tests/visual/d1b.sh` also makes `.dev/d1b/montrer.html`: opened in a browser, full screen, it shows the captures for the times below, asks the questions,
+times the answers and ends with the tables of the report. By hand, or with it, for each person:
+
+In a quiet place, on a screen of at least 24 inches or a laptop at full screen:
 1. Say only: "You will see four screens of a computer, one at a time, each for a few seconds."
 2. **Question 1, "not a Mac"**: show each capture full screen for **3 seconds**, then a grey screen. Ask: "Was that a Mac?"
    Record yes, no or unsure, and the time to answer. Unsure counts as a failure.
@@ -83,7 +86,8 @@ of the tree.
   the visual fixtures).
 - Not run: the first D1b of lot 3 and the full D1b of lot 7. Both need a panel of people (at least 8, 4 Mac users) and
   the three captures from a live session (`just shot` at 1920 × 1080, scale 1.25): the integrator's container has no
-  Hyprland session to take them. The run reports go to `docs/testing/runs/`; the legal review's packet is
+  Hyprland session to take them. `tests/visual/d1b.sh` was tried there without Hyprland on 2026-12-29: the desktop, the window, the capsule and the
+  page work; the Overview, with its named desktops and its minimized window, is NOT VERIFIED. The run reports go to `docs/testing/runs/`; the legal review's packet is
   `docs/legal/d1c-review-packet.md`.
 
 ## D1c: legal review

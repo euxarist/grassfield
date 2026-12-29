@@ -72,6 +72,19 @@ TestCase {
         verify(message.visible && message.text.indexOf("zzz") >= 0);
     }
 
+    // A list that could not be read says so whatever is typed: "No results" would say that the shortcut does not exist.
+    function test_noListIsNotNoResult() {
+        const list = createTemporaryObject(component, testCase, {shortcuts: []});
+        const message = find(list, i => i instanceof StateMessage) as StateMessage;
+        const said = message.text;
+        verify(message.visible && said !== "");
+        list.forceActiveFocus();
+        for (const c of "lock")
+            keyClick(c);
+        verify(message.visible);
+        compare(message.text, said);
+    }
+
     function test_keysScroll() {
         const list = createTemporaryObject(component, testCase, {shortcuts: shortcuts()});
         list.forceActiveFocus();

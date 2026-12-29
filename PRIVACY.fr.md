@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 27 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -21,8 +21,9 @@ Ces services sont actifs à l'installation. Chacun peut être désactivé, sauf 
   désactiver : Réglages > Général > Mises à jour.
 - **Pochettes d'album.** Quand un lecteur désigne une pochette par une adresse web, Grassfield la prend sur ce site. Pour désactiver :
   Réglages > Confidentialité et sécurité > Pochettes d'album depuis Internet.
-- **Le Store.** À l'ouverture, il prend sa liste d'apps sur packages.grassfield.site et sur les serveurs de votre système. La fiche d'une app
-  prend ses captures à l'adresse que l'app indique, souvent un autre site. Pour désactiver les captures : les réglages du Store.
+- **Le Store.** À l'ouverture, il prend sa liste d'apps sur packages.grassfield.site et sur les serveurs de votre système. `grassland`,
+  son équivalent dans le terminal, prend aussi cette liste sur les serveurs de votre système, une fois Flathub activé. La fiche d'une
+  app prend ses captures à l'adresse que l'app indique, souvent un autre site. Pour désactiver les captures : les réglages du Store.
 
 packages.grassfield.site est servi par Cloudflare, qui peut garder des journaux techniques de connexion selon ses propres règles. Le
 programme qui y répond ne tient aucun journal.
@@ -58,6 +59,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   disque. Ce que vous épinglez est toujours sur le disque, jusqu'à ce que vous l'enleviez. Les copies qu'un gestionnaire de mots de passe
   marque comme secrètes ne sont jamais enregistrées.
 - **Mémos** : leur texte, jusqu'à ce que vous les supprimiez.
+- **Terminal** : les dossiers et les noms des onglets de ses fenêtres ouvertes, pour les rétablir ; une fenêtre que vous fermez ne laisse
+  rien. Le texte des volets, seulement si vous activez « Rétablir aussi le texte » dans les réglages du Terminal (éteint d'origine).
 - **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Connect ouvre des ports aux
   réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches.

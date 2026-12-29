@@ -134,6 +134,7 @@ add TextArea
 add AnswerGuard
 add SidebarHeader
 add SaidCapsule
+add TerminalJobs
 ```
 
 ## Property changes of public types
@@ -468,6 +469,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   on screen, in its own case for a screen reader. Used by Files' and the Store's sidebars; Files drew it in sentence case, against
   section 12.9 (ADR-0107). `SaidCapsule` added, moved from the Viewer: `text` ("" hides it) and `maximumWidth`; the Viewer and the Store.
   Tests: `tests/unit/tst_sidebarheader.qml`, `tst_glassclasses.qml`.
+- 2026-12-29 `TerminalJobs` added, moved from the shell's overlay: what closing a terminal would stop (`stoppedByClosing`, `running`), for the
+  Terminal and for the question before the session ends (`docs/specs/terminal.md` TM4). Test: `tests/unit/tst_terminaljobs.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads at its start is `Grassfield.I18n` (`ui/i18n`), so a compiled

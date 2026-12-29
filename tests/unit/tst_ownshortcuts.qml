@@ -125,6 +125,22 @@ TestCase {
         compare(entry("Search", OwnShortcuts.withChanges(all, changes)).keys, "");
         compare(entry("Files", OwnShortcuts.withChanges(all, changes)).keys, "Super + Space");
         compare(changes.length, 2);
+        compare(OwnShortcuts.change(all, changes, files, files.raw), [], "Search has its own keys again");
+        const desktop = entry("Show Desktop");
+        changes = OwnShortcuts.change(all, [], desktop, "SUPER + SPACE");
+        compare(OwnShortcuts.change(all, changes, desktop, ""), [{description: "Show Desktop", was: desktop.raw, now: ""}], "switched off, it gives them up too");
+        // The same once the file was written and read, and when the keys went on to a third one, which leaves the second without any, as it was told.
+        const again = OwnShortcuts.parse(OwnShortcuts.serialize(changes));
+        compare(OwnShortcuts.change(all, again, desktop, "SUPER + ALT + E"), [{description: "Show Desktop", was: desktop.raw, now: "SUPER + ALT + E"}]);
+        const terminal = entry("Terminal");
+        const third = OwnShortcuts.change(all, again, terminal, "SUPER + SPACE");
+        compare(["Search", "Show Desktop", "Terminal"].map(n => entry(n, OwnShortcuts.withChanges(all, third)).keys), ["", "", "Super + Space"]);
+        compare(["Search", "Show Desktop", "Terminal"].map(n => entry(n, OwnShortcuts.withChanges(all, OwnShortcuts.change(all, third, terminal, terminal.raw))).keys), ["Super + Space", "", "Super + Return"]);
+        // One that the person had switched off stays off, whoever has its keys and gives them back.
+        const off = OwnShortcuts.change(all, [], entry("Search"), "");
+        const given = OwnShortcuts.change(all, off, files, "SUPER + SPACE");
+        compare(given.length, 2);
+        compare(OwnShortcuts.change(all, given, files, files.raw), off);
         // Keys that stay: an application's command, the switcher, a Desktop by its number.
         for (const [raw, kind] of [["SUPER + C", "fixed"], ["SUPER + TAB", "fixed"], ["SUPER + CTRL + code:12", "fixed"], ["SUPER + ALT + code:11", "fixed"], ["SUPER + SHIFT + code:13", "taken"], ["SUPER + CTRL + Q", "fixed"], ["SUPER + J", "app"], ["SUPER + SHIFT + E", "app"], ["SUPER + F5", ""], ["CTRL + ALT + F", ""]])
             compare(OwnShortcuts.holder(all, [], files, raw).kind, kind, raw);
@@ -170,7 +186,7 @@ TestCase {
         verify(OwnShortcuts.editable(command));
         // Its keys: taken from the action that had them, which gets its own back, and the command is left with none.
         let changes = OwnShortcuts.change(list, [], command, "SUPER + SPACE");
-        compare(changes, [{description: "Search", was: "SUPER + SPACE", now: ""}, {description: trash, was: "", now: "SUPER + SPACE"}]);
+        compare(changes, [{description: trash, was: "", now: "SUPER + SPACE"}, {description: "Search", was: "SUPER + SPACE", now: ""}]);
         compare(entry(trash, OwnShortcuts.withChanges(list, changes)).keys, "Super + Space");
         compare(OwnShortcuts.commandKeys(changes, "sys.trash.empty"), "Super + Space");
         compare(OwnShortcuts.commandKeys(changes, "sys.trash"), "");
@@ -444,9 +460,24 @@ TestCase {
         host.list.openWith(testCase.reply(testCase.session), null, "");
         compare(entry("Search", host.list.effective).keys, "");
         compare(host.list.extraButtons.map(b => b.id), ["back"]);
+        const before = OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]);
+        verify(before.length > 0);
         host.list.extra("back");
         compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), []);
         compare(entry("Search", host.list.effective).keys, "Super + Space");
+        // One press is not the end of them: the same button brings them back, until something else is changed.
+        compare(host.list.extraButtons.map(b => b.id), ["undo"]);
+        host.list.extra("undo");
+        compare(OwnShortcuts.parse(backend.files["/cfg/shortcuts.lua"]), before);
+        compare(entry("Search", host.list.effective).keys, "");
+        compare(host.list.extraButtons.map(b => b.id), ["back"]);
+        host.list.extra("back");
+        compare(host.list.change(entry("Files", host.list.effective), "SUPER + ALT + E"), "");
+        compare(host.list.extraButtons.map(b => b.id), ["back"]);
+        host.list.extra("back");
+        host.list.close();
+        host.list.openWith(testCase.reply(testCase.session), null, "");
+        compare(host.list.extraButtons, [], "nothing to bring back once it was closed");
     }
 
     // Search asks for the keys of one of its commands: the list shows it and the box is open; there is nothing of Grassfield's to put back.

@@ -280,22 +280,40 @@ function holder(list, changes, entry, raw, signs) {
     return {kind: "", entry: null, description: ""};
 }
 
-// The changes once `entry` has the keys `raw` ("" for none): the action that had them has none; its own keys back are no change.
+// The changes once `entry` has the keys `raw` ("" for none): the action that had them has none; its own keys back are no change. An action whose
+// own keys went to another has its line after that one's, and one that the person switched off has its line before all the others: so the first
+// has its keys again when the other gives them up, and the second stays off.
 function change(list, changes, entry, raw, signs) {
     const without = (all, e) => all.filter(c => changeOf(e, [c], signs) === null);
+    const has = (c, keys) => c.now !== "" && canonical(c.now, signs) === canonical(keys, signs);
+    const lost = keys => {
+        const at = changes.findIndex(c => has(c, keys));
+        return at < 0 ? [] : changes.filter((c, i) => i > at && c.now === "" && canonical(c.was, signs) === canonical(keys, signs));
+    };
     const back = canonical(raw, signs) === canonical(entry.raw, signs);
-    let next = without(changes, entry);
+    const mine = changeOf(entry, changes, signs);
+    const free = mine !== null && mine.now !== "" && !has(mine, raw) ? lost(mine.now) : [];
+    let next = without(changes, entry).filter(c => free.indexOf(c) < 0);
+    let losers = [];
     if (raw !== "") {
         const other = holder(list, changes, entry, raw, signs);
         if (other.kind === "fixed" || !(valid(raw) || back))
             return changes;
-        if (other.kind === "taken")
-            next = without(next, other.entry).concat(other.entry.raw === "" || keeper(other.entry.raw, signs) === other.entry.description ? [] : [{description: other.entry.description, was: other.entry.raw, now: ""}]);
+        if (other.kind === "taken") {
+            losers = lost(raw).filter(c => next.indexOf(c) >= 0);
+            next = without(next, other.entry).filter(c => losers.indexOf(c) < 0);
+            const line = {description: other.entry.description, was: other.entry.raw, now: ""};
+            if (canonical(line.was, signs) === canonical(raw, signs))
+                losers = [line];
+            else if (line.was !== "" && keeper(line.was, signs) !== line.description)
+                next = [line].concat(next);
+        }
     }
     if (keeps(entry, signs) ? raw === "" || back : back)
         return next;
     // A command has the name of its line, which may be newer than the list.
-    return next.concat([{description: changeOf(entry, changes, signs)?.description ?? entry.description, was: entry.raw, now: raw}]);
+    const line = {description: mine?.description ?? entry.description, was: entry.raw, now: raw};
+    return raw === "" ? [line].concat(next) : next.concat([line], losers);
 }
 
 // The key of a key press as the file writes it ("K", "code:14", "F5", "LEFT"), "" for one a shortcut cannot have. `key` is Qt's, `place` the

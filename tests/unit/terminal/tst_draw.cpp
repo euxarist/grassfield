@@ -238,6 +238,31 @@ TEST(Glyphs, AMarkStaysWithItsLetter)
     EXPECT_LE(std::abs(word.at(1).dx), g.cellWidth);
 }
 
+// Hebrew and Arabic keep the order of the cells, alone and against other text, with their letters in one font or in two.
+TEST(Glyphs, LettersFromRightToLeftKeepTheirCells)
+{
+    for (const char *family : {"monospace", "Liberation Mono", "DejaVu Sans Mono", "Noto Sans Mono"}) {
+        FontChoice choice = plain();
+        choice.families = {QString::fromLatin1(family)};
+        Glyphs g(choice);
+        for (const char16_t *text : {u"\u05E9\u05DC\u05D5\u05DD", u"nom=\u05E9\u05DC\u05D5\u05DD", u"(\u05E9\u05DC\u05D5\u05DD).txt", u"\u05E9\u05DC=x", u"\u0633\u0644\u0627\u0645",
+                                     u"a/\u0633\u0644\u0645-b"}) {
+            const QString word = QString::fromUtf16(text);
+            QList<int> cells;
+            for (int i = 0; i < word.size(); ++i)
+                cells << i;
+            const QList<Placed> placed = g.shape(word, cells, int(word.size()), Glyphs::Regular);
+            QList<int> taken;
+            for (const Placed &p : placed) {
+                taken << p.cell;
+                EXPECT_LE(std::abs(p.dx), 1) << family << ": " << qPrintable(word) << ", cell " << p.cell;
+            }
+            std::sort(taken.begin(), taken.end());
+            EXPECT_EQ(taken, cells) << family << ": " << qPrintable(word);
+        }
+    }
+}
+
 TEST(Glyphs, AFullAtlasStartsAgain)
 {
     FontChoice big = plain(300);

@@ -77,6 +77,17 @@ TEST(Names, Architecture)
     EXPECT_EQ(withoutArchitecture(QStringLiteral("org.gimp.GIMP")), QStringLiteral("org.gimp.GIMP"));
 }
 
+TEST(Names, AGroupByWhatItIsCalled)
+{
+    FedoraNames table;
+    table.groups.insert(QStringLiteral("development-tools"), {QStringLiteral("Development Tools"), QStringLiteral("Outils de développement"), {QStringLiteral("base-devel")}});
+    table.groups.insert(QStringLiteral("c-development"), {QStringLiteral("C Development Tools and Libraries"), {}, {QStringLiteral("gcc")}});
+    for (const char *typed : {"development-tools", "@development-tools", "Development Tools", "@Development Tools", "@^Development-Tools", "Outils de développement"})
+        EXPECT_EQ(groupId(QString::fromUtf8(typed), table), QStringLiteral("development-tools")) << typed;
+    EXPECT_EQ(groupId(QStringLiteral("C Development Tools and Libraries"), table), QStringLiteral("c-development"));
+    EXPECT_EQ(groupId(QStringLiteral("Nothing Such"), table), QStringLiteral("nothing such"));
+}
+
 TEST(Names, Nearest)
 {
     const QStringList names{QStringLiteral("firefox"), QStringLiteral("firefox-i18n-fr"), QStringLiteral("fire"), QStringLiteral("gimp"), QStringLiteral("ripgrep")};

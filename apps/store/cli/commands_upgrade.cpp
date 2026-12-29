@@ -123,6 +123,8 @@ QString reasonText(const QString &reason)
     return Grassland::tr("Its messages are in Settings › Updates, Show Details.");
 }
 
+bool s_started = false; // the update of the system began: the person said yes to it
+
 // Omarchy's update in this terminal. It asks its own question, warns about the battery and takes its lock: nothing is asked twice. `question`:
 // one that comes before, when Omarchy's own is not enough.
 int omarchyUpdate(const Invocation &in, const QString &question = QString())
@@ -158,6 +160,7 @@ int omarchyUpdate(const Invocation &in, const QString &question = QString())
     }
     const int code = [&] {
         const Interrupts interrupts;
+        s_started = true;
         return runHere(argv.constFirst(), argv.mid(1));
     }();
     forgetSudo(); // what comes next in this terminal does not get the password given now
@@ -211,6 +214,7 @@ int followRunner(const Invocation &in)
             out().error(Grassland::tr("The update could not start. Nothing was changed."));
             return exits::Failed;
         }
+        s_started = true;
         draw.start(150);
         loop.exec();
     }
@@ -389,6 +393,7 @@ void sayPending()
 
 int upgradeSystem(const Invocation &in, bool asked)
 {
+    s_started = false;
     if (!sys().online()) {
         out().error(Grassland::tr("This computer is offline: nothing can be updated now."));
         return exits::Failed;
@@ -439,8 +444,9 @@ int runUpgrade(const Invocation &in)
         const int system = upgradeSystem(in, false);
         if (system == exits::Stopped)
             return system;
-        // Flathub's apps are the person's own and wait for nothing of the system's.
-        const int apps = system != exits::Done && !in.yes && !in.no ? exits::Done : upgradeFlatpaks(in, {});
+        // Flathub's apps are the person's own and wait for nothing of the system's: only who said No to the system is asked nothing more.
+        const bool refused = system != exits::Done && !in.yes && !in.no && !s_started;
+        const int apps = refused ? exits::Done : upgradeFlatpaks(in, {});
         int aur = exits::Done;
         if (system == exits::Done && apps != exits::Stopped && sys().aurOn()) {
             const std::optional<QList<Update>> updates = aurUpdates(outsideRepositories());
@@ -460,6 +466,10 @@ int runUpgrade(const Invocation &in)
                 continue;
             here = true;
             (c.kind == Candidate::Kind::Flathub ? flatpaks : c.repo.isEmpty() || c.kind == Candidate::Kind::Aur ? aur : repository).append(c.id);
+        }
+        if (!here && !f.found() && !f.asked()) {
+            sayNotFound(f, in.source);
+            return exits::Failed;
         }
         if (!here) {
             out().error(Grassland::tr("%1 is not installed. To install it: grassland install %1").arg(clean(typed)));

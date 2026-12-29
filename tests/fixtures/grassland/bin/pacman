@@ -32,7 +32,9 @@ case "$1" in
     [ "${1:-}" != -- ] || shift
     for n in "$@"; do has "$here/local.txt" "${n%%[<>=]*}" || { echo "$n"; missing=127; }; done
     bad=${missing:-0} ;;
-  -Sp) shift 4; has "$here/sync.txt" "$1" && echo "$1" || { echo "error: target not found: $1" >&2; exit 1; } ;;
+  -Sp) # Arch's app data, once a test put it on the mirror; else the file of a package
+    case "$*" in *archlinux-appstream-data) for f in "$here"/mirror/archlinux-appstream-data-*.zst; do [ ! -f "$f" ] || { echo "file://$f"; exit 0; }; done; exit 1 ;; esac
+    shift 4; has "$here/sync.txt" "$1" && echo "$1" || { echo "error: target not found: $1" >&2; exit 1; } ;;
   -Slq) sed -n 's/^Name            : //p' "$here/sync.txt" ;;
   # What a test makes wrong: packages of an update that did not finish, files that are gone, a need that is not met.
   -Qu) [ ! -f "$here/outdated.txt" ] || cat "$here/outdated.txt" ;;

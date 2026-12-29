@@ -5,6 +5,7 @@
 
 #include "shellcommand.h"
 
+#include <QList>
 #include <QString>
 #include <sys/types.h>
 
@@ -50,6 +51,14 @@ pid_t foregroundGroup(int master);
 bool readsHiddenLine(int master);
 // The short name of a process ("vim"), empty when it is gone.
 QString processName(pid_t pid);
+// The processes of the session that `leader` leads, in the order of the process table. `holds`: it has that terminal as its input, its
+// output or its error, or it is another user's (a command under sudo), of which that cannot be read.
+struct SessionProcess {
+    pid_t pid = 0, parent = 0, group = 0;
+    bool stopped = false, holds = false;
+    QString commandLine;
+};
+QList<SessionProcess> sessionProcesses(pid_t leader, int master);
 // The folder a process is in, empty when it cannot be read.
 QString processDirectory(pid_t pid);
 
