@@ -20,8 +20,8 @@ bool isConnectReadCall(const QString &service, const QString &iface, const QStri
 // The actions, on the session bus, none of which asks for a password:
 //   connect.refresh                       Refresh: the devices nearby are asked to show themselves again
 //   connect.pair {id}                     RequestPairing(id)
-//   connect.answer {id, on}               AnswerPairing(id, on): the answer to a device that asks, or (off) one asked from here
-//                                         that is called off
+//   connect.answer {id, on, code}         AnswerPairing(id, on, code): the answer to a device that asks, or (off, without a code) one asked
+//                                         from here that is called off; a yes goes with the code that was compared
 //   connect.unpair {id}                   Unpair(id)
 //   connect.allow {id, permission, on}    SetPermission(id, permission, on)
 //   connect.ring {id}                     Ring(id)

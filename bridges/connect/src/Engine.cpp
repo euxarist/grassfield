@@ -262,7 +262,9 @@ namespace gf::connect {
         if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && asking > kMaxAsking) {
             log(QStringLiteral("too many devices ask to be paired: one more is refused"));
             act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
-        } else if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer) {
+        } else if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && !m_grants.unconfirmed(id)) {
+            // One that is being asked from here meanwhile stays closed and unconfirmed: our own question may be taken for a yes to this one,
+            // and nobody would have compared the codes. The sheet that is open shows the question.
             writePolicy(id, true, [this, id](const QString& error) {
                 if (error.isEmpty() && m_devices.value(id).pairing == Pairing::AskedByPeer)
                     emit pairingAsked(id);
@@ -478,8 +480,11 @@ namespace gf::connect {
         });
     }
 
-    void Engine::answerPairing(const QString& id, bool accept, Done done) {
+    void Engine::answerPairing(const QString& id, bool accept, const QString& code, Done done) {
         const Device* asked = device(id);
+        // Yes to the code that the person compared, not to one that took its place since.
+        if (accept && (!asked || asked->code.isEmpty() || asked->code != code))
+            return done(QStringLiteral("unknown"));
         if (asked && asked->pairing == Pairing::Confirming)
             return accept ? confirm(id, done) : act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, done);
         if (!asked || (asked->pairing != Pairing::AskedByPeer && (accept || asked->pairing != Pairing::Asked)))

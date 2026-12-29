@@ -20,6 +20,7 @@ Sheet {
     // Why it was not done, said here and not in the pane behind (ConnectPage.deviceShown).
     readonly property string failure: root.asked !== "" && root.page && root.page.system ? (root.page.system.errors["connect.act"] ?? "") : ""
     onFailureChanged: root.errorText = root.failure === "" ? "" : root.asked === "ring" ? qsTr("“%1” did not answer.").arg(root.title)
+        : root.failure === root.page.system.busyMark ? qsTr("Another change is still in progress. Try again when it is done.")
         : root.failure === "-" ? qsTr("The change could not be made. Try again in a moment.") : qsTr("The change could not be made: %1.").arg(root.failure)
 
     signal unpairRequested(string id, string name)
@@ -56,8 +57,8 @@ Sheet {
     function lineOf(permission: string): string {
         return permission === "calls" ? qsTr("The name or the number of who is calling comes here. To answer here, connect the phone in Bluetooth.")
             : permission === "files" ? qsTr("Files go to Downloads, links open in the browser, text goes to the clipboard. Only while this computer is unlocked.")
-            : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager copies never leaves this computer.")
-                                                          : qsTr("What you copy on one can be pasted on the other. What a password manager copies never leaves this computer."))
+            : permission === "clipboard" ? (root.handheld ? qsTr("What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.")
+                                                          : qsTr("What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too."))
             : permission === "session" ? qsTr("To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.")
             : permission === "control" ? qsTr("As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked, and never while it asks for a password.")
             : permission === "messages" ? qsTr("In the Messages app. The names of its contacts are kept here while this is on.")

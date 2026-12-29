@@ -534,7 +534,7 @@ TestCase {
         sheet.openFor(phone);
         accepted();
         sheet.confirm();
-        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "paired"})]));
         verify(!sheet.shown, "paired: nothing is left to say");
     }
@@ -634,7 +634,28 @@ TestCase {
         compare(t.backend.ops, []);
         tryCompare(sheet, "holdInput", false);
         sheet.confirm();
-        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
+    }
+
+    // The device takes its question back and asks again between two readings: a new code, compared anew.
+    function test_anotherCodeIsAnotherQuestion() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        t.backend.ops = [];
+        sheet.openFor(phone);
+        tryCompare(sheet, "holdInput", false);
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: "11112222"})]));
+        compare([sheet.code, sheet.holdInput], ["11112222", true], "a click meant for the first one says nothing");
+        sheet.handleKey(Qt.Key_Return, false);
+        verify(sheet.shown);
+        compare(t.backend.ops, []);
+        tryCompare(sheet, "holdInput", false);
+        sheet.confirm();
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "11112222"});
+        // Nothing to compare: nothing to say yes to.
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: ""})]));
+        sheet.openFor(phone);
+        verify(!sheet.confirmEnabled);
     }
 
     function test_answeringADeviceThatAsks() {
@@ -647,7 +668,7 @@ TestCase {
         compare(lastOp(t), {op: "connect.answer", id: phone, on: false}, "Return never pairs");
         sheet.openFor(phone);
         sheet.confirm();
-        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
         // The device takes its question back while the sheet is up.
         sheet.openFor(phone);
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
@@ -705,6 +726,9 @@ TestCase {
         findChild(sheet, "may-files").toggled(false);
         fails();
         verify(says(sheet, "The change could not be made: KDE Connect did not complete it."));
+        t.page.system.errors = {"connect.act": t.page.system.busyMark};
+        verify(says(sheet, "Another change is still in progress. Try again when it is done."), sheet.errorText);
+        t.page.system.errors = {"connect.act": "KDE Connect did not complete it"};
         sheet.close();
         verify(!says(t.page, "The change could not be made"), "it was read");
         fails();
@@ -719,11 +743,11 @@ TestCase {
         sheet.openFor(phone);
         verify(says(sheet, "Its app does not offer: this computer’s notifications, its pointer and keyboard, its text messages, its files."));
         verify(says(sheet, "sent from its KDE Connect app"), "a phone's own copies need a tap there");
-        verify(says(sheet, "What a password manager copies never leaves this computer."));
+        verify(says(sheet, "What a password manager marks as secret stays here; any other password you copy goes too."));
         t.backend.finished("connect.state", true, stateOf(paired({kind: "laptop", usable: ["files", "clipboard", "media", "volume", "mirror", "control"]})));
         verify(says(sheet, "Its app does not offer: its notifications."));
         verify(!says(sheet, "sent from its KDE Connect app"));
-        verify(says(sheet, "What a password manager copies never leaves this computer."));
+        verify(says(sheet, "What a password manager marks as secret stays here; any other password you copy goes too."));
         t.backend.finished("connect.state", true, stateOf(paired({usable: []})));
         verify(says(sheet, "shown once it is connected"));
         verify(!says(sheet, "does not offer"));
@@ -828,7 +852,7 @@ TestCase {
         question.openFor(phone, "Pixel", Connect.handheld(data.tag));
         const line = own.lineOf("clipboard");
         verify(line.indexOf(data.mine) >= 0, line);
-        verify(line.indexOf("What a password manager copies never leaves this computer.") > 0, line);
+        verify(line.indexOf("What a password manager marks as secret stays here; any other password you copy goes too.") > 0, line);
         compare(question.message, line + " You can change this at any time.");
     }
 }

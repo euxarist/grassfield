@@ -15,8 +15,8 @@ Sheet {
 
     title: qsTr("Share the clipboard with “%1”?").arg(root.name)
     // The words of its switch in the device's sheet (ConnectDeviceSheet.lineOf), then that the answer is not for good.
-    message: (root.handheld ? qsTr("What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager copies never leaves this computer.")
-                            : qsTr("What you copy on one can be pasted on the other. What a password manager copies never leaves this computer.")) + " " + qsTr("You can change this at any time.")
+    message: (root.handheld ? qsTr("What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.")
+                            : qsTr("What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too.")) + " " + qsTr("You can change this at any time.")
     confirmText: qsTr("Share")
     cancelText: qsTr("Not Now")
 

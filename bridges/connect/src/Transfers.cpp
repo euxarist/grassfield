@@ -190,13 +190,13 @@ namespace gf::connect {
             // One that was reported has said what became of it; a device that left may not have it all.
             if (m_next != before || !m_reports || !device || !device->reachable || !m_engine.open(id, QStringLiteral("files")))
                 return;
-            Activity whole;
-            whole.kind     = QStringLiteral("transfer");
-            whole.title    = tr("Sending to “%1”").arg(device->name);
-            whole.progress = 1;
-            const QString key = QStringLiteral("handed-%1").arg(id);
-            m_activities.set(key, whole);
-            m_activities.end(key);
+            Activity given;
+            given.kind     = QStringLiteral("transfer");
+            given.title    = tr("Sending to “%1”").arg(device->name);
+            given.subtitle = tr("Its arrival is not confirmed");
+            const QString key = QStringLiteral("handed-%1").arg(++m_handed);
+            m_activities.set(key, given);
+            QTimer::singleShot(kHandedMs, this, [this, key] { m_activities.end(key); });
         });
     }
 

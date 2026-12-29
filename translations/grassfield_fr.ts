@@ -8520,16 +8520,16 @@
         <translation>Partager le presse-papiers avec «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
-        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager copies never leaves this computer.</source>
-        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe copie ne quitte jamais cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>What you copy on one can be pasted on the other. What a password manager copies never leaves this computer.</source>
-        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe copie ne quitte jamais cet ordinateur.</translation>
+        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
         <source>You can change this at any time.</source>
         <translation>Vous pourrez changer d’avis à tout moment.</translation>
+    </message>
+    <message>
+        <source>What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
         <source>Share</source>
@@ -8597,6 +8597,14 @@
     <message>
         <source>The name or the number of who is calling comes here. To answer here, connect the phone in Bluetooth.</source>
         <translation>Le nom ou le numéro de la personne qui appelle s’affiche ici. Pour répondre ici, connectez le téléphone en Bluetooth.</translation>
+    </message>
+    <message>
+        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
+    </message>
+    <message>
+        <source>What you copy on one can be pasted on the other. What a password manager marks as secret stays here; any other password you copy goes too.</source>
+        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe marque comme secret reste ici&#xa0;; tout autre mot de passe que vous copiez part aussi.</translation>
     </message>
     <message>
         <source>To resume this session there: the names of your desktops, apps and documents, and the documents that are chosen. Only while this computer is unlocked.</source>
@@ -8744,6 +8752,10 @@
         <translation>«&#xa0;%1&#xa0;» n’a pas répondu.</translation>
     </message>
     <message>
+        <source>Another change is still in progress. Try again when it is done.</source>
+        <translation>Une autre modification est encore en cours. Réessayez quand elle sera terminée.</translation>
+    </message>
+    <message>
         <source>The change could not be made. Try again in a moment.</source>
         <translation>La modification n’a pas pu être faite. Réessayez dans un instant.</translation>
     </message>
@@ -8754,14 +8766,6 @@
     <message>
         <source>Files go to Downloads, links open in the browser, text goes to the clipboard. Only while this computer is unlocked.</source>
         <translation>Les fichiers vont dans Téléchargements, les liens s’ouvrent dans le navigateur, le texte va dans le presse-papiers. Seulement quand cet ordinateur est déverrouillé.</translation>
-    </message>
-    <message>
-        <source>What you copy here can be pasted there. What you copy there is sent from its KDE Connect app. What a password manager copies never leaves this computer.</source>
-        <translation>Ce que vous copiez ici peut être collé là-bas. Ce que vous copiez là-bas s’envoie depuis son app KDE Connect. Ce qu’un gestionnaire de mots de passe copie ne quitte jamais cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>What you copy on one can be pasted on the other. What a password manager copies never leaves this computer.</source>
-        <translation>Ce que vous copiez sur l’un peut être collé sur l’autre. Ce qu’un gestionnaire de mots de passe copie ne quitte jamais cet ordinateur.</translation>
     </message>
     <message>
         <source>As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked, and never while it asks for a password.</source>
@@ -40107,6 +40111,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>It is not connected any more.</source>
         <translation>Il n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>Its arrival is not confirmed</source>
+        <translation>Son arrivée n’est pas confirmée</translation>
     </message>
 </context>
 <context>

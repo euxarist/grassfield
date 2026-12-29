@@ -46,7 +46,7 @@ GF_PHONE_GRASSFIELD=1 start_phone 1 || { echo "FAIL $name: the other computer ca
 phone=$(sed -n 's/^connected //p' "$tmp/phone.log")
 echo pair >&7
 until_ok phone_is .pairing asking
-connect AnswerPairing "$phone" true >/dev/null
+pair_yes >/dev/null
 until_ok phone_is .pairing paired
 until_ok loads "$open_unlocked"
 

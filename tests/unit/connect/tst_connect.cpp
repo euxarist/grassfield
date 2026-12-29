@@ -47,6 +47,7 @@ namespace gf::connect {
 namespace {
 
     const QString kPhone  = QStringLiteral("0123456789abcdef0123456789abcdef");
+    const QString kCode   = QStringLiteral("D8A69204"); // what the engine shows for each device here
     const QString kLaptop = QStringLiteral("fedcba9876543210fedcba9876543210");
 
     // The 31 plugins of KDE Connect 26.12.0 and our two (bridges/connect/marker), each with a decision here. A new one in the package is closed until it is added
@@ -487,10 +488,16 @@ namespace {
                 states[id][args.value(0).toString()] = args.value(1).toBool();
                 if (!forgets)
                     save(id);
-                return bus.send(call.createReply());
+                bus.send(call.createReply());
+                if (asksDuring > 0 && --asksDuring == 0)
+                    move(id, 2);
+                return true;
             }
             bus.send(call.createReply());
-            if (call.member() == QLatin1String("requestPairing") && late)
+            // KDE Connect takes our question for a yes when the device has asked already (Device::requestPairing, from memory: not installed here).
+            if (call.member() == QLatin1String("requestPairing") && peers.value(id).state == 2)
+                move(id, 3);
+            else if (call.member() == QLatin1String("requestPairing") && late)
                 peers[id].state = refusesAtOnce ? 0 : 1; // its signal is on its way
             else if (call.member() == QLatin1String("requestPairing"))
                 move(id, 1);
@@ -547,6 +554,7 @@ namespace {
         QVariantMap                 folders;
         QStringList                 written; // SMS
         bool                        forgets = false; // answers, and writes nothing
+        int                         asksDuring = 0; // the device asks to pair when that many plugins were set
         bool                        late = false, refusesAtOnce = false; // a question to pair: its signal does not come; the device said no already
 
       private:
@@ -878,7 +886,7 @@ namespace {
         EXPECT_FALSE(waitFor([this] { return engine->states.value(kPhone).values().contains(true); }, 200));
         EXPECT_EQ(call(QStringLiteral("Ring"), {kPhone}), QStringLiteral("Unknown"));
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QStringLiteral("Unknown"));
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true}), QString());
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
         ASSERT_TRUE(waitFor([this] { return shown().value(QLatin1String("battery")).toInt() == 64 && client->open(kPhone, QStringLiteral("files")); }));
         EXPECT_FALSE(Grants(m_dir.path()).unconfirmed(kPhone));
         const QJsonObject paired = shown();
@@ -890,6 +898,33 @@ namespace {
                                 {QStringLiteral("control"), false}, {QStringLiteral("input"), false}}));
     }
 
+    // The device asks while our own question is on its way, and the engine takes ours for a yes to its own: nobody has compared the codes yet.
+    TEST_F(OnABus, ADeviceThatAsksAtTheSameTimeWaitsForTheCodes) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        client->setUnlocked(true);
+        engine->asksDuring = 5; // at the fifth plugin that is closed
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("confirming")));
+        EXPECT_FALSE(waitFor([this] { return engine->states.value(kPhone).values().contains(true); }, 300));
+        EXPECT_TRUE(Grants(m_dir.path()).unconfirmed(kPhone));
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("paired")));
+    }
+
+    // Yes to one code is not yes to the one that took its place while the person was reading.
+    TEST_F(OnABus, AnswersTheCodeThatWasCompared) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
+        for (const QString& other : {QStringLiteral("00000000"), QString()})
+            EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, other}), QStringLiteral("Unknown"));
+        EXPECT_EQ(engine->peers.value(kPhone).state, 2);
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("paired")));
+    }
+
     // The codes differ: the device that accepted is unpaired, and nothing of it is left.
     TEST_F(OnABus, ADeviceWithAnotherCodeIsUnpaired) {
         start();
@@ -898,7 +933,7 @@ namespace {
         ASSERT_TRUE(pairing(QStringLiteral("asked")));
         engine->move(kPhone, 3);
         ASSERT_TRUE(pairing(QStringLiteral("confirming")));
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false}), QString());
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false, QString()}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("none")));
         EXPECT_TRUE(engine->acts().last().endsWith(QStringLiteral(" unpair")));
         EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
@@ -936,7 +971,7 @@ namespace {
         EXPECT_FALSE(waitFor([this] { return server.shown.size() > 1; }, 300));
 
         // The first has its answer: the next one is told.
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false}), QString());
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false, QString()}), QString());
         ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
         EXPECT_EQ(server.closed, QList<uint>{1u});
         EXPECT_EQ(server.shown.at(1).value(3).toString(), QStringLiteral("“Device 1” wants to pair"));
@@ -977,7 +1012,7 @@ namespace {
         EXPECT_EQ(launched.first(), (QStringList{QStringLiteral("grassfield-settings"), QStringLiteral("--section=connect")}));
         EXPECT_EQ(engine->peers.value(kPhone).state, 2);
 
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true}), QString());
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("paired")));
         EXPECT_TRUE(waitFor([this] { return server.closed == QList<uint>{1u}; }));
     }
@@ -994,7 +1029,7 @@ namespace {
         // Cancelled here is not a failure.
         EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("asked")));
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false}), QString());
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false, QString()}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("none")));
         EXPECT_EQ(shown().value(QLatin1String("failure")).toString(), QString());
     }
@@ -1011,7 +1046,7 @@ namespace {
         EXPECT_EQ(engine->states.value(kPhone), closedPolicy({})); // and nothing is open for it
 
         // Refused before anyone could look: that is the answer, and nothing of the question is left.
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false}), QString());
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, false, QString()}), QString());
         ASSERT_TRUE(pairing(QStringLiteral("none")));
         engine->refusesAtOnce = true;
         EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
@@ -1041,7 +1076,7 @@ namespace {
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("mousepad"), true}), QStringLiteral("Unknown"));
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kLaptop, QStringLiteral("media"), true}), QStringLiteral("Unknown"));
         EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QStringLiteral("Unknown"));
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true}), QStringLiteral("Unknown"));
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QStringLiteral("Unknown"));
         EXPECT_EQ(call(QStringLiteral("Ring"), {kPhone}), QString());
         EXPECT_TRUE(engine->acts().last().endsWith(QStringLiteral("/findmyphone ring")));
         engine->refuse.insert(QStringLiteral("unpair"));
@@ -1307,19 +1342,30 @@ namespace {
         // The last line of a type once one has come and `matches` it.
         bool last(const QString& type, const std::function<bool(const QJsonObject&)>& matches = {}) {
             return waitFor([&] {
-                m_buffer += m_socket.readAll();
-                while (m_buffer.contains('\n')) {
-                    const QJsonObject line = QJsonDocument::fromJson(m_buffer.left(m_buffer.indexOf('\n'))).object();
-                    m_buffer.remove(0, m_buffer.indexOf('\n') + 1);
-                    lines[line.value(QLatin1String("type")).toString()] = line;
-                }
+                read();
                 return lines.contains(type) && (!matches || matches(lines.value(type)));
             });
+        }
+        // Whether a line of the type came in the next `ms`.
+        bool hears(const QString& type, int ms) {
+            const bool heard = waitFor([&] {
+                read();
+                return lines.contains(type);
+            }, ms);
+            return heard;
         }
         bool connected() const { return m_socket.state() == QLocalSocket::ConnectedState; }
         QHash<QString, QJsonObject> lines;
 
       private:
+        void read() {
+            m_buffer += m_socket.readAll();
+            while (m_buffer.contains('\n')) {
+                const QJsonObject line = QJsonDocument::fromJson(m_buffer.left(m_buffer.indexOf('\n'))).object();
+                m_buffer.remove(0, m_buffer.indexOf('\n') + 1);
+                lines[line.value(QLatin1String("type")).toString()] = line;
+            }
+        }
         QLocalSocket m_socket;
         QByteArray   m_buffer;
     };
@@ -1463,7 +1509,7 @@ namespace {
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("media"), false}), QStringLiteral("Unknown"));
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("clipboard"), true}), QString());
         client->setUnlocked(true);
-        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true}), QString());
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
         EXPECT_TRUE(waitFor([this] { return engine->open(QStringLiteral("kdeconnect_clipboard")); }));
     }
 
@@ -1605,8 +1651,7 @@ namespace {
         EngineJob job(*m_engineBus);
         job.ends(1u);
         QThread::msleep(Transfers::kShowAfterMs + 100);
-        waitFor([] { return false; }, 300);
-        EXPECT_FALSE(shell.lines.contains(QStringLiteral("ongoing")));
+        EXPECT_FALSE(shell.hears(QStringLiteral("ongoing"), 300));
         EXPECT_FALSE(transfers->sending());
     }
 
@@ -1681,34 +1726,38 @@ namespace {
     }
 
     // Too short to be shown under way: it shows as finished, whether the engine reported it or not.
-    TEST_F(OnABus, AShortSendingShowsAsFinished) {
+    // One that the engine reported whole is shown as finished; one that it never reported may have failed: shown, and never as finished.
+    TEST_F(OnABus, AShortSendingIsShownForWhatIsKnownOfIt) {
         paired();
         ASSERT_TRUE(unlocked());
         FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
         ASSERT_TRUE(shell.hello());
         client->setUnlocked(true);
         ASSERT_TRUE(waitFor([this] { return client->open(kPhone, QStringLiteral("files")); }));
-        const auto finished = [&shell] {
-            const bool there = shell.last(QStringLiteral("ongoing-end"));
-            const QJsonObject shown = shell.lines.value(QStringLiteral("ongoing"));
-            EXPECT_EQ(shown.value(QLatin1String("title")).toString(), QStringLiteral("Sending to “Ama's phone”"));
-            EXPECT_DOUBLE_EQ(shown.value(QLatin1String("progress")).toDouble(), 1.0);
+        const auto shown = [&shell] {
+            const bool ended = shell.last(QStringLiteral("ongoing-end"));
+            const QJsonObject line = shell.lines.value(QStringLiteral("ongoing"));
+            EXPECT_TRUE(ended);
+            EXPECT_EQ(line.value(QLatin1String("title")).toString(), QStringLiteral("Sending to “Ama's phone”"));
             shell.lines.clear();
-            return there;
+            return line;
         };
         const QString file = m_dir.path() + QStringLiteral("/note.txt");
         writeFile(file, "x");
-        // This engine never asked who shows progress: it would say nothing of one that failed either.
+        // This engine never asked who shows progress: it would say nothing of a long one either.
         EXPECT_EQ(call(QStringLiteral("SendFiles"), {kPhone, QStringList{file}}), QString());
-        waitFor([] { return false; }, Transfers::kShowAfterMs + 300);
-        EXPECT_FALSE(shell.lines.contains(QStringLiteral("ongoing")));
+        EXPECT_FALSE(shell.hears(QStringLiteral("ongoing"), Transfers::kShowAfterMs + 300));
         {
             EngineJob job(*m_engineBus, EngineJob::sending(1000));
             job.ends(0u);
-            ASSERT_TRUE(finished());
+            EXPECT_DOUBLE_EQ(shown().value(QLatin1String("progress")).toDouble(), 1.0);
         }
+        // Too short to be reported: it arrived, or the phone refused it at once, and the engine says neither.
         EXPECT_EQ(call(QStringLiteral("SendFiles"), {kPhone, QStringList{file}}), QString());
-        ASSERT_TRUE(finished());
+        ASSERT_TRUE(shell.hears(QStringLiteral("ongoing"), Transfers::kShowAfterMs + 1000));
+        const QJsonObject unknown = shown();
+        EXPECT_FALSE(unknown.contains(QLatin1String("progress"))) << "nobody knows that it finished";
+        EXPECT_EQ(unknown.value(QLatin1String("subtitle")).toString(), QStringLiteral("Its arrival is not confirmed"));
         // One that comes is told by its own notification.
         {
             EngineJob job(*m_engineBus, EngineJob::coming(1000));
@@ -1720,8 +1769,7 @@ namespace {
             EngineJob job(*m_engineBus, EngineJob::sending(10));
             job.ends(103u);
         }
-        waitFor([] { return false; }, Transfers::kShowAfterMs + 300);
-        EXPECT_FALSE(shell.lines.contains(QStringLiteral("ongoing")));
+        EXPECT_FALSE(shell.hears(QStringLiteral("ongoing"), Transfers::kShowAfterMs + 300));
     }
 
     // ---- between two Grassfield computers ------------------------------------------------------------------------------------------

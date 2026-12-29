@@ -24,6 +24,8 @@ Sheet {
         : root.device.failure !== "" ? root.device.failure : "over"
     // Pair or Don't Pair, here and now.
     readonly property bool choice: root.stage === "asking" || root.stage === "confirming"
+    // Without a code there is nothing to say yes to.
+    confirmEnabled: !root.choice || root.code !== ""
     readonly property bool failed: root.stage === "refused" || root.stage === "timeout" || root.stage === "gone" || root.stage === "failed"
     readonly property string code: root.device && !root.failed ? root.device.code : ""
 
@@ -72,6 +74,8 @@ Sheet {
     }
 
     onChoiceChanged: root.hold()
+    // The device took its question back and asks another: a new code to compare.
+    onCodeChanged: root.hold()
     onStageChanged: {
         // Paired, or the device took its question back: nothing is left to say here.
         if (root.shown && (root.stage === "paired" || root.stage === "over"))
@@ -80,11 +84,11 @@ Sheet {
 
     onAccepted: {
         if (root.choice || root.stage === "asked")
-            root.page.answer(root.deviceId, root.choice);
+            root.page.answer(root.deviceId, root.choice ? root.code : "");
     }
     onCanceled: {
         if (root.choice || root.stage === "asked")
-            root.page.answer(root.deviceId, false);
+            root.page.answer(root.deviceId, "");
     }
     onExtra: id => {
         if (id === "again")

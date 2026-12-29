@@ -139,8 +139,9 @@ SettingsPage {
             root.pairingStep = 0;
     }
 
-    function answer(id: string, yes: bool): void {
-        root.system.act("connect answer", Connect.answer(id, yes), "connect.act");
+    // `code`: the one that was compared, for a yes; "" for a no.
+    function answer(id: string, code: string): void {
+        root.system.act("connect answer", Connect.answer(id, code), "connect.act");
     }
 
     function allow(id: string, permission: string, on: bool): void {

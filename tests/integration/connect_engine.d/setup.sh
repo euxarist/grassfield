@@ -179,6 +179,7 @@ state() { # <jq filter>
   gdbus call --session --timeout 5 --dest org.grassfield.Connect1 --object-path /org/grassfield/Connect1 --method org.grassfield.Connect1.State 2>/dev/null \
     | python3 -I -c 'import ast, sys; print(ast.literal_eval(sys.stdin.read())[0])' | jq -r "$1"
 }
+pair_yes() { connect AnswerPairing "$phone" true "$(state ".devices[] | select(.id == \"$phone\") | .code")"; } # to the code that is shown
 phone_is() { [[ $(state ".devices[] | select(.id == \"$phone\") | $1") == "$2" ]]; }
 start_connect() { "$bin" >>"$tmp/connect.log" 2>&1 & connect_pid=$!; pids+=($!); until_ok owned org.grassfield.Connect1; }
 start_engine() { "$tmp/engine" >>"$tmp/engine.log" 2>&1 & engine_pid=$!; pids+=($!); until_ok owned org.kde.kdeconnect; }

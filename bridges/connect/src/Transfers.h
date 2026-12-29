@@ -38,8 +38,9 @@ namespace gf::connect {
         // left after what it was sending to it.
         static constexpr int kBrokeMs = 1000;
 
-        // The engine took files for `device`. It reports a sending only once it has lasted half a second: one that it did not report shows as
-        // finished then.
+        // The engine took files for `device`. It reports a sending only once it has lasted half a second, and says no more of a shorter one that
+        // failed than of one that arrived: one that it did not report is shown for kHandedMs, never as finished.
+        static constexpr int kHandedMs = 3000;
         void handed(const QString& device);
 
         // "3 files, 12 MB of 300 MB"
@@ -75,6 +76,7 @@ namespace gf::connect {
         Activities&      m_activities;
         QMap<int, View>  m_views;
         int              m_next    = 0;
+        int              m_handed  = 0; // the sendings shown without the engine having reported them
         bool             m_reports = false; // the engine asked who shows progress: it has the library that reports
     };
 

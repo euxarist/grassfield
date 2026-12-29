@@ -47,7 +47,8 @@ namespace gf::connect {
         // The policy is written first, and nothing is sent to the device unless all of it was. A device asked from here gets nothing until the
         // person has compared the codes: once it accepted it is Confirming, and `answerPairing` opens it or unpairs it.
         void requestPairing(const QString& id, Done done);
-        void answerPairing(const QString& id, bool accept, Done done);
+        // `code`: the one that was shown when the person said yes; another one is refused. Not read for a no.
+        void answerPairing(const QString& id, bool accept, const QString& code, Done done);
         void unpair(const QString& id, Done done);
         void setPermission(const QString& id, const QString& permission, bool on, Done done);
         void ring(const QString& id, Done done);
