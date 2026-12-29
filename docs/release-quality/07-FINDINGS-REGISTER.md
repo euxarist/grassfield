@@ -48,7 +48,7 @@ looked at it, its document holds what is left.
 | GF-RQ-401 | partly fixed | the compilation is gone from these minutes; the rest was not measured again |
 | GF-RQ-402 | fixed | the stand-in reads the last used profile (ADR-0015, amendment of 14 December) |
 | GF-RQ-403 | fixed | `dialogs` is declared before its use |
-| GF-RQ-404 | open | for the security review (R12) |
+| GF-RQ-404 | partly fixed | `LockStills` is no Item any more, and Qt says nothing of it (29 December, `tests/security/lock_stills.sh`; for the security review, R12); the `ShaderEffect` line was not seen again with OpenGL on the bench, neither with rc14's lock nor with today's, with an account picture, a message and the displays off: to be looked for in the laptop's journal (step 10 of the plan) |
 | GF-RQ-405 | fixed | the lock and the allowlist name Omarchy 4.6.3 |
 
 In all, on 29 December: 25 fixed, 5 partly fixed, 2 superseded, 7 open.

@@ -6,8 +6,9 @@ import qs.services
 // What the lock surfaces show, prepared while the session is unlocked (ADR-0040 step 4a, ID-7; display only): one LockStill
 // per output (its backdrop) and the account picture, decoded ahead. Lock.qml creates this object at run time
 // (Qt.createComponent), never as a declared child: a file of the display that fails to load costs the surfaces their
-// backdrop and picture (the artwork and the initials show), never the lock itself (review of cbd6ef05, MAJOR 3).
-Item {
+// backdrop and picture (the artwork and the initials show), never the lock itself (review of cbd6ef05, MAJOR 3). It draws nothing,
+// so it is no Item: Qt warned at every start that one was "not placed in the graphics scene" (GF-RQ-404).
+Scope {
     id: root
 
     // The account picture to decode ahead (Lock.qml's avatarSource, bound after creation).
