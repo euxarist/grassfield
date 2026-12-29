@@ -1018,7 +1018,10 @@ None of these reports came with a diagnostic report.
   memory ran out, and neither the compositor nor the browser left a crash; each end of the session was asked for, the two whose journal stops early included (28 December 07:37,
   29 December 11:59). A program was stuck in the kernel for two minutes on 28 December at 18:08, waiting for btrfs to write a page. Third measure, the same day at 16:01: a
   development tool installing packages writes most of what goes to the disk, 3 MB a second, and each request takes 47 ms, on an NVMe disk at work 16 % of the time. The first lead is
-  a disk slow to write, which makes every program that writes wait; what the person saw, and the state of that disk, are asked next
+  a disk slow to write, which makes every program that writes wait; what the person saw is asked next. The state of
+  that disk, read the same day: no warning, 45 degrees, 57 % full, a model with four bits a cell, slow when writes last. The encrypted volume lets no TRIM through (`lsblk -D`: 0B on it,
+  512B under it) and `fstrim.timer` is off, so the disk never learns which blocks are free, and its writes slow down with age. That is the installation's, not Grassfield's; the
+  person decides whether to allow it. Not proven: that this is what fails during a call
 - Fix: none yet
 - Verification: none yet
 
