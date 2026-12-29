@@ -386,12 +386,23 @@ back new
 is "in a new folder: the same" "$(last reason)$(ls "$(last folder)/D") $(missed)" "note D/film"
 mkdir -p "$t/usb-e2"
 id2=$(gb setup <<<"{\"kind\":\"folder\",\"path\":\"$t/usb-e2\",\"name\":\"Second\"}" | jq -r .id)
-gb run 2>>"$c/said"
+told=$(gb run 2>&1 | grep '^notification')
 is "a damaged place is not copied from: the other one is backed up to" "$(json '[.destinations[] | .lastResult] | join(" ")') $(gb snapshots "$id2" | jq '.snapshots | length')" "ok ok 1"
 is "and it is known to be damaged" "$(json '[.destinations[] | .damaged // 0] | join(" ")')" "1 0"
+is "which is said" "$told" "notification: Damaged backups in “usb-e” | Some files may not come back from there. Settings › General › Backups says what to do."
 cat "$t/pack" >"$pack"
 gb run 2>>"$c/said"
 is "read whole again at the next run" "$(json '.destinations[0].damaged // 0')" 0
+# The monthly verification of a place that has everything it needs to go on.
+truncate -s -1M "$pack"
+edit '.destinations[0].lastCheck = 1'
+is "damage that the verification finds is said" "$(gb run 2>&1 | grep -c '^notification: Damaged backups in “usb-e”') $(json '.destinations[0] | "\(.lastResult) \(.damaged)"')" "1 ok 1"
+edit '.destinations[0].lastCheck = 1'
+is "once" "$(gb run 2>&1 | grep -c '^notification') $(json '.destinations[0].damaged')" "0 1"
+cat "$t/pack" >"$pack"
+edit '.destinations[0].lastCheck = 1'
+gb run 2>>"$c/said"
+is "until it is whole again" "$(json '.destinations[0].damaged // 0')" 0
 
 echo "the other computers of a place"
 quick=$t/quick-restic # nobody waits five minutes for a lock here

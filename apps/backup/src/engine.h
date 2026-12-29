@@ -32,6 +32,8 @@ public:
     QJsonObject remove(const QString &destination);
     QJsonObject sheet(const QString &file);
     QJsonObject set(const QJsonObject &request);
+    QJsonObject older();
+    QJsonObject repair();
     QJsonObject now();
     QJsonObject stop();
     QJsonObject snapshots(const QString &destination);
@@ -56,8 +58,8 @@ private:
     QString verify(const Repository &repository, int limitMs);
     // `left`: the lines of what is left out, for Restic::patternsPath().
     QStringList backupArguments(const State &state, QByteArray *left) const;
-    // `made`: the identifier of the backup.
-    QString backUp(const Repository &repository, const State &state, int *unread, QString *made);
+    // `made`: the identifier of the backup. What could not be read is counted and named in `result`.
+    QString backUp(const Repository &repository, const State &state, Destination *result, QString *made);
     // What `destination` misses of `source`, with `made` in any case.
     QString copyFrom(const Repository &source, const Repository &destination, const QString &made);
     // The identifiers of the locks there; none: they could not be listed.
@@ -112,12 +114,18 @@ private:
     QStringList guarded(const State &state) const;
     // One item of a backup into a new folder beside `target`'s place; "" when it failed.
     QString stage(const Repository &repository, const QString &snapshot, const QString &path, const QString &folder, QString *reason);
-    void progress(const QString &phase, const QString &name, double fraction);
+    // `done`, `total`: bytes, 0 when they are not known.
+    void progress(const QString &phase, const QString &name, double fraction, double done = 0, double total = 0);
     void progressLine(const QByteArray &line, const QString &phase, const QString &name);
     void endProgress(bool finished);
     void warnWhenLate();
+    // Said once: when a place that was good is found damaged.
+    void warnOfDamage(const Destination &d);
+    // Said once: backup.json cannot be read, and no backup is made.
+    void warnOfState();
     void notify(const QString &title, const QString &body);
-    QString sheetText(const QList<QPair<Destination, QString>> &keys) const;
+    // `owner`: State::owner, whose backups the sheet's commands bring back.
+    QString sheetText(const QList<QPair<Destination, QString>> &keys, const QString &owner) const;
 
     QString m_home;
     QString m_host;

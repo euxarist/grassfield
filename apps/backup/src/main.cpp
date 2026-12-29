@@ -85,6 +85,10 @@ int main(int argc, char **argv)
         return answer(engine.sheet(args.at(1)));
     if (takes("set", 0))
         return answer(engine.set(input()));
+    if (takes("older", 0))
+        return answer(engine.older());
+    if (takes("repair", 0))
+        return answer(engine.repair());
     if (takes("now", 0))
         return answer(engine.now());
     if (takes("stop", 0))
@@ -107,7 +111,7 @@ int main(int argc, char **argv)
         return engine.run(args.size() == 2);
     if (takes("run-restore", 0))
         return engine.runRestore();
-    std::fputs("usage: grassfield-backup state | setup | remove ID | sheet FILE | set | now | stop | snapshots ID | clouds | restore\n"
+    std::fputs("usage: grassfield-backup state | setup | remove ID | sheet FILE | set | older | repair | now | stop | snapshots ID | clouds | restore\n"
                "       | versions PATH | list ID SNAPSHOT PATH | fetch ID SNAPSHOT PATH | put | run [--scheduled] | run-restore\n"
                "setup, set, restore and put read a JSON object on the standard input\n", stderr);
     return 2;

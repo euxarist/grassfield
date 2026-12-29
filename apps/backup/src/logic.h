@@ -39,8 +39,11 @@ QString makeKey(const QByteArray &random);
 // What a person typed or pasted, as makeKey writes it: case, spaces and dashes do not matter, O reads as 0, I and L as 1. ""
 // when it is not a key of this form.
 QString normalizeKey(const QString &typed);
-// The key in the text of a recovery sheet, "" when there is none.
-QString keyInSheet(const QString &text);
+// One that makeKey made, here or on another computer; not the password of another program's backups.
+bool isOwnKey(const QString &key);
+// The keys in the text of a recovery sheet, in its order: those of makeKey's form, and in a sheet as grassfield-backup writes it the passwords
+// of another program's backups too. None when it is not one.
+QStringList keysInSheet(const QString &text);
 
 // --- destinations -------------------------------------------------------------------------------------------------------------
 
@@ -70,7 +73,9 @@ struct Destination {
     QString lastResult; // "ok", or why not (Reason below)
     qint64 bytes = 0;   // the size of the repository
     int backups = 0;
-    int unread = 0; // files of the last backup that could not be read
+    int others = 0;  // the backups there that this account of this computer did not make: they are never removed from here
+    int unread = 0;  // files of the last backup that could not be read
+    QStringList unreadNames; // the first of them
     int damaged = 0; // 1 when the last verification found a problem, or when a copy could not be read from it
     qint64 trouble = 0; // since when no backup reaches it, 0 while they do
     qint64 warned = 0;  // when that was said
@@ -150,6 +155,10 @@ struct Snapshot {
     qint64 files = 0, bytes = 0;
     qint64 added = 0; // what it added to the repository
 };
+// How many of them `owner` did not make.
+int madeByOthers(const QList<Snapshot> &snapshots, const QString &owner);
+// restic forget --dry-run --json: the dates of the backups that would go, as restic writes them (a copy keeps the date of its backup).
+QStringList forgottenDates(const QByteArray &json);
 // restic snapshots --json, oldest first, whoever made them. `root`: the folder saved, or the one that holds them all.
 QList<Snapshot> parseSnapshots(const QByteArray &json);
 // Everything is kept and the space ran out: the oldest quarter of the backups of `owner`, at least one, never its newest.
@@ -232,5 +241,9 @@ QString cleanRelative(const QString &relative, bool *ok);
 bool isPlainPath(const QString &path);
 // True when `path` is `root` or in it.
 bool isWithin(const QString &path, const QString &root);
+// The folders of `home` where another disk opens, which restic's --one-file-system leaves out: from /proc/self/mountinfo, so that no disk or
+// server is asked. `isAnother`: for one of the home's own file system, whether it is another part of it all the same (a btrfs subvolume),
+// and not a second way to a folder of it. The outermost ones only.
+QStringList mountsIn(const QByteArray &mountinfo, const QString &home, const std::function<bool(const QString &)> &isAnother);
 
 } // namespace grassfield::backup

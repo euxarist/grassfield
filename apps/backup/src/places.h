@@ -29,6 +29,8 @@ bool holds(const Destination &d, const QString &folder);
 bool sameDisk(const QString &a, const QString &b);
 qint64 freeBytes(const QString &path);
 qint64 totalBytes(const QString &path);
+// The folders of `home` where another disk opens (logic.h mountsIn): they are not in the backups.
+QStringList otherDisksIn(const QString &home);
 // The files of a repository (packs of 16 MB: 30,000 for 500 GB).
 qint64 folderBytes(const QString &folder);
 

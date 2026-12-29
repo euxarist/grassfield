@@ -51,9 +51,24 @@ TEST(Key, FormAndReading)
 TEST(Key, InASheet)
 {
     const QString key = QStringLiteral("01234-56789-ABCDE-FGHJK-MNPQR-STVWX");
-    EXPECT_EQ(keyInSheet(QStringLiteral("Recovery key:\n\n    %1\n\nIt opens…").arg(key)), key);
-    EXPECT_EQ(keyInSheet(QStringLiteral("----------------------------\nno key here")), QString());
-    EXPECT_EQ(keyInSheet(key + QStringLiteral("-01234")), QString());
+    EXPECT_EQ(keysInSheet(QStringLiteral("Recovery key:\n\n    %1\n\nIt opens…").arg(key)), QStringList{key});
+    EXPECT_EQ(keysInSheet(QStringLiteral("----------------------------\nno key here")), QStringList());
+    EXPECT_EQ(keysInSheet(key + QStringLiteral("-01234")), QStringList());
+    // One of ours has them all, the password of another program's backups too, and nothing else of it is one.
+    const QString line = QString(72, QLatin1Char('-')), other = QStringLiteral("ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ");
+    const QString sheet = QStringLiteral("Grassfield — Recovery sheet\n%1\nSaved\n\nRecovery key:\n\n    my own words 1\n\nIt opens:\n  • Old — /mnt/old\n\n"
+                                         "Recovery key:\n\n    %2\n\nIt opens:\n  • New — /mnt/new\n\n%1\nTo get them back:\n\n    restic -r '/mnt/old' restore latest\n").arg(line, key);
+    EXPECT_EQ(keysInSheet(sheet), (QStringList{QStringLiteral("my own words 1"), key}));
+    EXPECT_EQ(keysInSheet(QString(sheet).replace(QLatin1Char('\n'), QLatin1String("\r\n"))), (QStringList{QStringLiteral("my own words 1"), key})) << "edited on another system";
+    EXPECT_EQ(keysInSheet(sheet + other), (QStringList{QStringLiteral("my own words 1"), key, other}));
+    EXPECT_EQ(keysInSheet(QStringLiteral("A report\n%1\n    some words\n%1\n").arg(line)), QStringList()) << "not every text with two lines of dashes";
+}
+
+TEST(Key, OfOurs)
+{
+    EXPECT_TRUE(isOwnKey(QStringLiteral("01234-56789-ABCDE-FGHJK-MNPQR-STVWX")));
+    for (const QString &other : {QString(), QStringLiteral("1234"), QStringLiteral("my own words 1"), QStringLiteral("01234 56789 abcde fghjk mnpqr stvwx")})
+        EXPECT_FALSE(isOwnKey(other)) << other.toStdString();
 }
 
 TEST(Destinations, Servers)
@@ -236,6 +251,8 @@ TEST(Destinations, KeptAndRead)
     d.bytes = 5000000000;
     d.trouble = 1766700000124;
     d.warned = 1766700000125;
+    d.others = 3;
+    d.unreadNames = QStringList{QStringLiteral("/home/ada/a b"), QStringLiteral("/home/ada/c")};
     const Destination r = destinationFrom(toJson(d));
     EXPECT_EQ(r.id, d.id);
     EXPECT_EQ(r.location(), d.location());
@@ -243,6 +260,8 @@ TEST(Destinations, KeptAndRead)
     EXPECT_EQ(r.bytes, d.bytes);
     EXPECT_EQ(r.trouble, d.trouble);
     EXPECT_EQ(r.warned, d.warned);
+    EXPECT_EQ(r.others, d.others);
+    EXPECT_EQ(r.unreadNames, d.unreadNames);
     EXPECT_TRUE(r.sheet);
     // An entry that is not a destination has no id: it is dropped.
     for (const char *key : {"id", "kind", "repository", "host"}) {
@@ -572,6 +591,39 @@ TEST(Names, Paths)
     EXPECT_TRUE(isWithin(QStringLiteral("/home/a/b"), QStringLiteral("/home/a")));
     EXPECT_FALSE(isWithin(QStringLiteral("/home/ab"), QStringLiteral("/home/a")));
     EXPECT_TRUE(isWithin(QStringLiteral("/x"), QStringLiteral("/")));
+}
+
+TEST(Backup, TheDisksThatOpenInTheHome)
+{
+    const QByteArray mounts = "36 1 254:1 / / rw - ext4 /dev/a rw\n"
+                              "40 36 0:35 /@home /home rw,relatime shared:2 - btrfs /dev/b rw\n"
+                              "41 40 8:17 / /home/ada/Photos\\040de\\040vacances rw - ext4 /dev/c rw\n"
+                              "42 41 8:18 / /home/ada/Photos\\040de\\040vacances/raw rw - ext4 /dev/d rw\n"
+                              "43 40 0:35 /@music /home/ada/Music rw - btrfs /dev/b rw\n"
+                              "44 40 0:35 /@home/ada/x /home/ada/Bound rw - btrfs /dev/b rw\n"
+                              "45 40 0:60 / /home/ada/Server rw - fuse.sshfs nas rw\n"
+                              "46 40 0:60 / /home/ada/Server rw - fuse.sshfs nas rw\n"
+                              "47 40 8:19 / /home/adam/Other rw - ext4 /dev/e rw\n"
+                              "48 36 8:20 / /mnt/disk rw - ext4 /dev/f rw\nnot a line\n";
+    QStringList asked;
+    const auto isAnother = [&asked](const QString &path) {
+        asked << path;
+        return path == QLatin1String("/home/ada/Music"); // a subvolume; the other one is a second way to a folder of the home
+    };
+    EXPECT_EQ(mountsIn(mounts, QStringLiteral("/home/ada"), isAnother),
+              (QStringList{QStringLiteral("/home/ada/Music"), QStringLiteral("/home/ada/Photos de vacances"), QStringLiteral("/home/ada/Server")}));
+    EXPECT_EQ(asked, (QStringList{QStringLiteral("/home/ada/Bound"), QStringLiteral("/home/ada/Music")})) << "no other disk and no server is asked";
+    EXPECT_EQ(mountsIn({}, QStringLiteral("/home/ada"), isAnother), QStringList());
+}
+
+TEST(Backup, WhatWouldGoAndWhoseTheOthersAre)
+{
+    EXPECT_EQ(forgottenDates(R"([{"tags":null,"keep":[{"time":"2026-01-01T00:00:00Z"}],"remove":[{"time":"2024-02-01T09:00:00.5Z"},{"time":"2023-02-01T09:00:00Z"}]},{"keep":[],"remove":null}])"),
+              (QStringList{QStringLiteral("2024-02-01T09:00:00.5Z"), QStringLiteral("2023-02-01T09:00:00Z")}));
+    EXPECT_EQ(forgottenDates("Fatal: x"), QStringList());
+    Snapshot mine, theirs;
+    mine.owner = QStringLiteral("0123456789abcdef");
+    EXPECT_EQ(madeByOthers({mine, theirs, mine}, mine.owner), 1) << "one without a name is not ours";
 }
 
 TEST(Backup, TheComputerThatWroteTheState)

@@ -23,10 +23,11 @@ struct State {
     // was copied to another computer: two that share one would remove each other's backups.
     QString owner;
     QString machine; // the computer that wrote this (machineMark())
-    QString waiting;         // why the last scheduled run waited: battery, metered, absent, vault, offline; "" otherwise
+    QString waiting;         // why the last scheduled run waited: battery, metered, absent, vault, offline, nosheet; "" otherwise
     // {time, mode, folder, replaced, missed, missedNames, reason}. "interrupted" is written before the first file moves: it is what stays
     // when nothing could be written after that; `told` when that was said.
     QJsonObject lastRestore;
+    QString sheetAt; // the file of the recovery sheet when it was last saved on the disk of the home; "" when it was elsewhere
     QStringList unfinished;  // hidden folders where files of a backup are being written (kStagingPrefix)
 
     Destination *find(const QString &id);
@@ -38,6 +39,9 @@ QString statePath();
 std::optional<State> readState();
 // False when the change could not be saved.
 bool updateState(const std::function<void(State &)> &change);
+// Puts a file that readState() cannot read aside, beside it and with the date in its name, so that another one can be made. False when it
+// can be read, or could not be moved.
+bool setStateAside();
 // $XDG_RUNTIME_DIR/grassfield, made 0700; "" without a runtime directory.
 QString runtimeDir();
 bool writePrivate(const QString &path, const QByteArray &bytes);

@@ -4,9 +4,12 @@
 
 #include <QDir>
 #include <QDirIterator>
+#include <QFile>
 #include <QFileInfo>
 #include <QSet>
 #include <QStorageInfo>
+
+#include <sys/stat.h>
 
 namespace grassfield::backup::places {
 
@@ -129,6 +132,21 @@ qint64 totalBytes(const QString &path)
 {
     const QStorageInfo volume(path);
     return volume.isValid() ? volume.bytesTotal() : 0;
+}
+
+QStringList otherDisksIn(const QString &home)
+{
+    const QString test = apps::runmode::devValue("BACKUP_MOUNTINFO");
+    QFile f(test.isEmpty() ? QStringLiteral("/proc/self/mountinfo") : test);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    struct stat own;
+    const bool known = ::stat(QFile::encodeName(home).constData(), &own) == 0;
+    // Only one of the home's own file system is looked at: a server that is gone keeps nobody waiting.
+    return mountsIn(f.readAll(), home, [&own, known](const QString &path) {
+        struct stat st;
+        return known && ::stat(QFile::encodeName(path).constData(), &st) == 0 && st.st_dev != own.st_dev;
+    });
 }
 
 qint64 folderBytes(const QString &folder)

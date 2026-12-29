@@ -71,6 +71,7 @@ std::optional<State> readState()
     }
     if (!isOwner(s.owner))
         s.owner.clear();
+    s.sheetAt = o.value(QLatin1String("sheetAt")).toString();
     const QJsonArray unfinished = o.value(QLatin1String("unfinished")).toArray();
     for (const QJsonValue &v : unfinished)
         s.unfinished << v.toString();
@@ -111,8 +112,20 @@ bool updateState(const std::function<void(State &)> &change)
                         {QStringLiteral("keep"), state->keep},
                         {QStringLiteral("excludes"), QJsonArray::fromStringList(state->excludes)}, {QStringLiteral("destinations"), destinations},
                         {QStringLiteral("owner"), state->owner}, {QStringLiteral("machine"), state->machine}, {QStringLiteral("unfinished"), QJsonArray::fromStringList(state->unfinished)},
-                        {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore}};
+                        {QStringLiteral("waiting"), state->waiting}, {QStringLiteral("lastRestore"), state->lastRestore},
+                        {QStringLiteral("sheetAt"), state->sheetAt}};
     return writePrivate(path, QJsonDocument(o).toJson(QJsonDocument::Indented));
+}
+
+bool setStateAside()
+{
+    const QString path = statePath();
+    QLockFile lock(path + QStringLiteral(".lock"));
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock(10000) || readState())
+        return false;
+    const QString aside = QFileInfo(path).path() + QStringLiteral("/backup-damaged-%1.json").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMddHHmmss")));
+    return QFile::rename(path, aside); // never over another one
 }
 
 QString runtimeDir()

@@ -652,7 +652,8 @@ bool isBackupCall(const QString &verb, const QStringList &args, bool withRequest
         return args.isEmpty() && withRequest;
     if (withRequest)
         return false;
-    if (verb == QLatin1String("state") || verb == QLatin1String("now") || verb == QLatin1String("stop") || verb == QLatin1String("clouds"))
+    if (verb == QLatin1String("state") || verb == QLatin1String("now") || verb == QLatin1String("stop") || verb == QLatin1String("clouds") || verb == QLatin1String("older")
+        || verb == QLatin1String("repair"))
         return args.isEmpty();
     if (args.size() != 1)
         return false;
@@ -682,7 +683,7 @@ int backupTimeoutMs(const QString &verb)
     constexpr int kPromptMs = 130000;
     if (verb == QLatin1String("setup"))
         return 2 * kPromptMs;
-    if (verb == QLatin1String("snapshots") || verb == QLatin1String("sheet") || verb == QLatin1String("remove"))
+    if (verb == QLatin1String("snapshots") || verb == QLatin1String("sheet") || verb == QLatin1String("remove") || verb == QLatin1String("older"))
         return kPromptMs;
     return 20000;
 }

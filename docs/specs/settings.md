@@ -272,13 +272,14 @@ groups other than the administrator right (user accounts are the Users pane sinc
      `tests/unit/tst_settingsbackups.qml`): a General sub-pane (fr "Sauvegardes") over `grassfield-backup`
      (`Backend.backup`: exactly the verbs of `systemguard.h` `isBackupCall`; a request goes to the program's standard input and is
      never logged). Nothing set up: Choose a Place… and Use Existing Backups…. Set up: the last and the next backup, or why it
-     waits; Back Up Now or Stop, with the horizon line while it runs; the automatic backups' switch; Pause for a Day; the recovery sheet;
-     what is kept (one year, or everything until the space runs out);
+     waits, or first of all that a place is damaged; Back Up Now or Stop, with the horizon line while it runs; the automatic backups' switch; Pause for a Day; the recovery sheet;
+     what is kept (one year, or everything until the space runs out; from everything to one year, `KeepYearSheet.qml` says how many backups go
+     and asks); damaged settings, with Set Up Again…;
      the places, each with its sheet (state, address, backups, space, Remove…); the folders left out; Restore… (the place, the backup's
      date and whose it is when it is another computer's, a new folder or in place), with how the last one ended, the folder of the files it
      replaced and the items that did not come back. Add a Place… offers the six kinds; three of them
      need rclone, which its message offers to install (`Setups.js` `rclone-setup`). It opens the recovery sheet's own sheet when the key is new. The keys typed live only
-     in their fields and the one request (`endPrivateSheets`). The pane watches `backup.json`, and reads the state every
+     in their fields and the one request (`endPrivateSheets`); the recovery key alone is shown, and stays when it is refused. The pane watches `backup.json`, and reads the state every
      `settings.systemRefreshMs` while a run goes on. A dev session reads the state only. System Snapshots… (owner decision Q-130,
      ADR-0105; `SnapshotsSheet.qml`, `StartSnapshotSheet.qml`, `Snapshots.js`; `tests/unit/tst_settingssnapshots.qml`), where snapper
      has a configuration of the system: the list, Create…, Start From It… and Cancel… of a prepared start, each through `Backend.snapshots` and the root helper
