@@ -1,13 +1,14 @@
 -- The Qt platform theme of the Grassfield session (ADR-0054, which amends owner decision Q3 of ADR-0035), and LibreOffice's
 -- toolkit plugin. Pure decisions over small text files; session.lua applies them with hl.env.
 --
--- Omarchy's environment sets QT_QPA_PLATFORMTHEME=gtk3: Qt apps get the GTK look, and GTK 3's own file chooser. This session
--- sets "xdgdesktopportal" instead, which sends QFileDialog to the desktop portal (Grassfield's Open and Save panels), and
+-- Omarchy's environment sets QT_QPA_PLATFORMTHEME to its own theme: qtengine since Omarchy 4.6 (Omarchy's look), gtk3 before.
+-- This session sets "xdgdesktopportal" instead, which sends QFileDialog to the desktop portal (Grassfield's Open and Save panels), and
 -- ships a platform-theme plugin keyed "grassfield" (the session's first XDG_CURRENT_DESKTOP item, lower-cased) that gives
--- Qt's xdgdesktopportal theme the gtk3 theme as its base, so the look is unchanged.
+-- Qt's xdgdesktopportal theme the gtk3 theme as its base, so the look is the one of the Grassfield GTK themes.
 -- The plugin is built on Qt's private API (QPA) and is only known to work with the Qt minor release it was built against
--- (packaging/qt-platform-theme/CMakeLists.txt writes that release next to it). Anything else, or no plugin at all, keeps
--- Omarchy's "gtk3": Qt apps look as before and keep GTK 3's chooser, and the reason is printed once (journal).
+-- (packaging/qt-platform-theme/CMakeLists.txt writes that release next to it). Anything else, or no plugin at all, gives
+-- "gtk3", never Omarchy's theme: Qt apps keep the look of the Grassfield GTK themes, with GTK 3's own file chooser, and the reason
+-- is printed once (journal).
 
 local M = {}
 
