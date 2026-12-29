@@ -368,6 +368,10 @@ namespace gf::connect::pretend {
                 opened.append(target + QLatin1Char(' ') + asked.arguments().value(0).toString());
                 if (refuses.contains(target))
                     return failed(QStringLiteral("Forbidden"));
+                if (std::exchange(asks, false)) {
+                    m_asked.emplace(asked);
+                    return true;
+                }
                 const QString path = kRoot + QStringLiteral("/client/session%1").arg(m_last++);
                 if (target == QLatin1String("map")) {
                     m_session = path;
@@ -428,8 +432,15 @@ namespace gf::connect::pretend {
             return false;
         }
 
+        // The phone's owner says yes to the session that waits for that.
+        void allows() {
+            const QDBusMessage asked = *std::exchange(m_asked, std::nullopt);
+            m_bus.send(asked.createReply(QVariant::fromValue(QDBusObjectPath(kRoot + QStringLiteral("/client/session%1").arg(m_last++)))));
+        }
+
         QMap<quint64, Message> messages;
         QByteArray             book;
+        bool                   asks = false; // its owner, before it answers the next session
         QStringList            refuses, opened, closed, marked, folders, files;
         QList<QByteArray>      letters;
         QList<QVariantMap>     filters;
@@ -466,8 +477,9 @@ namespace gf::connect::pretend {
         }
 
         QDBusConnection m_bus;
-        QString         m_session;
-        int             m_last = 0;
+        std::optional<QDBusMessage> m_asked;
+        QString                     m_session;
+        int                         m_last = 0;
     };
 
     class OnBluetooth : public ::testing::Test {

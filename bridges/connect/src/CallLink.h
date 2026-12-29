@@ -21,8 +21,8 @@ namespace gf::connect {
         Q_OBJECT
 
       public:
-        // None: this phone never said that it has calls to give. Closed: it is there, and its calls do not come: it failed, or somebody
-        // closed it.
+        // None: this phone never said that it has calls to give. Closed: it is there, and its calls do not come: it failed, somebody closed
+        // it, or PipeWire does not take them.
         enum class State { None, Away, Opening, Closed, Open };
 
         CallLink(Bluetooth& bluetooth, Telephony& telephony, Grants& grants, QObject* parent = nullptr);
@@ -65,6 +65,7 @@ namespace gf::connect {
             qint64                       opened = 0; // when our own request was granted; 0 when the link is not ours
             qint64                       since  = 0; // the calls are served since then
             qint64                       failed = 0; // our last request
+            bool                         vain   = false; // it was granted, and the calls were not served
             qint64                       ended  = 0; // the calls stopped being served while the phone was there,
             qint64                       lost   = 0; // and one of its links was lost: both at once are no one's doing
             QTimer*                      timer  = nullptr;

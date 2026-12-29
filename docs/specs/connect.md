@@ -48,7 +48,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | `grassfield-connect-set [on \| off]` | The person's command, run by Settings too. Without a word it prints `on` or `off`, then `open`, `closed`, `none` (no firewall), `other` (not ufw) or `missing` (no engine). `open`: all the IPv4 rules are there, discovery (UDP) and transfers (TCP), Connect's or the person's own; with some of them only it is `closed`, and can be opened again. Exit codes in its header |
 | `grassfield-connect-helper on \| off` | The root program of the actions `org.grassfield.connect.turn-on` (an administrator's password) and `.turn-off` (none). Installs through `grassfield-store-helper`, writes and removes the ufw rules marked `grassfield-connect` |
 
-| `grassfield-connect-messages.service` | BlueZ's `obexd` (package `bluez-obex`), only while an iPhone whose messages are allowed is connected, and the moment it takes to read the contacts of a phone whose calls come here; gone with Connect. Two of its parts are loaded, the transport and the notices of new messages: it offers nothing of this computer, where BlueZ's own unit would offer its files. The person's own `obexd` is used when it runs already |
+| `grassfield-connect-messages.service` | BlueZ's `obexd` (package `bluez-obex`), only while an iPhone whose messages are allowed is connected, and while the contacts of a phone whose calls come here are read; gone with Connect. Two of its parts are loaded, the transport and the notices of new messages: it offers nothing of this computer, where BlueZ's own unit would offer its files. The person's own `obexd` is used when it runs already |
 | `grassfield-connect-class.service`, `grassfield-connect-class hands-free \| computer` (`bridges/connect/class/`) | Makes this computer's Bluetooth say that it is hands-free equipment, and puts back what it was. Root, by two polkit actions without a password; see "An iPhone's messages" |
 | `grassfield-clipboard-helper --announce` | Says that something was copied and what kind, never what (`docs/specs/clipboard.md`); run by the shell only while a device that may have the clipboard is connected |
 | `shell/services/Connect.qml`, `ConnectLogic.js` | The shell's end of `connect/1`: the devices for Quick Settings, a copy that passed the filters, the lock, the activities handed to `MenuBridge` |
@@ -72,8 +72,8 @@ again, at most every 100 ms. The other methods act: `Refresh`, `RequestPairing`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
 
 `phones` lists the phones paired in Bluetooth that have calls to give, near or not, and neither the computers that offer the same profile nor a blocked phone: `address`, `name`, `calls` (shown here or
-not, on until the person says no; kept as `withoutCalls` in `connect.json`), and `link`, that of its calls: `away` (the phone is), `opening`, `closed` (the phone is there and its calls do not come: it refused, or somebody closed it) and
-`open` (they can come). `SetCalls(address, on)` changes `calls`.
+not, on until the person says no; kept as `withoutCalls` in `connect.json`), and `link`, that of its calls: `away` (the phone is), `opening`, `closed` (the phone is there and its calls do not come: it refused, somebody closed it, or PipeWire does not serve them) and
+`open` (they can come), and `names` (false when the phone gave no contact: its calls show numbers). `SetCalls(address, on)` changes `calls`.
 
 `alerts` is what CN-16 needs: `available` and `name` (this computer's Bluetooth can be found, under that name), `inviting`, and `phones`, the paired phones
 that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
@@ -250,7 +250,8 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
 - **The phone's contacts** (`PhoneBooks`), since the Hands-Free Profile carries a number, the only thing PipeWire 1.6 reads of who calls: read over Bluetooth (the Phone Book Access Profile, `obexd`) when the link of its
   calls opens, in one file of names, numbers and e-mail addresses, without pictures. They name the calls that come and those made on the phone. **The phone's owner decides, on the phone**: Android asks when it is paired, or in a notification the first time; an
   iPhone has the switch of its contacts beside this computer's name, which it shows to a computer added with Add iPhone…. An Android phone is asked once each time its link opens, an iPhone three times, 30 s apart; either once
-  more when a number that nobody knows calls, so a permission given meanwhile names the call that rings. Settings › Connect says when they are refused, and where to allow them. An iPhone's notification names the calls it receives without them.
+  more when a number that nobody knows calls, so a permission given meanwhile names the call that rings. A phone that gives nobody counts as one that refuses. Settings › Connect says when they do not come, and where to allow them, whatever the
+  reason: the phone does not tell it. A number is found by its last nine digits, then, from seven digits on, by the end that it shares with one person's number and with nobody else's. An iPhone's notification names the calls it receives without them.
   Kept in memory only, shared with its messages, dropped when the phone leaves or its calls are switched off.
 - **What plays** pauses over MPRIS when one talks, wherever the sound is, and only what was paused by the call starts again, 0.7 s after the last one ends. The phone's own
   player, as the engine shows it, is left alone.
@@ -416,8 +417,8 @@ refuses; it writes it to its journal and does not say so on the bus.
   is open to every program of the session while it is connected; the switch here stops `obexd` and with it that way in.
 - For the review (C7): what an iPhone sends is bounded (1,000 messages, 256 KiB for one, 32 MiB for its contacts, 1 MiB for each), read as text, and shown as plain text. Two kinds of files exist for a moment in `$XDG_RUNTIME_DIR/grassfield/iphone` (0700): one that goes out, one that comes in; each is removed once
   used, and all of them when the service starts and stops. A number to write to is digits, or an address; a name of a company is refused. The journal has no name, number or word.
-- For the review: **contacts for the calls** come from a paired phone whose calls are allowed here and whose owner allowed them there. Read as those of an iPhone's messages (32 MiB, 5,000 people, 10 numbers each), through a file of a moment in
-  `$XDG_RUNTIME_DIR/grassfield/contacts` (0700); they do not cross the bus, and no log has a name or a number. Any program of the session could ask `obexd` for them by itself, with or without Connect.
+- For the review: **contacts for the calls** come from a paired phone whose calls are allowed here and whose owner allowed them there. Read as those of an iPhone's messages (32 MiB, 5,000 people, 10 numbers each), through a file in
+  `$XDG_RUNTIME_DIR/grassfield/contacts` (0700) that goes once it is read, when the reading is given up, and when `obexd` or this service ends; they do not cross the bus, and no log has a name or a number. Any program of the session could ask `obexd` for them by itself, with or without Connect.
 - For the review (C7): while Add iPhone… is open this computer can be found and answers a pairing, as with Settings › Bluetooth; the shell's pairing sheet still asks (`shell/security/` and the prompter are unchanged).
 - For the review (C7): WhatsApp's and Messenger's addresses are constants; the only thing added is up to 20 digits of a contact's number, which WhatsApp's page then learns, on a click.
 - For the review: **the firewall's rules** are the ones of `grassfield-connect-helper`, for private networks only. A rule that the person already has for the same thing is left as it is, with their comment: ufw would put ours in its place, and `off`

@@ -154,10 +154,11 @@ function barName(item) {
     return isPhoneCall(item) && !rings(item) && item.ended !== true && !item.redacted ? item.title : "";
 }
 
-// An item that never gives way to another: an agreement's, whose Stop must stay at hand, and a phone's call, one of which can go on
-// under any number of downloads.
-function holds(item) {
-    return !!item && (item.stays === true || isPhoneCall(item));
+// Those of `list` (by start) that give way to nothing: an agreement's, whose Stop must stay at hand, and one phone's call, which can go on
+// under any number of downloads. One: a phone gives a call for each person of a conference.
+function holding(list) {
+    const calls = list.filter(isPhoneCall), call = calls.filter(it => it.phase === "active").pop() ?? calls.pop();
+    return list.filter(it => it.stays === true || it === call);
 }
 
 // The buttons an item's capsule carries: Decline and Answer while a phone rings (CN-12), none otherwise (ADR-0074 P1).
@@ -233,8 +234,9 @@ function ordered(state) {
 // always among them.
 function barItems(state, max) {
     const all = ordered(state);
-    let room = Math.max(0, max - all.filter(holds).length);
-    const kept = all.slice().reverse().filter(it => holds(it) || room-- > 0);
+    const first = holding(all);
+    let room = Math.max(0, max - first.length);
+    const kept = all.slice().reverse().filter(it => first.includes(it) || room-- > 0);
     return kept.reverse();
 }
 

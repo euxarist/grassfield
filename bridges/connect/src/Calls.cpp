@@ -89,6 +89,7 @@ namespace gf::connect {
         });
         connect(&m_telephony, &Telephony::callEnded, this, &Calls::ended);
         connect(&m_bluetooth, &Bluetooth::changed, this, [this] {
+            meet();
             for (const Gateway& gateway : m_telephony.gateways())
                 showAll(gateway.path);
             emit changed();
@@ -117,15 +118,15 @@ namespace gf::connect {
     void Calls::meet() {
         QSet<QString> here;
         for (const Gateway& gateway : m_telephony.gateways()) {
-            if (may(gateway.path))
+            // What this phone is says how often it is asked.
+            if (may(gateway.path) && m_bluetooth.phone(gateway.address))
                 here.insert(gateway.address);
         }
         const QSet<QString> before = std::exchange(m_met, here);
         for (const QString& address : before - here)
             m_books.need(address, kWho, false);
         for (const QString& address : here - before) {
-            const auto phone = m_bluetooth.phone(address);
-            m_books.need(address, kWho, true, phone && phone->iphone() ? PhoneBooks::kTries : 1);
+            m_books.need(address, kWho, true, m_bluetooth.phone(address)->iphone() ? PhoneBooks::kTries : 1);
         }
     }
 
@@ -278,6 +279,11 @@ namespace gf::connect {
             m_notices.say(tr("The sound of the call stayed on the phone"), m_link.state(address) == CallLink::State::None
                               ? tr("“%1” was added without its calls. In Bluetooth settings, forget it, then add it again.").arg(name)
                               : tr("“%1” did not take it. Use the phone.").arg(name));
+            // Without a call that is shown, a sound that came goes back.
+            for (const Gateway& gateway : m_telephony.gateways()) {
+                if (gateway.address == address && gateway.sound && !m_sound.value(gateway.path).wanted)
+                    unasked(gateway.path);
+            }
         });
         m_answers.insert(address, answer);
         timer->start(kAnswerMs);

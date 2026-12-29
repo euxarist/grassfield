@@ -152,7 +152,7 @@ namespace {
     // The phone is connected and does not open it: this computer does, once, and for the calls alone.
     TEST_F(OnTheLink, IsOpenedToAPhoneThatIsHere) {
         heard();
-        EXPECT_FALSE(calls->phones().isEmpty() || calls->phones().first().link != CallLink::State::Opening);
+        EXPECT_TRUE(waitFor([this] { return !calls->phones().isEmpty() && calls->phones().first().link == CallLink::State::Opening; }));
         ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Open; }));
         EXPECT_EQ(bluez->links, QStringList{kOpen});
         ASSERT_TRUE(waitFor([this] { return pipewire->acts == QStringList{QStringLiteral("refuse")}; })); // no sound before someone answers here
@@ -303,6 +303,80 @@ namespace {
         EXPECT_TRUE(calls->phones().first().names);
     }
 
+    // A phone that gives nobody has not said yes, and obexd does not run while it is not asked.
+    TEST_F(OnTheLink, ContactsOfNobodyAreARefusal) {
+        const QString start = QStringLiteral("StartUnit ") + Obex::kUnit, stop = QStringLiteral("StopUnit ") + Obex::kUnit;
+        obex->book = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Moi\r\nEND:VCARD\r\n";
+        heard();
+        books->setTimes(300);
+        ASSERT_TRUE(open());
+        ASSERT_TRUE(waitFor([&] { return units == QStringList{start}; }));
+        ASSERT_TRUE(obex->starts());
+        ASSERT_TRUE(waitFor([&] { return units == QStringList({start, stop}); }));
+        EXPECT_FALSE(calls->phones().first().names);
+        EXPECT_EQ(obex->opened.size(), 1);
+        ASSERT_TRUE(waitFor([this] { return obex->closed.size() == PhoneBooks::kTries; }));
+        obex->book = kAma;
+        pipewire->call(QStringLiteral("incoming"), QStringLiteral("0699123456"));
+        EXPECT_TRUE(waitFor([this] { return word("title") == QStringLiteral("Ama Mensah"); }));
+        EXPECT_TRUE(calls->phones().first().names);
+    }
+
+    // Switched off while they come, nothing of them stays on this computer.
+    TEST_F(OnTheLink, ContactsThatWereComingLeaveNoFile) {
+        obex->book = kAma;
+        obex->end.clear();
+        ASSERT_TRUE(obex->starts());
+        heard();
+        ASSERT_TRUE(open());
+        ASSERT_TRUE(waitFor([this] { return obex->files.size() == 1; }));
+        ASSERT_TRUE(QFile::exists(obex->files.first()));
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); // these tests have no loop that does it
+        EXPECT_TRUE(waitFor([this] { return obex->closed.size() == 1 && !QFile::exists(obex->files.first()); }));
+    }
+
+    // The phone asks its owner. Switched off and on meanwhile, it is not asked twice: obexd would not answer. Off when it says yes, nothing is
+    // read, and it has its session back.
+    TEST_F(OnTheLink, ContactsThatAreAskedForAreAskedOnce) {
+        obex->book = kAma;
+        obex->asks = true;
+        ASSERT_TRUE(obex->starts());
+        heard();
+        ASSERT_TRUE(open());
+        ASSERT_TRUE(waitFor([this] { return obex->opened.size() == 1; }));
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, true), QString());
+        obex->allows();
+        ASSERT_TRUE(waitFor([this] { return !books->nameOf(bluez->kAddress, QStringLiteral("699123456")).isEmpty(); }));
+        EXPECT_EQ(obex->opened, QStringList{kAsked});
+        EXPECT_EQ(obex->closed.size(), 1);
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        obex->asks = true;
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, true), QString());
+        ASSERT_TRUE(waitFor([this] { return obex->opened.size() == 2; }));
+        EXPECT_EQ(calls->setAllowed(bluez->kAddress, false), QString());
+        obex->allows();
+        EXPECT_TRUE(waitFor([this] { return obex->closed.size() == 2; }));
+        EXPECT_EQ(obex->files.size(), 1);
+        EXPECT_TRUE(books->of(bluez->kAddress).people().isEmpty());
+    }
+
+    // The same when this service stops.
+    TEST_F(OnTheLink, ContactsThatNobodyWaitsForAreClosed) {
+        obex->asks = true;
+        ASSERT_TRUE(obex->starts());
+        heard();
+        ASSERT_TRUE(open());
+        ASSERT_TRUE(waitFor([this] { return obex->opened.size() == 1; }));
+        phones.reset();
+        texts.reset();
+        calls.reset();
+        books.reset();
+        obex->allows();
+        EXPECT_TRUE(waitFor([this] { return obex->closed.size() == 1; }));
+    }
+
     // obexd runs while they are read, and no longer. Without the calls they are neither read nor kept.
     TEST_F(OnTheLink, ContactsAreReadForTheCallsAlone) {
         const QString start = QStringLiteral("StartUnit ") + Obex::kUnit, stop = QStringLiteral("StopUnit ") + Obex::kUnit;
@@ -368,6 +442,33 @@ namespace {
         pipewire->sounds();
         EXPECT_TRUE(waitFor([this] { return bluez->links.contains(kClose); }, 1000));
         EXPECT_FALSE(pipewire->acts.contains(QStringLiteral("Activate")));
+    }
+
+    // Answered here, and the phone gives a sound without a call: the person is told, and nothing listens.
+    TEST_F(OnTheLink, ASoundWithoutACallGoesBack) {
+        heard();
+        ASSERT_TRUE(open());
+        notifies("net.x.Chat");
+        ASSERT_TRUE(shown(1));
+        clicks(1, "positive");
+        ASSERT_TRUE(waitFor([this] { return !bluez->written.isEmpty(); }));
+        pipewire->sounds();
+        EXPECT_FALSE(waitFor([this] { return bluez->links.contains(kClose); }, 1000));
+        EXPECT_TRUE(waitFor([this] { return told() && bluez->links.contains(kClose); }, Calls::kAnswerMs + 1000));
+    }
+
+    // Granted, and nothing serves them: it is not about to come for ever.
+    TEST_F(OnTheLink, ALinkThatBringsNoCallsIsSaidClosed) {
+        heard();
+        bluez->opened = nullptr;
+        ASSERT_TRUE(waitFor([this] { return bluez->links.size() == 1; }));
+        EXPECT_EQ(link->state(bluez->kAddress), CallLink::State::Opening);
+        EXPECT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Closed; }, CallLink::kFirstMs + 1000));
+        bluez->opened = [this] { pipewire->opens(); };
+        link->hurry(bluez->kAddress);
+        ASSERT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Open; }));
+        pipewire.reset(); // PipeWire is gone
+        EXPECT_TRUE(waitFor([this] { return link->state(bluez->kAddress) == CallLink::State::Closed; }));
     }
 
     // Over the network a phone says that it rings with its own name: the one that has this name in Bluetooth is asked for its calls, also after

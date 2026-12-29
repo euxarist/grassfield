@@ -754,8 +754,9 @@ Scope {
                 const trays = Settings.menubarShowTrayItems ? TrayHost.items : [];
                 for (let i = 0; i < trays.length; i++)
                     list.push({key: "tray" + i, width: statusIconWidth, optional: true});
+                const holding = OngoingLogic.holding(ongoingItems);
                 for (let i = 0; i < ongoingItems.length; i++)
-                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: !OngoingLogic.holds(ongoingItems[i])});
+                    list.push({key: "ongoing" + ongoingItems[i].id, width: ongoingWidth(ongoingItems[i]), optional: !holding.includes(ongoingItems[i])});
                 if (Settings.menubarShowScreenCapture)
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)

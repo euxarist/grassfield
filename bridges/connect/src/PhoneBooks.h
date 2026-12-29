@@ -22,15 +22,21 @@ namespace gf::connect {
         BookSession(const QDBusConnection& bus, const QString& owner, const QString& address, const QString& folder, QObject* parent = nullptr);
         ~BookSession() override;
 
+        // The phone has not answered yet: it may be asking its owner.
+        bool opening() const { return m_opening; }
+        // Nobody needs them any more, or somebody does again: then it ends as soon as the phone answers.
+        void letGo(bool on) { m_idle = on; }
+
         static constexpr qint64 kMaxBook = 32LL << 20;
 
       signals:
-        // Once. `given`: false when the phone, or its owner, does not give them.
+        // Once. `given`: false when the phone, or its owner, gives nobody.
         void over(bool given, const gf::connect::Contacts& contacts);
 
       private:
         void    pull();
         QString m_session;
+        bool    m_opening = true, m_idle = false;
     };
 
     class PhoneBooks : public QObject {
@@ -62,7 +68,7 @@ namespace gf::connect {
 
       private:
         struct Book {
-            QSet<QString> who;
+            QSet<QString> who; // none: its session is left to end
             Contacts      contacts;
             BookSession*  session = nullptr;
             QTimer*       wait    = nullptr; // for the next try
@@ -70,16 +76,17 @@ namespace gf::connect {
             bool          read    = false;
             bool          refused = false;
         };
-        void review(); // begins what can be, and says whether obexd is wanted
-        void over(const QString& address, bool given, const Contacts& contacts);
-        void drop(Book& book);
+        void        review(); // begins what can be, and says whether obexd is wanted
+        void        over(const QString& address, bool given, const Contacts& contacts);
+        void        leave(Book& book); // its session
+        static bool erases(const Book& book) { return book.who.isEmpty() && !book.session; }
 
         QDBusConnection      m_bus;
         Obex&                m_obex;
         QString              m_folder;
         QString              m_owner; // the obexd they are asked through
         int                  m_againMs = kAgainMs;
-        QHash<QString, Book> m_books; // by address, of those that somebody needs
+        QHash<QString, Book> m_books; // by address
     };
 
 } // namespace gf::connect

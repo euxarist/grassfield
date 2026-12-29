@@ -2,11 +2,13 @@
 
 #include "Timers.h"
 
+#include <QCoreApplication>
 #include <QDBusArgument>
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDir>
 #include <QFile>
+#include <QPointer>
 #include <QTimer>
 #include <QUuid>
 
@@ -24,6 +26,11 @@ namespace gf::connect {
         m_bus.connect(m_owner, QString(), kProperties, QStringLiteral("PropertiesChanged"), {kTransfer}, QString(), this, SLOT(onTransfer(QDBusMessage)));
     }
 
+    ObexWork::~ObexWork() {
+        for (const QString& path : std::as_const(m_toCome))
+            QFile::remove(path);
+    }
+
     QString ObexWork::pathIn(const QVariant& value) {
         return value.value<QDBusObjectPath>().path();
     }
@@ -33,6 +40,7 @@ namespace gf::connect {
         const QByteArray bytes = file.size() <= most && file.open(QIODevice::ReadOnly) ? file.read(most) : QByteArray();
         file.close();
         file.remove();
+        m_toCome.remove(path);
         return bytes;
     }
 
@@ -40,6 +48,12 @@ namespace gf::connect {
         QDir().mkpath(m_folder);
         QFile::setPermissions(m_folder, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         return m_folder + QLatin1Char('/') + QUuid::createUuid().toString(QUuid::Id128);
+    }
+
+    QString ObexWork::toCome() {
+        const QString path = file();
+        m_toCome.insert(path);
+        return path;
     }
 
     void ObexWork::ask(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, int timeout, const Answered& answered) {
@@ -54,16 +68,30 @@ namespace gf::connect {
     }
 
     void ObexWork::open(const QString& target, const Answered& answered) {
-        ask(kRoot, kClient, QStringLiteral("CreateSession"), {m_address, QVariantMap{{QStringLiteral("Target"), target}}}, kConnectMs, answered);
+        QDBusMessage message = QDBusMessage::createMethodCall(m_owner, kRoot, kClient, QStringLiteral("CreateSession"));
+        message.setArguments({m_address, QVariantMap{{QStringLiteral("Target"), target}}});
+        message.setAutoStartService(false);
+        auto* watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kConnectMs), QCoreApplication::instance());
+        connect(watcher, &QDBusPendingCallWatcher::finished, watcher, [watcher, answered, self = QPointer(this), bus = m_bus, owner = m_owner] {
+            watcher->deleteLater();
+            const QDBusMessage reply = watcher->reply();
+            if (self)
+                answered(reply);
+            else if (!isError(reply))
+                remove(bus, owner, pathIn(reply.arguments().value(0)));
+        });
     }
 
     void ObexWork::close(const QString& session) {
-        if (session.isEmpty())
-            return;
-        QDBusMessage message = QDBusMessage::createMethodCall(m_owner, kRoot, kClient, QStringLiteral("RemoveSession"));
+        if (!session.isEmpty())
+            remove(m_bus, m_owner, session);
+    }
+
+    void ObexWork::remove(QDBusConnection bus, const QString& owner, const QString& session) {
+        QDBusMessage message = QDBusMessage::createMethodCall(owner, kRoot, kClient, QStringLiteral("RemoveSession"));
         message.setArguments({QVariant::fromValue(QDBusObjectPath(session))});
         message.setAutoStartService(false);
-        m_bus.send(message);
+        bus.send(message);
     }
 
     void ObexWork::follow(const QDBusMessage& reply, int timeout, const std::function<void(End end)>& then) {

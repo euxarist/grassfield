@@ -19,11 +19,13 @@ namespace gf::connect {
     BookSession::BookSession(const QDBusConnection& bus, const QString& owner, const QString& address, const QString& folder, QObject* parent)
         : ObexWork(bus, owner, address, folder, parent) {
         open(QStringLiteral("pbap"), [this](const QDBusMessage& reply) {
-            if (isError(reply)) {
+            m_opening = false;
+            if (!isError(reply))
+                m_session = pathIn(reply.arguments().value(0));
+            if (isError(reply) || m_idle) {
                 emit over(false, {});
                 return;
             }
-            m_session = pathIn(reply.arguments().value(0));
             ask(m_session, kBook, QStringLiteral("Select"), {QStringLiteral("int"), QStringLiteral("pb")}, kAskMs, [this](const QDBusMessage& selected) {
                 if (isError(selected))
                     emit over(false, {});
@@ -39,14 +41,15 @@ namespace gf::connect {
 
     // All in one file. Their pictures, their addresses and the rest are not asked for.
     void BookSession::pull() {
-        const QString     path = file();
+        const QString     path = toCome();
         const QVariantMap filter{{QStringLiteral("Format"), QStringLiteral("vcard30")},
                                  {QStringLiteral("Fields"), QStringList{QStringLiteral("FN"), QStringLiteral("N"), QStringLiteral("NICKNAME"), QStringLiteral("TEL"), QStringLiteral("EMAIL")}},
                                  {QStringLiteral("MaxCount"), QVariant::fromValue(ushort(People::kMaxPeople))}};
         ask(m_session, kBook, QStringLiteral("PullAll"), {path, filter}, kAskMs, [this, path](const QDBusMessage& pulled) {
             follow(pulled, 4 * kAskMs, [this, path](End end) {
-                const QByteArray cards = taken(path, kMaxBook);
-                emit over(end == End::Done, end == End::Done ? contactsOf(cards) : Contacts());
+                const QByteArray cards    = taken(path, kMaxBook);
+                const Contacts   contacts = end == End::Done ? contactsOf(cards) : Contacts();
+                emit over(!contacts.people().isEmpty(), contacts);
             });
         });
     }
@@ -63,8 +66,7 @@ namespace gf::connect {
         QDir(m_folder).removeRecursively();
     }
 
-    void PhoneBooks::drop(Book& book) {
-        retire(std::exchange(book.wait, nullptr));
+    void PhoneBooks::leave(Book& book) {
         if (BookSession* session = std::exchange(book.session, nullptr)) {
             // It may be the one that is speaking. From this alone: QtDBus hears by a signal of its own that it is gone.
             session->disconnect(this);
@@ -80,9 +82,20 @@ namespace gf::connect {
             Book& book = m_books[address];
             book.who.insert(who);
             book.tries = std::max(book.tries, tries);
+            if (book.session)
+                book.session->letGo(false);
         } else if (found->who.remove(who); found->who.isEmpty()) {
-            drop(*found);
-            m_books.erase(found);
+            retire(std::exchange(found->wait, nullptr));
+            // obexd answers no other request for this phone before the one under way is over.
+            if (found->session && found->session->opening())
+                found->session->letGo(true);
+            else
+                leave(*found);
+            Book left;
+            left.session = found->session;
+            *found       = left;
+            if (erases(*found))
+                m_books.erase(found);
         }
         review();
         emit changed(address);
@@ -107,14 +120,17 @@ namespace gf::connect {
         // What was asked of an obexd that is gone is not answered. It counts as a try: these contacts may be what ended it.
         if (std::exchange(m_owner, m_obex.owner()) != m_obex.owner()) {
             for (Book& book : m_books)
-                drop(book);
+                leave(book);
+            m_books.removeIf([](const auto& book) { return erases(*book); });
+            // It had no time to take away what it was writing.
+            QDir(m_folder).removeRecursively();
         }
         bool wanted = false;
         for (auto book = m_books.begin(); book != m_books.end(); ++book) {
-            if (book->read || (!book->session && book->tries == 0))
+            if (book->who.isEmpty() || book->read || book->wait || (!book->session && book->tries == 0))
                 continue;
             wanted = true;
-            if (book->session || book->wait || m_owner.isEmpty())
+            if (book->session || m_owner.isEmpty())
                 continue;
             --book->tries;
             book->session = new BookSession(m_bus, m_owner, book.key(), m_folder, this);
@@ -125,7 +141,11 @@ namespace gf::connect {
 
     void PhoneBooks::over(const QString& address, bool given, const Contacts& contacts) {
         Book& book = m_books[address];
-        drop(book);
+        leave(book);
+        if (erases(book)) {
+            m_books.remove(address);
+            return;
+        }
         book.read     = given;
         book.refused  = !given;
         book.contacts = contacts;

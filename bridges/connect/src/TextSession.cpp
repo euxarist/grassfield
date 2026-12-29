@@ -183,9 +183,9 @@ namespace gf::connect {
     void TextSession::text(const QString& path, const std::function<void(const QString& text)>& got) {
         if (m_state != State::Ready || !path.startsWith(m_session + QLatin1Char('/')))
             return got({});
-        const QString into = file();
+        const QString into = toCome();
         ask(path, kMessage, QStringLiteral("Get"), {into, false}, kAskMs, [this, into, got](const QDBusMessage& reply) {
-            follow(reply, kAskMs, [into, got](End end) {
+            follow(reply, kAskMs, [this, into, got](End end) {
                 const QByteArray letter = taken(into, mail::kMaxBytes);
                 got(end == End::Done ? mail::textIn(letter).value_or(QString()) : QString());
             });
