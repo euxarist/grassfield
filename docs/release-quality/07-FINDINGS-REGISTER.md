@@ -48,10 +48,10 @@ looked at it, its document holds what is left.
 | GF-RQ-401 | partly fixed | on the bench the programs the shell starts cost 0.4 s of processor in the first 45 s (100 apps), 1.7 s with 40 icons of the person's own, and the shell 0.3 % of a core once settled (29 December); P1 and the ten-minute check now print this cost, to be read on the laptop at the next candidate |
 | GF-RQ-402 | fixed | the stand-in reads the last used profile (ADR-0015, amendment of 14 December) |
 | GF-RQ-403 | fixed | `dialogs` is declared before its use |
-| GF-RQ-404 | open | for the security review (R12) |
+| GF-RQ-404 | partly fixed | `LockStills` is no Item any more, and Qt says nothing of it (29 December, `tests/security/lock_stills.sh`; for the security review, R12); the `ShaderEffect` line was not seen again with OpenGL on the bench, neither with rc14's lock nor with today's, with an account picture, a message and the displays off: to be looked for in the laptop's journal (step 10 of the plan) |
 | GF-RQ-405 | fixed | the lock and the allowlist name Omarchy 4.6.3 |
 
-In all, on 29 December: 26 fixed, 6 partly fixed, 2 superseded, 5 open.
+In all, on 29 December: 26 fixed, 7 partly fixed, 2 superseded, 4 open.
 
 ## How to read an entry
 
