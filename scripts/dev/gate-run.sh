@@ -12,8 +12,8 @@
 #
 # Report: .dev/gate-runs/<UTC stamp>-<name>.md (git-ignored, survives `git clean`-free worktree life) with
 #   gate, date (UTC), result (PASS exit 0; NOT JUDGED exit 3, the tests' convention for cases not judged or skipped,
-#   e.g. tests/compositor/overview_focus.sh, never a pass; NO VERDICT exit 2, the gates' convention for a measure without a threshold
-#   (on battery), an inconclusive one or an environment error, never a pass either; FAIL otherwise; a log line with "NOT VERIFIED" or "SKIP" is counted and
+#   e.g. tests/compositor/overview_focus.sh, never a pass; NO VERDICT exit 2, the gates' convention for a measure on a power that is
+#   neither of the gate's two, an inconclusive one or an environment error, never a pass either; FAIL otherwise; a log line with "NOT VERIFIED" or "SKIP" is counted and
 #   named, never hidden), exit code, commit (+dirty), branch, build id (VERSION file, built plugin and its hash), log
 #   path and its sha256, counts of PASS/FAIL/SKIP/NOT VERIFIED/PROXY lines, and the core dumps made during the run
 #   (scripts/dev/coredump-summary.py, read-only coredumpctl).

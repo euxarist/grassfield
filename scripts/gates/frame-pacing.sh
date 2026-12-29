@@ -45,8 +45,8 @@
 # whole movement + motion.fast. The Overview, a desktop switch, Sprout and a resize are signature gestures (owner decision Q-57, gate
 # row P3s): the judge holds them to 99 % on time, the Dock and Apps to P3's 95 %.
 # Measured twice (owner decision Q-164): on mains in Balanced, and on battery in Low Power Mode. The power is printed, read at the
-# start and at the end of each surface; the script does not change it. The thresholds are those of mains: any other power gives the numbers
-# and NO VERDICT (exit 2).
+# start and at the end of each surface; the script does not change it. The thresholds are the same on both (Q-166); any other power, or one
+# that changed, gives the numbers and NO VERDICT (exit 2).
 # Output: .dev/gates/frame-pacing/<surface>.<timestamp>.{presented,presented.err,marks} (or .log for the proxy).
 # Exit: 0 PASS (--real only), 1 any FAIL (indicative in nested and proxy modes), 2 otherwise (not verified, too few frames,
 # the probe itself too late, an environment error).

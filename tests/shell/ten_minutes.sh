@@ -100,7 +100,9 @@ check() { # <args...>: a fresh journal, then the tool
 }
 
 check --openings 3
-expect "measured: exit 0" "$rc" 0
+expect "within the owner's thresholds on battery (Q-166): PASS, exit 0" "$rc:$(tail -n 1 <<<"$out")" 0:PASS
+expect "each threshold is said with its number" "$(sed -n '/^Verdict/,$p' <<<"$out" | tr -s ' ' | tr '\n' ';')" \
+  "Verdict, on battery, Low Power Mode:; PASS the start: 4.2 s (at most 6 s); PASS Apps: 3 of 3 openings within 300 ms (needs 95 %); PASS Search: 3 of 3 openings within 300 ms (needs 95 %); PASS against 1.0.0-rc17: nothing is slower;PASS;"
 expect "the version and the power" "$(has "$out" "Grassfield 1.0.0-rc18, on battery, Low Power Mode,")" yes
 expect "Apps by open and close, Search by toggle, three times each" "$(sort "$work/qs.log" | uniq -c | awk '{ print $1, $6, $7 }' | tr '\n' ';')" "3 apps close;3 apps open;6 search toggle;"
 expect "the start is the boot's first, from the launch to usable" "$(has "$out" "from the shell's launch to usable: 4.2 s")" yes
@@ -115,7 +117,6 @@ expect "the same check on the earlier version, on the same power only (900 to 92
   "$(grep -E '^  Apps open->visible' <<<"$out" | tr -s ' ')" " Apps open->visible 910 / 920 (3) 40 / 40 (3) faster"
 expect "everyday use leaves the checks out, by version" "$(grep -E '^  1\.0\.0-rc1[78] ' <<<"$out" | tr -s ' ' | tr '\n' ';')" \
   " 1.0.0-rc17 9.5 s (1) 420 / 440 (3) - 31 / 31 (1); 1.0.0-rc18 4.2 s (1) 150 / 150 (1) - -;"
-expect "no verdict while there is no threshold" "$(has "$out" "NO VERDICT")" yes
 expect "the openings are marked in the journal for the next version" \
   "$(grep -c '"grassfield-ten-minutes: begin battery power-saver"\|"grassfield-ten-minutes: end"' <(python3 -I -c '
 import json, sys
@@ -139,11 +140,13 @@ check --openings 1
 sed -i 's/line(2002, "b", 600, list((q + "started, version 1.0.0-rc17/line(2002, "b", 600, list((q + "started, version 1.0.0-rc18/' "$work/journal.py"
 expect "a start by the version before the update is not this one's" \
   "$(has "$out" "Start of 1.0.0-rc18: not measured, the computer has not been restarted since the update (this session began with 1.0.0-rc17, in 4.2 s).")" yes
+expect "and leaves the check without a verdict, never a pass" "$rc:$(tail -n 1 <<<"$out")" "2:NO VERDICT: a part was not measured."
 
 # A slower candidate is said so.
 sed -i 's/open->visible 40 ms/open->visible 2000 ms/' "$work/bin/qs"
 check --openings 1
 expect "a slower version is marked" "$(grep -E '^  Search open->visible' <<<"$out" | tr -s ' ')" " Search open->visible 110 / 120 (3) 2000 / 2000 (1) slower"
+expect "and fails, for the time it takes and for the version before" "$rc:$(grep -c '^  FAIL  *Search: 0 of 1 openings within 300 ms\|^  FAIL  *against 1.0.0-rc17: Apps and Search are slower' <<<"$out"):$(tail -n 1 <<<"$out" | cut -c1-5)" "1:2:FAIL:"
 
 # The programs, by their share of one core between two samples of /proc; one that was already there counts what it used since.
 expect "a program that did nothing is not listed" "$(has "$out" "in % of one core: none")" yes
@@ -167,22 +170,38 @@ expect "the kernel's workers by their work" \
 expect "a process is known by its number and its start" \
   "$(GRASSFIELD_TEN_ROOT=$work/root of_tool 'print(t.processor_times()[("77", "1")])')" "('busy (one)', 150)"
 
+# The thresholds at their edges (Q-166): 4 s on mains, 6 s on battery, 95 % within 300 ms on both, and no verdict on any other power.
+judged() { # <condition> <start> <Apps, in ms> [asked] [slower]
+  of_tool "code, lines = t.verdict($1, False, $2, {'Apps': $3}, ${4:-20}, 'before', ${5:-[]}); print(code, sum('FAIL  ' in l for l in lines))"
+}
+mains='("mains", "balanced")' battery='("battery", "power-saver")'
+expect "4 s on mains passes, and a tenth more fails" "$(judged "$mains" 4.0 '[300] * 20'),$(judged "$mains" 4.1 '[300] * 20')" "0 0,1 1"
+expect "6 s on battery passes, and a tenth more fails" "$(judged "$battery" 6.0 '[300] * 20'),$(judged "$battery" 6.1 '[300] * 20')" "0 0,1 1"
+expect "one opening of twenty over 300 ms passes, two fail" "$(judged "$battery" 2.8 '[301] + [300] * 19'),$(judged "$battery" 2.8 '[301] * 2 + [300] * 18')" "0 0,1 1"
+expect "an opening that did not show is not within 300 ms" "$(judged "$battery" 2.8 '[100] * 18')" "1 1"
+expect "a surface slower than the version before fails" "$(judged "$battery" 2.8 '[100] * 20' 20 '["Apps"]')" "1 1"
+expect "no opening measured, or a start not known: no verdict" "$(judged "$battery" 2.8 '[]'),$(judged "$battery" '"not in the journal"' '[100] * 20')" "2 0,2 0"
+expect "a failure is said even when another part was not measured" "$(judged "$battery" '"not in the journal"' '[900] * 20')" "1 1"
+expect "mains in Low Power Mode: no verdict, however slow" "$(judged '("mains", "power-saver")' 60 '[900] * 20')" "2 0"
+expect "the power changed on the way: no verdict" "$(of_tool "print(t.verdict($mains, True, 1.0, {'Apps': [1]}, 1, None, [])[0])")" 2
+
 # What is missing is said, never made up.
 touch "$work/locked"
 check --openings 2
 expect "a session that shows nothing: said for each surface" "$(has "$out" "Apps, open->visible: not measured; 2 of 2 did not show")" yes
+expect "and no verdict" "$rc:$(tail -n 1 <<<"$out")" "2:NO VERDICT: a part was not measured."
 rm "$work/locked"
 rm "$work/root/proc/uptime"
 check --no-play
 expect "a cost that cannot be read is said so" "$(has "$out" "that have ended: not readable")" yes
-expect "--no-play asks the shell nothing" "$([[ -e $work/qs.log ]] && echo asked || echo no)" no
+expect "--no-play asks the shell nothing, and has no verdict" "$([[ -e $work/qs.log ]] && echo asked || echo no):$rc" no:2
 touch "$work/no-journal"
 check --no-play
 expect "an unreadable journal is said" "$(has "$out" "The user's journal could not be read")" yes
 rm "$work/no-journal"
 echo MainPID=0 >"$work/unit"
 check
-expect "no shell: exit 1, and why" "$rc:$(has "$out" "no running grassfield-shell.service")" 1:yes
+expect "no shell: no verdict, and why" "$rc:$(has "$out" "no running grassfield-shell.service")" 2:yes
 check --openings 0
 expect "a bad argument: exit 2" "$rc" 2
 
