@@ -21,8 +21,8 @@ Singleton {
     // A few words for the on-screen display (Osd), with the symbol of what they are about.
     signal said(string text, string symbol)
 
-    // The page on its way: {device, name, window (what is said of it to another computer), target, closed, reader (null until the window has
-    // the keyboard), ready, sent}; null for none.
+    // The page on its way: {device, name, window (what is said of it to another computer), target, closed, leaving (the menu whose row asked for
+    // it is still there), reader (null until the window has the keyboard), ready, sent}; null for none.
     property var pending: null
     property bool expired: false
     // The device the last page went to: the key sends the next one there. Kept for this session only.
@@ -54,6 +54,7 @@ Singleton {
             window: window,
             target: target,
             closed: false,
+            leaving: FocusReturn.anyOpen(),
             reader: null,
             ready: false,
             sent: false
@@ -168,6 +169,15 @@ Singleton {
         const p = root.pending;
         if (p === null || p.sent)
             return;
+        // A row runs before its menu is gone: a surface that opens after that one is another one.
+        if (p.leaving && !root.expired) {
+            if (FocusReturn.anyOpen())
+                return;
+            root.pending = Object.assign({}, p, {leaving: false});
+            deadline.restart();
+            root.tick();
+            return;
+        }
         const active = Compositor.activeWindow();
         const step = Emojis.insertStep({
             locked: SessionState.locked,
