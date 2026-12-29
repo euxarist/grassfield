@@ -3721,7 +3721,7 @@
     </message>
     <message>
         <source>On another disk now: %1.</source>
-        <translation>Sur un autre disque en ce moment : %1.</translation>
+        <translation>Sur un autre disque en ce moment&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -3882,7 +3882,7 @@
     </message>
     <message>
         <source>Missing files come back. A file that differs is set aside in a folder before the older one takes its place. New files stay. Close your apps first, and log out when it is done: one that stays open goes on with the files that were set aside.</source>
-        <translation>Les fichiers manquants reviennent. Un fichier différent est mis de côté dans un dossier avant que l’ancien ne reprenne sa place. Les nouveaux fichiers restent. Fermez d’abord vos apps, et fermez la session quand c’est fini : une app restée ouverte continue avec les fichiers mis de côté.</translation>
+        <translation>Les fichiers manquants reviennent. Un fichier différent est mis de côté dans un dossier avant que l’ancien ne reprenne sa place. Les nouveaux fichiers restent. Fermez d’abord vos apps, et fermez la session quand c’est fini&#xa0;: une app restée ouverte continue avec les fichiers mis de côté.</translation>
     </message>
 </context>
 <context>
@@ -3934,7 +3934,7 @@
     </message>
     <message>
         <source>Last backup: %1 (files not read: %2)</source>
-        <translation>Dernière sauvegarde : %1 (fichiers non lus : %2)</translation>
+        <translation>Dernière sauvegarde&#xa0;: %1 (fichiers non lus&#xa0;: %2)</translation>
     </message>
     <message>
         <source>Last backup: %1</source>
@@ -4035,7 +4035,7 @@
     <message>
         <source>%1: %2 of %3</source>
         <comment>a percentage, two sizes</comment>
-        <translation>%1 : %2 sur %3</translation>
+        <translation>%1&#xa0;: %2 sur %3</translation>
     </message>
     <message>
         <source>The server doesn’t answer. Check the address and your connection.</source>
@@ -4071,11 +4071,11 @@
     </message>
     <message>
         <source>This file is the recovery sheet of other backups: without it, nobody could open them again. Choose another name.</source>
-        <translation>Ce fichier est la fiche de récupération d’autres sauvegardes : sans lui, personne ne pourrait plus les ouvrir. Choisissez un autre nom.</translation>
+        <translation>Ce fichier est la fiche de récupération d’autres sauvegardes&#xa0;: sans lui, personne ne pourrait plus les ouvrir. Choisissez un autre nom.</translation>
     </message>
     <message>
         <source>The Vault didn’t give the key of the backups. Unlock it and try again. If the Vault is new, give it the key back: “Use Existing Backups…”, then the same place and its recovery sheet.</source>
-        <translation>Le Coffre n’a pas donné la clé des sauvegardes. Déverrouillez-le et réessayez. Si le Coffre est neuf, rendez-lui la clé : « Utiliser des sauvegardes existantes… », puis le même emplacement et sa fiche de récupération.</translation>
+        <translation>Le Coffre n’a pas donné la clé des sauvegardes. Déverrouillez-le et réessayez. Si le Coffre est neuf, rendez-lui la clé&#xa0;: «&#xa0;Utiliser des sauvegardes existantes…&#xa0;», puis le même emplacement et sa fiche de récupération.</translation>
     </message>
     <message>
         <source>There is no space left in this place. Leave folders out, or add another place.</source>
@@ -4159,7 +4159,7 @@
     </message>
     <message>
         <source>Backups there that this computer did not make, or made before it was installed again: %1. They are never removed from here.</source>
-        <translation>Sauvegardes de cet emplacement que cet ordinateur n’a pas faites, ou qu’il a faites avant d’être réinstallé : %1. Elles ne sont jamais supprimées d’ici.</translation>
+        <translation>Sauvegardes de cet emplacement que cet ordinateur n’a pas faites, ou qu’il a faites avant d’être réinstallé&#xa0;: %1. Elles ne sont jamais supprimées d’ici.</translation>
     </message>
     <message>
         <source>%1%</source>
@@ -4263,7 +4263,7 @@
     </message>
     <message>
         <source>The backups themselves are still in their places: set these up again with your recovery sheet. The damaged file is kept.</source>
-        <translation>Les sauvegardes elles-mêmes sont toujours à leurs emplacements : configurez ceux-ci de nouveau avec votre fiche de récupération. Le fichier abîmé est gardé.</translation>
+        <translation>Les sauvegardes elles-mêmes sont toujours à leurs emplacements&#xa0;: configurez ceux-ci de nouveau avec votre fiche de récupération. Le fichier abîmé est gardé.</translation>
     </message>
     <message>
         <source>Set Up Again…</source>
@@ -4299,7 +4299,7 @@
     </message>
     <message>
         <source>Damaged data found in “%1”</source>
-        <translation>Données abîmées trouvées dans « %1 »</translation>
+        <translation>Données abîmées trouvées dans «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>No backup yet</source>
@@ -4367,7 +4367,7 @@
     </message>
     <message>
         <source>Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.</source>
-        <translation>Enregistrée sur cet ordinateur, dans « %1 » : elle serait perdue avec vos fichiers. Copiez-la ailleurs, puis supprimez-la ici.</translation>
+        <translation>Enregistrée sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: elle serait perdue avec vos fichiers. Copiez-la ailleurs, puis supprimez-la ici.</translation>
     </message>
     <message>
         <source>Saved. Without it and without this computer, nobody can open the backups.</source>
@@ -4411,7 +4411,7 @@
     </message>
     <message>
         <source>On another disk: %1</source>
-        <translation>Sur un autre disque : %1</translation>
+        <translation>Sur un autre disque&#xa0;: %1</translation>
     </message>
     <message>
         <source>None</source>
@@ -20434,7 +20434,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <name>KeepYearSheet</name>
     <message>
         <source>Keep the backups for one year only?</source>
-        <translation>Ne garder les sauvegardes qu’un an ?</translation>
+        <translation>Ne garder les sauvegardes qu’un an&#xa0;?</translation>
     </message>
     <message>
         <source>Counting the backups that would go…</source>
@@ -20442,7 +20442,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>What stays: every backup of the last day, one a day for a week, one a week for five weeks and one a month for a year.</source>
-        <translation>Restent : toutes les sauvegardes du dernier jour, une par jour pendant une semaine, une par semaine pendant cinq semaines et une par mois pendant un an.</translation>
+        <translation>Restent&#xa0;: toutes les sauvegardes du dernier jour, une par jour pendant une semaine, une par semaine pendant cinq semaines et une par mois pendant un an.</translation>
     </message>
     <message>
         <source>The older backups go at the next one, for good. They could not be counted.</source>
@@ -20450,7 +20450,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Backups that go at the next one, for good: %1.</source>
-        <translation>Sauvegardes qui partent à la prochaine, pour de bon : %1.</translation>
+        <translation>Sauvegardes qui partent à la prochaine, pour de bon&#xa0;: %1.</translation>
     </message>
     <message>
         <source>No backup is old enough to go now.</source>
@@ -20458,7 +20458,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Places not counted, because they cannot be read now: %1.</source>
-        <translation>Emplacements non comptés, car illisibles en ce moment : %1.</translation>
+        <translation>Emplacements non comptés, car illisibles en ce moment&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Keep One Year</source>
@@ -28189,7 +28189,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>For a server or a cloud, keep its password or its keys too: they are not on the sheet.</source>
-        <translation>Pour un serveur ou un cloud, gardez aussi son mot de passe ou ses clés : ils ne sont pas sur la fiche.</translation>
+        <translation>Pour un serveur ou un cloud, gardez aussi son mot de passe ou ses clés&#xa0;: ils ne sont pas sur la fiche.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -36982,7 +36982,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>“%1”: Replace moves the current folder to the Trash first, with the items added since.</source>
-        <translation>« %1 » : Remplacer met d’abord le dossier actuel à la Corbeille, avec les éléments ajoutés depuis.</translation>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: Remplacer met d’abord le dossier actuel à la Corbeille, avec les éléments ajoutés depuis.</translation>
     </message>
     <message>
         <source>“%1”: Replace moves the current version to the Trash first.</source>
@@ -40196,23 +40196,23 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>%1: the access key and the secret key of this storage. Its provider can make new ones.</source>
-        <translation>%1 : la clé d’accès et la clé secrète de ce stockage. Son fournisseur peut en créer de nouvelles.</translation>
+        <translation>%1&#xa0;: la clé d’accès et la clé secrète de ce stockage. Son fournisseur peut en créer de nouvelles.</translation>
     </message>
     <message>
         <source>%1: an SSH key that this server accepts, or the password of your account there to give it a new one.</source>
-        <translation>%1 : une clé SSH que ce serveur accepte, ou le mot de passe de votre compte là-bas pour lui en donner une nouvelle.</translation>
+        <translation>%1&#xa0;: une clé SSH que ce serveur accepte, ou le mot de passe de votre compte là-bas pour lui en donner une nouvelle.</translation>
     </message>
     <message>
         <source>%1: the sign-in of your account of this cloud.</source>
-        <translation>%1 : les identifiants de votre compte de ce cloud.</translation>
+        <translation>%1&#xa0;: les identifiants de votre compte de ce cloud.</translation>
     </message>
     <message>
         <source>%1: the name and the password of your account there.</source>
-        <translation>%1 : le nom et le mot de passe de votre compte là-bas.</translation>
+        <translation>%1&#xa0;: le nom et le mot de passe de votre compte là-bas.</translation>
     </message>
     <message>
         <source>You also need what opens the place itself. It is not on this sheet, and this computer’s own copy would be lost with it: keep it somewhere else too.</source>
-        <translation>Il faut aussi ce qui ouvre l’emplacement lui-même. Ce n’est pas sur cette fiche, et la copie de cet ordinateur serait perdue avec lui : gardez-le aussi ailleurs.</translation>
+        <translation>Il faut aussi ce qui ouvre l’emplacement lui-même. Ce n’est pas sur cette fiche, et la copie de cet ordinateur serait perdue avec lui&#xa0;: gardez-le aussi ailleurs.</translation>
     </message>
     <message>
         <source>To get the files back with Grassfield</source>
@@ -40240,7 +40240,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>This brings back the last backup of “%1”. For an older one, or one of another computer, type “snapshots” in place of “restore” and all that follows it: the list gives an ID to write in place of “latest --tag %2”.</source>
-        <translation>Cette commande ramène la dernière sauvegarde de « %1 ». Pour une plus ancienne, ou celle d’un autre ordinateur, tapez « snapshots » à la place de « restore » et de tout ce qui le suit : la liste donne un identifiant à écrire à la place de « latest --tag %2 ».</translation>
+        <translation>Cette commande ramène la dernière sauvegarde de «&#xa0;%1&#xa0;». Pour une plus ancienne, ou celle d’un autre ordinateur, tapez «&#xa0;snapshots&#xa0;» à la place de «&#xa0;restore&#xa0;» et de tout ce qui le suit&#xa0;: la liste donne un identifiant à écrire à la place de «&#xa0;latest --tag %2&#xa0;».</translation>
     </message>
     <message>
         <source>Déjà Dup, another free program, can open them too: choose to restore from a previous backup, then give it the folder of the backups and the recovery key.</source>
@@ -40300,7 +40300,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Damaged backups in “%1”</source>
-        <translation>Sauvegardes abîmées dans « %1 »</translation>
+        <translation>Sauvegardes abîmées dans «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Some files may not come back from there. Settings › General › Backups says what to do.</source>
