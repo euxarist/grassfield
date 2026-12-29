@@ -238,47 +238,48 @@ que les parties B à H ne couvrent pas. Prenez un groupe à la fois ; les comman
 | I2 | Depuis Fichiers, ouvrez un texte dans nvim, écrivez un mot, fermez la fenêtre avec sa croix. | une question avant de fermer |
 | I3 | Réglages › Mises à jour, quand Omarchy en a une : pendant qu'elle tourne dans le terminal, cliquez la croix, puis Annuler. À la fin (« Done! »), la croix de nouveau. | la première fois il demande, et la mise à jour continue ; la seconde, il se ferme aussitôt |
 | I4 | `sleep 500 &` dans un terminal, puis le menu Grassfield › Éteindre… | la question nomme `sleep` ; Annuler |
-| I5 | `echo https://example.org`, puis Ctrl+clic sur l'adresse. Glissez un fichier depuis Fichiers dans le terminal. | le navigateur s'ouvre ; le chemin du fichier s'écrit |
-| I6 | La barre des menus : Fichier, Édition, Présentation, Volets. Une lettre avec accent mort (^ puis e). Le défilement au pavé tactile. | les menus répondent ; « ê » ; le défilement est lisse |
-| I7 | `grassland install cowsay`, `grassland remove cowsay`, puis `grassland history undo last` | le mot de passe est demandé une fois par commande ; `cowsay` revient |
-| I8 | Un jour où des mises à jour attendent : `grassland upgrade` | la fenêtre du mot de passe est annoncée en entier ; à la fin, il dit s'il faut redémarrer |
-| I9 | `grassland install --from-repo=flathub org.gnome.Calculator`, puis `grassland history undo last` | la seconde commande dit que cela vient de Flathub, et la commande qui l'enlève |
-| I10 | Tab après `grassland ins` et `grassland install fire`, dans bash, puis dans fish ou zsh si vous en avez un. | le mot se complète |
+| I5 | Dans le menu d'Omarchy, ouvrez le son, le Bluetooth, puis le Wi-Fi. Pour ceux qui s'ouvrent dans un terminal, cliquez la croix. | notez s'il demande avant de fermer, et le nom écrit dans la question |
+| I6 | `echo https://example.org`, puis Ctrl+clic sur l'adresse. Glissez un fichier depuis Fichiers dans le terminal. | le navigateur s'ouvre ; le chemin du fichier s'écrit |
+| I7 | La barre des menus : Fichier, Édition, Présentation, Volets. Une lettre avec accent mort (^ puis e). Le défilement au pavé tactile. | les menus répondent ; « ê » ; le défilement est lisse |
+| I8 | `grassland install cowsay`, `grassland remove cowsay`, puis `grassland history undo last` | le mot de passe est demandé une fois par commande ; `cowsay` revient |
+| I9 | Un jour où des mises à jour attendent : `grassland upgrade` | la fenêtre du mot de passe est annoncée en entier ; à la fin, il dit s'il faut redémarrer |
+| I10 | `grassland install --from-repo=flathub org.gnome.Calculator`, puis `grassland history undo last` | la seconde commande dit que cela vient de Flathub, et la commande qui l'enlève |
+| I11 | Tab après `grassland ins` et `grassland install fire`, dans bash, puis dans fish ou zsh si vous en avez un. | le mot se complète |
 
 ### Connect et Sauvegardes (30 min)
 
 | # | Commande ou geste | Ce qu'il faut voir |
 |---|---|---|
-| I11 | Envoyez deux fois la même photo du téléphone. Puis une vidéo, en coupant le Wi-Fi du téléphone à la moitié. | deux fichiers, aucun perdu ; pour la vidéo, un message qui dit qu'elle n'est pas arrivée, et rien à moitié dans Téléchargements |
-| I12 | Le téléphone sur le Wi-Fi des invités, puis Réglages › Connect › Ajouter une adresse… | l'appareil est trouvé, ou la feuille dit pourquoi non |
-| I13 | Le partage du presse-papiers activé : copiez ici, collez sur le téléphone ; verrouillez, envoyez le presse-papiers du téléphone, déverrouillez, collez ici. | le premier texte arrive ; le second n'est jamais montré sur l'écran verrouillé |
-| I14 | Fermez la demande du mot de passe sans répondre en activant Connect. Puis : `pkexec true; echo $?`, fermez-la aussi. | aucun message d'erreur dans Réglages ; notez le nombre écrit |
-| I15 | Mettez en veille pendant une première sauvegarde de plusieurs Go, réveillez. Recommencez en fermant la session. | la sauvegarde reprend ou recommence seule ; la ligne de l'emplacement dit la vérité |
-| I16 | Ouvrez une session sans taper le mot de passe (empreinte), attendez une heure, puis `journalctl --user -b -u 'app-org.grassfield.Settings@backup.service' --no-pager \| tail` | une sauvegarde faite, ou une notification qui dit d'ouvrir le Coffre |
-| I17 | Ouvrez le Coffre, supprimez ce qui concerne les sauvegardes. Réglages › Sauvegardes › Utiliser des sauvegardes existantes… : le même disque et votre fiche. | le Coffre retrouve la clé ; la sauvegarde suivante réussit |
-| I18 | Si un deuxième disque s'ouvre dans votre dossier personnel : Réglages › Sauvegardes › Dossiers exclus. | ce disque est nommé comme non sauvegardé |
-| I19 | Réglages, au clavier seul : Tab dans Sauvegardes, puis dans Son. | un anneau de 3 pixels autour de ce qui est choisi |
+| I12 | Envoyez deux fois la même photo du téléphone. Puis une vidéo, en coupant le Wi-Fi du téléphone à la moitié. | deux fichiers, aucun perdu ; pour la vidéo, un message qui dit qu'elle n'est pas arrivée, et rien à moitié dans Téléchargements |
+| I13 | Le téléphone sur le Wi-Fi des invités, puis Réglages › Connect › Ajouter une adresse… | l'appareil est trouvé, ou la feuille dit pourquoi non |
+| I14 | Le partage du presse-papiers activé : copiez ici, collez sur le téléphone ; verrouillez, envoyez le presse-papiers du téléphone, déverrouillez, collez ici. | le premier texte arrive ; le second n'est jamais montré sur l'écran verrouillé |
+| I15 | Fermez la demande du mot de passe sans répondre en activant Connect. Puis : `pkexec true; echo $?`, fermez-la aussi. | aucun message d'erreur dans Réglages ; notez le nombre écrit |
+| I16 | Mettez en veille pendant une première sauvegarde de plusieurs Go, réveillez. Recommencez en fermant la session. | la sauvegarde reprend ou recommence seule ; la ligne de l'emplacement dit la vérité |
+| I17 | Ouvrez une session sans taper le mot de passe (empreinte), attendez une heure, puis `journalctl --user -b -u 'app-org.grassfield.Settings@backup.service' --no-pager \| tail` | une sauvegarde faite, ou une notification qui dit d'ouvrir le Coffre |
+| I18 | Ouvrez le Coffre, supprimez ce qui concerne les sauvegardes. Réglages › Sauvegardes › Utiliser des sauvegardes existantes… : le même disque et votre fiche. | le Coffre retrouve la clé ; la sauvegarde suivante réussit |
+| I19 | Si un deuxième disque s'ouvre dans votre dossier personnel : Réglages › Sauvegardes › Dossiers exclus. | ce disque est nommé comme non sauvegardé |
+| I20 | Réglages, au clavier seul : Tab dans Sauvegardes, puis dans Son. | un anneau de 3 pixels autour de ce qui est choisi |
 
 ### Fenêtres, outils et clavier (30 min)
 
 | # | Commande ou geste | Ce qu'il faut voir |
 |---|---|---|
-| I20 | Réglages › Fenêtres › Modifier les dispositions… : faites-en une, glissez un trait, enregistrez-la, rangez trois fenêtres dedans, changez-la, puis supprimez-la. | les fenêtres suivent le changement ; elles restent en place à la suppression |
-| I21 | Glissez une barre de titre avec Maj tenue ; puis tenez la fenêtre sous la barre des menus, et tapez Échap. | la disposition se montre ; Échap annule |
-| I22 | Super+Ctrl+O, puis Super+Ctrl+P. | les fenêtres se rangent ; une carte nomme la disposition |
-| I23 | Garder au premier plan, la miniature d'une fenêtre, une mise en place enregistrée puis rouverte avec une app fermée. | chacune fait ce qu'elle dit |
-| I24 | La pipette et la règle sur une photo ; Super+Maj+2 sur une image qui contient du texte. | la couleur, la mesure et le texte sont dans le presse-papiers |
-| I25 | Réglages › Recherche : activez l'historique du presse-papiers. Copiez un texte, puis un mot de passe de votre gestionnaire. Super+Ctrl+V. | le texte y est ; **le mot de passe n'y est pas** |
-| I26 | Rester éveillé pendant une heure, sur batterie. | l'écran ne se verrouille pas ; après l'heure, il se verrouille de nouveau |
-| I27 | Réglages › Clavier : changez un raccourci, échangez Alt et Super, donnez un autre rôle à Verr. maj. Remettez tout. | chaque changement marche aussitôt ; « Tout remettre » demande avant |
-| I28 | Dans la feuille d'un raccourci, tapez Super+Ctrl+Q. | refusé, avec le nom de ce qui le tient ; l'écran ne se verrouille pas |
+| I21 | Réglages › Fenêtres › Modifier les dispositions… : faites-en une, glissez un trait, enregistrez-la, rangez trois fenêtres dedans, changez-la, puis supprimez-la. | les fenêtres suivent le changement ; elles restent en place à la suppression |
+| I22 | Glissez une barre de titre avec Maj tenue ; puis tenez la fenêtre sous la barre des menus, et tapez Échap. | la disposition se montre ; Échap annule |
+| I23 | Super+Ctrl+O, puis Super+Ctrl+P. | les fenêtres se rangent ; une carte nomme la disposition |
+| I24 | Garder au premier plan, la miniature d'une fenêtre, une mise en place enregistrée puis rouverte avec une app fermée. | chacune fait ce qu'elle dit |
+| I25 | La pipette et la règle sur une photo ; Super+Maj+2 sur une image qui contient du texte. | la couleur, la mesure et le texte sont dans le presse-papiers |
+| I26 | Réglages › Recherche : activez l'historique du presse-papiers. Copiez un texte, puis un mot de passe de votre gestionnaire. Super+Ctrl+V. | le texte y est ; **le mot de passe n'y est pas** |
+| I27 | Rester éveillé pendant une heure, sur batterie. | l'écran ne se verrouille pas ; après l'heure, il se verrouille de nouveau |
+| I28 | Réglages › Clavier : changez un raccourci, échangez Alt et Super, donnez un autre rôle à Verr. maj. Remettez tout. | chaque changement marche aussitôt ; « Tout remettre » demande avant |
+| I29 | Dans la feuille d'un raccourci, tapez Super+Ctrl+Q. | refusé, avec le nom de ce qui le tient ; l'écran ne se verrouille pas |
 
 ### Demander, Dire et Agir (30 min, avec Ollama ou un abonnement)
 
 | # | Commande ou geste | Ce qu'il faut voir |
 |---|---|---|
-| I29 | Avec Ollama : `scripts/dev/say-score.sh qwen3.5:4b` | le nombre d'ordres compris, en français et en anglais ; collez-le |
-| I30 | « mets Fichiers à gauche », Exécuter, puis Annuler. « baisse le son », puis Annuler. | la liste d'abord, l'action, puis le retour |
-| I31 | Avec un compte Claude ou ChatGPT : activez-le dans Réglages › Recherche, posez une question de deux lignes, Envoyer, puis Arrêter. Puis `systemctl --user list-units 'grassfield-ask-*'` | la question entière s'affiche d'abord, avec la destination, et rien ne part avant Envoyer ; à la fin, aucune ligne |
-| I32 | `tests/shell/ask_agent_box.sh` | aucune ligne `FAIL` |
-| I33 | Réglages › Agents : reliez votre agent, demandez-lui de passer en sombre, puis arrêtez-le depuis En cours dans la barre. Refaites-le et verrouillez l'écran. | il demande avant le premier changement ; après Arrêter ou le verrouillage, il est refusé |
+| I30 | Avec Ollama : `scripts/dev/say-score.sh qwen3.5:4b` | le nombre d'ordres compris, en français et en anglais ; collez-le |
+| I31 | « mets Fichiers à gauche », Exécuter, puis Annuler. « baisse le son », puis Annuler. | la liste d'abord, l'action, puis le retour |
+| I32 | Avec un compte Claude ou ChatGPT : activez-le dans Réglages › Recherche, posez une question de deux lignes, Envoyer, puis Arrêter. Puis `systemctl --user list-units 'grassfield-ask-*'` | la question entière s'affiche d'abord, avec la destination, et rien ne part avant Envoyer ; à la fin, aucune ligne |
+| I33 | `tests/shell/ask_agent_box.sh` | aucune ligne `FAIL` |
+| I34 | Réglages › Agents : reliez votre agent, demandez-lui de passer en sombre, puis arrêtez-le depuis En cours dans la barre. Refaites-le et verrouillez l'écran. | il demande avant le premier changement ; après Arrêter ou le verrouillage, il est refusé |
