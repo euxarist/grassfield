@@ -893,6 +893,25 @@ srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(he
 sleep 0.3
 paste_is "address: after a second copy too" ins text/plain "copied before"
 check "address: not read either" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+n=0
+# Two copies one right after the other: the first one's data goes with it, whether the second is known by then or not.
+for gone in hang hex:; do
+  n=$((n + 1))
+  start_insert "d$n" ins ""
+  said "d$n" READY 5 >/dev/null
+  ins "d$n" "SENT $$ x11"
+  for _ in 1 2 3; do ins "d$n" AGAIN; done
+  srv ins "SELECT text/plain|$gone"
+  sleep 0.2
+  srv ins "SELECT text/plain|hex:$(hex "$page")"
+  check "address: the second of two copies ($gone)" "ADDRESS $page" "$(said "d$n" 'ADDRESS .*' 5)"
+  sleep 0.2
+  srv ins "SELECT text/plain|$gone"
+  sleep 0.2
+  srv ins "SELECT text/plain|hex:$(hex "$page")"
+  sleep 0.3
+  paste_is "address: and what was copied is back after them all ($gone)" ins text/plain "copied before"
+done
 # Asked once, the same address copied after it is the person's, and stays.
 start_insert a7 ins ""
 said a7 READY 5 >/dev/null
@@ -906,7 +925,6 @@ sleep 0.3
 check "address: copied by the person after it, it stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
 srv ins "SELECT text/plain|hex:$(hex 'copied before')"
 # What is no address of a page: a text, two lines, a file, one too long.
-n=0
 for text in 'a word' "https://example.org/
 rm" file:///etc/hosts "https://example.org/$(printf 'a%.0s' {1..4200})"; do
   n=$((n + 1))
