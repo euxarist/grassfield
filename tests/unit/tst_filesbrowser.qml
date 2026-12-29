@@ -3017,6 +3017,12 @@ TestCase {
             ask();
             verify(browser.notice.indexOf("read-only") > 0, browser.notice);
         }
+        // Several items too: their sheet does not open.
+        tab.folder.selected = [0, 1];
+        tab.folder.selectedCount = 2;
+        browser.notice = "";
+        tab.renameSelection();
+        verify(browser.notice.indexOf("read-only") > 0, browser.notice);
         compare(fakeApp.trashRefused, []);
         tab.folder.writable = true;
         verify(!tab.readOnly);

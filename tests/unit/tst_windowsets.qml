@@ -71,19 +71,24 @@ TestCase {
     }
 
     function test_theList() {
-        let sets = Sets.added([], "Work", [web], 40);
-        sets = Sets.added(sets, "Mail", [files], 40);
+        const n = "%1 %2";
+        let sets = Sets.added([], "Work", [web], n, 40);
+        sets = Sets.added(sets, "Mail", [files], n, 40);
         compare(sets.map(s => s.id), ["set-1", "set-2"]);
-        compare(Sets.renamed(sets, "set-1", " Code ", 40)[0].name, "Code");
-        compare(Sets.renamed(sets, "set-1", "  ", 40), sets);
+        compare(Sets.renamed(sets, "set-1", " Code ", n, 40)[0].name, "Code");
+        compare(Sets.renamed(sets, "set-1", "  ", n, 40), sets);
+        // No two with one name.
+        compare(Sets.renamed(sets, "set-1", "Mail", n, 40).map(s => s.name), ["Mail 2", "Mail"]);
+        compare(Sets.renamed(sets, "set-1", "Work", n, 40).map(s => s.name), ["Work", "Mail"]);
+        compare(Sets.added(sets, "Mail", [web], n, 40)[2].name, "Mail 2");
         const one = Sets.removed(sets, "set-1");
         compare(one.map(s => s.id), ["set-2"]);
-        compare(Sets.added(one, "Again", [web], 40)[1].id, "set-1");
-        compare(Sets.added(one, "", [web], 40), one);
-        compare(Sets.added(one, "Empty", [], 40), one);
+        compare(Sets.added(one, "Again", [web], n, 40)[1].id, "set-1");
+        compare(Sets.added(one, "", [web], n, 40), one);
+        compare(Sets.added(one, "Empty", [], n, 40), one);
         let many = [];
         for (let i = 0; i < 20; i++)
-            many = Sets.added(many, "S" + i, [web], 40);
+            many = Sets.added(many, "S" + i, [web], n, 40);
         compare(many.length, 16);
         verify(!Sets.canAdd(many));
     }

@@ -171,7 +171,7 @@ FocusScope {
             visible: well.rows.length === 0 && !root.waiting
             scene: "search"
             color: root.secondaryColor
-            text: field.text === "" ? qsTr("The list of shortcuts could not be read.") : qsTr("No results for “%1”").arg(field.text)
+            text: root.shortcuts.length === 0 ? qsTr("The list of shortcuts could not be read.") : qsTr("No results for “%1”").arg(field.text)
         }
 
         ListView {
