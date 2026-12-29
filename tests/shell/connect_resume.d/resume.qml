@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
 import qs.overlay
+import qs.platform
 import qs.services
 
 // The shell's side of tests/shell/connect_resume.sh: every 100 ms it writes what the shell sees and shows ("SEEN {json}"), and does
@@ -97,6 +98,12 @@ ShellRoot {
             break;
         case "front":
             root.stage.focusedToplevel = root.find(what[1]);
+            break;
+        case "surface":
+            if (what[1])
+                FocusReturn.opened("menu");
+            else
+                FocusReturn.closed("menu", false);
             break;
         case "page-key":
             ContinuePage.key();

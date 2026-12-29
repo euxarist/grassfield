@@ -104,6 +104,16 @@ def page(service, do, seen, fake, now):
         "app": "org.example.Browser", "name": "Browser", "title": "A recipe", "pid": 0, "url": url}, ask)
     service.send(type="answer", seq=ask["seq"], error="")
     seen("one that did not leave is not said to have (the service says why)", lambda s: s["words"] == ["Sent to “Phone”", "Sent to “Study”"])
+    # The row of a menu runs before its menu is gone.
+    before = helper.read_text().count("SENT")
+    do("surface", True)
+    do("continue", OTHER, "A recipe")
+    time.sleep(0.5)
+    check("no key goes while the menu is there", helper.read_text().count("SENT") == before, helper.read_text())
+    do("surface", False)
+    ask = service.asked()
+    check("then the page goes", ask and ask["type"] == "page" and ask["device"] == OTHER, ask)
+    service.send(type="answer", seq=ask["seq"], error="failed")
     # While the browser has its keys, another press is nothing: one page at a time.
     before = helper.read_text().count("SENT")
     address.write_text("")
