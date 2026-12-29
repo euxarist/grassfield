@@ -129,7 +129,7 @@ Sur votre session à vous, avec la version publiée. Le numéro est celui de `do
 | # | Geste | Ce qu'il faut voir |
 |---|---|---|
 | D17 | Réglages › Connect › Ajouter un téléphone…, suivez la feuille sans autre aide. La première fois, refusez sur le téléphone ; puis recommencez et acceptez. | le code reste affiché jusqu'à la réponse, et le refus est dit ; puis jumelé en moins de 5 minutes, le même code des deux côtés |
-| D18 | Envoyez une photo dans chaque sens. | elle arrive entière, avec son nom ; en haut de l'écran, l'envoi se montre comme fini |
+| D18 | Envoyez une photo dans chaque sens. | elle arrive entière, avec son nom. En haut de l'écran, l'envoi se montre comme fini ; pour une petite photo, il peut dire « Son arrivée n'est pas confirmée » : regardez sur le téléphone |
 | D19 | Recevez un SMS et un message WhatsApp ; répondez depuis la notification. | la réponse part et l'autre personne la reçoit |
 | D20 | Copiez du texte ici, collez-le sur le téléphone. Copiez-en sur le téléphone, envoyez-le depuis son app KDE Connect (Envoyer le presse-papiers), collez-le ici. | le texte arrive dans les deux sens |
 | D21 | Faites sonner le téléphone depuis sa feuille ; recommencez avec le téléphone éteint. Recevez un appel ; répondez ici, puis au téléphone ; coupez le micro ; essayez avec un casque et avec de la musique en route. | il sonne ; éteint, la feuille dit pourquoi elle n'a pas pu ; le son est bon des deux côtés, sans écho ; la musique reprend après |
@@ -257,7 +257,7 @@ que les parties B à H ne couvrent pas. Prenez un groupe à la fois ; les comman
 | I16 | Mettez en veille pendant une première sauvegarde de plusieurs Go, réveillez. Recommencez en fermant la session. | la sauvegarde reprend ou recommence seule ; la ligne de l'emplacement dit la vérité |
 | I17 | Ouvrez une session sans taper le mot de passe (empreinte), attendez une heure, puis `journalctl --user -b -u 'app-org.grassfield.Settings@backup.service' --no-pager \| tail` | une sauvegarde faite, ou une notification qui dit d'ouvrir le Coffre |
 | I18 | Ouvrez le Coffre, supprimez ce qui concerne les sauvegardes. Réglages › Sauvegardes › Utiliser des sauvegardes existantes… : le même disque et votre fiche. | le Coffre retrouve la clé ; la sauvegarde suivante réussit |
-| I19 | Si un deuxième disque s'ouvre dans votre dossier personnel : Réglages › Sauvegardes › Dossiers exclus. | ce disque est nommé comme non sauvegardé |
+| I19 | Si un deuxième disque s'ouvre dans votre dossier personnel : Réglages › Sauvegardes › Dossiers exclus. | ce disque est nommé comme non sauvegardé ; un volume à part de votre disque (btrfs), si vous en avez un dans votre dossier, l'est aussi |
 | I20 | Réglages, au clavier seul : Tab dans Sauvegardes, puis dans Son. | un anneau de 3 pixels autour de ce qui est choisi |
 
 ### Fenêtres, outils et clavier (30 min)
