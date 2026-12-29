@@ -10,7 +10,7 @@ Step 8 of ADR-0108. It answers one question of the cahier des charges (R-6.17.1)
 - The security review (R12) of the root program is done: the trial installs real packages.
 - Five people who used Fedora with `dnf` in the last year. Nobody who worked on Grassfield or read about `grassland`. No name in the report: "person 1" to "person 5", the year they began with Fedora, and whether they also know Arch.
 - One computer with Grassfield, connected to the network and to power, started from the same snapshot for each person. Not the computer the owner works on. An account of its own, with a password written on a card.
-- On that computer: Flathub and the AUR off, as on a new one; `chromium` installed from Arch by `grassland`; `cowsay` removed if it is there; an update of the system waiting (a snapshot a few days old).
+- On that computer: Flathub and the AUR off, as on a new one; GIMP installed from Arch (`grassland install --from-repo=arch gimp`), not Chromium, which belongs to Omarchy and never leaves (UG-02); `cowsay` removed if it is there; an update of the system waiting (a snapshot a few days old).
 - The session in the person's language, English or French, with one terminal open and nothing else.
 
 ## What is said
@@ -32,7 +32,7 @@ To print, with one person's sheet: `docs/testing/grassland-trial-cards.html`.
 | 5 | Remove Firefox. | Supprimez Firefox. |
 | 6 | Say why the package `pcre2` is on this computer. | Dites pourquoi le paquet `pcre2` est sur cet ordinateur. |
 | 7 | Install `cowsay`. Then take that installation back, without typing its name again. | Installez `cowsay`. Puis annulez cette installation, sans retaper son nom. |
-| 8 | Chromium is here from Arch. Have it from Flathub instead. | Chromium est ici depuis Arch. Prenez-le plutôt depuis Flathub. |
+| 8 | GIMP is here from Arch. Have it from Flathub instead. | GIMP est ici depuis Arch. Prenez-le plutôt depuis Flathub. |
 
 Five minutes at most for a task, the waiting for downloads not counted. Then the next one, whatever the state.
 
