@@ -30,7 +30,6 @@ struct State {
     static constexpr int kMostSheets = 20;
     QStringList sheetsAt; // the files of the recovery sheets that were saved or used on the disk of the home, the last one first, while they are there
     bool sheetAway = false; // it was saved elsewhere since
-    QStringList sheetsSpare; // the SHA-256 of those of `sheetsAt` that open and say nothing that the one saved elsewhere does not: only these can be deleted without loss
     QStringList unfinished;  // hidden folders where files of a backup are being written (kStagingPrefix)
 
     Destination *find(const QString &id);

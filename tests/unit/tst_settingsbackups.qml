@@ -297,12 +297,10 @@ TestCase {
         verify(named(t.item, "backupsSheet").subtitle.indexOf("in “Documents/sheet.txt”: it would be lost with your files") > 0);
         t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetOlder: true}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("save it again") > 0, "before it is copied elsewhere");
-        t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetAway: true, sheetSpare: true}));
-        verify(named(t.item, "backupsSheet").subtitle.indexOf("still on this computer, in “Documents/sheet.txt”") > 0);
-        // One that opens other backups than the one saved elsewhere may be the only one: never "delete it".
         t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetAway: true}));
-        verify(named(t.item, "backupsSheet").subtitle.indexOf("in “Documents/sheet.txt”, may open other backups: keep it") > 0);
-        compare(named(t.item, "backupsSheet").subtitle.toLowerCase().indexOf("delete"), -1);
+        verify(named(t.item, "backupsSheet").subtitle.indexOf("on this computer, in “Documents/sheet.txt”") > 0);
+        // It may hold the only key of a place that was removed: never "delete it" alone.
+        verify(named(t.item, "backupsSheet").subtitle.indexOf("copy it elsewhere before you delete it here") > 0);
         t.backend.finished("backup.state", true, stateJson({sheetAway: true, sheetOlder: true}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("save it again") > 0, "it says less than it should");
         t.backend.finished("backup.state", true, stateJson({sheetAway: true}));
