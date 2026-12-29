@@ -53,6 +53,15 @@ TEST_F(Sources, FlathubOnlyWhenItIsOn)
     EXPECT_FALSE(look(QStringLiteral("ripgrep"), {false, QStringLiteral("flathub")}).found());
 }
 
+TEST_F(Sources, AMisspeltNameIsLookedForAmongAllThatIsTyped)
+{
+    flathub();
+    EXPECT_TRUE(look(QStringLiteral("htpd"), {}).near.contains(QStringLiteral("httpd")));      // Fedora's name
+    EXPECT_TRUE(look(QStringLiteral("firefxo"), {}).near.contains(QStringLiteral("firefox")));
+    const QStringList titled = look(QStringLiteral("developmenttols"), {}).near;               // no title is like it
+    EXPECT_TRUE(titled.isEmpty()) << qPrintable(titled.join(QLatin1Char(' ')));
+}
+
 TEST_F(Sources, TheInstalledSourceIsRecommended)
 {
     QFile f(fixture + QStringLiteral("/flatpaks.txt"));

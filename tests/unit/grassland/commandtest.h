@@ -12,6 +12,7 @@
 #include <functional>
 #include <thread>
 
+#include <csignal>
 #include <fcntl.h>
 #include <poll.h>
 #include <pty.h>
@@ -66,7 +67,7 @@ protected:
         return code;
     }
     // The same with a person in front of a terminal, who reads each question, then types the next line of `keys`; Ctrl+D when there is none
-    // left. `ahead`: typed before anything was asked; `meanwhile`: what happens while the first question waits. What the terminal shows of the
+    // left, Ctrl+C for the line "\x03". `ahead`: typed before anything was asked; `meanwhile`: what happens while the first question waits. What the terminal shows of the
     // errors and questions is in `wrong`.
     int answer(const QByteArray &line, const QByteArray &keys, const QByteArray &ahead = {}, const std::function<void()> &meanwhile = {})
     {
@@ -101,6 +102,11 @@ protected:
                 if (read == 0 && meanwhile)
                     meanwhile();
                 read = shown.size();
+                if (!lines.isEmpty() && lines.constFirst() == "\x03") { // Ctrl+C
+                    lines.removeFirst();
+                    ::kill(::getpid(), SIGINT);
+                    continue;
+                }
                 const QByteArray typed = lines.isEmpty() ? QByteArray("\x04") : lines.takeFirst() + '\n';
                 if (::write(master, typed.constData(), size_t(typed.size())) != typed.size())
                     return;

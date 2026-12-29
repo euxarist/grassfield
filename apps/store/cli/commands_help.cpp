@@ -77,7 +77,7 @@ int runHelp(const Invocation &in)
     }
     const Command *c = findCommand(typed);
     if (!c) {
-        out().error(Grassland::tr("“%1” is not a command of grassland or dnf.").arg(clean(typed)));
+        out().error(unknownCommandText(clean(typed)));
         return exits::Usage;
     }
     const QString name = QString::fromLatin1(c->name);

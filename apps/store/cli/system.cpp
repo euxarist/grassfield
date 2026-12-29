@@ -127,6 +127,20 @@ const QList<App> &System::archApps()
     return *m_archApps;
 }
 
+bool System::archAppsKnown() const
+{
+    return QDir(env::swcatalogRoot() + QStringLiteral("/xml")).exists() || QFileInfo::exists(env::cacheDir() + QStringLiteral("/appstream/current"));
+}
+
+bool System::fetchArchApps()
+{
+    QString detail;
+    if (store::refreshFetched(env::cacheDir(), store::systemAppStreamTools(), &detail) != store::RefreshProblem::None)
+        qInfo("grassland: Arch's app data: %s", qPrintable(detail));
+    m_archApps.reset();
+    return archAppsKnown();
+}
+
 const QList<App> &System::flathubApps()
 {
     if (m_flathubApps)

@@ -114,8 +114,24 @@ QString sourcesOff()
     return {};
 }
 
+void needArchApps()
+{
+    if (!sys().flathubOn() || !sys().hasFlatpak() || !sys().online() || sys().archAppsKnown())
+        return;
+    out().progress(Grassland::tr("Reading Arch’s list of apps, once"), -1, QString());
+    const bool there = sys().fetchArchApps();
+    out().endProgress();
+    if (!there)
+        out().error(Grassland::tr("Arch’s list of apps could not be read, so Flathub’s copy of a package is not shown. To find it by its own name: grassland search <name>"));
+}
+
 void sayNotFound(const Found &found, const QString &source)
 {
+    // A path of the system is a file some package holds.
+    if (static const QRegularExpression path(QStringLiteral("^/(?:usr|etc|opt|bin|sbin|lib|lib64)/\\S+$")); path.match(found.typed).hasMatch() && !QFileInfo(found.typed).fileName().contains(QLatin1String(".pkg.tar"))) {
+        out().error(Grassland::tr("%1 is a file. To know which package has it: grassland provides %1").arg(clean(found.typed)));
+        return;
+    }
     if (isFileOrAddress(found.typed)) {
         out().error(Grassland::tr("%1 is a file or an address. grassland installs from its sources only: what they hold is checked, and it is updated with the rest.").arg(clean(found.typed)));
         if (const QString name = nameOfFile(found.typed); !name.isEmpty())
@@ -126,11 +142,20 @@ void sayNotFound(const Found &found, const QString &source)
         out().error(Grassland::tr("%1 is off: nothing is looked for there. To turn it on: grassland repo enable %2").arg(sourceName(source), source));
         return;
     }
+    if (source == QLatin1String("flathub") && !found.names.isEmpty() && !sys().archAppsKnown()) {
+        out().error(Grassland::tr("Flathub may have %1, but Arch’s list of apps, which says so, is not on this computer. To find it by its own name: grassland search %1").arg(clean(found.typed)));
+        return;
+    }
     if (!source.isEmpty() && !found.names.isEmpty()) {
         out().error(Grassland::tr("%1 is not in the source “%2”.").arg(clean(found.typed), clean(source)));
         return;
     }
     out().error(Grassland::tr("Nothing here is called “%1”.").arg(clean(found.typed)));
+    // A command its package is not named after ("convert").
+    if (const QString package = sys().fedora().commands.value(found.typed); !package.isEmpty() && sys().packages().inRepositories(package)) {
+        out().error(Grassland::tr("The command %1 is in the package %2. To install it: grassland install %2").arg(clean(found.typed), package));
+        return;
+    }
     if (!found.near.isEmpty())
         out().error(Grassland::tr("The nearest names: %1").arg(found.near.join(QStringLiteral(", "))));
     if (const QString off = sourcesOff(); !off.isEmpty())
@@ -152,7 +177,7 @@ QString fold(const QString &text)
             return store::foldWords(text);
         if (c >= 'A' && c <= 'Z')
             out += QChar(ushort(c + 32));
-        else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+        else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || ((c == '+' || c == '#') && !out.isEmpty() && out.back() != QLatin1Char(' '))) // "c++", "c#"
             out += q;
         else if (!out.isEmpty() && out.back() != QLatin1Char(' '))
             out += QLatin1Char(' ');
@@ -368,7 +393,7 @@ int runSearch(const Invocation &in)
         out().line();
     }
     const bool all = in.has(QStringLiteral("all")) || !out().outIsTerminal();
-    Table table({{Grassland::tr("Name")}, {Grassland::tr("Source")}, {QString()}, {Grassland::tr("Description"), false, true}});
+    Table table({{Grassland::tr("Name"), false, false, true}, {Grassland::tr("Source")}, {QString()}, {Grassland::tr("Description"), false, true}});
     int shown = 0;
     for (const Hit &h : std::as_const(hits)) {
         if (!all && shown++ >= kShown)
@@ -391,6 +416,8 @@ int runSearch(const Invocation &in)
 
 int runInfo(const Invocation &in)
 {
+    if (!in.json)
+        needArchApps();
     int code = exits::Done;
     QJsonArray results;
     bool first = true;
@@ -491,8 +518,17 @@ QStringList orphans()
     return out;
 }
 
-int runList(const Invocation &in)
+int runList(const Invocation &typed)
 {
+    // dnf 4's "list installed" is "list --installed".
+    Invocation in = typed;
+    static const QHash<QString, QString> former{{QStringLiteral("installed"), QStringLiteral("installed")}, {QStringLiteral("available"), QStringLiteral("available")},
+        {QStringLiteral("updates"), QStringLiteral("upgrades")}, {QStringLiteral("upgrades"), QStringLiteral("upgrades")}, {QStringLiteral("extras"), QStringLiteral("extras")},
+        {QStringLiteral("autoremove"), QStringLiteral("autoremove")}, {QStringLiteral("all"), QStringLiteral("all")}};
+    if (const QString option = former.value(in.names.value(0)); !option.isEmpty() && in.options.isEmpty() && !sys().packages().inRepositories(in.names.constFirst()) && !sys().packages().installedPackage(in.names.constFirst())) {
+        in.names.removeFirst();
+        in.options.append({option, QString()});
+    }
     if (in.has(QStringLiteral("upgrades")))
         return runCheckUpgrade(in);
     struct Row {
@@ -1107,10 +1143,8 @@ int runGroupInfo(const Invocation &in)
 {
     int code = exits::Done;
     QJsonArray results;
-    for (QString name : in.names.mid(1)) {
-        name = name.toLower();
-        if (name.startsWith(QLatin1Char('@')))
-            name.remove(0, 1);
+    for (const QString &typed : in.names.mid(1)) {
+        const QString name = groupId(typed, sys().fedora());
         const auto it = sys().fedora().groups.constFind(name);
         QStringList members = it == sys().fedora().groups.cend() ? sys().packages().group(name) : it->packages;
         if (members.isEmpty()) {
