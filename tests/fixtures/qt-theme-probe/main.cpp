@@ -89,12 +89,14 @@ int main(int argc, char **argv)
                 const std::pair<const char *, QPalette::ColorRole> roles[] = {
                     {"base", QPalette::Base}, {"button", QPalette::Button}, {"highlight", QPalette::Highlight},
                     {"highlighted-text", QPalette::HighlightedText}, {"accent", QPalette::Accent}, {"link", QPalette::Link},
-                    {"placeholder", QPalette::PlaceholderText}};
+                    {"placeholder", QPalette::PlaceholderText}, {"border", QPalette::Mid}};
                 for (const auto &[key, role] : roles)
                     std::printf("%s=%s\n", key, p->color(role).name().toUtf8().constData());
+                std::printf("disabled-text=%s\n", p->color(QPalette::Disabled, QPalette::Text).name().toUtf8().constData());
                 std::printf("inactive-highlight=%s\n", p->color(QPalette::Inactive, QPalette::Highlight).name().toUtf8().constData());
             }
             std::printf("theme-color-scheme=%d\n", static_cast<int>(theme->colorScheme()));
+            std::printf("theme-contrast=%d\n", static_cast<int>(theme->contrastPreference()));
             std::printf("menu-palette=%d\n", theme->palette(QPlatformTheme::MenuPalette) ? 1 : 0);
             if (const QFont *f = theme->font(QPlatformTheme::SystemFont)) {
                 std::printf("font=%s\n", f->family().toUtf8().constData());
