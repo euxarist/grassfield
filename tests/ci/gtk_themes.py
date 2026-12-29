@@ -176,8 +176,6 @@ with tempfile.TemporaryDirectory() as out:
 # each stylesheet (theme_bg_color, theme_base_color of GTK 3.24.52 and GTK 4.24.1: the same in both versions).
 GTK_BACKGROUNDS = {(False, False): ["#f6f5f4", "#ffffff"], (True, False): ["#353535", "#2d2d2d"],
                    (False, True): ["#fdfdfc", "#ffffff"], (True, True): ["#303030", "#2d2d2d"]}
-# The light accents whose thin marks stay under 3:1 in the light appearance, as the shell's own: the floor each must hold.
-LIGHT_MARK_FLOOR = {"yellow": 1.8, "green": 2.3}
 low = []
 worst = {}
 for name in gen.accent_names(tokens):
@@ -191,28 +189,42 @@ for name in gen.accent_names(tokens):
                      ("highlight", gen.contrast(p["highlight"], p["highlightText"]), 4.5),
                      ("link", on(p["link"]), 4.5),
                      ("focus", on(p["focus"]), 3.0),
-                     ("accent", on(p["accent"]), LIGHT_MARK_FLOOR.get(name, 3.0) if not dark else 3.0)]
+                     ("thin marks", on(p["accentLine"]), 3.0)]
             low += [f"{theme} {what} {ratio:.2f} < {need}" for what, ratio, need in pairs if ratio < need]
-            worst[theme] = on(p["accent"])
+            worst[theme] = on(p["accentLine"])
 check(not low, f"colour pairs hold their contrast on the Grassfield window and GTK's backgrounds {low}")
 # The ring is checked at its solid colour: it must be drawn so (control.focusOutlineOpacity, the shell's opaque ring).
 rings = {gen.palette(tokens, n, d)["focusRing"] for n in gen.accent_names(tokens) for d in (False, True)}
 check(gen.value(tokens["control"]["focusOutlineOpacity"]) == 1.0 and all(r.endswith(", 1.0)") for r in rings),
       f"the GTK 4 focus ring is drawn opaque, the colour its contrast is checked at [{sorted(rings)[:2]}...]")
-yellow = gen.palette(tokens, "yellow", False)
-check(gen.contrast(yellow["accent"], yellow["window"]) < 3.0 and yellow["focus"] == yellow["text"],
-      "the light yellow accent: thin marks under 3:1 (the shell's own yellow), its focus ring the text colour (Accent.js focusRing)")
-# The two pins below moved with the accents nudged for gate D1a (ADR-0068 lot 1, docs/design-system.md § 2.3: light yellow
-# #E0B000 -> #DCAE16, light green #6DB53C -> #77B335; were 1.86 / 1.97 and 2.32 / 2.46).
-check(round(worst["Grassfield-yellow"], 2) == 1.91 and round(worst["Grassfield-yellow-hc"], 2) == 2.02,
-      f"the light yellow thin marks: 1.91:1 at worst on GTK's window, 2.02:1 under high contrast (pinned) "
-      f"[{worst['Grassfield-yellow']:.2f}, {worst['Grassfield-yellow-hc']:.2f}]")
-green = gen.palette(tokens, "green", False)
-check(gen.contrast(green["accent"], green["window"]) < 3.0 and green["focus"] == green["text"],
-      "the light green accent (ADR-0040 step 1c): thin marks under 3:1 (the shell's own green), its focus ring the text colour")
-check(round(worst["Grassfield-green"], 2) == 2.33 and round(worst["Grassfield-green-hc"], 2) == 2.46,
-      f"the light green thin marks: 2.33:1 at worst on GTK's window, 2.46:1 under high contrast (pinned) "
-      f"[{worst['Grassfield-green']:.2f}, {worst['Grassfield-green-hc']:.2f}]")
+# The thin marks (progress bars, sliders, level bars, the selected tab) are the shell's horizon line (docs/design-system.md section
+# 12.22, Q-53; GF-RQ-103): Accent.js apply()'s accentLine, a shade of its own for the light yellow and green, never those accents
+# themselves (1.91:1 and 2.33:1 until 29 December 2026).
+colours = tokens["color"]
+shell_line = {(name, dark): gen.value(colours["dark" if dark else "light"]["accentLine"]) if name == "multicolor"
+              else gen.value(colours["accentInkLight"][name]) if not dark and name in colours["accentInkLight"]
+              else gen.value(colours["accentDark" if dark else "accentLight"][name])
+              for name in gen.accent_names(tokens) for dark in (False, True)}
+lines = [f"{name} {'dark' if dark else 'light'}" for (name, dark), want in shell_line.items()
+         if gen.palette(tokens, name, dark)["accentLine"] != want]
+check(not lines, f"the thin marks are the shell's horizon line, accentLine {lines}")
+check(min(worst["Grassfield-yellow"], worst["Grassfield-green"]) >= 4.5,
+      f"the light yellow and green thin marks hold their shade's contrast on GTK's window "
+      f"[{worst['Grassfield-yellow']:.2f}, {worst['Grassfield-green']:.2f}]")
+for name in ("yellow", "green"):
+    p = gen.palette(tokens, name, False)
+    check(p["focus"] == p["text"], f"the light {name} accent: its focus ring is the text colour (Accent.js focusRing)")
+with tempfile.TemporaryDirectory() as out:
+    gen.main(["gen-gtk-themes.py", out])
+    drawn = []
+    for name in names:
+        p = gen.palette(tokens, name.split("-")[1], name.endswith("-dark"))
+        for path in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
+            text = (pathlib.Path(out) / name / path).read_text()
+            block = text[text.index("/* Progress bars, sliders and level bars */"):text.index("/* Menu items under the pointer")]
+            if block.count(p["accentLine"]) < 6 or (p["accentLine"] != p["accent"] and p["focus"] != p["accent"] and p["accent"] in block):
+                drawn.append(f"{name} {path}")
+    check(not drawn, f"every theme draws its progress bars, sliders, level bars and selected tab in accentLine {drawn[:3]}")
 
 # The capsule (cahier des charges R-4.1; ADR-0068 lot 2): every theme, -hc and dark included, styles the title buttons of GTK 3's
 # header bars and GTK 4's window controls as the capsule of the compositor plugin and the apps, from the window.* tokens: the box
@@ -446,7 +458,8 @@ with tempfile.TemporaryDirectory() as out:
             for key, want in (("accent_bg_color", p["accent"]), ("accent_fg_color", p["accentText"]),
                               ("window_bg_color", p["groundWindow"]), ("view_bg_color", p["groundView"]),
                               ("headerbar_bg_color", p["groundTitlebar"]), ("card_bg_color", p["groundCard"]),
-                              ("popover_bg_color", p["groundCard"]), ("grassfield_inactive_selection", p["inactiveSelection"])):
+                              ("popover_bg_color", p["groundCard"]), ("grassfield_inactive_selection", p["inactiveSelection"]),
+                              ("accent_color", p["accentInk"]), ("grassfield_accent_line", p["accentLine"])):
                 if f"@define-color {key} {want};" not in where:
                     sheets.append(f"{accent} {'dark' if p['dark'] else 'light'} {key}")
             on = gen.contrast(p["accent"], p["accentText"])
@@ -458,6 +471,10 @@ with tempfile.TemporaryDirectory() as out:
                  f"border-radius: {gen.value(radius['popover'])}px", f"border-radius: {gen.value(radius['control'])}px",
                  f"outline-width: {wide}px; outline-offset: {gap}px", "windowcontrols > button.close:hover", 'url("data:image/png;base64,',
                  "@media (prefers-contrast: more)"]
+        # libadwaita 1.6 and later read no accent_color: its variable is set (GF-RQ-107), and the marks take the line (GF-RQ-103);
+        # what libadwaita makes of it is tests/integration/libadwaita_sheet.sh.
+        needs += [":root { --accent-color: @accent_color; }", ":root { --grassfield-line: @grassfield_accent_line; }",
+                  "{ --accent-bg-color: var(--grassfield-line); }", "{ --grassfield-line: var(--accent-bg-color); }"]
         sheets += [f"{accent} {n}" for n in needs if n not in text]
         if "GTK_THEME" in text:
             sheets.append(f"{accent} names GTK_THEME")

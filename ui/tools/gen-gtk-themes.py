@@ -218,10 +218,14 @@ def palette(tokens, name, dark):
     text = value(appearance["text"])
     minimum = value(tokens["control"]["focusRingMinContrast"])
     focus = accent if contrast(accent, window) >= minimum else text
-    # The accent as text (libadwaita's accent_color: links of its own, .accent labels): the accent where it holds A2's 4.5:1 on
-    # the window and view grounds, else the text colour.
+    # The accent as text (libadwaita's accent_color: links of its own, .accent labels) and the horizon line (progress bars, sliders,
+    # level bars, the selected tab: docs/design-system.md section 12.22, Q-53) as Accent.js apply() gives them to the shell: a light
+    # accent has a darker shade for them (color.accentInkLight), the default accent a line of its own (accentLine). Text falls back to
+    # the text colour where that shade is under A2's 4.5:1 on the window and view grounds.
     ground_card = value(appearance["groupFill"])
-    accent_ink = accent if min(contrast(accent, window), contrast(accent, ground_card)) >= TEXT_CONTRAST else text
+    shade = accent if dark or name not in color["accentInkLight"] else value(color["accentInkLight"][name])
+    accent_ink = shade if min(contrast(shade, window), contrast(shade, ground_card)) >= TEXT_CONTRAST else text
+    accent_line = value(appearance["accentLine"]) if name == "multicolor" else shade
     link = value(color["accentDark" if dark else "accentLight"]["blue"])
     # The shell's overlays: hover and pressed lay the appearance's hover colour on a fill, a border its material border colour.
     overlay, border = value(appearance["hover"]), value(appearance["materialBorder"])
@@ -231,7 +235,7 @@ def palette(tokens, name, dark):
                "groundTitlebar": value(tokens["titlebar"]["backgroundDark" if dark else "backgroundLight"]),
                "groundSidebar": value(appearance["sidebarFill"])}
     return {**grounds, **capsule(tokens, dark, text, accent, accent_text), **widgets(tokens, dark, grounds["groundWindow"], window),
-            "dark": dark, "accent": accent, "accentText": accent_text, "accentInk": accent_ink,
+            "dark": dark, "accent": accent, "accentText": accent_text, "accentInk": accent_ink, "accentLine": accent_line,
             "selection": selection, "selectionText": selection_text,
             "highlight": accent, "highlightText": accent_text, "focus": focus,
             "focusRing": with_alpha(focus, value(tokens["control"]["focusOutlineOpacity"])), "link": link,
@@ -671,7 +675,7 @@ headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar
 
 
 def gtk3_css(name, dark, hc, p, tokens):
-    a, s, st, link = p["accent"], p["selection"], p["selectionText"], p["link"]
+    line, s, st, link = p["accentLine"], p["selection"], p["selectionText"], p["link"]
     hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
     # Increase Contrast keeps the Grassfield grounds (UI audit of 2026-12-12, A2: the -hc themes fell back to HighContrast's greys,
     # while the Grassfield apps keep their grounds and strengthen their edges); GTK's high-contrast drawing of the widgets stays.
@@ -737,9 +741,9 @@ switch:checked slider, switch:checked:hover slider, switch:checked:backdrop slid
 /* Progress bars, sliders and level bars */
 progressbar progress, progressbar progress:backdrop, scale highlight, scale highlight:backdrop, scale fill,
 levelbar block.filled, entry progress {{
-  background-color: {a};
+  background-color: {line};
   background-image: none;
-  border-color: {a};
+  border-color: {line};
 }}
 
 /* Focused fields */
@@ -749,10 +753,10 @@ entry:focus, spinbutton:not(.vertical):focus, spinbutton.vertical entry:focus, c
 }}
 {focus_css(3, p)}
 /* Selected tabs */
-notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {a}; }}
-notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {a}; }}
-notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {a}; }}
-notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {a}; }}
+notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {line}; }}
+notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {line}; }}
+notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {line}; }}
+notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {line}; }}
 
 /* Menu items under the pointer (docs/design-system.md section 12.6) */
 menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {{
@@ -792,7 +796,7 @@ headerbar, headerbar:backdrop {{ background-color: {gt}; background-image: none;
 
 
 def gtk4_css(name, dark, hc, p, tokens):
-    a, s, st, link = p["accent"], p["selection"], p["selectionText"], p["link"]
+    line, s, st, link = p["accentLine"], p["selection"], p["selectionText"], p["link"]
     hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
     # Increase Contrast keeps the grounds (A2), and a window that is not active selects in inactiveSelection (R-4.1.8; UI audit of
     # 2026-12-12, A3: GTK 4 kept the accent in a window in the background, GTK 3, Qt and the Grassfield apps did not).
@@ -840,7 +844,7 @@ button.suggested-action, button.suggested-action:checked {{
 }}
 button.suggested-action:hover {{ background-color: {p["selectionHover"]}; background-image: none; }}
 button.suggested-action:active, button.suggested-action:checked:hover {{ background-color: {p["selectionActive"]}; background-image: none; }}
-button.suggested-action.flat, button.suggested-action.flat:disabled {{ color: {a}; }}
+button.suggested-action.flat, button.suggested-action.flat:disabled {{ color: {p["accentInk"]}; }}
 
 /* Checked boxes, radios and switches */
 check:checked, check:indeterminate, radio:checked, radio:indeterminate,
@@ -862,16 +866,16 @@ switch:checked > slider, row:selected switch > slider, row:selected switch > sli
 /* Progress bars, sliders and level bars */
 progressbar > trough > progress, scale > trough > highlight, scale > trough > fill, levelbar > trough > block.filled,
 entry > progress > trough > progress {{
-  background-color: {a};
+  background-color: {line};
   background-image: none;
-  border-color: {a};
+  border-color: {line};
 }}
 {focus_css(4, p)}
 /* Selected tabs */
-notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {a}; }}
-notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {a}; }}
-notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {a}; }}
-notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {a}; }}
+notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {line}; }}
+notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {line}; }}
+notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {line}; }}
+notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {line}; }}
 
 /* Menu items under the pointer (docs/design-system.md section 12.6) */
 popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: {hlt}; background-color: {hl}; }}
@@ -891,6 +895,15 @@ def variant_css(version, name, dark, hc, filename, target):
 
 # --- the libadwaita sheet (owner decision Q-26) ------------------------------------------------------------------------------
 
+# Where libadwaita 1.10 gives --accent-bg-color a value of its own: white over a picture or a video, red, orange and green for what
+# failed, warns or succeeded. The line is that value there.
+OWN_FILLS = (".osd:not(progressbar)", ".osd popover > contents", ".app-notification", "popover.touch-selection > contents",
+             "popover.magnifier > contents", ".error", ".warning", ".success")
+# What it draws a thin mark in, from that variable. None is one of the above: its two variables would each be made from the other.
+LINE_MARKS = (*(f"{mark}:not(.error):not(.warning):not(.success)" for mark in ("progressbar", "scale:not(.osd)", "levelbar:not(.osd)")),
+              "entry > progress", "spinbutton > progress", "notebook > header > tabs > tab")
+
+
 def libadwaita_colours(p):
     """libadwaita's named colours (libadwaita 1.10: its CSS variables are made from them) for one appearance."""
     return {"accent_bg_color": p["accent"], "accent_fg_color": p["accentText"], "accent_color": p["accentInk"],
@@ -904,7 +917,7 @@ def libadwaita_colours(p):
             "popover_bg_color": p["groundCard"], "popover_fg_color": p["ink"],
             "dialog_bg_color": p["groundWindow"], "dialog_fg_color": p["ink"],
             "thumbnail_bg_color": p["groundView"], "thumbnail_fg_color": p["ink"],
-            "grassfield_inactive_selection": p["inactiveSelection"]}
+            "grassfield_inactive_selection": p["inactiveSelection"], "grassfield_accent_line": p["accentLine"]}
 
 
 def libadwaita_css(tokens, name):
@@ -945,6 +958,13 @@ def libadwaita_css(tokens, name):
             f"{colours(light, '')}"
             f"@media (prefers-color-scheme: dark) {{\n{colours(dark, '  ')}}}\n"
             f":root {{ --window-radius: {p['radiusWindow']}px; }}\n"
+            f"/* The accent as text: libadwaita 1.6 and later derive it from the accent's fill and read no accent_color */\n"
+            f":root {{ --accent-color: @accent_color; }}\n"
+            f"/* The horizon line, where libadwaita draws a thin mark in the accent's fill; its own colours over a picture or for an\n"
+            f"   error stay */\n"
+            f":root {{ --grassfield-line: @grassfield_accent_line; }}\n"
+            f"{', '.join(OWN_FILLS)} {{ --grassfield-line: var(--accent-bg-color); }}\n"
+            f"{', '.join(LINE_MARKS)} {{ --accent-bg-color: var(--grassfield-line); }}\n"
             f"/* A window that fills the display has square corners (libadwaita's own rule, which the line above would outweigh) */\n"
             f"window.maximized, window.fullscreen {{ --window-radius: 0px; }}\n"
             f"/* libadwaita's header bar takes GTK's metrics (its content {GTK_BAR_HEIGHT} px high, no padding above and below), so\n"

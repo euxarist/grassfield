@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """A libadwaita window with the places the libadwaita sheet (ui/tools/gen-gtk-themes.py libadwaita_css, owner decision Q-26)
 colours and rounds: a header bar with the window controls, a boxed list (a card) with a switch on, a check box and an entry
-with selected text, a suggested and a plain button, a progress bar and a link. It prints READY once drawn and quits after
-argv[1] seconds (0: stays).
+with selected text, a suggested and a plain button, a progress bar, a slider, a level bar, a selected tab, a link and a text in the
+accent. Once drawn it prints "ACCENT-TEXT #rrggbb", the colour libadwaita gives a
+text in the accent, then READY; it quits after argv[1] seconds (0: stays).
 
     adw-specimen.py SECONDS
+    GF_SPECIMEN_SCHEME=dark adw-specimen.py SECONDS        the dark appearance
+    GF_SPECIMEN_OWN=1 adw-specimen.py SECONDS              only the marks libadwaita gives a colour of its own
 """
+import os
 import sys
 
 import gi
@@ -16,6 +20,43 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 SECONDS = float(sys.argv[1])
 TITLE = "adw-specimen"
+
+
+def marks(add):
+    """What a horizon line draws (docs/design-system.md section 12.22): a progress bar, a slider and a level bar."""
+    progress = Gtk.ProgressBar()
+    progress.set_fraction(0.6)
+    add(progress)
+    scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+    scale.set_value(60)
+    add(scale)
+    level = Gtk.LevelBar()
+    level.set_value(0.5)
+    add(level)
+
+
+def own_colours():
+    """The marks libadwaita gives a colour of its own: over a picture, deep in it too, and for an error, a warning, a success."""
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    over = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    over.add_css_class("osd")
+    marks(over.append)
+    inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    marks(inner.append)
+    over.append(inner)
+    box.append(over)
+    for state in ("error", "warning", "success"):
+        around = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        around.add_css_class(state)
+        marks(around.append)
+        box.append(around)
+
+        def itself(widget, css_class=state):
+            widget.add_css_class(css_class)
+            box.append(widget)
+
+        marks(itself)
+    return box
 
 
 def build():
@@ -47,32 +88,40 @@ def build():
     pill.add_css_class("suggested-action")
     buttons.append(pill)
     box.append(buttons)
-    progress = Gtk.ProgressBar()
-    progress.set_fraction(0.6)
-    box.append(progress)
+    marks(box.append)
+    notebook = Gtk.Notebook()
+    for title in ("Tab one", "Tab two"):
+        notebook.append_page(Gtk.Label(label=title), Gtk.Label(label=title))
+    box.append(notebook)
     box.append(Gtk.LinkButton(uri="https://example.invalid/", label="A link"))
     accent = Gtk.Label(label="Accent text on the window")
     accent.add_css_class("accent")
     box.append(accent)
-    return box, entry_row
+    return box, entry_row, accent
 
 
 def main():
     app = Adw.Application(application_id="org.grassfield.AdwSpecimen")
 
     def activate(application):
+        if os.environ.get("GF_SPECIMEN_SCHEME"):
+            dark = os.environ["GF_SPECIMEN_SCHEME"] == "dark"
+            application.get_style_manager().set_color_scheme(Adw.ColorScheme.FORCE_DARK if dark else Adw.ColorScheme.FORCE_LIGHT)
         window = Adw.ApplicationWindow(application=application, title=TITLE)
-        window.set_default_size(560, 520)
+        window.set_default_size(560, 640)
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar())
-        content, entry_row = build()
-        view.set_content(content)
+        content, entry_row, accent = build()
+        view.set_content(own_colours() if os.environ.get("GF_SPECIMEN_OWN") else content)
         window.set_content(view)
         window.present()
 
         def ready():
-            entry_row.grab_focus()
-            entry_row.select_region(0, 8)
+            if not os.environ.get("GF_SPECIMEN_OWN"):
+                entry_row.grab_focus()
+                entry_row.select_region(0, 8)
+                c = accent.get_color()
+                print("ACCENT-TEXT #%02X%02X%02X" % tuple(round(min(max(v, 0), 1) * 255) for v in (c.red, c.green, c.blue)), flush=True)
             print("READY", flush=True)
             return False
 
