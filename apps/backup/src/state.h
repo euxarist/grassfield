@@ -28,7 +28,7 @@ struct State {
     // when nothing could be written after that; `told` when that was said.
     QJsonObject lastRestore;
     static constexpr int kMostSheets = 20;
-    QStringList sheetsAt; // the files of the recovery sheets that were saved on the disk of the home, the last one first, while they are there
+    QStringList sheetsAt; // the files of the recovery sheets that were saved or used on the disk of the home, the last one first, while they are there
     bool sheetAway = false; // it was saved elsewhere since
     QStringList unfinished;  // hidden folders where files of a backup are being written (kStagingPrefix)
 

@@ -168,10 +168,19 @@ QStringList placesInSheet(const QString &sheet)
     QStringList out;
     if (!sheet.startsWith(QLatin1String("Grassfield")))
         return out;
+    // Those under a key, up to the empty line that ends them: what opens a place itself is said in such a list too.
     const QStringList lines = sheet.split(QLatin1Char('\n'));
+    bool key = false, listed = false;
     for (const QString &line : lines) {
-        if (line.startsWith(kSheetPlace) && line.contains(kSheetWhere))
-            out << line.trimmed();
+        if (line.startsWith(QLatin1String("    "))) {
+            key = true;
+        } else if (key && line.startsWith(kSheetPlace)) {
+            listed = true;
+            if (line.contains(kSheetWhere))
+                out << line.trimmed();
+        } else if (listed && line.trimmed().isEmpty()) {
+            key = listed = false;
+        }
     }
     return out;
 }
@@ -204,7 +213,8 @@ QString Destination::address() const
         return endpoint + QLatin1Char('/') + folder;
     if (kind == QLatin1String("rclone"))
         return remote + QLatin1Char(':') + folder;
-    return QStringLiteral("%1@%2:%3").arg(user, host, folder);
+    // A port has no place in that form; the other one has it.
+    return port > 0 ? location() : QStringLiteral("%1@%2:%3").arg(user, host, folder);
 }
 
 QJsonObject toJson(const Destination &d)

@@ -21,7 +21,7 @@ What must not be seen in a list of processes comes on its standard input.
 
 | Verb | For | Does |
 |---|---|---|
-| `state` | Settings, Files | what is set up, where each place is now, the last results, the next run, a run's progress; this computer's name (`host`), the other disks and volumes in the home (`mounts`), the recovery sheet's file while one is on the home's disk (`sheetHere`), whether the last one was saved elsewhere (`sheetAway`) and whether it is older than what it is for (`sheetOlder`); starts no restic |
+| `state` | Settings, Files | what is set up, where each place is now, the last results, the next run, a run's progress; this computer's name (`host`), the other disks and volumes in the home (`mounts`), the recovery sheet's file while one that was saved or used is on the home's disk (`sheetHere`), whether the last one was saved elsewhere (`sheetAway`) and whether it is older than what it is for (`sheetOlder`); starts no restic |
 | `setup` (stdin) | Settings | a place: `{kind: folder \| s3 \| sftp \| smb \| webdav \| rclone, name, path \| endpoint, bucket, region, accessKey, secretKey, plain? \| host, port, user, folder, key?, sheet?, connect?}`; `smb`: `host` (an address, `smb://server/share/folder`), `user`, `password`; `webdav`: `endpoint`, `user`, `password`; `rclone`: `remote`; `plain`: `http://` is accepted |
 | `remove ID` | Settings | forgets a place; its backups stay there |
 | `sheet FILE` | Settings | writes the recovery sheet, never over one that holds a key it does not write |

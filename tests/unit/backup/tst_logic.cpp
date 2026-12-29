@@ -62,6 +62,7 @@ TEST(Key, InASheet)
     EXPECT_EQ(keysInSheet(QString(sheet).replace(QLatin1Char('\n'), QLatin1String("\r\n"))), (QStringList{QStringLiteral("my own words 1"), key})) << "edited on another system";
     EXPECT_EQ(placesInSheet(sheet), (QStringList{QStringLiteral("• Old — /mnt/old"), QStringLiteral("• New — /mnt/new")}));
     EXPECT_EQ(placesInSheet(QString(sheet).replace(QLatin1Char('\n'), QLatin1String("\r\n"))), placesInSheet(sheet));
+    EXPECT_EQ(placesInSheet(QString(sheet).replace(QStringLiteral("/mnt/new\n\n"), QStringLiteral("/mnt/new\n\nYou also need:\n  • NAS — Paris: an SSH key\n\n"))), placesInSheet(sheet)) << "a name, not a place";
     EXPECT_EQ(placesInSheet(QStringLiteral("A list\n  • Bread — two\n")), QStringList()) << "not a sheet";
     EXPECT_EQ(keysInSheet(sheet + other), (QStringList{QStringLiteral("my own words 1"), key, other}));
     EXPECT_EQ(keysInSheet(QStringLiteral("A report\n%1\n    some words\n%1\n").arg(line)), QStringList()) << "not every text with two lines of dashes";
@@ -95,10 +96,12 @@ TEST(Destinations, Servers)
     Destination sftp = server("sftp");
     EXPECT_EQ(checkServer(sftp), QString());
     EXPECT_EQ(sftp.location(), QStringLiteral("sftp://ada@nas.local/grassfield-backups"));
+    EXPECT_EQ(sftp.address(), QStringLiteral("ada@nas.local:grassfield-backups"));
     sftp.port = 2222;
     sftp.folder = QStringLiteral("/srv/backups/");
     EXPECT_EQ(checkServer(sftp), QString());
     EXPECT_EQ(sftp.location(), QStringLiteral("sftp://ada@nas.local:2222//srv/backups"));
+    EXPECT_EQ(sftp.address(), sftp.location()) << "the port is said";
     // Nothing that ssh could read as an option, nothing that climbs.
     for (const char *wrong : {"-oProxyCommand=x", "a b", "", "host/x"}) {
         sftp.host = QLatin1String(wrong);

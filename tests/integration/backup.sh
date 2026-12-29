@@ -287,7 +287,9 @@ part_three() {
   rm "$home/sheet 2.txt"
   is "then the one that is still there" "$(gb state | jq -r .sheetHere)" "$home/sheet.txt"
   rm "$home/sheet.txt"
-  is "wherever it is on that disk" "$(gb state | jq -r .sheetHere)" "$t/stick/letter.txt"
+  is "wherever it is on that disk, the one that was used first" "$(gb state | jq -r .sheetHere)" "$t/stick/sheet.txt"
+  rm "$t/stick/sheet.txt"
+  is "then the one that was saved" "$(gb state | jq -r .sheetHere)" "$t/stick/letter.txt"
   rm -f "$t/stick"/*.txt
   is "until each is moved" "$(gb state | jq -r .sheetHere)" ""
   before=$(cat "$other/sheet.txt")
@@ -316,6 +318,9 @@ part_three() {
   is "a sheet that says where other backups are is not written over" "$(gb sheet "$t/old.txt" | jq -r .reason) $(grep -c "$t/two" "$t/old.txt")" "othersheet 2"
   gb sheet "$t/newer.txt" >/dev/null
   is "and a new one brings back the last backup" "$(gb state | jq '.sheetOlder') $(bring "$key" "$t/one" "$t/newer.txt")" "false of 2026"
+  gb sheet "$other/newer.txt" >/dev/null
+  rm "$t/newer.txt"
+  is "the one that was used is still there, and named" "$(gb state | jq -r '"\(.sheetHere) \(.sheetAway)"')" "$t/old.txt true"
 
   echo "two computers in one place"
   computer ada
@@ -435,13 +440,18 @@ EOF2
   mkdir -p "$home/.local/state/grassfield"
   jq -nc --arg r "$(printf '%064d' 0)" '{version: 1, destinations: [
     {id: "00000001", kind: "s3", name: "Storage", endpoint: "https://s3.example.org", bucket: "files", folder: "f"},
-    {id: "00000002", kind: "sftp", name: "Attic", host: "nas.example", user: "ada", folder: "f"},
+    {id: "00000002", kind: "sftp", name: "Attic — Paris", host: "nas.example", port: 2222, user: "ada", folder: "f"},
     {id: "00000003", kind: "smb", name: "Drive", host: "nas.example", share: "all", user: "ada", folder: "f"},
     {id: "00000004", kind: "webdav", name: "Files", endpoint: "https://cloud.example.org/dav", user: "ada", folder: "f"},
     {id: "00000005", kind: "rclone", name: "Cloud", remote: "drive", folder: "f"}] | map(. + {repository: $r})}' >"$home/.local/state/grassfield/backup.json"
   jq -nc --arg k "$key" '[range(1; 6) | {key: "0000000\(.)", value: ({key: $k, accessKey: "AKNAME", secretKey: "hush-1", password: "hush-2"} | tojson)}] | from_entries' >"$c/vault.json"
-  is "a sheet for servers is saved" "$(gb sheet "$t/far.txt" | jq -r .ok)" true
-  for line in "Storage: the access key and the secret key" "Attic: an SSH key" "Drive: the name and the password" "Files: the name and the password" "Cloud: the sign-in"; do
+  is "a sheet for servers is saved, and saved again" "$(gb sheet "$t/far.txt" | jq -r .ok) $(gb sheet "$t/far.txt" | jq -r .ok)" "true true"
+  ok "with the port of a server" grep -qF "  • Attic — Paris — sftp://ada@nas.example:2222/f" "$t/far.txt"
+  sed -i 's|sftp://ada@nas.example:2222/f$|ada@nas.example:f|' "$t/far.txt"
+  is "also over one of rc18, which had no port there" "$(gb sheet "$t/far.txt" | jq -r .ok)" true
+  sed -i 's|:2222/f$|:22022/f|' "$t/far.txt"
+  is "not over one that says another port" "$(gb sheet "$t/far.txt" | jq -r .reason)" othersheet
+  for line in "Storage: the access key and the secret key" "Attic — Paris: an SSH key" "Drive: the name and the password" "Files: the name and the password" "Cloud: the sign-in"; do
     ok "it says what else is needed ($line)" grep -qF "  • $line" "$t/far.txt"
   done
   ok "and holds none of it" bash -c "! grep -qE 'AKNAME|hush' '$t/far.txt'"

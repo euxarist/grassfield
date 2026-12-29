@@ -224,6 +224,15 @@ QString resolved(const QString &path)
 }
 
 // Beside backup.json: it cannot be read, and the person was told.
+// Those that were saved, or used, on the disk of the home are still there until each is gone. `file`: one more, "" for none.
+void noteSheet(State &s, const QString &file)
+{
+    s.sheetsAt.removeIf([&file](const QString &one) { return one == file || !exists(one); });
+    if (!file.isEmpty())
+        s.sheetsAt.prepend(file);
+    s.sheetsAt = s.sheetsAt.mid(0, State::kMostSheets);
+}
+
 QString unreadableMark()
 {
     return statePath() + QStringLiteral(".unreadable");
@@ -503,7 +512,10 @@ QJsonObject Engine::setup(const QJsonObject &request)
         bool sheet = false; // it is already on a saved sheet
     };
     QList<Key> keys;
+    QString usedHere; // the sheet given, when it is on the disk of the home: it is said to be there, as one that was saved there
     if (const QString sheet = field("sheet"); !sheet.isEmpty()) {
+        if (const QString real = resolved(sheet); places::sameDisk(parentOf(real), m_home))
+            usedHere = real;
         const QStringList there = keysInSheet(sheetIn(sheet).value_or(QString()));
         for (const QString &one : there) // each says which places it opens: this one is found by trying
             keys << Key{one, true};
@@ -579,7 +591,7 @@ QJsonObject Engine::setup(const QJsonObject &request)
             return refuse(QStringLiteral("other"));
         if (!vault::write(listed->id, listed->name, target.secret))
             return refuse(QStringLiteral("vault"));
-        if (!updateState([&d](State &s) {
+        if (!updateState([&d, &usedHere](State &s) {
                 if (Destination *kept = s.find(d.id)) {
                     kept->sheetOlder = kept->sheetOlder || !kept->sheet;
                     kept->sheet = true;
@@ -588,6 +600,7 @@ QJsonObject Engine::setup(const QJsonObject &request)
                 }
                 if (s.waiting == QLatin1String("vault"))
                     s.waiting.clear();
+                noteSheet(s, usedHere);
             }))
             return refuse(QStringLiteral("state"));
         return done({{QStringLiteral("id"), d.id}, {QStringLiteral("existing"), true}, {QStringLiteral("sheet"), true}});
@@ -633,6 +646,7 @@ QJsonObject Engine::setup(const QJsonObject &request)
             s.destinations << d;
             if (s.owner.isEmpty())
                 s.owner = owner;
+            noteSheet(s, usedHere);
         })) {
         vault::remove(d.id);
         return refuse(QStringLiteral("state"));
@@ -734,7 +748,12 @@ QJsonObject Engine::sheet(const QString &file)
             return refuse(QStringLiteral("readonly"));
         const QStringList theirs = keysInSheet(*there), where = placesInSheet(*there);
         const auto lost = [&keys](const QString &key) { return std::none_of(keys.cbegin(), keys.cend(), [&key](const auto &one) { return one.second == key; }); };
-        const auto unsaid = [&keys](const QString &place) { return std::none_of(keys.cbegin(), keys.cend(), [&place](const auto &one) { return place.endsWith(kSheetWhere + one.first.address()); }); };
+        const auto says = [](const QString &place, Destination d) {
+            const bool now = place.endsWith(kSheetWhere + d.address());
+            d.port = 0; // up to rc18, a sheet left out a server's port there
+            return now || (d.kind == QLatin1String("sftp") && place.endsWith(kSheetWhere + d.address()));
+        };
+        const auto unsaid = [&](const QString &place) { return std::none_of(keys.cbegin(), keys.cend(), [&](const auto &one) { return says(place, one.first); }); };
         if (std::any_of(theirs.cbegin(), theirs.cend(), lost) || std::any_of(where.cbegin(), where.cend(), unsaid))
             return refuse(QStringLiteral("othersheet"));
     }
@@ -754,11 +773,7 @@ QJsonObject Engine::sheet(const QString &file)
             }
             if (s.waiting == QLatin1String("nosheet"))
                 s.waiting.clear();
-            // Those that were saved here before are still here, until each is gone.
-            s.sheetsAt.removeIf([&real](const QString &one) { return one == real || !exists(one); });
-            if (here)
-                s.sheetsAt.prepend(real);
-            s.sheetsAt = s.sheetsAt.mid(0, State::kMostSheets);
+            noteSheet(s, here ? real : QString());
             s.sheetAway = !here;
         }))
         return refuse(QStringLiteral("state"));
