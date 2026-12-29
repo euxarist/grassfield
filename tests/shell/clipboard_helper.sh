@@ -403,7 +403,10 @@ sleep 0.3
 srv main "SELECT text/plain;charset=utf-8|hex:$(hex 'kept on disk')"
 approve c 0 x >/dev/null
 waitline "$tmp/c.out" '^I\|[0-9a-f]+\|text\|.*\|kept on disk\|' 3 >/dev/null
-sleep 0.4 # the history's index is written once per change, a moment after it
+for ((i = 0; i < 100; i++)); do # the history's index is written once per change, a moment after it: longer on a busy disk
+  [[ -e $tmp/state/history/index.json ]] && break
+  sleep 0.05
+done
 check "the opt-in history store is 0600" 600 "$(mode "$tmp/state/history/index.json")"
 stop_helper c
 # The one-shot clears the shell runs while the history is off: each deletes its own store only.
