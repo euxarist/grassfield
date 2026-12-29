@@ -30,10 +30,10 @@ looked at it, its document holds what is left.
 | GF-RQ-200 | partly fixed | A11-04 of 25 December and rc17: a shorter start, to be measured on the test laptop; since 28 December P5 counts from the shell's launch and waits for the owner's budget (OD-1, ADR-0006) |
 | GF-RQ-201 | fixed | the shell, the security process and the menu bridge are found by their units' main processes, and P1 asks for the three (28 December, `tests/shell/gates.sh`) |
 | GF-RQ-202 | fixed | P1 counts the security process |
-| GF-RQ-203 | open | `rebuildApps` is still one step, and P3 has not run on hardware |
+| GF-RQ-203 | partly fixed | the long step was the grid's cells, not the list (3 ms): from the click on Apps to its first frame, 351 ms became 88 on the bench (29 December, `docs/specs/apps.md` A10, `tests/shell/apps_grid_first`, `tests/shell/apps_panel_perf`); P3 has not run on hardware (step 12 of the plan) |
 | GF-RQ-204 | open | to be measured on hardware |
-| GF-RQ-205 | open | no bound on the icons drawn |
-| GF-RQ-206 | partly fixed | a title that fits its bar is not drawn again during a resize; the rest is not measured |
+| GF-RQ-205 | fixed | the icons drawn are bounded since the "N more" tile (A4-16); 10,000 files held the shell for 1.4 s at each layout, by the sort of their names, now 0.4 s, at 340 MB (29 December, `tests/unit/tst_desktopicons.qml`, `tests/shell/desktop_groups.sh`) |
+| GF-RQ-206 | partly fixed | a title that fits its bar is not drawn again during a resize; one that does not costs 0.6 ms of processor for each width (29 December, bench): left as it is; the Plateaux's transforms need a real screen (P3s, step 12 of the plan) |
 | GF-RQ-207 | open | a virtual machine since; still no AMD, NVIDIA or second display |
 | GF-RQ-208 | superseded | Orca ran on 25 December (A8-02 and the others of "Accessibility"); gate A1 has its tool since 28 December (`just gate-a11y`), never run on the nested session yet |
 | GF-RQ-209 | open | `docs/testing/runs/` holds D1a alone; the three scenarios P3s lacked are written (28 December, `scripts/gates/frame-pacing.sh`), never run on a real session |
@@ -45,13 +45,13 @@ looked at it, its document holds what is left.
 | GF-RQ-304 | fixed | the sources are rewritten, and the provenance test knows Apple's words |
 | GF-RQ-305 | fixed | the first memo's window is taller (`memos.firstWindowHeight`) |
 | GF-RQ-400 | fixed | the packages ship the interface compiled (ADR-0056, amendment); to be measured on the test laptop |
-| GF-RQ-401 | partly fixed | the compilation is gone from these minutes; the rest was not measured again |
+| GF-RQ-401 | partly fixed | on the bench the programs the shell starts cost 0.4 s of processor in the first 45 s (100 apps), 1.7 s with 40 icons of the person's own, and the shell 0.3 % of a core once settled (29 December); P1 and the ten-minute check now print this cost, to be read on the laptop at the next candidate |
 | GF-RQ-402 | fixed | the stand-in reads the last used profile (ADR-0015, amendment of 14 December) |
 | GF-RQ-403 | fixed | `dialogs` is declared before its use |
 | GF-RQ-404 | partly fixed | `LockStills` is no Item any more, and Qt says nothing of it (29 December, `tests/security/lock_stills.sh`; for the security review, R12); the `ShaderEffect` line was not seen again with OpenGL on the bench, neither with rc14's lock nor with today's, with an account picture, a message and the displays off: to be looked for in the laptop's journal (step 10 of the plan) |
 | GF-RQ-405 | fixed | the lock and the allowlist name Omarchy 4.6.3 |
 
-In all, on 29 December: 25 fixed, 6 partly fixed, 2 superseded, 6 open.
+In all, on 29 December: 26 fixed, 7 partly fixed, 2 superseded, 4 open.
 
 ## How to read an entry
 

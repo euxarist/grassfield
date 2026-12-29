@@ -24,7 +24,9 @@
 # The desktop must be idle (nothing open, nothing moving): the script reports what it measured, not what the screen did.
 # Measured twice (owner decision Q-164): on mains in Balanced, and on battery in Low Power Mode. The power is printed, read at the start
 # and at the end; the threshold is that of mains, so any other power gives the numbers and NO VERDICT (exit 2).
-# Prints per process: pid, name, samples, window, CPU ticks, mean and peak interval CPU; then one verdict line.
+# Prints per process: pid, name, samples, window, CPU ticks, mean and peak interval CPU, then what the programs it started and that ended
+# used, in the window and since it began (GF-RQ-401: P1 counts the process alone, and a login's work is done by programs that are gone
+# when it is measured; read, not judged); then one verdict line. Measure at least 15 minutes after the login: the first minutes are its work.
 # Exit: 0 PASS, 1 FAIL (over the bound, or a measured process vanished), 2 no verdict, INCONCLUSIVE or usage error.
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -66,12 +68,13 @@ fi
 ((${#pids[@]} > 0)) || { echo "idle-cpu: nothing to measure (--nested, --real or --pid)" >&2; exit 2; }
 hz=$(getconf CLK_TCK)
 
-declare -A t0=() start=() last=() peak=() gone=()
+declare -A t0=() start=() last=() peak=() gone=() kids0=()
 t_begin=$(date +%s.%N)
 for p in "${pids[@]}" ${baseline_pid:+"$baseline_pid"}; do
   t0[$p]=$(gate_ticks "$p") && start[$p]=$(gate_start "$p") || { echo "idle-cpu: cannot read process $p" >&2; exit 2; }
   last[$p]=${t0[$p]}
   peak[$p]=0
+  kids0[$p]=$(gate_child_ticks "$p") || kids0[$p]=0
 done
 power0=$(gate_power)
 echo "P1: $(gate_power_text "$power0")"
@@ -111,6 +114,9 @@ for i in "${!pids[@]}"; do
   mean=$(gate_cpu_pct "$d" "$window" "$hz")
   total=$(awk -v a="$total" -v b="$mean" 'BEGIN { printf "%.3f", a + b }')
   echo "P1: $name (pid $p): $d ticks in ${window} s, mean $mean % of one core, peak interval ${peak[$p]} % ($samples samples of ${interval} s)"
+  if kids=$(gate_child_ticks "$p") && age=$(gate_age "$p"); then
+    echo "P1:   programs it started and that ended: $(gate_cpu_pct "$((kids - kids0[$p]))" "$window" "$hz") % of one core in the window, $(awk -v t="$kids" -v h="$hz" 'BEGIN { printf "%.1f", t / h }') s of processor in the $((age / 60)) minutes since it began (not in the sum)"
+  fi
 done
 base=${baseline:-0}
 if [[ -n $baseline_pid ]]; then

@@ -659,8 +659,18 @@ Scope {
         return names.concat(busy);
     }
 
+    // The folders among the items ({name: true}): a desktop grouped by kind asks this of every item (GF-RQ-205).
+    readonly property var folderNames: {
+        const out = {};
+        for (const e of entries) {
+            if (e.isDir)
+                Logic.put(out, e.name, true);
+        }
+        return out;
+    }
+
     function isDir(name: string): bool {
-        return entries.some(e => e.name === name && e.isDir);
+        return Logic.placed(folderNames, name);
     }
 
     // Duplicate: "Report copy.pdf" next to each item (cp -a, never overwrites).
