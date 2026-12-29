@@ -33,8 +33,11 @@ None of the corrections is published yet.
 | Area | State, 29 December 2026 |
 |---|---|
 | `grassland` | UG-01 to UG-17 corrected, each with a test that failed before (branch `claude/focused-meitner-amlo8l-grassland`). UG-02 is in two parts: the refusal says how to have both copies, and the trial's card asks for another app |
-| Terminal, Connect, Backups | being corrected |
-| Layouts and tools; Ask, Say and Act | to do |
+| Terminal | UT-01 to UT-07, UT-10 and UT-11 corrected (branch `claude/focused-meitner-amlo8l-terminal`). UT-07 and one test of UT-10 were not run against the former code. Left, both P3: UT-08; UT-09, written as a known limit |
+| Connect | being corrected |
+| Backups | UB-01 to UB-18 corrected, each with a test that failed before (branch `claude/focused-meitner-amlo8l-backups`), and the one not described here; Samba, WebDAV and a cloud were not run again. For the security review: keys, Vault, recovery sheet |
+| Layouts and tools | UL-01 to UL-07 corrected, each with a test that failed before (branch `claude/focused-meitner-amlo8l-tools`) |
+| Ask, Say and Act | UA-01 to UA-08 corrected, and the five not described here (branch `claude/focused-meitner-amlo8l-ask`). A test failed before for each change of behaviour; the words of the pages (UA-08 among them) were read on the bench. For the security review: what is sent to a service, who holds Ollama's port, the agents' request |
 
 ## Terminal
 
