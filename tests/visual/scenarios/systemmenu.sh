@@ -3,5 +3,6 @@
 source "$(dirname "$0")/../lib.sh"
 vs_session
 vs_reset
-vs_ipc menubar open system GF-REF
+vs_ipc menubar open system "$VS_OUTPUT"
+vs_must "the Grassfield menu" vs_popup_is system
 vs_capture systemmenu

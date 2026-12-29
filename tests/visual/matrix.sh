@@ -42,15 +42,17 @@ for scale in $scales; do
       echo "matrix: $name"
       args=(--update --lang both)
       [[ -n $only ]] && args+=(--only "$only")
+      # Only this combination's candidates: run.sh writes them even when a scenario showed nothing (its FAIL line names it).
+      rm -rf "$root/.dev/visual/candidates" "${out:?}/$name"
       if GRASSFIELD_REF_SCALE=$scale VISUAL_APPEARANCE=$appearance VISUAL_REDUCE_TRANSPARENCY=$([[ $rt == reduced ]] && echo 1 || echo 0) \
           "$here/run.sh" "${args[@]}"; then
-        rm -rf "${out:?}/$name"
-        cp -r "$root/.dev/visual/candidates" "$out/$name"
-        echo "matrix: $name -> .dev/visual/matrix/$name ($(ls "$out/$name" | wc -l) files)"
+        whole="every scenario"
       else
-        echo "matrix: $name failed (run.sh exit $?); the other combinations go on" >&2
+        whole="INCOMPLETE: the scenarios named FAIL above are not verified"
         status=1
       fi
+      [[ ! -d $root/.dev/visual/candidates ]] || cp -r "$root/.dev/visual/candidates" "$out/$name"
+      echo "matrix: $name -> .dev/visual/matrix/$name ($(find "$out/$name" -name '*.png' 2>/dev/null | wc -l) captures; $whole)"
     done
   done
 done

@@ -76,7 +76,7 @@ run_all() {
   for lang in $langs; do
     for n in "${scenarios[@]}"; do
       if ! VISUAL_LANG=$lang VISUAL_SHOTS=$dir "$here/scenarios/$n.sh" >"$out/log-$n.$lang.txt" 2>&1; then
-        echo "FAIL  scenario $n ($lang): see .dev/visual/log-$n.$lang.txt" >&2
+        echo "FAIL  scenario $n ($lang), not verified: $(tail -n 1 "$out/log-$n.$lang.txt") (.dev/visual/log-$n.$lang.txt)" >&2
         failed=$((failed + 1))
       fi
     done
