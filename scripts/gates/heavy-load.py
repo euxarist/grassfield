@@ -6,11 +6,12 @@
 One file, the standard library, no source tree: a person who saw the computer freeze or an app close runs it on the installed session, during
 the heavy work itself (a video call, for example). It only reads. It prints:
   - the computer's starts: which ended without shutting down (a freeze, then the power button), as far as the journal says;
+  - the desktop's sessions: when each started, and whether it ended because it was asked to;
   - the programs that crashed (systemd's core dumps: the program's name, the signal, how often, the last time; never a core file);
   - what the kernel said: memory that ran out, a graphics card that hung, a processor too hot, a program stuck, a disk or hardware error;
   - the session's own services that failed or were started again (Grassfield, the compositor, sound, portals, browsers);
-  - for thirty seconds, now: the processor's speed and heat, the memory, how long programs wait for either (/proc/pressure), the programs that use
-    the most, a browser's by their kind, and how long the compositor takes to answer.
+  - for thirty seconds, now: the processor's speed and heat, the memory, the disk, how long programs wait for each (/proc/pressure), the programs
+    that use the most, a browser's by their kind, and how long the compositor takes to answer.
 It changes nothing, sends nothing and writes no file. It prints no window title, address, file name or command line.
 Exit: 0 printed, 2 usage. Test hooks: GRASSFIELD_HEAVY_ROOT prefixes /proc and /sys (tests/shell/heavy_load.sh).
 """
@@ -29,7 +30,7 @@ import time
 ROOT = os.environ.get("GRASSFIELD_HEAVY_ROOT", "")
 KERNEL = (
     ("memory ran out", r"Out of memory: Killed process|Memory cgroup out of memory: Killed process"),
-    ("the graphics card hung or was reset", r"GPU HANG|i915.*(?:[Rr]esetting|hang|stuck)|xe .*(?:reset|hang)|amdgpu.*(?:timeout|GPU reset|ring .* hung)|NVRM: Xid|nouveau.*(?:fault|timeout)"),
+    ("the graphics card hung or was reset", r"GPU HANG|\bi915\b.*\b(?:[Rr]esetting|hang|hung|stuck)\b|\bxe\b.*\b(?:reset|hang|hung)\b|amdgpu.*(?:timeout|GPU reset|ring .* hung)|NVRM: Xid|nouveau.*(?:fault|timeout)"),
     ("the processor was too hot", r"temperature.* above threshold|cpu clock.* throttled"),
     ("a program was stuck in the kernel", r"blocked for more than \d+ seconds|soft lockup|hard LOCKUP|rcu.*stall"),
     ("a hardware error", r"\[Hardware Error\]|Machine check events logged"),
@@ -94,8 +95,37 @@ def starts(days):
             how = "running now"
         else:
             last = output("journalctl", "-b", b["boot_id"], "-n", "300", "--no-pager", "-o", "cat")
-            how = "not readable" if not last else "shut down" if ENDED.search(last) else "ENDED WITHOUT SHUTTING DOWN"
+            how = "not readable" if not last else "shut down" if ENDED.search(last) else "ENDED WITHOUT SHUTTING DOWN" + begun(b["boot_id"])
         print(f"  {when(b['first_entry'])} to {when(b['last_entry'])}: {how}")
+
+
+def begun(boot):
+    """Whether the end was under way: the computer was asked to stop and did not get there, or nothing announced it."""
+    stops = output("journalctl", "-b", boot, "-n", "40", "--no-pager", "-o", "cat", "SYSLOG_IDENTIFIER=systemd") or ""
+    n = sum(line.startswith(("Stopping ", "Stopped ", "Removed slice")) for line in stops.splitlines())
+    return ", while it was stopping" if n > 5 else ", with no sign before"
+
+
+def sessions(days):
+    """The desktop's own starts and ends: the compositor's unit (uwsm's wayland-wm@), in the user's journal."""
+    text = output("journalctl", "--user", "-t", "systemd", f"--since=-{days}d", "--no-pager", "-o", "json", "--output-fields=MESSAGE",
+                  "-g", r"(?:Started|Stopping|Stopped) Main service for|wayland-wm@.*(?:Main process exited|Failed with result)")
+    said = [(int(r.get("__REALTIME_TIMESTAMP", 0)), message(r)) for r in rows(text)]
+    asked = died = ""
+    for at, m in said[-60:]:
+        if m.startswith("Started"):
+            asked = died = ""
+            print(f"  {when(at)}: started")
+        elif m.startswith("Stopping"):
+            asked = "asked to stop"
+        elif "Main process exited" in m:
+            died = ", ".join(re.findall(r"code=\w+|status=[\w/]+", m))
+        elif m.startswith("Stopped") or "Failed with result" in m:
+            if asked != "said":
+                print(f"  {when(at)}: ended, " + (asked or "BY ITSELF") + (f" ({died})" if died else ""))
+            asked = "said"
+    if not said:
+        print("  the user's journal says nothing of it")
 
 
 def crashes(days):
@@ -118,6 +148,10 @@ def crashes(days):
         last[key] = max(last.get(key, 0), int(c.get("time", 0)))
     for (program, name), n in count.most_common(15):
         print(f"  {program}: {name}, {n} times, the last on {when(last[(program, name)])}")
+        # Where in its own code: the names of the functions, nothing of what it held.
+        frames = re.findall(r"^\s*#\d+\s+0x[0-9a-f]+ (\S+) \(([^ )]+)", output("coredumpctl", "--no-pager", "-1", "info", program) or "", re.M)
+        if frames:
+            print("      in " + ", ".join(f"{f[:80]} ({os.path.basename(m)})" for f, m in frames[:6]))
     if not count:
         print("  none")
 
@@ -135,6 +169,12 @@ def kernel(days):
             # The same line with other numbers is the same line: the last of each.
             for m in list({re.sub(r"[0-9a-f]*\d[0-9a-f]*", "N", m): m[:150] for _at, m in own}.values())[-3:]:
                 print(f"      {m}")
+            if "stuck" in title and "hung" not in title:
+                at = own[-1][0] / 1e6
+                trace = output("journalctl", "_TRANSPORT=kernel", f"--since=@{at - 1:.0f}", f"--until=@{at + 2:.0f}", "--no-pager", "-o", "cat") or ""
+                calls = re.findall(r"^\s+\??\s*([\w.]+)\+0x[0-9a-f]+/0x[0-9a-f]+(?: \[(\w+)\])?", trace, re.M)
+                if calls:
+                    print("      it waited in " + ", ".join(f + (f" ({m})" if m else "") for f, m in calls[:12]))
     if not found:
         print("  nothing" if output("journalctl", "_TRANSPORT=kernel", "-n", "1", "--no-pager", "-o", "cat") else "  the system's journal could not be read")
 
@@ -195,6 +235,35 @@ def number(path):
     return int(text) if text.isdigit() else None
 
 
+def moved():
+    """What each program read from and wrote to the disk, in bytes: the person's own by process, the system's by service (its control group)."""
+    found = collections.Counter()
+    for entry in glob.glob(ROOT + "/proc/[0-9]*"):
+        pid = os.path.basename(entry)
+        text = read(f"/proc/{pid}/io")
+        name = read(f"/proc/{pid}/comm").strip()
+        for word, field in (("reads", "read_bytes"), ("writes", "write_bytes")):
+            m = re.search(rf"^{field}: (\d+)", text, re.M)
+            if m:
+                found[(kind(pid, name), word, pid)] = int(m.group(1))
+    for path in glob.glob(ROOT + "/sys/fs/cgroup/system.slice/*/io.stat"):
+        unit = path.split("/")[-2]
+        for field, word in (("rbytes", "reads"), ("wbytes", "writes")):
+            # One device is another's: a disk, and the encrypted volume on it. The largest is the whole.
+            found[(unit, word, "")] = max((int(n) for n in re.findall(rf"\b{field}=(\d+)", read(path[len(ROOT):]))), default=0)
+    return found
+
+
+def disks():
+    """disk -> [requests, ms they took in all, MB, ms at work], since the start."""
+    found = {}
+    for path in glob.glob(ROOT + "/sys/block/*/stat"):
+        name, f = path.split("/")[-2], [int(n) for n in read(path[len(ROOT):]).split()]
+        if len(f) > 10 and not re.match("loop|zram|dm-|ram|sr", name):
+            found[name] = [f[0] + f[4], f[3] + f[7], (f[2] + f[6]) / 2048, f[9]]
+    return found
+
+
 def answer_ms():
     """How long the compositor takes to say its version (its own request socket, read only), in ms; None: not there or over 5 s."""
     path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", ""), "hypr", os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "none"), ".socket.sock")
@@ -226,7 +295,7 @@ def now(seconds):
     top_speed = max((number(cut(c) + "/cpuinfo_max_freq") or 0 for c in cpus), default=0) / 1000
     zones = [cut(z) for z in glob.glob(ROOT + "/sys/class/thermal/thermal_zone*") if re.search("x86_pkg|cpu|acpitz|TCPU", read(cut(z) + "/type"))]
     speed, heat, waits, free, answers, silent = [], [], {"cpu": [], "memory": [], "io": []}, [], [], 0
-    first, t0 = processes(), time.monotonic()
+    first, before, disk0, t0 = processes(), moved(), disks(), time.monotonic()
     while time.monotonic() - t0 < seconds:
         # The fastest core: the one that works. The others rest.
         speed.append(max((number(cut(c) + "/scaling_cur_freq") or 0 for c in cpus), default=0) / 1000 or None)
@@ -238,7 +307,7 @@ def now(seconds):
         silent += ms is None
         answers.append(ms)
         time.sleep(1)
-    passed, last = time.monotonic() - t0, processes()
+    passed, last, after = time.monotonic() - t0, processes(), moved()
     m = memory()
     hz = os.sysconf("SC_CLK_TCK")
     print(f"  processor: the fastest core at {span(speed, 'MHz')}, of {top_speed:.0f}; {os.cpu_count()} threads; heat {span(heat, 'degrees')}")
@@ -247,6 +316,16 @@ def now(seconds):
     print("  time programs wait: " + "; ".join(f"{name} {span(waits[what], '%')}" for what, name in (("cpu", "for the processor"), ("memory", "for memory"), ("io", "for the disk"))))
     print("  the compositor " + (f"answers in {span(answers, 'ms', '{:.1f}')}" if silent < len(answers) else "was not found")
           + (f"; NO ANSWER {silent} times of {len(answers)}" if 0 < silent < len(answers) else ""))
+    for name, end in disks().items():
+        n, ms, mb, busy = (b - a for a, b in zip(disk0.get(name, end), end))
+        print(f"  disk {name}: {n / passed:.0f} requests and {mb / passed:.1f} MB a second, {ms / n if n else 0:.1f} ms each, at work {busy / 10 / passed:.0f} % of the time")
+    quota = [p for p in glob.glob(ROOT + "/sys/fs/btrfs/*/qgroups/enabled") if read(p[len(ROOT):]).strip() == "1"]
+    if glob.glob(ROOT + "/sys/fs/btrfs/*-*"):
+        print(f"  btrfs: quotas {'ON' if quota else 'off'}")
+    io = collections.Counter()
+    for (name, word, pid), n in after.items():
+        io[(name, word)] += max(0, n - before.get((name, word, pid), n if not pid else 0))
+    print("  most disk, in kB a second: " + (", ".join(f"{name} {word} {n / 1024 / passed:.0f}" for (name, word), n in io.most_common(10) if n / passed >= 1024) or "none") + ".")
     used, held = collections.Counter(), collections.Counter()
     for key, (name, ticks) in last.items():
         used[kind(key[0], name)] += max(0, ticks - (first[key][1] if key in first else 0))
@@ -277,7 +356,7 @@ def main():
     print(f"Grassfield {read('/usr/share/grassfield/VERSION').strip() or 'not installed'}, {time.strftime('%Y-%m-%d %H:%M')}, kernel {os.uname().release}")
     print(f"{model.group(1).strip() if model else 'processor unknown'}; graphics {cards()}; profile {(output('powerprofilesctl', 'get') or 'unknown').strip()}, "
           + ("on battery" if any(read(p[len(ROOT):]).strip() == "Discharging" for p in glob.glob(ROOT + "/sys/class/power_supply/BAT*/status")) else "on mains"))
-    for title, part in ((f"The computer's starts, last {args.days} days", starts), ("Programs that crashed", crashes), ("What the kernel said", kernel),
+    for title, part in ((f"The computer's starts, last {args.days} days", starts), ("The desktop's sessions", sessions), ("Programs that crashed", crashes), ("What the kernel said", kernel),
                         ("Services of the session that failed", services)):
         print(f"\n{title}:", flush=True)
         part(args.days)

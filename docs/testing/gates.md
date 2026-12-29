@@ -51,9 +51,9 @@ request to the first frame. Offline test: `tests/shell/ten_minutes.sh` (stand-in
 
 ### When a heavy site or app brings something down
 `scripts/gates/heavy-load.py`, one file like the ten-minute check, run in the session during the heavy work itself (a video call). It only reads: the starts of the computer that
-ended without shutting down, the programs that crashed, what the kernel said of memory, the graphics card, heat and disks, and the session's services that failed, over
-seven days; then, for thirty seconds, the processor's speed and heat, the memory, how long programs wait for either, who uses the most, and how long the compositor takes
-to answer. It has no verdict: it says where to look (URR-077). Offline test: `tests/shell/heavy_load.sh`.
+ended without shutting down, the desktop's sessions that were not asked to end, the programs that crashed and in which functions, what the kernel said of memory, the graphics card, heat and disks,
+and the session's services that failed, over seven days; then, for thirty seconds, the processor's speed and heat, the memory, the disk, how long programs wait for each,
+who uses the most, and how long the compositor takes to answer. It has no verdict: it says where to look (URR-077). Offline test: `tests/shell/heavy_load.sh`.
 
 ## P2 and the security process (ADR-0041 step 1; S2 of 2026-11-08)
 P2 counts both Quickshell processes of the session: the UI (`grassfield-shell`) and the security process

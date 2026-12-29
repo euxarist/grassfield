@@ -1013,7 +1013,10 @@ None of these reports came with a diagnostic report.
 - Cause: not known. Read in the code: the slowing of the apps one cannot see (ADR-0048) leaves out every app with sound or a camera open, so it should not touch a call. What keeps
   the desktop when an app takes everything is there: the shell and the compositor pass before the apps for the processor (`session.slice`), systemd-oomd closes the app that waits
   for memory, and the compositor outlives a program killed for memory (`OOMPolicy=continue`). None of these covers a graphics card that hangs, a browser that crashes by itself, or
-  a processor that stays slow (URR-076). A measure on the computer is asked first: `scripts/gates/heavy-load.py`, during a call
+  a processor that stays slow (URR-076). First measure, during a call, on battery in Low Power Mode, rc18
+  (29 December, twice): 33 GB of memory free, 55 to 72 degrees, the compositor answers within 2.5 ms, but programs wait for the disk 5 % then 54 % of the time. Over seven days:
+  two starts of the computer end without a shutdown (28 December 07:37, 29 December 11:59), a program is stuck in the kernel for two minutes (28 December 18:08), no memory
+  ran out, neither the compositor nor the browser left a crash. The disk is the first lead; who uses it, and what the person saw, are asked next
 - Fix: none yet
 - Verification: none yet
 
