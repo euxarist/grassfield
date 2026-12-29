@@ -213,6 +213,32 @@ ShellRoot {
         search.setQuery("Two halves");
         act("Two halves", "delete");
         check("deleted, and gone from the rows", root.file.length === 1 && root.row("Two halves") === undefined && search.open);
+        // Until Search closes, a row brings it back as it was.
+        const id = search.keptCommands.gone?.id ?? "";
+        const back = search.items.find(i => i.command === "kept.back");
+        check("a way back: " + JSON.stringify(back), back !== undefined && back.title === "Bring Back “Two halves”" && !back.keyed);
+        search.activate(back, false);
+        check("back, as it was: " + JSON.stringify(root.file), root.file.length === 2 && root.file[1].id === id && root.file[1].name === "Two halves" && root.file[1].steps.length === 2 && search.open);
+        check("and the way back is gone", root.row("Bring Back “Two halves”") === undefined && root.row("Two halves") !== undefined);
+        act("Two halves", "delete");
+        // Its name was taken meanwhile: two commands never have one.
+        const name = to => {
+            search.setQuery(root.file[0].name);
+            act(root.file[0].name, "rename");
+            search.setQuery(to);
+            search.activateSelected(false);
+        };
+        const before = root.file[0].name;
+        name("Two halves");
+        search.setQuery("Two halves");
+        search.activate(search.items.find(i => i.command === "kept.back"), false);
+        check("not back under a name that is taken: " + JSON.stringify(root.file) + search.clipNotice, root.file.length === 1 && root.file[0].name === "Two halves"
+            && search.keptCommands.gone !== null && search.clipNotice === "“Two halves” is already a command");
+        name(before);
+        search.hide();
+        check("Search closed: the deletion stays", search.keptCommands.gone === null && root.file.length === 1);
+        search.show("Two halves");
+        check("with no way back", !search.items.some(i => i.command === "kept.back"));
         search.hide();
         when("the file to be written", () => !search.commandStore.writing, () => finish());
     }
@@ -326,6 +352,8 @@ ShellRoot {
                     SessionConfig.renameCommands({"kept.c": "Gone app"});
                     check("a line written since is kept", SessionConfig.ownShortcuts.some(c => c.description === "Mail") && SessionConfig.commandName("kept.c") === "Gone app");
                     act("Focus time", "delete");
+                    check("its keys wait for Search to close, as it can come back", SessionConfig.commandKeys("kept.a") === "Super+Ctrl+W");
+                    search.hide();
                     when("its keys to be free", () => SessionConfig.commandName("kept.a") === "", () => {
                         check("the others stay", SessionConfig.commandKeys("kept.c") !== "" && SessionConfig.ownShortcuts.some(c => c.description === "Files"));
                         when("the files to be written", () => !search.commandStore.writing, () => finish());

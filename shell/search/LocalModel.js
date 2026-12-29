@@ -16,6 +16,8 @@ const PORT = 11434;
 // The only bases ever requested (127.0.0.1 first, then [::1]).
 const BASES = ["http://127.0.0.1:11434", "http://[::1]:11434"];
 const CACHE_MS = 60000;
+// Nothing found stands for a moment only: the person may be starting Ollama at that very time.
+const ABSENT_CACHE_MS = 5000;
 const TIMEOUT_MS = 2000;
 const MAX_BODY = 4 * 1024 * 1024;
 const MAX_MODELS = 200;
@@ -92,14 +94,33 @@ function serviceUid(passwd) {
 }
 
 // What readIdentity reads, one text after another, each but the last closed by a line that holds only IDENTITY_MARK: the user's uid, /proc/net/tcp,
-// /proc/net/tcp6 (empty without IPv6) and /etc/passwd. null when it is not that.
+// /proc/net/tcp6 (empty without IPv6), /etc/passwd, and what `ss` says of the port (empty without it). null when it is not that.
 const IDENTITY_MARK = "--grassfield--";
 
 function parseIdentity(text) {
     const parts = String(text).split(IDENTITY_MARK + "\n");
-    if (parts.length !== 4 || !/^[0-9]+\n$/.test(parts[0]) || parts[1] === "")
+    if (parts.length !== 5 || !/^[0-9]+\n$/.test(parts[0]) || parts[1] === "")
         return null;
-    return {uid: parseInt(parts[0], 10), tcp: parts[1], tcp6: parts[2], passwd: parts[3]};
+    return {uid: parseInt(parts[0], 10), tcp: parts[1], tcp6: parts[2], passwd: parts[3], held: parts[4]};
+}
+
+// The person's own program that holds the port and is not Ollama, by its name: a way to another computer (ssh) or a container's (rootlessport),
+// most often. "" for Ollama and for the packaged service, which `ss` does not name; "?" for one of the person's that has no name here: nothing
+// then says that it is Ollama. `held`: the lines of `ss -Hltnp 'sport = :11434'`; `own`: how many of the listeners are the person's.
+function passedBy(held, own) {
+    const text = String(held ?? "");
+    const names = [];
+    const each = /\("([^"]{1,64})",pid=/g;
+    for (let m = each.exec(text); m !== null; m = each.exec(text))
+        names.push(m[1].replace(/[^A-Za-z0-9._+-]/g, ""));
+    if (names.some(n => n !== "ollama"))
+        return names.find(n => n !== "ollama" && n !== "") ?? "?";
+    return text.split("\n").filter(line => line.indexOf('",pid=') >= 0).length < own ? "?" : "";
+}
+
+// The same from what readIdentity gave.
+function passedOn(id) {
+    return passedBy(id.held, parseProcNet(id.tcp).concat(parseProcNet(id.tcp6)).filter(r => r.uid === id.uid).length);
 }
 
 // {ok, reason} for the listener(s) on 127.0.0.1:11434 / [::1]:11434 (and the wildcard sockets that also answer there): at
@@ -251,13 +272,13 @@ function askFailure(error) {
 
 // ---- the detector -----------------------------------------------------------------------------------------------------------
 
-const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, readers: [], base: ""};
+const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, readers: [], base: "", by: ""};
 
 // deps:
 //   newRequest()          -> an XMLHttpRequest-like (open, send, abort, onreadystatechange, readyState, status, responseText)
 //   startTimer(ms, fn)    -> a function that cancels the timer
 //   now()                 -> milliseconds
-//   readIdentity(cb)      -> cb({tcp, tcp6, passwd, uid}) : the texts of /proc/net/tcp, /proc/net/tcp6, /etc/passwd and the
+//   readIdentity(cb)      -> cb({tcp, tcp6, passwd, uid, held}) : the texts of /proc/net/tcp, /proc/net/tcp6, /etc/passwd and the
 //                            user's uid (null on a read error -> absent)
 //   startStream(argv, input, line, exit) -> runs argv with `input` on its standard input; line(text) for each line it writes,
 //                            exit(code) once; returns a function that stops it
@@ -352,16 +373,17 @@ function create(deps) {
                 cb(result("absent", c.reason));
                 return;
             }
-            tryBase(0, cb);
+            const by = passedOn(id);
+            tryBase(0, r => cb(Object.assign(r, {by: r.state === "present" ? by : ""})));
         });
     }
 
-    // detect(cb, force): cb(result) once; the result is cached for 60 s, an absent one too. Calls made while one is running
+    // detect(cb, force): cb(result) once; the result is cached for 60 s, an absent one for 5 s. Calls made while one is running
     // share its answer.
     // The clock is not monotonic: a backward jump (now < cachedAt) expires the cache.
     function fresh() {
         const age = d.now() - cachedAt;
-        return cache !== null && age >= 0 && age < CACHE_MS;
+        return cache !== null && age >= 0 && age < (cache.models.length === 0 ? ABSENT_CACHE_MS : CACHE_MS); // none yet: one may be on its way
     }
 
     function detect(cb, force) {
@@ -385,11 +407,12 @@ function create(deps) {
         });
     }
 
-    // ask({model, text, quick, room, picture, body}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
-    // request of another form (Say.js `body`). `piece` gets the answer as it comes; `end`
-    // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "model", "memory",
+    // ask({model, text, quick, room, picture, body, by}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
+    // request of another form (Say.js `body`); `by`: what the person was told that passes it on (`passedBy`), the last look's for none. `piece` gets the answer as it comes; `end`
+    // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "moved"
+    // (another program holds the port than the one the person was told), "model", "memory",
     // "silent" (STALL_MS without a word), "cut" (it ended before its end) or "failed". Nothing is called after it.
-    // The listener is checked again right before the text leaves: the detection may be a minute old.
+    // The listener is checked again right before the text leaves, whose it is and which program: the detection may be a minute old.
     function ask(request, on) {
         let over = false;
         let stopStream = function () {};
@@ -424,6 +447,13 @@ function create(deps) {
                 cache = null;
                 known = null;
                 end("absent");
+                return;
+            }
+            if (passedOn(id) !== (request.by ?? from.by ?? "")) {
+                log("port " + PORT + " is held by another program than was said, nothing sent");
+                cache = null;
+                known = null;
+                end("moved");
                 return;
             }
             stopStream = d.startStream(askCommand(from.base), typeof request.body === "string" ? request.body : askBody(request.model, text, request.quick, request.room, request.picture), line => {

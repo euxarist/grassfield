@@ -49,7 +49,11 @@ namespace gf::connect {
         for (const QString& path : paths)
             (QFileInfo(path).isDir() ? packing.folders : packing.ready).append(QDir::cleanPath(path));
         if (packing.folders.isEmpty())
-            return m_engine.shareFiles(device, packing.ready, done);
+            return m_engine.shareFiles(device, packing.ready, [this, device, done](const QString& error) {
+                if (error.isEmpty())
+                    m_transfers.handed(device);
+                done(error);
+            });
         const QString key = QStringLiteral("packing-%1").arg(++m_next);
         packing.into      = m_cache + QLatin1Char('/') + QString::number(m_next);
         if (!QDir().mkpath(packing.into) || QStandardPaths::findExecutable(QStringLiteral("bsdtar")).isEmpty())
@@ -88,10 +92,12 @@ namespace gf::connect {
             packing.tar->deleteLater();
             m_packing.remove(key);
             m_activities.end(key);
-            m_engine.shareFiles(device, files, [this, name, folder](const QString& error) {
-                if (error.isEmpty())
+            m_engine.shareFiles(device, files, [this, device, name, folder](const QString& error) {
+                if (error.isEmpty()) {
+                    m_transfers.handed(device);
                     // A small one ends before the engine reports it: looked at once more, long after it would have begun.
                     return QTimer::singleShot(m_leftoversMs, Qt::PreciseTimer, this, &Sender::clean);
+                }
                 m_notices.say(tr("Nothing was sent to “%1”").arg(name), tr("It is not connected any more."));
                 m_made.removeIf([&folder](const Made& made) { return made.folder == folder; });
                 QDir(folder).removeRecursively();

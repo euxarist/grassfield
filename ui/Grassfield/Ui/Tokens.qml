@@ -1672,6 +1672,8 @@ QtObject {
     readonly property int settingsPointerRetryMax: 5
     // Settings > Search > Ask: the wait before the shell is asked again while it still looks for the models of this computer, ms; a look takes a few milliseconds when Ollama answers and at most 8 s (four requests of 2 s) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
     readonly property int settingsModelRetryMs: 500
+    // Settings > Search > Ask: while the pane is in use and has no model to show, the time between two looks, ms, so that Ollama just started is seen; as long as the shell keeps an answer that found nothing (LocalModel.js) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
+    readonly property int settingsModelWatchMs: 5000
     // Settings > Search > Ask: how many times the shell is asked for the models of this computer before the pane says nothing about them (10 s with settings.modelRetryMs) [ref: docs/cahier-des-charges.md; docs/specs/command-palette.md; ADR-0094]
     readonly property int settingsModelRetryMax: 20
     // the pointer's size and colours (Accessibility > Display > Pointer, ADR-0014): the quiet time after the last pointer colour change before the cursor theme is regenerated, ms (shell): a colour well dragged for a second makes one build, for the colour it stops on [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Pointer]
@@ -1880,6 +1882,8 @@ QtObject {
     readonly property int settingsWifiScanMs: 8000
     // Wi-Fi: the pane asks for a new scan this often while it is open, ms, so the list stays current [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsWifiRescanMs: 30000
+    // Connect: how long Add Phone… looks for a phone before it says what may keep it away, ms: the time a device has to answer a question to pair, far more than one on the same network needs to be found [ref: docs/cahier-des-charges.md; docs/design-system.md § 13. Words; docs/specs/connect.md § Behaviour]
+    readonly property int settingsConnectAdviceMs: 30000
     // an empty list's group (VPN: No VPN configurations): 36 tall, the text centred in the secondary colour [ref: docs/audits/settings-parity-2026-10-26.md § Network and VPN]
     readonly property int settingsEmptyListHeight: 36
     // the glyph of a list row's end button, the (i) and the (...) alike: the symbol grid's 20 optical size (docs/design-system.md section 10), in a hit target of density.minHit (R-5.4.3; the UI audit of 2026-12-09, 5.10: the buttons were 17 to 22 and their glyphs two sizes); now the compact icon button's symbol, the row buttons being compact icon buttons in the 38 row (UI audit of 2026-12-12, K14: 20 in a 24 box was a third size) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

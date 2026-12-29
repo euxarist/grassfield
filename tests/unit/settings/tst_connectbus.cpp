@@ -74,8 +74,8 @@ TEST(ConnectBus, EveryActionIsOneCallOfTheService)
     const QList<QPair<QVariantMap, Sent>> cases{
         {{{"op", "connect.refresh"}}, {{}, {}, {}, "Refresh", {}}},
         {{{"op", "connect.pair"}, {"id", kId}}, {{}, {}, {}, "RequestPairing", {kId}}},
-        {{{"op", "connect.answer"}, {"id", kId}, {"on", true}}, {{}, {}, {}, "AnswerPairing", {kId, true}}},
-        {{{"op", "connect.answer"}, {"id", kId}, {"on", false}}, {{}, {}, {}, "AnswerPairing", {kId, false}}},
+        {{{"op", "connect.answer"}, {"id", kId}, {"on", true}, {"code", "D8A69204"}}, {{}, {}, {}, "AnswerPairing", {kId, true, "D8A69204"}}},
+        {{{"op", "connect.answer"}, {"id", kId}, {"on", false}}, {{}, {}, {}, "AnswerPairing", {kId, false, ""}}},
         {{{"op", "connect.unpair"}, {"id", kId}}, {{}, {}, {}, "Unpair", {kId}}},
         {{{"op", "connect.allow"}, {"id", kId}, {"permission", "files"}, {"on", false}}, {{}, {}, {}, "SetPermission", {kId, "files", false}}},
         {{{"op", "connect.ring"}, {"id", kId}}, {{}, {}, {}, "Ring", {kId}}},

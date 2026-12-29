@@ -18,7 +18,7 @@ SettingsPage {
     // Main.qml opens the sheets; they read this page and hand the answers back.
     signal deviceRequested(string id)
     signal pairRequested(string id)
-    signal clipboardRequested(string id, string name)
+    signal clipboardRequested(string id, string name, bool handheld)
     signal addressRequested
     signal bluetoothRequested
     signal phoneRequested
@@ -45,6 +45,9 @@ SettingsPage {
     // The devices with a question pending in the last reading, or asked from here since: one that is paired in the next was just
     // paired, and its clipboard is asked about (CN-7).
     property var pendingBefore: []
+
+    // A device's sheet stands above the pane: it says itself that what was asked in it failed (ConnectDeviceSheet).
+    property bool deviceShown: false
 
     readonly property string turningNow: (root.backend.pendingActions ?? {})["connect.turn.act"] ?? ""
     readonly property bool turning: root.turningNow !== ""
@@ -82,9 +85,10 @@ SettingsPage {
         System.syncModel(nearbyModel, Connect.nearby(root.devices), "device");
         root.offer();
         const paired = Connect.justPaired(root.devices, root.pendingBefore).find(d => d.usable.indexOf("clipboard") >= 0 && !d.allowed.clipboard);
-        root.pendingBefore = Connect.pending(root.devices).concat(root.pairingSent ? root.pendingBefore : []);
+        // Not from the reading that ends a question on (step 3): it says itself what is pending.
+        root.pendingBefore = Connect.pending(root.devices).concat(root.pairingStep === 1 || root.pairingStep === 2 ? root.pendingBefore : []);
         if (paired)
-            root.clipboardRequested(paired.id, paired.name);
+            root.clipboardRequested(paired.id, paired.name, Connect.handheld(paired.kind));
     }
 
     function deviceOf(id: string): var {
@@ -96,6 +100,16 @@ SettingsPage {
         if (root.pairingStep === 2)
             root.pairingStep = 3;
         root.system.queryBus("connect.state", "connect.state");
+    }
+
+    // One reading that failed keeps what was read: nothing is emptied by a service that is late once, and a question stays on its way until
+    // the next one. The reading is stored before the question's step goes: the other way round, a device that never failed would have
+    // nothing asked of it for an instant, and the sheet with the code would close (ConnectPairSheet).
+    function take(read: var): void {
+        if (read !== null)
+            root.reading = read;
+        if (root.pairingStep === 3)
+            root.pairingStep = read !== null ? 0 : 2;
     }
 
     function refreshSetting(): void {
@@ -115,14 +129,19 @@ SettingsPage {
             root.pairRequested(next);
     }
 
+    // The step comes before the call, which clears the failure of the question before: between the two the device would have nothing asked of
+    // it, and nothing to say either. A tag of its own: another action that ends meanwhile (the search of the guide) is not this one's answer.
     function pair(id: string): void {
-        root.pairingStep = root.system.act("connect pair", Connect.pair(id), "connect.act") ? 1 : 0;
-        if (root.pairingStep === 1)
+        root.pairingStep = 1;
+        if (root.system.act("connect pair", Connect.pair(id), "connect.pair.act"))
             root.pendingBefore = root.pendingBefore.concat([id]);
+        else
+            root.pairingStep = 0;
     }
 
-    function answer(id: string, yes: bool): void {
-        root.system.act("connect answer", Connect.answer(id, yes), "connect.act");
+    // `code`: the one that was compared, for a yes; "" for a no.
+    function answer(id: string, code: string): void {
+        root.system.act("connect answer", Connect.answer(id, code), "connect.act");
     }
 
     function allow(id: string, permission: string, on: bool): void {
@@ -187,7 +206,8 @@ SettingsPage {
             return qsTr("Setting up Connect. This can take a few minutes.");
         if (!root.on)
             return root.way === "missing" ? qsTr("Turning on Connect installs KDE Connect, which speaks with your devices and also starts in the Omarchy session, and opens the firewall to private networks. An administrator’s password is needed.")
-                : root.way === "closed" ? qsTr("Turning on Connect opens the firewall to private networks. An administrator’s password is needed.") : "";
+                : root.way === "closed" ? qsTr("Turning on Connect opens the firewall to private networks. An administrator’s password is needed.")
+                : qsTr("Once Connect is on, the devices of your network can see this computer and its name. The devices you paired are kept while it is off.");
         if (root.reading !== null && !root.reading.running)
             return qsTr("Connect is not running. Turn it off, then on again.");
         return root.reading !== null && root.reading.name !== "" ? qsTr("Other devices see this computer as “%1”.").arg(root.reading.name) : "";
@@ -211,21 +231,19 @@ SettingsPage {
             switch (tag) {
             case "connect.state":
                 root.asking = false;
-                if (root.pairingStep === 3)
-                    root.pairingStep = 0;
+                root.take(ok ? Connect.parseState(output) : null);
                 if (root.stale) {
                     root.stale = false;
                     root.refresh();
                 }
-                // One reading that failed keeps what was read: nothing is emptied by a service that is late once.
-                root.reading = (ok ? Connect.parseState(output) : null) ?? root.reading;
                 break;
             case "connect.set":
                 root.settingAnswered = true;
                 root.setting = ok ? Connect.parseWay(output) : null;
                 break;
+            case "connect.pair.act":
             case "connect.act":
-                if (root.pairingSent)
+                if (tag === "connect.pair.act" && root.pairingSent)
                     root.pairingStep = ok ? 2 : 0;
                 if (root.asking)
                     root.stale = true;
@@ -489,6 +507,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "connect.act"
+        elsewhere: root.deviceShown
     }
 
     DevNote {

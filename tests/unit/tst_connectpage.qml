@@ -127,6 +127,18 @@ TestCase {
         return texts(page, []).some(t => t.indexOf(words) >= 0);
     }
 
+    function button(item: Item, label: string): Button {
+        const self = item as Button;
+        if (self?.text === label)
+            return self;
+        for (const c of item.children) {
+            const found = button(c, label);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     // ---- Connect.js ----
 
     function test_waysOfTheCommand() {
@@ -173,14 +185,12 @@ TestCase {
 
     function test_offItSaysWhatTurningItOnDoes_data() {
         return [{tag: "missing", way: "off missing", words: "installs KDE Connect"}, {tag: "closed", way: "off closed", words: "opens the firewall"},
-            {tag: "none", way: "off none", words: ""}, {tag: "no command", way: "", words: "is not available"}];
+            {tag: "none", way: "off none", words: "can see this computer and its name"}, {tag: "open", way: "off open", words: "are kept while it is off"},
+            {tag: "other", way: "off other", words: "can see this computer and its name"}, {tag: "no command", way: "", words: "is not available"}];
     }
     function test_offItSaysWhatTurningItOnDoes(data) {
         const t = make(data.way, null);
-        if (data.words !== "")
-            verify(says(t.page, data.words), data.words);
-        else
-            compare(t.page.about, "");
+        verify(says(t.page, data.words), data.words);
         verify(!says(t.page, "Nearby Devices"));
         verify(!says(t.page, "My Devices"));
         compare(t.backend.followed, ["connect"]);
@@ -441,11 +451,37 @@ TestCase {
         verify(says(sheet, "Pixel"));
         verify(says(sheet, "Paired with this computer"));
         verify(!says(sheet, "Waiting for a phone or a tablet"));
+        // Its own sheet is one click away: the text messages are allowed there.
+        const choose = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "deviceRequested"});
+        const may = findChild(sheet, "may-" + phone);
+        verify(may.visible);
+        may.clicked();
+        compare(choose.signalArguments[0][0], phone);
         // Opened again: that phone is one of the devices now.
         sheet.close();
         sheet.openFor("play");
         verify(says(sheet, "Waiting for a phone or a tablet"));
         verify(!says(sheet, "Pixel"));
+    }
+
+    // No phone came in the time that one on the same network needs: the guide says what may keep it away.
+    function test_theGuideSaysWhatMayKeepAPhoneAway() {
+        const t = make("on open", []);
+        const sheet = createTemporaryObject(appComp, testCase, {page: t.page});
+        const patience = findChild(sheet, "patience");
+        verify(!patience.running);
+        sheet.openFor("play");
+        compare([patience.running, patience.interval], [true, Tokens.settingsConnectAdviceMs]);
+        verify(!says(sheet, "Nothing yet"));
+        patience.triggered();
+        verify(says(sheet, "Nothing yet. The device has to be on the same network as this computer"));
+        verify(says(sheet, "Add Address…"));
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
+        verify(!patience.running && !says(sheet, "Nothing yet"));
+        sheet.close();
+        t.backend.finished("connect.state", true, stateOf([]));
+        sheet.openFor("play");
+        verify(!says(sheet, "Nothing yet"), "it looks again");
     }
 
     function test_theGuideTakesTheKeyboardBack() {
@@ -486,7 +522,7 @@ TestCase {
         compare(sheet.stage, "asked", "the refusal of an earlier question is not this one's");
         // An answer that was on its way when the service took the question says nothing about it.
         t.page.refresh();
-        t.backend.finished("connect.act", true, "");
+        t.backend.finished("connect.pair.act", true, "");
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {failure: "refused"})]));
         compare(sheet.stage, "asked");
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asked", code: "D8A69204"})]));
@@ -499,7 +535,7 @@ TestCase {
         sheet.extra("again");
         compare(lastOp(t), {op: "connect.pair", id: phone});
         compare(sheet.stage, "asked");
-        t.backend.finished("connect.act", true, "");
+        t.backend.finished("connect.pair.act", true, "");
         // Accepted there: the codes are compared here too, and Return does not pair.
         const accepted = () => t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "confirming", code: "D8A69204"})]));
         accepted();
@@ -512,9 +548,64 @@ TestCase {
         sheet.openFor(phone);
         accepted();
         sheet.confirm();
-        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "paired"})]));
         verify(!sheet.shown, "paired: nothing is left to say");
+    }
+
+    // A first pairing: the device never failed, so nothing but the question holds the sheet open. It stays, with the code, whatever else ends.
+    function test_theFirstPairingKeepsItsSheet() {
+        const t = make("on open", [device(phone, "Pixel")]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        const read = more => t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", more)]));
+        sheet.openFor(phone);
+        // The guide's search ends, and is read, while the question is on its way.
+        t.backend.finished("connect.act", true, "");
+        read({});
+        compare([sheet.shown, sheet.stage], [true, "asked"]);
+        t.backend.finished("connect.pair.act", true, "");
+        // One reading that does not come ends nothing.
+        t.backend.finished("connect.state", false, "");
+        compare([sheet.shown, sheet.stage], [true, "asked"]);
+        t.page.refresh();
+        read({pairing: "asked", code: "D8A69204"});
+        compare([sheet.shown, sheet.stage, sheet.code], [true, "asked", "D8A69204"]);
+        verify(says(sheet, "D8A69204"));
+        read({pairing: "asked", code: "D8A69204"});
+        verify(sheet.shown);
+        // The answer has its sheet too.
+        read({failure: "refused"});
+        compare([sheet.shown, sheet.stage], [true, "refused"]);
+        verify(says(sheet, "“Pixel” did not accept"));
+    }
+
+    // The device refused before anyone could read that it was asked.
+    function test_anAnswerThatComesAtOnceIsSaid() {
+        const t = make("on open", [device(phone, "Pixel")]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        t.backend.finished("connect.pair.act", true, "");
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {failure: "refused"})]));
+        compare([sheet.shown, sheet.stage], [true, "refused"]);
+        // Try Again after a question that did not leave: the failure goes, the question takes its place at once.
+        sheet.extra("again");
+        t.backend.failed("connect.pair.act", "the device is no longer there");
+        t.backend.finished("connect.pair.act", false, "");
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
+        compare([sheet.shown, sheet.stage], [true, "failed"]);
+        sheet.extra("again");
+        compare([sheet.shown, sheet.stage], [true, "asked"]);
+    }
+
+    // A device that takes its own question back ends it, whatever failed before.
+    function test_anOldFailureIsNotThisQuestions() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        t.backend.failed("connect.pair.act", "the device is no longer there");
+        t.backend.failed("connect.act", "the device is no longer there");
+        sheet.openFor(phone);
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
+        verify(!sheet.shown);
     }
 
     // The sheet was closed before the other device accepted: the row says that an answer is waited for, and the clipboard is asked about after it.
@@ -557,7 +648,56 @@ TestCase {
         compare(t.backend.ops, []);
         tryCompare(sheet, "holdInput", false);
         sheet.confirm();
-        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
+    }
+
+    // The device takes its question back and asks again between two readings: a new code, compared anew.
+    // The device accepts while Cancel is held down: its button says Pair by then.
+    function test_cancelNeverPairs() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "asked", code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        tryCompare(sheet, "holdInput", false);
+        waitForRendering(sheet);
+        const cancel = button(sheet, "Cancel");
+        mousePress(cancel);
+        verify(cancel.down);
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "confirming", code: "D8A69204"})]));
+        mouseRelease(cancel);
+        verify(!t.backend.ops.some(o => o.op === "connect.answer"), JSON.stringify(t.backend.ops));
+        verify(sheet.shown);
+        tryCompare(sheet, "confirmEnabled", true);
+        mouseClick(button(sheet, "Pair"));
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
+    }
+
+    function test_anotherCodeIsAnotherQuestion() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "asking", code: "D8A69204"})]);
+        const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
+        t.backend.ops = [];
+        sheet.openFor(phone);
+        tryCompare(sheet, "holdInput", false);
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: "11112222"})]));
+        compare([sheet.code, sheet.confirmEnabled], ["11112222", false], "a click meant for the first one says nothing");
+        sheet.confirm();
+        verify(sheet.shown);
+        compare(t.backend.ops, []);
+        tryCompare(sheet, "confirmEnabled", true);
+        sheet.confirm();
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "11112222"});
+        // A device whose code never stops changing holds nothing but Pair.
+        for (const [code, no] of [["33334444", () => sheet.handleKey(Qt.Key_Escape, false)], ["55556666", () => button(sheet, "Don’t Pair").clicked()]]) {
+            sheet.openFor(phone);
+            tryCompare(sheet, "holdInput", false);
+            t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: code})]));
+            verify(!sheet.confirmEnabled);
+            no();
+            compare([sheet.shown, lastOp(t)], [false, {op: "connect.answer", id: phone, on: false}], code);
+        }
+        // Nothing to compare: nothing to say yes to.
+        t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel", {pairing: "asking", code: ""})]));
+        sheet.openFor(phone);
+        verify(!sheet.confirmEnabled);
     }
 
     function test_answeringADeviceThatAsks() {
@@ -570,7 +710,7 @@ TestCase {
         compare(lastOp(t), {op: "connect.answer", id: phone, on: false}, "Return never pairs");
         sheet.openFor(phone);
         sheet.confirm();
-        compare(lastOp(t), {op: "connect.answer", id: phone, on: true});
+        compare(lastOp(t), {op: "connect.answer", id: phone, on: true, code: "D8A69204"});
         // The device takes its question back while the sheet is up.
         sheet.openFor(phone);
         t.backend.finished("connect.state", true, stateOf([device(phone, "Pixel")]));
@@ -581,8 +721,8 @@ TestCase {
         const t = make("on open", [device(phone, "Pixel")]);
         const sheet = createTemporaryObject(pairComp, testCase, {page: t.page});
         sheet.openFor(phone);
-        t.backend.failed("connect.act", "the device is no longer there");
-        t.backend.finished("connect.act", false, "");
+        t.backend.failed("connect.pair.act", "the device is no longer there");
+        t.backend.finished("connect.pair.act", false, "");
         compare(sheet.stage, "failed");
         t.backend.finished("connect.state", true, stateOf([]));
         compare(sheet.stage, "gone");
@@ -604,6 +744,43 @@ TestCase {
         verify(!sheet.shown, "unpaired from the other side");
     }
 
+    // What fails is said in the sheet where it was asked, not in the pane behind it.
+    function test_whatFailsIsSaidInTheDevicesSheet() {
+        const t = make("on open", [device(phone, "Pixel", {pairing: "paired"})]);
+        const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
+        const fails = () => {
+            t.backend.failed("connect.act", "KDE Connect did not complete it");
+            t.backend.finished("connect.act", false, "");
+        };
+        // Something else failed before it opened.
+        fails();
+        verify(says(t.page, "The change could not be made"));
+        sheet.openFor(phone);
+        compare(sheet.errorText, "");
+        const ring = button(sheet, "Make It Ring");
+        ring.clicked();
+        compare(lastOp(t), {op: "connect.ring", id: phone});
+        fails();
+        verify(says(sheet, "“Pixel” did not answer."));
+        verify(!says(t.page, "The change could not be made"));
+        ring.clicked();
+        compare(sheet.errorText, "", "asked again");
+        findChild(sheet, "may-files").toggled(false);
+        fails();
+        verify(says(sheet, "The change could not be made: KDE Connect did not complete it."));
+        t.page.system.errors = {"connect.act": t.page.system.busyMark};
+        verify(says(sheet, "Another change is still in progress. Try again when it is done."), sheet.errorText);
+        sheet.asked = "ring";
+        t.page.system.errors = {};
+        t.page.system.errors = {"connect.act": t.page.system.busyMark};
+        compare(sheet.errorText, "Another change is still in progress. Try again when it is done.", "a ring that was not asked is not a device that did not answer");
+        t.page.system.errors = {"connect.act": "KDE Connect did not complete it"};
+        sheet.close();
+        verify(!says(t.page, "The change could not be made"), "it was read");
+        fails();
+        verify(says(t.page, "The change could not be made"));
+    }
+
     // R-6.16.6: what a device has not is said, once it is known what it has.
     function test_aDeviceSaysWhatItHasNot() {
         const paired = more => [device(phone, "Pixel", Object.assign({pairing: "paired"}, more))];
@@ -612,9 +789,11 @@ TestCase {
         sheet.openFor(phone);
         verify(says(sheet, "Its app does not offer: this computer’s notifications, its pointer and keyboard, its text messages, its files."));
         verify(says(sheet, "sent from its KDE Connect app"), "a phone's own copies need a tap there");
+        verify(says(sheet, "What a password manager marks as secret stays here; any other password you copy goes too."));
         t.backend.finished("connect.state", true, stateOf(paired({kind: "laptop", usable: ["files", "clipboard", "media", "volume", "mirror", "control"]})));
         verify(says(sheet, "Its app does not offer: its notifications."));
         verify(!says(sheet, "sent from its KDE Connect app"));
+        verify(says(sheet, "What a password manager marks as secret stays here; any other password you copy goes too."));
         t.backend.finished("connect.state", true, stateOf(paired({usable: []})));
         verify(says(sheet, "shown once it is connected"));
         verify(!says(sheet, "does not offer"));
@@ -674,11 +853,12 @@ TestCase {
         compare(spy.count, 0, "a device paired before is not asked about");
         // From here, the other device accepting before the question was even read back.
         t.page.pair(phone);
-        t.backend.finished("connect.act", true, "");
+        t.backend.finished("connect.pair.act", true, "");
         read([now(phone, {pairing: "paired"}), now(desk, {pairing: "paired"})]);
         compare(spy.count, 1);
         compare(spy.signalArguments[0][0], phone);
         compare(spy.signalArguments[0][1], "Pixel");
+        compare(spy.signalArguments[0][2], true, "a phone");
         read([now(phone, {pairing: "paired"}), now(desk, {pairing: "paired"})]);
         compare(spy.count, 1, "once");
         // The device asked, and was answered here.
@@ -696,12 +876,34 @@ TestCase {
 
         const sheet = createTemporaryObject(clipboardComp, testCase);
         const yes = createTemporaryObject(spyComp, testCase, {target: sheet, signalName: "share"});
-        sheet.openFor(phone, "Pixel");
+        sheet.openFor(phone, "Pixel", true);
         verify(says(sheet, "Share the clipboard with “Pixel”?"));
         sheet.cancel();
         compare(yes.count, 0);
-        sheet.openFor(phone, "Pixel");
-        sheet.confirm();
+        // It opens by itself: a Return or a click meant for what was there before shares nothing.
+        sheet.openFor(phone, "Pixel", true);
+        sheet.handleKey(Qt.Key_Return, false);
+        verify(sheet.holdInput && sheet.shown);
+        compare(yes.count, 0);
+        tryCompare(sheet, "holdInput", false);
+        sheet.handleKey(Qt.Key_Return, false);
         compare(yes.signalArguments[0][0], phone);
+    }
+
+    // The question and the switch that keeps its answer say the same of a phone, and the same of a computer.
+    function test_theClipboardsQuestionSaysWhatItsSwitchSays_data() {
+        return [{tag: "phone", mine: "What you copy there is sent from its KDE Connect app."}, {tag: "tablet", mine: "What you copy there is sent from its KDE Connect app."},
+            {tag: "laptop", mine: "What you copy on one can be pasted on the other."}, {tag: "desktop", mine: "What you copy on one can be pasted on the other."}];
+    }
+    function test_theClipboardsQuestionSaysWhatItsSwitchSays(data) {
+        const t = make("on open", [device(phone, "Pixel", {kind: data.tag, pairing: "paired", usable: ["clipboard"], allowed: {}})]);
+        const own = createTemporaryObject(deviceComp, testCase, {page: t.page});
+        own.openFor(phone);
+        const question = createTemporaryObject(clipboardComp, testCase);
+        question.openFor(phone, "Pixel", Connect.handheld(data.tag));
+        const line = own.lineOf("clipboard");
+        verify(line.indexOf(data.mine) >= 0, line);
+        verify(line.indexOf("What a password manager marks as secret stays here; any other password you copy goes too.") > 0, line);
+        compare(question.message, line + " You can change this at any time.");
     }
 }

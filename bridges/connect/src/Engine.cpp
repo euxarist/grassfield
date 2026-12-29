@@ -238,7 +238,7 @@ namespace gf::connect {
         if (now.pairing == Pairing::Paired && now.reachable)
             readBattery(id);
         // A pairing that ended or never came leaves no choice behind.
-        if (before.pairing != Pairing::None && now.pairing == Pairing::None && m_grants.forget(id))
+        if (before.pairing != Pairing::None && now.pairing == Pairing::None && !m_asking.contains(id) && m_grants.forget(id))
             m_devices[id].granted.clear();
         if (before.pairing == Pairing::Paired && now.pairing != Pairing::Paired)
             emit parted(id);
@@ -262,16 +262,27 @@ namespace gf::connect {
         if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && asking > kMaxAsking) {
             log(QStringLiteral("too many devices ask to be paired: one more is refused"));
             act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
-        } else if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer) {
-            writePolicy(id, true, [this, id](const QString& error) {
-                if (error.isEmpty() && m_devices.value(id).pairing == Pairing::AskedByPeer)
-                    emit pairingAsked(id);
-            });
+        } else if (before.pairing != Pairing::AskedByPeer && now.pairing == Pairing::AskedByPeer && !m_asking.contains(id)) {
+            announce(id);
         }
         if (before.pairing == Pairing::AskedByPeer && now.pairing != Pairing::AskedByPeer)
             emit pairingEnded(id);
         if (now != before)
             emit changed();
+    }
+
+    // Says that a device asks to be paired. Not while our own question to it is on its way: that one may be taken for a yes, and the open sheet shows
+    // what comes of it (requestPairing says the rest).
+    void Engine::announce(const QString& id) {
+        const Done written = [this, id](const QString& error) {
+            if (error.isEmpty() && m_devices.value(id).pairing == Pairing::AskedByPeer)
+                emit pairingAsked(id);
+        };
+        // Asked from here before, and never answered: everything stays closed until the person has compared a code.
+        if (m_grants.unconfirmed(id))
+            written({});
+        else
+            writePolicy(id, true, written);
     }
 
     void Engine::readBattery(const QString& id) {
@@ -442,28 +453,73 @@ namespace gf::connect {
 
     void Engine::requestPairing(const QString& id, Done done) {
         const Device* asked = device(id);
-        if (!asked || !asked->reachable || asked->pairing != Pairing::None)
+        if (!asked || !asked->reachable || asked->pairing != Pairing::None || m_asking.contains(id))
             return done(QStringLiteral("unknown"));
         if (!m_grants.expect(id))
             return done(QStringLiteral("failed"));
         m_devices[id].granted.clear();
-        // Nothing was asked: nobody has a code to confirm.
-        const Done asking = [this, id, done](const QString& error) {
+        m_asking.insert(id);
+        const auto sent = std::make_shared<bool>(false);
+        const Done asking = [this, id, done, sent](const QString& error) {
+            if (error.isEmpty())
+                return readAsked(id, done);
+            m_asking.remove(id);
+            const bool off = m_calledOff.remove(id);
+            if (off && *sent)
+                act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+            // Nothing was asked: nobody has a code to confirm.
             const Device* known = device(id);
-            if (!error.isEmpty() && (!known || known->pairing == Pairing::None))
+            if (!*sent && (!known || known->pairing == Pairing::None))
                 m_grants.forget(id);
-            done(error);
+            // It asked meanwhile: that question stands alone now.
+            else if (known && known->pairing == Pairing::AskedByPeer)
+                announce(id);
+            done(off ? QString() : error);
         };
-        writeClosed(id, [this, id, asking](const QString& error) {
-            if (!error.isEmpty())
-                return asking(error);
+        writeClosed(id, [this, id, asking, sent](const QString& error) {
+            if (!error.isEmpty() || m_calledOff.contains(id))
+                return asking(error.isEmpty() ? QStringLiteral("unknown") : error);
             m_askedAt.insert(id, monotonicMs());
+            *sent = true;
             act(kDevices + id, kDevice, QStringLiteral("requestPairing"), {}, asking);
         });
     }
 
-    void Engine::answerPairing(const QString& id, bool accept, Done done) {
+    // The engine took the question: what became of it is read before Settings has its answer, so that the state it reads next says so (a
+    // device that refused at once included). Without this it could read a device of which nothing was asked yet.
+    void Engine::readAsked(const QString& id, const Done& done) {
+        call(kDevices + id, kProperties, QStringLiteral("GetAll"), {kDevice}, [this, id, done](const QDBusMessage& reply) {
+            if (!failed(reply) && m_running) {
+                const auto known = m_devices.find(id);
+                if (known != m_devices.end() && known->pairing == Pairing::None)
+                    known->pairing = Pairing::Asked;
+                take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+            }
+            m_asking.remove(id);
+            if (!failed(reply) && m_devices.contains(id) && m_devices.value(id).pairing == Pairing::None && m_grants.forget(id))
+                m_devices[id].granted.clear();
+            // Called off while it went: taken back, whatever came of it.
+            const Pairing pairing = m_devices.value(id).pairing;
+            if (m_calledOff.remove(id)) {
+                if (failed(reply) || pairing != Pairing::None)
+                    act(kDevices + id, kDevice, pairing == Pairing::Confirming ? QStringLiteral("unpair") : QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+            } else if (pairing == Pairing::AskedByPeer)
+                announce(id);
+            done({});
+        });
+    }
+
+    void Engine::answerPairing(const QString& id, bool accept, const QString& code, Done done) {
         const Device* asked = device(id);
+        // Yes to the code that the person compared, not to one that took its place since.
+        if (accept && (!asked || asked->code.isEmpty() || asked->code != code))
+            return done(QStringLiteral("unknown"));
+        // Our own question has not reached the engine yet: it does not go, or it is taken back at once.
+        if (asked && !accept && m_asking.contains(id)) {
+            m_calledOff.insert(id);
+            if (asked->pairing == Pairing::None)
+                return done({});
+        }
         if (asked && asked->pairing == Pairing::Confirming)
             return accept ? confirm(id, done) : act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, done);
         if (!asked || (asked->pairing != Pairing::AskedByPeer && (accept || asked->pairing != Pairing::Asked)))
@@ -472,10 +528,18 @@ namespace gf::connect {
             m_askedAt.remove(id);
             return act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, done);
         }
-        writePolicy(id, false, [this, id, done](const QString& error) {
+        // One that is still unconfirmed has its code compared now, and starts from the values at pairing.
+        writePolicy(id, m_grants.unconfirmed(id), [this, id, code, done](const QString& error) {
             if (!error.isEmpty())
                 return done(error);
-            act(kDevices + id, kDevice, QStringLiteral("acceptPairing"), {}, done);
+            call(kDevices + id, kProperties, QStringLiteral("GetAll"), {kDevice}, [this, id, code, done](const QDBusMessage& reply) {
+                if (!failed(reply) && m_running)
+                    take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+                const Device* still = device(id);
+                if (failed(reply) || !still || still->pairing != Pairing::AskedByPeer || still->code != code)
+                    return done(QStringLiteral("unknown"));
+                act(kDevices + id, kDevice, QStringLiteral("acceptPairing"), {}, done);
+            });
         });
     }
 
@@ -490,7 +554,7 @@ namespace gf::connect {
         const Device*     known  = device(id);
         const Permission* wanted = permission(name);
         // What Grassfield keeps itself can be chosen while a device that asks waits for its answer: it opens once the device is paired.
-        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing == Pairing::AskedByPeer)))
+        if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing == Pairing::AskedByPeer && !m_grants.unconfirmed(id))))
             return done(QStringLiteral("unknown"));
         if (wanted->kept) {
             if (name == QLatin1String("input") && on && !freeEdge(id))

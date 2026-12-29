@@ -16,12 +16,17 @@ Sheet {
     property string name: ""
 
     readonly property var device: root.page ? root.page.deviceOf(root.deviceId) : null
-    readonly property string error: root.page && root.page.system ? (root.page.system.errors["connect.act"] ?? "") : ""
+    // Why the question asked from this sheet did not leave, "" for one that did.
+    readonly property string error: root.asked && root.page && root.page.system ? (root.page.system.errors["connect.pair.act"] ?? "") : ""
+    property bool asked: false
     // "asked" (from here), "asking" (the other device), "confirming" (asked from here, accepted there), "paired", "refused", "timeout", "gone", "failed", "over" (nothing asked any more).
     readonly property string stage: root.device === null ? "gone" : root.device.pairing !== "none" ? root.device.pairing : root.page.pairingSent ? "asked" : root.error !== "" ? "failed"
         : root.device.failure !== "" ? root.device.failure : "over"
     // Pair or Don't Pair, here and now.
     readonly property bool choice: root.stage === "asking" || root.stage === "confirming"
+    // Without a code there is nothing to say yes to; nor to one that has just come, for the time of a double click. A no always counts:
+    // the device chooses when its code changes, and could hold the sheet for as long as it likes.
+    confirmEnabled: !root.choice || root.code !== "" && !codeHold.running
     readonly property bool failed: root.stage === "refused" || root.stage === "timeout" || root.stage === "gone" || root.stage === "failed"
     readonly property string code: root.device && !root.failed ? root.device.code : ""
 
@@ -40,6 +45,7 @@ Sheet {
         root.deviceId = id;
         const d = root.device;
         root.name = d ? d.name : "";
+        root.asked = false;
         root.ask();
         root.hold();
         root.open();
@@ -59,6 +65,12 @@ Sheet {
         if (root.device === null || root.device.pairing !== "none")
             return;
         root.page.pair(root.deviceId);
+        root.asked = true;
+    }
+
+    Timer {
+        id: codeHold
+        interval: Application.styleHints.mouseDoubleClickInterval
     }
 
     Timer {
@@ -67,7 +79,15 @@ Sheet {
         onTriggered: root.holdInput = false
     }
 
-    onChoiceChanged: root.hold()
+    // The button said Cancel until now, and may be under the pointer, or pressed.
+    onChoiceChanged: {
+        root.hold();
+        if (root.choice)
+            codeHold.restart();
+    }
+    // The device took its question back and asks another: a new code to compare.
+    onCodeChanged: if (root.choice)
+        codeHold.restart()
     onStageChanged: {
         // Paired, or the device took its question back: nothing is left to say here.
         if (root.shown && (root.stage === "paired" || root.stage === "over"))
@@ -76,11 +96,11 @@ Sheet {
 
     onAccepted: {
         if (root.choice || root.stage === "asked")
-            root.page.answer(root.deviceId, root.choice);
+            root.page.answer(root.deviceId, root.choice ? root.code : "");
     }
     onCanceled: {
         if (root.choice || root.stage === "asked")
-            root.page.answer(root.deviceId, false);
+            root.page.answer(root.deviceId, "");
     }
     onExtra: id => {
         if (id === "again")

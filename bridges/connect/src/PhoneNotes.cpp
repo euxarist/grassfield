@@ -138,7 +138,8 @@ namespace gf::connect {
         m_engine.replyToNote(id, found->text.replyId, answer, [this, id, key, title, answer](const QString& error) {
             if (!error.isEmpty()) {
                 const Device* device = m_engine.device(id);
-                return m_notices.say(tr("Your reply to %1 was not sent").arg(title), device && !device->reachable ? tr("“%1” is not connected.").arg(device->name) : tr("The phone did not take it."));
+                return m_notices.say(tr("Your reply to %1 was not sent").arg(title), device && !device->reachable ? tr("“%1” is not connected.").arg(device->name) : tr("The phone did not take it."),
+                                     device && !device->name.isEmpty() ? device->name : tr("Phone"));
             }
             Note* note = byKey(id, key);
             if (!note)

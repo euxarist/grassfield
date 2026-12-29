@@ -20,7 +20,7 @@
     <method name="Refresh"/>
     <method name="RequestPairing"><arg name="device" type="s" direction="in"/></method>
     <!-- accept false also takes back a pairing asked from here. -->
-    <method name="AnswerPairing"><arg name="device" type="s" direction="in"/><arg name="accept" type="b" direction="in"/></method>
+    <method name="AnswerPairing"><arg name="device" type="s" direction="in"/><arg name="accept" type="b" direction="in"/><arg name="code" type="s" direction="in"/></method>
     <method name="Unpair"><arg name="device" type="s" direction="in"/></method>
     <method name="SetPermission"><arg name="device" type="s" direction="in"/><arg name="permission" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
     <!-- A phone of "phones", by its Bluetooth address. -->

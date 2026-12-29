@@ -41,7 +41,7 @@ namespace gf::connect {
         Q_SCRIPTABLE QString State() const;
         Q_SCRIPTABLE void    Refresh();
         Q_SCRIPTABLE void    RequestPairing(const QString& device);
-        Q_SCRIPTABLE void    AnswerPairing(const QString& device, bool accept);
+        Q_SCRIPTABLE void    AnswerPairing(const QString& device, bool accept, const QString& code);
         Q_SCRIPTABLE void    Unpair(const QString& device);
         Q_SCRIPTABLE void    SetPermission(const QString& device, const QString& permission, bool on);
         Q_SCRIPTABLE void    SetCalls(const QString& address, bool on);

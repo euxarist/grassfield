@@ -87,7 +87,7 @@ ShellRoot {
 
     function explained(): void {
         report = search.detail.text;
-        check("something found: Explain", ids() === "explain copy");
+        check("something found: Explain, and where the measures would go: " + search.detail.message, ids() === "explain copy" && search.detail.message === "Explain: On this computer, with test:1b");
         search.runDetailAction("explain");
         check("it waits, over the measures", search.detail.state === "waiting" && ids() === "stop" && search.detail.text === report && search.detail.message.indexOf("test:1b") >= 0);
         when("the words", () => search.detail.state === "done", () => {
