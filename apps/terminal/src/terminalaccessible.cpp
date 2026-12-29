@@ -24,7 +24,11 @@ public:
     }
 
     // --- the text, as it was last told
-    QString text(QAccessible::Text what) const override { return QAccessibleQuickItem::text(what); }
+    QString text(QAccessible::Text what) const override
+    {
+        const QString own = QAccessibleQuickItem::text(what);
+        return own.isEmpty() && what == QAccessible::Name && view()->session() ? view()->session()->title() : own;
+    }
     QString text(int from, int to) const override { return view()->spokenText().mid(from, to - from); }
     int characterCount() const override { return int(view()->spokenText().size()); }
     int cursorPosition() const override { return qMax(0, view()->spokenCaret()); }

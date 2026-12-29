@@ -763,7 +763,10 @@ void TerminalView::key(QKeyEvent *e, bool press)
     if (bytes.isEmpty())
         return;
     if (!m_session->running()) {
-        if (press && !e->isAutoRepeat())
+        // Tab goes to the button that runs it again (Pane.qml); any other key closes the pane.
+        if (e->key() == Qt::Key_Tab || e->key() == Qt::Key_Backtab)
+            e->ignore();
+        else if (press && !e->isAutoRepeat())
             emit closeAsked();
         return;
     }

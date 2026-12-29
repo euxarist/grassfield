@@ -1,5 +1,6 @@
 #include "pty.h"
 
+#include <QDirIterator>
 #include <QFile>
 #include <cerrno>
 #include <climits>
@@ -197,6 +198,43 @@ QString processName(pid_t pid)
 {
     QFile f(QStringLiteral("/proc/%1/comm").arg(pid));
     return pid > 0 && f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+}
+
+QList<SessionProcess> sessionProcesses(pid_t leader, int master)
+{
+    char own[128] = {};
+    if (leader <= 0 || master < 0 || ::ptsname_r(master, own, sizeof own) != 0)
+        return {};
+    const auto holds = [&own](const QByteArray &descriptor) {
+        char target[128] = {};
+        const ssize_t n = ::readlink(descriptor.constData(), target, sizeof target - 1);
+        return n < 0 ? errno == EACCES : qstrcmp(target, own) == 0 || qstrcmp(target, "/dev/tty") == 0;
+    };
+    QList<SessionProcess> out;
+    for (QDirIterator it(QStringLiteral("/proc"), QDir::Dirs); it.hasNext();) {
+        it.next();
+        SessionProcess p;
+        p.pid = it.fileName().toInt();
+        const QByteArray folder = "/proc/" + it.fileName().toLatin1();
+        QFile stat(QFile::decodeName(folder + "/stat")), command(QFile::decodeName(folder + "/cmdline"));
+        if (p.pid <= 0 || !stat.open(QIODevice::ReadOnly))
+            continue;
+        // "pid (name) state ppid pgrp session …": the name may hold anything, so what follows is read from its last parenthesis.
+        const QByteArray line = stat.readAll();
+        const QList<QByteArray> fields = line.mid(line.lastIndexOf(')') + 2).split(' ');
+        if (fields.size() < 4 || fields.at(3).toInt() != leader || fields.at(0) == "Z")
+            continue;
+        p.stopped = fields.at(0) == "T";
+        p.parent = fields.at(1).toInt();
+        p.group = fields.at(2).toInt();
+        p.holds = holds(folder + "/fd/0") || holds(folder + "/fd/1") || holds(folder + "/fd/2");
+        if (command.open(QIODevice::ReadOnly))
+            p.commandLine = QString::fromUtf8(command.readAll().replace('\0', ' ')).trimmed();
+        if (p.commandLine.isEmpty())
+            p.commandLine = processName(p.pid);
+        out << p;
+    }
+    return out;
 }
 
 QString processDirectory(pid_t pid)

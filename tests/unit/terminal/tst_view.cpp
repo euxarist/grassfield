@@ -7,10 +7,16 @@
 #include "terminalview.h"
 
 #include <QClipboard>
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QSGRendererInterface>
 #include <QStandardPaths>
 #include <QStyleHints>
@@ -515,6 +521,13 @@ TEST(View, AnEndedPaneClosesWithAKey)
     QObject::connect(&pane.view, &TerminalView::closeAsked, [&] { ++closes; });
     pane.key(Qt::Key_Shift);
     EXPECT_EQ(closes, 0);
+    // Tab is for the button beside the reason: it is let go.
+    for (const int k : {Qt::Key_Tab, Qt::Key_Backtab}) {
+        QKeyEvent tab(QEvent::KeyPress, k, k == Qt::Key_Tab ? Qt::NoModifier : Qt::ShiftModifier, QStringLiteral("\t"));
+        QCoreApplication::sendEvent(&pane.view, &tab);
+        EXPECT_FALSE(tab.isAccepted());
+    }
+    EXPECT_EQ(closes, 0);
     pane.key(Qt::Key_Return, {}, QStringLiteral("\r"));
     EXPECT_EQ(closes, 1);
 }
@@ -599,6 +612,7 @@ TEST(Speech, APaneIsATerminalWithItsText)
     EXPECT_EQ(a->role(), QAccessible::Terminal);
     EXPECT_TRUE(a->state().focused);
     ASSERT_NE(a->textInterface(), nullptr);
+    EXPECT_EQ(a->text(QAccessible::Name), pane.session.title());
     int caret = 0;
     EXPECT_EQ(pane.session.screenText(&caret), QStringLiteral("first\nsecond"));
     EXPECT_EQ(caret, 12);
@@ -608,4 +622,42 @@ TEST(Speech, APaneIsATerminalWithItsText)
     pane.feed("\x1b[2J\x1b[H\u65E5\u672C x");
     pane.session.screenText(&caret);
     EXPECT_EQ(caret, 4) << "characters, not cells";
+}
+
+// The view as Pane.qml makes it: found by going down from the window, and named when the keyboard comes to it.
+TEST(Speech, AScreenReaderFindsThePane)
+{
+    TerminalView::registerType();
+    QFile pane(QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(QStringLiteral("../../../apps/terminal/qml/Pane.qml")));
+    ASSERT_TRUE(pane.open(QIODevice::ReadOnly));
+    const QRegularExpressionMatch made = QRegularExpression(QStringLiteral("createQmlObject\\(\"([^\"]+)\"")).match(QString::fromUtf8(pane.readAll()));
+    ASSERT_TRUE(made.hasMatch());
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData(made.captured(1).replace(QStringLiteral("\\n"), QStringLiteral("\n")).toUtf8(), QUrl());
+    QQuickWindow window;
+    const std::unique_ptr<QObject> object(component.create());
+    auto *view = qobject_cast<TerminalView *>(object.get());
+    ASSERT_NE(view, nullptr) << qPrintable(component.errorString());
+    view->setParentItem(window.contentItem());
+    QAccessibleInterface *root = QAccessible::queryAccessibleInterface(&window);
+    ASSERT_NE(root, nullptr);
+    ASSERT_EQ(root->childCount(), 1);
+    EXPECT_EQ(root->child(0)->object(), view);
+    EXPECT_EQ(root->child(0)->role(), QAccessible::Terminal);
+
+    static QObject *told;
+    told = nullptr;
+    const bool active = QAccessible::isActive();
+    QAccessible::setActive(true);
+    const auto before = QAccessible::installUpdateHandler([](QAccessibleEvent *e) {
+        if (e->type() == QAccessible::Focus)
+            told = e->object();
+    });
+    window.show();
+    window.requestActivate();
+    view->forceActiveFocus();
+    EXPECT_TRUE(waitFor([&] { return told == view; }));
+    QAccessible::installUpdateHandler(before);
+    QAccessible::setActive(active);
 }

@@ -917,8 +917,8 @@
         <translation>Certaines apps</translation>
     </message>
     <message>
-        <source>An app is read only as far as its makers described it. Terminal is not read.</source>
-        <translation>Une app n’est lue que si ses auteurs l’ont prévu. Le Terminal n’est pas lu.</translation>
+        <source>An app is read only as far as its makers described it.</source>
+        <translation>Une app n’est lue que si ses auteurs l’ont prévu.</translation>
     </message>
 </context>
 <context>
@@ -30984,16 +30984,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 (introuvable)</translation>
     </message>
     <message>
+        <source>These settings belong to a newer version of Terminal. They are left as they are, and none can be changed here.</source>
+        <translation>Ces réglages viennent d’une version plus récente de Terminal. Ils sont laissés tels quels, et aucun ne peut être changé ici.</translation>
+    </message>
+    <message>
+        <source>The settings file can’t be read: %1. It is left as it is, and no setting can be changed.</source>
+        <translation>Le fichier des réglages est illisible&#xa0;: %1. Il est laissé tel quel, et aucun réglage ne peut être changé.</translation>
+    </message>
+    <message>
         <source>This setting couldn’t be saved.</source>
         <translation>Ce réglage n’a pas pu être enregistré.</translation>
     </message>
     <message>
-        <source>These settings belong to a newer version of Terminal. They are left as they are.</source>
-        <translation>Ces réglages viennent d’une version plus récente de Terminal. Ils sont laissés tels quels.</translation>
+        <source>The original settings are back. The former file is kept: %1</source>
+        <translation>Les réglages d’origine sont revenus. L’ancien fichier est conservé&#xa0;: %1</translation>
     </message>
     <message>
-        <source>The settings file can’t be read. It is left as it is.</source>
-        <translation>Le fichier des réglages est illisible. Il est laissé tel quel.</translation>
+        <source>Restore Original Settings</source>
+        <translation>Rétablir les réglages d’origine</translation>
     </message>
     <message>
         <source>Text</source>
@@ -35764,6 +35772,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Not found</source>
         <translation>Introuvable</translation>
+    </message>
+    <message>
+        <source>Show All Panes</source>
+        <translation>Afficher tous les volets</translation>
     </message>
     <message>
         <source>Command Palette</source>

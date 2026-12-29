@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell.Io
 import Grassfield.Ui
 import "../services/PopupKinds.js" as PopupKinds
-import "TerminalJobs.js" as TerminalJobs
 
 // Confirmation for destructive session actions. Payload (Popups.data): title, message,
 // confirmLabel, action, args, destructive. Destructive actions focus Cancel first.
@@ -53,7 +52,7 @@ Dialog {
 
     Process {
         running: root.countsDown
-        command: ["ps", "-eo", "pid=,ppid=,pgid=,tpgid=,sid=,args="]
+        command: TerminalJobs.LISTING
         stdout: StdioCollector {
             onStreamFinished: root.jobs = TerminalJobs.running(text, (Compositor.toplevels ? Compositor.toplevels.values : []).map(t => Compositor.pidOf(t)))
         }
