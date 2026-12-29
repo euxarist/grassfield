@@ -2,6 +2,11 @@
 // before given back. The shell (shell/services/Emoji.qml) sends the paste's keys; this process knows when the window has read the
 // glyph, which no fixed delay can (a busy application reads it seconds later). It runs whether the history is on or off, keeps nothing
 // on the disk, and never reads a copy marked as a password.
+//
+// grassfield-clipboard-helper --address (docs/specs/connect.md CN-25): the clipboard lent the other way, to one copy that Grassfield asks a
+// browser for, the address of its page. The shell sends that window its own keys (the address, copy); this process reads the copy they make, only
+// when that window's process wrote it, and gives back what was there before. A private window marks what is copied in it as a password: its
+// address is not read.
 #pragma once
 
 #include "wlclient.h"
@@ -30,10 +35,14 @@ public:
     static constexpr int kKeysMs = 10000;
     // How long a window may take to read it after the keys.
     static constexpr int kUnreadMs = 10000;
+    // How long a browser may take to copy its page's address after the keys.
+    static constexpr int kCopyMs = 6000;
+    static constexpr qsizetype kAddressBytes = 4096;
 
     using Output = std::function<void(const QByteArray &line)>;
     using Quit = std::function<void(int code)>;
 
+    // `glyph` "": the address of a page is asked for instead.
     Insertion(QByteArray display, QString glyph, Output output, Quit quit, QObject *parent = nullptr);
     ~Insertion() override;
 
@@ -48,16 +57,17 @@ public:
     void shellGone();
 
 private:
-    enum class State { Keeping, Taking, Lent, GivenBack };
+    enum class State { Keeping, Taking, Lent, Reading, GivenBack };
     struct Writer;
 
     void selection(WaylandClipboard::Offer *offer);
     void readNext();
     void readable();
     void readEnded(bool whole);
+    void copied(WaylandClipboard::Offer *offer);
     void take();
     void send(const QByteArray &mime, int fd);
-    void giveBack(const char *outcome);
+    void giveBack(const QByteArray &outcome);
     void closeWriter(Writer *w);
     // Whether the process that reads what is written to `fd` is the window's (or the compositor, which reads for an X11 window).
     bool askedByWindow(int fd) const;
@@ -75,6 +85,7 @@ private:
     QByteArray m_type;
     QByteArray m_bytes;
     int m_fd = -1;
+    qint64 m_writer = 0; // who wrote the address, 0 not known
     QSocketNotifier *m_notifier = nullptr;
     QList<QPair<QByteArray, QByteArray>> m_kept;
     qint64 m_keptBytes = 0;

@@ -13,6 +13,14 @@ ShellRoot {
     id: root
 
     property int done: 0
+    property var words: []
+    Connections {
+        target: ContinuePage
+
+        function onSaid(text: string, symbol: string): void {
+            root.words = root.words.concat([text]);
+        }
+    }
     property string seen: ""
     // The stage of the staged shell (run.py puts it in qs.services).
     readonly property var stage: ResumeStage
@@ -87,6 +95,12 @@ ShellRoot {
         case "continue":
             SessionResume.continueOn(what[1], root.find(what[2]));
             break;
+        case "front":
+            root.stage.focusedToplevel = root.find(what[1]);
+            break;
+        case "page-key":
+            ContinuePage.key();
+            break;
         case "lock":
             SessionState.locked = what[1];
             break;
@@ -127,6 +141,9 @@ ShellRoot {
                 started: root.stage.started,
                 moved: root.stage.moved,
                 names: Settings.desktopNames,
+                asked: root.stage.asked,
+                words: root.words,
+                page: ContinuePage.outcome,
                 targets: root.stage.toplevels.values.map(t => [t.title, SessionResume.targetsFor(t).map(d => d.name)])
             });
             if (now === root.seen)

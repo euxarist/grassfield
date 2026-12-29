@@ -169,6 +169,8 @@ private:
     bool m_ownedPlainOnly = false;
     // Who holds the clipboard, as far as the kept copy is concerned. Lent: an emoji on its way to a window (insertion.h).
     enum class Holder { Unknown, App, Lent, Self };
+    // The next copy is the address of a page that Grassfield asks for (kNextPassesType): not recorded.
+    bool m_nextPasses = false;
     Holder m_holder = Holder::Unknown;
     // The last copy, while the application it was copied in holds the clipboard; then what the helper serves in its place.
     std::unique_ptr<KeptCopy> m_kept;

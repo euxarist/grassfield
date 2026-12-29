@@ -1269,6 +1269,14 @@ namespace {
         ASSERT_TRUE(window);
         EXPECT_EQ(window->window.pid, 7);
         EXPECT_EQ(window->window.url, QStringLiteral("file:///a.mkv"));
+        // A page, as a browser's address bar gives it: "|" stays as it is there. Nothing but the web, and no password in it.
+        const auto page = [&id](const QByteArray& url) { return shellRequest("{\"type\":\"page\",\"device\":\"" + id + "\",\"url\":\"" + url + "\"}"); };
+        ASSERT_TRUE(page("https://example.org/a?f=A|B&c=caf%C3%A9#top"));
+        EXPECT_EQ(page("https://example.org/a?f=A|B&c=caf%C3%A9#top")->url, QStringLiteral("https://example.org/a?f=A%7CB&c=caf%C3%A9#top"));
+        EXPECT_EQ(page("http://caf\u00e9.example/")->url, QStringLiteral("http://xn--caf-dma.example/"));
+        for (const QByteArray& bad : {QByteArray("file:///etc/hosts"), QByteArray("javascript:alert(1)"), QByteArray("tel:112"), QByteArray("intent://x#Intent;end"), QByteArray("https://"),
+                                      QByteArray("https://me:secret@example.org/"), QByteArray("grassfield-connect:abc"), QByteArray(""), "https://example.org/" + QByteArray(4100, 'a')})
+            EXPECT_FALSE(page(bad)) << bad.left(40).toStdString();
         const auto open = shellRequest(R"({"type":"windows","id":"0123456789abcdef","desktops":[{"name":"Work","windows":[{"app":"a","title":"t","pid":1},{"app":"b"}]},{"name":""}]})");
         ASSERT_TRUE(open);
         ASSERT_EQ(open->desktops.size(), 2);
@@ -1506,6 +1514,37 @@ namespace {
         EXPECT_EQ(call(method, {kPhone, QStringList{folder}}), QString());
         ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
         EXPECT_TRUE(QDir(m_dir.path() + QStringLiteral("/cache/outgoing")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+    }
+
+    TEST_F(OnABus, APageGoesToThePhone) {
+        paired();
+        FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
+        ASSERT_TRUE(shell.hello());
+        ASSERT_TRUE(unlocked());
+        const auto say = [&shell](int seq) {
+            shell.say("{\"type\":\"page\",\"seq\":" + QByteArray::number(seq) + ",\"device\":\"" + kPhone.toLatin1() + R"(","url":"https://example.org/recette?a=1#haut"})");
+            return shell.last(QStringLiteral("answer"), [seq](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == seq; });
+        };
+        const auto error = [&shell] { return shell.lines.value(QStringLiteral("answer")).value(QLatin1String("error")).toString(); };
+        ASSERT_TRUE(say(1));
+        EXPECT_EQ(error(), QString());
+        ASSERT_EQ(engine->shared.size(), 1);
+        EXPECT_EQ(engine->shared.first(), QStringList{QStringLiteral("https://example.org/recette?a=1#haut")});
+        EXPECT_TRUE(server.shown.isEmpty()); // the shell says that it left
+        // The engine does not take it: said, with the phone's name and not the page's.
+        engine->refuse.insert(QStringLiteral("shareUrls"));
+        ASSERT_TRUE(say(2));
+        EXPECT_NE(error(), QString());
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_FALSE(server.shown.first().value(3).toString().contains(QLatin1String("example.org")));
+        EXPECT_FALSE(server.shown.first().value(4).toString().contains(QLatin1String("example.org")));
+        // A phone that may not have files has no page either.
+        engine->refuse.clear();
+        const int before = int(engine->shared.size());
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("files"), false}), QString());
+        ASSERT_TRUE(say(3));
+        EXPECT_EQ(error(), QStringLiteral("unknown"));
+        EXPECT_EQ(engine->shared.size(), before);
     }
 
     TEST_F(OnABus, ATransferIsShownAndCanBeStopped) {

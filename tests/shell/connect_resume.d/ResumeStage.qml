@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 
 // The compositor and the launches of tests/shell/connect_resume.sh: run.py makes SessionResume.qml of the staged shell read this
-// singleton where it reads Compositor and starts a program. Desktops 1 and 2 are on OFF-1 at first, 1 shown.
+// singleton where it reads Compositor and starts a program, and ContinuePage.qml too. Desktops 1 and 2 are on OFF-1 at first, 1 shown.
 Singleton {
     id: root
 
@@ -14,6 +14,10 @@ Singleton {
     property var toplevels: ({values: []})
     // What was started, in order.
     property var started: []
+    // The window that has the keyboard, and what the compositor was asked (Lua).
+    property var focusedToplevel: null
+    property var asked: []
+    signal windowClosed(string address)
     // [title, desktop] of what was moved.
     property var moved: []
 
@@ -21,6 +25,7 @@ Singleton {
         property string appId
         property string title
         property int space
+        property string address
     }
     Component {
         id: window
@@ -35,6 +40,18 @@ Singleton {
     }
     function pidOf(toplevel: var): int {
         return 4242;
+    }
+    function addressOf(toplevel: var): string {
+        return toplevel ? toplevel.address : "";
+    }
+    function refreshToplevels(): void {
+    }
+    function activeWindow(): var {
+        return root.focusedToplevel ? {address: root.focusedToplevel.address, workspaceId: root.focusedToplevel.space} : null;
+    }
+    function dispatchRequest(request: string): bool {
+        root.asked = root.asked.concat([request]);
+        return request !== "";
     }
     function hyprlandToplevel(toplevel: var): var {
         return toplevel;
@@ -52,7 +69,7 @@ Singleton {
     }
     // A window opens, on the desktop shown.
     function open(appId: string, title: string, space: int): void {
-        root.toplevels = {values: root.toplevels.values.concat([window.createObject(root, {appId: appId, title: title, space: space || root.shown})])};
+        root.toplevels = {values: root.toplevels.values.concat([window.createObject(root, {appId: appId, title: title, space: space || root.shown, address: "a" + root.toplevels.values.length})])};
         root.topologyRevision++;
     }
 

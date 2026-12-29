@@ -448,6 +448,7 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         return;
     }
     stopLeaving();
+    const bool asked = std::exchange(m_nextPasses, false);
     if (!offer) {
         selectionEnded();
         if (!first && !m_leaving)
@@ -472,11 +473,17 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         // An emoji on its way to a window, or the copy it replaced, given back: decided when it was made. The process that lends the
         // emoji holds the former copy from then on; until it has given it back, ours is still the only one if it fails.
         const bool glyph = plan(offer->types, offer->tooMany).refusal == Refusal::Secret;
+        m_nextPasses = offer->types.contains(QByteArray(kNextPassesType));
         m_holder = glyph ? Holder::Lent : Holder::Unknown;
         if (!glyph)
             dropKept();
         m_wl->release(offer);
         m_recentId.clear();
+        return;
+    }
+    // The address of a page, asked for by Grassfield: the former copy comes back right after it.
+    if (asked) {
+        m_wl->release(offer);
         return;
     }
     const Plan p = plan(offer->types, offer->tooMany);

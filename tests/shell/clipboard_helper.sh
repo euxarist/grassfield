@@ -726,11 +726,12 @@ wait "$pid_e" 2>/dev/null
 check "a compositor without the lock notifier: unsupported, exit 3" "3 S|unsupported" "$? $(waitline "$tmp/e.out" '^S\|' 1)"
 
 # --- 12. An emoji's insertion (--insert, docs/specs/clipboard.md ES-7): lent for one paste, the former copy given back -----------
-# start_insert <name> <server> <glyph>: commands through ins_<name>, output $tmp/<name>.out
+# start_insert <name> <server> <glyph, "" for --address>: commands through ins_<name>, output $tmp/<name>.out
 start_insert() {
-  local name=$1
+  local name=$1 loan=(--address)
+  [[ -z $3 ]] || loan=(--insert "$3")
   mkfifo "$tmp/$name.in"
-  env -i PATH=/usr/bin:/bin "$helper" --insert "$3" --display "$tmp/$2.sock" <"$tmp/$name.in" >"$tmp/$name.out" 2>"$tmp/$name.err" &
+  env -i PATH=/usr/bin:/bin "$helper" "${loan[@]}" --display "$tmp/$2.sock" <"$tmp/$name.in" >"$tmp/$name.out" 2>"$tmp/$name.err" &
   pids+=($!)
   printf -v "pid_$name" '%s' "$!"
   exec {fd}>"$tmp/$name.in"
@@ -831,6 +832,93 @@ start_insert i6 ins 🚀
 wait "$pid_i6" 2>/dev/null
 check "insert: refused while the session is locked" "4 LOCKED" "$? $(cat "$tmp/i6.out")"
 srv ins UNLOCK
+
+# --- 12b. The address of a browser's page (--address, docs/specs/connect.md CN-25): one copy asked for, the former one given back ------
+page='https://example.org/recette?a=1&b=caf%C3%A9#haut'
+start_insert a1 ins ""
+start_announce_beside() { # what Connect hears of it: nothing
+  mkfifo "$tmp/annb.in"
+  env -i PATH=/usr/bin:/bin "$helper" --announce --display "$tmp/ins.sock" <"$tmp/annb.in" >"$tmp/annb.out" 2>"$tmp/annb.err" &
+  pids+=($!)
+  exec {annb}>"$tmp/annb.in"
+  echo R >&"$annb"
+  waitline "$tmp/annb.out" '^S\|ok' 5 >/dev/null
+}
+start_announce_beside
+check "address: the clipboard is lent" READY "$(said a1 READY 5)"
+ins a1 CANCEL
+said a1 'DONE cancelled' 5 >/dev/null
+srv ins "SELECT text/plain;charset=utf-8|hex:$(hex 'copied before') text/html|hex:$(hex '<b>copied before</b>')"
+sleep 0.2
+offers=$(count "$tmp/insh.out" '^O\|')
+heard=$(count "$tmp/annb.out" '^O\|')
+start_insert a2 ins ""
+said a2 READY 5 >/dev/null
+ins a2 "SENT $$"
+srv ins "SELECT text/plain;charset=utf-8|hex:$(hex "$page") text/plain|hex:$(hex "$page")"
+check "address: the page's, as the browser copied it" "ADDRESS $page" "$(said a2 'ADDRESS .*' 5)"
+sleep 0.2
+paste_is "address: the copy made before is back" ins "text/plain;charset=utf-8" "copied before"
+paste_is "address: in all its types" ins text/html "<b>copied before</b>"
+check "address: the history was asked nothing" "$offers" "$(count "$tmp/insh.out" '^O\|')"
+check "address: neither was Connect" "$heard" "$(count "$tmp/annb.out" '^O\|')"
+srv ins "SELECT text/plain|hex:$(hex 'copied after')"
+sleep 0.2
+check "address: the copy after it is one again, for both" "$((offers + 1)) $((heard + 1))" "$(count "$tmp/insh.out" '^O\|') $(count "$tmp/annb.out" '^O\|')"
+# A private window marks its copies as a password's: not read.
+receives=$(count "$tmp/ins.out" '^RECEIVE')
+srv ins "SELECT text/plain|hex:$(hex 'copied before')"
+start_insert a3 ins ""
+said a3 READY 5 >/dev/null
+receives=$(count "$tmp/ins.out" '^RECEIVE')
+ins a3 "SENT $$"
+srv ins "SELECT text/plain|hex:$(hex "$page") x-kde-passwordManagerHint|hex:$(hex secret)"
+check "address: a private window's is not told" "DONE private" "$(said a3 'DONE private' 5)"
+check "address: nor read" "$receives" "$(count "$tmp/ins.out" '^RECEIVE')"
+sleep 0.2
+paste_is "address: and what was copied is back" ins text/plain "copied before"
+# What is no address of a page: a text, two lines, a file, one too long.
+n=0
+for text in 'a word' "https://example.org/
+rm" file:///etc/hosts "https://example.org/$(printf 'a%.0s' {1..4200})"; do
+  n=$((n + 1))
+  start_insert "b$n" ins ""
+  said "b$n" READY 5 >/dev/null
+  ins "b$n" "SENT $$"
+  srv ins "SELECT text/plain|hex:$(hex "$text")"
+  check "address: not one ($n)" "DONE none" "$(said "b$n" 'DONE none' 5)"
+done
+sleep 0.2
+paste_is "address: and what was copied is back again" ins text/plain "copied before"
+# Another program's copy is not the window's.
+srv ins APP
+waitline "$tmp/ins.out" '^APP [0-9]' 5 >/dev/null
+start_insert a4 ins ""
+said a4 READY 5 >/dev/null
+ins a4 "SENT $$"
+srv ins "SELECT text/plain|hex:$(hex "$page")"
+check "address: copied by another program" "DONE none" "$(said a4 'DONE none' 5)"
+srv ins APP_END
+# A copy that the person makes before the keys left stays.
+start_insert a5 ins ""
+said a5 READY 5 >/dev/null
+taken=$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')
+srv ins "SELECT text/plain|hex:$(hex mine)"
+check "address: something was copied before the keys" "DONE cancelled" "$(said a5 'DONE cancelled' 5)"
+sleep 0.2
+check "address: that copy stays" "$taken" "$(count "$tmp/ins.out" '^SELECTION\|^CLEARED')"
+# A window that copies nothing; and nothing was there before: nothing is there after.
+srv ins "SELECT text/plain|hex:$(hex motdepasse) x-kde-passwordManagerHint|hex:$(hex secret)"
+start_insert a6 ins ""
+said a6 READY 5 >/dev/null
+ins a6 "SENT $$"
+check "address: a window that copies nothing is told" "DONE none" "$(said a6 'DONE none' 10)"
+# shellcheck disable=SC2154
+wait "$pid_a6" 2>/dev/null
+check "address: nothing to give back, it ends" 0 $?
+env -i PATH=/usr/bin "$helper" --address --insert x --display "$tmp/ins.sock" </dev/null >/dev/null 2>&1
+check "address: not with a glyph" 2 $?
+exec {annb}>&-
 stop_helper insh
 
 # --- 13. The last copy outlives its application (docs/specs/clipboard.md KC-1 to KC-10) ----------------------------------------

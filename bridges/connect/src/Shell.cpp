@@ -75,6 +75,14 @@ namespace gf::connect {
             case Kind::SendClipboard: m_engine.sendClipboard(request.device, answer(request.seq)); break;
             case Kind::ChooseFiles: choose(request.device); break;
             case Kind::Continue: m_sessions.continueOn(request.device, request.window, answer(request.seq)); break;
+            case Kind::Page:
+                m_engine.sharePage(request.device, request.url, [this, device = request.device, answered = answer(request.seq)](const QString& error) {
+                    const Device* to = m_engine.device(device);
+                    if (!error.isEmpty() && to)
+                        m_notices.say(tr("The page was not sent to “%1”").arg(to->name), to->reachable ? tr("It did not take it.") : tr("It is not connected."));
+                    answered(error);
+                });
+                break;
             case Kind::AskSession: m_sessions.ask(request.device, answer(request.seq)); break;
             case Kind::Take: m_sessions.take(request.device, request.id, request.items); break;
             case Kind::Windows: m_sessions.windows(request.id, request.desktops); break;

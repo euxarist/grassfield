@@ -18,16 +18,17 @@
 namespace gf::connect {
 
     struct ShellRequest {
-        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, Action, Continue, AskSession, Take, Windows };
+        enum class Kind { Hello, Lock, Changed, Copied, Ring, SendClipboard, ChooseFiles, Action, Continue, Page, AskSession, Take, Windows };
         Kind        kind   = Kind::Hello;
         int         seq    = 0;     // answered with the same number; 0: no answer wanted
         bool        locked = true;  // Lock
         bool        authorizing = false; // Lock: a password is asked for
         qint64      pid    = 0;     // Copied: the process the copy came from, 0 unknown
-        QString     device;         // Ring, SendClipboard, ChooseFiles, Continue, AskSession, Take
+        QString     device;         // Ring, SendClipboard, ChooseFiles, Continue, Page, AskSession, Take
         QString     id;             // Action: the activity; Take: the session; Windows: the question
         QString     action;         // Action: its button
         OpenWindow         window;   // Continue
+        QString            url;      // Page: http or https
         QList<OpenDesktop> desktops; // Windows
         QList<int>         items;    // Take
     };

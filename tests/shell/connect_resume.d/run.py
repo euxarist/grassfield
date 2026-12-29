@@ -42,13 +42,16 @@ def stage(tmp):
             (cfg / entry.name).symlink_to(entry)
     (cfg / "services").mkdir()
     for entry in (ROOT / "shell/services").iterdir():
-        if entry.name not in ("SessionResume.qml", "qmldir"):
+        if entry.name not in ("SessionResume.qml", "ContinuePage.qml", "qmldir"):
             (cfg / "services" / entry.name).symlink_to(entry)
     text = (ROOT / "shell/services/SessionResume.qml").read_text()
     text, compositor = re.subn(r"\bCompositor\b", "ResumeStage", text)
     text, launches = re.subn(r"\bApps\.(launch|openDetached|runCommands)\b", r"ResumeStage.\1", text)
     check("the stage replaces what it must", compositor > 10 and launches == 6, (compositor, launches))
     (cfg / "services/SessionResume.qml").write_text(text)
+    page, compositor = re.subn(r"\bCompositor\b", "ResumeStage", (ROOT / "shell/services/ContinuePage.qml").read_text())
+    check("the stage replaces what it must for a page", compositor > 5, compositor)
+    (cfg / "services/ContinuePage.qml").write_text(page)
     shutil.copy(HERE / "ResumeStage.qml", cfg / "services")
     (cfg / "services/qmldir").write_text((ROOT / "shell/services/qmldir").read_text() + "\nsingleton ResumeStage 1.0 ResumeStage.qml\n")
     shutil.copy(HERE / "resume.qml", cfg / "shell.qml")
@@ -56,6 +59,63 @@ def stage(tmp):
     apps.mkdir(parents=True)
     for ident, name in (("org.grassfield.Files", "Files"), ("org.grassfield.Preview", "Preview"), ("org.example.Web", "Web")):
         (apps / f"{ident}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\nIcon={ident}\n")
+    (apps / "org.example.Browser.desktop").write_text("[Desktop Entry]\nType=Application\nName=Browser\nExec=true\nIcon=web\nCategories=Network;WebBrowser;\n")
+    # The clipboard's helper (--address): it is ready, hears that the keys were sent, and answers with what the file "address" says.
+    helper = tmp / "helper"
+    helper.write_text(f"""#!/bin/sh
+case " $* " in *" --address "*) ;; *) exec cat >/dev/null ;; esac
+echo "$*" >> {tmp}/fake/helper
+echo READY
+while read -r line; do
+  echo "$line" >> {tmp}/fake/helper
+  case $line in SENT*) cat {tmp}/fake/address ;; CANCEL) echo "DONE cancelled"; exit 0 ;; esac
+done
+""")
+    helper.chmod(0o755)
+
+
+def page(service, do, seen, fake, now):
+    """The page of a browser goes on: on a phone, on another computer, by the menu's row and by the key."""
+    helper, address = fake / "helper", fake / "address"
+    url = "https://example.org/recette?a=1#haut"
+    address.write_text(f"ADDRESS {url}\n")
+    do("window", "org.example.Browser", "A recipe", 1)
+    seen("a browser's page goes on on any device that may have files", lambda s: s["targets"][-1] == ["A recipe", ["Phone", "Study"]])
+    do("continue", OTHER, "A recipe")
+    time.sleep(0.5)
+    check("no key goes to a window that has not the keyboard", now()["asked"] == [] and helper.read_text().split() == ["--address", "--display", "/nowhere/wayland-9"], now()["asked"])
+    do("front", "A recipe")
+    ask = service.asked()
+    check("the page goes to the phone", ask and ask["type"] == "page" and ask["device"] == OTHER and ask["url"] == url and ask["seq"] > 0, ask)
+    check("only a copy of that window is the address", helper.read_text().splitlines()[1] == "SENT 4242", helper.read_text())
+    got = seen("the browser's own keys, then the page has the keyboard back", lambda s: len(s["asked"]) == 2)["asked"]
+    check("for its window alone", '"CTRL", "L"' in got[0] and '"CTRL", "C"' in got[0] and "Escape" in got[1] and all('"address:0xa3"' in a and "hl.get_active_window()" in a for a in got), got)
+    check("nothing is said before the service answers", now()["words"] == [], now()["words"])
+    service.send(type="answer", seq=ask["seq"], error="")
+    seen("said when it left", lambda s: s["words"] == ["Sent to “Phone”"])
+    # The key sends the next one to the same device; a computer of ours is offered it.
+    do("page-key")
+    ask = service.asked()
+    check("the key: where the last one went", ask and ask["type"] == "page" and ask["device"] == OTHER, ask)
+    service.send(type="answer", seq=ask["seq"], error="failed")
+    do("continue", LAPTOP, "A recipe")
+    ask = service.asked()
+    check("another computer is offered the page", ask and ask["type"] == "continue" and ask["device"] == LAPTOP and ask["window"] == {
+        "app": "org.example.Browser", "name": "Browser", "title": "A recipe", "pid": 0, "url": url}, ask)
+    service.send(type="answer", seq=ask["seq"], error="")
+    seen("one that did not leave is not said to have (the service says why)", lambda s: s["words"] == ["Sent to “Phone”", "Sent to “Study”"])
+    # What does not go.
+    for line, words in (("DONE private", "A private page stays here"), ("DONE none", "No page address here"), ("DONE cancelled", "The page was not sent")):
+        address.write_text(line + "\n")
+        do("continue", OTHER, "A recipe")
+        seen(line, lambda s, words=words: s["words"][-1] == words)
+    check("nothing leaves then", service.silent())
+    do("front", "Budget")
+    do("page-key")
+    seen("an app that is no browser", lambda s: s["words"][-1] == "No web page in front")
+    do("front", "")
+    text = helper.read_text()
+    check("the address is in no line of the shell's", url not in text, text)
 
 
 def main():
@@ -75,6 +135,7 @@ def main():
         env = {"PATH": os.environ["PATH"], "HOME": str(tmp / "home"), "XDG_RUNTIME_DIR": str(tmp / "runtime"), "GRASSFIELD_DEV": "1",
                "XDG_DATA_HOME": str(tmp / "home/.local/share"), "XDG_DATA_DIRS": "/usr/share", "QS_NO_RELOAD_POPUP": "1",
                "GRASSFIELD_STATE_HOME": str(tmp / "state"), "GRASSFIELD_CONFIG_HOME": str(tmp / "config"),
+               "GRASSFIELD_CLIPBOARD_HELPER": str(tmp / "helper"), "GRASSFIELD_CLIPBOARD_DISPLAY": "/nowhere/wayland-9",
                "GRASSFIELD_CONNECT_SOCKET": str(folder / "connect.sock"), "CONNECT_FAKE": str(fake),
                "QT_QPA_PLATFORM": f"offscreen:configfile={tmp}/screens.json", "QML_IMPORT_PATH": f"{ROOT}/ui:{ROOT}/.dev/build/qml",
                "GRASSFIELD_TRANSLATIONS_DIR": f"{ROOT}/.dev/translations", "GRASSFIELD_LANG": os.environ.get("GRASSFIELD_LANG", "en")}
@@ -134,6 +195,8 @@ def main():
         check("Continue on", ask and ask["type"] == "continue" and ask["device"] == LAPTOP and ask["window"] == {"app": "org.grassfield.Files", "name": "Files", "title": "Budget", "pid": 4242, "url": ""}, ask)
         do("continue", OTHER, "Budget")
         check("not on a device that is no computer of ours", service.silent())
+
+        page(service, do, seen, fake, lambda: states[-1])
 
         # Locked, nothing is told.
         do("lock", True)

@@ -77,22 +77,28 @@ Singleton {
 
     // Asks what is open on `id`; `done(error)`: "" once sessionTold came, else why not. Nothing is asked while locked.
     function askSession(id: string, done: var): void {
-        if (SessionState.locked || !root.can(id, "session")) {
+        root.askFor("ask-session", id, "session", {}, done);
+    }
+    function askFor(type: string, id: string, ability: string, more: var, done: var): void {
+        if (SessionState.locked || !root.can(id, ability)) {
             done("unknown");
             return;
         }
         root.seq++;
         root.waiting = Object.assign({}, root.waiting, {[root.seq]: done});
-        root.send(Logic.deviceLine("ask-session", id, root.seq));
+        root.send(Logic.deviceLine(type, id, root.seq, more));
     }
     // Opens these items of the session `session` of `id` here: openAsked for each, when it is there.
     function take(id: string, session: string, items: var): void {
         root.send(Logic.deviceLine("take", id, 0, {id: session, items: items}));
     }
-    // Offers `window` ({app, name, title, pid, url}) to `id`. The service says it when that does not work.
-    function continueOn(id: string, window: var): void {
-        if (!SessionState.locked && root.can(id, "session"))
-            root.send(Logic.deviceLine("continue", id, 0, {window: window}));
+    // Offers `window` ({app, name, title, pid, url}) to `id`. The service says it when that does not work; `done(error)` as above.
+    function continueOn(id: string, window: var, done = error => {}): void {
+        root.askFor("continue", id, "session", {window: window}, done);
+    }
+    // The page `url` for the browser of `id` (ContinuePage.qml).
+    function sendPage(id: string, url: string, done: var): void {
+        root.askFor("page", id, "files", {url: url}, done);
     }
     // What is open here: [{name, windows: [{app, name, title, pid, url}]}], the answer to windowsAsked.
     function tellWindows(id: string, desktops: var): void {

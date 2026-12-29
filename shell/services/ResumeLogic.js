@@ -1,4 +1,5 @@
 .pragma library
+.import "../platform/Minimized.js" as Minimized
 
 // What SessionResume.qml decides (docs/specs/connect.md CN-14, CN-15; ADR-0103 lot C4): what is told of the session here, what is listed
 // of another computer's, and on which desktop each thing opens. Pure functions, unit-tested by tests/unit/tst_resume.qml.
@@ -15,6 +16,43 @@ function canContinue(app, url) {
 function carries(url) {
     return typeof url === "string" && /^(https?|file):\/\//.test(url);
 }
+
+// Whether an app is a browser, by the categories of its desktop entry: its page can go to a phone too (ContinuePage.qml). A web app in a
+// window of its own has no address to give.
+function isBrowser(categories) {
+    const list = typeof categories === "string" ? categories.split(";") : Array.from(categories || []);
+    return list.indexOf("WebBrowser") >= 0;
+}
+
+// The device the key sends the page to: where the last one went, the only one, or the only phone. null: the person says it in the menu.
+function pick(devices, last) {
+    const phones = devices.filter(d => d.kind === "phone");
+    return devices.find(d => d.id === last) || (devices.length === 1 ? devices[0] : phones.length === 1 ? phones[0] : null);
+}
+
+// Lua for Hyprland: `chords` ([[modifiers, key]]) one after the other, to the window `address` alone and only while it is the active one.
+// A letter goes by its place on the keyboard (config/hypr/grassfield/keys.lua, to_send). "" for no window.
+function keysRequest(address, chords) {
+    const hex = Minimized.normalizeAddress(address || "");
+    if (hex === "")
+        return "";
+    const quote = s => "\"" + s + "\"";
+    return "function() "
+        + "local w = hl.get_active_window(); "
+        + "if not w or (string.lower(tostring(w.address or \"\")):gsub(\"^0x\", \"\")) ~= " + quote(hex) + " then return end; "
+        + "local known, keys = pcall(require, \"grassfield.keys\"); "
+        + "local function send(mods, key, state) "
+        + "if known and type(keys) == \"table\" and keys.to_send then key = keys.to_send(key) end; "
+        + "hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = state, window = " + quote("address:0x" + hex) + " })) end; "
+        + "for i, c in ipairs({ " + chords.map(c => "{ " + quote(c[0]) + ", " + quote(c[1]) + " }").join(", ") + " }) do "
+        + "hl.timer(function() send(c[1], c[2], \"up\") end, { timeout = 100 * i - 50, type = \"oneshot\" }); "
+        + "if i == 1 then send(c[1], c[2], \"down\") else hl.timer(function() send(c[1], c[2], \"down\") end, { timeout = 100 * (i - 1), type = \"oneshot\" }) end "
+        + "end end";
+}
+
+// The page's address is selected and copied, as every browser has it; then the page has the keyboard back.
+const COPY_ADDRESS = [["CTRL", "L"], ["CTRL", "C"]];
+const LEAVE_ADDRESS = [["", "Escape"]];
 
 // What is told of the session: the desktops in order, each with its windows; one whose desktop is not known (minimized, hidden) goes
 // with the first. `desktops` [{id, name}] ("" when the person gave it none), `windows` [{desktop, app, name, title, pid, url}].

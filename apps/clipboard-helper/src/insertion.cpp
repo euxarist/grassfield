@@ -4,6 +4,7 @@
 
 #include <QSocketNotifier>
 
+#include <algorithm>
 #include <cerrno>
 
 #include <dirent.h>
@@ -34,7 +35,7 @@ Insertion::Insertion(QByteArray display, QString glyph, Output output, Quit quit
             take(); // with what was read in time
     });
     connect(&m_quiet, &QTimer::timeout, this, [this] { giveBack("DONE read"); });
-    connect(&m_unread, &QTimer::timeout, this, [this] { giveBack(m_read ? "DONE read" : m_sent ? "DONE unread" : "DONE cancelled"); });
+    connect(&m_unread, &QTimer::timeout, this, [this] { giveBack(m_read ? "DONE read" : !m_sent ? "DONE cancelled" : m_glyph.isEmpty() ? "DONE none" : "DONE unread"); });
 }
 
 Insertion::~Insertion()
@@ -58,7 +59,11 @@ int Insertion::start()
                                     {},
                                     [this](WaylandClipboard::Offer *offer, bool) { selection(offer); },
                                     [this](const QByteArray &mime, int out) { send(mime, out); },
-                                    [this] { m_quit(0); }, // another copy took the clipboard: nothing to give back any more
+                                    [this] {
+                                        // Another copy took the clipboard: nothing to give back any more, but for the one that was asked for.
+                                        if (!m_glyph.isEmpty() || m_state == State::GivenBack)
+                                            m_quit(0);
+                                    },
                                     [this](const QString &) { m_quit(1); },
                                 },
                                 this);
@@ -86,7 +91,7 @@ void Insertion::command(const QByteArray &line)
     } else if ((line == "SENT" || line.startsWith("SENT ")) && m_state == State::Lent) {
         m_sent = true;
         m_window = line.mid(5).toLongLong();
-        m_unread.start(kUnreadMs);
+        m_unread.start(m_glyph.isEmpty() ? kCopyMs : kUnreadMs);
     }
 }
 
@@ -107,6 +112,10 @@ void Insertion::selection(WaylandClipboard::Offer *offer)
         m_state = State::Lent;
         m_unread.start(kKeysMs);
         m_output("READY");
+        return;
+    }
+    if (m_state == State::Lent && m_glyph.isEmpty() && offer) {
+        copied(offer);
         return;
     }
     if (m_state != State::Keeping) {
@@ -136,7 +145,7 @@ void Insertion::selection(WaylandClipboard::Offer *offer)
     // The types the history reads come first, then the application's own ones, while there is time and room.
     m_toRead = plan.reads();
     for (const QByteArray &t : std::as_const(offer->types)) {
-        if (!m_toRead.contains(t) && t != ClipLogic::kPassingType && t != ClipLogic::kMarkerType && t != ClipLogic::kKeptType && t != "TARGETS" && t != "MULTIPLE" && t != "TIMESTAMP"
+        if (!m_toRead.contains(t) && t != ClipLogic::kPassingType && t != ClipLogic::kNextPassesType && t != ClipLogic::kMarkerType && t != ClipLogic::kKeptType && t != "TARGETS" && t != "MULTIPLE" && t != "TIMESTAMP"
             && t != "SAVE_TARGETS" && t != "DELETE")
             m_toRead << t;
     }
@@ -161,15 +170,28 @@ void Insertion::readNext()
 void Insertion::readable()
 {
     char chunk[65536];
+    const bool address = m_state == State::Reading;
     for (;;) {
-        const ssize_t n = ::read(m_fd, chunk, sizeof chunk);
+        qint64 writer = 0;
+        const ssize_t n = address ? WaylandClipboard::readNamed(m_fd, chunk, sizeof chunk, &writer) : ::read(m_fd, chunk, sizeof chunk);
         if (n > 0) {
             m_bytes.append(chunk, qsizetype(n));
-            if (m_keptBytes + m_bytes.size() <= kKeepBytes)
+            if (writer > 0)
+                m_writer = writer;
+            if (address ? m_bytes.size() <= kAddressBytes : m_keptBytes + m_bytes.size() <= kKeepBytes)
                 continue;
         } else if (n < 0 && errno == EINTR) {
             continue;
         } else if (n < 0 && errno == EAGAIN) {
+            return;
+        }
+        if (address) {
+            const QByteArray text = n == 0 ? m_bytes.trimmed() : QByteArray();
+            readEnded(false);
+            // The service reads it as an address (Peer.cpp, pageAddress); here, that it is one line that could be, and this window's.
+            const bool theirs = m_writer <= 1 || m_window <= 1 || m_writer == m_window || m_writer == m_compositor;
+            const bool line = std::none_of(text.cbegin(), text.cend(), [](char byte) { return static_cast<unsigned char>(byte) <= ' ' || byte == 0x7f; });
+            giveBack(theirs && line && (text.startsWith("https://") || text.startsWith("http://")) ? "ADDRESS " + text : QByteArray("DONE none"));
             return;
         }
         readEnded(n == 0);
@@ -194,6 +216,37 @@ void Insertion::readEnded(bool whole)
     m_bytes.clear();
 }
 
+// --- The address --------------------------------------------------------------------------------------------------------------
+
+// The copy that followed the keys.
+void Insertion::copied(WaylandClipboard::Offer *offer)
+{
+    const ClipLogic::Plan plan = ClipLogic::plan(offer->types, offer->tooMany);
+    if (!m_sent) {
+        // Somebody copied something before the keys left: it stays on the clipboard.
+        m_wl->release(offer);
+        m_state = State::GivenBack;
+        m_output("DONE cancelled");
+        m_quit(0);
+        return;
+    }
+    if (plan.refusal != ClipLogic::Refusal::None || plan.kind != ClipLogic::Kind::Text) {
+        m_wl->release(offer);
+        giveBack(plan.refusal == ClipLogic::Refusal::Secret ? "DONE private" : "DONE none");
+        return;
+    }
+    m_state = State::Reading;
+    m_offer = offer;
+    m_bytes.clear();
+    m_fd = m_wl->receive(offer, plan.reads().value(0), true);
+    if (m_fd < 0) {
+        giveBack("DONE none");
+        return;
+    }
+    m_notifier = new QSocketNotifier(m_fd, QSocketNotifier::Read, this);
+    connect(m_notifier, &QSocketNotifier::activated, this, [this] { readable(); });
+}
+
 // --- The glyph ----------------------------------------------------------------------------------------------------------------
 
 void Insertion::take()
@@ -203,6 +256,11 @@ void Insertion::take()
     m_wl->release(m_offer);
     m_offer = nullptr;
     m_state = State::Taking;
+    if (m_glyph.isEmpty()) {
+        if (!m_wl->setSelection({"x-kde-passwordManagerHint", ClipLogic::kPassingType, ClipLogic::kNextPassesType}))
+            m_quit(1);
+        return;
+    }
     // UTF-8 only: a glyph has no Latin-1 form. Marked as a password is, so that no clipboard history keeps it (this one knows it by
     // kPassingType).
     if (!m_wl->setSelection({"text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "x-kde-passwordManagerHint", ClipLogic::kPassingType}))
@@ -219,7 +277,7 @@ void Insertion::send(const QByteArray &mime, int fd)
         }
     } else if (mime == "x-kde-passwordManagerHint") {
         bytes = "secret";
-    } else if (mime != ClipLogic::kPassingType) {
+    } else if (mime != ClipLogic::kPassingType && !m_glyph.isEmpty()) {
         bytes = m_glyph.toUtf8();
         if (!m_sent && readCommands)
             readCommands();
@@ -304,18 +362,24 @@ void Insertion::closeWriter(Writer *w)
 
 // The end of the loan: the former copy goes back on the clipboard, and this process serves it until another one is made (as every
 // application serves what was copied from it).
-void Insertion::giveBack(const char *outcome)
+void Insertion::giveBack(const QByteArray &outcome)
 {
     if (m_state == State::GivenBack)
         return;
-    const bool lent = m_state == State::Lent || m_state == State::Taking;
+    const bool lent = m_state != State::Keeping;
+    readEnded(false);
+    m_wl->release(m_offer);
+    m_offer = nullptr;
     m_keepDeadline.stop();
     m_quiet.stop();
     m_unread.stop();
     m_state = State::GivenBack;
     m_output(outcome);
     if (!lent || m_kept.isEmpty()) {
-        m_quit(0); // nothing was taken, or nothing was there: the clipboard is empty again as this process ends
+        // Nothing was taken, or nothing was there: the clipboard is empty again as this process ends, once it is ours.
+        if (lent && m_glyph.isEmpty())
+            m_wl->setSelection({ClipLogic::kPassingType});
+        m_quit(0);
         return;
     }
     QList<QByteArray> types;

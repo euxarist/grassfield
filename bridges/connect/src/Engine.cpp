@@ -675,6 +675,12 @@ namespace gf::connect {
         act(kDevices + id + QStringLiteral("/share"), kShare, QStringLiteral("shareUrls"), {urls}, done);
     }
 
+    void Engine::sharePage(const QString& id, const QString& url, Done done) {
+        if (!open(id, QStringLiteral("files")) || isPeerAddress(url))
+            return done(QStringLiteral("unknown"));
+        act(kDevices + id + QStringLiteral("/share"), kShare, QStringLiteral("shareUrls"), {QStringList{url}}, done);
+    }
+
     bool Engine::hearsUs(const QString& id) const {
         return open(id, QStringLiteral("files")) && device(id)->supported.contains(kPeerPlugin);
     }

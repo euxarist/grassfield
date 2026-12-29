@@ -56,6 +56,7 @@ singleton Clipboard 1.0 Clipboard.qml
 singleton Touchpad 1.0 Touchpad.qml
 singleton Connect 1.0 Connect.qml
 singleton SessionResume 1.0 SessionResume.qml
+singleton ContinuePage 1.0 ContinuePage.qml
 singleton TilingHover 1.0 TilingHover.qml
 singleton TilingSuggest 1.0 TilingSuggest.qml
 singleton NotResponding 1.0 NotResponding.qml

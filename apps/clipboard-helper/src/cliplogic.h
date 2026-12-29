@@ -56,6 +56,8 @@ extern const char kKeptType[];
 // The type of what an insertion lends to the clipboard and of what it gives back (insertion.h): neither is a new copy, so the history
 // passes over them.
 extern const char kPassingType[];
+// Beside it: the next copy is asked for by Grassfield (the address of a page, insertion.h), and is no copy of the person's either.
+extern const char kNextPassesType[];
 
 enum class Kind { None, Text, Image, Files };
 // Why an offer is not read. Secret: a password-manager or nspasteboard.org hint (the data is never requested).

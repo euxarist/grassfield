@@ -25,7 +25,8 @@ namespace gf::connect {
                                                 {QStringLiteral("copied"), Kind::Copied},        {QStringLiteral("ring"), Kind::Ring},
                                                 {QStringLiteral("send-clipboard"), Kind::SendClipboard},
                                                 {QStringLiteral("choose-files"), Kind::ChooseFiles},     {QStringLiteral("ongoing-action"), Kind::Action},
-                                                {QStringLiteral("continue"), Kind::Continue},            {QStringLiteral("ask-session"), Kind::AskSession},
+                                                {QStringLiteral("continue"), Kind::Continue},            {QStringLiteral("page"), Kind::Page},
+                                                {QStringLiteral("ask-session"), Kind::AskSession},
                                                 {QStringLiteral("take"), Kind::Take},                    {QStringLiteral("windows"), Kind::Windows}};
         static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9a-f]{16}")));
         const QJsonObject object = QJsonDocument::fromJson(line).object();
@@ -80,6 +81,11 @@ namespace gf::connect {
                     return std::nullopt;
                 if (request.kind == Kind::Continue)
                     request.window = openWindow(object.value(QStringLiteral("window")).toObject());
+                if (request.kind == Kind::Page) {
+                    request.url = pageAddress(object.value(QStringLiteral("url")).toString());
+                    if (request.url.isEmpty())
+                        return std::nullopt;
+                }
                 if (request.kind != Kind::Take)
                     break;
                 request.id = object.value(QStringLiteral("id")).toString();
