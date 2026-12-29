@@ -5138,6 +5138,10 @@
         <translation>Suivant</translation>
     </message>
     <message>
+        <source>Continue the page on another device</source>
+        <translation>Continuer la page sur un autre appareil</translation>
+    </message>
+    <message>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
@@ -9334,6 +9338,37 @@
     <message>
         <source>Getting a copy to show…</source>
         <translation>Récupération d’une copie à montrer…</translation>
+    </message>
+</context>
+<context>
+    <name>ContinuePage</name>
+    <message>
+        <source>No device to continue on</source>
+        <translation>Aucun appareil où continuer</translation>
+    </message>
+    <message>
+        <source>No web page in front</source>
+        <translation>Aucune page web au premier plan</translation>
+    </message>
+    <message>
+        <source>Choose a device in the Window menu</source>
+        <translation>Choisissez un appareil dans le menu Fenêtre</translation>
+    </message>
+    <message>
+        <source>The page was not sent</source>
+        <translation>La page n’a pas été envoyée</translation>
+    </message>
+    <message>
+        <source>A private page stays here</source>
+        <translation>Une page privée reste ici</translation>
+    </message>
+    <message>
+        <source>No page address here</source>
+        <translation>Pas d’adresse de page ici</translation>
+    </message>
+    <message>
+        <source>Sent to “%1”</source>
+        <translation>Envoyée à «&#xa0;%1&#xa0;»</translation>
     </message>
 </context>
 <context>
@@ -40125,6 +40160,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 </context>
 <context>
     <name>gf::connect::Shell</name>
+    <message>
+        <source>The page was not sent to “%1”</source>
+        <translation>La page n’a pas été envoyée à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>It did not take it.</source>
+        <translation>Il ne l’a pas acceptée.</translation>
+    </message>
     <message>
         <source>Send to “%1”</source>
         <translation>Envoyer à «&#xa0;%1&#xa0;»</translation>
