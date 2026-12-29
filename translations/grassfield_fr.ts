@@ -17855,7 +17855,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Space freed: %1.</source>
-        <translation>Place libérée : %1.</translation>
+        <translation>Place libérée&#xa0;: %1.</translation>
     </message>
     <message>
         <source>%1 are kept: the installed versions. To remove them too: grassland clean all</source>
