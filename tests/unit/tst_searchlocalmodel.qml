@@ -479,6 +479,21 @@ TestCase {
         compare(streams.length, 1, "the same program as before");
     }
 
+    // A view that was open during the last look said the way before it: what was said counts, not what was last seen.
+    function test_askGoesWhereTheViewSaid() {
+        const held = name => 'LISTEN 0 128 127.0.0.1:11434 0.0.0.0:* users:(("' + name + '",pid=4242,fd=4))\n';
+        for (const [said, goes] of [["", false], ["socat", false], ["ssh", true]]) {
+            init();
+            identity.held = held("ssh");
+            const d = detector();
+            detectNow(d);
+            const ends = [];
+            d.ask({model: "llama3.2:3b", text: "hi", by: said}, {piece: () => {}, end: why => ends.push(why)});
+            compare(streams.length, goes ? 1 : 0, "said: " + said);
+            compare(ends, goes ? [] : ["moved"], "said: " + said);
+        }
+    }
+
     function test_askSendsTheTextAlone() {
         const text = "what's \"a lake\"?\n$(id) é";
         const a = asked("llama3.2:3b", text);

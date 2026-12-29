@@ -131,7 +131,8 @@ TestCase {
         xhr.open("GET", Qt.resolvedUrl("../../shell/shell.qml"), false);
         xhr.send();
         const text = xhr.responseText;
-        verify(/property: "attention"\s+value: root\.typedOver\b/.test(text));
+        // FocusReturn's holders: every surface that takes the keyboard for itself reports there (the feed, the tools of a capture, a menu).
+        verify(/property: "attention"\s+(\/\/.*\s+)?value: root\.typedOver \|\| Object\.keys\(FocusReturn\.holders\)\.length > 0\n/.test(text));
         const over = /readonly property bool typedOver: (.*)/.exec(text)[1];
         for (const one of ["root.fullAttention", "switcher.open", "layoutEditor.open", "partPicker.open"])
             verify(over.split(" || ").includes(one), one);

@@ -407,10 +407,10 @@ function create(deps) {
         });
     }
 
-    // ask({model, text, quick, room, picture, body}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
-    // request of another form (Say.js `body`). `piece` gets the answer as it comes; `end`
+    // ask({model, text, quick, room, picture, body, by}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
+    // request of another form (Say.js `body`); `by`: what the person was told that passes it on (`passedBy`), the last look's for none. `piece` gets the answer as it comes; `end`
     // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "moved"
-    // (another program than at the last look holds the port: the person was told another place), "model", "memory",
+    // (another program holds the port than the one the person was told), "model", "memory",
     // "silent" (STALL_MS without a word), "cut" (it ended before its end) or "failed". Nothing is called after it.
     // The listener is checked again right before the text leaves, whose it is and which program: the detection may be a minute old.
     function ask(request, on) {
@@ -449,8 +449,8 @@ function create(deps) {
                 end("absent");
                 return;
             }
-            if (passedOn(id) !== (from.by ?? "")) {
-                log("port " + PORT + " is held by another program than before, nothing sent");
+            if (passedOn(id) !== (request.by ?? from.by ?? "")) {
+                log("port " + PORT + " is held by another program than was said, nothing sent");
                 cache = null;
                 known = null;
                 end("moved");

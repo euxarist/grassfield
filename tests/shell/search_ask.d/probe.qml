@@ -119,6 +119,56 @@ ShellRoot {
         search.runDetailAction("again");
         when("the same question", ended, () => {
             check("then it goes, and says where", search.detail.state === "done" && search.detail.subtitle === "Through socat, with test:1b");
+            inAView();
+        });
+    }
+
+    // The stand-in takes another name while a view is open, and Search has looked again since: the view has said the old way.
+    function turned(name: string, then: var): void {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "http://127.0.0.1:11434/api/generate");
+        xhr.send(JSON.stringify({prompt: "turn into " + name}));
+        when("the stand-in's name " + name, () => xhr.readyState === XMLHttpRequest.DONE, () => {
+            search.localModel.detector.invalidate();
+            search.localModel.look();
+            when("a look that finds " + name, () => search.localModel.by === name, then);
+        });
+    }
+
+    function inAView(): void {
+        search.setQuery("summarize " + root.long);
+        search.activate(search.items.find(i => i.kind === "text"), false);
+        check("the view says where the text goes: " + search.detail.subtitle, search.detail.subtitle === "Through socat, with test:1b");
+        turned("ssh", () => {
+            search.runDetailAction(search.detail.actions[0].id);
+            when("the refusal of what an open view sends", ended, () => {
+                check("nor from a view that was open: " + JSON.stringify(search.detail), search.detail.state === "failed" && ids() === "again"
+                    && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through ssh, with test:1b");
+                check("every open view says the new way: " + JSON.stringify(search.details), search.details.length === 2 && search.details.every(l => l.subtitle === "Through ssh, with test:1b"));
+                search.runDetailAction("again");
+                check("the new way: read whole again first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(ids()));
+                search.runDetailAction(search.detail.actions[0].id);
+                when("the summary", ended, () => {
+                    check("then it goes", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
+                    aboutTheScreen();
+                });
+            });
+        });
+    }
+
+    // A long question about a text that is on the screen: the row cuts it, so it is read whole first too.
+    function aboutTheScreen(): void {
+        const about = search.screenText;
+        search.setQuery("");
+        about.text = "Words of the screen";
+        about.shown({id: about.textId, title: "Text on the Screen", subtitle: about.place, text: about.text, message: "", actions: about.actions()});
+        search.setQuery(root.long);
+        search.activate(search.items.find(i => i.kind === "about"), false);
+        check("a long question about the screen is shown whole first: " + JSON.stringify(search.detail), search.detail.text === root.long && ids() === "send");
+        search.runDetailAction("send");
+        when("the answer about the screen", ended, () => {
+            check("and goes when it is chosen", search.detail.id === about.answerId && search.detail.state === "done");
+            check("a sentence for the actions too: " + search.detail.title, search.readFirst("open " + root.long, () => {}) && search.detail.text === "open " + root.long && ids() === "send");
             finish();
         });
     }

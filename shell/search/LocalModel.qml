@@ -58,7 +58,7 @@ Scope {
         };
     }
 
-    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), picture (it goes to `reader`)}. "moved" is told once `by` is the new one,
+    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), picture (it goes to `reader`), by (what the person was told)}. "moved" is told once `by` is the new one,
     // so that the person reads where the model is now.
     function ask(request: var, on: var): var {
         return detector.ask(Object.assign({}, request, {

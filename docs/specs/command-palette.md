@@ -407,9 +407,10 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
 - **A program between Search and Ollama:** the listener's uid proves whose it is, not where the question goes: a way to another computer (`ssh -L`) or a
   container's (`rootlessport`) is the person's own too. Every row that sends something (a question, a text command, a picture, a file, Say, Explain) and Settings then name it, "Through ssh, with …", in the
   place of "On this computer" (`passedBy`, from `ss -Hltnp`); a program of the person's that has no name there, or no `ss`, is "a program that can’t be
-  named", never this computer. A question or a typed text command that its row does not show whole is then first shown whole, as for a service. Who holds
-  the port is read again right before the text leaves: when it is another program than was said, nothing is sent, and the view says where it would go
-  now (`moved`). Limit: a program that calls itself `ollama`, or one of the system account, is taken for Ollama.
+  named", never this computer. A question, about a text or a file too, a typed text command or a sentence of Say that its row does not show whole is then
+  first shown whole, as for a service. Each row and each view remembers what it said. Who holds the port is read again right before the text leaves:
+  when it is another program than was said there, nothing is sent, the open views say where it would go now (`moved`), and Try Again shows a long text
+  whole again. Limit: a program that calls itself `ollama`, or one of the system account, is taken for Ollama.
 - **Seen in a real Ollama 0.40.25 (2026-12-26, a small model made for the test, loopback only):** `/api/tags` entries also carry
   `capabilities`; an entry that has them without `completion` does not write text and is dropped. `/api/generate` answers one JSON
   object a line, `{"response", "done"}`; a model that is not there answers 404 with `{"error": "model '…' not found"}`. Search asked it

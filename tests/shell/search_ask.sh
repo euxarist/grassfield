@@ -100,8 +100,10 @@ desc="8 what went through it: each question once, when it was chosen, and none t
 check python3 -I - "$tmp/seen-passed" <<'PY'
 import json, sys
 seen = [json.loads(e["body"])["prompt"] for e in map(json.loads, open(sys.argv[1], encoding="utf-8")) if e["body"]]
-want = ["a long question " + "that goes on " * 20 + "to its end", "turn into socat", "a short one"]
-if seen != want:
+long = "a long question " + "that goes on " * 20 + "to its end"
+# The summary and the question about the screen hold Grassfield's own words too: their text is looked for.
+want = [long, "turn into socat", "a short one", "turn into ssh"]
+if seen[:4] != want or len(seen) != 6 or any(long not in s for s in seen[4:]) or "Words of the screen" not in seen[5]:
     sys.exit("seen: %r" % seen)
 PY
 exit $fail

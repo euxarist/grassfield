@@ -952,7 +952,8 @@ ShellRoot {
     Binding {
         target: SessionState
         property: "attention"
-        value: root.typedOver
+        // And whatever else holds the keyboard: the feed, where one replies, the tools of a capture, a menu.
+        value: root.typedOver || Object.keys(FocusReturn.holders).length > 0
     }
     readonly property bool typedOver: root.fullAttention || switcher.open || layoutEditor.open || partPicker.open
     LazyLoader {
