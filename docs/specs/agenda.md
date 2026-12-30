@@ -47,9 +47,9 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   are shown (`$XDG_STATE_HOME/grassfield/agenda`, 0700, files 0600; ADR-0020).
 - AG9. **The person's own answer** is found by their addresses: the ones the CalDAV server gives, the user name when it is one, the address inside Google's secret address, or the calendar's name when
   it is one.
-- AG10. **Times.** A `TZID` is the computer's own zone of that name, whatever the text says of it: an IANA name, the same behind a prefix (`/mozilla.org/20050126_1/Europe/Paris`), or Windows' name of
-  it. Any other is the zone the text describes. A time without a zone is on the computer's clock, as RFC 5545 has it. A repetition keeps its hour through a change of hour; an hour that does not exist
-  that day moves by the change.
+- AG10. **Times.** A `TZID` is the computer's own zone of that name, whatever the text says of it: an IANA name with a `/`, the same behind a prefix (`/mozilla.org/20050126_1/Europe/Paris`), `UTC`,
+  `GMT`, or Windows' name of it. An IANA name of one word (`EST`, `CET`, `Israel`) may be a program's own: the zone the text describes comes first, then the computer's. Any other is the zone the text
+  describes. A time without a zone is on the computer's clock, as RFC 5545 has it. A repetition keeps its hour through a change of hour; an hour that does not exist that day moves by the change.
 - AG11. **Meetings**: `link` is found in `CONFERENCE`, `X-GOOGLE-CONFERENCE`, `URL`, `LOCATION`, then `DESCRIPTION`, among the first 20 addresses of an event, and only for these services: Google Meet, Zoom, Teams, Webex, FaceTime, Jitsi (meet.jit.si, 8x8.vc),
   Whereby, GoTo, Chime, Proton Meet, visio.numerique.gouv.fr, Framatalk. The whole path has the shape of a meeting of that service (`ical.cpp`), once every `%` is resolved, and no `..`. What follows a `#` is kept for FaceTime and
   Proton Meet only. Any other address is not given.
@@ -71,6 +71,7 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   says so when it may be of the days asked for. One time of an event costs that time only: a changed one (`RECURRENCE-ID`) whose own hour is not known is left out, and the one it takes the place of is
   not shown; when the time that is replaced or taken away (`EXDATE`) is not known, the times of the event that it may be are left out, 14 hours before and 12 after, and a changed one whose own hour is
   known is shown; an added one (`RDATE`) is left out. A whole day needs no zone.
+  "This event and the next ones", in the old way of RFC 5545 (`RANGE=THISANDFUTURE`): the changed one is shown, and the next ones are left out, since they are no longer at their old hour. `partial` says so.
 
 ## Settings › Agenda
 - A page of the third group of the sidebar, with its own symbol (`calendar`). Nothing set up: what it is for, and Add an Account….

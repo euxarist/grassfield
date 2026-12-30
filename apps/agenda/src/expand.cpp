@@ -11,7 +11,9 @@
 #include <libical/ical.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <ctime>
+#include <limits>
 #include <memory>
 #include <tuple>
 #include <utility>
@@ -68,6 +70,7 @@ struct Event {
     QString title, place, link, answer = QStringLiteral("none");
     bool cancelled = false;
     Moment start, end, instance; // instance: RECURRENCE-ID, the occurrence this one takes the place of
+    bool forTheNextOnes = false; // it changes the ones after that too (RANGE=THISANDFUTURE)
     qint64 lastsMs = -1;         // DURATION
     QList<QByteArray> rules;
     QList<Line> more, except; // RDATE, EXDATE: thousands of times each, that are read when their event is worked out
@@ -238,15 +241,15 @@ public:
         else if (*there != text)
             there->clear(); // two of one name: nobody says which
     }
-    // Whether only the text says what it is.
-    bool isOwn(const QByteArray &tzid) const { return m_texts.contains(tzid) && !knownZone(tzid).isValid(); }
-    // Whether this computer knows the clock, without the text.
-    static bool isKnown(const Moment &m) { return m.utc || m.tzid.isEmpty() || knownZone(m.tzid).isValid(); }
+    // Whether this computer knows the clock of that name ("": its own, or UTC), whatever the text says.
+    static bool isKnown(const QByteArray &tzid) { return tzid.isEmpty() || (!isShortName(tzid) && knownZone(tzid).isValid()); }
+    // This computer's zone of that name: one with a short name only when the text does not say what it is.
+    QTimeZone known(const QByteArray &tzid) const { return isShortName(tzid) && m_made->of(m_texts.value(tzid)) ? QTimeZone() : knownZone(tzid); }
     // Whether nobody can say what hour it is there: the text does not describe the zone, or not as one. Its time is then only good to be compared
     // with another of the same clock, and is never shown. (True as well once there is no time left to look: the budget is late, then.)
-    bool isLost(const Moment &m) const { return !isKnown(m) && !m_made->of(m_texts.value(m.tzid)); }
-    // How long what the text says of it is; 0 when it does not have to be read.
-    qsizetype sizeOf(const QByteArray &tzid) const { return isOwn(tzid) ? m_texts.value(tzid).size() : 0; }
+    bool isLost(const Moment &m) const { return !isKnown(m.tzid) && !known(m.tzid).isValid() && !m_made->of(m_texts.value(m.tzid)); }
+    // How long what the text says of it is; 0 when it does not have to be read. This looks the name up, before the events have their time.
+    qsizetype sizeOf(const QByteArray &tzid) const { return isKnown(tzid) ? 0 : m_texts.value(tzid).size(); }
 
     qint64 msOf(const Moment &m) const { return msOf(m, m.date, m.time); }
     // The same clock as `like`, on another day.
@@ -255,8 +258,8 @@ public:
         if (like.utc)
             return QDateTime(date, time, QTimeZone::UTC).toMSecsSinceEpoch();
         if (!like.tzid.isEmpty()) {
-            if (const QTimeZone known = knownZone(like.tzid); known.isValid())
-                return at(date, time, known);
+            if (const QTimeZone zone = known(like.tzid); zone.isValid())
+                return at(date, time, zone);
             icaltimetype t = icalOf(date, time, false);
             int daylight = 0;
             icaltimezone *zone = own(like.tzid, date);
@@ -273,8 +276,8 @@ public:
             return utc;
         if (like.tzid.isEmpty())
             return utc.toTimeZone(m_here);
-        if (const QTimeZone known = knownZone(like.tzid); known.isValid())
-            return utc.toTimeZone(known);
+        if (const QTimeZone zone = known(like.tzid); zone.isValid())
+            return utc.toTimeZone(zone);
         icaltimetype t = icalOf(utc.date(), utc.time(), false);
         int daylight = 0;
         icaltimezone *zone = own(like.tzid, utc.date());
@@ -313,9 +316,10 @@ void readLine(Event *e, const Line &line)
         e->end = momentOf(line);
     else if (line.name == "DURATION")
         e->lastsMs = durationOf(line.value);
-    else if (line.name == "RECURRENCE-ID")
+    else if (line.name == "RECURRENCE-ID") {
         e->instance = momentOf(line);
-    else if (line.name == "RRULE" && e->rules.size() < 4)
+        e->forTheNextOnes = line.param("RANGE") == "THISANDFUTURE";
+    } else if (line.name == "RRULE" && e->rules.size() < 4)
         e->rules << line.value.left(2048);
     else if (line.name == "RDATE")
         e->more << line;
@@ -378,10 +382,10 @@ public:
     {
         m_out.clear();
         for (const QList<qsizetype> &events : namesOf(part)) {
-            QList<Moment> moved;
+            QList<const Event *> moved;
             for (const qsizetype i : events) {
                 if (const Event &e = m_events.at(i); e.instance.isValid() && !e.uid.isEmpty())
-                    moved << e.instance;
+                    moved << &e;
             }
             for (const bool one : {true, false}) { // the moved times, then the rest
                 for (const qsizetype i : events) {
@@ -459,7 +463,7 @@ private:
     {
         if (!m.isValid())
             return {};
-        return !Zones::isKnown(m) ? m.tzid + '\n' + QByteArray::number(m.date.toJulianDay() * kDayMs + m.time.msecsSinceStartOfDay()) : QByteArray::number(key(m));
+        return !Zones::isKnown(m.tzid) ? m.tzid + '\n' + QByteArray::number(m.date.toJulianDay() * kDayMs + m.time.msecsSinceStartOfDay()) : QByteArray::number(key(m));
     }
 
     // Each time of these lines; false once there is no time left.
@@ -488,9 +492,12 @@ private:
         return true;
     }
 
-    // `moved`: the times of it that another event of the same name takes the place of.
-    void expand(const Event &e, const QList<Moment> &moved)
+    // `moved`: the events of the same name that take the place of one time of it. One that changes the next ones too is not worked out for them:
+    // from there on nobody says their hour, and they may be as many days away as that one is (m_away).
+    void expand(const Event &e, const QList<const Event *> &moved)
     {
+        qint64 changed = std::numeric_limits<qint64>::max();
+        m_away = 0;
         const bool lost = !e.start.allDay && (m_zones.isLost(e.start) || m_zones.isLost(e.end));
         QSet<qint64> done, exceptDays;
         QList<qint64> unsure; // times that are left out, on a clock that is lost
@@ -504,10 +511,16 @@ private:
                 exceptDays << m.date.toJulianDay();
         };
         if (!e.instance.isValid()) {
-            for (const Moment &m : moved) {
+            for (const Event *one : moved) {
                 if (!m_budget->spend())
                     return;
+                const Moment &m = one->instance;
                 leave(m);
+                if (!one->forTheNextOnes)
+                    continue;
+                const qint64 from = e.start.allDay ? m.date.toJulianDay() * kDayMs : m.allDay ? m_zones.msOf(e.start, m.date, QTime(0, 0)) : m_zones.msOf(m);
+                changed = std::min(changed, from);
+                m_away = std::max(m_away, std::min<qint64>(std::abs(m.date.daysTo(one->start.date)), 366) + lasts(*one) / kDayMs);
             }
             if (!each(e.except, leave))
                 return;
@@ -523,7 +536,7 @@ private:
             if (count >= kMostOfOneEvent)
                 return m_budget->cut();
             // No clock is more than 14 hours before the one of UTC, nor 12 after.
-            isSure = isSure && std::none_of(unsure.begin(), unsure.end(), [k](qint64 u) { return k >= u - 14 * kHourMs && k <= u + 12 * kHourMs; });
+            isSure = isSure && k < changed && std::none_of(unsure.begin(), unsure.end(), [k](qint64 u) { return k >= u - 14 * kHourMs && k <= u + 12 * kHourMs; });
             if (add(e, k, date, isSure))
                 ++count;
         };
@@ -567,7 +580,7 @@ private:
         if (!m_budget->spend())
             return;
         // Days of the event's own clock that can touch the window.
-        const QDate first = m_window.from.addDays(-2 - lasts(e) / kDayMs), last = m_window.to.addDays(2);
+        const QDate first = m_window.from.addDays(-2 - lasts(e) / kDayMs - m_away), last = m_window.to.addDays(2 + m_away);
         // Every so many days or weeks since years ago: from a day before the first of those, a whole number of steps later, so that the same days are
         // named. Not a rule that counts its times, nor one that takes some of those of a week.
         QDate start = e.start.date;
@@ -618,13 +631,13 @@ private:
     // when it may be of these days.
     bool add(const Event &e, qint64 at, const QDate &date, bool isSure)
     {
-        const qint64 around = isSure ? 0 : kDayMs + 2 * kHourMs;
+        const qint64 around = isSure ? 0 : (1 + m_away) * kDayMs + 2 * kHourMs;
         Occurrence o;
         o.allDay = e.start.allDay;
         if (o.allDay) {
             o.firstDay = date;
             o.lastDay = date.addDays(lasts(e) / kDayMs - 1);
-            if (o.lastDay < m_window.from || o.firstDay >= m_window.to)
+            if (o.lastDay.addDays(around / kDayMs) < m_window.from || o.firstDay.addDays(-around / kDayMs) >= m_window.to)
                 return false;
             o.start = o.firstDay.startOfDay(m_here).toMSecsSinceEpoch();
             o.end = o.lastDay.addDays(1).startOfDay(m_here).toMSecsSinceEpoch();
@@ -660,6 +673,7 @@ private:
     Zones m_zones;
     Budget *m_budget;
     Window m_window;
+    qint64 m_away = 0; // days: how far from where it was a time may be, in the event that is worked out
     QList<Event> m_events;
     QList<QList<qsizetype>> m_names; // the events of each name; one without a name is alone
     QList<Occurrence> m_out;

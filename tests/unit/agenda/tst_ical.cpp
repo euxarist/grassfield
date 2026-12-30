@@ -165,6 +165,17 @@ TEST(Zones, NamesOfHereAndOfElsewhere)
     EXPECT_EQ(knownZone("/mozilla.org/20050126_1/America/Argentina/Buenos_Aires").id(), "America/Argentina/Buenos_Aires");
     EXPECT_EQ(knownZone("Romance Standard Time").id(), "Europe/Paris");
     EXPECT_EQ(knownZone("/freeassociation.sourceforge.net/UTC").id(), "UTC");
+    for (const char *word : {"EST", "CET", "Israel", "EST5EDT", "UTC", "GMT"}) {
+        EXPECT_EQ(knownZone(word).id(), word);
+        EXPECT_EQ(isShortName(word), word[0] != 'U' && word[0] != 'G') << word;
+    }
+    // Qt has a clock for these, that nobody gave them.
+    for (const char *word : {"Office2", "EST5", "Paris1", "UTC+1", "CST"}) {
+        EXPECT_FALSE(knownZone(word).isValid()) << word;
+        EXPECT_FALSE(isShortName(word)) << word;
+    }
+    EXPECT_FALSE(isShortName("Europe/Paris"));
+    EXPECT_FALSE(isShortName("Romance Standard Time"));
     EXPECT_FALSE(knownZone("Customized Time Zone").isValid());
     EXPECT_FALSE(knownZone("/example.test/Paris").isValid());
     EXPECT_FALSE(knownZone("/example.test/Europe/Paris/2").isValid());

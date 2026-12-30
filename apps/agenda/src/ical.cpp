@@ -75,7 +75,13 @@ QByteArray zoneName(const QByteArray &said)
     return name.size() > kMostZoneName ? QByteArray(kNoZone) : name;
 }
 
-// A line as it was, with the only two parameters that say how to read a time.
+// The occurrence that an event takes the place of, when it changes the next ones too.
+bool isForTheNextOnes(const Line &line)
+{
+    return line.name == "RECURRENCE-ID" && line.param("RANGE").compare("THISANDFUTURE", Qt::CaseInsensitive) == 0;
+}
+
+// A line as it was, with the only parameters that say how to read a time.
 void put(QByteArray *to, const Line &line)
 {
     *to += line.name;
@@ -83,6 +89,8 @@ void put(QByteArray *to, const Line &line)
         *to += ";TZID=\"" + zone + '"';
     if (line.param("VALUE").compare("DATE", Qt::CaseInsensitive) == 0)
         *to += ";VALUE=DATE";
+    if (isForTheNextOnes(line))
+        *to += ";RANGE=THISANDFUTURE";
     *to += ':' + line.value + "\r\n";
 }
 
@@ -112,6 +120,7 @@ void take(Event *event, const Line &line, const QStringList &me)
     if (line.name == "DTSTART" || line.name == "DTEND" || line.name == "RECURRENCE-ID") {
         event->start = event->start || line.name == "DTSTART";
         event->last = std::max(event->last, dayOf(line.value));
+        event->endless = event->endless || isForTheNextOnes(line);
     } else if (line.name == "RRULE" || line.name == "RDATE" || line.name == "DURATION") {
         // The end of a rule that says it (UNTIL); the others are kept, whatever they are.
         const QByteArray rule = line.value.toUpper();
@@ -347,11 +356,34 @@ QString meetingLink(const QString &said, int *left)
     return {};
 }
 
+namespace {
+
+// The names of this computer's zones that are one word. QTimeZone takes others for a zone: "Office2" for a clock two hours behind.
+const QSet<QByteArray> &oneWordZones()
+{
+    static const QSet<QByteArray> names = [] {
+        QSet<QByteArray> words;
+        for (const QByteArray &id : QTimeZone::availableTimeZoneIds()) {
+            if (!id.contains('/'))
+                words << id;
+        }
+        return words;
+    }();
+    return names;
+}
+
+} // namespace
+
+bool isShortName(const QByteArray &tzid)
+{
+    return !tzid.contains('/') && tzid != "UTC" && tzid != "GMT" && oneWordZones().contains(tzid);
+}
+
 QTimeZone knownZone(const QByteArray &tzid)
 {
     static const QRegularExpression shape(QStringLiteral("^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$")); // it names a file: no dot, no first slash
     const auto system = [](const QByteArray &id) {
-        return shape.match(QString::fromLatin1(id)).hasMatch() && QTimeZone::isTimeZoneIdAvailable(id) ? QTimeZone(id) : QTimeZone();
+        return shape.match(QString::fromLatin1(id)).hasMatch() && (id.contains('/') ? QTimeZone::isTimeZoneIdAvailable(id) : oneWordZones().contains(id)) ? QTimeZone(id) : QTimeZone();
     };
     const QByteArray id = tzid.trimmed();
     if (id.isEmpty() || id.size() > 200)
@@ -383,7 +415,7 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
     int zoneParts = 0;
     QHash<QByteArray, int> said; // the lines that the part has to have, and has
     bool zoneIsOne = true; // what is described may be a time zone
-    QHash<QByteArray, QByteArray> zones; // what the text says of each that this computer does not know; "" when that is no zone, or not always the same
+    QHash<QByteArray, QByteArray> zones; // what the text says of each that this computer does not know, or by a short name; "" when that is no zone, or not always the same
     QSet<QByteArray> zonesSeen;
     qsizetype zonesSize = 0;
     Event event;
@@ -417,15 +449,15 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             zoneIsOne = zoneIsOne && depth == 0;
             where = Outside;
             depth = 0;
-            const bool isNew = !zonesSeen.contains(name);
-            if (name.isEmpty() || name == kNoZone || (isNew && zonesSeen.size() >= kMostZonesSeen))
+            const bool isNew = !zonesSeen.contains(name), isShort = isShortName(name); // a few names: they are all looked at
+            if (name.isEmpty() || name == kNoZone || (isNew && !isShort && zonesSeen.size() >= kMostZonesSeen))
                 return true;
             zonesSeen << name;
             const QByteArray text = zoneIsOne ? zone : QByteArray();
             if (const auto there = zones.find(name); there != zones.end()) {
                 if (*there != text)
                     there->clear();
-            } else if (isNew && zones.size() < kMostZonesKept && !knownZone(name).isValid()) {
+            } else if (isNew && (isShort || (zones.size() < kMostZonesKept && !knownZone(name).isValid()))) {
                 zones.insert(name, text);
                 zonesSize += text.size() + 300;
             }

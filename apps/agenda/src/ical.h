@@ -41,6 +41,9 @@ bool isMeetingLink(const QString &address);
 // The time zone a TZID names for this computer: "Europe/Paris", the same behind a prefix ("/mozilla.org/20050126_1/Europe/Paris"), or
 // Windows' name of it ("Romance Standard Time"). Not valid for any other: the text itself then says what the zone is (VTIMEZONE), or nobody.
 QTimeZone knownZone(const QByteArray &tzid);
+// "EST", "CET", "Israel": this computer has a zone of that name, but a program may give such a word to a zone of its own. What the text says of it
+// comes first. Not "UTC" nor "GMT".
+bool isShortName(const QByteArray &tzid);
 
 struct Kept {
     bool calendar = false; // the text is an iCalendar one

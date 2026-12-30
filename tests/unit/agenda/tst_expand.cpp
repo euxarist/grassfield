@@ -716,6 +716,94 @@ TEST(Hours, AreNeverGuessed)
     EXPECT_TRUE(whole);
 }
 
+TEST(Hours, OfAShortName)
+{
+    // "EST" is five hours behind all year for this computer. A program may give the name to a zone with a summer.
+    const QDate day(2027, 7, 1);
+    bool whole = false;
+    const auto shown = [&](const QByteArray &zone, const QByteArray &name) {
+        return everywhere(QByteArray(calendar(zone + event("DTSTART;TZID=Eastern:20270701T100000\r\nDTEND;TZID=Eastern:20270701T110000\r\n"))).replace("Eastern", name), day, 1, &whole);
+    };
+    const QStringList summer{QStringLiteral("01 14:00-15:00")}, winter{QStringLiteral("01 15:00-16:00")};
+    const QByteArray none = "BEGIN:VTIMEZONE\r\nTZID:Eastern\r\nEND:VTIMEZONE\r\n", other = eastern().replace("-0400", "-0300");
+    EXPECT_EQ(shown(eastern(), "EST"), summer);
+    EXPECT_TRUE(whole);
+    EXPECT_EQ(shown(eastern(), "Israel"), summer);
+    // The text does not say it, or not as a zone, or in two ways: this computer's.
+    for (const QByteArray &no : {QByteArray(), none, eastern("BYMONTH=3;"), eastern() + other, other + eastern(), eastern() + none}) {
+        EXPECT_EQ(shown(no, "EST"), winter) << no.constData();
+        EXPECT_TRUE(whole);
+    }
+    // However many others there are.
+    QByteArray others;
+    for (int i = 0; i < 1200; ++i)
+        others += eastern().replace("Eastern", "Z-" + QByteArray::number(i));
+    EXPECT_EQ(shown(others + eastern(), "EST"), summer);
+    // The names of places, UTC and Windows' names are this computer's.
+    EXPECT_EQ(shown(eastern(), "America/Panama"), winter);
+    EXPECT_EQ(shown(eastern(), "UTC"), QStringList{QStringLiteral("01 10:00-11:00")});
+    EXPECT_EQ(shown(eastern(), "SA Pacific Standard Time"), winter);
+    // A word that is no zone is no clock.
+    EXPECT_EQ(shown(eastern(), "Office2"), summer);
+    EXPECT_EQ(shown({}, "Office2"), QStringList());
+    EXPECT_FALSE(whole);
+    // The same occurrence, by the same name: a time that was moved, one that was taken away.
+    EXPECT_EQ(everywhere(QByteArray(calendar(eastern() + event("DTSTART;TZID=Eastern:20270628T100000\r\nRRULE:FREQ=DAILY;COUNT=9\r\nEXDATE;TZID=Eastern:20270702T100000\r\n")
+                                             + event("RECURRENCE-ID;TZID=Eastern:20270701T100000\r\nDTSTART;TZID=Eastern:20270701T120000\r\n"))).replace("Eastern", "EST"), day, 3, &whole),
+              (QStringList{QStringLiteral("01 16:00-16:00"), QStringLiteral("03 14:00-14:00")}));
+    EXPECT_TRUE(whole);
+}
+
+TEST(Hours, OfTheNextOnesAreNotTheOldOnes)
+{
+    // "This event and the next ones": the changed one is shown, those before it too, and nobody says the hour of the next ones.
+    bool whole = false;
+    const auto shown = [&whole](const QByteArray &rule, const QByteArray &changed, const QDate &from, int days) {
+        return everywhere(calendar(event("DTSTART;TZID=Europe/Paris:20270104T100000\r\nSUMMARY:a\r\nRRULE:" + rule + "\r\n") + event("SUMMARY:b\r\n" + changed)), from, days, &whole);
+    };
+    const QByteArray weekly = "FREQ=WEEKLY", id = "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270118T100000\r\n", moved = "DTSTART;TZID=Europe/Paris:20270118T120000\r\n";
+    const QStringList first{QStringLiteral("04 09:00-09:00 a"), QStringLiteral("11 09:00-09:00 a"), QStringLiteral("18 11:00-11:00 b")};
+    EXPECT_EQ(shown(weekly, id + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_FALSE(whole);
+    EXPECT_EQ(shown(weekly, QByteArray(id).replace(";RANGE=THISANDFUTURE", ";range=ThisAndFuture") + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_EQ(shown(weekly, QByteArray(id).replace(";RANGE=THISANDFUTURE", "") + moved, QDate(2027, 1, 1), 31), first + QStringList{QStringLiteral("25 09:00-09:00 a")});
+    EXPECT_TRUE(whole);
+    // Written in UTC, or as a day.
+    EXPECT_EQ(shown(weekly, "RECURRENCE-ID;RANGE=THISANDFUTURE:20270118T090000Z\r\n" + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_EQ(shown(weekly, "RECURRENCE-ID;RANGE=THISANDFUTURE;VALUE=DATE:20270118\r\n" + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_EQ(everywhere(calendar(event("DTSTART;TZID=Europe/Paris:20270104T200000\r\nRRULE:FREQ=DAILY\r\n") + event("RECURRENCE-ID;RANGE=THISANDFUTURE;VALUE=DATE:20270106\r\nDTSTART:20270106T080000Z\r\n")),
+                         QDate(2027, 1, 1), 31, &whole), (QStringList{QStringLiteral("04 19:00-19:00"), QStringLiteral("05 19:00-19:00"), QStringLiteral("06 08:00-08:00")}));
+    // On a clock that nobody describes: from the first one that it may be.
+    EXPECT_EQ(shown("FREQ=DAILY", "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Nowhere:20270107T010000\r\nDTSTART:20270107T110000Z\r\n", QDate(2027, 1, 1), 31),
+              (QStringList{QStringLiteral("04 09:00-09:00 a"), QStringLiteral("05 09:00-09:00 a"), QStringLiteral("06 09:00-09:00 a"), QStringLiteral("07 11:00-11:00 b")}));
+    EXPECT_FALSE(whole);
+    // Long after the change, which is over; not before it.
+    EXPECT_EQ(shown(weekly, id + moved, QDate(2028, 6, 1), 20), QStringList());
+    EXPECT_FALSE(whole);
+    EXPECT_EQ(shown(weekly, id + moved, QDate(2027, 1, 4), 7), first.mid(0, 1));
+    EXPECT_TRUE(whole);
+    // The next ones may be as far from their old day as that one is, and last as long.
+    const QByteArray monthly = "FREQ=MONTHLY;COUNT=3";
+    shown(monthly, "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270204T100000\r\nDTSTART;TZID=Europe/Paris:20270220T100000\r\n", QDate(2027, 3, 18), 5);
+    EXPECT_FALSE(whole);
+    shown(monthly, "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270204T100000\r\nDTSTART;TZID=Europe/Paris:20270204T100000\r\nDURATION:P16D\r\n", QDate(2027, 3, 18), 5);
+    EXPECT_FALSE(whole);
+    shown(monthly, "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270204T100000\r\nDTSTART;TZID=Europe/Paris:20270204T120000\r\n", QDate(2027, 3, 18), 5);
+    EXPECT_TRUE(whole); // the last one was on the 4th
+    // A time that another event moves alone is known.
+    EXPECT_EQ(everywhere(calendar(event("DTSTART:20270104T090000Z\r\nRRULE:FREQ=WEEKLY\r\n") + event("RECURRENCE-ID;RANGE=THISANDFUTURE:20270111T090000Z\r\nDTSTART:20270111T100000Z\r\n")
+                                  + event("RECURRENCE-ID:20270118T090000Z\r\nDTSTART:20270119T080000Z\r\n")), QDate(2027, 1, 1), 31, &whole),
+              (QStringList{QStringLiteral("04 09:00-09:00"), QStringLiteral("11 10:00-10:00"), QStringLiteral("19 08:00-08:00")}));
+    EXPECT_FALSE(whole);
+    // Whole days.
+    for (const char *when : {";VALUE=DATE:20270118", ":20270118T000000", ";TZID=Europe/Paris:20270118T000000"}) {
+        EXPECT_EQ(of("DTSTART;VALUE=DATE:20270104\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:1\r\nRECURRENCE-ID;RANGE=THISANDFUTURE" + QByteArray(when) + "\r\nDTSTART;VALUE=DATE:20270120\r\n",
+                     QDate(2027, 1, 1), 31),
+                  (QStringList{QStringLiteral("04/01+0"), QStringLiteral("11/01+0"), QStringLiteral("20/01+0")}))
+            << when;
+    }
+}
+
 TEST(Hours, DoNotDependOnThisComputer)
 {
     // A zone that is damaged in any way is still one or is none: the clock of this computer never takes its place (everywhere() looks).
