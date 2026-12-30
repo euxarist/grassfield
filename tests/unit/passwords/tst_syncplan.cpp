@@ -6,6 +6,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <ctime>
+#include <functional>
 
 using namespace passwords;
 using kdbx::changedAt;
@@ -357,6 +360,52 @@ TEST_F(SyncPlanTest, TwoEntriesOfOneLogin)
 }
 
 // Whoever carries the file puts back the one of last week, whole and with the right password: what it says is older than what was known.
+// The work grows with the logins, not with their square: the window waits for it.
+TEST_F(SyncPlanTest, FourThousandLogins)
+{
+    constexpr int kAll = 4000;
+    constexpr int kTimes = 5; // the time of the first run, which looks at each of them once; two or three here, and ten or more where each looks for itself in the others
+    QList<Entry> items;
+    QHash<QString, QByteArray> secrets;
+    for (int i = 0; i < kAll; ++i) {
+        const QString id = QString::number(i);
+        items.append(login(qPrintable(id), qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", 100));
+        secrets.insert(id, "x");
+    }
+    // (of the processor: what else runs on the machine does not count)
+    std::clock_t start = 0;
+    const auto timed = [&](const char *what) {
+        const double ms = 1000.0 * double(std::clock() - start) / CLOCKS_PER_SEC;
+        std::printf("  %s: %.0f ms\n", what, ms);
+        return ms;
+    };
+    start = std::clock();
+    auto done = plan(items, secrets);
+    const double first = timed("the first time");
+    EXPECT_LT(first, 5000);
+    const auto took = [&](const char *what) { EXPECT_LT(timed(what), kTimes * std::max(first, 100.0)) << what; };
+    ASSERT_EQ(done->waiting.size(), kAll);
+    const QList<Pair> pairs = done->waiting;
+    // An older file came back, and none of them is in it.
+    SetUp();
+    start = std::clock();
+    done = plan(items, secrets, pairs, SyncPlan::Gone::Ask, true);
+    took("all of them missing in the file");
+    EXPECT_EQ(done->sent, kAll);
+    // Another device has them all too, and made its own entries.
+    for (int i = 0; i < kAll; ++i)
+        put(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x", 90);
+    start = std::clock();
+    plan(items, secrets, pairs);
+    took("two of each");
+    EXPECT_EQ(kdbx::places(*file).size(), kAll);
+    start = std::clock();
+    done = plan({}, {}, pairs, SyncPlan::Gone::Delete);
+    took("all of them deleted");
+    EXPECT_EQ(done->removed, kAll);
+    EXPECT_TRUE(kdbx::places(*file).isEmpty());
+}
+
 TEST_F(SyncPlanTest, AFileFromBeforeChangesNothingHere)
 {
     const QString there = put("https://a.example", "ana", "last week's", 100), also = put("https://b.example", "ana", "last week's too", 100);

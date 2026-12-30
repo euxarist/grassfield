@@ -5,6 +5,7 @@
 #include "kdbx.h"
 
 #include <QHash>
+#include <QMap>
 
 namespace passwords::kdbx {
 
@@ -62,18 +63,19 @@ int compare(const Node &a, const Node &b);
 
 // In the first group; nullptr when the file has none.
 Node *addEntry(File &file, qint64 changed);
-// An entry that is known and is missing, or that is in the recycle bin: there again under its own number, later than what says that it went. One that
-// is in its place is as it is.
-// nullptr when the file has no group.
-Node *putBack(File &file, const QString &uuid, qint64 changed, qint64 placed);
+// An entry that is known and is missing (`was` has none), or that is in the recycle bin: there again under its own number. `placed`: later than what says that
+// it went. nullptr when the file has no group.
+Node *putBack(File &file, const QString &uuid, const Place &was, qint64 changed, qint64 placed);
 // To the recycle bin when it holds more than a login (notes, other fields, attachments) and the file has a bin; else it goes, and the file says so.
 // `when`: just after the version that is meant, so that one that another device changed since stays. (KeePassDX takes only a later date than the entry's
-// for a deletion.)
+// for a deletion.) `deleted`: for many of them, what markDeleted() is to be told at the end.
+using Deletions = QMap<QString, qint64>;
 void removeEntry(File &file, const Place &place, qint64 when);
-// An entry that is not there: so that no copy brings it back.
-void markDeleted(File &file, const QString &uuid, qint64 when);
+void removeEntry(File &file, const Place &place, qint64 when, Deletions *deleted);
+// Entries that are not there: so that no copy brings them back.
+void markDeleted(File &file, const Deletions &all);
 // Two entries for one login, the second one with nothing but it: what it says and what it said are in the history of the first one, and it goes.
-void fold(File &file, Node &into, const Place &place);
+void fold(File &file, Node &into, const Place &place, Deletions *deleted);
 bool isPlain(const Node &entry);
 
 // Another copy of the same file, whose changes are brought into this one: for each entry the newer version is the entry and the older one is in its

@@ -3,7 +3,7 @@
 // once they have the same file, whatever happened before.
 #pragma once
 
-#include "kdbx.h"
+#include "kdbxentries.h"
 #include "passwordlogic.h"
 
 #include <QHash>
@@ -107,6 +107,7 @@ private:
     };
 
     void read();
+    bool isThere(const QString &uuid) const;
     static bool isLater(const FileLogin &a, const FileLogin &b);
     void meet(Here &here, const QByteArray &secret);
     void edit(kdbx::Node &entry, const Entry &item, const QByteArray &secret, qint64 when);
@@ -123,7 +124,8 @@ private:
     // The file, as it is now.
     QHash<QString, FileLogin> m_logins; // by entry
     QMap<QString, QString> m_newest; // name -> the entry that stands for all that have it
-    QSet<QString> m_there; // every entry that is not in the recycle bin
+    QHash<QString, kdbx::Place> m_places; // every entry, those of the recycle bin too
+    QHash<QString, qint64> m_gone; // what the file said was deleted, when it came
     QSet<QString> m_written; // the entries that have something of the Vault that the file on the disk does not
     QList<Pair> m_leaveFile, m_traces;
     QSet<QString> m_held; // the names that wait for an answer

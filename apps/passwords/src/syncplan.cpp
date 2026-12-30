@@ -77,7 +77,7 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         m_same.insert(item, it.key());
     }
     read();
-    const QHash<QString, qint64> goneThere = kdbx::gone(file);
+    m_gone = kdbx::gone(file);
 
     // The item of a pair is the one it was made with, or it has the name of the entry, which makes them one login whatever its number was.
     const auto itself = [&](const Pair &pair) {
@@ -115,7 +115,7 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         // Deleted here. What changed there since stays, and comes back; a login that was saved again under that name meets the entry below.
         const auto login = m_logins.constFind(pair.uuid);
         if (login == m_logins.constEnd()) {
-            if (!m_there.contains(pair.uuid) && !goneThere.contains(pair.uuid))
+            if (!isThere(pair.uuid) && !m_gone.contains(pair.uuid))
                 traces.append(pair);
         } else if (const QString key = keyOf(*login); !m_items.contains(key) && m_logins.value(m_newest.value(key)).changed <= pair.entryChanged) {
             fromVault.append(pair);
@@ -134,14 +134,14 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             here->elsewhere = keyOf(*login) != keyOf(here->item);
             if (!here->moved && !here->old && newest == pair.uuid && login->changed == pair.entryChanged && login->placed >= pair.entryPlaced && !kdbx::isOfOneSecond(*login->entry))
                 here->fate = Here::Quiet;
-        } else if (m_there.contains(pair.uuid)) {
+        } else if (isThere(pair.uuid)) {
             // Its entry has no address or no password any more.
             if (newest.isEmpty() && !here->moved)
                 here->fate = Here::Keep;
         } else {
             // Deleted there, and the login did not change here since. An entry that is only missing (an older copy of the file came back) was not deleted,
             // nor one that was seen there, or changed, after its deletion.
-            here->deleted = !older && !here->moved && goneThere.contains(pair.uuid) && goneThere.value(pair.uuid) > std::max(pair.entryPlaced, pair.entryChanged);
+            here->deleted = !older && !here->moved && m_gone.value(pair.uuid) > std::max(pair.entryPlaced, pair.entryChanged);
             if (here->deleted && newest.isEmpty()) {
                 fromFile.append(here.key());
                 fileAsked = fileAsked || pair.asked;
@@ -195,10 +195,11 @@ void SyncPlan::read()
 {
     m_logins.clear();
     m_newest.clear();
-    m_there.clear();
+    m_places.clear();
     for (const kdbx::Place &place : kdbx::places(m_file)) {
-        if (!place.binned)
-            m_there.insert(place.uuid);
+        // (a number that is there twice: the one that is not in the bin)
+        if (const auto known = m_places.constFind(place.uuid); known == m_places.constEnd() || (known->binned && !place.binned))
+            m_places.insert(place.uuid, place);
         const auto login = place.usable ? loginOf(place.uuid, place.entry) : std::nullopt;
         if (!login)
             continue;
@@ -207,6 +208,12 @@ void SyncPlan::read()
             newest = place.uuid;
         m_logins.insert(place.uuid, *login);
     }
+}
+
+bool SyncPlan::isThere(const QString &uuid) const
+{
+    const auto place = m_places.constFind(uuid);
+    return place != m_places.constEnd() && !place->binned;
 }
 
 QStringList SyncPlan::needed() const
@@ -249,7 +256,7 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     std::optional<FileLogin> login;
     if (own != m_logins.constEnd() && (here.elsewhere || newest.isEmpty() || newest == pair.uuid))
         login = *own;
-    else if (!newest.isEmpty() && (!here.known || here.deleted || m_there.contains(pair.uuid)))
+    else if (!newest.isEmpty() && (!here.known || here.deleted || isThere(pair.uuid)))
         login = m_logins.value(newest);
     // (an entry that is only missing comes back even when another one has its login: the other devices know it, and a deletion later on must reach them)
 
@@ -259,7 +266,9 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     const bool before = here.old && (!login || kdbx::holds(*login->entry, secret));
     const qint64 when = !here.known ? changed : before ? std::min(changed, pair.entryChanged - 1) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
     if (!login) {
-        kdbx::Node *entry = here.known ? kdbx::putBack(m_file, pair.uuid, when, pair.entryPlaced) : kdbx::addEntry(m_file, when);
+        // (a deletion that another copy still tells of covers what was there before its date)
+        const qint64 went = m_gone.value(pair.uuid), placed = went > std::max(when, pair.entryPlaced) ? went : pair.entryPlaced;
+        kdbx::Node *entry = !here.known ? kdbx::addEntry(m_file, when) : isThere(pair.uuid) ? m_places.value(pair.uuid).entry : kdbx::putBack(m_file, pair.uuid, m_places.value(pair.uuid), when, placed);
         if (!entry)
             return;
         // (one that comes out of the recycle bin has a password)
@@ -328,20 +337,32 @@ void SyncPlan::edit(kdbx::Node &entry, const Entry &item, const QByteArray &secr
 // What was deleted here: every entry that has its name, up to the version that was known.
 void SyncPlan::leaveFile()
 {
-    for (const Pair &pair : std::as_const(m_leaveFile)) {
-        const QString key = keyOf(m_logins.value(pair.uuid));
-        for (const kdbx::Place &place : kdbx::places(m_file)) {
+    QHash<QString, QList<kdbx::Place>> places; // by name
+    for (const kdbx::Place &place : m_leaveFile.isEmpty() ? QList<kdbx::Place>() : kdbx::places(m_file)) {
+        if (const auto login = m_logins.constFind(place.uuid); login != m_logins.constEnd() && place.usable)
+            places[keyOf(*login)].append(place);
+    }
+    QStringList names; // (before anything is removed: they are read in the entries)
+    for (const Pair &pair : std::as_const(m_leaveFile))
+        names.append(keyOf(m_logins.value(pair.uuid)));
+    kdbx::Deletions deleted;
+    for (qsizetype i = 0; i < m_leaveFile.size(); ++i) {
+        const Pair &pair = m_leaveFile.at(i);
+        // (once: what is removed is not there any more)
+        const QList<kdbx::Place> all = places.take(names.at(i));
+        for (const kdbx::Place &place : all) {
             const auto login = m_logins.constFind(place.uuid);
-            if (login == m_logins.constEnd() || !place.usable || keyOf(*login) != key || login->changed > pair.entryChanged)
+            if (login->changed > pair.entryChanged)
                 continue;
             const qint64 known = place.uuid == pair.uuid ? std::max(pair.entryChanged, pair.entryPlaced) : 0;
-            kdbx::removeEntry(m_file, place, std::max({login->changed, login->placed, known}) + 1);
+            kdbx::removeEntry(m_file, place, std::max({login->changed, login->placed, known}) + 1, &deleted);
         }
         ++removed;
     }
     // One that is not in the file either: another device may still have it, or a copy that arrives later.
     for (const Pair &pair : std::as_const(m_traces))
-        kdbx::markDeleted(m_file, pair.uuid, std::max(pair.entryChanged, pair.entryPlaced) + 1);
+        deleted.insert(pair.uuid, std::max(pair.entryChanged, pair.entryPlaced) + 1);
+    kdbx::markDeleted(m_file, deleted);
     if (!m_leaveFile.isEmpty() || !m_traces.isEmpty()) {
         kdbx::touch(m_file, m_now);
         fileChanged = true;
@@ -362,7 +383,7 @@ void SyncPlan::fold()
         if (other == stays.constEnd() || (isBare(login) == isBare(*other) ? isLater(login, *other) : isBare(*other)))
             stays.insert(keyOf(login), login);
     }
-    bool folded = false;
+    kdbx::Deletions folded;
     for (const kdbx::Place &place : kdbx::places(m_file)) {
         const auto login = logins.constFind(place.uuid);
         if (login == logins.constEnd() || !place.usable)
@@ -375,10 +396,10 @@ void SyncPlan::fold()
             kdbx::setField(*into.entry, kdbx::kPassword, kdbx::field(*place.entry, kdbx::kPassword), true);
             kdbx::setEdited(*into.entry, kdbx::changedAt(*place.entry));
         }
-        kdbx::fold(m_file, *into.entry, place);
-        folded = true;
+        kdbx::fold(m_file, *into.entry, place, &folded);
     }
-    if (folded) {
+    if (!folded.isEmpty()) {
+        kdbx::markDeleted(m_file, folded);
         fileChanged = true;
         read();
     }

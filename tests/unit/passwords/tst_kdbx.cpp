@@ -547,7 +547,9 @@ TEST(Kdbx, WhatWasWrittenInAnEntryThatWasFolded)
     };
     const QString first = add("first", 200), stays = add("stays", 300);
     const auto here = open(file->write()), there = open(file->write());
-    fold(*here, *find(*here, stays).entry, find(*here, first));
+    Deletions folded;
+    fold(*here, *find(*here, stays).entry, find(*here, first), &folded);
+    markDeleted(*here, folded);
     EXPECT_EQ(find(*here, first).entry, nullptr);
     EXPECT_TRUE(holds(*find(*here, stays).entry, "first"));
     EXPECT_EQ(gone(*here).value(first), 201) << "of when it was, not of now: one that is changed after it is another matter";

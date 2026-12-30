@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <fcntl.h>
 #include <limits>
+#include <malloc.h>
 #include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
@@ -752,13 +753,15 @@ void Sync::open(const std::shared_ptr<Run> &run)
                     before();
                 Problem problem = Problem::None;
                 const QByteArray bytes = readAll(one.path, &problem);
-                const auto copy = problem == Problem::None ? kdbx::File::read(bytes, run->password, &error, run->file.get()) : nullptr;
+                auto copy = problem == Problem::None ? kdbx::File::read(bytes, run->password, &error, run->file.get()) : nullptr;
                 if (copy) {
                     run->absorbed = kdbx::absorb(*run->file, *copy) || run->absorbed;
                     run->brought.append(one);
                 } else if (problem != Problem::NoFile) {
                     run->tried.insert(one.mark, problem == Problem::Unreadable ? 0 : kGivenUp);
                 }
+                copy.reset();
+                ::malloc_trim(0); // (what a file was in memory is many small pieces, which would stay with the process, and the next one is as large)
             }
             run->at = -1;
             run->newest = kdbx::newest(*run->file, until);
@@ -1089,7 +1092,8 @@ void Sync::end(const std::shared_ptr<Run> &run, Problem problem)
     report.problem = problem;
     m_run.reset();
     run->plan.reset();
-    run->file.reset();
+    if (std::exchange(run->file, nullptr))
+        ::malloc_trim(0);
     m_lock.reset();
     m_running = false;
     emit changed();
