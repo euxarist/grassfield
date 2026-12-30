@@ -83,8 +83,28 @@ Singleton {
     onLockedChanged: console.info("grassfield: the session reads " + (root.locked ? "locked" : "unlocked") + " (state " + (root.state || "none") + (root.stale ? ", stale" : "") + (root.compositorLocked ? ", compositor locked" : "") + ")")
 
     // ---- reading the state ----
-    function take(text: string): void {
+    // A file that is there and does not parse is read once more, after lookAgain, before it reads locked: with no room in the runtime
+    // folder the security process writes over the file (LockPublisher), and a read between its two steps found an empty one; every
+    // menu then closed for two seconds (stability audit of 2026-12-30, ST-C02, on the bench). A missing file reads locked at once.
+    property bool secondLook: false
+    Timer {
+        id: lookAgain
+        interval: Client.LOOK_AGAIN_MS
+        onTriggered: {
+            root.secondLook = true;
+            root.readNow();
+            root.secondLook = false;
+        }
+    }
+
+    // `there`: the file could be read.
+    function take(text: string, there: bool): void {
         const read = LockState.parse(String(text).trim());
+        if (!read.ok && there && root.known && !root.secondLook) {
+            if (!lookAgain.running)
+                lookAgain.start();
+            return;
+        }
         if (!read.ok) {
             if (root.known)
                 console.warn("grassfield: the security process's lock state cannot be read (" + (root.path || "no XDG_RUNTIME_DIR") + "): the session reads locked");
@@ -136,13 +156,13 @@ Singleton {
         onLoaded: {
             root.reads++;
             sinceRead.restart();
-            root.take(String(text()));
+            root.take(String(text()), true);
         }
         // A missing or unreadable file: no state (locked).
         onLoadFailed: {
             root.reads++;
             sinceRead.restart();
-            root.take("");
+            root.take("", false);
         }
         onFileChanged: reload()
     }

@@ -11755,6 +11755,14 @@
         <translation>Réessayez, ou éteignez l’appareil.</translation>
     </message>
     <message>
+        <source>No room left for the session’s temporary files</source>
+        <translation>Plus de place pour les fichiers temporaires de la session</translation>
+    </message>
+    <message>
+        <source>Some apps may stop working. Quit the apps you do not need, or restart the computer.</source>
+        <translation>Certaines apps peuvent cesser de fonctionner. Quittez les apps dont vous n’avez pas besoin, ou redémarrez l’ordinateur.</translation>
+    </message>
+    <message>
         <source>The screen is not locked</source>
         <translation>L’écran n’est pas verrouillé</translation>
     </message>

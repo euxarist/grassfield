@@ -488,7 +488,13 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   kills nothing and posts "No room left for the session's temporary files", withdrawn at the next beat. The shell, for its
   part (`services/ShellHealth.qml`), writes each beat as a new file renamed over the old one; when that fails it says so
   once in the journal, removes its health record, and writes the beat over the file that is there, which needs no room,
-  trying a new file again every minute. Its icon copies (128 MiB at most) are no longer kept in that folder
+  trying a new file again every minute. The lock's state (`LockPublisher.qml`) and its marker (`Lock.qml`) do the same.
+  Each of the three reads the file back after it writes: Quickshell 0.3.2 warns "Atomic commit failed" on a full folder
+  and says `saved` all the same, so `onSaveFailed` alone sees nothing (seen on the bench on 2026-12-30; `StateFile.qml`
+  checks its files too). The UI reads a state that is there and does not parse once more, 250 ms later, before it reads
+  locked: a write over the file has an instant in which it is empty; a missing file reads locked at once.
+  Without room for a minute the shell tells the person once (`FailureNotice.js`, `noRoom`): with the beats going on the
+  probe has nothing to say. `tests/shell/full_folder.sh` fills a real folder. Its icon copies (128 MiB at most) are no longer kept in that folder
   (`security-images.md`). `tests/shell/shell_beat.sh` (`noroom`), `tests/security/theme_icon_files.sh`.
   **The session's instance** (ST-L11) is read again from the user manager's environment whenever the security process's
   beat is missing, not once at the probe's start: a compositor that came back under another instance is followed, and a

@@ -22,6 +22,9 @@ var IPC = {
 var REQUEST_RETRY_MS = 250;
 var REQUEST_BUDGET_MS = 10000;
 
+// A state that does not parse is read once more after this long (LockClient.lookAgain): longer than a write over the file takes.
+var LOOK_AGAIN_MS = 250;
+
 // The security root next to the UI's root.
 function securityRoot(shellDir) {
     var dir = String(shellDir || "");

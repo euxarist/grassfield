@@ -16,6 +16,10 @@ import Quickshell.Io
 // stays in memory (`refusedText`), the log says so once, and it is written again later (after retryFirstMs, then twice as long each time, up to
 // retryMaxMs) by a second FileView of this file, which reads what the disk has first: the readers of this one hear no `loaded` for it and
 // keep what they have in memory. A newer text takes the refused one's place.
+//
+// `saved` is not believed (seen on the bench on 2026-12-30): with no room left on the disk, Quickshell 0.3.2 warns "Atomic commit failed" for a text
+// shorter than a write buffer, then says `saved` all the same. So the second FileView reads the file after each write, and a text
+// that is not there was refused.
 FileView {
     id: root
 
@@ -32,6 +36,8 @@ FileView {
     property bool retrying: false
     // That write waits for the second FileView to have read the file.
     property bool retryReading: false
+    // The write under way is said to be saved: the second FileView reads whether the file has its text.
+    property bool checking: false
     property int retryFirstMs: 2000
     property int retryMaxMs: 60000
 
@@ -70,6 +76,7 @@ FileView {
         root.writing = false;
         root.retrying = false;
         root.retryReading = false;
+        root.checking = false;
         root.current = null;
         root.flush();
     }
@@ -82,6 +89,7 @@ FileView {
         root.writing = false;
         root.retrying = false;
         root.retryReading = false;
+        root.checking = false;
         root.current = null;
         root.refusals++;
         if (root.refusals === 1)
@@ -102,20 +110,39 @@ FileView {
         root.writing = true;
         root.retrying = true;
         root.retryReading = true;
-        // A path it has already is read again; a new one is read as it is set.
+        root.readAgain();
+    }
+
+    // A path the second FileView has already is read again; a new one is read as it is set.
+    function readAgain(): void {
         if (root.retryView.path === root.path)
             root.retryView.reload();
         else
             root.retryView.path = root.path;
     }
 
+    // `saved`: is the text there?
+    function verify(): void {
+        if (!root.writing || root.checking || root.retryReading)
+            return;
+        root.checking = true;
+        root.readAgain();
+    }
+
     // The file is read (or is not there): once, then only the end of the write counts.
-    function retryWrite(): void {
+    function fileRead(there: bool): void {
+        if (root.checking) {
+            if (there && root.retryView.text() === root.current)
+                root.ended();
+            else
+                root.saveRefused();
+            return;
+        }
         if (!root.retrying || !root.retryReading)
             return;
         root.retryReading = false;
         // The disk has it after all.
-        if (root.retryView.text() === root.current)
+        if (there && root.retryView.text() === root.current)
             root.ended();
         else
             root.retryView.setText(root.current);
@@ -133,7 +160,7 @@ FileView {
         Qt.callLater(root.flush);
     }
 
-    onSaved: Qt.callLater(root.ended)
+    onSaved: Qt.callLater(root.verify)
     onSaveFailed: Qt.callLater(root.saveRefused)
     onLoaded: root.reread()
     onLoadFailed: root.reread()
@@ -152,9 +179,9 @@ FileView {
         printErrors: false
         atomicWrites: true
         // Read (or found missing): the write starts on the next turn, as every write here.
-        onLoaded: Qt.callLater(root.retryWrite)
-        onLoadFailed: Qt.callLater(root.retryWrite)
-        onSaved: Qt.callLater(root.ended)
+        onLoaded: Qt.callLater(root.fileRead, true)
+        onLoadFailed: Qt.callLater(root.fileRead, false)
+        onSaved: Qt.callLater(root.verify)
         onSaveFailed: Qt.callLater(root.saveRefused)
     }
 }

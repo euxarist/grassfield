@@ -89,36 +89,52 @@ Singleton {
         printErrors: false
     }
 
+    // One view, written then read back (as the lock's state: shell/security/lock/LockPublisher.qml): with a full folder Quickshell 0.3.2
+    // warns "Atomic commit failed" and says `saved` all the same (stability audit of 2026-12-30, on the bench). Loaded, and waited for:
+    // with `preload: false`, or without blockLoading, reload() keeps an older text. The runtime folder is a tmpfs: a line is no wait.
     FileView {
         id: beatFile
         path: root.beatPath
-        preload: false
+        blockLoading: true
+        blockWrites: true
         atomicWrites: true
         printErrors: false
-        onSaved: {
-            if (!root.noRoom)
+    }
+
+    property bool noRoomTold: false
+
+    function beatThere(line: string): bool {
+        beatFile.reload();
+        beatFile.waitForJob();
+        return String(beatFile.text()) === line;
+    }
+
+    function writeBeat(line: string): void {
+        if (Health.beatWrite(root.noRoom, root.beats) === "new") {
+            beatFile.setText(line);
+            if (root.beatThere(line)) {
+                if (root.noRoom)
+                    console.info("grassfield-shell: the liveness beat is written as a new file again");
+                root.noRoom = false;
+                root.noRoomTold = false;
                 return;
-            root.noRoom = false;
-            console.info("grassfield-shell: the liveness beat is written as a new file again");
-        }
-        onSaveFailed: error => {
+            }
+            // Still none at the next try, up to a minute later: the person is told (the probe tells only when the beats stop).
+            if (root.noRoom && !root.noRoomTold) {
+                root.noRoomTold = true;
+                Failures.report("noRoom", "", "no new file can be made in " + root.beatPath.replace(/\/[^\/]*$/, ""));
+            }
             if (!root.noRoom) {
                 root.noRoom = true;
-                console.warn("grassfield-shell: the liveness beat could not be written (" + FileViewError.toString(error) + "): no room for a new file in the session's temporary folder? The health record is dropped and the beat is written over the file that is there");
+                console.warn("grassfield-shell: the liveness beat could not be written: no room for a new file in the session's temporary folder? The health record is dropped and the beat is written over the file that is there");
                 if (root.recordPath !== "")
                     dropRecord.running = true;
             }
-            beatInPlace.setText(Health.beatLine(Quickshell.processId, root.beats) + "\n");
         }
-    }
-
-    // The same file, written over (no new file, no rename): only while a new file cannot be made.
-    FileView {
-        id: beatInPlace
-        path: root.beatPath
-        preload: false
-        atomicWrites: false
-        printErrors: false
+        // The same file, written over: no new file, no rename.
+        beatFile.atomicWrites = false;
+        beatFile.setText(line);
+        beatFile.atomicWrites = true;
     }
 
     Process {
@@ -133,11 +149,7 @@ Singleton {
         running: root.beatPath !== ""
         onTriggered: {
             root.beats += 1;
-            const line = Health.beatLine(Quickshell.processId, root.beats) + "\n";
-            if (Health.beatWrite(root.noRoom, root.beats) === "inPlace")
-                beatInPlace.setText(line);
-            else
-                beatFile.setText(line);
+            root.writeBeat(Health.beatLine(Quickshell.processId, root.beats) + "\n");
         }
     }
 
