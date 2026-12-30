@@ -69,6 +69,12 @@ TEST(Shown, OneLineWithNothingInvisible)
     EXPECT_EQ(shownText(std::string(1000, 'a')).size(), kLongestShown);
     EXPECT_TRUE(shownText(std::string(1000, 'a')).endsWith(QChar(0x2026)));
     EXPECT_EQ(shownText("\n\t"), QString());
+    // Letters and signs that are drawn as nothing.
+    for (const char *blank : {"\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"}) {
+        EXPECT_EQ(shownText(std::string(blank) + blank), QString()) << blank;
+        EXPECT_EQ(shownText(std::string("Ewa") + blank + blank + "Nowak" + blank), QStringLiteral("Ewa Nowak")) << blank;
+    }
+    EXPECT_EQ(shownText("\ud55c\uae00 \u2801"), QString::fromUtf8("\ud55c\uae00 \u2801")) << "the same scripts, written";
     std::string tower = "e";
     for (int i = 0; i < 50; ++i)
         tower += "\u0301";
