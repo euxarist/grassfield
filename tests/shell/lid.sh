@@ -23,7 +23,21 @@ printf '#!/bin/sh\necho "hyprctl $*" >>"$FAKE_DIR/calls.log"\n[ -n "${FAKE_HYPR_
 printf '#!/bin/sh\necho "lock" >>"$FAKE_DIR/calls.log"\n[ "${FAKE_LOCK:-ok}" = fail ] && exit 1\n[ "${FAKE_LOCK:-ok}" = hang ] && exec sleep 60\necho "${FAKE_LOCK:-ok}"\n' >"$tmp/bin/lock"
 # The omarchy-shell stand-in (restart + lock) that grassfield-lid falls back to when the shell does not answer.
 printf '#!/bin/sh\necho "fallback $*" >>"$FAKE_DIR/calls.log"\n' >"$tmp/bin/fallback"
-chmod +x "$tmp/bin/hyprctl" "$tmp/bin/lock" "$tmp/bin/fallback"
+# The shell's answer to `lid choice` (Settings > Battery), logind's properties (FAKE_PLUGGED, FAKE_LID, FAKE_LID_POWER, FAKE_BLOCKED) and systemctl.
+printf '#!/bin/sh\necho "${FAKE_CHOICE:-auto}"\n' >"$tmp/bin/choice"
+cat >"$tmp/bin/busctl" <<'EOF'
+#!/bin/sh
+for last; do :; done
+case $last in
+  OnExternalPower) echo "b ${FAKE_PLUGGED:-false}" ;;
+  HandleLidSwitch) echo "s \"${FAKE_LID:-suspend}\"" ;;
+  HandleLidSwitchExternalPower) echo "s \"${FAKE_LID_POWER-ignore}\"" ;;
+  BlockInhibited) echo "s \"${FAKE_BLOCKED:-}\"" ;;
+  *) exit 1 ;;
+esac
+EOF
+printf '#!/bin/sh\necho "systemctl $*" >>"$FAKE_DIR/calls.log"\n' >"$tmp/bin/systemctl"
+chmod +x "$tmp"/bin/*
 
 setup() { # setup <lid open|closed> <DP-3 connected|disconnected>
   printf 'state:      %s\n' "$1" >"$tmp/proc/LID0/state"
@@ -36,7 +50,7 @@ setup() { # setup <lid open|closed> <DP-3 connected|disconnected>
 lid() {
   env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 GRASSFIELD_LID_SETTLE="${SETTLE:-0}" \
   FAKE_DIR=$tmp PATH="$tmp/bin:$PATH" XDG_RUNTIME_DIR=$tmp/run GRASSFIELD_LID_PROC=$tmp/proc GRASSFIELD_DRM=$tmp/drm \
-    GRASSFIELD_LID_USE="${USE:-/nonexistent}" GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
+    GRASSFIELD_LID_USE="${USE:-/nonexistent}" GRASSFIELD_LID_CHOICE="$tmp/bin/choice" GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
 }
 off_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = true })'
 on_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = false }); local d = package.loaded["grassfield.displays"]; if type(d) == "table" and type(d.apply) == "function" then d.apply(grassfield_dev == true, os.time()) end'
@@ -169,6 +183,30 @@ for _ in {1..100}; do grep -q "disabled = true" "$tmp/calls.log" && break; sleep
 setup open connected; lid opened; wait
 check bash -c 'grep -q "disabled = true" "$1/calls.log" && [[ $(tail -n 1 "$1/calls.log") == "$2" ]] && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp" "$on_line"
 reset; setup open disconnected; lid reconcile
+
+# Q-170: "Sleep" chosen where logind leaves the computer on (Omarchy, on the power adapter).
+asks_sleep() { [[ $(grep -c "systemctl suspend" "$tmp/calls.log") == "$1" ]]; }
+desc="Sleep chosen, plugged in, logind leaves the computer on: it is asked to sleep once, after the lock"
+reset; setup closed disconnected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check bash -c '[[ $(head -n 1 "$1/calls.log") == lock && $(tail -n 1 "$1/calls.log") == "systemctl suspend" ]]' _ "$tmp"
+check asks_sleep 1
+desc="Sleep chosen where logind sleeps by itself (on battery; plugged in without a rule of its own; another rule that sleeps): never asked twice"
+reset; FAKE_CHOICE=sleep lid closed; FAKE_CHOICE=sleep FAKE_PLUGGED=true FAKE_LID_POWER= lid closed; FAKE_CHOICE=sleep FAKE_PLUGGED=true FAKE_LID_POWER=suspend-then-hibernate lid closed
+check asks_sleep 0
+desc="Sleep chosen on battery, and an administrator's rule leaves the computer on there: the choice made in Settings is followed"
+reset; FAKE_CHOICE=sleep FAKE_LID=ignore lid closed; FAKE_CHOICE=sleep FAKE_LID=lock lid closed
+check asks_sleep 2
+desc="no choice, Stay on, or a shell that does not answer: never asked"
+reset; for choice in auto stay "" "Not ready to accept queries yet"; do FAKE_CHOICE="$choice" FAKE_PLUGGED=true lid closed; done
+check asks_sleep 0
+desc="with an external display, with the lid open again meanwhile, or held by a program: never asked"
+reset; setup closed connected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+setup open disconnected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+setup closed disconnected; FAKE_CHOICE=sleep FAKE_PLUGGED=true FAKE_BLOCKED=sleep:handle-lid-switch lid closed
+check asks_sleep 0
+desc="the lid opened, or a monitor event with the lid closed (a resume): never asked"
+reset; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid reconcile; setup open disconnected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid opened
+check asks_sleep 0
 
 desc="an unknown argument is refused"
 status=0; lid frobnicate 2>/dev/null || status=$?

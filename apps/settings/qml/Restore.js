@@ -29,7 +29,7 @@ var PANES = {
     calm: ["calm.on", "calm.scheduled", "calm.from", "calm.until", "calm.days", "calm.allowedApps"],
     lock: ["lock.idleMinutes", "lock.displayOffBattery", "lock.displayOffPower", "lock.requirePasswordAfterDisplayOff", "lock.showUser", "lock.showMessage", "lock.message"],
     sound: ["sound.alert", "sound.alertVolume", "sound.effectsOutput", "sound.uiEffects", "sound.volumeFeedback", "sound.notifications"],
-    battery: ["energy.preventSleep", "energy.batterySleepMinutes", "energy.slowHiddenApps"],
+    battery: ["energy.lidOnBattery", "energy.lidOnPower", "energy.preventSleep", "energy.batterySleepMinutes", "energy.slowHiddenApps"],
     energy: ["energy.preventSleep"],
     language: ["region.formats", "region.firstDayOfWeek", "preview.textInImages"],
     displays: ["displays.autoRotate", "displays.rotationLocked"],

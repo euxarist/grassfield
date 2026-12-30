@@ -120,6 +120,8 @@ ShellRoot {
             "lock.requirePasswordAfterDisplayOff": "lockRequirePasswordAfterDisplayOff",
             "energy.preventSleep": "energyPreventSleep",
             "energy.batterySleepMinutes": "energyBatterySleepMinutes",
+            "energy.lidOnBattery": "energyLidOnBattery",
+            "energy.lidOnPower": "energyLidOnPower",
             "search.showApps": "searchShowApps",
             "search.showDocuments": "searchShowDocuments",
             "search.showRecents": "searchShowRecents",

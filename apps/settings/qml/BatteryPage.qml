@@ -8,7 +8,8 @@ import "General.js" as General
 // Charging with their (i) sheets, and the level of the last 24 hours or 10 days. UPower over D-Bus (`power.state`, read-only;
 // the charge limit through UPower's own polkit action, ADR-0030). Low Power Mode keeps Omarchy's model: a power profile
 // remembered for the power adapter and one for the battery (read from Omarchy's state files, set with
-// omarchy-powerprofiles-set, the source in use last). Options… opens the sleep option (PowerOptionsSheet: energy.preventSleep).
+// omarchy-powerprofiles-set, the source in use last). When the lid is closed (energy.lidOnBattery, energy.lidOnPower): sleep, or
+// stay on; until one is chosen, what logind does. Options… opens the sleep option (PowerOptionsSheet: energy.preventSleep).
 // Every change goes through SystemService, so never in a dev session.
 SettingsPage {
     id: root
@@ -18,6 +19,7 @@ SettingsPage {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     required property var backend
     required property var system
+    required property var store
 
     // Main.qml opens the (i) sheets and hands the charge limit back (setLimit). setupRequested: Hibernation's Omarchy commands
     // in its terminal (TerminalSetupSheet, ADR-0045 OC-9).
@@ -188,6 +190,34 @@ SettingsPage {
                     {id: "adapter", text: qsTr("Only on Power Adapter")}]
                 value: root.mode
                 onPicked: id => root.setMode(id)
+            }
+        }
+    }
+
+    // Closing the lid, by power source (Q-170): the shell's LidChoice follows it. The session locks either way.
+    SettingsGroup {
+        caption: qsTr("When the lid is closed")
+        visible: root.power !== null && root.power.present
+        footnote: qsTr("The session locks either way. A computer that stays on continues its downloads, until the sleep time set in Options… is over. With an external display connected, it stays on and unlocked, whatever you choose here.")
+
+        Repeater {
+            model: [{key: "energy.lidOnBattery", source: "battery", title: qsTr("On battery"), name: qsTr("When the lid is closed, on battery")},
+                {key: "energy.lidOnPower", source: "power", title: qsTr("On the power adapter"), name: qsTr("When the lid is closed, on the power adapter")}]
+
+            delegate: SettingsRow {
+                id: lidRow
+                required property var modelData
+                readonly property string choice: root.store.value(lidRow.modelData.key)
+                title: lidRow.modelData.title
+
+                ComboBox {
+                    inline: true
+                    accessibleName: lidRow.modelData.name
+                    model: [{id: "sleep", text: qsTr("Sleep")}, {id: "stay", text: qsTr("Stay on")}]
+                    // Without a choice, what logind does by itself.
+                    value: lidRow.choice !== "auto" ? lidRow.choice : root.power !== null ? root.power.lid[lidRow.modelData.source] : "sleep"
+                    onPicked: id => root.store.set(lidRow.modelData.key, id)
+                }
             }
         }
     }

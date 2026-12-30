@@ -665,6 +665,10 @@ bool isReadOnlyCall(const QString &service, const QString &iface, const QString 
             return member == QLatin1String("Get") || member == QLatin1String("GetAll");
         return service == kTimeService && iface == kTimeService && member == QLatin1String("ListTimezones");
     }
+    // logind: what it does when the lid is closed (Battery).
+    if (service == QLatin1String("org.freedesktop.login1") && iface == kProps && member == QLatin1String("Get")
+        && args.value(1).toString().startsWith(QLatin1String("HandleLidSwitch")))
+        return true;
     // UPower: its properties, its devices and their history.
     if (service == kUPower)
         return (iface == kProps && (member == QLatin1String("Get") || member == QLatin1String("GetAll")))
@@ -1191,6 +1195,22 @@ QJsonArray chargeHistory(BusCaller &bus, const QString &battery, uint timespan, 
 }
 } // namespace
 
+namespace
+{
+// What a closed lid does without a choice in Settings: logind's action for that power source, "sleep" or "stay". On the power adapter it has
+// one of its own (Omarchy sets it to "ignore"), empty when nobody set it.
+QString lidBySystem(BusCaller &bus, bool onPower)
+{
+    const QString service = QStringLiteral("org.freedesktop.login1"), path = QStringLiteral("/org/freedesktop/login1"), manager = QStringLiteral("org.freedesktop.login1.Manager");
+    QString action;
+    if (onPower)
+        action = property(bus, service, path, manager, QStringLiteral("HandleLidSwitchExternalPower")).value.toString();
+    if (action.isEmpty())
+        action = property(bus, service, path, manager, QStringLiteral("HandleLidSwitch")).value.toString();
+    return action == QLatin1String("ignore") || action == QLatin1String("lock") ? QStringLiteral("stay") : QStringLiteral("sleep");
+}
+} // namespace
+
 StateResult powerState(BusCaller &bus)
 {
     StateResult r;
@@ -1216,6 +1236,7 @@ StateResult powerState(BusCaller &bus)
         out.insert(QStringLiteral("limitSupported"), b.map.value(QStringLiteral("ChargeThresholdSupported")).toBool());
         out.insert(QStringLiteral("limitEnabled"), b.map.value(QStringLiteral("ChargeThresholdEnabled")).toBool());
         out.insert(QStringLiteral("limitEnd"), static_cast<qint64>(b.map.value(QStringLiteral("ChargeEndThreshold")).toUInt()));
+        out.insert(QStringLiteral("lid"), QJsonObject{{QStringLiteral("battery"), lidBySystem(bus, false)}, {QStringLiteral("power"), lidBySystem(bus, true)}});
         if (b.map.value(QStringLiteral("HasHistory")).toBool()) {
             out.insert(QStringLiteral("history24"), chargeHistory(bus, battery, 24 * 3600, 96));
             out.insert(QStringLiteral("history10"), chargeHistory(bus, battery, 10 * 24 * 3600, 240));

@@ -4720,6 +4720,38 @@
         <translation>Sur adaptateur secteur uniquement</translation>
     </message>
     <message>
+        <source>When the lid is closed</source>
+        <translation>Capot fermé</translation>
+    </message>
+    <message>
+        <source>The session locks either way. A computer that stays on continues its downloads, until the sleep time set in Options… is over. With an external display connected, it stays on and unlocked, whatever you choose here.</source>
+        <translation>La session se verrouille dans les deux cas. Un ordinateur qui reste allumé continue ses téléchargements, jusqu’au délai de veille choisi dans Options…. Avec un écran externe, il reste allumé et déverrouillé, quel que soit votre choix ici.</translation>
+    </message>
+    <message>
+        <source>On battery</source>
+        <translation>Sur batterie</translation>
+    </message>
+    <message>
+        <source>When the lid is closed, on battery</source>
+        <translation>Capot fermé, sur batterie</translation>
+    </message>
+    <message>
+        <source>On the power adapter</source>
+        <translation>Sur secteur</translation>
+    </message>
+    <message>
+        <source>When the lid is closed, on the power adapter</source>
+        <translation>Capot fermé, sur secteur</translation>
+    </message>
+    <message>
+        <source>Sleep</source>
+        <translation>Mettre en veille</translation>
+    </message>
+    <message>
+        <source>Stay on</source>
+        <translation>Rester allumé</translation>
+    </message>
+    <message>
         <source>Battery Health</source>
         <translation>État de la batterie</translation>
     </message>
@@ -22430,10 +22462,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Accessibilité</translation>
     </message>
     <message>
-        <source>battery power low power mode energy health charging charge limit hibernation hibernate swap</source>
-        <translation>batterie énergie mode économie d’énergie état charge limite de charge hibernation hiberner fichier d’échange</translation>
-    </message>
-    <message>
         <source>energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap</source>
         <translation>énergie alimentation mode économie haute puissance performance veille suspension empêcher automatique écran éteint hibernation hiberner fichier d’échange</translation>
     </message>
@@ -22516,6 +22544,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Battery</source>
         <translation>Batterie</translation>
+    </message>
+    <message>
+        <source>battery power low power mode energy health charging charge limit lid close sleep hibernation hibernate swap</source>
+        <translation>batterie énergie mode économie d’énergie état charge limite de charge capot fermer veille hibernation hiberner fichier d’échange</translation>
     </message>
     <message>
         <source>Energy</source>

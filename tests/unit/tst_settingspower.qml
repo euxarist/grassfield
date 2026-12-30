@@ -133,9 +133,10 @@ TestCase {
         const system = createTemporaryObject(svc, testCase, {backend: backend});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/BatteryPage.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const page = createTemporaryObject(comp, testCase, {backend: backend, system: system, width: 700, height: 900});
+        const store = createTemporaryObject(fakeStore, testCase);
+        const page = createTemporaryObject(comp, testCase, {backend: backend, system: system, store: store, width: 700, height: 900});
         verify(page);
-        return {backend: backend, system: system, page: page};
+        return {backend: backend, system: system, store: store, page: page};
     }
 
     function find(item, pred) {
@@ -306,7 +307,8 @@ TestCase {
     Component {
         id: fakeStore
         QtObject {
-            property var values: ({"energy.preventSleep": true, "energy.batterySleepMinutes": 15, "energy.slowHiddenApps": true})
+            property var values: ({"energy.preventSleep": true, "energy.batterySleepMinutes": 15, "energy.slowHiddenApps": true, "energy.lidOnBattery": "auto",
+                "energy.lidOnPower": "auto"})
             property var writes: []
             function value(key: string): var {
                 return values[key];
@@ -403,6 +405,27 @@ TestCase {
         compare(t.page.pendingMode, "");
         compare(t.page.mode, "automatic");
         verify(t.system.suppressedNote);
+    }
+
+    // When the lid is closed (Q-170): a choice for each power source, written at once; until then, what logind does.
+    function test_theLid() {
+        const t = makePage(false);
+        const pick = name => find(t.page, i => i.accessibleName === name && i.picked !== undefined);
+        const group = find(t.page, i => i.caption === "When the lid is closed");
+        verify(group);
+        verify(!group.visible, "no battery state yet");
+        t.backend.finished("power.state", true, JSON.stringify(Object.assign(JSON.parse(testCase.onBattery), {lid: {battery: "sleep", power: "stay"}})));
+        tryVerify(() => group.visible);
+        const battery = pick("When the lid is closed, on battery"), power = pick("When the lid is closed, on the power adapter");
+        verify(battery && power);
+        compare(battery.model, [{id: "sleep", text: "Sleep"}, {id: "stay", text: "Stay on"}]);
+        compare([battery.value, power.value], ["sleep", "stay"], "as Omarchy sets logind");
+        power.picked("sleep");
+        compare(t.store.writes, [{"energy.lidOnPower": "sleep"}]);
+        compare([battery.value, power.value], ["sleep", "sleep"], "each has its own");
+        battery.picked("stay");
+        compare(t.store.writes[1], {"energy.lidOnBattery": "stay"});
+        verify(group.footnote.indexOf("locks either way") >= 0, "the lock is said");
     }
 
     // Battery > Options…: the page asks Main.qml for the sheet; the sheet's switch writes energy.preventSleep.

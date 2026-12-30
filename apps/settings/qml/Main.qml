@@ -283,7 +283,7 @@ Window {
                 removeRequested: vpn => vpnRemove.made().openFor(vpn)
             }};
         case "battery":
-            return {file: "BatteryPage.qml", given: machine, on: {
+            return {file: "BatteryPage.qml", given: all, on: {
                 infoRequested: (topic, power) => batteryInfo.made().openFor(topic, power),
                 setupRequested: setup => terminalSetup.made().openFor(setup),
                 optionsRequested: () => powerOptionsSheet.made().open()

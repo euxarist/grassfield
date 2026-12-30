@@ -38,6 +38,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-166)** : les seuils du démarrage, d'un clic et de la batterie (§ 10).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-167)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
+- **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170 et Q-171)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -442,6 +443,7 @@ Fichiers est le gestionnaire de fichiers de la session. Regard montre un éléme
 - **R-6.14.10** **Présentation** : retrouver le pointeur, montrer les clics, annoter l'écran.
 - **R-6.14.11** **Clavier** : raccourcis modifiables, touches de modification permutables, aide-mémoire des raccourcis (revue R12). Verrouiller, Arrêter une app et l'arrêt d'un enregistrement gardent toujours leur touche.
 - **R-6.14.12** **Aucun outil ne lit toutes les frappes.** Pas de remappage libre des touches, pas de menu d'accents sur une touche tenue : la touche Compose est là pour les accents.
+- **R-6.14.13** **Capot fermé** (Réglages › Batterie) : mettre en veille ou rester allumé, un choix sur batterie et un sur secteur ; « Mettre en veille » par défaut. La session se verrouille dans les deux cas. Un ordinateur resté allumé dort quand même après le délai d'inactivité choisi, et dès que l'adaptateur est débranché si « Sur batterie » dit de dormir. Avec un écran externe, rien ne change : l'ordinateur reste allumé et utilisable (Q-170).
 
 ### 6.15 Demander, Dire et Agir (ADR-0094)
 Grassfield utilise les modèles et les agents que la personne a déjà : Ollama, Claude Code, Codex. Il n'en installe aucun et ne garde aucune clé. **Le modèle propose, seule la personne lance** (Q-81).
@@ -807,6 +809,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-167 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page que le navigateur dit privée ne part pas (R-6.16.9, ADR-0110). |
 | Q-168 | 29 déc. | Appeler depuis l'ordinateur | **Un appel se lance depuis l'ordinateur**, avec le téléphone relié : dans la recherche, par un nom ou un numéro, et dans Messages. Demande du propriétaire, troisième exception à Q-163. Les appels du téléphone lui-même ; ceux de WhatsApp ou de Telegram se prennent ici, et se lancent dans leur app (R-6.16.10, ADR-0111). |
 | Q-169 | 29 déc. | La barre de menus en apparence sombre | **La bande est sombre sur tout fond d'écran** quand l'apparence est sombre ; en apparence claire, son ton suit toujours le fond d'écran sous la barre. Un diaporama ne fait plus passer la barre du sombre au clair. La barre reste transparente par défaut (Q-19), et la bande apparaît dans les mêmes cas (§ 6.1, n° 285). |
+| Q-170 | 30 déc. | Le capot fermé | **Un réglage dans Réglages › Batterie** : « Mettre en veille » ou « Rester allumé », sur batterie et sur secteur. Demande du propriétaire, quatrième exception à Q-163. Le verrouillage n'est pas un choix : un capot fermé verrouille toujours (R-6.14.13, ADR-0010, modification du 30 décembre). |
 
 Toutes les questions de direction sont tranchées.
 

@@ -1358,6 +1358,24 @@ screen): NOT VERIFIED.
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
   `VGA-n`, `TV-n`, `USB-n`; the built-in panel, headless and nested outputs do not count), as macOS and Omarchy's
   `omarchy-system-lid-close` do. When logind suspends, the lock is already on its way before `PrepareForSleep`.
+- The lid's choice (Settings > Battery, Q-170, cahier R-6.14.13; `energy.lidOnBattery`, `energy.lidOnPower`: `auto`, the default, `sleep` or
+  `stay`). The lock does not depend on it: the lid's binding asks for it first, on every close, in the security process, which does not read
+  this setting.
+  - `auto`: logind alone, as before the setting: sleep on battery, and on the power adapter what `HandleLidSwitchExternalPower` says (Omarchy:
+    `ignore`, so the computer stays on, locked). Settings shows it as Sleep or Stay on.
+  - `stay`: while it is the choice of the power source in use, `shell/services/LidChoice.qml`, in the shell, holds logind's block on
+    `handle-lid-switch` (`systemd-inhibit`, no password for a session at the computer: `org.freedesktop.login1.inhibit-handle-lid-switch`), and
+    nothing otherwise. The displays go off 30 s after the lock, and the computer sleeps by itself after `energy.batterySleepMinutes`
+    (`IdleModel.sleepPrevented`). It fails towards logind's own rule: the block ends with the shell (`setpriv --pdeathsig`, and the end of its
+    input), and logind looks at the lid again as long as it is closed, so unplugging the power adapter under a closed lid puts the computer to
+    sleep when "On battery" does not say Stay on.
+  - `sleep`: logind's own doing. Where its rule leaves the computer on (`ignore`, `lock`), `grassfield-lid closed` asks for sleep
+    (`systemctl suspend`, as the Grassfield menu does), after the lock was asked for: the security process holds the sleep until the lock is
+    there. Never when logind sleeps by itself, with an external display, with the lid open again, while a program holds `handle-lid-switch`, nor
+    on a monitor event (a resume under a closed lid does not put the computer back to sleep). So an external display unplugged under a closed
+    lid, on the power adapter, locks the session and leaves the computer on.
+  Never in a dev session. `tests/unit/tst_lidlogic.qml`, `tests/shell/lid_choice.sh` (what is held, when, and that it dies with the shell),
+  `tests/shell/lid.sh` (when sleep is asked for).
   Hardware lid NOT VERIFIED (L2†; nested: `qs ipc call lock lid` locks, outputs WAYLAND-1 and GF-REF are not external).
 - Display power-off: `Idle.qml` watches input while the lock is secured (`Lock.holding`: confirmed by the compositor,
   never while it is still being acquired; `IdleMonitor`, `respectInhibitors: false`) and after

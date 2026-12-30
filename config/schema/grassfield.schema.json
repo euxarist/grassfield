@@ -856,6 +856,26 @@
           "default": 15,
           "description": "Minutes without input on battery before the computer goes to sleep (Settings > Battery > Options…: Sleep on battery); 0 = never. Only once the displays went off for lack of input, and only while the lock is confirmed (a session not locked yet is locked first). An app that keeps the displays on (a video, a presentation) or that asks the system not to sleep (a download) keeps the computer awake. Never read on the power adapter, where energy.preventSleep decides. Default 15: a laptop left on battery no longer runs until it is empty (owner decision Q-64 of 2026-12-24)."
         },
+        "lidOnBattery": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "sleep",
+            "stay"
+          ],
+          "default": "auto",
+          "description": "What closing the lid does on battery (Settings > Battery, owner decision Q-170 of 2026-12-30): sleep, stay on, or auto, what logind does by itself (sleep on battery, unless an administrator changed HandleLidSwitch), which Settings shows as Sleep or Stay on. The session locks whatever this says (lock lid), and an external display keeps the computer on. stay holds logind's handle-lid-switch lock and nothing else: the displays go off once locked, and energy.batterySleepMinutes still puts the computer to sleep. An unreadable value is auto."
+        },
+        "lidOnPower": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "sleep",
+            "stay"
+          ],
+          "default": "auto",
+          "description": "What closing the lid does on the power adapter, as energy.lidOnBattery. auto: Omarchy leaves the computer on there (HandleLidSwitchExternalPower=ignore). sleep: grassfield-lid asks for it when logind would not. Unplugged with the lid closed, the choice for the battery applies at once."
+        },
         "slowHiddenApps": {
           "type": "boolean",
           "default": true,

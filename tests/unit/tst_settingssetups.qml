@@ -328,6 +328,14 @@ TestCase {
         id: batteryComp
         SettingsQml.BatteryPage {
             anchors.fill: parent
+            store: QtObject {
+                function value(key: string): var {
+                    return "sleep";
+                }
+                function set(key: string, v: var): bool {
+                    return true;
+                }
+            }
         }
     }
 

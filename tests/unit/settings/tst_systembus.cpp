@@ -1938,12 +1938,18 @@ namespace
 struct PowerFixture {
     FakeBus bus;
     bool historyKept = true;
+    // logind's, as Omarchy sets them.
+    QString lid = QStringLiteral("suspend"), lidOnPower = QStringLiteral("ignore");
     PowerFixture()
     {
         bus.handler = [this](const Call &c) -> BusReply {
             const QString m = c.member, target = c.args.value(0).toString();
             if (m == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("OnBattery"))
                 return ok({variant(true)});
+            if (m == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("HandleLidSwitch"))
+                return ok({variant(lid)});
+            if (m == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("HandleLidSwitchExternalPower"))
+                return ok({variant(lidOnPower)});
             if (m == QLatin1String("EnumerateDevices"))
                 return ok({paths({QStringLiteral("/upower/mouse"), QStringLiteral("/upower/bat0")})});
             if (m == QLatin1String("GetAll") && target == QLatin1String("org.freedesktop.UPower.Device")) {
@@ -1998,6 +2004,19 @@ TEST(SystemBusPower, StateIsTheLaptopBatteryWithItsHistory)
     EXPECT_FALSE(powerState(g.bus).json.contains(QStringLiteral("history24")));
     for (const Call &c : g.bus.calls)
         EXPECT_NE(c.member, QStringLiteral("GetHistory"));
+}
+
+TEST(SystemBusPower, TheLidWithoutAChoiceDoesWhatLogindDoes)
+{
+    PowerFixture f;
+    const auto lid = [&f] { return powerState(f.bus).json["lid"].toObject(); };
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "sleep"}, {"power", "stay"}}));
+    f.lidOnPower.clear(); // not set: the other one's
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "sleep"}, {"power", "sleep"}}));
+    f.lid = QStringLiteral("lock");
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "stay"}, {"power", "stay"}}));
+    f.lidOnPower = QStringLiteral("suspend-then-hibernate");
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "stay"}, {"power", "sleep"}}));
 }
 
 TEST(SystemBusPower, NoBatteryAndNoUPowerAreTold)

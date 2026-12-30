@@ -249,3 +249,25 @@ left on a table, then ran until it was empty: the audit found it, and the owner 
   `systemd-inhibit` around the job.
 Tests: `tst_idlemodel` (`test_sleepPrevented`, `test_autoSleepDelay`, `test_idleDecisionsByPowerSource`), `tst_settingspower`. A
 real suspend on battery is NOT VERIFIED (no battery in the test machines).
+
+## Amendment (2026-12-30): what a closed lid does is the person's choice
+
+Status: owner decision (Q-170), the fourth exception to "no new feature" (Q-163).
+
+A closed lid put the computer to sleep on battery, left it on on the power adapter (Omarchy sets `HandleLidSwitchExternalPower=ignore`) and with
+an external display, and nothing in Settings said so or changed it. Settings > Battery now has "When the lid is closed": Sleep or Stay on, one
+choice on battery and one on the power adapter. Until one is made, nothing changes and Settings shows what logind does.
+
+- **The lock is not part of the choice.** The lid's binding asks the security process to lock on every close, first, as before; that process
+  does not read the setting, and no file of `shell/security/` changes.
+- **Stay on**: the shell holds logind's own block on the lid (`handle-lid-switch`) while it is the choice of the power source in use.
+- **Sleep**, where logind's rule leaves the computer on: `grassfield-lid`, which the lid's binding runs, asks the shell for the choice and then
+  logind for sleep. Never where logind does it by itself: asked twice, a computer opened again at once would sleep a second time.
+- Rejected: writing `HandleLidSwitch=` in `/etc/systemd/logind.conf.d` or shipping one (root, for every account and for Omarchy's own session,
+  and it would outlive Grassfield); suspending from the shell with logind's lid handling off for good (a shell that is down would leave a closed
+  laptop awake in a bag).
+- **It fails towards logind's rule.** The block dies with the shell, and logind looks at a closed lid again: a shell that restarts under a closed
+  lid, on battery, lets the computer sleep. The power adapter unplugged under a closed lid does the same when "On battery" does not say Stay on.
+- **It does not stay awake for ever**: the displays go off after the lock, and `energy.batterySleepMinutes` still counts.
+Tests: `tst_lidlogic`, `tests/shell/lid_choice.sh`, `tests/shell/lid.sh`, `tst_settingspower` (`test_theLid`), `tst_systembus`
+(`TheLidWithoutAChoiceDoesWhatLogindDoes`).

@@ -574,6 +574,9 @@ Scope {
     readonly property bool energyPreventSleep: read("energy.preventSleep")
     // On battery: minutes without input before the computer sleeps; 0 = never. Sleep only, as above.
     readonly property int energyBatterySleepMinutes: read("energy.batterySleepMinutes")
+    // Closing the lid, by power source: "sleep" or "stay" (services/LidChoice.qml). The session locks either way.
+    readonly property string energyLidOnBattery: read("energy.lidOnBattery")
+    readonly property string energyLidOnPower: read("energy.lidOnPower")
     // The kinds of results Search shows (Settings > Search > Search Results), and the last Delete Search History (milliseconds
     // since the epoch, 0 = never; a real: it does not fit an int).
     readonly property bool searchShowApps: read("search.showApps")

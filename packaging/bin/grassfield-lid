@@ -12,7 +12,11 @@
 # step 1, S2: the lock lives in grassfield-security.service, the instance /usr/share/grassfield/shell/security.qml); it
 # decides (shell/security/lock/Lock.qml lockOnLid, LockMachine.lidShouldLock: no lock while a physical external display is
 # active, i.e. clamshell mode; it locks also when logind does not suspend, D-4). This script only turns the laptop panel
-# off or on for clamshell mode. Nothing here suspends or unlocks.
+# off or on for clamshell mode. Nothing here unlocks.
+#
+# What the lid does is the person's choice too (Settings > Battery, Q-170). "Stay on" is the shell's (LidChoice.qml holds logind's lock on the
+# lid). "Sleep" is logind's own doing, except where logind.conf leaves the computer on: Omarchy does on the power adapter
+# (HandleLidSwitchExternalPower=ignore). There this script asks for sleep, once the lock was asked for (sleep_if_chosen).
 #
 # When the security process does not answer (stopped, crashed, restarting) and no external display is connected, the lock
 # is not dropped: Grassfield's `omarchy-shell` stand-in starts grassfield-security again and asks it to lock (follow-up N3;
@@ -38,7 +42,7 @@
 #
 # Test hooks (dev plumbing, ADR-0019): GRASSFIELD_LID_PROC (default /proc/acpi/button/lid), GRASSFIELD_DRM (default
 # /sys/class/drm), GRASSFIELD_LID_LOCK (the lock command), GRASSFIELD_LID_FALLBACK (the stand-in), GRASSFIELD_LID_SETTLE
-# (seconds, default 1.5), GRASSFIELD_LID_USE (grassfield-display-use), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
+# (seconds, default 1.5), GRASSFIELD_LID_USE (grassfield-display-use), GRASSFIELD_LID_CHOICE (the shell's answer), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
 # it a stray value is ignored: the lid always asks the installed shell, falls back to the installed stand-in and reads the
 # real lid and display state, so the session environment cannot redirect or drop the lock request (follow-up of the
 # re-review of bf9e280; a fake "external display connected" would have skipped the fallback). XDG_RUNTIME_DIR holds the
@@ -60,12 +64,14 @@ LOCK_CMD="qs ipc -p /usr/share/grassfield/shell/security.qml call lock lid"
 FALLBACK=/usr/lib/grassfield/omarchy-shims/omarchy-shell
 SETTLE=1.5
 USE=/usr/lib/grassfield/grassfield-display-use
+CHOICE_CMD="qs ipc -p /usr/share/grassfield/shell call lid choice"
 if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 ]]; then
   LID_PROC=${GRASSFIELD_LID_PROC:-$LID_PROC}
   DRM=${GRASSFIELD_DRM:-$DRM}
   LOCK_CMD=${GRASSFIELD_LID_LOCK:-$LOCK_CMD}
   FALLBACK=${GRASSFIELD_LID_FALLBACK:-$FALLBACK}
   USE=${GRASSFIELD_LID_USE:-$USE}
+  CHOICE_CMD=${GRASSFIELD_LID_CHOICE:-$CHOICE_CMD}
   [[ ${GRASSFIELD_LID_SETTLE:-} =~ ^[0-9]{1,2}(\.[0-9]{1,3})?$ ]] && SETTLE=$GRASSFIELD_LID_SETTLE
 fi
 
@@ -136,6 +142,28 @@ external_connected() {
     [[ $(<"$status") == connected ]] && return 0
   done
   return 1
+}
+
+logind() { # <property of its manager>: the value, without its type and its quotes
+  local value
+  value=$(timeout -k 1 3 busctl --system get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager "$1" 2>/dev/null) || return 1
+  value=${value#* }
+  printf '%s\n' "${value//\"/}"
+}
+
+# "Sleep" was chosen for the power source in use, and logind leaves the computer on: it is asked to sleep, as the Grassfield menu does (the
+# security process holds the sleep until the lock is there). Only where logind says that it does nothing: asked twice, a computer opened again
+# at once would sleep a second time. A program that holds the lid (systemd-inhibit --what=handle-lid-switch) is respected as logind does. The lid is
+# looked at last. The shell has 20 s to answer: the session is already locked, and a computer that is slow must not stay on in a bag.
+sleep_if_chosen() {
+  local action=""
+  [[ $(timeout -k 1 20 $CHOICE_CMD 2>/dev/null) == sleep ]] || return 0
+  [[ $(logind OnExternalPower) == true ]] && action=$(logind HandleLidSwitchExternalPower)
+  [[ -n $action ]] || action=$(logind HandleLidSwitch)
+  [[ $action == ignore || $action == lock ]] || return 0
+  [[ $(logind BlockInhibited) == *handle-lid-switch* ]] && return 0
+  lid_closed && ! external_connected && timeout -k 1 30 systemctl suspend
+  return 0
 }
 
 # The panel the marker names, when it names one (anything else in the file names nothing).
@@ -213,6 +241,7 @@ case ${1:-} in
     lock_on_close
     event closed
     decide
+    external_connected || sleep_if_chosen
     ;;
   opened)
     event opened

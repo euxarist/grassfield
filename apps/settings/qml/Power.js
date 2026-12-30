@@ -24,7 +24,10 @@ function parseState(text) {
         present: j.present, onBattery: j.onBattery === true, percent: Math.round(num(j.percent, 0, 100, 0)), state: num(j.state, 0, 6, 0) | 0,
         timeToEmpty: num(j.timeToEmpty, 0, 1e7, 0), timeToFull: num(j.timeToFull, 0, 1e7, 0), capacity: num(j.capacity, 0, 200, 0),
         cycles: num(j.cycles, -1, 1e6, -1) | 0, limitSupported: j.limitSupported === true, limitEnabled: j.limitEnabled === true,
-        limitEnd: num(j.limitEnd, 0, 100, 0) | 0, history24: history(j.history24), history10: history(j.history10)
+        limitEnd: num(j.limitEnd, 0, 100, 0) | 0,
+        // What a closed lid does without a choice in Settings (logind).
+        lid: {battery: j.lid && j.lid.battery === "stay" ? "stay" : "sleep", power: j.lid && j.lid.power === "stay" ? "stay" : "sleep"},
+        history24: history(j.history24), history10: history(j.history10)
     };
 }
 
