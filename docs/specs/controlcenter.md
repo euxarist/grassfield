@@ -28,7 +28,8 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
 - **The grid** (12.12): 4 columns of `quicksettings.cell` 63, `quicksettings.gap` 13 (`panel.controlCenterWidth` 291). From the
   top:
   1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Calm (the moon) and Appearance (its
-     own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too),
+     own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too), Profile (the symbol and the name of the one that is on; its
+     detail lists None and the profiles, R-6.18.1, `docs/specs/profiles.md`), Connect while a device is paired,
      Airplane Mode, Plateaus, Night Light, On-Screen Keyboard, Rotation Lock, Low Power Mode and Stay Awake (the cup), each a tile of two cells with its name and its state (audit of
      2026-12-24: four of them were a glyph alone, named only by a tooltip). Stay Awake closes the grid: alone on the last row, it
      takes the whole of it (`Model.closingCols`), so that its state has room for its words. A toggle with nothing behind it (no Wi-Fi device or

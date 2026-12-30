@@ -352,7 +352,7 @@ Scope {
     function calmLetsThrough(app: string): bool {
         if (app === "")
             return false;
-        const list = Settings.calmAllowedApps;
+        const list = Notifications.calmApps;
         return NotificationPrefs.allowedIn(list, Apps.nameFor(app)) || NotificationPrefs.allowedIn(list, app);
     }
     function momentContext(m: var): var {

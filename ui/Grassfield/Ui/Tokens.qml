@@ -2240,6 +2240,8 @@ QtObject {
     readonly property int widgetWeatherHourSymbolSize: 16
     // the location glyph before the place at the foot of the Weather widget when wttr.in found the place from the IP address: as tall as the caption line it stands in (typography.captionSize 11) (UI audit 2026-12-09, 5.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetWeatherArrowSize: 11
+    // the large System widget lists this many disks under the processor and the memory, the system's first: a computer with a separate home shows both, and the network and the uptime still fit under them [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetSystemDisks: 2
     // the medium Weather widget's list of forecast slots right of the current weather: five rows of wttr.in's three-hour slots fill the tile's inner height (164 less two 16 paddings) at about the body line and a half each (UI audit 2026-12-09, 5.3); the sampler keeps as many [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherHours: 5
     // ADR-0045 OC-14: the weather is fetched again every 30 minutes while a Weather widget is placed and shown [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
@@ -2252,6 +2254,14 @@ QtObject {
     readonly property int widgetWeatherMaxBytes: 1048576
     // estimate: the longest place name Edit Location… takes [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
     readonly property int widgetWeatherLocationMaxChars: 100
+    // R-6.19.2: the events of today a large Calendar widget shows under its month: the month keeps rows a finger can hit [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetCalendarEvents: 3
+    // R-6.19.2: the dot of a day that holds an event or a task, px: seen at arm's length beside an 11 px number [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetCalendarDotSize: 4
+    // R-6.19.9: the width of the popovers of a task and of a day, px: three days side by side in French, and the words of a task with its day [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int widgetEditorWidth: 340
+    // R-6.19.9: the tallest list of the popover of a day, px: ten rows of a menu, then it scrolls [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int widgetEditorListHeight: 280
     // Edit Location…'s popover: one field and two buttons on a row, the popover role of docs/design-system.md section 12.10 [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherEditorWidth: 280
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widgets.json larger than this is refused, bytes, so a broken or hostile file cannot stall the shell [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Host API]
@@ -4415,6 +4425,8 @@ QtObject {
     readonly property int statsProcessRows: 9
     // the System Stats popover's process list is measured over this many seconds (top's delay), and only while the popover is open [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int statsProcessSeconds: 2
+    // a large System widget reads the disks' space and the uptime once in this many seconds: neither moves faster, and a widget stays on screen all day (P1) [ref: docs/cahier-des-charges.md; docs/specs/widgets.md; ADR-0106]
+    readonly property int statsSpaceSeconds: 60
     // the line of a System Stats graph, px: the stroke of the Grassfield line glyphs (tiling.glyphStroke, files.viewGlyphStroke), so the bar graph reads as one more status glyph at menubar.iconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property real statsGraphStroke: 1.5
     // the full height of a System Stats rate graph (network, disks) is at least this many bytes per second, 100 KB/s: an idle link or disk draws a flat floor instead of magnifying its background noise into peaks [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
@@ -4449,6 +4461,32 @@ QtObject {
     readonly property int windowSetRows: 6
     // R-6.14.9, ADR-0079 section 4: a row of the sets, px: the set's name and its apps under it, two lines of text and their air [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
     readonly property int windowSetRowHeight: 44
+
+    // R-6.19.1: between two readings of the person's calendars, ms (30 minutes): a meeting moved in the morning is right by noon, for two requests an hour [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int agendaRefreshMs: 1800000
+    // R-6.19.2: how long before its hour a meeting can be joined from here, ms (10 minutes) [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int agendaJoinMs: 600000
+
+    // R-6.19.10: the events the Feed's card lists; the sentence says how many there are [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayEvents: 2
+    // R-6.19.10: the tasks the Feed's card lists, so that the notifications keep half of a 768 pixel screen [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayTasks: 3
+    // R-6.19.10: the documents opened last that the card and the view list [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayRecent: 2
+    // R-6.19.12: the tasks the view of Search lists, and a model of this computer reads when the person asks [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayTasksInText: 12
+
+    // R-6.18.3: how long a program must use the camera before a profile starts, ms: an app that only looks at the camera (a list of devices, a photo) starts nothing [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int profileCameraOnMs: 3000
+    // R-6.18.3: how long the camera must be free before that profile ends, ms: a call taken up again, or a camera turned off for a moment, stays one meeting [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int profileCameraOffMs: 20000
+
+    // R-6.18.6: between two looks at a new window that Hyprland has not described yet, ms: under the time the eye takes for its opening [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupTurnMs: 120
+    // R-6.18.6: the looks before a new window is left where it opened: about two and a half seconds [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupTries: 20
+    // R-6.18.7: how long a group's desktop stays empty before it goes, ms: an app that closes its first window for another keeps its desktop [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupEmptyMs: 4000
 
     // Stay Awake's "30 Minutes" choice lasts this long, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
     readonly property int stayAwakeHalfHourMs: 1800000

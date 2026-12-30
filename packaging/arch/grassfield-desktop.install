@@ -3,6 +3,7 @@
 # (ADR-0033 b.8, h.3), which run grassfield-channel-scriptlet, a root program over grassfield-channel.sh (opus security
 # review): pre_remove takes the [grassfield] section and the Grassfield keys away, post_upgrade migrates a configuration
 # that still names a previous host. pre_remove also closes the ports that Connect opened in ufw (ADR-0103 D5), with its own helper.
+# The passkeys' socket (ADR-0117 D2) is started, and stopped before the package goes.
 
 # One line in the language of whoever runs pacman (sudo and pkexec keep it): <English> <French>.
 say() {
@@ -12,13 +13,25 @@ say() {
   esac
 }
 
+# systemd runs here, and this is pacman, which is root: the tests that read this file as somebody else reach no unit of the computer.
+systemd_here() { [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ]; }
+
+# The socket behind which the passkeys' broker waits (ADR-0117 D2) is there from the next start of the computer by itself; from now on too, when
+# systemd runs here. Nothing runs behind it before somebody turns passkeys on. An administrator who masked it keeps it masked: start then fails.
+passkeys_socket() {
+  systemd_here || return 0
+  systemctl --no-ask-password start grassfield-passkeys-broker.socket >/dev/null 2>&1 || true
+}
+
 post_install() {
+  passkeys_socket
   say "checking the login path (also: /usr/lib/grassfield/grassfield-login-check)" "vérification de l’écran de connexion (à refaire quand vous voulez : /usr/lib/grassfield/grassfield-login-check)"
   /usr/lib/grassfield/grassfield-login-check 2>&1 | sed 's/^/grassfield: /' || true
   say "restart the computer once: the login manager (greetd) reads its configuration only when it starts, so until then the login screen still starts your previous session. After that it starts Grassfield; to go back to Omarchy: Settings > General, or the command grassfield-login set omarchy" "redémarrez une fois l’ordinateur : le gestionnaire de connexion (greetd) ne lit sa configuration qu’à son démarrage, et d’ici là l’écran de connexion démarre encore votre session précédente. Ensuite il démarre Grassfield ; pour revenir à Omarchy : Réglages > Général, ou la commande grassfield-login set omarchy"
 }
 
 post_upgrade() {
+  passkeys_socket
   # GF-115: since this version the shell is started from /usr/share/grassfield/shell by path. A shell still running from the
   # earlier unit was started by name (through /etc/xdg/quickshell) and Quickshell matches instances by the path they were
   # started with, so the key bindings, lid handler and sleep lock cannot reach it until it restarts. Restarting is safe while
@@ -72,6 +85,10 @@ post_upgrade() {
 }
 
 pre_remove() {
+  # The passkeys' socket and the device behind it, if somebody uses it now.
+  if systemd_here; then
+    systemctl --no-ask-password stop grassfield-passkeys-broker.socket 'grassfield-passkeys-broker@*.service' >/dev/null 2>&1 || true
+  fi
   # No [grassfield] line, no /etc/pacman.d/grassfield.conf and no trusted Grassfield key are left behind: an Include whose
   # file is gone would stop every pacman command, and a locally signed key is trusted for every repository.
   /usr/lib/grassfield/grassfield-channel-scriptlet remove ||

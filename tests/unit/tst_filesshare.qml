@@ -11,7 +11,7 @@ import "../../apps/files/qml/ShareLogic.js" as ShareLogic
 TestCase {
     name: "FilesShare"
 
-    readonly property var prefix: ["systemd-run", "--user", "--quiet", "--collect", "localsend", "--headless", "send"]
+    readonly property var prefix: ["systemd-run", "--user", "--quiet", "--collect", "--expand-environment=no", "localsend", "--headless", "send"]
 
     function test_localPathDecodesFileUrls() {
         compare(ShareLogic.localPath("file:///home/u/notes.txt"), "/home/u/notes.txt");

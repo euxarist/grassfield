@@ -439,6 +439,40 @@ TEST(View, TheWheelIsArrowsInAFullScreenProgram)
     EXPECT_TRUE(waitFor([&] { return pane.text() == "^[[A^[[A^[[A"; })) << pane.text();
 }
 
+TEST(View, TheAddressesInTheViewAreListedForTheKeyboard)
+{
+    Pane pane;
+    EXPECT_TRUE(pane.view.linksInView().isEmpty());
+    for (int i = 0; i < 30; ++i)
+        pane.feed("line https://old.example/ \r\n"); // most of them above the view, then all
+    EXPECT_EQ(pane.view.linksInView(), QStringList{QStringLiteral("https://old.example/")}) << "each once";
+    for (int i = 0; i < 30; ++i)
+        pane.feed("line\r\n");
+    EXPECT_TRUE(pane.view.linksInView().isEmpty()) << "what is in the view, not the history";
+    pane.feed("(see https://example.org/a-long/path/that/goes/on/and/on?x=1), HTTP://second.example\r\n"
+              "\x1b]8;;https://hidden.example/\x1b\\https://shown.example/\x1b]8;;\x1b\\ end\r\n"
+              "again https://example.org/a-long/path/that/goes/on/and/on?x=1\r\n");
+    EXPECT_EQ(pane.view.linksInView(),
+              (QStringList{QStringLiteral("https://example.org/a-long/path/that/goes/on/and/on?x=1"), QStringLiteral("https://hidden.example/"), QStringLiteral("HTTP://second.example")}))
+        << "the most recent first, whole over two rows, the address and not the text: " << qPrintable(pane.view.linksInView().join(' '));
+    // Each is what the pointer finds.
+    QStringList pointed;
+    for (int row = 0; row < pane.view.session()->rows(); ++row) {
+        for (int column = 0; column < pane.view.session()->columns(); ++column) {
+            const QPointF at = pane.at(column, row + 0.5);
+            if (const QString address = pane.view.linkAt(at.x(), at.y()); !address.isEmpty() && !pointed.contains(address))
+                pointed << address;
+        }
+    }
+    QStringList listed = pane.view.linksInView();
+    pointed.sort();
+    listed.sort();
+    EXPECT_EQ(listed, pointed);
+    // One that is cut where the reading stops would open another address: it is left out, as under the pointer.
+    pane.feed("https://cut.example/" + QByteArray(4000, 'a') + "\r\n");
+    EXPECT_TRUE(pane.view.linksInView().isEmpty());
+}
+
 TEST(View, LinksShowAndOpenWithCtrl)
 {
     Pane pane;

@@ -74,16 +74,20 @@ QtObject {
     // A verb of the backup program (Backend.backup, ADR-0104), with its JSON request when it takes one: `state` is a query, the
     // others are guarded and one at a time per tag, as act. The answer is backend.finished(tag, ok, JSON); true when it was started.
     function backup(verb: string, args: var, request: var, tag: string): bool {
-        if (verb !== "state") {
-            if (root.dev) {
-                console.info("dev guard: backup " + verb + " suppressed");
-                root.suppressedNote = true;
-                return false;
-            }
-            if (root.busy(tag))
-                return false;
+        return (verb === "state" || root.mayAsk("backup " + verb, tag)) && root.backend.backup(verb, args, request ?? {}, tag);
+    }
+
+    // The same for the calendar accounts (Backend.agenda, ADR-0113): `accounts` is the query.
+    function agenda(verb: string, args: var, request: var, tag: string): bool {
+        return (verb === "accounts" || root.mayAsk("agenda " + verb, tag)) && root.backend.agenda(verb, args, request ?? {}, tag);
+    }
+
+    function mayAsk(what: string, tag: string): bool {
+        if (root.dev) {
+            console.info("dev guard: " + what + " suppressed");
+            root.suppressedNote = true;
         }
-        return root.backend.backup(verb, args, request ?? {}, tag);
+        return !root.dev && !root.busy(tag);
     }
 
     // A verb of the root helper of the system's snapshots (Backend.snapshots, ADR-0105): `list`, `create`, or `boot` and a number. It

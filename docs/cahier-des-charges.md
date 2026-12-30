@@ -40,6 +40,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : ses neuf idées entrent dans la même candidate que le capot, l'app Téléphone et la vitesse de charge. Chaque idée ajoute ses règles ici avec son code.
+- **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -397,6 +398,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 ### 6.12 Bureau et widgets
 - Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.
 - Les widgets sont en Brume (classe panneau), en trois tailles.
+- Un widget répond là où il est (Q-174) : les tâches se cochent, le calendrier ouvre un jour, la batterie allume le mode économie d’énergie, la météo passe des heures aux jours suivants, le système en grande taille montre aussi le stockage et mène à Activité (R-6.19.9).
 - Les widgets tiers ne sont pas dans la v1.
 
 ### 6.13 Fichiers et Regard
@@ -494,6 +496,37 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.17.9** **Rien hors de la session Grassfield** : l'aide pour une commande absente et la réponse à `dnf` ne touchent pas à la session Omarchy.
 - **R-6.17.10** La forme suit les règles communes : français complet, aucune information par la couleur seule, la ligne d'horizon pour la progression, toujours avec un nombre.
 
+### 6.18 Les profils et les groupes de travail (ADR-0115)
+
+*Ajouté* (Q-174) : l'ordinateur prend la forme de ce qu'on fait, et la rend ensuite. Le détail est dans `docs/specs/profiles.md`.
+
+- **R-6.18.1** **Un profil change plusieurs choses d'un coup** : Calme et les apps qu'il laisse passer, l'apparence, le fond d'écran, le Dock, « Rester éveillé », les fenêtres par groupe de travail, une Mise en place. Quatre sont fournis : Travail, Développement, Réunion, Personnel. On en ajoute et on les change dans Réglages › Profils ; on en choisit un dans les Réglages rapides ou la recherche.
+- **R-6.18.2** **Tout revient à la fin.** Ce que la personne a changé pendant le profil est son choix et reste. Le Dock arrangé pendant un profil appartient au profil.
+- **R-6.18.3** **Il peut démarrer seul**, si la personne le demande pour ce profil : à des heures, sur un réseau, quand la caméra sert, pendant une réunion de l'agenda. Aucun ne démarre seul d'origine.
+- **R-6.18.4** **La personne a le dernier mot.** Un profil qu'elle éteint ne revient pas tant que dure ce qui l'avait lancé. Démarré seul, il n'ouvre aucune app et ne déplace aucune fenêtre déjà là.
+- **R-6.18.5** Rien ne commence ni ne finit quand la session est verrouillée.
+- **R-6.18.6** **Les fenêtres par groupe de travail.** Une nouvelle fenêtre s'ouvre sur le bureau de son groupe : Développement, Administration, Communication, Recherche, Création, Loisirs. Éteint d'origine. Ce bureau naît avec la première fenêtre et part avec la dernière, sauf si la personne l'a renommé.
+- **R-6.18.7** **La règle se lit et se corrige.** Le groupe vient de ce que l'app dit d'elle-même ; le choix de la personne passe devant (Réglages › Fenêtres). Une app sans groupe reste où elle s'ouvre. Aucun titre ni contenu n'est lu.
+- **R-6.18.8** **Une fois pour toutes les fenêtres** : la recherche a « Trier les fenêtres par groupe de travail », et l'annule.
+
+### 6.19 Agenda, tâches et point du jour (ADR-0113, ADR-0116)
+
+*Ajouté* (Q-174) : les événements de la personne, là où elle les a déjà. Le détail est dans `docs/specs/agenda.md`, `docs/specs/tasks.md` et `docs/specs/day.md`.
+
+- **R-6.19.1** **Grassfield lit, il n'écrit pas.** Un événement se crée et se change dans l'app de son calendrier.
+- **R-6.19.2** **Éteint d'origine.** Sans compte, rien ne tourne et aucun serveur n'est interrogé. Il n'y a jamais de service en attente : un programme lit, répond et se termine.
+- **R-6.19.3** **Chacun garde son calendrier** : Google, iCloud, Nextcloud, Outlook, un autre serveur, une adresse ou un fichier. L'interface dit, pour chacun, quoi saisir et où le trouver.
+- **R-6.19.4** **Un mot de passe ne va qu'au serveur que la personne a nommé**, toujours chiffré. Lui et l'adresse secrète d'un calendrier sont dans le Coffre, et nulle part ailleurs.
+- **R-6.19.5** **On garde le moins possible** : le titre, le lieu, l'heure, la réponse de la personne et l'adresse de la réunion, pour les calendriers cochés. Jamais la description, ni les adresses des autres.
+- **R-6.19.6** **Une panne ne vide rien.** Les derniers événements restent, avec l'heure de leur lecture, et la page dit ce qui ne va pas et quoi faire.
+- **R-6.19.7** **Rien ne surprend** : une lecture que personne n'a demandée ne fait jamais demander le Coffre, et n'insiste pas avec un mot de passe refusé.
+- **R-6.19.8** On ne propose de rejoindre une réunion que par un service connu : n'importe qui peut envoyer une invitation.
+- **R-6.19.9** **Les tâches sont à la personne**, sur cet ordinateur seulement : dans la recherche (« tâche appeler Awa demain »), sur le bureau, dans le Fil. On les coche, on les ajoute et on les change là où on les voit. Un jour peut leur être donné ; aucune n'expire. Un widget agit par ses propres commandes et ouvre le reste dans une petite fenêtre au même endroit ; le calendrier montre les jours occupés et ouvre un jour.
+- **R-6.19.10** **Le point du jour** (ADR-0116) dit l'essentiel en quelques phrases : la réunion en cours, ce qui vient, les tâches qui pressent, la météo si la personne l'affiche déjà ; le soir, ce qui est fait et comment commence demain. Une carte en haut du Fil, qu'on replie jusqu'au lendemain. Sans rien à dire, elle n'est pas là.
+- **R-6.19.11** **Des règles l'écrivent**, sur cet ordinateur. Il ne demande rien de plus que ce que la personne a déjà donné, et n'invente rien.
+- **R-6.19.12** **Un modèle de cet ordinateur peut le dire en peu de mots**, seulement quand la personne le demande, depuis la vue qui montre le texte entier. Jamais de lui-même, jamais par un service d'Internet.
+- **R-6.19.13** **Les avis sont peu nombreux** : un par matin si la personne le veut (éteint d'origine), un avant chaque événement (dix minutes, réglable, ou jamais), avec « Rejoindre » pour une réunion. Calme les retient comme les autres.
+
 ### 6.20 Mots de passe (ADR-0114)
 
 *Ajouté* : une app pour voir, corriger, créer et transporter les mots de passe que Sanaga enregistre et remplit. Ils sont et restent dans le Coffre. Le détail est dans `docs/specs/passwords.md`.
@@ -507,6 +540,21 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.20.7** **Aucun réseau.** Ni icône de site, ni recherche de fuite, ni synchronisation cachée.
 - **R-6.20.8** **Importer** un fichier CSV d'un navigateur ou de Bitwarden montre d'abord ce qui sera ajouté, modifié ou laissé, puis propose de mettre à la corbeille ce fichier, qui contient les mots de passe en clair. **Exporter** le dit avant d'écrire.
 - **R-6.20.9** **Une liste vide dit comment elle se remplit**, et un Coffre verrouillé s'ouvre par un seul bouton.
+
+### 6.21 Clés d'accès (ADR-0117)
+
+*Ajouté* (Q-174) : se connecter à un site avec une clé d'accès (« passkey ») à la place d'un mot de passe, dans Chromium, Firefox et les navigateurs qui en viennent. Le détail est dans `docs/specs/passkeys.md`.
+
+- **R-6.21.1** **Désactivé par défaut.** Désactivé, il n'y a ni processus, ni appareil, ni mémoire prise.
+- **R-6.21.2** **Rien à installer dans le navigateur.** Grassfield se présente à lui comme une clé de sécurité, et ne peut se présenter comme rien d'autre : ni clavier, ni souris.
+- **R-6.21.3** **Les clés sont dans le Coffre**, et seulement là. Aucune n'est montrée, écrite ailleurs ou envoyée.
+- **R-6.21.4** **Chaque création et chaque connexion se demandent**, puis se prouvent : la fenêtre dit le site et le compte, et la personne donne son mot de passe ou son empreinte. Rien n'est gardé pour la fois suivante.
+- **R-6.21.5** **Sans oui, rien n'est signé** : session verrouillée, fenêtre fermée, preuve refusée, temps écoulé.
+- **R-6.21.6** **Le site se lit en entier**, tel que le navigateur le nomme. Une lettre d'un autre alphabet se voit. Ce qu'un site écrit n'est que du texte.
+- **R-6.21.7** **Une seule question à la fois.** Une demande qui se répète après des refus attend, de plus en plus longtemps.
+- **R-6.21.8** **Un site n'apprend pas ce que la personne n'a pas vu** : qu'une clé d'accès existe ici se dit au site après la personne, jamais avant.
+- **R-6.21.9** **La personne reste maîtresse de ses clés** : elle les voit, les nomme et les oublie. Grassfield dit ce que perdre l'ordinateur ferait perdre, et conseille un autre moyen de connexion.
+- **R-6.21.10** Une vraie clé de sécurité ou le téléphone restent utilisables à côté.
 
 ---
 

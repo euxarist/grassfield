@@ -292,6 +292,8 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
 - Evidence: `tests/unit/portal/tst_access.cpp`, `tests/unit/tst_accessalert.qml`, and `tests/integration/portal_filechooser.sh`
   scenario 7: the camera asked through the real frontend on a private bus, the alert's answer back to the application and
   kept by the frontend's permission store ("yes" or "no"); A-AC1 in a nested session and A-AC2 are the integrator's.
+- The same alert asks for a passkey (`apps/passkeys/qml/PasskeyAlert.qml`, `docs/specs/passkeys.md` PK14). For it, `request.glyph` shows a symbol of Grassfield.Ui's in place
+  of an application's icon; `request.single` leaves one button, where there is something to read and nothing to refuse; and a word longer than the alert, as a domain can be, is cut to the next line: no end of a name is ever outside.
 
 Built in step 5b (`grassfield-portal`'s AppChooser, Choose Application in `apps/files/qml/FilePanel.qml`; the decisions are
 ADR-0035 5b-1 to 5b-7):

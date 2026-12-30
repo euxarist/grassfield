@@ -230,16 +230,26 @@ Window {
                 width: Tokens.panelAlertIconFrame
                 height: Tokens.panelAlertIconFrame
 
+                // A symbol of Grassfield's own (the passkeys' key), where the question is Grassfield's and no application's.
+                Icon {
+                    visible: name !== ""
+                    anchors.centerIn: parent
+                    name: String(alert.request.glyph ?? "")
+                    size: Tokens.panelAlertIconGlyph
+                    color: Appearance.colors.text
+                }
+
                 // The application's icon (in its colours).
                 Image {
-                    visible: alert.symbol === ""
+                    readonly property bool wanted: alert.symbol === "" && !alert.request.glyph
+                    visible: wanted
                     anchors.centerIn: parent
                     width: Tokens.panelAlertIconGlyph
                     height: Tokens.panelAlertIconGlyph
                     sourceSize: Qt.size(2 * Tokens.panelAlertIconGlyph, 2 * Tokens.panelAlertIconGlyph)
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
-                    source: alert.symbol === "" ? IconSource.url(alert.request.appIcon ? String(alert.request.appIcon) : "application-x-executable") : ""
+                    source: wanted ? IconSource.url(alert.request.appIcon ? String(alert.request.appIcon) : "application-x-executable") : ""
                 }
 
                 // For an application the frontend could not name, the question's own symbol, in the text colour (the theme's grey
@@ -262,7 +272,7 @@ Window {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographyTitleWeight
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap // a long word too: the end of a name is never out of the alert
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyBodyLineHeight
             }
@@ -276,7 +286,7 @@ Window {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographySmallWeight
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyBodyLineHeight
             }
@@ -289,7 +299,7 @@ Window {
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
-                wrapMode: Text.WordWrap
+                wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyCaptionLineHeight
             }
@@ -358,6 +368,7 @@ Window {
 
                     Button {
                         id: denyButton
+                        visible: alert.request.single !== true // something to read, with nothing to refuse
                         capsule: true
                         text: alert.denyText
                         onClicked: {

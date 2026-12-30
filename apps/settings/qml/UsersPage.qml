@@ -158,9 +158,9 @@ SettingsPage {
             system: root.system
             app: "mail"
             appName: "Thunderbird"
-            title: qsTr("Mail and calendars")
-            installedText: qsTr("Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Add it in Thunderbird for its mail and its calendars.")
-            missingText: qsTr("Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Thunderbird, a free app, has their mail and their calendars.")
+            title: qsTr("Mail")
+            installedText: qsTr("Grassfield does not read your mail: add your account in Thunderbird. Your calendars are in Agenda.")
+            missingText: qsTr("Grassfield does not read your mail: Thunderbird, a free app, does. Your calendars are in Agenda.")
         }
     }
 

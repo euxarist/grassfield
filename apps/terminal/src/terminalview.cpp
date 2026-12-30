@@ -11,8 +11,10 @@
 #include <QSGGeometry>
 #include <QSGRectangleNode>
 #include <QStyleHints>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <map>
 
 namespace terminal {
 
@@ -27,6 +29,7 @@ constexpr int kPromptCheckMs = 50; // some programs write their question, then s
 constexpr int kAnimationMs = 8; // the shortest wait between two frames of an image
 constexpr int kImagesMax = 1024; // places of images drawn in one frame: a program can ask for any number
 constexpr int kLinkRows = 32;   // rows that an address may wrap over, above and below the pointer
+constexpr int kLinksMax = 100;  // listed for the keyboard, of those in the view
 
 class ClipNode : public QSGClipNode
 {
@@ -1201,102 +1204,194 @@ QString TerminalView::linkAt(qreal x, qreal y) const
     return m_session && m_glyphs ? linkUnder(cellAt(QPointF(x, y))).address : QString();
 }
 
-TerminalView::Link TerminalView::linkUnder(QPoint cell) const
+namespace {
+
+// The rows of a pane and what is written in them, from the top of its history. The session is held.
+class Rows
 {
+public:
     struct Spot {
         qint64 row;
         int column;
         qsizetype from; // in the text
     };
-    Session::Hold hold(m_session);
-    GhosttyTerminal engine = m_session->engine();
-    GhosttyTerminalScrollbar bar{};
-    ghostty_terminal_get(engine, GHOSTTY_TERMINAL_DATA_SCROLLBAR, &bar);
-    const int columns = m_session->columns();
-    const auto refAt = [engine](qint64 row, int column, GhosttyGridRef *ref) {
+    // A whole line, as it was before the pane's width cut it: as many rows of it as an address may wrap over.
+    struct Line {
+        qint64 first = 0, last = 0;
+        std::vector<Spot> spots; // every cell of its rows, in order
+        QString text;
+        bool before = false, after = false; // it goes on past what was read
+    };
+
+    explicit Rows(const Session *session) : m_engine(session->engine()), m_columns(session->columns())
+    {
+        GhosttyTerminalScrollbar bar{};
+        ghostty_terminal_get(m_engine, GHOSTTY_TERMINAL_DATA_SCROLLBAR, &bar);
+        top = qint64(bar.offset);
+        total = qint64(bar.total);
+    }
+
+    Line lineAt(qint64 row) const
+    {
+        Line line;
+        line.first = line.last = row;
+        while (row - line.first < kLinkRows && line.first > 0 && wraps(line.first, GHOSTTY_ROW_DATA_WRAP_CONTINUATION))
+            --line.first;
+        while (line.last - row < kLinkRows && line.last + 1 < total && wraps(line.last, GHOSTTY_ROW_DATA_WRAP))
+            ++line.last;
+        line.before = line.first > 0 && wraps(line.first, GHOSTTY_ROW_DATA_WRAP_CONTINUATION);
+        line.after = wraps(line.last, GHOSTTY_ROW_DATA_WRAP);
+        for (qint64 r = line.first; r <= line.last; ++r) {
+            for (int column = 0; column < m_columns; ++column) {
+                GhosttyGridRef ref{};
+                uint32_t codepoints[16];
+                size_t n = 0;
+                line.spots.push_back({r, column, line.text.size()});
+                GhosttyCell raw{};
+                GhosttyCellWide wide = GHOSTTY_CELL_WIDE_NARROW;
+                if (refAt(r, column, &ref) && ghostty_grid_ref_cell(&ref, &raw) == GHOSTTY_SUCCESS)
+                    ghostty_cell_get(raw, GHOSTTY_CELL_DATA_WIDE, &wide);
+                if (wide == GHOSTTY_CELL_WIDE_SPACER_TAIL || wide == GHOSTTY_CELL_WIDE_SPACER_HEAD)
+                    continue;
+                if (ghostty_grid_ref_graphemes(&ref, codepoints, 16, &n) == GHOSTTY_SUCCESS && n > 0)
+                    line.text += QString::fromUcs4(reinterpret_cast<const char32_t *>(codepoints), qsizetype(n));
+                else
+                    line.text += QLatin1Char(' ');
+            }
+        }
+        return line;
+    }
+
+    // The address that a program gave a cell (OSC 8).
+    QByteArray addressAt(const Spot &spot) const
+    {
+        GhosttyGridRef ref{};
+        size_t n = 0;
+        if (!refAt(spot.row, spot.column, &ref) || ghostty_grid_ref_hyperlink_uri(&ref, nullptr, 0, &n) == GHOSTTY_INVALID_VALUE || n == 0)
+            return QByteArray();
+        QByteArray out(qsizetype(n), Qt::Uninitialized);
+        return ghostty_grid_ref_hyperlink_uri(&ref, reinterpret_cast<uint8_t *>(out.data()), n, &n) == GHOSTTY_SUCCESS ? out : QByteArray();
+    }
+
+    // It goes on past what was read: it would open another address than the one it shows.
+    static bool cut(const Line &line, const FoundLink &link)
+    {
+        return (link.from == 0 && line.before) || (link.from + link.length >= line.text.size() && line.after);
+    }
+
+    // The link that covers a cell of a line, and its cells in that line, both included. Empty for none.
+    QString linkOf(const Line &line, size_t here, size_t *from, size_t *to) const
+    {
+        *from = *to = here;
+        if (const QByteArray address = addressAt(line.spots[here]); !address.isEmpty()) {
+            while (*from > 0 && addressAt(line.spots[*from - 1]) == address)
+                --*from;
+            while (*to + 1 < line.spots.size() && addressAt(line.spots[*to + 1]) == address)
+                ++*to;
+            return QString::fromUtf8(address);
+        }
+        const FoundLink found = terminal::linkAt(line.text, line.spots[here].from);
+        if (found.isNull() || cut(line, found))
+            return QString();
+        while (*from > 0 && line.spots[*from - 1].from >= found.from)
+            --*from;
+        while (*to + 1 < line.spots.size() && line.spots[*to + 1].from < found.from + found.length)
+            ++*to;
+        return found.address;
+    }
+
+    qint64 top = 0, total = 0; // the first row in the view, and how many there are
+
+private:
+    bool refAt(qint64 row, int column, GhosttyGridRef *ref) const
+    {
         GhosttyPoint point{};
         point.tag = GHOSTTY_POINT_TAG_SCREEN;
         point.value.coordinate = {uint16_t(column), uint32_t(row)};
-        return ghostty_terminal_grid_ref(engine, point, ref) == GHOSTTY_SUCCESS;
-    };
-    const auto wraps = [&refAt](qint64 row, GhosttyRowData which) {
+        return ghostty_terminal_grid_ref(m_engine, point, ref) == GHOSTTY_SUCCESS;
+    }
+    bool wraps(qint64 row, GhosttyRowData which) const
+    {
         GhosttyGridRef ref{};
         GhosttyRow raw{};
         bool is = false;
         return refAt(row, 0, &ref) && ghostty_grid_ref_row(&ref, &raw) == GHOSTTY_SUCCESS && ghostty_row_get(raw, which, &is) == GHOSTTY_SUCCESS && is;
-    };
-    const auto addressAt = [&refAt](qint64 row, int column) {
-        GhosttyGridRef ref{};
-        size_t n = 0;
-        if (!refAt(row, column, &ref) || ghostty_grid_ref_hyperlink_uri(&ref, nullptr, 0, &n) == GHOSTTY_INVALID_VALUE || n == 0)
-            return QByteArray();
-        QByteArray out(qsizetype(n), Qt::Uninitialized);
-        return ghostty_grid_ref_hyperlink_uri(&ref, reinterpret_cast<uint8_t *>(out.data()), n, &n) == GHOSTTY_SUCCESS ? out : QByteArray();
-    };
-    // The whole line, as it was before the pane's width cut it.
-    const qint64 at = qint64(bar.offset) + cell.y();
-    qint64 first = at, last = at;
-    while (at - first < kLinkRows && first > 0 && wraps(first, GHOSTTY_ROW_DATA_WRAP_CONTINUATION))
-        --first;
-    while (last - at < kLinkRows && last + 1 < qint64(bar.total) && wraps(last, GHOSTTY_ROW_DATA_WRAP))
-        ++last;
-
-    std::vector<Spot> spots;
-    QString text;
-    size_t here = 0;
-    for (qint64 row = first; row <= last; ++row) {
-        for (int column = 0; column < columns; ++column) {
-            GhosttyGridRef ref{};
-            uint32_t codepoints[16];
-            size_t n = 0;
-            if (row == at && column == cell.x())
-                here = spots.size();
-            spots.push_back({row, column, text.size()});
-            GhosttyCell raw{};
-            GhosttyCellWide wide = GHOSTTY_CELL_WIDE_NARROW;
-            if (refAt(row, column, &ref) && ghostty_grid_ref_cell(&ref, &raw) == GHOSTTY_SUCCESS)
-                ghostty_cell_get(raw, GHOSTTY_CELL_DATA_WIDE, &wide);
-            if (wide == GHOSTTY_CELL_WIDE_SPACER_TAIL || wide == GHOSTTY_CELL_WIDE_SPACER_HEAD)
-                continue;
-            if (ghostty_grid_ref_graphemes(&ref, codepoints, 16, &n) == GHOSTTY_SUCCESS && n > 0)
-                text += QString::fromUcs4(reinterpret_cast<const char32_t *>(codepoints), qsizetype(n));
-            else
-                text += QLatin1Char(' ');
-        }
     }
-    if (here >= spots.size())
+
+    GhosttyTerminal m_engine;
+    int m_columns;
+};
+
+} // namespace
+
+TerminalView::Link TerminalView::linkUnder(QPoint cell) const
+{
+    Session::Hold hold(m_session);
+    const Rows rows(m_session);
+    const qint64 at = rows.top + cell.y();
+    const int columns = m_session->columns();
+    if (cell.x() < 0 || cell.x() >= columns)
         return {};
-
+    const Rows::Line line = rows.lineAt(at);
+    const size_t here = size_t(at - line.first) * size_t(columns) + size_t(cell.x());
+    if (here >= line.spots.size())
+        return {};
     Link link;
-    size_t from = here, to = here; // cells, both included
-    if (const QByteArray address = addressAt(at, cell.x()); !address.isEmpty()) {
-        link.address = QString::fromUtf8(address);
-        while (from > 0 && addressAt(spots[from - 1].row, spots[from - 1].column) == address)
-            --from;
-        while (to + 1 < spots.size() && addressAt(spots[to + 1].row, spots[to + 1].column) == address)
-            ++to;
-    } else {
-        const FoundLink found = terminal::linkAt(text, spots[here].from);
-        // One that goes on past what was read would open another address than the one it shows.
-        const bool cut = (found.from == 0 && first > 0 && wraps(first, GHOSTTY_ROW_DATA_WRAP_CONTINUATION)) || (found.from + found.length >= text.size() && wraps(last, GHOSTTY_ROW_DATA_WRAP));
-        if (found.isNull() || cut)
-            return {};
-        link.address = found.address;
-        while (from > 0 && spots[from - 1].from >= found.from)
-            --from;
-        while (to + 1 < spots.size() && spots[to + 1].from < found.from + found.length)
-            ++to;
-    }
+    size_t from = here, to = here;
+    link.address = rows.linkOf(line, here, &from, &to);
+    if (link.address.isEmpty())
+        return {};
     for (size_t i = from; i <= to; ++i) {
-        const int row = int(spots[i].row - qint64(bar.offset));
+        const int row = int(line.spots[i].row - rows.top);
         if (row < 0 || row > m_lines)
             continue;
         if (!link.spans.isEmpty() && link.spans.constLast().row == row)
-            link.spans.last().to = spots[i].column;
+            link.spans.last().to = line.spots[i].column;
         else
-            link.spans << RowSpan{row, spots[i].column, spots[i].column, false};
+            link.spans << RowSpan{row, line.spots[i].column, line.spots[i].column, false};
     }
     return link;
+}
+
+QStringList TerminalView::linksInView() const
+{
+    QStringList out;
+    if (!m_session)
+        return out;
+    Session::Hold hold(m_session);
+    const Rows rows(m_session);
+    const qint64 bottom = qMin(rows.top + m_session->rows(), rows.total) - 1;
+    for (qint64 row = bottom; row >= rows.top && out.size() < kLinksMax;) {
+        const Rows::Line line = rows.lineAt(row);
+        // By the cell each starts in; a cell with an address of its own opens that one, whatever is written there.
+        std::map<size_t, QString> found;
+        const auto inView = [&](size_t from, size_t to) { return line.spots[to].row >= rows.top && line.spots[from].row <= bottom; };
+        QByteArray last;
+        for (size_t i = 0, from = 0; i <= line.spots.size(); ++i) {
+            const QByteArray address = i < line.spots.size() ? rows.addressAt(line.spots[i]) : QByteArray();
+            if (address == last)
+                continue;
+            if (!last.isEmpty() && inView(from, i - 1))
+                found[from] = QString::fromUtf8(last);
+            last = address;
+            from = i;
+        }
+        for (const FoundLink &link : linksIn(line.text)) {
+            const auto cell = [&](qsizetype character) {
+                const auto after = std::upper_bound(line.spots.begin(), line.spots.end(), character, [](qsizetype c, const Rows::Spot &s) { return c < s.from; });
+                return size_t(after - line.spots.begin()) - 1;
+            };
+            const size_t from = cell(link.from), to = cell(link.from + link.length - 1);
+            if (!rows.cut(line, link) && inView(from, to) && rows.addressAt(line.spots[from]).isEmpty())
+                found[from] = link.address;
+        }
+        for (auto it = found.crbegin(); it != found.crend() && out.size() < kLinksMax; ++it) {
+            if (!out.contains(it->second))
+                out << it->second;
+        }
+        row = line.first - 1;
+    }
+    return out;
 }
 
 // --- screen readers ----------------------------------------------------------------------------------------------------------

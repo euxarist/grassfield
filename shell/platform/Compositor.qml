@@ -110,6 +110,9 @@ Singleton {
     // window's, lower-case hex without 0x, or "" (ADR-0047 B-5). Sounds plays the alert sound.
     signal bell(string address)
 
+    // A window opened (Hyprland's `openwindow`), `address` the same: never one that was there when the shell started.
+    signal windowOpened(string address)
+
     // A window closed (Hyprland's `closewindow`), `address` lower-case hex without 0x. The clipboard history drops a paste
     // aimed at it: a new window can reuse the address (ADR-0034 §4).
     signal windowClosed(string address)
@@ -1857,9 +1860,12 @@ Singleton {
                 root.requestWindowRefresh();
             if (event.name === "movewindowv2")
                 root.onWindowMoved(event.data);
-            else if (event.name === "openwindow")
+            else if (event.name === "openwindow") {
                 minimizedSyncTimer.restart(); // a window may map directly onto special:minimized
-            else if (event.name === "closewindow") {
+                const opened = Minimized.normalizeAddress(event.data.split(",")[0]);
+                if (opened !== "")
+                    root.windowOpened(opened);
+            } else if (event.name === "closewindow") {
                 const closed = Minimized.normalizeAddress(event.data);
                 root.lastWorkspace.delete(closed);
                 root.hiddenFrom.delete(closed);
@@ -2213,6 +2219,11 @@ Singleton {
             return false;
         movers.forEach(a => moveToSpace(a, id));
         return true;
+    }
+
+    // Takes the window in front to desktop `id`, there or new, and shows it there.
+    function takeToSpace(id: int): bool {
+        return id > 0 && dispatchRequest(Minimized.sendRequest(id));
     }
 
     // Move a window (foreign-toplevel handle) to a Space without following it.

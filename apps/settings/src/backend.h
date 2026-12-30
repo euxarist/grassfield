@@ -89,6 +89,7 @@ class Backend : public QObject
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
     Q_PROPERTY(bool fingerprintSetup READ fingerprintSetup CONSTANT)
     Q_PROPERTY(bool backupTool READ backupTool CONSTANT)
+    Q_PROPERTY(bool agendaTool READ agendaTool CONSTANT)
     Q_PROPERTY(bool snapshotTool READ snapshotTool CONSTANT)
     Q_PROPERTY(int runningSnapshot READ runningSnapshot CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
@@ -217,6 +218,12 @@ public:
     // For the unit tests: another program in the place of the installed one. Not reachable from QML.
     void setBackupTool(const QString &program) { m_backupTool = program; }
     static QString backupFixture();
+    // Agenda (ADR-0113): runs a verb of grassfield-agenda (systemguard.h isAgendaCall), in the same way: `request` may hold a password. A
+    // dev session reads `accounts` only (GRASSFIELD_AGENDA_FIXTURE: a canned one).
+    Q_INVOKABLE bool agenda(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag);
+    bool agendaTool() const;
+    void setAgendaTool(const QString &program) { m_agendaTool = program; }
+    static QString agendaFixture();
     // Backups > System Snapshots… (ADR-0105): runs a verb of the root helper (systemguard.h snapshotCommand), which asks for an
     // administrator's password, and emits finished(tag, ok, its JSON answer; {"reason":"cancelled"} or "denied" when polkit refused).
     // A pending action of its tag. In a dev session nothing runs: `list` answers GRASSFIELD_SNAPSHOT_FIXTURE when it is set.
@@ -447,9 +454,17 @@ private:
     // is then said for `tag`.
     QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
     QString m_backupTool;
+    QString m_agendaTool;
     QString m_elevator;
     QString m_connectSet; // grassfield-connect-set (ADR-0103 D5)
-    // Runs a program whose answer is JSON whatever its exit status (backup, snapshots): `input` to its standard input, then
+    // What backup and agenda share. `allowed`: the verb and its arguments are Settings'.
+    struct Tool {
+        QString what;
+        QString program;
+        QString fixture;
+    };
+    bool askTool(const Tool &tool, bool allowed, bool query, const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag, int timeoutMs);
+    // Runs a program whose answer is JSON whatever its exit status (backup, agenda, snapshots): `input` to its standard input, then
     // finished(tag, ok, answer). `pending`: tag is a pending action until then.
     void askProgram(const QString &program, const QStringList &args, const QByteArray &input, const QString &verb, const QString &tag, bool pending, int timeoutMs);
     bool wallpaperAllowed(const QStringList &argv) const;
