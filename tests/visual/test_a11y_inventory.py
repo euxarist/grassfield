@@ -168,7 +168,7 @@ class Surfaces(unittest.TestCase):
     def test_every_popup_is_read_or_said_not_to_be(self):
         text = source("shell", "services", "PopupKinds.js")
         kinds = set(re.findall(r'"(\w+)"', re.search(r"const kinds = \[(.*?)\];", text, re.S).group(1)))
-        read_kinds = {row[2].split()[2] for row in rows() if row[0] == "shell" and row[2].startswith("menubar ")} | {"emoji", "dock"}
+        read_kinds = {row[2].split()[2] for row in rows() if row[0] == "shell" and row[2].startswith("menubar ")} | {"emoji", "dock", "wirelessDisplay"}
         unread = {kind for row in rows() if row[0] == "unread" for kind in row[1].split()}
         self.assertEqual(read_kinds & unread, set())
         self.assertEqual(read_kinds | unread, kinds)

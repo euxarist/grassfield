@@ -31,19 +31,31 @@ Dialog {
     message: {
         switch (root.view) {
         case "absent":
-            return qsTr("Showing this computer’s picture on a television needs one more piece of software. Settings installs it.");
+            return WirelessDisplay.castPart === "offered" ? qsTr("Showing this computer’s picture on a television needs one more piece of software. Settings installs it.")
+                : qsTr("Showing this computer’s picture on a television needs one more piece of software, cast-helper. It cannot be installed from here yet.");
         case "choose":
             return qsTr("Choose where to show this computer’s picture. It arrives a moment late: right for a film or slides, not for a game.");
         case "code":
             return WirelessDisplay.credential === "password" ? qsTr("Type the password of “%1”.").arg(WirelessDisplay.name) : qsTr("Type the code shown on “%1”.").arg(WirelessDisplay.name);
         case "on":
             return (WirelessDisplay.mode === "extend" ? qsTr("“%1” is one more display, at the right of the others.") : qsTr("“%1” shows the same picture as this display.")).arg(WirelessDisplay.name)
-                + (WirelessDisplay.soundHere ? " " + qsTr("The sound stays on this computer.") : "");
+                + " " + root.soundWords(WirelessDisplay.sound);
         }
         return "";
     }
     sheet: true
     panelWidth: Tokens.panelWirelessDisplayWidth
+
+    // Settings can install what is missing: a package repository of this computer has it.
+    readonly property bool settingsHelps: root.view === "absent" ? WirelessDisplay.castPart === "offered"
+        : root.failure !== null && root.failure.reason === "missing" && root.failure.missing.indexOf("doubletake") >= 0 && WirelessDisplay.airplayPart === "offered"
+
+    // Where the sound goes: all of it, for the engine takes what the computer plays, not what one app does.
+    function soundWords(where: string): string {
+        return where === "here" ? qsTr("The sound stays on this computer.")
+            : where === "both" ? qsTr("All the sound of this computer is heard there too, calls included.")
+            : qsTr("All the sound of this computer goes there, calls included.");
+    }
 
     // Why the last try did not work, and what to do about it.
     readonly property string reason: {
@@ -53,7 +65,7 @@ Dialog {
         switch (root.failure.reason) {
         case "missing":
             return root.failure.missing.length === 0 ? qsTr("This computer cannot prepare the picture for “%1”.").arg(name)
-                : root.failure.missing.indexOf("doubletake") >= 0 ? qsTr("“%1” needs one more piece of software, for AirPlay. Settings installs it.").arg(name)
+                : root.settingsHelps ? qsTr("“%1” needs one more piece of software. Settings installs it.").arg(name)
                 : qsTr("“%1” needs software that is not on this computer: %2.").arg(name).arg(root.failure.missing.join(", "));
         case "refused":
             return qsTr("“%1” did not take the picture. Turn it off and on, then try again.").arg(name)
@@ -75,10 +87,11 @@ Dialog {
         return qsTr("“%1” could not be connected.").arg(name);
     }
 
-    // What a receiver speaks, as its maker's word for it (a name, never translated), after what it is.
+    // What a receiver is, then Google Cast when it speaks it (a name, never translated), then what tells it from another one that says the same. The
+    // other way is not named.
     function detail(receiver: var): string {
-        const speaks = receiver.cast ? "Google Cast" : "AirPlay";
-        return receiver.model !== "" && receiver.model !== receiver.name ? qsTr("%1 · %2", "a television's model, then what it speaks").arg(receiver.model).arg(speaks) : speaks;
+        const words = [receiver.model !== receiver.name ? receiver.model : "", receiver.cast ? "Google Cast" : "", receiver.mark !== "" ? qsTr("ends in %1", "the end of a television's own number").arg(receiver.mark) : ""];
+        return words.filter(w => w !== "").join(" · ");
     }
 
     function connectNow(): void {
@@ -262,6 +275,13 @@ Dialog {
                 text: root.mode === "extend" ? qsTr("One more display, with its own desktops and windows.") : qsTr("The same picture as this display.")
                 font.pixelSize: Tokens.typographyCaptionSize
             }
+
+            Words {
+                objectName: "soundText"
+                visible: root.current >= 0
+                text: root.current >= 0 ? root.soundWords(root.receivers[root.current].cast ? "there" : "here") : ""
+                font.pixelSize: Tokens.typographyCaptionSize
+            }
         },
         Row {
             visible: root.view === "wait"
@@ -294,6 +314,7 @@ Dialog {
                 maximumLength: 64
                 accessibleName: WirelessDisplay.credential === "password" ? qsTr("Password") : qsTr("Code")
                 echoMode: WirelessDisplay.credential === "password" ? TextInput.Password : TextInput.Normal
+                inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                 onAccepted: root.giveCode()
             }
 
@@ -326,7 +347,7 @@ Dialog {
         width: ListView.view ? ListView.view.width : 0
         height: root.rowHeight
         Accessible.role: Accessible.ListItem
-        Accessible.name: row.name + ", " + row.note
+        Accessible.name: row.note !== "" ? row.name + ", " + row.note : row.name
         Accessible.selectable: true
         Accessible.selected: row.current
         Accessible.focusable: true
@@ -367,6 +388,7 @@ Dialog {
 
             ElidedText {
                 width: parent.width
+                visible: row.note !== ""
                 text: row.note
                 textFormat: Text.PlainText
                 color: row.current ? Appearance.colors.selectionText : Appearance.colors.textSecondary
@@ -391,13 +413,19 @@ Dialog {
             text: root.view === "choose" ? qsTr("Cancel") : qsTr("Close")
             onClicked: Popups.close()
         },
+        // Two, for the row measures its buttons as one comes or goes.
         Button {
-            visible: WirelessDisplay.busy && root.phase !== "ending"
-            text: root.view === "on" ? qsTr("Disconnect") : qsTr("Stop", "ends a connection being made")
+            visible: WirelessDisplay.busy && root.phase !== "ending" && root.view !== "on"
+            text: qsTr("Stop", "ends a connection being made")
             onClicked: WirelessDisplay.disconnectNow()
         },
         Button {
-            visible: root.view === "absent" || (root.failure !== null && root.failure.reason === "missing")
+            visible: root.view === "on"
+            text: qsTr("Disconnect")
+            onClicked: WirelessDisplay.disconnectNow()
+        },
+        Button {
+            visible: root.settingsHelps
             text: qsTr("Open Settings…")
             primary: root.view === "absent"
             onClicked: root.openSettings()

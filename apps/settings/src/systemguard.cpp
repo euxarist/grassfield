@@ -184,8 +184,12 @@ bool isReadOnlyQuery(const QStringList &argv)
     if (program == QLatin1String("omarchy-audio-output-sink"))
         return args.isEmpty();
     // About (Backend::query): package versions and graphics adapters. Storage pane: the installed packages' sizes (pacman -Qi).
+    // Displays > Wireless display: whether a package repository of this computer has what it needs. -Sp prints what -S would take and takes
+    // nothing (pacman's own lists; no network, no root); the whole line, for each of the two names.
     if (program == QLatin1String("pacman"))
         return args == QStringList{QStringLiteral("-Qi")}
+            || (args.size() == 5 && (args.at(4) == QLatin1String("cast-helper") || args.at(4) == QLatin1String("doubletake"))
+                && args.first(4) == QStringList{QStringLiteral("-Spdd"), QStringLiteral("--noconfirm"), QStringLiteral("--print-format"), QStringLiteral("%n")})
             || (args.size() == 2 && args.at(0) == QLatin1String("-Q")
                 && (args.at(1) == QLatin1String("hyprland") || args.at(1) == QLatin1String("quickshell") || args.at(1) == QLatin1String("quickshell-git")));
     // Network > Proxy: the session's proxy settings, every key with its value.

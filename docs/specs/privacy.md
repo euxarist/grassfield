@@ -32,7 +32,7 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 - PV9. **A passkey is in the Vault and nowhere else** (`docs/specs/passkeys.md`, PK19 to PK21). Its private key is never printed, logged, passed to another program or
   shown. The journal has no site and no account: only that the Vault or the window failed, and why. What a site learns besides the public key and the signatures is the AAGUID, the same for everyone.
 
-- PV10. **Wireless Display** (`docs/specs/wireless-display.md`): the search asks the network only while its panel shows the list, and the picture goes to the receiver chosen in it, from the click to Disconnect. The shell keeps no name of
+- PV10. **Wireless Display** (`docs/specs/wireless-display.md`): the search asks the network only while its panel shows the list, and the picture goes to the receiver chosen in it, from the click to Disconnect, with all the sound of the computer when it speaks Google Cast. The shell keeps no name of
   a receiver. The codes of the AirPlay receivers paired are kept by the program that speaks to them.
 - PV11. **The phone as a camera** (`docs/specs/phone-camera.md`, ADR-0119): the pictures of the camera go to the apps of this computer and are written nowhere. A document goes to Downloads because the person sends it, and a photo without what the phone wrote beside
   the picture. The address and its code are in no log. Nothing listens while it is not used.

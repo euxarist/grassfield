@@ -44,6 +44,9 @@ SettingsPage {
     readonly property var wireless: root.displayState ? root.displayState.wireless : null
     property bool castInstalled: false
     property bool airplayInstalled: false
+    // What is not installed can be: a package repository of this computer has it.
+    property bool castOffered: false
+    property bool airplayOffered: false
     // Why the shell did not open its panel, or end the connection ("": it did).
     property string wirelessProblem: ""
     property string selected: ""
@@ -223,8 +226,9 @@ SettingsPage {
         const unused = Displays.unusedOf(root.kept);
         if (JSON.stringify(unused) !== JSON.stringify(root.unused))
             root.unused = unused;
-        root.castInstalled = typeof root.backend.hasCommand === "function" && root.backend.hasCommand("cast-helper");
-        root.airplayInstalled = root.castInstalled && root.backend.hasCommand("doubletake");
+        // By the whole paths, as the shell runs them.
+        root.castInstalled = typeof root.backend.programExists === "function" && root.backend.programExists("/usr/bin/cast-helper");
+        root.airplayInstalled = root.castInstalled && root.backend.programExists("/usr/bin/doubletake");
         const path = root.backend.displaysStateFile;
         const r = path !== "" ? root.backend.readText(path) : {ok: false};
         root.displayState = r.ok ? Displays.parseState(r.text) : null;
@@ -496,6 +500,16 @@ SettingsPage {
             root.backend.watch(root.backend.displaysStateFile);
         root.refresh();
         root.readNightLight();
+        root.readOffers();
+    }
+
+    // What pacman -S would take for the name, taking nothing (-p): a package that provides it counts.
+    function readOffers(): void {
+        const asks = ["pacman", "-Spdd", "--noconfirm", "--print-format", "%n"];
+        if (!root.castInstalled)
+            root.system.query(asks.concat(["cast-helper"]), "display.offered.cast");
+        if (!root.airplayInstalled)
+            root.system.query(asks.concat(["doubletake"]), "display.offered.airplay");
     }
 
     // "on" or "off", "" while the helper or hyprsunset is not there (no row then).
@@ -514,6 +528,10 @@ SettingsPage {
             const state = output.trim();
             if (tag === "display.wireless")
                 root.wirelessProblem = ok && state === "ok" ? "" : qsTr("Grassfield did not answer. Try again in a moment.");
+            else if (tag === "display.offered.cast")
+                root.castOffered = ok;
+            else if (tag === "display.offered.airplay")
+                root.airplayOffered = ok;
             else if (tag === "nightlight.state")
                 root.nightLight = ok && (state === "on" || state === "off") ? state : "";
             else if (tag === "nightlight.act")
@@ -746,17 +764,20 @@ SettingsPage {
     SettingsGroup {
         objectName: "wireless"
         visible: root.displayState !== null
-        footnote: qsTr("The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose.")
+        footnote: qsTr("The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose, with all the sound of this computer, calls included, when it speaks Google Cast.")
 
         SettingsRow {
             place: "wireless"
             title: qsTr("Wireless display")
-            subtitle: root.wirelessProblem !== "" ? root.wirelessProblem : root.wireless === null ? (root.castInstalled ? qsTr("Not connected") : qsTr("Shows this computer’s picture on a television. It needs one more piece of software."))
+            subtitle: root.wirelessProblem !== "" ? root.wirelessProblem : root.wireless === null ? (root.castInstalled ? qsTr("Not connected")
+                    : root.castOffered ? qsTr("Shows this computer’s picture on a television. It needs one more piece of software.")
+                    : qsTr("Shows this computer’s picture on a television. It needs one more piece of software, cast-helper, which cannot be installed from here yet."))
                 : root.wireless.phase === "on" ? qsTr("Connected to “%1”").arg(root.wireless.name)
                 : root.wireless.phase === "ending" ? qsTr("Disconnecting from “%1”…").arg(root.wireless.name) : qsTr("Connecting to “%1”…").arg(root.wireless.name)
 
             Button {
                 objectName: "wirelessAct"
+                visible: root.wireless !== null || root.castInstalled || root.castOffered
                 push: true
                 enabled: root.wireless === null || root.wireless.phase !== "ending"
                 text: root.wireless !== null ? qsTr("Disconnect") : root.castInstalled ? qsTr("Connect…") : qsTr("Install…")
@@ -772,15 +793,15 @@ SettingsPage {
         }
 
         SettingsRow {
-            visible: root.castInstalled && !root.airplayInstalled
-            title: qsTr("Televisions with AirPlay")
-            subtitle: qsTr("They need one more piece of software. Google Cast works without it.")
+            visible: root.castInstalled && !root.airplayInstalled && root.airplayOffered
+            title: qsTr("Televisions without Google Cast")
+            subtitle: qsTr("Some of them can show this computer’s picture too, with one more piece of software.")
 
             Button {
                 objectName: "airplayInstall"
                 push: true
                 text: qsTr("Install…")
-                Accessible.name: qsTr("Install what AirPlay needs")
+                Accessible.name: qsTr("Install what televisions without Google Cast need")
                 onClicked: root.setupRequested("airplay-setup")
             }
         }
