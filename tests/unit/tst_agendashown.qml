@@ -20,6 +20,10 @@ TestCase {
         for (const text of ["", "null", "[]", "{}", '{"events":3}', "Segmentation fault"])
             compare(Logic.parse(text), null, text);
         compare(Logic.parse('{"events":[],"read":0}'), []);
+        // Something was left out: no day of that month is said to be empty (AG14).
+        verify(Logic.gaps('{"events":[],"read":1,"partial":["a1"]}'));
+        for (const whole of ['{"events":[],"read":1,"partial":[]}', '{"events":[],"read":1}', "null", "x", '{"partial":true}'])
+            verify(!Logic.gaps(whole), whole);
     }
 
     function test_whatIsLeftOut() {

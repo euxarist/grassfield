@@ -124,8 +124,10 @@ FocusScope {
 
         WidgetLabel {
             width: parent.width
-            visible: rows.implicitHeight === 0
-            text: root.day === "" ? qsTranslate("Tasks", "Nothing to do") : qsTranslate("Tasks", "Nothing on that day")
+            objectName: "taskNote"
+            readonly property bool gaps: root.day !== "" && Agenda.gapsOn(root.day)
+            visible: rows.implicitHeight === 0 || gaps
+            text: root.day === "" ? qsTranslate("Tasks", "Nothing to do") : gaps ? qsTranslate("Day", "Some events could not be read.") : qsTranslate("Tasks", "Nothing on that day")
             color: Appearance.colors.textSecondary
         }
 

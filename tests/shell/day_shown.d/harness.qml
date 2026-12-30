@@ -231,7 +231,7 @@ ShellRoot {
     }
     Process {
         id: retitle
-        command: ["sh", "-c", "echo Moved > \"$1\"", "sh", Quickshell.env("TITLE")]
+        command: ["sh", "-c", "echo Moved > \"$1\"; touch \"$1.partial\"", "sh", Quickshell.env("TITLE")]
     }
     function agenda(): void {
         switch (root.turn) {
@@ -259,6 +259,7 @@ ShellRoot {
             {
                 const day = editorComponent.createObject(stage, {edit: {kind: "day", subject: Agenda.today}});
                 const add = root.named(day, "taskAdd");
+                root.check("nothing is said to be missing", !root.named(day, "taskNote").visible && !Agenda.gapsOn(Agenda.today));
                 add.text = "Bring the badge";
                 add.accepted();
                 day.destroy();
@@ -275,6 +276,12 @@ ShellRoot {
             if (Agenda.on(Agenda.today).find(e => e.id === "a").title !== "Moved")
                 return;
             root.check("the accounts were read again: what is shown follows", true);
+            {
+                const day = editorComponent.createObject(stage, {edit: {kind: "day", subject: Agenda.today}});
+                root.check("some events were left out: the day says so", root.named(day, "taskNote").visible && root.named(day, "taskNote").text === "Some events could not be read.");
+                root.check("and so does Your Day, once", Day.summary.split("Some events could not be read.").length === 2 && Day.summary.indexOf("Nothing") < 0);
+                day.destroy();
+            }
             root.same("a task added on a day has that day, before the tasks' file was read too", Tasks.on(Agenda.today).filter(t => t.done === 0).map(t => t.text), ["Bring the badge"]);
             root.turn++;
             return;

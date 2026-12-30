@@ -2296,6 +2296,10 @@
         <translation>Injoignable. %1</translation>
     </message>
     <message>
+        <source>Too large or too damaged to be read. %1</source>
+        <translation>Trop volumineux ou trop abîmé pour être lu. %1</translation>
+    </message>
+    <message>
         <source>The Vault is locked: refresh to unlock it. %1</source>
         <translation>Le Coffre est verrouillé&#xa0;: actualisez pour le déverrouiller. %1</translation>
     </message>
@@ -2346,6 +2350,10 @@
     <message>
         <source>The server cannot be reached. Check the address and the connection, then try again.</source>
         <translation>Le serveur est injoignable. Vérifiez l’adresse et la connexion, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>This calendar is too large or too damaged to be read.</source>
+        <translation>Ce calendrier est trop volumineux ou trop abîmé pour être lu.</translation>
     </message>
     <message>
         <source>The server does not prove who it is, so nothing was sent to it. Its certificate has to be put right there.</source>
@@ -10414,6 +10422,10 @@
         <source>All day: %1.</source>
         <comment>one or more events</comment>
         <translation>Toute la journée&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Some events could not be read.</source>
+        <translation>Certains événements n’ont pas pu être lus.</translation>
     </message>
     <message>
         <source>Nothing more in the agenda today.</source>

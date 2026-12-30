@@ -58,7 +58,8 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
 
 - AG14. **One account never costs another.** Each is read, and its events worked out, by a process of its own (`child.cpp`), which ends with the one that waits for it. One that ends too soon leaves its
   account `unreadable`, with its last events, and the next is read. The simple events of an account are worked out before those with a costly rule. When there are more than 2,000 events, who has few keeps
-  them all and the others share the rest. Whatever is left out, by any bound, is said in `partial`.
+  them all and the others share the rest. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not be read." in the day of the Calendar widget and
+  in Your Day, for the whole month asked for, and never that a day is empty.
 
 ## Settings › Agenda
 - A page of the third group of the sidebar, with its own symbol (`calendar`). Nothing set up: what it is for, and Add an Account….
