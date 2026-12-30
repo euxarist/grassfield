@@ -4,6 +4,8 @@ import QtQuick.Effects
 import QtTest
 import Grassfield.Ui
 
+// Each symbol has a drawing for 24, 20 and 16 px (ADR-0114): the icon takes the one whose lines fall on the device pixels.
+//
 // Symbolic glyphs without an offscreen pass per icon (audit B-07): Icon recoloured its hidden Image with a MultiEffect, which
 // wraps a PreserveAspectFit Image in its own ShaderEffectSource (one FBO and one unbatched draw per icon, three per notification
 // card). It is one ShaderEffect sampling the Image's texture now (shaders/glyph.frag).
@@ -76,6 +78,39 @@ TestCase {
             color: "black"
             shaderUrl: Qt.resolvedUrl("missing/glyph.frag.qsb")
         }
+    }
+
+    Component {
+        id: sized
+
+        Icon {
+            name: "bell"
+            followsText: false
+        }
+    }
+
+    function test_theDrawingOfTheSize_data() {
+        return [
+            {tag: "16 at 1x", size: 16, ratio: 1, drawing: 16},
+            {tag: "16 at 1.25", size: 16, ratio: 1.25, drawing: 20},
+            {tag: "16 at 1.5", size: 16, ratio: 1.5, drawing: 24},
+            {tag: "16 at 2x, twice the drawing of 16", size: 16, ratio: 2, drawing: 16},
+            {tag: "20 at 1x", size: 20, ratio: 1, drawing: 20},
+            {tag: "20 at 2x", size: 20, ratio: 2, drawing: 20},
+            {tag: "24 at 1x", size: 24, ratio: 1, drawing: 24},
+            {tag: "24 at 2x", size: 24, ratio: 2, drawing: 24},
+            {tag: "between two, the nearest", size: 18.5, ratio: 1, drawing: 20},
+            {tag: "smaller than all", size: 11, ratio: 1, drawing: 16},
+            {tag: "a picture", size: 62, ratio: 1, drawing: 24}
+        ];
+    }
+
+    function test_theDrawingOfTheSize(row) {
+        const it = createTemporaryObject(sized, tc, {size: row.size, pixelRatio: row.ratio});
+        compare(it.drawing, row.drawing);
+        const image = walk(it, []).find(c => c.sourceSize !== undefined);
+        verify(String(image.source).endsWith((row.drawing === 24 ? "/icons/" : "/icons/" + row.drawing + "/") + "bell.svg"), String(image.source));
+        tryCompare(image, "status", Image.Ready);
     }
 
     function walk(item, out) {

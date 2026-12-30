@@ -1,0 +1,6 @@
+# What branding/glyphs/build.py and check.py need, at the versions the shipped files were made with.
+fonttools==4.69.1
+numpy==2.6.0
+pillow==13.0.0
+scipy==1.18.1
+skia-pathops==0.9.2

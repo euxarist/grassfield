@@ -1,0 +1,277 @@
+# The files of the interface: `file` or `file = symbol`, one per line, under the directory that holds them and its weight.
+# `symbol.solid` is the filled form; `file of symbol` draws the parts of the symbol that the file leaves out, faint, so a scale keeps its shape. A symbol enters the interface by a line here, then `build.py`.
+
+# The window's own symbols (the capsule draws the same ones, R-4.1): not drawn here, the file is copied for the two other sizes.
+[branding/icons/symbolic kept]
+close-glyph
+minimize-glyph
+zoom-glyph
+
+[branding/icons/symbolic regular]
+activity
+airplane
+appearance
+apps
+arrange
+arrow-down-circle
+arrow-left
+arrow-right
+arrow = arrow-up-right
+background
+ball
+battery-100 = battery-full
+battery-25 = battery-low
+battery-50 = battery-half
+battery-75 = battery-high
+battery-charging
+battery-critical
+battery-low
+battery
+bell
+bluetooth
+bolt
+book
+calculator
+camera = video
+capture-screen
+capture-selection
+capture-text
+capture-window
+car
+chart-line
+checkmark
+chevron-down
+chevron-right
+chevron-up-down
+clipboard
+clock
+cloud-bolt
+cloud-drizzle
+cloud-fog
+cloud-moon
+cloud-rain
+cloud-sleet
+cloud-snow
+cloud-sun
+cloud
+contrast
+control-center = quick-settings
+convert
+copy
+cup
+delete-left = backspace
+desktop
+disc
+display
+document
+download
+draw-screen
+drive-external
+drive
+eject
+ellipsis-circle = more-circle
+exclamationmark-triangle = warning
+eye
+eyedropper
+face-smiling = face
+film
+fingerprint
+flag
+folder-add
+folder
+gamecontroller
+gauge-alert
+gauge
+gear
+glass-clear = mist-clear
+glass-tinted = mist-dense
+globe
+grid
+hammer
+hand
+handset = phone
+headphones
+highlighter
+home
+info
+key
+keyboard
+laptop
+lightbulb
+list
+location-fill = location.solid
+location
+lock-fill = lock.solid
+lock
+media-next = next
+media-pause = pause
+media-play = play
+media-prev = previous
+message = message-plates
+microphone-off
+microphone
+minus
+moon
+more-circle
+motion
+mouse
+music-note
+network-wired = network
+now-playing
+number-sign
+overview
+paintbrush
+paperplane
+paw
+pen = pencil
+pencil
+people
+person
+phone = handset
+picture-add
+pin-fill = pin.solid
+pin
+plus
+power
+printer
+record-screen
+record-selection
+record-stop = stop
+record
+rectangle = box
+remote-desktop
+rotate-left
+ruler
+screen-share
+search
+shield
+snowflake
+sparkle
+speaker
+split-down
+split-right
+sun
+trackpad
+transfer
+trash-full
+trash
+undo
+video-add
+volume-1
+volume-2
+volume-3
+volume-mute
+vpn
+wallpaper
+wifi-1 of wifi
+wifi-2 of wifi
+wifi-3 = wifi
+wifi-off
+wrench
+zoom-in
+
+# The menu bar's status symbols, in the bold weight: each has the same name in the shared set.
+[ui/Grassfield/Ui/icons-bar bold]
+activity
+battery-100 = battery-full
+battery-25 = battery-low
+battery-50 = battery-half
+battery-75 = battery-high
+battery-charging
+battery-critical
+battery-low
+battery
+bell
+camera = video
+capture-selection
+checkmark
+chevron-right
+clock
+control-center = quick-settings
+cup
+desktop
+download
+gauge-alert
+gauge
+globe
+handset = phone
+microphone
+moon
+more-circle
+network-wired = network
+now-playing
+phone = handset
+record-stop = stop
+record
+screen-share
+search
+transfer
+volume-1
+volume-2
+volume-3
+volume-mute
+wifi-1 of wifi
+wifi-2 of wifi
+wifi-3 = wifi
+wifi-off
+
+[apps/preview/qml/icons regular]
+chevronLeft = chevron-left
+chevronRight = chevron-right
+close
+crop
+fit
+fullScreen = fullscreen
+info
+leaveFullScreen = fullscreen-exit
+link
+pause
+play
+qrcode = qr-code
+rotateLeft = rotate-left
+rotateRight = rotate-right
+search
+sheet = contact-sheet
+sidebar = sidebar-left
+source = code
+zoomIn = zoom-in
+zoomOut = zoom-out
+
+[apps/screenshot/qml/icons regular]
+arrow = arrow-up-right
+arrowCurved = arrow-curved
+arrowDouble = arrow-double
+arrowStraight = arrow-up-right
+blur
+counter
+crop
+ellipse
+eyedropper
+fillShape = box-solid
+fit
+flipHorizontal = flip-horizontal
+flipVertical = flip-vertical
+highlighter
+line
+pen = pencil
+pixelate
+rectangle = box
+redact
+redo
+rotateLeft = rotate-left
+rotateRight = rotate-right
+select = cursor
+spotlight
+text
+undo
+zoomIn = zoom-in
+zoomOut = zoom-out
+
+# The icon theme's devices (Files and GTK programs): the names are those that the programs ask for.
+[branding/icons/theme/scalable/devices regular]
+computer-apple-ipad-symbolic = tablet
+multimedia-player-apple-ipod-touch-symbolic = media-player
+multimedia-player-ipod-mini-blue-symbolic = media-player
+multimedia-player-ipod-mini-blue = media-player
+phone-apple-iphone-symbolic = handset
+phone-apple-iphone = handset
