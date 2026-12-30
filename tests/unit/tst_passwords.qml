@@ -127,6 +127,7 @@ TestCase {
             property bool busy: false
             property string trouble: ""
             property bool otherPassword: false
+            property bool easy: false
             property url url: "file:///home/ana/Nextcloud/Passwords.kdbx"
             property string goneFrom: ""
             property int gone: 0
@@ -738,7 +739,25 @@ TestCase {
         mouseClick(testCase.find("devicesRestore"));
         mouseClick(testCase.find("devicesDelete"));
         compare(devices.asked, ["answer false", "answer true"]);
+        // One is asked about too, in words for one.
+        verify(testCase.find("devicesTrouble").text.startsWith("9 passwords"));
+        devices.gone = 1;
+        verify(testCase.find("devicesTrouble").text.startsWith("1 password of the file is"));
+        compare(testCase.find("devicesRestore").text, "Bring It Back Here");
+        compare(testCase.find("devicesDelete").text, "Delete It in the File Too");
+        devices.goneFrom = "file";
+        verify(testCase.find("devicesTrouble").text.startsWith("1 password is"));
+        compare(testCase.find("devicesRestore").text, "Put It Back in the File");
+        compare(testCase.find("devicesDelete").text, "Delete It Here Too");
         devices.goneFrom = "";
+        compare(testCase.find("devicesTrouble").visible, false);
+        // The file of another device has a password that is easy to guess: it is used, and said.
+        compare(testCase.find("devicesEasy").visible, false);
+        devices.easy = true;
+        compare(testCase.find("devicesEasy").visible, true);
+        verify(testCase.find("devicesEasy").Accessible.name.includes("easy to guess"));
+        verify(testCase.find("devicesEasy").y + testCase.find("devicesEasy").height <= testCase.find("devicesOff").parent.y);
+        devices.easy = false;
         devices.asked = [];
 
         // Off asks, and says that the file stays.

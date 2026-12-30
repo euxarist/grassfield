@@ -321,6 +321,30 @@ void setChanged(Node &entry, qint64 seconds)
     timesOf(entry)->set(L("LastModificationTime"), writeDate(seconds));
 }
 
+qint64 placedAt(const Node &entry)
+{
+    return dateOf(entry, L("LocationChanged"));
+}
+
+qint64 newest(const File &file, qint64 until)
+{
+    // (what a program writes when it only looks, or when an entry is to expire, says nothing of the file's age)
+    static const QSet<QString> dates{QStringLiteral("LastModificationTime"), QStringLiteral("LocationChanged"), QStringLiteral("CreationTime"), QStringLiteral("DeletionTime")};
+    qint64 out = 0;
+    const std::function<void(const Node &)> look = [&](const Node &node) {
+        for (const auto &child : node.children) {
+            if (dates.contains(child->name)) {
+                const qint64 when = readDate(child->text);
+                out = when <= until ? std::max(out, when) : out;
+            } else {
+                look(*child);
+            }
+        }
+    };
+    look(*file.root);
+    return out;
+}
+
 std::unique_ptr<Node> version(const Node &entry)
 {
     std::unique_ptr<Node> out = entry.clone();
@@ -346,8 +370,11 @@ void remember(File &file, Node &entry, std::unique_ptr<Node> version)
         history->children.erase(history->children.begin());
 }
 
-Node *addEntry(File &file, qint64 now)
+Node *addEntry(File &file, qint64 changed, qint64 placed)
 {
+    Node *top = topOf(file);
+    if (!top)
+        return nullptr;
     auto entry = std::make_unique<Node>(QStringLiteral("Entry"));
     entry->add(QStringLiteral("UUID"), newUuid());
     entry->add(QStringLiteral("IconID"), QStringLiteral("0"));
@@ -355,7 +382,9 @@ Node *addEntry(File &file, qint64 now)
         entry->add(QString::fromLatin1(name));
     Node *times = timesOf(*entry);
     for (const char *name : {"LastModificationTime", "CreationTime", "LastAccessTime", "ExpiryTime", "LocationChanged"})
-        times->add(QString::fromLatin1(name), writeDate(now));
+        times->add(QString::fromLatin1(name), writeDate(changed));
+    if (placed > 0)
+        times->set(L("LocationChanged"), writeDate(placed));
     times->add(QStringLiteral("Expires"), kFalse);
     times->add(QStringLiteral("UsageCount"), QStringLiteral("0"));
     for (const L key : {kNotes, kPassword, kTitle, kUrl, kUser})
@@ -364,7 +393,6 @@ Node *addEntry(File &file, qint64 now)
     typing->add(QStringLiteral("Enabled"), kTrue);
     typing->add(QStringLiteral("DataTransferObfuscation"), QStringLiteral("0"));
     entry->add(QStringLiteral("History"));
-    Node *top = topOf(file);
     // Before the groups inside, as the programs that write this format do.
     const auto first = std::find_if(top->children.cbegin(), top->children.cend(), [](const auto &child) { return child->name == L("Group"); });
     return top->add(std::move(entry), int(first - top->children.cbegin()));
@@ -455,11 +483,13 @@ bool absorb(File &into, const File &from)
         ours.insert(place.uuid, place);
     for (const Place &theirs : places(from)) {
         const std::unique_ptr<Node> entry = attachments.bring(*theirs.entry);
-        const auto it = ours.constFind(theirs.uuid);
-        if (it == ours.constEnd()) {
-            if (goneHere.value(theirs.uuid) >= std::max<qint64>(1, changedAt(*entry)))
+        Node *group = twin.value(theirs.group, top);
+        const auto it = ours.find(theirs.uuid);
+        if (it == ours.end()) {
+            if (goneHere.value(theirs.uuid) >= std::max({qint64(1), changedAt(*entry), placedAt(*entry)}))
                 continue;
-            twin.value(theirs.group, top)->add(entry->clone());
+            // (a copy that names two entries the same: the second one meets the first)
+            ours.insert(theirs.uuid, {theirs.uuid, group->add(entry->clone()), group});
             brought = true;
             continue;
         }
@@ -487,14 +517,14 @@ bool absorb(File &into, const File &from)
         }
         brought = brought || (here.child(L("History")) ? here.child(L("History"))->children.size() : 0) != before;
         // Moved there after it was moved here.
-        if (dateOf(*entry, L("LocationChanged")) > dateOf(here, L("LocationChanged")) && twin.value(theirs.group, top) != it->group) {
-            std::unique_ptr<Node> moved = takeOut(*it->group, &here);
-            timesOf(*moved)->set(L("LocationChanged"), entry->child(L("Times"))->value(L("LocationChanged")));
-            twin.value(theirs.group, top)->add(std::move(moved));
+        if (placedAt(*entry) > placedAt(here) && group != it->group) {
+            timesOf(here)->set(L("LocationChanged"), entry->child(L("Times"))->value(L("LocationChanged")));
+            group->add(takeOut(*it->group, &here));
+            it->group = group;
             brought = true;
         }
     }
-    // What was deleted there and has not changed here since.
+    // What was deleted there, and was neither changed here since nor put back in its place.
     QHash<QString, Place> now_;
     for (const Place &place : places(into))
         now_.insert(place.uuid, place);
@@ -504,7 +534,7 @@ bool absorb(File &into, const File &from)
             const QString uuid = one->value(L("UUID"));
             const qint64 when = readDate(one->value(L("DeletionTime")));
             const auto it = now_.constFind(uuid);
-            if (it != now_.constEnd() && changedAt(*it->entry) <= when) {
+            if (it != now_.constEnd() && std::max(changedAt(*it->entry), placedAt(*it->entry)) <= when) {
                 drop(*it->group, it->entry);
                 now_.remove(uuid);
                 markDeleted(into, uuid, when);

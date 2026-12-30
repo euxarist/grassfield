@@ -27,9 +27,9 @@ The owner asked for "synchronisation between devices" with the password manager.
 4. **What goes: the logins of the websites**, in the standard fields. Not the network places, not the passkeys, not Sanaga's own secrets. **What is there stays**: groups, other entries, attachments, history, custom data and what this app has no
    name for are kept and written back. When something of the file's structure is not known, the file is read only and the window says so.
 5. **By entry, by identifier and date.** The newer version wins, the older one goes to the entry's history in the file. A login without a common identifier is the same one when the site and the user name are the same. Deletions travel. Many deletions at once
-   (more than five, and more than half of what was common) wait for the person's answer.
-6. **The password of the file is in the Vault**, in an item that no list shows: the synchronisation runs without asking. Turning it on, joining a file and turning it off ask with a polkit action of their own, `org.grassfield.passwords.devices`
-   (`auth_self`, not kept): all the passwords go to another place at once, as in an export.
+   (more than five, and more than half of what was common), or a Vault where nothing of what was common is left, wait for the person's answer.
+6. **The password of the file is in the Vault**, in an item that no list shows: the synchronisation runs without asking. Turning it on, joining a file, showing or copying its password and turning it off ask with a polkit action of
+   their own, `org.grassfield.passwords.devices` (`auth_self`, not kept): all the passwords go to another place at once, as in an export, and the password of the file opens all of them there.
 7. **When.** The app open: at its start, after a change, by a button. The app closed: a short run of `grassfield-passwords --sync`, started by a user timer and by a path unit that watches the folder of the keyrings. Both units are enabled when the person turns
    this on and disabled when they turn it off. The run ends at once when the session is locked or not on the screen, and never asks for the Vault to be opened.
 
@@ -42,7 +42,13 @@ The owner asked for "synchronisation between devices" with the password manager.
 | The bounds of a file that comes from elsewhere | 64 MiB, 128 MiB unpacked, 64 levels of XML, 512 MiB for its key | A key may ask for terabytes: such a file is refused with a sentence that says what to change in the other app |
 | Entries of the recycle bin, templates, and those whose fields refer to others (`{REF:…}`) | Not brought here, kept as they are | No browser could fill them |
 | A login deleted here whose entry has notes, attachments or fields of its own | To the file's recycle bin | More would be lost than was deleted |
-| Another program's copies left by a conflict | Brought in like another device's changes, then moved to the Trash; at most 20 | They are what the person would otherwise merge by hand; the Trash because it is theirs |
+| Another program's copies left by a conflict | Brought in like another device's changes, then moved to the Trash; at most 20 a run | They are what the person would otherwise merge by hand; the Trash because it is theirs |
+| When, and at what cost | After the file and the Vault are in step and that is kept; for 30 s in all; never for a key that asks for more than the file's own; one that does not open is looked at once | Whoever can write in the folder can leave a file with such a name. The file's own cost is the one that the person accepted |
+| What proves that an item of the Vault is the one of a pair | The date it was made, or the entry's own site, user name and profile. The file's password missing from the Vault: every pair is forgotten | The Secret Service names an item by a number, and a keyring that is made again starts from the first one. A digest of the site and the user name would have told anybody who reads the state which guesses are right; a date tells nothing |
+| A file older than one that was seen | By the latest date in it. Nothing is deleted here for it, and what it misses goes to it again; the third time in a row the window says that the program which carries it is at fault | A deletion that was taken back since is in the older file. Refusing the older file would leave it broken for the other devices |
+| Another program that writes the file at the very moment of ours | The two files change places in one step, and a version that nobody read stays beside as the copy of a conflict | No program of the four waits for another one, and a lock that only this app takes would stop nobody |
+| What a browser saves during a run | Each item is looked at again before it is written over, and read again after; the next run finds that both sides changed | The Secret Service has no "write if it is still this one": what is left is the time of one call |
+| A file of another device with a password that is easy to guess | Used, and the window says so | It is the person's file, and other devices have its password; refusing it would only keep them from their passwords |
 | The time of a change made elsewhere | A change on one side goes to the other; the dates decide when both sides changed, and when the file's entry is older than it was: then an old copy came back, and the Vault's stays | See "Consequences" |
 | Turning it off | The file stays, its password leaves the Vault | Other devices use it |
 | A network share | Used like any folder, bounded in time | It is one of the ways people carry files |
@@ -55,6 +61,7 @@ The owner asked for "synchronisation between devices" with the password manager.
 - **When both sides changed, the dates decide**, and they are the devices' clocks. A device whose clock is an hour fast wins against a change made elsewhere in that hour; the version that lost is in the entry's history, in the file. Nothing is lost, and nothing
   here can tell that it was wrong.
 - A password that was changed on another device is in the Vault after the next run, a quarter of an hour later at most with the session open; Sanaga reads the Vault each time it fills.
-- An old version of the file put back, by hand or by whoever carries it, changes no password here: its dates are older than those known. A login that was deleted since comes back with it.
+- An old version of the file put back, by hand or by whoever carries it, changes no password and deletes no login here: its dates are older than those known. A login that was deleted since comes back with it.
+- An old copy of the keyring put back is not told from changes made here: the file keeps the other versions in its history.
 - grassfield-desktop links zlib, which qt6-base already brings.
 - Not here: the passkeys between devices, sharing with somebody, one-time codes, a file on the phone's side (it is KeePassDX's, KeePassium's or Strongbox's).

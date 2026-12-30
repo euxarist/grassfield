@@ -4,6 +4,7 @@
 #include "kdbxforge.h"
 #include "passwordlogic.h"
 
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QRandomGenerator>
@@ -139,6 +140,13 @@ TEST(Kdbx, ABrokenFileIsRefused)
     EXPECT_EQ(errorOf(Forge().seal("not xml")), Error::Damaged);
     EXPECT_EQ(errorOf(Forge().seal("<Other/>")), Error::Damaged);
     EXPECT_EQ(errorOf(Forge().seal(document("<Value Protected=\"True\">not base64 ?</Value>"))), Error::Damaged);
+    // Without its first group it is no whole file: nothing could be put in it.
+    for (const char *text : {"<KeePassFile/>", "<KeePassFile><Meta/></KeePassFile>", "<KeePassFile><Root/></KeePassFile>", "<KeePassFile><Root><DeletedObjects/></Root></KeePassFile>"})
+        EXPECT_EQ(errorOf(Forge().seal(text)), Error::Damaged) << text;
+    const auto file = open(bytes);
+    file->root->child(L("Root"))->children.clear();
+    EXPECT_EQ(addEntry(*file, 100), nullptr);
+    EXPECT_TRUE(places(*file).isEmpty() && gone(*file).isEmpty());
 }
 
 TEST(Kdbx, NothingIsSpentOnAHeaderThatAsksForTooMuch)
@@ -171,6 +179,40 @@ TEST(Kdbx, NothingIsSpentOnAHeaderThatAsksForTooMuch)
     cipher.cipher = QByteArray::fromHex("ad68f29f576f4bb9a36ad47af965346c"); // Twofish
     EXPECT_EQ(errorOf(cipher.seal(document())), Error::Unsupported);
     EXPECT_LT(clock.elapsed(), 5000);
+}
+
+// A copy lies beside the file under a name that anybody can give: it opens as the file does, or for less, and nothing is computed for one that asks for more.
+TEST(Kdbx, ACopyThatAsksForMoreThanTheFile)
+{
+    Kdf ours = light();
+    ours.memory = 64 * 1024, ours.passes = 4;
+    const auto file = File::make("word", s("x"), ours);
+    const auto against = [&](const std::function<void(Kdf &)> &what) {
+        Kdf kdf = ours;
+        kdf.salt = QByteArray(32, 'o');
+        what(kdf);
+        const auto copy = File::make("word", s("x"), kdf);
+        Error error = Error::None;
+        File::read(copy->write(), "word", &error, file.get());
+        return error;
+    };
+    EXPECT_EQ(against([](Kdf &) {}), Error::None);
+    EXPECT_EQ(against([](Kdf &kdf) { kdf.passes = 1; }), Error::None);
+    EXPECT_EQ(against([](Kdf &kdf) { kdf.memory = 32 * 1024, kdf.passes = 8; }), Error::None) << "as much work, in less room";
+    EXPECT_EQ(against([](Kdf &kdf) { kdf.passes = 5; }), Error::TooHeavy);
+    EXPECT_EQ(against([](Kdf &kdf) { kdf.memory = 128 * 1024, kdf.passes = 1; }), Error::TooHeavy);
+    EXPECT_EQ(against([](Kdf &kdf) { kdf = light(Kdf::Aes); }), Error::TooHeavy) << "two functions of which nobody can say which asks for more";
+    // The most that a file may ask for, on a copy: refused at once.
+    Kdf most = light();
+    most.memory = kMaxMemory, most.passes = 64;
+    Forge forge;
+    forge.kdf = writeKdf(most);
+    QElapsedTimer clock;
+    clock.start();
+    Error error = Error::None;
+    EXPECT_EQ(File::read(forge.seal(document()), "word", &error, file.get()), nullptr);
+    EXPECT_EQ(error, Error::TooHeavy);
+    EXPECT_LT(clock.elapsed(), 1000);
 }
 
 TEST(Kdbx, AHostileDocumentStaysSmall)
@@ -373,6 +415,70 @@ TEST(Kdbx, ACopyIsBroughtIn)
     EXPECT_FALSE(here->write().isEmpty());
     // Brought in once: the same copy again has nothing new.
     EXPECT_FALSE(absorb(*here, *there));
+}
+
+// What no program writes: one identifier for two entries, in groups that are not the same.
+TEST(Kdbx, ACopyThatNamesTwoEntriesTheSame)
+{
+    const auto one = [](const char *password, int day) {
+        return QByteArray("<Entry><UUID>AAAAAAAAAAAAAAAAAAAAAg==</UUID><Times><LastModificationTime>2026-01-01T00:00:00Z</LastModificationTime><LocationChanged>2026-01-0") + QByteArray::number(day)
+            + "T00:00:00Z</LocationChanged></Times><String><Key>Password</Key><Value>" + password + "</Value></String></Entry>";
+    };
+    const auto group = [](int number, const QByteArray &inside) {
+        return "<Group><UUID>" + (QByteArray(15, '\0') + char(number)).toBase64() + "</UUID><Name>g</Name>" + inside + "</Group>";
+    };
+    const auto here = open(Forge().seal(document({}, one("a", 1)))), there = open(Forge().seal(document({}, group(5, one("b", 2)) + group(6, one("c", 3)))));
+    EXPECT_TRUE(absorb(*here, *there));
+    QList<Place> all = places(*here);
+    ASSERT_EQ(all.size(), 1);
+    EXPECT_EQ(all.at(0).group->value(L("UUID")), QString::fromLatin1((QByteArray(15, '\0') + char(6)).toBase64())) << "where it was moved last";
+    EXPECT_FALSE(here->write().isEmpty());
+    // And one that was not here: it is added once.
+    const auto empty = open(Forge().seal(document()));
+    EXPECT_TRUE(absorb(*empty, *there));
+    EXPECT_EQ(places(*empty).size(), 1);
+}
+
+// Deleted in a copy, and put back in its place here since: the later of the two dates wins, on whichever side it is.
+TEST(Kdbx, ADeletionInACopyThatWasTakenBack)
+{
+    const auto file = [](int placed, int deleted) {
+        const QByteArray id = "<UUID>AAAAAAAAAAAAAAAAAAAAAg==</UUID>", day = "2026-01-0";
+        QByteArray text = document({}, "<Entry>" + id + "<Times><LastModificationTime>2026-01-01T00:00:00Z</LastModificationTime><LocationChanged>" + day + QByteArray::number(placed) + "T00:00:00Z</LocationChanged></Times></Entry>");
+        if (deleted)
+            text = document().replace("<DeletedObjects/>", "<DeletedObjects><DeletedObject>" + id + "<DeletionTime>" + day + QByteArray::number(deleted) + "T00:00:00Z</DeletionTime></DeletedObject></DeletedObjects>");
+        return open(Forge().seal(text));
+    };
+    const auto left = [](const std::unique_ptr<File> &into, const std::unique_ptr<File> &from) {
+        absorb(*into, *from);
+        return places(*into).size();
+    };
+    EXPECT_EQ(left(file(5, 0), file(0, 3)), 1);
+    EXPECT_EQ(left(file(2, 0), file(0, 3)), 0);
+    EXPECT_EQ(left(file(0, 3), file(5, 0)), 1);
+    EXPECT_EQ(left(file(0, 3), file(2, 0)), 0);
+}
+
+TEST(Kdbx, TheAgeOfAFile)
+{
+    const auto file = File::make("word", s("x"), light());
+    const QString a = addEntry(*file, 100000)->value(L("UUID"));
+    const qint64 made = newest(*file, QDateTime::currentSecsSinceEpoch() + 5); // (its group is of now)
+    const auto date = [&](qint64 when) { return newest(*file, when); };
+    EXPECT_LE(made, QDateTime::currentSecsSinceEpoch() + 5);
+    EXPECT_GT(made, 100000);
+    const qint64 later = made + 1000;
+    Node *entry = places(*file).at(0).entry;
+    entry->child(L("Times"))->set(L("LastAccessTime"), writeDate(later));
+    entry->child(L("Times"))->set(L("ExpiryTime"), writeDate(later));
+    EXPECT_EQ(date(later), made) << "it was looked at, and it expires: that is no change";
+    entry->child(L("Times"))->set(L("LocationChanged"), writeDate(later));
+    EXPECT_EQ(placedAt(*entry), later);
+    EXPECT_EQ(date(later), later);
+    EXPECT_EQ(date(later - 1), made) << "a date that is still to come is a clock that is wrong";
+    removeEntry(*file, places(*file).at(0), later + 7);
+    EXPECT_EQ(date(later + 100), later + 7);
+    EXPECT_TRUE(gone(*file).contains(a));
 }
 
 // Run by tests/integration/passwords_kdbx.sh with a file of another program (GF_KDBX, GF_KDBX_PASSWORD): what it says, as lines, and the same file written

@@ -86,6 +86,7 @@ bool entryOf(const Item &item, Entry *entry)
     e.id = item.id;
     e.attributes = a;
     e.changed = item.changed;
+    e.made = item.made;
     e.user = a.value(kUser);
     if (a.value(kSchema) == kNetwork) {
         // KIO's own words for the place ("smb://user@host", bridges/prompter/src/KioAuth.cpp itemLabel) hold the user: the attributes do not have to.

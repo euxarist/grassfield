@@ -33,6 +33,7 @@ public:
     bool slow = false;
     int quick = -1;
     Result then = Result::Ok; // what that write answers
+    std::function<void()> meanwhile; // after each write: what somebody else does then
 
     QString keep(const Attributes &attributes, const QByteArray &secret, const char *label = "")
     {
@@ -44,8 +45,19 @@ public:
             }
         }
         const QString id = QStringLiteral("/item/%1").arg(++last);
-        kept.insert(id, {{id, attributes, s(label), last, false}, secret});
+        kept.insert(id, {{id, attributes, s(label), last, false, last}, secret});
         return id;
+    }
+    // A keyring that was made again gives the numbers of the one before to others.
+    void renumber(const QStringList &ids)
+    {
+        const QList<Kept> all = kept.values();
+        kept.clear();
+        for (int i = 0; i < all.size(); ++i) {
+            Kept one = all.at(i);
+            one.item.id = i < ids.size() ? ids.at(i) : one.item.id;
+            kept.insert(one.item.id, one);
+        }
     }
     QString login(const char *site, const char *user, const char *secret, const char *profile = "")
     {
@@ -94,6 +106,8 @@ public:
         const auto write = [this, label, attributes, secret, done](Result result) {
             if (result == Result::Ok)
                 keep(attributes, secret, label.toUtf8().constData());
+            if (meanwhile)
+                meanwhile();
             done(result);
         };
         if (quick == 0)
@@ -111,6 +125,8 @@ public:
                 kept[id].secret = secret;
                 kept[id].item.changed = ++last;
             }
+            if (meanwhile)
+                meanwhile();
             done(next);
         });
     }
@@ -120,6 +136,8 @@ public:
         later([this, id, done] {
             if (next == Result::Ok)
                 kept.remove(id);
+            if (meanwhile)
+                meanwhile();
             done(next);
         });
     }

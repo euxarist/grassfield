@@ -32,4 +32,22 @@ public:
     virtual void remove(const QString &id, Done done) = 0;
 };
 
+// The logins that have this name in the Vault now. Asked just before one of them is written over, or added: a list that was read a while ago does not
+// know what the browser saved since.
+inline void loginsNow(Vault *vault, const QString &profile, const QString &site, const QString &user, std::function<void(Vault::Result, const QList<Entry> &)> done)
+{
+    Attributes wanted = loginAttributes(site, user);
+    // (an item without a profile is of the main one: a search for "" would not find it)
+    wanted.remove(QStringLiteral("profile"));
+    vault->list({wanted}, [profile, done = std::move(done)](Vault::Result result, const Vault::Contents &contents) {
+        QList<Entry> found;
+        for (const Item &item : contents.items) {
+            Entry entry;
+            if (entryOf(item, &entry) && entry.kind == QLatin1String("login") && entry.profile == profile)
+                found.append(entry);
+        }
+        done(result == Vault::Result::Ok && contents.locked ? Vault::Result::Locked : result, found);
+    });
+}
+
 } // namespace passwords

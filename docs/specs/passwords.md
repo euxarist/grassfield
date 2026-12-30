@@ -69,8 +69,8 @@ Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new pas
 ## The confirmation
 
 Three polkit actions (`packaging/passwords/org.grassfield.passwords.policy`), never for a remote or an inactive session: `org.grassfield.passwords.reveal` to show, copy, change, check or compare (`auth_self_keep`),
-`org.grassfield.passwords.export` to write all of them to a file (`auth_self`: asked each time, in words that say it is the export), and `org.grassfield.passwords.devices` to turn the file between devices on, to join one or to turn it off
-(`auth_self`). The app asks polkit with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
+`org.grassfield.passwords.export` to write all of them to a file (`auth_self`: asked each time, in words that say it is the export), and `org.grassfield.passwords.devices` to turn the file between devices on, to join one, to show or copy
+the file's password, or to turn it off (`auth_self`). The app asks polkit with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
 with PAM. No password of the account passes through the app.
 
 - polkit is asked each time. It keeps a yes to `reveal` a few minutes for this process alone, and answers at once meanwhile. It keeps none to `export` or to `devices`.
@@ -96,7 +96,8 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
   10 000 lines, 64 columns, 16 384 characters a field and 20 000 addresses at most: past a bound nothing is taken. Bitwarden's several addresses make several logins, 100 at most: a line with more is left.
 - **Said before anything is written**, line by line: added, password changed (the same site and user name are in the Vault's main profile with another password), or left, and why: the same password is there already, not a website's address,
   no password that can be kept, a user name that cannot be kept, too many addresses, twice in the file (the first is taken).
-- **What changed meanwhile stays.** The Vault is listed again before the first password is written: a login to add that is there now, and one to change whose date is no longer that of the plan, stay as they are, and the result says how many.
+- **What changed meanwhile stays.** The Vault is listed again before the first password is written, and each login is looked at again just before its own is: one to add that is there now, and one to change whose date is no longer that of the plan, stay as they
+  are, and the result says how many.
 - **It is not left halfway without a word.** Closing the window while it writes says so first; a second time closes it. A lock stops it: once the session is open again the window says how many were kept, and that the file is still there, in clear.
 - **Then** the app offers to move the file to Trash: it holds the passwords in clear, and so does the Trash until it is emptied.
 - **Written**: `name,url,username,password`, for its owner alone (mode 0600), after a warning and the confirmation. The logins of every profile are in it; the network places are not. A spreadsheet may read a field that begins with `=` as a formula: the
@@ -107,14 +108,16 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 "Between Devices…" (ADR-0120, R-6.20.7). Off at first. A KeePass file, in a folder that a program of the person's carries (Nextcloud, Syncthing, a drive), holds the logins of the websites too. Another computer with Grassfield reads it, and so do KeePassXC
 (Windows, macOS, Linux), KeePassDX (Android), KeePassium and Strongbox (iPhone). The app has no network code: it reads and writes a file.
 
-- **On.** *Create a File…* (a place, then a password typed twice, with its strength in words; one that is easy to guess is refused; *Suggest One* gives four groups of five characters, 99 bits) or *Use a File From Another Device…* (its password). Both ask the
-  confirmation. A file that is there already is never written over by *Create*. The password is kept in the Vault, in an item of the app's own (`xdg:schema=org.grassfield.PasswordsFile`) that no list, check or export meets; the window shows or copies it after
-  the confirmation, under the rules of PW-4 and PW-5.
+- **On.** *Create a File…* (a place, then a password typed twice, with its strength in words; one that is easy to guess is refused; *Suggest One* gives four groups of five characters, 99 bits) or *Use a File From Another Device…* (its password, whatever it is: one that is easy to
+  guess is used, and the window says that the file deserves a longer one). Both ask the confirmation. A file that is there already is never written over by *Create*. The password is kept in the Vault, in an item of the app's own
+  (`xdg:schema=org.grassfield.PasswordsFile`) that no list, check or export meets; the window shows or copies it after the confirmation of this file, asked each time (it opens all the passwords, wherever the file is), under the rules of PW-4 and PW-5.
 - **Off.** Asks the confirmation. The file stays where it is, for the other devices; its password leaves the Vault, and the state goes.
 - **What goes.** The logins of the websites, of every profile of Sanaga (a profile that is not the main one is a field of the entry, "Grassfield profile"). Title, address, user name, password; the notes of an entry are not touched. Not the network places, not
   the passkeys. From the file come the entries with a website's address, a password and a user name that PW-9 allows. Those of the recycle bin and of the templates, and those whose user name or password refers to another entry (`{REF:…}`), stay in the file only.
 
-**Bringing together** (`syncplan.cpp`), entry by entry. The state remembers, for each login that is on both sides, the entry's UUID, the item of the Vault and the two dates at which they were the same.
+**Bringing together** (`syncplan.cpp`), entry by entry. The state remembers, for each login that is on both sides, the entry's UUID, the item of the Vault, the two dates at which they were the same, when the item was made and when the entry was put where it is.
+An item is a number, which a keyring that is made again gives to another login: a pair stands when the item was made at the date it remembers, or has the site, user name and profile of the entry. Else its item is taken as gone, and what has the number now is a
+login of its own. The Vault does not hold the file's password when the file is joined: it is a new Vault, and every pair is forgotten.
 
 | What changed since | What happens |
 |---|---|
@@ -128,27 +131,36 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 | Deleted in one place, unchanged in the other | Deleted there too: `DeletedObjects` in the file; its recycle bin when the entry holds more than a login (notes, attachments, other fields) and the file has one |
 | Deleted in one place, changed in the other | It stays, and comes back |
 | Missing from the file without a trace of a deletion (an older copy was put back) | It is added again |
+| Deleted there, but the entry was seen in its place after that date, or the whole file is older than one that was seen | It is an older copy too: added again |
+| Deleted here, then saved again with the same site, user name and profile | The same login: the later date wins |
 | Deleted on both sides, and there again in the file (an older copy was put back) | It comes back: delete it again |
-| More than five gone at once, and more than half of what both had | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too |
+| More than five gone at once, and more than half of what both had; or none of what both had is left in the Vault, however few | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too. The question waits for its answer, whatever is saved meanwhile |
 | A user name changed here | The same entry, with its new name |
 
 A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by a device whose clock is behind the date known is taken for an older copy. In both cases what lost is in the history. What this app writes is always dated later than the version it replaces.
 
-**Copies left by a conflict.** `name.sync-conflict-….kdbx` (Syncthing), `name (… conflicted copy …).kdbx` (Nextcloud, Dropbox) and `name_conflict-….kdbx` (ownCloud), beside the file, 20 at most: each is brought in like another device's changes, then moved to the
-Trash once the file is written. One that cannot go there is remembered and not brought in twice. One with another password stays, and the window says so.
+**The age of the file** is the latest date that something in it was made, changed, moved or deleted. The state keeps the latest that was seen; a file whose own is earlier is one from before, and nothing is deleted here for what it says. It is put right by the
+same run: what it misses goes to it again, dated of that moment. A date more than ten minutes to come is a clock that is wrong, and is set aside. When the older file comes back three times in a row, the window says so: the program that carries it is at fault.
+
+**Copies left by a conflict.** `name.sync-conflict-….kdbx` (Syncthing), `name (… conflicted copy …).kdbx` (Nextcloud, Dropbox) and `name_conflict-….kdbx` (ownCloud, and this app: below), beside the file. They are a second part of the run: the file and the Vault are
+in step first, and that is kept. Then each copy is brought in like another device's changes, 20 a run and for 30 s (the first one always), and moved to the Trash once the file is written. One that cannot go there is remembered and not brought in twice.
+Anybody who writes in the folder can leave such a name: a copy whose key asks for more memory or work than the file's own is refused before anything is computed, and one that does not open (another password, damaged) is remembered by its place, size and date,
+and not looked at again until one of them changes. A copy is counted before it is looked at: after three runs that ended there, it is not looked at either. The window says that a copy could not be brought in.
 
 **When.** With the app open: when the Vault opens, a second after a change, by *Sync Now*. Without it: `grassfield-passwords --sync`, a run without a window that ends by itself, started by `grassfield-passwords-sync.timer` (every 15 min) and
 `grassfield-passwords-sync.path` (the folder of the keyrings changed: the browser saved a login). Both are user units, enabled when this is turned on and disabled when it is turned off. The run does nothing when it is off, when logind says that the session is
-locked, is not on the screen, or does not answer, and when the Vault is closed: it never asks to open it. It ends after three minutes at most.
+locked, is not on the screen, or does not answer, and when the Vault is closed: it never asks to open it. It ends after three minutes at most; if the file and the Vault were not in step by then, the window says that the file took too long.
 
 **What a run costs.** Nothing new on either side (the file's size, date and number; the Vault's items and dates): neither the file nor a password is read. The file is written only when its content changes: a file beside it, flushed to the disk, then renamed over it, once it is
-checked that nobody wrote it meanwhile (three tries, then the next run). One run at a time, by a lock file; the list of the Vault is read again before anything is written there, so that what a browser just saved is never written over.
+checked that nobody wrote it meanwhile (three tries, then the next run). Between that look and the rename another program may still write: the two files change places in one step (`renameat2`), and a version that nobody read is kept beside as the copy of a conflict, which
+the same run brings in. On a folder that cannot do that (some servers'), the look is just before the rename. One run at a time, by a lock file. Each item of the Vault is looked at again just before it is written over, and what was written is
+read again at the end: what a browser saved meanwhile stays, and the next run finds that both sides changed.
 
-**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, the last time, the last trouble. No name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
+**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, the latest date seen in the file, the copies that were looked at (their place, size and date), the last time, the last trouble. No user name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
 before Grassfield last wrote it, for the day when something went wrong. Turned off, both go.
 
 **What stands in the way** is said in the window's list, with *See Why…*, and in the sheet: the file is gone; it cannot be read, or written; there is no room on the disk; its password changed (*Type Its New Password…*); it is damaged, too large, too heavy, of an older
-form or encrypted in a way not known here; it is only read; another program keeps writing it. Nothing is deleted here in any of these cases.
+form or encrypted in a way not known here; it is only read; another program keeps writing it, or puts older ones in its place; it takes too long; a copy beside it could not be brought in. Nothing is deleted here in any of these cases.
 
 ## The file
 
@@ -157,7 +169,7 @@ KDBX 4.0 and 4.1, read and written by `kdbx.cpp` (the format) and `kdbxentries.c
 - **Read**: AES-256-CBC and ChaCha20; Argon2d, Argon2id and AES-KDF; gzip or none; the ChaCha20 or Salsa20 inner stream. Not read: KDBX 3 and before, Twofish, a key file or a hardware key. **Written**: with the settings that the file has. A new file: AES-256-CBC, Argon2id
   (64 MiB, 10 passes, 2 lanes), gzip. Each writing draws a new seed, vector and inner key; the salt of the key's function stays, so that the password is worked on once.
 - **A hostile file** (`kdbx.h`): 64 MiB, 128 MiB unpacked, 64 MiB of XML, two million nodes, 64 levels; for the key 512 MiB, 32 GiB of memory times passes, 100 million rounds of AES, 64 lanes. The parameters of the key are checked before anything is computed; the
-  header's code (HMAC-SHA-256) before anything after the header is read, and each block's before it is decrypted. A document type or an entity ends the reading.
+  header's code (HMAC-SHA-256) before anything after the header is read, and each block's before it is decrypted. A document type or an entity ends the reading. A document without its first group is a damaged file. A copy of a conflict has the file's own cost for a bound.
 - **Nothing is lost**: every element, attribute, field, attachment, date and unknown header field that was read is written back in its place. What is made is read again and compared with what was meant before it takes the place of the file. When the structure holds something that
   could not be written back as it was, the file is **read only**: its passwords come, and nothing is written.
 

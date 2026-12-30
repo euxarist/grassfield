@@ -528,6 +528,16 @@ bool same(const Node &a, const Node &b)
 
 // The key ----------------------------------------------------------------------------------------
 
+namespace {
+
+// More memory or more work than another function. One that was made otherwise is not compared: it does.
+bool asksMore(const Kdf &kdf, const Kdf &than)
+{
+    return (kdf.kind == Kdf::Aes) != (than.kind == Kdf::Aes) || kdf.memory > than.memory || kdf.memory * kdf.passes > than.memory * than.passes;
+}
+
+} // namespace
+
 bool readKdf(const QByteArray &bytes, Kdf *kdf, Error *error)
 {
     QHash<QByteArray, QPair<quint8, QByteArray>> items;
@@ -713,7 +723,12 @@ std::unique_ptr<File> File::read(const QByteArray &bytes, const QByteArray &pass
     Kdf kdf;
     if (!readKdf(file->m_kdf, &kdf, error))
         return nullptr;
-    file->m_key = keys && keys->m_kdf == file->m_kdf ? QByteArray(keys->m_key.constData(), keys->m_key.size()) : makeKey(kdf, password);
+    const bool made = keys && keys->m_kdf == file->m_kdf;
+    if (Kdf known; keys && !made && (!readKdf(keys->m_kdf, &known, error) || asksMore(kdf, known))) {
+        *error = Error::TooHeavy;
+        return nullptr;
+    }
+    file->m_key = made ? QByteArray(keys->m_key.constData(), keys->m_key.size()) : makeKey(kdf, password);
     if (file->m_key.isEmpty()) {
         *error = Error::TooHeavy;
         return nullptr;
@@ -796,7 +811,12 @@ bool File::parse(const QByteArray &bytes, Error *error)
     // (no copy: the document is where it was unpacked)
     root = readXml(QByteArray::fromRawData(bytes.constData() + in.at(), in.left()), stream, &known, error);
     m_readOnly = m_readOnly || !known;
-    return root != nullptr;
+    if (!root)
+        return false;
+    // Every file has its first group, even one without an entry: without it this is no whole file.
+    const Node *content = root->child(QLatin1StringView("Root"));
+    *error = content && content->child(QLatin1StringView("Group")) ? Error::None : Error::Damaged;
+    return *error == Error::None;
 }
 
 std::unique_ptr<File> File::make(const QByteArray &password, const QString &name, const Kdf &wanted)

@@ -27,6 +27,8 @@ class Devices : public QObject
     // The trouble is the file's password: join() with the same file and the new one settles it.
     Q_PROPERTY(bool otherPassword READ otherPassword NOTIFY changed)
     Q_PROPERTY(QUrl url READ url NOTIFY changed)
+    // The file was joined with a password that is easy to guess: said until the window closes, and kept nowhere.
+    Q_PROPERTY(bool easy READ easy NOTIFY changed)
     // Most logins are gone at once from the "file" or from the "vault" ("" when not): how many, and answer() says what to do.
     Q_PROPERTY(QString goneFrom READ goneFrom NOTIFY changed)
     Q_PROPERTY(int gone READ gone NOTIFY changed)
@@ -46,11 +48,12 @@ public:
     QString trouble() const;
     bool otherPassword() const { return m_sync.problem() == Sync::Problem::Password; }
     QUrl url() const { return on() ? QUrl::fromLocalFile(m_sync.file()) : QUrl(); }
+    bool easy() const { return m_easy && on(); }
     QString goneFrom() const;
     int gone() const { return goneFrom().isEmpty() ? 0 : m_sync.gone(); }
     QString shown() const { return m_shown; }
 
-    // How hard the file's password is to guess: "easy" (it is refused), "good" or "strong"; "" for none.
+    // How hard the file's password is to guess: "easy" (refused for a new file), "good" or "strong"; "" for none.
     Q_INVOKABLE QString strength(const QString &password) const;
     // One that is long and can be typed on a phone.
     Q_INVOKABLE QString propose() const { return typable(); }
@@ -104,6 +107,7 @@ private:
     QTimer m_shownTimer;
     QString m_shown;
     bool m_busy = false;
+    bool m_easy = false;
     int m_look = 0;
 };
 
