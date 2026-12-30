@@ -290,6 +290,12 @@ TEST_F(ConfirmationTest, TheShortRunNeedsAnOpenSession)
     vault.locked = false;
     EXPECT_EQ(syncOnce(&vault, state, *mine, 0), 0);
     EXPECT_NE(bytes(), before);
+    // It ends at its limit, and leaves word of it.
+    vault.keep(loginAttributes(s("https://c.example"), s("cid")), "just saved");
+    vault.slow = true;
+    EXPECT_EQ(syncOnce(&vault, state, *mine, 0, 500), 0);
+    EXPECT_TRUE(vault.held);
+    EXPECT_EQ(Sync(&vault, state).problem(), Sync::Problem::Slow);
     system->unregisterObject(QStringLiteral("/org/freedesktop/login1/session/auto"));
 }
 

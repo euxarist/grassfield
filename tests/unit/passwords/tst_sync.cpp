@@ -8,10 +8,13 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 
+#include <atomic>
 #include <optional>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -118,6 +121,30 @@ protected:
         QFile out(path);
         ASSERT_TRUE(out.open(QIODevice::WriteOnly));
         out.write(in->write());
+    }
+
+    void write(const QString &path, const QByteArray &bytes)
+    {
+        QFile out(path);
+        ASSERT_TRUE(out.open(QIODevice::WriteOnly));
+        out.write(bytes);
+    }
+    // One more login in a file, as an app of the phone puts it there.
+    static void add(kdbx::File &in, const char *site, const char *password)
+    {
+        kdbx::Node *entry = kdbx::addEntry(in, g_clock);
+        kdbx::setField(*entry, kdbx::kUrl, site);
+        kdbx::setField(*entry, kdbx::kUser, "ana");
+        kdbx::setField(*entry, kdbx::kPassword, password);
+    }
+    static QMap<QByteArray, QByteArray> passwordsOf(const kdbx::File &in)
+    {
+        QMap<QByteArray, QByteArray> out;
+        for (const kdbx::Place &place : kdbx::places(in)) {
+            if (!place.binned)
+                out.insert(kdbx::field(*place.entry, kdbx::kUrl), kdbx::field(*place.entry, kdbx::kPassword));
+        }
+        return out;
     }
 
     QTemporaryDir dir;
@@ -645,6 +672,333 @@ TEST_F(SyncTest, MostAreGone)
     EXPECT_EQ(one->go(SyncPlan::Gone::Restore).received, 12);
     EXPECT_EQ(one->logins(), two->logins());
     EXPECT_EQ(one->go().problem, Problem::None);
+}
+
+// The keyring was reset: the file's password is not in the new one, whose items have the numbers of the old ones. The same file, joined again, gives back what
+// it holds, and nothing that is in it goes.
+TEST_F(SyncTest, AVaultThatWasMadeAgain)
+{
+    for (const int saved : {0, 8}) {
+        const int before = saved == 0 ? 5 : 12;
+        const QString path = dir.filePath(QStringLiteral("cloud/%1.kdbx").arg(saved));
+        const auto one = device(qPrintable(QStringLiteral("again-%1").arg(saved)));
+        for (int i = 0; i < before; ++i)
+            one->login(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "from before");
+        ASSERT_EQ(one->create(path), Problem::None);
+        const QStringList numbers = one->vault.kept.keys();
+        one->vault.kept.clear();
+        for (int i = 0; i < saved; ++i)
+            one->login(qPrintable(QStringLiteral("https://new%1.example").arg(i)), "ana", "new");
+        one->vault.renumber(numbers);
+        EXPECT_EQ(one->go().problem, Problem::Password);
+        ASSERT_EQ(one->join(path), Problem::None);
+        ASSERT_EQ(one->sync.problem(), Problem::None) << "there is nothing to ask";
+        const QMap<QString, QString> logins = one->logins();
+        EXPECT_EQ(logins.size(), before + saved);
+        EXPECT_EQ(std::count(logins.cbegin(), logins.cend(), s("from before")), before);
+        elsewhere(path, [&](kdbx::File &in) {
+            const QList<QByteArray> all = passwordsOf(in).values();
+            EXPECT_EQ(all.size(), before + saved);
+            EXPECT_EQ(all.count("from before"), before);
+            EXPECT_TRUE(kdbx::gone(in).isEmpty());
+        });
+        // Its password changed elsewhere and typed again is no new Vault: a login deleted meanwhile is deleted there.
+        one->vault.kept.remove(std::find_if(one->vault.kept.cbegin(), one->vault.kept.cend(), [](const FakeVault::Kept &kept) { return kept.item.attributes.contains(s("site")); }).key());
+        ASSERT_EQ(one->join(path), Problem::None);
+        elsewhere(path, [&](kdbx::File &in) { EXPECT_EQ(passwordsOf(in).size(), before + saved - 1); });
+    }
+}
+
+// To the recycle bin on the phone, and out of it again; then whoever carries the file puts back the one from between the two.
+TEST_F(SyncTest, AFileFromBeforeDeletesNothing)
+{
+    for (const bool dated : {true, false}) {
+        const QString path = dir.filePath(dated ? s("cloud/dated.kdbx") : s("cloud/undated.kdbx"));
+        const auto one = device(dated ? "dated" : "undated");
+        one->login("https://a.example", "ana", "a1");
+        one->login("https://b.example", "ana", "b1");
+        ASSERT_EQ(one->create(path), Problem::None);
+        one->tick();
+        elsewhere(path, [](kdbx::File &in) {
+            const kdbx::Place a = [&] {
+                for (const kdbx::Place &place : kdbx::places(in)) {
+                    if (kdbx::field(*place.entry, kdbx::kUrl) == "https://a.example")
+                        return place;
+                }
+                return kdbx::Place();
+            }();
+            kdbx::setField(*a.entry, kdbx::kNotes, "a note");
+            kdbx::removeEntry(in, a, g_clock);
+            EXPECT_EQ(kdbx::gone(in).size(), 1);
+        });
+        const QByteArray old = bytes(path);
+        one->tick();
+        elsewhere(path, [&](kdbx::File &in) {
+            for (const kdbx::Place &place : kdbx::places(in)) {
+                if (!place.binned)
+                    continue;
+                kdbx::Node *back = in.root->child(L("Root"))->child(L("Group"))->add(place.entry->clone());
+                if (dated)
+                    back->child(L("Times"))->set(L("LocationChanged"), kdbx::writeDate(g_clock));
+                auto &inside = place.group->children;
+                inside.erase(std::find_if(inside.begin(), inside.end(), [&](const auto &child) { return child.get() == place.entry; }));
+            }
+            // (one that does not say when it was put back: something else in the file is of that time)
+            if (!dated)
+                add(in, "https://c.example", "c1");
+        });
+        EXPECT_EQ(one->go().removed, 0);
+        const QMap<QString, QString> all = one->logins();
+        ASSERT_EQ(all.size(), dated ? 2 : 3);
+        for (int i = 1; i <= 3; ++i) {
+            write(path, old);
+            EXPECT_EQ(one->go().removed, 0);
+            EXPECT_EQ(one->logins(), all) << i;
+            kdbx::Error error = kdbx::Error::None;
+            EXPECT_EQ(passwordsOf(*kdbx::File::read(bytes(path), "a phrase", &error)).size(), all.size()) << "and the file has them again";
+            EXPECT_EQ(one->sync.problem(), i < 3 ? Problem::None : Problem::Behind) << "said when it lasts";
+            const QByteArray healed = bytes(path);
+            one->go();
+            EXPECT_EQ(bytes(path), healed);
+        }
+        // What is deleted there from now on goes here too, and there is nothing more to say.
+        one->tick();
+        elsewhere(path, [](kdbx::File &in) {
+            for (const kdbx::Place &place : kdbx::places(in)) {
+                if (!place.binned && kdbx::field(*place.entry, kdbx::kUrl) == "https://a.example")
+                    kdbx::removeEntry(in, place, g_clock);
+            }
+        });
+        EXPECT_EQ(one->go().removed, 1);
+        EXPECT_EQ(one->logins().size(), all.size() - 1);
+        EXPECT_EQ(one->sync.problem(), Problem::None);
+    }
+}
+
+// Anybody who writes in the folder can leave files there that have the name of a copy.
+TEST_F(SyncTest, ACopyThatDoesNotOpenIsLookedAtOnce)
+{
+    const auto one = device("one");
+    one->login("https://a.example", "ana", "a1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    std::atomic_int looks = 0;
+    one->sync.beforeCopy = [&] { ++looks; };
+    one->sync.moveToTrashFails = 1;
+    kdbx::Kdf heavier;
+    heavier.memory = 1024 * 1024, heavier.passes = 1, heavier.lanes = 1;
+    const QString copy = dir.filePath(s("cloud/Passwords.sync-conflict-20260103-030405-ABCDEFG.kdbx"));
+    write(copy, kdbx::File::make("a phrase", s("x"), heavier)->write());
+    one->login("https://b.example", "ana", "b1");
+    const Sync::Report report = one->go();
+    EXPECT_EQ(report.problem, Problem::Copy);
+    EXPECT_EQ(report.sent, 1) << "the file and the Vault are in step all the same";
+    EXPECT_EQ(looks, 1);
+    // It is not looked at again, by this process or by another one, and it is still said.
+    one->vault.log.clear();
+    EXPECT_EQ(one->go().problem, Problem::Copy);
+    EXPECT_TRUE(one->vault.log.isEmpty());
+    one->login("https://c.example", "ana", "c1");
+    EXPECT_EQ(one->go().sent, 1);
+    EXPECT_EQ(looks, 1);
+    {
+        Device same(dir.filePath(s("state-one")));
+        same.vault.kept = one->vault.kept;
+        same.sync.beforeCopy = [&] { ++looks; };
+        EXPECT_EQ(same.go().problem, Problem::Copy);
+        EXPECT_EQ(looks, 1);
+    }
+    // Another content under the same name is another copy.
+    QFile::remove(copy);
+    QFile::copy(file, copy);
+    elsewhere(copy, [](kdbx::File &in) { add(in, "https://d.example", "d1"); });
+    EXPECT_EQ(one->go().problem, Problem::None);
+    EXPECT_EQ(looks, 2);
+    EXPECT_EQ(one->logins().size(), 4);
+    // And one that the person deleted is said no more.
+    write(copy, "nothing of that kind");
+    EXPECT_EQ(one->go().problem, Problem::Copy);
+    QFile::remove(copy);
+    EXPECT_EQ(one->go().problem, Problem::None);
+}
+
+// What the file and the Vault have to say to each other is done and kept before any copy is looked at: the short run may be ended at any time.
+TEST_F(SyncTest, WhatIsDoneIsKeptBeforeTheCopies)
+{
+    const QString copy = dir.filePath(s("cloud/Passwords_conflict-20260103-030405.kdbx")), state = dir.filePath(s("state-one/sync.json"));
+    auto one = device("one");
+    one->login("https://a.example", "ana", "a1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    QFile::copy(file, copy);
+    elsewhere(copy, [](kdbx::File &in) { add(in, "https://copy.example", "c1"); });
+    one->login("https://b.example", "ana", "b1");
+    int looks = 0;
+    QByteArray then, sent;
+    QMap<QString, FakeVault::Kept> kept;
+    const auto look = [&] {
+        ++looks;
+        then = bytes(state);
+        sent = bytes(file);
+        kept = one->vault.kept;
+    };
+    // The process ends while it looks at the copy: what is left is the state of that moment. A third time is the last one.
+    for (int i = 1; i <= 4; ++i) {
+        one->sync.beforeCopy = look;
+        one->sync.moveToTrashFails = 1;
+        EXPECT_EQ(one->go().problem, i < 4 ? Problem::None : Problem::Copy) << i;
+        EXPECT_EQ(looks, std::min(i, 3));
+        if (i == 1) {
+            const QJsonObject left = QJsonDocument::fromJson(then).object();
+            EXPECT_EQ(left.value(s("pairs")).toArray().size(), 2);
+            EXPECT_EQ(left.value(s("last")).toInteger(), g_clock);
+            EXPECT_EQ(left.value(s("problem")).toString(), s("None"));
+            write(dir.filePath(s("sent.kdbx")), sent);
+            elsewhere(dir.filePath(s("sent.kdbx")), [](kdbx::File &in) { EXPECT_EQ(passwordsOf(in).size(), 2); });
+        }
+        one.reset();
+        write(state, then);
+        write(file, sent);
+        one = device("one");
+        one->vault.kept = kept;
+        one->vault.last = int(g_clock);
+        EXPECT_TRUE(one->sync.on());
+    }
+}
+
+TEST_F(SyncTest, TheCopiesHaveATimeOfTheirOwn)
+{
+    const auto one = device("one");
+    one->login("https://a.example", "ana", "a1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    for (int i = 0; i < 3; ++i) {
+        const QString copy = dir.filePath(QStringLiteral("cloud/Passwords_conflict-20260103-03040%1.kdbx").arg(i));
+        QFile::copy(file, copy);
+        elsewhere(copy, [&](kdbx::File &in) { add(in, qPrintable(QStringLiteral("https://copy%1.example").arg(i)), "c"); });
+    }
+    std::atomic_int looks = 0;
+    one->sync.beforeCopy = [&] { ++looks; };
+    one->sync.moveToTrashFails = 1;
+    one->sync.copiesMs = 0;
+    // One at least each time, and the others with the next runs: none is forgotten, and none is taken for one that does not open.
+    for (int i = 1; i <= 3; ++i) {
+        EXPECT_EQ(one->go().problem, Problem::None);
+        EXPECT_EQ(looks, i);
+        EXPECT_EQ(one->logins().size(), 1 + i);
+    }
+    one->go();
+    EXPECT_EQ(looks, 3);
+}
+
+// Between the last look at the file and the moment when ours takes its place, another program puts its own there: both are brought together.
+TEST_F(SyncTest, AnotherProgramWritesAtTheLastMoment)
+{
+    const auto one = device("one");
+    one->login("https://a.example", "ana", "a1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_TRUE(QFile::setPermissions(file, QFile::ReadOwner | QFile::WriteOwner | QFile::ReadGroup));
+    one->sync.moveToTrashFails = 1;
+    for (const bool renamed : {false, true}) {
+        const char *theirs = renamed ? "https://second.example" : "https://first.example";
+        one->sync.beforeReplacing = [&, theirs, renamed] {
+            one->sync.beforeReplacing = nullptr;
+            const QString other = dir.filePath(s("other.kdbx"));
+            if (!renamed) {
+                elsewhere(file, [&](kdbx::File &in) { add(in, theirs, "p"); });
+                return;
+            }
+            QFile::copy(file, other);
+            elsewhere(other, [&](kdbx::File &in) { add(in, theirs, "p"); });
+            EXPECT_EQ(::rename(qPrintable(other), qPrintable(file)), 0);
+        };
+        one->login(renamed ? "https://c.example" : "https://b.example", "ana", "x");
+        const Sync::Report report = one->go();
+        EXPECT_EQ(report.problem, Problem::None);
+        EXPECT_EQ(report.sent, 1);
+        EXPECT_TRUE(one->logins().contains(s(theirs) + s(" ana")));
+        elsewhere(file, [&](kdbx::File &in) { EXPECT_TRUE(passwordsOf(in).contains(theirs)); });
+    }
+    EXPECT_EQ(one->logins().size(), 5);
+    struct stat info;
+    ASSERT_EQ(::stat(qPrintable(file), &info), 0);
+    EXPECT_EQ(info.st_mode & 0077, info.st_mode & 0040) << "for whom it was";
+    // Nothing else is left in the folder than the file and what was kept of the others.
+    for (const QString &name : QDir(dir.filePath(s("cloud"))).entryList(QDir::Files | QDir::Hidden))
+        EXPECT_TRUE(name == s("Passwords.kdbx") || name.startsWith(s("Passwords_conflict-"))) << qPrintable(name);
+}
+
+// A first time takes long when there are many: what the browser saves meanwhile is not written over, whatever is to be done with that login.
+TEST_F(SyncTest, TheBrowserSavesWhileTheVaultIsWritten)
+{
+    const auto one = device("one"), two = device("two");
+    for (const char *site : {"https://a.example", "https://b.example", "https://c.example", "https://d.example"})
+        two->login(site, "ana", "of the second");
+    for (const char *site : {"https://a.example", "https://b.example", "https://c.example", "https://d.example"})
+        one->login(site, "ana", "of the first");
+    ASSERT_EQ(one->create(file), Problem::None);
+    two->vault.kept.remove(two->vault.kept.lastKey()); // (one that comes, and three that change)
+    const auto browser = [&] {
+        two->vault.meanwhile = nullptr;
+        two->vault.last += 100;
+        for (const char *site : {"https://a.example", "https://b.example", "https://c.example", "https://d.example"})
+            two->vault.keep(loginAttributes(s(site), s("ana")), "just saved");
+    };
+    two->vault.meanwhile = [&] {
+        // (the first write is the file's password)
+        two->vault.meanwhile = browser;
+    };
+    ASSERT_EQ(two->join(file), Problem::None);
+    EXPECT_EQ(two->logins().values(), QStringList(4, s("just saved")));
+    two->go();
+    EXPECT_EQ(two->logins().values(), QStringList(4, s("just saved")));
+    elsewhere(file, [](kdbx::File &in) {
+        for (const kdbx::Place &place : kdbx::places(in)) {
+            EXPECT_EQ(kdbx::field(*place.entry, kdbx::kPassword), "just saved");
+            QByteArrayList history;
+            for (const auto &version : place.entry->child(L("History"))->children)
+                history.append(kdbx::field(*version, kdbx::kPassword));
+            EXPECT_TRUE(history.contains("of the first")) << "the one that lost is kept";
+        }
+    });
+    // One that was deleted elsewhere and saved here at that moment stays.
+    one->go();
+    one->login("https://a.example", "ana", "changed");
+    for (auto it = one->vault.kept.begin(); it != one->vault.kept.end(); ++it) {
+        if (it->item.attributes.value(s("site")) == s("https://d.example")) {
+            one->vault.kept.erase(it);
+            break;
+        }
+    }
+    EXPECT_EQ(one->go().removed, 1);
+    two->vault.meanwhile = [&] {
+        two->vault.meanwhile = nullptr;
+        two->vault.last += 100;
+        two->vault.keep(loginAttributes(s("https://d.example"), s("ana")), "saved at last");
+    };
+    EXPECT_EQ(two->go().removed, 0);
+    EXPECT_EQ(two->logins().value(s("https://d.example ana")), s("saved at last"));
+    two->go();
+    one->go();
+    EXPECT_EQ(one->logins(), two->logins());
+    EXPECT_EQ(one->logins().value(s("https://d.example ana")), s("saved at last"));
+}
+
+// The short run has no more time: it says so to the next one, and to the window.
+TEST_F(SyncTest, ARunThatTakesTooLongIsSaid)
+{
+    auto one = device("one");
+    one->login("https://a.example", "ana", "a1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    one->login("https://b.example", "ana", "b1");
+    one->vault.slow = true;
+    one->sync.run();
+    ASSERT_TRUE(until([&] { return bool(one->vault.held); }));
+    one->sync.giveUp();
+    const QMap<QString, FakeVault::Kept> kept = one->vault.kept;
+    one.reset();
+    one = device("one");
+    one->vault.kept = kept;
+    EXPECT_EQ(one->sync.problem(), Problem::Slow);
+    EXPECT_EQ(one->go().sent, 1);
+    EXPECT_EQ(one->sync.problem(), Problem::None);
 }
 
 // Three devices, each doing anything at any time, on one folder: they end with the same logins, and what was written last anywhere is what they have.

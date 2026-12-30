@@ -9,13 +9,14 @@
 
 namespace passwords {
 
-int syncOnce(Vault *vault, const QString &folder, const QDBusConnection &system, int waitMs)
+int syncOnce(Vault *vault, const QString &folder, const QDBusConnection &system, int waitMs, int limitMs)
 {
     Sync sync(vault, folder);
     if (!sync.on())
         return 0;
-    // More than the slowest file that the bounds allow; a folder on a server that does not answer is left.
-    QTimer::singleShot(3 * 60 * 1000, qApp, [] {
+    // More than the slowest file that the bounds allow; a folder on a server that does not answer is left, and the window says so.
+    QTimer::singleShot(limitMs, &sync, [&sync] {
+        sync.giveUp();
         std::fputs("grassfield-passwords: the synchronisation took too long\n", stderr);
         QCoreApplication::exit(0);
     });

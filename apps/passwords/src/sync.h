@@ -36,7 +36,9 @@ public:
         VaultLocked,
         Vault,
         GoneFromFile, GoneFromVault, // most of the logins are gone from one side: the person is asked
-        Copy, // done, but a copy that another program made of the file has another password
+        Copy, // done, but a copy that another program made of the file could not be brought in
+        Behind, // done, but whoever carries the file puts older ones in its place, again and again
+        Slow, // it took more time than the run without a window has
     };
     Q_ENUM(Problem)
     struct Report
@@ -73,14 +75,17 @@ public:
     void run(SyncPlan::Gone gone = SyncPlan::Gone::Ask);
     // The session locks: the run ends before its next step.
     void stop();
+    // The run without a window has no more time: what is known is kept.
+    void giveUp();
     // The app made another item of a login (a user name changed): the same login.
-    void moved(const QString &from, const QString &to);
+    void moved(const QString &from, const Entry &to);
 
     // Tests only.
     std::function<qint64()> now;
     kdbx::Kdf kdf; // of a new file
-    std::function<void()> beforeWriting; // on the other thread
+    std::function<void()> beforeWriting, beforeReplacing, beforeCopy; // on the other thread
     int moveToTrashFails = 0;
+    int copiesMs; // for all the copies of a run: the first one is always looked at
 
 signals:
     void changed();
@@ -100,16 +105,28 @@ private:
         Stamp stamp;
         QString items; // a digest of the Vault's items and dates
         QList<Pair> pairs;
-        QStringList merged; // the copies that were brought in and could not go to the Trash (digests)
+        // The copies beside the file, by their place, size and date: those that were brought in and could not go to the Trash, and how many times the
+        // others were tried (kGivenUp: not again).
+        QStringList merged;
+        QHash<QString, int> tried;
+        qint64 newest = 0; // the latest date that was seen in the file
+        int older = 0; // how many times in a row the file was one from before
         qint64 last = 0;
         Problem problem = Problem::None;
         int gone = 0;
+    };
+    struct Copy
+    {
+        QString path;
+        QString mark;
     };
     struct Run;
     struct Gate;
 
     static Stamp stampOf(const QString &path);
     static QString digestOf(const QList<Entry> &items);
+    static QList<Copy> copiesOf(const QString &path);
+    static Problem replace(const QString &path, const QByteArray &bytes, Stamp *stamp, const std::function<void()> &before, bool *kept);
     void load();
     bool save() const;
     QString statePath() const;
@@ -129,6 +146,9 @@ private:
     void written(const std::shared_ptr<Run> &run);
     void change(const std::shared_ptr<Run> &run, int at);
     void settle(const std::shared_ptr<Run> &run);
+    void readBack(const std::shared_ptr<Run> &run, const QList<Entry> &all, int at);
+    void settled(const std::shared_ptr<Run> &run, const QList<Entry> &all);
+    void keepResult(Problem problem);
     void end(const std::shared_ptr<Run> &run, Problem problem);
     bool over(const std::shared_ptr<Run> &run);
 

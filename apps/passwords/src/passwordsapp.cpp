@@ -148,7 +148,7 @@ void PasswordsApp::take(const Vault::Contents &contents)
         m_wanted.clear();
         conceal();
         if (!m_renamed.isEmpty())
-            m_devices.sync()->moved(std::exchange(m_renamed, QString()), made->id);
+            m_devices.sync()->moved(std::exchange(m_renamed, QString()), *made);
     } else if (!find(m_current)) {
         m_current.clear();
         conceal();

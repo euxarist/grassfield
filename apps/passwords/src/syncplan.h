@@ -15,9 +15,12 @@ namespace passwords {
 struct Pair
 {
     QString uuid; // the entry of the file
-    QString item; // the item of the Vault
+    QString item; // the item of the Vault: a number, which a Vault that is made again gives to another login
     qint64 itemChanged = 0;
     qint64 entryChanged = 0;
+    qint64 itemMade = 0; // which tells the item from another one with its number
+    qint64 entryPlaced = 0; // a deletion from before is no news
+    bool asked = false; // it is gone from one side with many others, and the person has not answered yet
 };
 
 // An entry of the file that a browser could fill: a website's address, a password, and nothing that only the program that wrote it understands.
@@ -29,6 +32,7 @@ struct FileLogin
     QString profile;
     qint64 changed = 0;
     kdbx::Node *entry = nullptr;
+    qint64 placed = 0;
 };
 std::optional<FileLogin> loginOf(const QString &uuid, kdbx::Node *entry);
 
@@ -49,11 +53,13 @@ public:
         QByteArray secret;
         bool needsFile = false;
         qint64 entryChanged = 0;
+        qint64 entryPlaced = 0;
 
         bool removes() const { return attributes.isEmpty() && secret.isEmpty(); }
     };
 
-    SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone = Gone::Ask);
+    // `older`: the file is one from before the last that was seen. What it says was deleted may be there again since.
+    SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone = Gone::Ask, bool older = false);
     ~SyncPlan();
     SyncPlan(const SyncPlan &) = delete;
 
@@ -69,7 +75,8 @@ public:
     int sent = 0; // to the file
     int received = 0; // to the Vault
     int removed = 0; // from one side
-    // How many are gone at once from the file, or from the Vault: nothing of these was done, and the person is asked.
+    // How many are gone at once from the file, or from the Vault (one is enough there when nothing that was known is left): nothing of these was done,
+    // and the person is asked.
     int goneFromFile = 0;
     int goneFromVault = 0;
 

@@ -18,12 +18,12 @@ QString s(const char *text)
     return QString::fromUtf8(text);
 }
 
-Entry login(const char *id, const char *site, const char *user, qint64 changed, const char *profile = "")
+Entry login(const char *id, const char *site, const char *user, qint64 changed, const char *profile = "", qint64 made = 50)
 {
     Attributes attributes = loginAttributes(s(site), s(user));
     attributes.insert(s("profile"), s(profile));
     Entry out;
-    entryOf({s(id), attributes, {}, changed, false}, &out);
+    entryOf({s(id), attributes, {}, changed, false, made}, &out);
     return out;
 }
 
@@ -54,9 +54,12 @@ protected:
         }
         return nullptr;
     }
-    std::unique_ptr<SyncPlan> plan(const QList<Entry> &items, const QHash<QString, QByteArray> &secrets, const QList<Pair> &pairs = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask)
+    std::unique_ptr<SyncPlan> plan(const QList<Entry> &items, const QHash<QString, QByteArray> &secrets, QList<Pair> pairs = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask, bool older = false)
     {
-        auto out = std::make_unique<SyncPlan>(*file, items, pairs, 9000, gone);
+        // (what login() says of them)
+        for (Pair &pair : pairs)
+            pair.itemMade = pair.itemMade > 0 ? pair.itemMade : 50;
+        auto out = std::make_unique<SyncPlan>(*file, items, pairs, 9000, gone, older);
         const QStringList needed = out->needed();
         EXPECT_TRUE(std::all_of(needed.cbegin(), needed.cend(), [&](const QString &id) { return secrets.contains(id); })) << qPrintable(needed.join(QLatin1Char(' ')));
         out->run(secrets);
@@ -215,6 +218,111 @@ TEST_F(SyncPlanTest, MostOfThemAtOnce)
     done = plan(items, secrets, pairs, SyncPlan::Gone::Restore);
     EXPECT_EQ(done->sent, 9);
     EXPECT_EQ(kdbx::places(*file).size(), 10);
+}
+
+// The items of the Vault have numbers, and a keyring that is made again begins with the first one: the pairs of before are of nobody there.
+TEST_F(SyncPlanTest, ANumberThatIsAnotherLogin)
+{
+    QList<Pair> pairs;
+    QList<Entry> items;
+    QHash<QString, QByteArray> secrets;
+    for (int i = 0; i < 12; ++i)
+        pairs.append({put(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "theirs", 100), QString::number(i), 100, 100, 50, 100});
+    for (int i = 0; i < 8; ++i) {
+        items.append(login(qPrintable(QString::number(i)), qPrintable(QStringLiteral("https://new%1.example").arg(i)), "ana", 800, "", 800));
+        secrets.insert(QString::number(i), "new");
+    }
+    auto done = plan(items, secrets, pairs);
+    EXPECT_EQ(done->goneFromVault, 12);
+    EXPECT_EQ(done->removed, 0);
+    EXPECT_TRUE(done->writes.isEmpty());
+    EXPECT_EQ(done->sent, 8) << "the new ones are added";
+    int kept = 0;
+    for (const kdbx::Place &place : kdbx::places(*file))
+        kept += kdbx::field(*place.entry, kdbx::kPassword) == "theirs" && !place.binned;
+    EXPECT_EQ(kept, 12);
+    EXPECT_EQ(kdbx::places(*file).size(), 20);
+    // The question waits, now that most pairs are of the new ones.
+    pairs = done->settled + done->waiting;
+    ASSERT_EQ(pairs.size(), 20);
+    done = plan(items, {}, pairs);
+    EXPECT_EQ(done->goneFromVault, 12);
+    EXPECT_FALSE(done->fileChanged);
+    done = plan(items, {}, pairs, SyncPlan::Gone::Restore);
+    EXPECT_EQ(done->received, 12);
+    EXPECT_FALSE(done->fileChanged);
+
+    // One login deleted, and another one that has its number since: they are two.
+    const QString a = pairs.at(0).uuid;
+    items = {login("0", "https://other.example", "bob", 900, "", 900)};
+    for (int i = 1; i < 12; ++i)
+        items.append(login(qPrintable(QString::number(i)), qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", 100));
+    pairs = pairs.first(12);
+    for (Pair &pair : pairs)
+        pair.asked = false;
+    done = plan(items, {{s("0"), "bob's"}}, pairs);
+    EXPECT_EQ(done->removed, 1);
+    EXPECT_EQ(done->sent, 1);
+    EXPECT_EQ(at(a), nullptr);
+    ASSERT_EQ(done->waiting.size(), 1);
+    EXPECT_NE(done->waiting.at(0).uuid, a);
+}
+
+// However few they were: a Vault where none of them is left is another Vault.
+TEST_F(SyncPlanTest, NothingThatWasKnownIsLeft)
+{
+    QList<Pair> pairs;
+    for (int i = 0; i < 3; ++i)
+        pairs.append({put(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x", 100), QString::number(i), 100, 100, 50, 100});
+    auto done = plan({}, {}, pairs);
+    EXPECT_EQ(done->goneFromVault, 3);
+    EXPECT_FALSE(done->fileChanged);
+    // The browser saves one, the first of them again: it is there, and the two others still wait for the answer.
+    done = plan({login("7", "https://s0.example", "ana", 700, "", 700)}, {{s("7"), "saved"}}, done->settled);
+    EXPECT_EQ(done->goneFromVault, 2);
+    EXPECT_EQ(done->removed, 0);
+    EXPECT_EQ(done->sent, 1);
+    EXPECT_EQ(kdbx::places(*file).size(), 3) << "the same site and user name is the same entry";
+    const QList<Pair> known = done->settled + done->waiting;
+    done = plan({login("7", "https://s0.example", "ana", 700, "", 700)}, {}, known);
+    EXPECT_EQ(done->goneFromVault, 2) << "one that is known is there now, and the question is the same";
+    EXPECT_FALSE(done->fileChanged);
+    done = plan({login("7", "https://s0.example", "ana", 700, "", 700)}, {}, known, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->removed, 2);
+    EXPECT_EQ(kdbx::places(*file).size(), 1);
+}
+
+// Deleted, taken back, and then the file from between the two is there again.
+TEST_F(SyncPlanTest, ADeletionThatWasTakenBack)
+{
+    const QString a = put("https://a.example", "ana", "x", 100), b = put("https://b.example", "ana", "x", 100);
+    const QList<Entry> items{login("1", "https://a.example", "ana", 100), login("2", "https://b.example", "ana", 100)};
+    const QHash<QString, QByteArray> secrets{{s("1"), "x"}, {s("2"), "x"}};
+    for (const kdbx::Place &place : kdbx::places(*file)) {
+        if (place.uuid == a)
+            kdbx::removeEntry(*file, place, 500);
+    }
+    // It was seen there at 600: what says that it went at 500 is an old file, or one that began as such.
+    auto done = plan(items, secrets, {{a, s("1"), 100, 100, 50, 600}, {b, s("2"), 100, 100, 50, 100}});
+    EXPECT_TRUE(done->writes.isEmpty());
+    EXPECT_EQ(done->sent, 1) << "and it is there again";
+    for (const kdbx::Place &place : kdbx::places(*file)) {
+        if (place.uuid != b)
+            kdbx::removeEntry(*file, place, 500);
+    }
+    // The program that took it back did not say when: the file as a whole is from before.
+    const QList<Pair> pairs{{a, s("1"), 100, 100, 50, 100}, {b, s("2"), 100, 100, 50, 100}};
+    done = plan(items, secrets, pairs, SyncPlan::Gone::Ask, true);
+    EXPECT_TRUE(done->writes.isEmpty());
+    EXPECT_EQ(done->sent, 1);
+    // Else a deletion is one.
+    for (const kdbx::Place &place : kdbx::places(*file)) {
+        if (place.uuid != b)
+            kdbx::removeEntry(*file, place, 500);
+    }
+    done = plan(items, secrets, pairs);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_TRUE(done->writes.at(0).removes());
 }
 
 TEST_F(SyncPlanTest, WhatIsNoLoginStaysWhereItIs)

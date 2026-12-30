@@ -110,7 +110,11 @@ QString Devices::said(Sync::Problem problem)
     case P::Vault:
         return tr("The Vault could not do that.");
     case P::Copy:
-        return tr("Beside the file is a copy that another device left, which has another password: it was not brought in.");
+        return tr("Beside the file is a copy that another device left, which could not be brought in: it has another password, takes longer to open than the file, or is damaged.");
+    case P::Behind:
+        return tr("An older version of the file keeps coming back, so what you delete on another device may stay here. Look at the program that carries the file.");
+    case P::Slow:
+        return tr("Opening the file took too long. Its folder may be on a server that does not answer, or the settings of its key are too high.");
     }
     return {};
 }
@@ -159,11 +163,11 @@ void Devices::begin(const QUrl &file, const QString &password, bool isNew)
             const bool easy = !isNew && strength(QString::fromUtf8(*secret)) == QLatin1String("easy");
             const auto done = [this, easy](Sync::Problem problem) {
                 m_busy = false;
+                m_easy = problem == Sync::Problem::None ? easy : m_easy;
                 emit changed();
                 if (problem != Sync::Problem::None) {
                     emit refused(said(problem));
                     return;
-                m_easy = problem == Sync::Problem::None ? easy : m_easy;
                 }
                 units(true);
                 emit turnedOn();

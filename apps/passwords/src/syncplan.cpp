@@ -6,6 +6,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <utility>
 
 namespace passwords {
 
@@ -36,7 +37,7 @@ QString text(const kdbx::Node &entry, QLatin1StringView key)
 
 std::optional<FileLogin> loginOf(const QString &uuid, kdbx::Node *entry)
 {
-    FileLogin out{uuid, siteOf(text(*entry, kdbx::kUrl)), text(*entry, kdbx::kUser), text(*entry, kdbx::kProfile), kdbx::changedAt(*entry), entry};
+    FileLogin out{uuid, siteOf(text(*entry, kdbx::kUrl)), text(*entry, kdbx::kUser), text(*entry, kdbx::kProfile), kdbx::changedAt(*entry), entry, kdbx::placedAt(*entry)};
     QString password = text(*entry, kdbx::kPassword);
     // A field that names another entry's ({REF:P@I:…}) means nothing without the program that wrote it.
     const auto refers = [](const QString &text) { return text.contains(QLatin1String("{REF:"), Qt::CaseInsensitive); };
@@ -47,14 +48,16 @@ std::optional<FileLogin> loginOf(const QString &uuid, kdbx::Node *entry)
     return usable ? std::optional(out) : std::nullopt;
 }
 
-SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone)
+SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone, bool older)
     : m_file(file)
     , m_now(now)
 {
     QHash<QString, Entry> free; // the items that nothing was said about yet
+    QHash<QString, Entry> all;
     // Two items may be one login (two programs that name it with other attributes): the newest one is it.
     QHash<QString, QString> standsFor;
     for (const Entry &item : items) {
+        all.insert(item.id, item);
         // (a name that no XML holds stays here)
         if (item.kind != QLatin1String("login") || !kdbx::writable(item.user) || !kdbx::writable(item.profile))
             continue;
@@ -82,16 +85,31 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
     }
     const QHash<QString, qint64> goneThere = kdbx::gone(file);
 
+    // The item of a pair is the one it was made with, or it has the name of the entry, which makes them one login whatever its number was.
+    const auto itself = [&](const Pair &pair) {
+        const auto item = all.constFind(pair.item);
+        const auto login = logins.constFind(pair.uuid);
+        return item != all.constEnd() && ((pair.itemMade > 0 && item->made == pair.itemMade) || (login != logins.constEnd() && keyOf(*item) == keyOf(*login)));
+    };
+
     QList<Pair> fromFile, fromVault;
+    int left = 0; // of the pairs, in the Vault
+    bool fileAsked = false, vaultAsked = false;
     for (Pair pair : pairs) {
-        if (standsFor.contains(pair.item)) {
+        const bool same = itself(pair), asked = std::exchange(pair.asked, false);
+        left += same;
+        if (same && standsFor.contains(pair.item)) {
             while (standsFor.contains(pair.item))
                 pair.item = standsFor.value(pair.item);
             pair.itemChanged = 0;
             if (!free.contains(pair.item))
                 continue; // (it met another entry)
         }
-        const bool item = free.contains(pair.item), login = logins.contains(pair.uuid);
+        const bool item = same && free.contains(pair.item), login = logins.contains(pair.uuid);
+        if (item)
+            pair.itemMade = free.value(pair.item).made;
+        if (login)
+            pair.entryPlaced = logins.value(pair.uuid).placed;
         if (item && login) {
             const Meeting meeting{free.take(pair.item), logins.take(pair.uuid)};
             const bool itemMoved = meeting.item.changed != pair.itemChanged, entryMoved = meeting.login.changed != pair.entryChanged;
@@ -104,20 +122,28 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             settled.append(pair);
             free.remove(pair.item);
         } else if (item) {
-            // Deleted there, and the login did not change here since. An entry that is only missing (an older copy of the file came back) was not deleted.
-            if (goneThere.contains(pair.uuid) && free.value(pair.item).changed == pair.itemChanged)
+            // Deleted there, and the login did not change here since. An entry that is only missing (an older copy of the file came back) was not deleted, and
+            // one that was seen there after its deletion had been taken back.
+            if (!older && goneThere.contains(pair.uuid) && goneThere.value(pair.uuid) >= pair.entryPlaced && free.value(pair.item).changed == pair.itemChanged) {
                 fromFile.append(pair);
+                fileAsked = fileAsked || asked;
+            }
         } else if (login) {
-            if (logins.value(pair.uuid).changed == pair.entryChanged)
+            // (deleted, then saved again: the same name has another item, which the entry meets below)
+            if (logins.value(pair.uuid).changed == pair.entryChanged && !m_items.contains(keyOf(logins.value(pair.uuid)))) {
                 fromVault.append(pair);
+                vaultAsked = vaultAsked || asked;
+            }
         }
     }
 
-    // Most of them at once is more often a Vault that was made again, or a file that went wrong, than a wish.
-    const auto many = [&](const QList<Pair> &list) { return gone == Gone::Ask && list.size() > kMany && list.size() * 2 > pairs.size(); };
-    if (many(fromFile)) {
+    // Most of them at once is more often a Vault that was made again, or a file that went wrong, than a wish. A question that waits still waits when
+    // other logins came meanwhile.
+    const auto many = [&](const QList<Pair> &list) { return list.size() > kMany && list.size() * 2 > pairs.size(); };
+    if (gone == Gone::Ask && !fromFile.isEmpty() && (fileAsked || many(fromFile))) {
         goneFromFile = int(fromFile.size());
-        for (const Pair &pair : std::as_const(fromFile)) {
+        for (Pair &pair : fromFile) {
+            pair.asked = true;
             settled.append(pair);
             free.remove(pair.item);
         }
@@ -129,9 +155,11 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
                 m_leaveVault.append(free.take(pair.item));
         }
     }
-    if (many(fromVault)) {
+    // (nothing that was known is in the Vault: it is another one, however few they were)
+    if (gone == Gone::Ask && !fromVault.isEmpty() && (vaultAsked || left == 0 || many(fromVault))) {
         goneFromVault = int(fromVault.size());
-        for (const Pair &pair : std::as_const(fromVault)) {
+        for (Pair &pair : fromVault) {
+            pair.asked = true;
             settled.append(pair);
             logins.remove(pair.uuid);
         }
@@ -186,7 +214,7 @@ void SyncPlan::run(const QHash<QString, QByteArray> &secrets)
         const FileLogin &login = meeting.login;
         const bool newer = item.changed > login.changed;
         if (*secret == kdbx::field(*login.entry, kdbx::kPassword) && keyOf(item) == keyOf(login))
-            settled.append({login.uuid, item.id, item.changed, login.changed});
+            settled.append({login.uuid, item.id, item.changed, login.changed, item.made, login.placed});
         // An entry that is older than it was: a copy of the file from before came back, and is no change that somebody made.
         else if (login.changed < meeting.known || (meeting.itemMoved && (!meeting.entryMoved || newer)))
             send(meeting, *secret);
@@ -199,25 +227,27 @@ void SyncPlan::run(const QHash<QString, QByteArray> &secrets)
         if (secret == secrets.constEnd() || secret->isEmpty() || !kdbx::writable(QString::fromUtf8(*secret)))
             continue;
         const qint64 when = item.changed > 0 ? item.changed : m_now;
-        kdbx::Node *entry = kdbx::addEntry(m_file, when);
+        kdbx::Node *entry = kdbx::addEntry(m_file, when, m_now);
+        if (!entry)
+            continue;
         kdbx::setField(*entry, kdbx::kTitle, QUrl(item.site).host().toUtf8());
         kdbx::setField(*entry, kdbx::kUrl, item.site.toUtf8());
         kdbx::setField(*entry, kdbx::kUser, item.user.toUtf8());
         kdbx::setField(*entry, kdbx::kPassword, *secret, true);
         if (!item.profile.isEmpty())
             kdbx::setField(*entry, kdbx::kProfile, item.profile.toUtf8());
-        waiting.append({entry->value(QLatin1StringView("UUID")), item.id, item.changed, when});
+        waiting.append({entry->value(QLatin1StringView("UUID")), item.id, item.changed, when, item.made, m_now});
         fileChanged = true;
         ++sent;
     }
     for (const FileLogin &login : std::as_const(m_others)) {
         Attributes attributes = loginAttributes(login.site, login.user);
         attributes.insert(QStringLiteral("profile"), login.profile);
-        writes.append({login.uuid, {}, 0, attributes, kdbx::field(*login.entry, kdbx::kPassword), false, login.changed});
+        writes.append({login.uuid, {}, 0, attributes, kdbx::field(*login.entry, kdbx::kPassword), false, login.changed, login.placed});
         ++received;
     }
     for (const Entry &item : std::as_const(m_leaveVault)) {
-        writes.append({{}, item.id, item.changed, {}, {}, false, 0});
+        writes.append({{}, item.id, item.changed, {}, {}, false, 0, 0});
         ++removed;
     }
     for (const kdbx::Place &place : kdbx::places(m_file)) {
@@ -244,7 +274,7 @@ void SyncPlan::send(const Meeting &meeting, const QByteArray &secret)
     // Later than the version it replaces, whatever this computer's clock says: the other programs keep the later one.
     const qint64 when = std::max({item.changed, meeting.login.changed + 1, meeting.known});
     kdbx::setChanged(entry, when);
-    waiting.append({meeting.login.uuid, item.id, item.changed, when});
+    waiting.append({meeting.login.uuid, item.id, item.changed, when, item.made, meeting.login.placed});
     fileChanged = true;
     ++sent;
 }
@@ -274,7 +304,7 @@ void SyncPlan::receive(const Meeting &meeting, const QByteArray &secret, bool bo
         attributes.insert(QStringLiteral("user"), login.user);
         attributes.insert(QStringLiteral("profile"), login.profile);
     }
-    writes.append({login.uuid, item.id, item.changed, attributes, kdbx::field(*login.entry, kdbx::kPassword), both, login.changed});
+    writes.append({login.uuid, item.id, item.changed, attributes, kdbx::field(*login.entry, kdbx::kPassword), both, login.changed, login.placed});
     ++received;
 }
 
