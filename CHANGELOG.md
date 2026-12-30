@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
-What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174.
+What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174, and the last corrections of the usage audit and of its security review.
 
 - **Closing the lid is yours to choose.** Settings › Battery › When the lid is closed: sleep, or stay on, on battery and on the power adapter apart. The screen locks in every case, unless an external
   display is connected. Until you choose, the computer does what it did, and the page says what that is (Q-170, R-6.14.13).
@@ -42,6 +42,13 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
 - **Your phone as a camera, and as a scanner.** Search "Use My Phone as a Camera" or "Scan with My Phone", or Settings › Connect: scan the code with any phone, iPhone included, and its browser becomes this computer's camera, or sends the pages of a
   document, which arrive in Downloads as one PDF or as pictures. Nothing to install on the phone, nothing leaves your network, and nothing listens the rest of the time; Connect is turned on for the firewall to let the phone in. For browsers and
   video calls to see the camera, one module is installed once: the panel gives the command (Q-174, R-6.24.1 to R-6.24.9, ADR-0119).
+- **Terminal, by the keyboard**: open or copy a link that is on the screen, and move or close a tab, from the File menu or
+  the command palette. Find takes accented words in capitals and small letters alike (UT-08, UT-09).
+- **Connect** tells two devices of the same name apart, everywhere they are named (UC-10). A no to a pairing asked from the computer stands, in whatever order the phone's answer comes.
+- **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
+- **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
+  over them.
+- **Agent Usage no longer holds the menu bar back**: the agents' programs that it asks for their limits run beside the shell, and what they take is not counted as the shell's (by euxarist).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 
