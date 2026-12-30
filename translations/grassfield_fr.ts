@@ -11314,10 +11314,6 @@
         <translation>Profils de couleur (*.icc *.icm)</translation>
     </message>
     <message>
-        <source>The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose.</source>
-        <translation>L’image arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu. Elle passe par votre réseau jusqu’au téléviseur que vous choisissez.</translation>
-    </message>
-    <message>
         <source>Wireless display</source>
         <translation>Écran sans fil</translation>
     </message>
@@ -11364,18 +11360,6 @@
     <message>
         <source>Install what a wireless display needs</source>
         <translation>Installer ce qu’il faut pour un écran sans fil</translation>
-    </message>
-    <message>
-        <source>Televisions with AirPlay</source>
-        <translation>Téléviseurs avec AirPlay</translation>
-    </message>
-    <message>
-        <source>They need one more piece of software. Google Cast works without it.</source>
-        <translation>Il leur faut un logiciel de plus. Google Cast fonctionne sans lui.</translation>
-    </message>
-    <message>
-        <source>Install what AirPlay needs</source>
-        <translation>Installer ce qu’il faut pour AirPlay</translation>
     </message>
     <message>
         <source>The brightness could not be changed</source>
@@ -11433,6 +11417,26 @@
     <message>
         <source>270°</source>
         <translation>270°</translation>
+    </message>
+    <message>
+        <source>The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose, with all the sound of this computer, calls included, when it speaks Google Cast.</source>
+        <translation>L’image arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu. Elle passe par votre réseau jusqu’au téléviseur que vous choisissez, avec tout le son de cet ordinateur, appels compris, quand il parle Google Cast.</translation>
+    </message>
+    <message>
+        <source>Shows this computer’s picture on a television. It needs one more piece of software, cast-helper, which cannot be installed from here yet.</source>
+        <translation>Montre l’image de cet ordinateur sur un téléviseur. Il faut un logiciel de plus, cast-helper, qui ne peut pas encore être installé d’ici.</translation>
+    </message>
+    <message>
+        <source>Televisions without Google Cast</source>
+        <translation>Téléviseurs sans Google Cast</translation>
+    </message>
+    <message>
+        <source>Some of them can show this computer’s picture too, with one more piece of software.</source>
+        <translation>Certains peuvent aussi montrer l’image de cet ordinateur, avec un logiciel de plus.</translation>
+    </message>
+    <message>
+        <source>Install what televisions without Google Cast need</source>
+        <translation>Installer ce qu’il faut aux téléviseurs sans Google Cast</translation>
     </message>
     <message>
         <source>Night Light</source>
@@ -34058,8 +34062,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Partager votre écran</translation>
     </message>
     <message>
+        <source>The wireless display you are connecting asks for your screen. Choose what it can see.</source>
+        <translation>L’écran sans fil que vous connectez demande votre écran. Choisissez ce qu’il peut voir.</translation>
+    </message>
+    <message>
         <source>An app wants to share your screen. Choose what it can see.</source>
         <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir.</translation>
+    </message>
+    <message>
+        <source>An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting, which comes after.</source>
+        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est pas l’écran sans fil que vous connectez, qui viendra après.</translation>
+    </message>
+    <message>
+        <source>An app wants to share your screen. Choose what it can see. It may not be the wireless display you are connecting.</source>
+        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est peut-être pas l’écran sans fil que vous connectez.</translation>
     </message>
     <message>
         <source>What to share</source>
@@ -38503,12 +38519,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un logiciel de plus, cast-helper, envoie l’image de cet ordinateur aux téléviseurs qui parlent Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé. Connectez ensuite un écran sans fil ici.</translation>
     </message>
     <message>
-        <source>Televisions with AirPlay</source>
-        <translation>Téléviseurs avec AirPlay</translation>
+        <source>Televisions without Google Cast</source>
+        <translation>Téléviseurs sans Google Cast</translation>
     </message>
     <message>
-        <source>One more piece of software, doubletake, is needed for the televisions and boxes that speak AirPlay. Omarchy installs it in a Terminal window and asks for your password there.</source>
-        <translation>Un logiciel de plus, doubletake, est nécessaire pour les téléviseurs et les boîtiers qui parlent AirPlay. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé.</translation>
+        <source>One more piece of software, doubletake, is needed for some of the televisions and boxes that do not speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there.</source>
+        <translation>Un logiciel de plus, doubletake, est nécessaire pour certains des téléviseurs et des boîtiers qui ne parlent pas Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé.</translation>
     </message>
     <message>
         <source>Install the On-Screen Keyboard</source>
@@ -41918,6 +41934,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus. Réglages l’installe.</translation>
     </message>
     <message>
+        <source>Showing this computer’s picture on a television needs one more piece of software, cast-helper. It cannot be installed from here yet.</source>
+        <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus, cast-helper. Il ne peut pas encore être installé d’ici.</translation>
+    </message>
+    <message>
         <source>Choose where to show this computer’s picture. It arrives a moment late: right for a film or slides, not for a game.</source>
         <translation>Choisissez où montrer l’image de cet ordinateur. Elle arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu.</translation>
     </message>
@@ -41942,12 +41962,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le son reste sur cet ordinateur.</translation>
     </message>
     <message>
-        <source>This computer cannot prepare the picture for “%1”.</source>
-        <translation>Cet ordinateur ne peut pas préparer l’image pour «&#xa0;%1&#xa0;».</translation>
+        <source>All the sound of this computer is heard there too, calls included.</source>
+        <translation>Tout le son de cet ordinateur s’y entend aussi, appels compris.</translation>
     </message>
     <message>
-        <source>“%1” needs one more piece of software, for AirPlay. Settings installs it.</source>
-        <translation>Il faut un logiciel de plus pour «&#xa0;%1&#xa0;», à cause d’AirPlay. Réglages l’installe.</translation>
+        <source>All the sound of this computer goes there, calls included.</source>
+        <translation>Tout le son de cet ordinateur y va, appels compris.</translation>
+    </message>
+    <message>
+        <source>This computer cannot prepare the picture for “%1”.</source>
+        <translation>Cet ordinateur ne peut pas préparer l’image pour «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>“%1” needs software that is not on this computer: %2.</source>
@@ -41988,11 +42012,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>“%1” could not be connected.</source>
         <translation>«&#xa0;%1&#xa0;» n’a pas pu être connecté.</translation>
-    </message>
-    <message>
-        <source>%1 · %2</source>
-        <comment>a television&apos;s model, then what it speaks</comment>
-        <translation>%1 · %2</translation>
     </message>
     <message>
         <source>The network cannot be searched: the service that finds its devices (Avahi) does not answer.</source>
@@ -42066,6 +42085,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Stop</source>
         <comment>ends a connection being made</comment>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>“%1” needs one more piece of software. Settings installs it.</source>
+        <translation>Il faut un logiciel de plus pour «&#xa0;%1&#xa0;». Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>ends in %1</source>
+        <comment>the end of a television&apos;s own number</comment>
+        <translation>se termine par %1</translation>
     </message>
     <message>
         <source>Open Settings…</source>
