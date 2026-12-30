@@ -2,10 +2,14 @@
 
 #include "bounds.h"
 
+#include <QHash>
 #include <QSslConfiguration>
-#include <QSslServer>
 #include <QSslSocket>
+#include <QTcpServer>
 #include <QTimer>
+
+#include <algorithm>
+#include <utility>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -52,47 +56,58 @@ QByteArray written(const Answer &answer, bool close)
 } // namespace
 
 // One address. A connection from somebody else than the phone that joined is closed as it comes, before a greeting.
-class Server::Listener final : public QSslServer {
+class Server::Listener final : public QTcpServer {
 public:
-    explicit Listener(Desk &desk) : m_desk(desk) {}
+    Listener(Server &server, const QSslConfiguration &tls) : m_server(server), m_tls(tls) {}
 
 protected:
     void incomingConnection(qintptr socket) override
     {
         sockaddr_in peer{};
         socklen_t size = sizeof peer;
-        if (::getpeername(int(socket), reinterpret_cast<sockaddr *>(&peer), &size) != 0 || peer.sin_family != AF_INET
-            || !m_desk.admits(QHostAddress(ntohl(peer.sin_addr.s_addr)).toString())) {
+        if (::getpeername(int(socket), reinterpret_cast<sockaddr *>(&peer), &size) != 0 || peer.sin_family != AF_INET) {
             ::close(int(socket));
             return;
         }
-        QSslServer::incomingConnection(socket);
+        m_server.accept(socket, QHostAddress(ntohl(peer.sin_addr.s_addr)).toString(), m_tls);
     }
 
 private:
-    Desk &m_desk;
+    Server &m_server;
+    QSslConfiguration m_tls;
 };
 
 class Server::Connection final : public QObject {
 public:
-    Connection(Server &server, QSslSocket *socket) : m_server(server), m_socket(socket), m_peer(socket->peerAddress().toString())
+    Connection(Server &server, const QString &peer) : m_server(server), m_socket(new QSslSocket(this)), m_peer(peer)
     {
-        // A QSslServer keeps its own time for the greeting (setHandshakeTimeout); this one is for what comes after it.
-        socket->setParent(this);
-        socket->setReadBufferSize(256 * 1024);
+        m_socket->setReadBufferSize(256 * 1024);
         m_deadline.setSingleShot(true);
         QObject::connect(&m_deadline, &QTimer::timeout, this, [this] { end(); });
-        QObject::connect(socket, &QSslSocket::readyRead, this, [this] { read(); });
-        QObject::connect(socket, &QSslSocket::disconnected, this, [this] { end(); });
-        QObject::connect(socket, &QSslSocket::errorOccurred, this, [this] { end(); });
-        m_deadline.start(limits::kHeadMs);
+        QObject::connect(m_socket, &QSslSocket::readyRead, this, [this] { read(); });
+        QObject::connect(m_socket, &QSslSocket::disconnected, this, [this] { end(); });
+        QObject::connect(m_socket, &QSslSocket::errorOccurred, this, [this] { end(); });
+        // Greeted, it has the time of one head to say what it wants.
+        QObject::connect(m_socket, &QSslSocket::encrypted, this, [this] { m_deadline.start(limits::kHeadMs); });
     }
 
-    void begin()
+    // Takes `socket` whatever becomes of it. The connection may have ended when this returns.
+    void begin(qintptr socket, const QSslConfiguration &tls)
     {
-        if (m_socket->bytesAvailable() > 0)
-            read();
+        m_deadline.start(limits::kGreetingMs);
+        m_socket->setSslConfiguration(tls);
+        if (!m_socket->setSocketDescriptor(socket)) {
+            ::close(int(socket));
+            end();
+            return;
+        }
+        m_socket->startServerEncryption();
     }
+
+    const QString &peer() const { return m_peer; }
+    // It showed the code, at least once.
+    bool known() const { return m_known; }
+    bool busy() const { return m_request.has_value(); }
 
     void end()
     {
@@ -118,7 +133,7 @@ private:
                 continue;
             }
             // One line at a time: what follows the head stays in the socket until the head is judged.
-            if (m_head.isEmpty())
+            if (!std::exchange(m_begun, true) && m_known)
                 m_deadline.start(limits::kHeadMs);
             const QByteArray line = m_socket->readLine(limits::kHead + 2 - m_head.size());
             m_head += line;
@@ -139,6 +154,7 @@ private:
         const std::optional<Request> request = parseRequest(m_head.chopped(4));
         m_head.clear();
         m_empty = 0;
+        m_begun = false;
         if (!request) {
             refuse(400);
             return;
@@ -148,6 +164,7 @@ private:
             refuse(404);
             return;
         }
+        m_known = true;
         if (request->length > room.bytes || !m_server.take(request->length)) {
             refuse(413);
             return;
@@ -206,40 +223,37 @@ private:
     std::optional<Request> m_request;
     qint64 m_taken = 0;
     int m_empty = 0;
+    bool m_begun = false; // a head: the time for it is counted from its first byte
+    bool m_known = false;
     bool m_closing = false;
     bool m_ended = false;
 };
 
-Server::Server(Desk &desk, const Identity &identity, QObject *parent) : QObject(parent), m_desk(desk), m_identity(identity) {}
+Server::Server(Desk &desk, QObject *parent) : QObject(parent), m_desk(desk) {}
 
 Server::~Server()
 {
     close();
 }
 
-quint16 Server::listen(const QList<QHostAddress> &addresses, quint16 first, quint16 last)
+quint16 Server::listen(const QList<Door> &doors, quint16 first, quint16 last)
 {
     QSslConfiguration tls = QSslConfiguration::defaultConfiguration();
-    tls.setLocalCertificate(m_identity.certificate);
-    tls.setPrivateKey(m_identity.key);
     tls.setProtocol(QSsl::TlsV1_2OrLater);
     tls.setPeerVerifyMode(QSslSocket::VerifyNone); // the phone has no certificate: its code lets it in
-    for (int port = last; port >= first && !addresses.isEmpty(); --port) {
+    for (int port = last; port >= first && !doors.isEmpty(); --port) {
         std::vector<std::unique_ptr<Listener>> servers;
-        for (const QHostAddress &address : addresses) {
-            auto server = std::make_unique<Listener>(m_desk);
-            server->setSslConfiguration(tls);
-            server->setHandshakeTimeout(limits::kHeadMs);
-            server->setMaxPendingConnections(limits::kConnections);
-            if (!server->listen(address, quint16(port)))
+        for (const Door &door : doors) {
+            tls.setLocalCertificate(door.identity.certificate);
+            tls.setPrivateKey(door.identity.key);
+            auto server = std::make_unique<Listener>(*this, tls);
+            if (!server->listen(door.address, quint16(port)))
                 break;
             servers.push_back(std::move(server));
         }
-        if (qsizetype(servers.size()) != addresses.size())
+        if (qsizetype(servers.size()) != doors.size())
             continue;
         m_servers = std::move(servers);
-        for (const auto &server : m_servers)
-            connect(server.get(), &QSslServer::pendingConnectionAvailable, this, [this, at = server.get()] { accept(at); });
         return quint16(port);
     }
     return 0;
@@ -253,18 +267,45 @@ void Server::close()
         connection->end();
 }
 
-void Server::accept(QSslServer *server)
+void Server::accept(qintptr socket, const QString &peer, const QSslConfiguration &tls)
 {
-    while (auto *socket = qobject_cast<QSslSocket *>(server->nextPendingConnection())) {
-        if (m_connections.size() >= limits::kConnections || !m_desk.admits(socket->peerAddress().toString())) {
-            socket->abort();
-            socket->deleteLater();
-            continue;
-        }
-        auto *connection = new Connection(*this, socket);
-        m_connections.append(connection);
-        connection->begin();
+    if (!m_desk.admits(peer) || !makeRoom(peer)) {
+        ::close(int(socket));
+        return;
     }
+    auto *connection = new Connection(*this, peer);
+    m_connections.append(connection);
+    connection->begin(socket, tls);
+}
+
+bool Server::makeRoom(const QString &peer)
+{
+    QHash<QString, int> strangers; // the connections of each address that have not shown the code
+    int own = 0;
+    for (const Connection *one : std::as_const(m_connections)) {
+        own += one->peer() == peer;
+        strangers[one->peer()] += !one->known();
+    }
+    const auto oldest = [this](const auto &which) {
+        const auto at = std::find_if(m_connections.cbegin(), m_connections.cend(), which);
+        return at == m_connections.cend() ? nullptr : *at;
+    };
+    Connection *goes = nullptr;
+    if (own >= limits::kOfOneAddress) {
+        goes = oldest([&peer](const Connection *one) { return one->peer() == peer && !one->known(); });
+        // All of them are a phone's: one that it left behind, when its network changed, does not keep it out.
+        if (!goes)
+            goes = oldest([&peer](const Connection *one) { return one->peer() == peer && !one->busy(); });
+    } else if (m_connections.size() >= limits::kConnections) {
+        // Of the address that has the most of them: who opens many loses its own.
+        const int most = *std::max_element(strangers.cbegin(), strangers.cend());
+        goes = oldest([&strangers, most](const Connection *one) { return !one->known() && strangers.value(one->peer()) == most; });
+    } else {
+        return true;
+    }
+    if (goes)
+        goes->end();
+    return goes != nullptr;
 }
 
 void Server::gone(Connection *connection)

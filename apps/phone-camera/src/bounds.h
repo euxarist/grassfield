@@ -24,8 +24,10 @@ inline constexpr int kIdleMs = 60 * 1000;
 inline constexpr int kFrameMs = 10 * 1000;
 inline constexpr int kPageMs = 2 * 60 * 1000;
 
-// The connections: a browser opens six at most to one server.
-inline constexpr int kConnections = 8;
+// The connections, together and of one address: a browser opens six at most to one server. The greeting is TLS's.
+inline constexpr int kConnections = 32;
+inline constexpr int kOfOneAddress = 8;
+inline constexpr int kGreetingMs = 5 * 1000;
 // The bodies that are being received, together.
 inline constexpr qint64 kReceiving = 48 * 1024 * 1024;
 

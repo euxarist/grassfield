@@ -251,6 +251,82 @@ def strangers(program, tmp):
     check("the program still answers", Phone(program).ask("", get=True)[0] == 200)
 
 
+def crowds(program):
+    """Somebody without the code does not keep the phone out, whatever they open and never use."""
+
+    def silent(source):
+        return socket.create_connection((program.host, program.port), 5, (source, 0))
+
+    def greeted(source):
+        one = Phone(program, source)
+        one.connect()
+        return one.link
+
+    def let_in(name):
+        began = time.monotonic()
+        status = Phone(program).ask("", get=True)[0]
+        check(f"the phone gets its page: {name}", status == 200 and time.monotonic() - began < 3, (status, time.monotonic() - began))
+
+    # One that says an empty line now and then, and one that says nothing: how long each is kept.
+    kept = {}
+
+    def linger(name, link, says):
+        began = time.monotonic()
+        try:
+            link.settimeout(5)
+            while time.monotonic() - began < 30:
+                if says:
+                    link.sendall(says)
+                try:
+                    if not link.recv(100):
+                        break
+                except TimeoutError:
+                    pass
+        except OSError:
+            pass
+        kept[name] = time.monotonic() - began
+
+    lingering = [threading.Thread(target=linger, args=args) for args in (("silent", silent("127.0.0.9"), b""), ("empty lines", greeted("127.0.0.10"), b"\r\n"))]
+    for t in lingering:
+        t.start()
+    for name, opens, sources in (("ten silent connections of another address", silent, ["127.0.0.2"] * 10), ("ten greeted ones", greeted, ["127.0.0.2"] * 10),
+                                 ("ten silent ones of its own address", silent, ["127.0.0.1"] * 10), ("forty of five addresses", silent, [f"127.0.0.{2 + i % 5}" for i in range(40)])):
+        held = []
+        for source in sources:
+            try:
+                held.append(opens(source))
+            except OSError:
+                pass
+        time.sleep(0.2)
+        let_in(name)
+        for link in held:
+            link.close()
+        time.sleep(0.2)
+    stop = threading.Event()
+
+    def more():
+        held = []
+        while not stop.wait(0.02):
+            try:
+                held.append(silent("127.0.0.2"))
+            except OSError:
+                pass
+        for link in held:
+            link.close()
+
+    flood = threading.Thread(target=more)
+    flood.start()
+    time.sleep(1)
+    for _ in range(3):
+        let_in("while another address opens fifty a second")
+    stop.set()
+    flood.join()
+    for t in lingering:
+        t.join()
+    check("a connection that says nothing is not kept", kept["silent"] < 9, kept)
+    check("nor one that says empty lines", kept["empty lines"] < 14, kept)
+
+
 def page(program):
     status, headers, body = Phone(program).ask("", get=True)
     policy = headers.get("content-security-policy", "")
@@ -368,6 +444,7 @@ def main():
         check("the shell hears the code and the camera's name", program.codes != [] and program.said[0].get("camera") == "Phone Camera" and 1740 <= program.port <= 1764, program.said)
         check("a program of the same person cannot read its memory", not os.access(f"/proc/{program.process.pid}/mem", os.R_OK) or os.geteuid() == 0)
         strangers(program, tmp)
+        crowds(program)
         page(program)
         phone = camera(program, shown, loopback)
         documents(program, phone, tmp)

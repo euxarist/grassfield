@@ -123,10 +123,8 @@ int main(int argc, char **argv)
         here = places();
     if (here.isEmpty())
         return cannot("network");
-    QList<QHostAddress> addresses;
     QStringList names;
     for (const Place &place : std::as_const(here)) {
-        addresses.append(place.address);
         names.append(place.address.toString());
     }
     const QString state = apps::runmode::stateDir();
@@ -134,6 +132,9 @@ int main(int argc, char **argv)
     const std::optional<Identity> own = identity(state + QStringLiteral("/phone-camera"), names);
     if (!own)
         return cannot("certificate");
+    QList<Server::Door> doors;
+    for (const Place &place : std::as_const(here))
+        doors.append({place.address, *own});
 
     const QString devices = apps::runmode::devValue("PHONE_CAMERA_DEVICES");
     const QList<Loopback> loops = loopbacks(devices.isEmpty() ? QStringLiteral("/sys/class/video4linux") : devices);
@@ -169,8 +170,8 @@ int main(int argc, char **argv)
                     // Its own answer leaves first.
                     [&app, end] { QTimer::singleShot(200, &app, [end] { end("left"); }); }},
                    clock);
-    Server server(desk, *own);
-    const quint16 port = server.listen(addresses, kFirstPort, kLastPort);
+    Server server(desk);
+    const quint16 port = server.listen(doors, kFirstPort, kLastPort);
     if (port == 0)
         return cannot("port");
 
