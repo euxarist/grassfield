@@ -2,7 +2,8 @@
 
 The owner's bar: **the session never goes down, whatever the cause**, and what can still make the use of the system a problem is known and
 written. This audit looks for every way Grassfield 1.0.0-rc20 can crash, freeze, lose work or leave the person without a way out, and for what
-each one costs. Nothing was changed in the product; the corrections are a plan at the end, one focused change each.
+each one costs. Nothing was changed in the product while auditing; the plan is at the end. The owner then asked for the corrections: they
+are in "What was corrected", which says what each finding became.
 
 **How.** Two passes.
 
@@ -40,6 +41,53 @@ happened by itself in the session: every crash in this document was provoked.
 | Bridges and helpers | 0 | 2 | 5 | 3 | any program of the session can crash or freeze the menu bridge, with one message |
 | Files and Settings | 1 | 2 | 3 | 6 | no silent overwrite found; a copy dies with the session, and a dead network folder freezes the window |
 | Other apps | 1 | 4 | 2 | 6 | state is written atomically everywhere; pinned clipboard items can be erased by a permission |
+
+## What was corrected
+
+The findings below are written as they were found. This section says what became of each, in the tree that follows the audit (ADR-0112 for the
+decisions that cross modules). "Fixed" means a change with a test that fails without it, unless the row says otherwise; what the bench has
+shown since is in the last part.
+
+| Findings | State |
+|---|---|
+| ST-L01 | Fixed: after a crash whose report (Hyprland's own) has a frame in the extension, the next session starts without it, once, says so, and turns it on again at a click; after any other crash the next login says it happened. A compositor killed without a report (no memory left) is not told from an ordinary end |
+| ST-L02 | Fixed: the compositor itself shows the notice, Super+Shift+Q logs out without the shell (and the compositor says so when an app holds the log out back), and two sessions in a row without either process start the other session |
+| ST-L03 | Fixed for the silence: the configuration is verified before the session (5 s at most, never keeps it from starting) and an error is said in Grassfield's words. Hyprland's own bar stays beside it (ADR-0035, decision 3-15). Starting with the last configuration that verified is not done: no such copy is kept |
+| ST-L04 | Fixed: 60 s for a first beat (120 s on a loaded machine), twice as long after each kill, 480 s at most |
+| ST-L05 | Fixed: a second ledger ends a slow loop (6 failures in an hour); after a Try Again that did not hold, safe mode offers Omarchy at the next login and says how to write a report |
+| ST-L06 | Fixed: a watcher beside the login screen ends one that stopped answering, and greetd starts it again. A compositor that hangs before its first answer is still watched by nobody |
+| ST-L08 | Not a defect at the three places named: Quickshell 0.3.2 compiles a `LazyLoader`'s file at the start. The one part that did load late, a widget first shown after the update, is now kept from the start. Pictures and helper programs still come from the new version until the next login |
+| ST-L07, ST-C05 | Fixed: the menu bar says "Security is restarting…" with Try Now; the shell tries the unit again, less and less often. The session still reads locked meanwhile |
+| ST-L09 | Fixed for the silence: a helper that stopped for good says what no longer works, and starts again at a click. A helper that hangs without stopping is still not seen |
+| ST-L11, ST-L13, ST-L14 | Fixed |
+| ST-L10 | Fixed: the ledgers and the safe mode state are removed when a session starts |
+| ST-L12, ST-C04 | Not changed: both ask for a measure of eight hours or more (gate C1), which the bench cannot give. C1 fails above 10 MB an hour, so the 6 MB an hour of ST-C04 would pass it: the threshold is the owner's to lower |
+| ST-C01 | Fixed: an event echo every 30 s; after two that the compositor confirmed and that never came, the shell ends with status 75 and systemd starts it again |
+| ST-C02 | Fixed: a folder that is full is told from a hang, nothing is killed for it, and the person is told; the copies of icons moved to the cache folder. The copies of notification pictures (64 MiB at most) are still in the runtime folder |
+| ST-C03, ST-C06, ST-C07, ST-C09 to ST-C14, ST-C16 | Fixed |
+| ST-C08 | Fixed for the shortcuts and Show Desktop. One of the reads was already beside the interface thread. Four small reads stay: they decide the order of the start, or guard the person's shortcuts file |
+| ST-C15 | Not a defect: Quickshell 0.3.2 sends no second request while one is in flight (measured: one request for the two events of a hotplug) |
+| ST-V01 to ST-V07 | Fixed. ST-V04: Search takes 1,024 characters |
+| ST-P01 to ST-P04, ST-P07, ST-P08, ST-P11, ST-P12 | Fixed |
+| ST-P05 | Not a defect: raising a kept window gives it the permission to stay over the zoomed one, so the lower and the raise happen once per zoom, not at each frame (read in Hyprland 0.56.2 and 0.57.2) |
+| ST-P06 | Not changed: the narrower damage could leave protected pixels in a capture. Privacy wins over the cost |
+| ST-P09 | Not changed: the stamp's first line is Hyprland's own hash, compared as it is by every reader. A stricter stamp would refuse the packaged extension at each patch release of a library |
+| ST-P10 | Fixed for the `popen` of the configuration: it runs only for a person whose own build could pass. Not changed in the extension: one `access()` per new window stays, on the program's own folder |
+| ST-B01 to ST-B10 | Fixed. ST-B06 and ST-B07 have no test of their own |
+| ST-F01 | Fixed: Log Out, Restart and Shut Down ask while Files works, and go on by themselves when it has finished; a short copy also holds the power off for a few seconds. A journal of unfinished copies at the next start would be a new feature (Q-163): not done |
+| ST-F02 | Fixed for the reads: each one a person's gesture needs of a folder that is not on a local disk runs on a worker, with a deadline and "This folder is not answering." The writes that follow (a rename in place, permissions, tags) stay on the interface thread, right after a read that answered: a share that dies between the two still holds the window. The tests use a stand-in for the dead share |
+| ST-F03 to ST-F12 | Fixed. ST-F11: the effect described does not happen (Omarchy's own command refuses less than 1 %); Settings now holds the floor itself |
+| ST-A01 to ST-A04, ST-A06 to ST-A12 | Fixed |
+| ST-A05 | By design |
+| ST-A13 | Not changed: with the writes on a worker, a copy could reach the disk after the person cleared it (ADR-0034 section 6) |
+
+**Found while correcting, and corrected with them.**
+
+- `QSaveFile::commit()` answers "done" after a `write()` that a full disk cut short, for texts above 16 KiB: the cut file then replaced the whole
+  one. Every writer of the apps now looks at what `write()` returned. Settings, the shortcuts and the default apps were the ones that could
+  lose the person's choices.
+- Settings, started a second time while it is frozen, was silent for 25 s as the five apps of ST-A03 were.
+- An echo or a dispatch sent before Quickshell knows the compositor's Lua syntax is refused once: it no longer counts as "not supported".
 
 ## The bench runs
 
