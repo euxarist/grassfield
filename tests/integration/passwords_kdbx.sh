@@ -44,6 +44,7 @@ if ((xc)); then
   ok "with its user name and its address" test "$(show "$scratch/ours.kdbx" added.example UserName) $(show "$scratch/ours.kdbx" added.example URL)" = 'élodie https://added.example'
   ok "and finds the group it knows" grep -qx "added.example" <<<"$(cli ls "$scratch/ours.kdbx" <<<"$word")"
 
+  # Its command line begins with KDBX 3.1, which is refused here; an entry in the recycle bin, whose former group only 4.1 can hold, makes it write that.
   file=$scratch/xc.kdbx
   {
     keepassxc-cli db-create -q -p -t 200 "$file" <<<"$word"$'\n'"$word"
@@ -55,6 +56,9 @@ if ((xc)); then
     cli add -u gone -p --url https://gone.example "$file" gone.example <<<"$word"$'\n''x'
     cli rm "$file" gone.example <<<"$word"
   } >"$scratch/log" 2>&1 || { cat "$scratch/log"; echo "FAIL: passwords_kdbx: KeePassXC made no file"; failed=1; }
+  keepassxc-cli db-create -q -p -t 200 "$scratch/old.kdbx" <<<"$word"$'\n'"$word" >/dev/null 2>&1
+  # (2: kdbx::Error::Older, which the test prints)
+  ok "a file of the older form is refused as such" grep -qx 2 <<<"$(ours "$scratch/old.kdbx" 2>&1)"
   read_=$(ours "$file" "$scratch/xc2.kdbx")
   ok "a file of KeePassXC is read" has "$read_" 'ENTRY changed.example|anaïs|first & <one>|https://changed.example|a note|1|0'
   ok "with an entry of a group" has "$read_" 'ENTRY bank.example|bob|"quoted" €|https://bank.example/login||1|1'
