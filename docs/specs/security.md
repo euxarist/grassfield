@@ -2011,7 +2011,7 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   blocked-logout notice is not shown, nothing is ended); migrate-notify waits with `busctl --auto-start=no` and sends
   nothing when no server came. Since the UI audit of 2026-12-10 (10.6) `grassfield-capture` asks `NameHasOwner` before its
   notice (the capture is saved either way; no notice, neither through notify-send nor through gdbus) and `session.lua`'s
-  notices wait for the server with `busctl --auto-start=no` (at most 30 s after the first 8; dropped when none came). A mako or dunst that ships an activatable service would otherwise take the name the shell's
+  notices wait for the server with `busctl --auto-start=no` (about four minutes after the first 8 s; dropped when none came). A mako or dunst that ships an activatable service would otherwise take the name the shell's
   server needs. A server that leaves between the question and notify-send is the remaining window.
 - **A session that dies at once (SS-11).** `grassfield-login` runs the session as its child (TERM, HUP and INT passed on)
   and keeps `~/.local/state/grassfield/login-quick-exits`. Two exits in a row within 20 s of the start of the chosen
@@ -2034,7 +2034,8 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   `Hyprland --verify-config` on the session's `--config` file, for at most 5 s. An error Hyprland names is kept in
   `login-config-error` and in the journal; the session starts all the same and `session.lua` says it in Grassfield's
   words, beside Hyprland's own error bar, which stays (ADR-0035, decision 3-15). A verify that cannot run, is cut off or
-  gives no verdict says nothing: it never keeps a session from starting.
+  gives no verdict says nothing: it never keeps a session from starting. Nor does "execution timed out": a computer too
+  busy to read the files in Hyprland's 1.5 s reads them again by itself (`whole.lua`), and nothing in them is wrong.
 - **What a session leaves for the next (ST-L10).** The loop detector's ledger and the safe mode state
   (`shell-failures`, `shell-safe-mode` and their `.new`) are removed when a session starts (`autostart.lua`, before the
   units): a logout and login without a reboot no longer starts with the failures of the session before.

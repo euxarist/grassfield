@@ -177,7 +177,7 @@ config_of() { printf '%s\n' "$1" | sed -n 's/^.*[[:space:]]--config[[:space:]]\{
 
 # ST-L03: what `Hyprland --verify-config` says of the session's configuration, before the session. Only an error Hyprland
 # names is kept (login-config-error: its first lines, for the journal and the person who looks); every other outcome (no
-# Hyprland, no timeout, a verify cut off, no verdict) removes the file and says nothing. Never fails.
+# Hyprland, no timeout, a verify or a reading cut off, no verdict) removes the file and says nothing. Never fails.
 verify_config() { # <session line>
   rm -f "$config_state"
   cfg=$(config_of "$1")
@@ -198,6 +198,9 @@ verify_config() { # <session line>
   rm -f "$answer"
   [ -n "$verdict" ] || return 0
   printf '%s\n' "$verdict" | grep -qx 'config ok' && return 0
+  # A computer too busy to read the files in Hyprland's 1.5 s is not an error in them: the session reads them again by itself
+  # (config/hypr/grassfield/whole.lua). Seen on the bench on 2026-12-30: the person was told to update Grassfield.
+  case $verdict in *'execution timed out'*) return 0 ;; esac
   write_state "$config_state" "$verdict"
   echo "grassfield-login: $cfg has an error (Hyprland --verify-config); the session starts and says so:" >&2
   printf '%s\n' "$verdict" | sed 's/^/grassfield-login:   /' >&2

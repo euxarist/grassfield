@@ -40,7 +40,7 @@ printf '[Desktop Entry]\nName=Omarchy\nExec=%s/bin/omarchy-session\n' "$tmp" >"$
 #   peek           copy the finding as this session reads it (its first line) to $tmp/during
 #   unusable       leave the liveness probe's mark of a session that never showed a desktop (ST-L02)
 #   plant          leave a link and a directory named as reports are
-# What --verify-config answers is in $tmp/verify: ok, error, hang, silent or crash.
+# What --verify-config answers is in $tmp/verify: ok, error, slow, hang, silent or crash.
 cat >"$tmp/bin/Hyprland" <<'SH'
 #!/bin/bash
 report() { # <kind> <pid>
@@ -61,6 +61,9 @@ if [[ " $* " == *" --verify-config "* ]]; then
       printf 'DEBUG ]: parsing\n======== Config parsing result:\n\nrequire("grassfield.core"): /usr/share/grassfield/hypr/grassfield/core.lua:1: boom\n'
       exit 1 ;;
     hang) sleep 30; printf '======== Config parsing result:\n\nconfig ok\n'; exit 0 ;;
+    slow)
+      printf 'DEBUG ]: parsing\n======== Config parsing result:\n\nrequire("grassfield.forwarding"): /usr/share/grassfield/hypr/grassfield/forwarding.lua:202: [Lua] execution timed out in config reload\n'
+      exit 1 ;;
     silent) exit 1 ;;
     crash) report plain $$; kill -ABRT $$ ;;
     *) printf '======== Config parsing result:\n\nconfig ok\n'; exit 0 ;;
@@ -227,6 +230,10 @@ desc="a verify that hangs is cut off at its bound: the session starts, and nothi
 echo hang >"$tmp/verify"; : >"$tmp/sessions.log"; printf 'old\n' >"$state/login-config-error"
 t0=$(date +%s); VERIFY=1 start; t1=$(date +%s)
 check bash -c '[[ $(cat "$1/sessions.log") == grassfield && ! -e $2/login-config-error && $(($4 - $3)) -lt 10 ]]' _ "$tmp" "$state" "$t0" "$t1"
+desc="a computer too slow to read the configuration in Hyprland's time is not told that it is broken"
+echo slow >"$tmp/verify"; : >"$tmp/sessions.log"
+start
+check bash -c '[[ $(cat "$1/sessions.log") == grassfield && ! -e $2/login-config-error ]]' _ "$tmp" "$state"
 desc="a verify that fails without a verdict says nothing"
 echo silent >"$tmp/verify"; : >"$tmp/sessions.log"
 start
