@@ -1350,6 +1350,14 @@
  {"path": "tests/unit/tst_settingsagents.qml", "layer": "headless"},
  {"path": "tests/shell/agent_request/shell.qml", "layer": "headless"},
  {"path": "tests/shell/share_picker_panel/shell.qml", "layer": "headless"},
- {"path": "tests/shell/agent_link.sh", "layer": "headless"}
+ {"path": "tests/shell/agent_link.sh", "layer": "headless"},
+ {"path": "tests/unit/passkeys/tst_cbor.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_ctaphid.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_authenticator.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_broker.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_session.cpp", "layer": "logic"},
+ {"path": "tests/unit/tst_passkeyalert.qml", "layer": "headless"},
+ {"path": "tests/integration/passkeys.sh", "layer": "logic", "runner": "test.sh"},
+ {"path": "tests/ci/passkeys_off.py", "layer": "data"}
 ]
 }
