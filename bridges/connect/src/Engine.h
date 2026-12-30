@@ -109,6 +109,23 @@ namespace gf::connect {
         // The devices that may wait for an answer at the same time: one more is refused at once, without a word.
         static constexpr int kMaxAsking = 3;
 
+        // An engine that is confused, or whose way to the pointer is gone, is started again (main.cpp). The wait before the start
+        // that follows `earlier` others: none for the first kRestartsAtOnce, then kRestartFirstMs doubled each time, kRestartMaxMs
+        // at most, and without an end (stability audit ST-B10: after three the engine was left as it was for the whole session).
+        // The count starts again once nothing asked for kRestartQuietMs.
+        static constexpr int kRestartsAtOnce = 3;
+        static constexpr int kRestartFirstMs = 5 * 1000;
+        static constexpr int kRestartMaxMs   = 5 * 60 * 1000;
+        static constexpr int kRestartQuietMs = 30 * 60 * 1000;
+        static constexpr int restartDelayMs(int earlier) {
+            if (earlier < kRestartsAtOnce)
+                return 0;
+            int delay = kRestartFirstMs;
+            for (int i = kRestartsAtOnce; i < earlier && delay < kRestartMaxMs; ++i)
+                delay *= 2;
+            return delay < kRestartMaxMs ? delay : kRestartMaxMs;
+        }
+
       signals:
         void changed();
         void lockChanged();

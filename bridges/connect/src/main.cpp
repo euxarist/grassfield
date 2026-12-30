@@ -28,17 +28,21 @@
 #include "BusLoss.h"
 #include "Safety.h"
 #include "translationloader.h"
+#include "watchdog.h"
 
 #include <QCoreApplication>
 #include <QDBusConnectionInterface>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QLibraryInfo>
 #include <QProcess>
 #include <QSocketNotifier>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include <csignal>
 #include <cstdio>
+#include <limits>
 #include <cstring>
 #include <sys/signalfd.h>
 #include <sys/socket.h>
@@ -172,13 +176,29 @@ int main(int argc, char** argv) {
     Service       service(engine, notices, sender, calls, alerts, sessions, folders, texts, phoneTexts, input);
 
     // Two engines that start at the same moment can leave one listing a device it does not serve; and one whose way to the pointer is gone
-    // does not ask for another. It is started again, a few times at most.
-    int        restarted = 0;
-    const auto restart   = [&units, &restarted, dev](const QString& why) {
-        if (dev || ++restarted > 3)
+    // does not ask for another. It is started again: at once the first times, then later and later (Engine::restartDelayMs), and
+    // never for the last time. While one start waits, what else asks for one is the same start.
+    int           restarted = 0;
+    QElapsedTimer sinceAsked;
+    QTimer        restartLater;
+    restartLater.setSingleShot(true);
+    QObject::connect(&restartLater, &QTimer::timeout, &app, [&units] { units(QStringLiteral("grassfield-connect-engine.service"), QStringLiteral("RestartUnit")); });
+    const auto restart = [&units, &restarted, &sinceAsked, &restartLater, dev](const QString& why) {
+        if (dev || restartLater.isActive())
             return;
-        log(why + QStringLiteral(": the engine is started again"));
-        units(QStringLiteral("grassfield-connect-engine.service"), QStringLiteral("RestartUnit"));
+        if (sinceAsked.isValid() && sinceAsked.elapsed() >= Engine::kRestartQuietMs)
+            restarted = 0;
+        sinceAsked.start();
+        const int wait = Engine::restartDelayMs(restarted);
+        if (restarted < std::numeric_limits<int>::max())
+            ++restarted;
+        if (wait == 0) {
+            log(why + QStringLiteral(": the engine is started again"));
+            units(QStringLiteral("grassfield-connect-engine.service"), QStringLiteral("RestartUnit"));
+            return;
+        }
+        log(why + QStringLiteral(": the engine is started again in %1 s").arg(wait / 1000));
+        restartLater.start(wait);
     };
     QObject::connect(&engine, &Engine::confused, &app, [&restart] { restart(QStringLiteral("the engine lists a device it does not serve")); });
     QObject::connect(&input, &SharedInput::lost, &app, [&restart] { restart(QStringLiteral("the program that moves the pointer ended")); });
@@ -215,6 +235,8 @@ int main(int argc, char** argv) {
     telephony.start();
     bluetooth.start();
     tellReady();
+    // ... and from here on that this thread's event loop goes round (the unit's WatchdogSec=; apps/watchdog.h).
+    grassfield::apps::watchdog::start(&app);
     log(QStringLiteral("%1, %2").arg(QLatin1String(GRASSFIELD_VERSION), dev ? QStringLiteral("development, private bus") : QStringLiteral("session")));
     const int code = QCoreApplication::exec();
     // The engine can start without this service (KDE Connect's own menu entry): what is open at an unlocked session only is closed in its files.

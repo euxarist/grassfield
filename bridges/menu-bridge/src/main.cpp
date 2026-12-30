@@ -21,6 +21,9 @@
 #include "Log.h"
 #include "Protocol.h"
 #include "Safety.h"
+#include "translationloader.h"
+
+#include "watchdog.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
@@ -108,6 +111,9 @@ int main(int argc, char** argv) {
             return refuse(QStringLiteral("GRASSFIELD_DEV=1 needs GRASSFIELD_MENU_BRIDGE_SOCKET (or --socket) under .dev/"));
     }
 
+    // The words of the one notice the bridge shows (Bridge::tellGaveUp), in the session's language.
+    grassfield::i18n::install(grassfield::i18n::systemLanguage());
+
     const QString path = socketPath(socketOverride, qEnvironmentVariable("XDG_RUNTIME_DIR"));
     if (path.isEmpty())
         return envError(QStringLiteral("no socket path (XDG_RUNTIME_DIR unset or a relative GRASSFIELD_MENU_BRIDGE_SOCKET)"));
@@ -135,6 +141,8 @@ int main(int argc, char** argv) {
     // The names are owned and the socket listens: the session starts the shell after this (Type=notify), which then finds the list of
     // the status items here (TrayWatcher.h).
     sd_notify(0, "READY=1");
+    // ... and from here on it says that this thread's event loop goes round (the unit's WatchdogSec=; apps/watchdog.h).
+    grassfield::apps::watchdog::start(&app);
 
     if (signalFd >= 0) {
         auto* notifier = new QSocketNotifier(signalFd, QSocketNotifier::Read, &app);

@@ -1,5 +1,7 @@
 #include "Shell.h"
 
+#include "DBusCast.h"
+
 #include <QDBusArgument>
 #include <QDBusPendingCallWatcher>
 #include <QJsonArray>
@@ -229,7 +231,7 @@ namespace gf::connect {
         if (device.isEmpty() || message.arguments().value(0).toUInt() != 0)
             return;
         QStringList paths;
-        for (const QString& uri : qdbus_cast<QVariantMap>(message.arguments().value(1)).value(QStringLiteral("uris")).toStringList())
+        for (const QString& uri : wire::mapOf(message.arguments().value(1)).value(QStringLiteral("uris")).toStringList())
             paths.append(QUrl(uri).toLocalFile());
         // Quick Settings closed for the chooser: only a notice can say that they did not leave.
         m_sender.send(device, paths, [this, device](const QString& error) {

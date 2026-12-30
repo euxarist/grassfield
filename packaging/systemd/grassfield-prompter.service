@@ -31,6 +31,14 @@ RestartSec=1
 RestartSteps=5
 RestartMaxDelaySec=30
 TimeoutStopSec=5
+# A bridge whose main thread stops going round is ended and started again (stability audit ST-B03; Restart=on-failure covers this
+# end): one that hangs would otherwise stay "active" with no password prompt for the rest of the session. It says "alive" from its
+# event loop every third of this (apps/watchdog.h), so the thread may stand still for 40 s; its longest known waits there are the
+# greeting of the system bus when it looks for it again (GDBus's own 25 s) and calls of 1 and 2 s to the bus and the user manager.
+# The time counts from the start (Type=simple): the two connections it makes before its first "alive" have 25 s each.
+# Only its main process may say so.
+WatchdogSec=60
+NotifyAccess=main
 # Socket: $XDG_RUNTIME_DIR/grassfield/prompter.sock (directory 0700, socket 0600), next to the menu bridge's; the directory
 # is kept when either unit stops.
 RuntimeDirectory=grassfield

@@ -21,8 +21,9 @@
 // The system bus (the NetworkManager secret agent, step 9c; the BlueZ pairing agent, step 10): in the session always
 // unix:path=/run/dbus/system_bus_socket,
 // whatever DBUS_SYSTEM_BUS_ADDRESS says; in a development run only DBUS_SYSTEM_BUS_ADDRESS when it is a private test bus
-// under GF_TEST_BUS_DIR (none set: no agent). No system bus: no agents, gcr's prompts unchanged; NetworkManager or bluetoothd
-// absent from it: that agent registers when it comes.
+// under GF_TEST_BUS_DIR (none set: no agent). No system bus: no agents, gcr's prompts unchanged, and it is looked for again (once
+// it is there the bridge exits 1 and its unit starts it again with the agents); NetworkManager or bluetoothd absent from it: that
+// agent registers when it comes.
 // Environment:
 //   GRASSFIELD_SESSION=1   required in the Grassfield session (the systemd unit checks it too)
 //   GRASSFIELD_DEV=1       development run (ADR-0019: only while GRASSFIELD_SESSION is not "1"): only on a private test bus
@@ -41,12 +42,15 @@
 #include "Protocol.h"
 #include "runmode.h"
 #include "testbus.h"
+#include "watchdog.h"
 
 #include <QAbstractEventDispatcher>
 #include <QCoreApplication>
 #include <QSocketNotifier>
 #include <QStringList>
+#include <QTimer>
 
+#include <algorithm>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -74,6 +78,9 @@ namespace {
 
     // The real system bus's socket (D-Bus specification): the session bridge never takes another from its environment.
     constexpr char kSystemBus[] = "unix:path=/run/dbus/system_bus_socket";
+    // A system bus that was not there at the start is looked for again after this long, twice as long each time, at most the second.
+    constexpr int kSystemBusRetryMs    = 5 * 1000;
+    constexpr int kSystemBusRetryMaxMs = 5 * 60 * 1000;
 
     void onSystemClosed(GDBusConnection* /*bus*/, gboolean /*remotePeerVanished*/, GError* /*error*/, gpointer /*data*/) {
         log(QStringLiteral("the system bus connection closed: NetworkManager and bluetoothd have no agent until the bridge restarts"));
@@ -306,6 +313,29 @@ int main(int argc, char** argv) {
         log(QStringLiteral("%1 %2 on %3 (%4)")
                 .arg(QLatin1String(kBridgeVersion), QLatin1String(kProtocol), QString::fromUtf8(g_dbus_connection_get_unique_name(bus)),
                      dev ? QStringLiteral("development, private test bus") : QStringLiteral("session")));
+        // From here on it says that this thread's event loop goes round (the unit's WatchdogSec=; apps/watchdog.h).
+        grassfield::apps::watchdog::start(&app);
+        // No system bus at this start (it was itself starting again, which is why this bridge was started again: onSystemClosed):
+        // NetworkManager and bluetoothd used to stay without an agent for the rest of the session (stability audit ST-B10). It is
+        // looked for again, less and less often and without an end; once it is there the bridge stops as it does when that
+        // connection closes, and the unit starts it again with its agents.
+        QTimer systemBusRetry;
+        int    systemBusWaitMs = kSystemBusRetryMs;
+        if (!systemBus && !systemAddress.isEmpty()) {
+            systemBusRetry.setSingleShot(true);
+            QObject::connect(&systemBusRetry, &QTimer::timeout, &app, [&systemBusRetry, &systemBusWaitMs, systemAddress] {
+                GDBusConnection* found = connectBus(systemAddress, nullptr);
+                if (!found) {
+                    systemBusWaitMs = std::min(systemBusWaitMs * 2, kSystemBusRetryMaxMs);
+                    systemBusRetry.start(systemBusWaitMs);
+                    return;
+                }
+                g_object_unref(found);
+                log(QStringLiteral("the system bus is there again: stopping, to start again with the NetworkManager and Bluetooth agents"));
+                QCoreApplication::exit(1);
+            });
+            systemBusRetry.start(systemBusWaitMs);
+        }
         rc = QCoreApplication::exec();
         bridge.stop();
     }

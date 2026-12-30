@@ -1,5 +1,6 @@
 #include "Bluetooth.h"
 
+#include "DBusCast.h"
 #include "AlertProtocol.h"
 #include "Device.h"
 #include "Log.h"
@@ -291,7 +292,7 @@ namespace gf::connect {
     }
 
     void Bluetooth::onAdded(const QDBusMessage& message) {
-        if (take(pathIn(message.arguments().value(0)), qdbus_cast<Interfaces>(message.arguments().value(1))))
+        if (take(pathIn(message.arguments().value(0)), wire::interfacesOf(message.arguments().value(1))))
             emit changed();
     }
 
@@ -316,7 +317,7 @@ namespace gf::connect {
         // A signal can come before the first reading: that has it too.
         if (!m_phones.contains(path) && !m_adapters.contains(path))
             return;
-        if (take(path, {{message.arguments().value(0).toString(), qdbus_cast<QVariantMap>(message.arguments().value(1))}}))
+        if (take(path, {{message.arguments().value(0).toString(), wire::mapOf(message.arguments().value(1))}}))
             emit changed();
     }
 

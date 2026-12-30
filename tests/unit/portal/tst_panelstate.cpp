@@ -3,10 +3,15 @@
 
 #include "panelstate.h"
 
+#include <QDir>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+
+#include <csignal>
+
+#include <sys/resource.h>
 
 using grassfield::portal::PanelState;
 
@@ -92,4 +97,55 @@ TEST(PanelState, AnUnusableFileIsAnEmptyMemory)
     big.write(QByteArray(PanelState::kMaxFileBytes, ' '));
     big.close();
     EXPECT_TRUE(PanelState(file).entry(QStringLiteral("a")).folder.isEmpty());
+}
+
+namespace {
+// No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full.
+struct SmallFiles {
+    explicit SmallFiles(rlim_t bytes)
+    {
+        ::getrlimit(RLIMIT_FSIZE, &was);
+        handler = ::signal(SIGXFSZ, SIG_IGN);
+        const rlimit small{bytes, was.rlim_max};
+        ::setrlimit(RLIMIT_FSIZE, &small);
+    }
+    ~SmallFiles()
+    {
+        ::setrlimit(RLIMIT_FSIZE, &was);
+        ::signal(SIGXFSZ, handler);
+    }
+    rlimit was{};
+    void (*handler)(int) = SIG_DFL;
+};
+} // namespace
+
+// Stability audit ST-F10: all of the memory is written, or the file stays as it was. Qt reports no error for a part of a text
+// larger than its buffer (16 KiB) that a full disk took, and the cut file replaced the whole one: every application's folder,
+// view and size lost at the next start.
+TEST(PanelState, AMemoryTheDiskTakesOnlyAPartOfLeavesTheFileAsItWas)
+{
+    QTemporaryDir dir;
+    const QString file = dir.filePath(QStringLiteral("portal-filechooser.json"));
+    const auto read = [&file] {
+        QFile f(file);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(missing)");
+    };
+    PanelState state(file);
+    const QString deep = QStringLiteral("file:///home/u/") + QString(400, QLatin1Char('d'));
+    for (int i = 0; i < 60; ++i)
+        ASSERT_TRUE(state.remember(QStringLiteral("org.example.App%1").arg(i), {deep, QStringLiteral("list"), false, 0}, 100 + i));
+    const QByteArray whole = read();
+    ASSERT_GT(whole.size(), 20000) << "larger than Qt's buffer: the case its own check does not see";
+    bool kept = true;
+    {
+        const SmallFiles limit(4096);
+        kept = state.remember(QStringLiteral("org.example.Late"), {deep, QStringLiteral("list"), false, 0}, 999);
+    }
+    EXPECT_FALSE(kept) << "a memory cut at 4096 bytes was reported as written";
+    EXPECT_EQ(read(), whole) << "the file was replaced by a part of the new memory";
+    EXPECT_EQ(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("portal-filechooser.json")}) << "no part of it is left beside";
+    EXPECT_EQ(PanelState(file).entry(QStringLiteral("org.example.App7")).folder, deep);
+    // With room again it is written whole.
+    EXPECT_TRUE(state.remember(QStringLiteral("org.example.Late"), {deep, QStringLiteral("list"), false, 0}, 1000));
+    EXPECT_EQ(PanelState(file).entry(QStringLiteral("org.example.Late")).used, 1000);
 }

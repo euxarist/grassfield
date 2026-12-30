@@ -1,5 +1,6 @@
 #include "Engine.h"
 
+#include "DBusCast.h"
 #include "Log.h"
 #include "Peer.h"
 
@@ -177,7 +178,7 @@ namespace gf::connect {
                     stillListed(id);
                 return;
             }
-            take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+            take(id, wire::mapOf(reply.arguments().value(0)));
             if (m_readAgain.remove(id))
                 read(id);
         });
@@ -289,7 +290,7 @@ namespace gf::connect {
         call(kDevices + id + QStringLiteral("/battery"), kProperties, QStringLiteral("GetAll"), {kBattery}, [this, id](const QDBusMessage& reply) {
             if (failed(reply) || !m_running || !m_devices.contains(id))
                 return; // no battery, or the device has not said yet: `refreshed` will
-            const QVariantMap properties = qdbus_cast<QVariantMap>(reply.arguments().value(0));
+            const QVariantMap properties = wire::mapOf(reply.arguments().value(0));
             const int         charge     = properties.value(QStringLiteral("charge"), -1).toInt();
             Device&           device     = m_devices[id];
             device.battery               = charge >= 0 && charge <= 100 ? charge : -1;
@@ -493,7 +494,7 @@ namespace gf::connect {
                 const auto known = m_devices.find(id);
                 if (known != m_devices.end() && known->pairing == Pairing::None)
                     known->pairing = Pairing::Asked;
-                take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+                take(id, wire::mapOf(reply.arguments().value(0)));
             }
             m_asking.remove(id);
             if (!failed(reply) && m_devices.contains(id) && m_devices.value(id).pairing == Pairing::None && m_grants.forget(id))
@@ -534,7 +535,7 @@ namespace gf::connect {
                 return done(error);
             call(kDevices + id, kProperties, QStringLiteral("GetAll"), {kDevice}, [this, id, code, done](const QDBusMessage& reply) {
                 if (!failed(reply) && m_running)
-                    take(id, qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+                    take(id, wire::mapOf(reply.arguments().value(0)));
                 const Device* still = device(id);
                 if (failed(reply) || !still || still->pairing != Pairing::AskedByPeer || still->code != code)
                     return done(QStringLiteral("unknown"));
@@ -759,7 +760,7 @@ namespace gf::connect {
         if (!device(id) || !isNumber(number))
             return read({});
         call(notePath(id, number), kProperties, QStringLiteral("GetAll"), {kNote}, [read](const QDBusMessage& reply) {
-            read(failed(reply) ? QVariantMap() : qdbus_cast<QVariantMap>(reply.arguments().value(0)));
+            read(failed(reply) ? QVariantMap() : wire::mapOf(reply.arguments().value(0)));
         });
     }
 

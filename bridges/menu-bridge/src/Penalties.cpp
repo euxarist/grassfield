@@ -265,6 +265,21 @@ namespace gf::menubridge {
         return n;
     }
 
+    qint64 PenaltyBook::degradedForSec() const {
+        const qint64  now = m_clock();
+        QList<qint64> recent;
+        for (const qint64 t : m_crashes) {
+            if (now - t < penalty::kCrashWindowSec)
+                recent.append(t);
+        }
+        if (recent.size() < penalty::kMaxCrashes)
+            return 0;
+        // Once this one is an hour old, fewer than kMaxCrashes are left in the window.
+        std::sort(recent.begin(), recent.end());
+        const qint64 leaves = recent.at(recent.size() - penalty::kMaxCrashes) + penalty::kCrashWindowSec;
+        return std::max<qint64>(1, leaves - now);
+    }
+
     // Every crash counts, blamed or not: rotating copies of a binary cannot crash-loop the bridge without ending in
     // degraded mode. Sliding window: kMaxCrashes within any kCrashWindowSec.
     void PenaltyBook::recordCrash() {

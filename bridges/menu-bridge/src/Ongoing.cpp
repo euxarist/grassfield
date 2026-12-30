@@ -13,8 +13,12 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
+#include <fcntl.h>
 #include <limits>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace gf::menubridge::ongoing {
 
@@ -173,13 +177,41 @@ namespace gf::menubridge::ongoing {
             return out;
         }
 
-        QByteArray readSmall(const QString& path, qsizetype max) {
-            QFile f(path);
-            if (!f.open(QIODevice::ReadOnly))
-                return {};
-            return f.read(max);
-        }
     } // namespace
+
+    QByteArray readRegular(const QByteArray& path, qsizetype max, bool* exists, bool* unreadable, bool follow) {
+        bool here = false, bad = false;
+        if (!exists)
+            exists = &here;
+        if (!unreadable)
+            unreadable = &bad;
+        *exists     = false;
+        *unreadable = false;
+        const int fd = ::open(path.constData(), O_RDONLY | O_CLOEXEC | O_NOCTTY | O_NONBLOCK | (follow ? 0 : O_NOFOLLOW));
+        if (fd < 0) {
+            *unreadable = errno != ENOENT;
+            return {};
+        }
+        *exists = true;
+        struct stat st{};
+        if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+            *unreadable = true;
+            ::close(fd);
+            return {};
+        }
+        QByteArray out;
+        char       buf[4096];
+        while (out.size() < max) {
+            const ssize_t n = ::read(fd, buf, sizeof(buf));
+            if (n < 0 && errno == EINTR)
+                continue;
+            if (n <= 0)
+                break;
+            out.append(buf, n);
+        }
+        ::close(fd);
+        return out.left(max);
+    }
 
     QString kindName(Kind kind) {
         switch (kind) {
@@ -489,7 +521,7 @@ namespace gf::menubridge::ongoing {
                     continue;
                 ++read;
                 bool          hidden = false;
-                const QString binary = execBinaryOf(readSmall(path, 64 * 1024), &hidden);
+                const QString binary = execBinaryOf(readRegular(QFile::encodeName(path), 64 * 1024), &hidden);
                 if (hidden)
                     m_hidden.insert(id);
                 else

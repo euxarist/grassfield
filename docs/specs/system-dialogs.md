@@ -120,7 +120,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC6: one filter shows no pop-up; several show "Show:" (Open) or "Format:" (Save, where the extension follows); each choice is
   a pop-up or a check box.
 - FC7: the UI loads at the first request; no window in 3 s, a window made that has not drawn 12 s later (`setDrawDeadlineMs`), a QML
-  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 5 minutes after its last request (4b-11). The panels never read the disk on the GUI thread: a
+  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 5 minutes after its last request (4b-11). A process whose GUI thread stops going round for 30 s is ended by its unit (`WatchdogSec=45`, "alive" every 15 s from the event loop, `apps/watchdog.h`; stability audit ST-A02: it kept its bus name, and every application's panels waited on it); the next call starts another, as after a crash (no `Restart=`: a portal that hangs at each start is not started in a loop). Its longest known wait is a panel's first load, the 15 s of this rule. A process started before the display answered does not wait that long (stability audit ST-A11): it looks for the display every 5 s and, once it answers and no request has been open for 1 s, quits as when idle, so that the next call starts one with its panels (it reads `WAYLAND_DISPLAY` from its own environment: with none there, it stays as before). The panels never read the disk on the GUI thread: a
   folder that has not answered for 1 s (5 s at most for many names; a share gone, a sleeping disk) is passed over when a
   panel opens, never hiding the application's own folder, is dimmed in the sidebar until it answers, and Save, Go to Folder
   and SaveFiles say "“name” isn't responding." there; another application's panel is never held up (4b-18).
@@ -639,7 +639,9 @@ never as a red bar over the screen.
   set of errors posts one notice "Some settings could not be applied" whose body lists the first three lines as text, then
   "and N more"; the same set after a reload posts nothing; a reload that leaves no error withdraws the notice. No terminal,
   no journal (decision 3-6); the shell logs the count, never the lines. On 0.56.2 the answer is always empty and no notice
-  shows.
+  shows. The query is stopped after 5 s and its answer is read up to 256 KiB (stability audit ST-C07, ST-C13;
+  `ConfigErrors.js` `bounded`, `tests/shell/tool_bounds`): a compositor that does not answer, or answers without end, changes
+  nothing and is asked again at the next reload.
 
 ### Acceptance criteria
 - A-CE1 (L0, `tests/unit/tst_configerrors.qml`, `tests/shell/config_errors.sh`) Hyprland's reply parsed (none: `[""]`),
@@ -732,6 +734,12 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   and again when NetworkManager comes back on the bus, decision 9-27); it takes them again when the shell reconnects; a
   request in flight when the shell disconnects is answered "no" (gcr: cancelled; NetworkManager: `NoSecrets`; KIO: its
   AuthInfo unmodified, then `org.kde.kpasswdserver6` is released 1 s later, step 9e, decisions 9-36, 9-37).
+  The bridge itself (stability audit 2026-12-30): a bridge that found no system bus at its start (the bus was itself starting
+  again) looks for it after 5 s, twice as long each time, every 5 minutes at the slowest; once it is there the bridge exits 1,
+  as it does when that connection closes, and its unit starts it again with the NetworkManager and Bluetooth agents (ST-B10:
+  they were missing for the rest of the session). A bridge whose thread stops going round is ended and started again by its
+  unit (`WatchdogSec=60`; ST-B03): it says "alive" from its event loop every 20 s (`apps/watchdog.h`), so 40 s without a
+  turn end it; its longest known waits there are the greeting of a bus it connects to (GDBus's 25 s) and calls of 1 and 2 s.
 - SC7 udiskie (built in step 9c: `bridges/prompter/src/askpass.cpp`, decisions 9-25, 9-26): `grassfield-automount.service`
   runs udiskie (through `packaging/bin/grassfield-automount`, which holds it while the session is locked) with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
   `grassfield-askpass udiskie <device>` opens a gcr prompt (title "Encrypted Disk", message "Enter a password to unlock the
@@ -1228,7 +1236,8 @@ apply to every app.
   `enable-animations`), from the Grassfield settings file, watched (its nearest existing parent while its directory does not
   exist yet) and read as ADR-0020 §2 requires: never without a bound (a FIFO, a device or a directory is never read, at most
   1 MiB, read whole), on a worker thread, one read at a time: a read that hangs is not waited for (ADR-0020's 5 s cut, logged
-  once), the calls are answered at once with the last settings all along, and the start waits 3 s at most for the first read;
+  once) and is given up then: a later change of the file gets a read of its own beside it (at most three given-up reads wait at
+  once; one that answers after a later read changes nothing; stability audit ST-A10), the calls are answered at once with the last settings all along, and the start waits 3 s at most for the first read;
   a malformed or unreadable file keeps the last good settings (defaults only at start); a missing file means the schema's
   defaults. `auto` follows `AutoAppearance`'s schedule: the clock is checked again every minute as the shell does, the file
   never (ADR-0035 decision 2b-8). A key it does not own answers `org.freedesktop.portal.Error.NotFound` (the frontend then

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The status area's StatusNotifierItem host (shell/menubar/TrayHost.qml, Quickshell SystemTray) end to end, offscreen, on a
 # PRIVATE session bus: tests/shell/tray_host.d/host.qml starts test items (tests/fixtures/status-item.py) and checks the slots
-# (same id twice, Passive hidden, status change, a dead item), the SNI calls and the DBusMenu rows and click.
+# (same id twice, Passive hidden, status change, a dead item), the SNI calls and the DBusMenu rows and click; then a menu of 450
+# rows with submenus: 200 rows and the count of the others, made once, and a submenu read only when it is opened (the stability
+# audit of 2026-12-30, ST-V01).
 # The StatusNotifierWatcher is owned by the shell under test, so this must never run on the owner's bus: the script starts
 # its own dbus-daemon and refuses to continue unless the address is in the temp directory.
 # Plain shell test: prints PASS/FAIL, exits non-zero on failure.

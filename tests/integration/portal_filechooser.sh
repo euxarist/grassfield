@@ -16,7 +16,8 @@
 #  4 the backend killed while a panel is open: the application gets response 2 within seconds, and the next call is answered
 #    by a new process (A-FC6); the process stays within its memory budget while a panel is open (offscreen; A-FC3 is nested)
 #  5 the backend starts and answers with GTK_USE_PORTAL=1, QT_QPA_PLATFORMTHEME=gtk3 and a frontend that never answers (A-FC7)
-#  6 refused outside a Grassfield session, and as a dev run on a bus that is not a private test bus
+#  6 refused outside a Grassfield session, and as a dev run on a bus that is not a private test bus; 6b a backend started
+#    before the display answers serves without panels, then leaves once it answers, to be started again (ST-A11)
 #  7 the camera through the frontend (the frontend's permission store on the scratch home): the alert allows (response 0,
 #    "yes" kept) or does not (response 1, "no" kept); an AccessDialog with a choice answers the choice (A-AC1 without the
 #    nested session)
@@ -229,6 +230,34 @@ check bash -c '[[ $1 == *"refused: not a Grassfield session"* ]]' _ "$out"
 out=$(env -i PATH="$PATH" QT_QPA_PLATFORM=offscreen GRASSFIELD_DEV=1 GF_TEST_BUS=1 GF_TEST_BUS_DIR="$tmp" DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "$backend" 2>&1)
 desc="6 a dev run refuses a bus that is not a private test bus [$out]"
 check bash -c '[[ $1 == *"refused: a dev session runs it only on a private test bus"* ]]' _ "$out"
+
+# 6b: stability audit ST-A11. Started with a display that does not answer yet, the backend serves without its panels (the calls
+# go to x-d-p-gtk) and looks for the display again; once it answers (a socket that listens is all wl_display_connect asks) and
+# no request is open, it leaves as when idle, to be started again with its panels at the next call.
+scenario nodisplay accept accept "" silent "QT_QPA_PLATFORM= WAYLAND_DISPLAY=wayland-gf-test GRASSFIELD_PORTAL_DISPLAY_RETRY_MS=300" || exit 1
+start_service "$name" >/dev/null 2>&1
+desc="6b with a display that does not answer, the backend owns its name and says that it has no display"
+serves_without() { wait_until 10 owned "$name" && wait_until 5 grep -q "no display" "$d/backend.log"; }
+check serves_without
+pid=$(cat "$d/backend.pid" 2>/dev/null)
+sleep 1
+stays() { kill -0 "$pid" 2>/dev/null && owned "$name"; }
+desc="6b ... and stays for as long as the display does not answer"
+check stays
+python3 -I -c '
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.bind(sys.argv[1])
+s.listen(8)
+time.sleep(30)' "$d/run/wayland-gf-test" &
+display_pid=$!
+desc="6b once the display answers and no request is open, it leaves to be started again [$(starts) start]"
+# Ended: no such process, or one that only waits to be reaped (where nothing reaps the bus's services, as in a container).
+gone() { ! kill -0 "$pid" 2>/dev/null || grep -q '^State:[[:space:]]*Z' "/proc/$pid/status" 2>/dev/null; }
+leaves() { wait_until 10 unowned "$name" && wait_until 5 gone && grep -q "the display answers now" "$d/backend.log"; }
+check leaves
+kill "$display_pid" 2>/dev/null; wait "$display_pid" 2>/dev/null
+stop_bus
 
 # 7 --------------------------------------------------------------------------------------------------------------------
 # The permission alerts (D-5): the camera asked through the frontend, the alert's answer kept by the frontend in its

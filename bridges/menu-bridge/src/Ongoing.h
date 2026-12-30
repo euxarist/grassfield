@@ -102,6 +102,13 @@ namespace gf::menubridge::ongoing {
 
     // ---- identity ------------------------------------------------------------------------------------------------------
 
+    // At most `max` bytes of the regular file at `path`, read on the main thread without ever waiting for the file (stability audit
+    // ST-B01): opened with O_NONBLOCK, since a plain open() of a FIFO sleeps until a writer comes, then read only when fstat says a
+    // regular file (a FIFO, a socket, a device or a folder is not read). `follow` false: a symbolic link at the name is not followed
+    // either (O_NOFOLLOW), for a name that another program chooses. *exists: the name is there; *unreadable: it is there, or may be, and
+    // it is not a regular file that could be opened (every failure but ENOENT).
+    QByteArray readRegular(const QByteArray& path, qsizetype max, bool* exists = nullptr, bool* unreadable = nullptr, bool follow = true);
+
     // Installed desktop entries: id (file name without ".desktop", subdirectories joined with '-') -> Exec binary's name.
     class DesktopIndex {
       public:

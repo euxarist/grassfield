@@ -47,8 +47,12 @@ constexpr int kMaxTickets = 64;
 // A vardict as the frontend passes it, or as x-d-p-gtk answers it: a nested a{sv} is a QDBusArgument until read.
 QVariantMap mapOf(const QVariant &value)
 {
-    if (value.metaType() == QMetaType::fromType<QDBusArgument>())
-        return qdbus_cast<QVariantMap>(value.value<QDBusArgument>());
+    // Read as a map only when it is one: the cast reads whatever is there as a{sv}, and another type is a crash inside libdbus
+    // (stability audit ST-B02).
+    if (value.metaType() == QMetaType::fromType<QDBusArgument>()) {
+        const auto argument = value.value<QDBusArgument>();
+        return argument.currentSignature() == QLatin1String("a{sv}") ? qdbus_cast<QVariantMap>(argument) : QVariantMap();
+    }
     if (value.metaType() == QMetaType::fromType<QVariantMap>())
         return value.toMap();
     return {};
@@ -542,8 +546,14 @@ void Print::rememberLastUsed(const print::Choices &choices)
         qWarning("grassfield-portal: cannot create the state directory; Last Used Settings are not kept");
         return;
     }
+    // All of it, or the file as it was (stability audit ST-F10): a part that a full disk took is not an error for Qt (its count
+    // is short, not negative), and commit() would put the cut file in place of the whole one.
+    const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
     QSaveFile out(m_options.stateFile);
-    if (!out.open(QIODevice::WriteOnly) || out.write(QJsonDocument(root).toJson(QJsonDocument::Compact)) < 0 || !out.commit())
+    const bool opened = out.open(QIODevice::WriteOnly);
+    if (opened && out.write(bytes) != bytes.size())
+        out.cancelWriting();
+    if (!opened || !out.commit())
         qWarning("grassfield-portal: cannot write Last Used Settings");
 }
 

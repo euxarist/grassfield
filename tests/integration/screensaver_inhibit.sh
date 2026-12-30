@@ -13,6 +13,8 @@
 #   7  more than 16 cookies from one client: LimitsExceeded
 #   8  replay: a shell that connects later gets the current state; the bridge stopping drops the shell's connection
 #      (the shell then counts as not inhibited)
+#   9  a bridge that is killed while two applications hold a cookie and starts again: the application that is still on the
+#      bus has its cookie back and can give it back; the one that left meanwhile has none (ST-B05)
 #
 # Needs no compositor: a private dbus-daemon (/tmp/dbus-* socket, never the owner's bus), the bridge, python3 + PyGObject,
 # jq. Runs bare, outside the sandbox (Unix sockets). Usage: tests/integration/screensaver_inhibit.sh  Exit: 0 PASS,
@@ -199,6 +201,48 @@ check "and the release" await '.inhibited == false'
 kill "$bridge_pid" 2>/dev/null
 check "the bridge stopping closes the shell's connection" wait_until 5 bash -c "! kill -0 $tap_pid 2>/dev/null"
 check "the bridge released the name on a clean stop" grep -q "stopped" "$log"
+
+say ""
+say "[9] a bridge that is killed and comes back (stability audit 2026-12-30, ST-B05: the cookies were forgotten, the screen locked)"
+start_bridge() {
+  env -u GRASSFIELD_SESSION DBUS_SESSION_BUS_ADDRESS="$bus" GRASSFIELD_DEV=1 GRASSFIELD_MENU_BRIDGE_SOCKET="$sock" \
+    setsid "$bin" >>"$log" 2>&1 </dev/null &
+  bridge_pid=$!
+  wait_until 10 owning_since "$1"
+}
+owning_since() { tail -n +"$1" "$log" | grep -q "owning org.freedesktop.ScreenSaver"; }
+log_from=$(($(wc -l <"$log") + 1))
+start_bridge "$log_from" || die "the bridge did not start again ($log)"
+start_shell || die "the third shell stand-in did not connect"
+# One application keeps its cookie for 12 s and then gives it back; another one leaves the bus while no bridge runs.
+client_n=$((client_n + 1))
+printf '%s\n' "inhibit Film playing" "sleep 12000" "uninhibit 0" >"$work/c$client_n.steps"
+film_out=$work/c$client_n.out
+: >"$film_out"
+env DBUS_SESSION_BUS_ADDRESS="$bus" GF_TEST_BUS=1 python3 -I "$root/tests/fixtures/screensaver-client.py" \
+  --steps "$work/c$client_n.steps" --out "$film_out" --done "$work/c$client_n.done" --hold >>"$work/clients.log" 2>&1 &
+film_pid=$!
+client_pids+=("$film_pid")
+wait_until 10 grep -q '^cookie [1-9]' "$film_out"
+start_client "inhibit Leaver video"
+leaver_pid=$client_pid
+check "two applications hold a cookie (count 2)" await '.count == 2'
+check "the cookies are in a file of the runtime folder, mode 0600" test "$(stat -c %a "$sock.screensaver" 2>/dev/null)" = 600
+check "... one line for each" test "$(grep -c '^cookie ' "$sock.screensaver" 2>/dev/null)" -eq 2
+kill -KILL "$bridge_pid" 2>/dev/null
+wait "$bridge_pid" 2>/dev/null
+kill "$leaver_pid" 2>/dev/null
+wait "$leaver_pid" 2>/dev/null
+log_from=$(($(wc -l <"$log") + 1))
+start_bridge "$log_from" || die "the bridge did not start after the kill ($log)"
+start_shell || die "the fourth shell stand-in did not connect"
+check "the application that is still there has its cookie back; the one that left has none (count 1)" await '.inhibited == true and .count == 1'
+check "the bridge says so" grep -q "1 idle inhibitor(s) of :1\.[0-9]* taken back after a restart of the bridge" "$log"
+check "the cookie is its holder's to give back: UnInhibit answers" wait_until 15 grep -qx ok "$film_out"
+check "... and the idle lock is armed again (inhibited false)" await '.inhibited == false and .count == 0'
+check "the file holds no cookie then" wait_until 5 bash -c "! grep -q '^cookie ' '$sock.screensaver'"
+kill "$film_pid" 2>/dev/null
+kill "$bridge_pid" 2>/dev/null
 
 say ""
 if ((fail)); then

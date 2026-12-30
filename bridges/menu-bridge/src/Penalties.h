@@ -172,6 +172,14 @@ namespace gf::menubridge {
             return crashes() >= penalty::kMaxCrashes;
         }
         void recordCrash();
+        // For how many seconds more the verdict stays "give up" if no other crash comes: until enough crashes are an hour old (never
+        // longer than kCrashWindowSec, the hour after the last one). 0 when it is not "give up". A bridge that gave up serves menus
+        // again by itself after this long (stability audit ST-B04: it used to stay so until the next session).
+        qint64 degradedForSec() const;
+        // The person asked to try again: the crashes are forgotten (the refusals of applications are kept).
+        void   forgiveCrashes() {
+            m_crashes.clear();
+        }
 
         // "grassfield-menu-bridge-state 3" text: header, boot id, "run 0|1", the calls in flight, one "crash" per
         // crash in the window and one "deny" per active refusal.

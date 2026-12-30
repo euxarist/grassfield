@@ -3,11 +3,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.menubar
+import Grassfield.Ui
 
 // Body of tests/integration/tray_host.sh (named host.qml so the plain tests/shell/*/shell.qml loop skips it; run it through that
 // script, which gives it a PRIVATE session bus). The real StatusNotifier host (TrayHost, Quickshell SystemTray) against test
 // items (tests/fixtures/status-item.py): two items with the SAME id get two slots, a Passive one gets none, a status change
 // shows it, the SNI calls and the DBusMenu rows and events arrive intact, and an item whose process dies leaves no slot.
+// Then a menu of 450 rows with submenus (the stability audit of 2026-12-30, ST-V01): its rows are made once, 200 of them and a row
+// that says how many are not shown, and a submenu is read from the application only when the menu opens it.
 ShellRoot {
     id: root
 
@@ -18,6 +21,8 @@ ShellRoot {
     property int waited: 0
     property var sniA: null
     property var sniB: null
+    property var sniD: null
+    property real longStart: 0
 
     function check(name: string, ok: bool): void {
         if (ok)
@@ -82,6 +87,26 @@ ShellRoot {
         printErrors: false
     }
 
+    Fixture {
+        id: procD
+        name: "d"
+        extra: ["--id", "long-menu", "--title", "Item D", "--only-menu", "--entries", "450"]
+    }
+
+    FileView {
+        id: logD
+        path: root.dir + "/d.log"
+        watchChanges: true
+        printErrors: false
+    }
+
+    // The ids of the fixture's log lines "<word> <id>" ("getlayout 0"), or "event <id> <word>" ("event 4 opened": what Quickshell
+    // tells the application when a submenu's QsMenuOpener takes it; the menu itself gets AboutToShow and one GetLayout of everything).
+    function logged(view: var, word: string): var {
+        const lines = readLog(view).split("\n").map(l => l.split(" "));
+        return lines.filter(l => l[0] === word).map(l => Number(l[1])).concat(lines.filter(l => l[0] === "event" && l[2] === word).map(l => Number(l[1])));
+    }
+
     function readLog(view: var): string {
         view.reload();
         return view.text();
@@ -89,6 +114,17 @@ ShellRoot {
 
     TrayMenuNode {
         id: probe
+    }
+
+    // The long menu, as the status item's menu shows it (shell/overlay/TrayMenu.qml): a PopupMenu and its node.
+    TrayMenuNode {
+        id: long
+        menu: shown
+    }
+
+    PopupMenu {
+        id: shown
+        model: long.rows
     }
 
     // Each step returns true when done; a step that does not finish within 100 ticks (10 s) fails the run.
@@ -136,9 +172,22 @@ ShellRoot {
         },
         () => {
             const sub = probe.rows[3].submenu;
-            if (!sub || sub.length < 1)
+            check("a submenu is not read before it is opened: its row carries one empty row, and the application was not asked",
+                sub.length === 1 && sub[0].text === "" && sub[0].enabled === false && probe.openRows.length === 0 && logged(logB, "opened").indexOf(4) < 0);
+            // A host with no PopupMenu says which row is open.
+            probe.openRow = 3;
+            return true;
+        },
+        () => {
+            const sub = probe.openRows;
+            if (sub.length < 1)
                 return false;
-            check("submenu rows", sub[0].text === "Sub A");
+            // The application's own log is written a moment after the rows are here.
+            if (logged(logB, "opened").indexOf(4) < 0)
+                return false;
+            check("submenu rows, and the application is told that its submenu opened", sub[0].text === "Sub A");
+            probe.openRow = -1;
+            check("a closed submenu has no node", probe.openRows.length === 0 && probe.slot === null);
             probe.rows[0].entry.triggered();
             return true;
         },
@@ -169,6 +218,71 @@ ShellRoot {
             if (byTitle("Item B") !== null)
                 return false;
             check("a dead item leaves no phantom slot", !TrayHost.alive(root.sniB) && TrayHost.items.length === 1);
+            procD.running = true;
+            return true;
+        },
+        () => {
+            root.sniD = byTitle("Item D");
+            if (root.sniD === null)
+                return false;
+            root.longStart = Date.now();
+            long.handle = root.sniD.menu;
+            return true;
+        },
+        () => {
+            if (long.rows.length < 5)
+                return false;
+            const r = long.rows;
+            const ms = Date.now() - root.longStart;
+            console.info("tray-test: 450 rows read in " + ms + " ms, rows made " + long.builds + " time(s)");
+            check("a long menu shows 200 rows and says how many it does not show",
+                r.length === 201 && r[0].text === "Entry 1" && r[199].text === "Entry 200" && r[200].enabled === false && r[200].text === "250 more items are not shown"
+                && r[200].entry === undefined && r[200].submenu === undefined);
+            check("its rows are made once per turn, not once per entry", long.builds <= 3);
+            check("read within two seconds", ms < 2000);
+            check("no submenu is read before it is opened", r[2].submenu.length === 1 && r[2].submenu[0].text === "" && logged(logD, "opened").every(id => id === 0)
+                && logged(logD, "getlayout").every(id => id === 0) && logged(logD, "getlayout").length <= 3);
+            // Right on the third row: its submenu opens with the keyboard.
+            shown.openSubmenuAt(2, false, true);
+            return true;
+        },
+        () => {
+            const sub = shown.submenuItem;
+            if (sub === null || sub.model.length < 2 || logged(logD, "opened").indexOf(1003) < 0)
+                return false;
+            check("an opened submenu gets its rows from the application", sub.model[0].text === "Entry 3, first" && sub.model[1].text === "Entry 3, second" && long.openRows.length === 2);
+            check("opened with the keyboard, its first row has the highlight", sub.currentIndex === 0);
+            check("only that submenu was announced to the application", logged(logD, "opened").filter(id => id !== 0).every(id => id === 1003));
+            check("a submenu's own submenu waits too", sub.model[0].submenu.length === 1 && sub.model[0].submenu[0].text === "");
+            sub.openSubmenuAt(0, false, false);
+            return true;
+        },
+        () => {
+            const deep = shown.submenuItem && shown.submenuItem.submenuItem;
+            if (!deep || deep.model.length < 1 || deep.model[0].text === "")
+                return false;
+            check("a submenu of a submenu is read when it is opened", deep.model[0].text === "Entry 3, deep" && deep.currentIndex === -1);
+            // The pointer goes to another row: its submenu, with its own rows, never the previous one's.
+            shown.openSubmenuAt(6, false, false);
+            const next = shown.submenuItem;
+            check("another row's submenu opens with the row that waits", next !== null && next.model.length === 1 && next.model[0].text === "");
+            return true;
+        },
+        () => {
+            const sub = shown.submenuItem;
+            if (sub === null || sub.model.length < 2)
+                return false;
+            check("then with its own rows", sub.model[0].text === "Entry 7, first" && sub.currentIndex === -1);
+            shown.openIndex = -1;
+            check("closed: nothing is read any more", long.slot === null && long.openRows.length === 0);
+            check("the long menu's rows were not made again for its submenus", long.builds <= 3);
+            procD.signal(9);
+            return true;
+        },
+        () => {
+            if (byTitle("Item D") !== null)
+                return false;
+            check("the long menu's item is gone with its application", long.rows.length === 0 || !TrayHost.alive(root.sniD));
             return true;
         }
     ]

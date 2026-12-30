@@ -25,6 +25,8 @@ namespace gf::menubridge {
         constexpr qsizetype kMaxPendingWrite = 16 * 1024 * 1024; // a shell that stops reading is dropped
         constexpr int       kCallTimeoutMs   = 3000;             // MenuClient::kCallTimeoutMs (+ slack below)
         constexpr char      kNotifications[] = "org.freedesktop.Notifications";
+        constexpr char      kNotificationsPath[] = "/org/freedesktop/Notifications";
+        constexpr char      kTryAgain[]          = "try-again"; // the notice's one button
 
         qint64 monotonicMs() {
             timespec ts{};
@@ -89,6 +91,11 @@ namespace gf::menubridge {
         connect(&m_server, &QLocalServer::newConnection, this, [this] { onNewConnection(); });
         m_heartbeat.setInterval(penalty::kHeartbeatMs);
         connect(&m_heartbeat, &QTimer::timeout, this, [this] { heartbeat(); });
+        m_recovery.setSingleShot(true);
+        connect(&m_recovery, &QTimer::timeout, this, [this] { serveAgain(false); });
+        // The notification server's two signals, from whoever owns its name (the bus keeps other senders out).
+        m_bus.connect(QLatin1String(kNotifications), QLatin1String(kNotificationsPath), QLatin1String(kNotifications), QStringLiteral("ActionInvoked"), this, SLOT(onNoticeAction(uint, QString)));
+        m_bus.connect(QLatin1String(kNotifications), QLatin1String(kNotificationsPath), QLatin1String(kNotifications), QStringLiteral("NotificationClosed"), this, SLOT(onNoticeClosed(uint, uint)));
     }
 
     Bridge::~Bridge() {
@@ -128,6 +135,12 @@ namespace gf::menubridge {
         ::chmod(local.constData(), 0600);
         m_launcher.start();
         setScreenSaver(true);
+        // The idle inhibitors applications took from a run that ended a moment ago are theirs again (ScreenSaver.h). Past the
+        // singleton probe, as the state file: a second instance never reads or writes the live bridge's list.
+        if (m_screensaverOwned) {
+            m_screensaver.setStore(m_socketPath + QStringLiteral(".screensaver"), nowSec);
+            m_screensaver.restore(m_bus);
+        }
         setOngoing(true);
         setTrayWatcher(true);
         for (const char* service : {kNotifications, tray::kService}) {
@@ -236,6 +249,9 @@ namespace gf::menubridge {
             const auto msg = parseShellMessage(line, &error);
             if (!msg) {
                 sendError(QString(), QStringLiteral("bad-request"), error);
+                // The answer itself may have ended the connection (send: a shell that does not read): m_client is then null.
+                if (!m_client)
+                    break;
                 if (++m_badLines > limits::kBadLines) {
                     log(QStringLiteral("too many invalid requests: closing the shell connection"));
                     m_client->disconnectFromServer();
@@ -248,7 +264,8 @@ namespace gf::menubridge {
             sendError(QString(), QStringLiteral("bad-request"), QStringLiteral("too-long"));
             log(QStringLiteral("request line over %1 bytes: closing the shell connection").arg(limits::kShellLine));
             m_buffer.clear();
-            m_client->disconnectFromServer();
+            if (m_client) // not ended by the answer itself (send)
+                m_client->disconnectFromServer();
         }
     }
 
@@ -576,10 +593,78 @@ namespace gf::menubridge {
         }
         if (m_penalties.degraded()) {
             m_degraded = true;
-            log(QStringLiteral("gave up: %1 crashes within the last hour; the registrar is not owned and no menu is served (T0 menus)").arg(m_penalties.crashes()));
+            log(QStringLiteral("gave up: %1 crashes within the last hour; the registrar is not owned and no menu is served (T0 menus) for %2 min, or until the person asks to try again")
+                    .arg(m_penalties.crashes())
+                    .arg((m_penalties.degradedForSec() + 59) / 60));
+            m_recovery.start(static_cast<int>(std::min<qint64>(m_penalties.degradedForSec(), penalty::kCrashWindowSec) * 1000));
         }
         m_stateOwned = true; // past the singleton probe (listen): this instance now owns the file
         saveState();
+    }
+
+    // Said once, and only to a notification server that is there (a call would otherwise start another one by D-Bus activation);
+    // onOwner asks again when one comes (the bridge starts before the shell at login).
+    void Bridge::tellGaveUp() {
+        if (!m_degraded || m_gaveUpTold || !m_running)
+            return;
+        m_gaveUpTold         = true;
+        QDBusMessage message = QDBusMessage::createMethodCall(QLatin1String(kNotifications), QLatin1String(kNotificationsPath), QLatin1String(kNotifications), QStringLiteral("Notify"));
+        const int    minutes = static_cast<int>((m_penalties.degradedForSec() + 59) / 60);
+        // English keeps its singular as its own string (docs/specs/i18n.md).
+        const QString body = minutes == 1 ? tr("Grassfield stopped reading them after several failures in a row. It tries again by itself in 1 minute.")
+                                          : tr("Grassfield stopped reading them after several failures in a row. It tries again by itself in %n minutes.", nullptr, minutes);
+        message.setArguments({QStringLiteral("Grassfield"), 0u, QString(), tr("App menus are not shown in the menu bar"), body,
+                              QStringList{QLatin1String(kTryAgain), tr("Try Again")}, QVariantMap(), -1});
+        message.setAutoStartService(false);
+        auto* w = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kDBusTimeoutMs), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* reply) {
+            reply->deleteLater();
+            const QDBusMessage m = reply->reply();
+            if (m.type() != QDBusMessage::ReplyMessage || m.signature() != QLatin1String("u")) {
+                m_gaveUpTold = false; // not shown: said to the next server that comes
+                return;
+            }
+            if (m_degraded)
+                m_gaveUpNotice = m.arguments().at(0).toUInt();
+        });
+    }
+
+    void Bridge::onNoticeAction(uint number, const QString& action) {
+        if (number != 0 && number == m_gaveUpNotice && action == QLatin1String(kTryAgain))
+            serveAgain(true);
+    }
+
+    void Bridge::onNoticeClosed(uint number, uint /*reason*/) {
+        if (number == m_gaveUpNotice)
+            m_gaveUpNotice = 0;
+    }
+
+    // Out of "gave up". Asked by the person: now, and the crashes are forgotten. By the timer: only once the ledger says so (a
+    // crash is never added while this run lives, so it does at the timer's time; the look is for a clock that jumped).
+    void Bridge::serveAgain(bool asked) {
+        if (!m_degraded)
+            return;
+        if (asked)
+            m_penalties.forgiveCrashes();
+        if (const qint64 left = m_penalties.degradedForSec(); left > 0) {
+            m_recovery.start(static_cast<int>(std::min<qint64>(left, penalty::kCrashWindowSec) * 1000));
+            return;
+        }
+        m_recovery.stop();
+        m_degraded = false;
+        log(asked ? QStringLiteral("asked to try again: the crashes are forgotten, menus are served again")
+                  : QStringLiteral("no crash for long enough: menus are served again"));
+        saveState();
+        // The notice is no longer true.
+        if (const uint number = std::exchange(m_gaveUpNotice, 0); number != 0 && !asked) {
+            QDBusMessage close = QDBusMessage::createMethodCall(QLatin1String(kNotifications), QLatin1String(kNotificationsPath), QLatin1String(kNotifications), QStringLiteral("CloseNotification"));
+            close.setArguments({number});
+            close.setAutoStartService(false);
+            m_bus.asyncCall(close, kDBusTimeoutMs);
+        }
+        m_gaveUpTold = false;
+        setRegistrar(m_appmenu && m_client);
+        sendStatus();
     }
 
     void Bridge::close(const QString& window) {
@@ -747,6 +832,8 @@ namespace gf::menubridge {
             return;
         if (service == QLatin1String(kNotifications)) {
             m_notifications.watch(owner);
+            if (!owner.isEmpty())
+                tellGaveUp(); // nothing unless it gave up and has not said so yet
             return;
         }
         for (const char* name : {"StatusNotifierItemRegistered", "StatusNotifierItemUnregistered"})
