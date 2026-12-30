@@ -24,12 +24,13 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 - PV6. **The Passwords app keeps no copy and asks nobody.** It has no network code: no icon of a site, no query to a list of leaked passwords. What it finds easy to
   guess or used twice stays in its memory. The passwords stay in the Vault; the two files that hold some in clear, an import and an export, are the person's, and the
   app says so (`docs/specs/passwords.md`, ADR-0114).
-
-- PV6. **Agenda** (`docs/specs/agenda.md`): nothing without an account. Of an event, only what the notice names is kept: a description or another person's
+- PV7. **Agenda** (`docs/specs/agenda.md`): nothing without an account. Of an event, only what the notice names is kept: a description or another person's
   address read from a server is dropped before anything is written (`apps/agenda/src/ical.cpp` `reduce`). A password goes to the server the person typed
   and to no other.
-- PV7. **Tasks and the day in short** (`docs/specs/tasks.md`, `docs/specs/day.md`): files of the person's alone. `day.json` holds no title. The text of the day goes to the model of this computer only at the
+- PV8. **Tasks and the day in short** (`docs/specs/tasks.md`, `docs/specs/day.md`): files of the person's alone. `day.json` holds no title. The text of the day goes to the model of this computer only at the
   press of Sum Up, in the view that shows it whole (ADR-0116).
+- PV9. **A passkey is in the Vault and nowhere else** (`docs/specs/passkeys.md`, PK19 to PK21). Its private key is never printed, logged, passed to another program or
+  shown. The journal has no site and no account: only that the Vault or the window failed, and why. What a site learns besides the public key and the signatures is the AAGUID, the same for everyone.
 
 ## Known limits
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
@@ -42,4 +43,5 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 `tests/unit/tst_settingsprivacy.qml` (the switch, the row), `tests/unit/tst_settingsstorage.qml` (the notice in the session's language),
 `tests/unit/tst_notifhistory.qml` (a phone's text is never written), `tests/shell/settings_vectors`, `tests/shell/settings_apply.sh` (the key),
 `tests/security/theme_icon_files.sh` (part 6: no request while the switch is off), `tests/integration/agenda.sh` (no password, secret address or word
-of others in what the agenda keeps; no password to another server).
+of others in what the agenda keeps; no password to another server),
+`tests/integration/passkeys.sh` (no private key outside the Vault).

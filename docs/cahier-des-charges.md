@@ -40,6 +40,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : ses neuf idées entrent dans la même candidate que le capot, l'app Téléphone et la vitesse de charge. Chaque idée ajoute ses règles ici avec son code.
+- **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -539,6 +540,21 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.20.7** **Aucun réseau.** Ni icône de site, ni recherche de fuite, ni synchronisation cachée.
 - **R-6.20.8** **Importer** un fichier CSV d'un navigateur ou de Bitwarden montre d'abord ce qui sera ajouté, modifié ou laissé, puis propose de mettre à la corbeille ce fichier, qui contient les mots de passe en clair. **Exporter** le dit avant d'écrire.
 - **R-6.20.9** **Une liste vide dit comment elle se remplit**, et un Coffre verrouillé s'ouvre par un seul bouton.
+
+### 6.21 Clés d'accès (ADR-0117)
+
+*Ajouté* (Q-174) : se connecter à un site avec une clé d'accès (« passkey ») à la place d'un mot de passe, dans Chromium, Firefox et les navigateurs qui en viennent. Le détail est dans `docs/specs/passkeys.md`.
+
+- **R-6.21.1** **Désactivé par défaut.** Désactivé, il n'y a ni processus, ni appareil, ni mémoire prise.
+- **R-6.21.2** **Rien à installer dans le navigateur.** Grassfield se présente à lui comme une clé de sécurité, et ne peut se présenter comme rien d'autre : ni clavier, ni souris.
+- **R-6.21.3** **Les clés sont dans le Coffre**, et seulement là. Aucune n'est montrée, écrite ailleurs ou envoyée.
+- **R-6.21.4** **Chaque création et chaque connexion se demandent**, puis se prouvent : la fenêtre dit le site et le compte, et la personne donne son mot de passe ou son empreinte. Rien n'est gardé pour la fois suivante.
+- **R-6.21.5** **Sans oui, rien n'est signé** : session verrouillée, fenêtre fermée, preuve refusée, temps écoulé.
+- **R-6.21.6** **Le site se lit en entier**, tel que le navigateur le nomme. Une lettre d'un autre alphabet se voit. Ce qu'un site écrit n'est que du texte.
+- **R-6.21.7** **Une seule question à la fois.** Une demande qui se répète après des refus attend, de plus en plus longtemps.
+- **R-6.21.8** **Un site n'apprend pas ce que la personne n'a pas vu** : qu'une clé d'accès existe ici se dit au site après la personne, jamais avant.
+- **R-6.21.9** **La personne reste maîtresse de ses clés** : elle les voit, les nomme et les oublie. Grassfield dit ce que perdre l'ordinateur ferait perdre, et conseille un autre moyen de connexion.
+- **R-6.21.10** Une vraie clé de sécurité ou le téléphone restent utilisables à côté.
 
 ---
 

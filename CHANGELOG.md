@@ -27,6 +27,8 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
   morning, and one comes ten minutes before an event; Settings › Notifications changes both. With a model on this computer, Search sums it up when you ask (Q-174, R-6.19.10 to R-6.19.13, ADR-0116).
 - **Passwords**, an app for the passwords that Sanaga keeps in the Vault, and those of the network places: search, add, change, delete, a generator, which ones are easy to guess or used for several sites, and CSV files of
   Chrome, Firefox or Bitwarden in and out. Before a password shows, is copied, changed or exported, you confirm that it is you. No network, and no synchronisation (Q-174, R-6.20.1 to R-6.20.9, ADR-0114).
+- **Passkeys** in Chromium, Firefox and the browsers made from them, without an extension. Your computer keeps them in the Vault. For each new passkey and each sign-in, an alert says which site and which
+  account, and you prove that it's you with your password or your fingerprint. Off until you turn it on. Keep another way to sign in to each site; a security key or your phone still work beside it (Q-174, R-6.21.1 to R-6.21.10, ADR-0117).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 

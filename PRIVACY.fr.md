@@ -82,6 +82,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Le point du jour** : quand il vous a été dit, si vous l'avez replié, et quels événements vous ont été rappelés, par un numéro et une heure, sans leur
   titre. Quand vous choisissez Résumer dans la recherche, le texte de votre journée va au modèle de cet ordinateur, par le chemin que dit le bouton ; il
   n'est pas gardé.
+- **Clés d'accès** (éteint d'origine) : pour chacune, sa clé privée, le site, et l'identifiant et les noms que le site a donnés à votre compte.
+  Elles sont seulement dans le Coffre, jamais dans un fichier de Grassfield, et ne quittent cet ordinateur que dans une sauvegarde que vous
+  faites. Un site reçoit ce que votre navigateur demande : la moitié publique de la clé, puis une signature chaque fois que vous dites oui et
+  prouvez que c'est vous. Il apprend aussi que Grassfield garde la clé, par un numéro qui est le même pour tout le monde.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
   et trouver qui appeler quand vous tapez dans la recherche, ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là
   restent en mémoire et partent avec le téléphone. Un appel lancé d'ici est passé par votre téléphone ; qui vous appelez n'est noté nulle

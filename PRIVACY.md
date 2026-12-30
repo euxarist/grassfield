@@ -73,6 +73,10 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Tasks**: their words, their day and when you added or ticked them, until you delete them; a ticked task goes the next day.
 - **Your Day**: when you were last told, whether you folded it, and which events you were reminded of, by a number and an hour, without their title. When
   you press Sum Up in Search, the text of your day goes to the model of this computer, by the way the button names; it is not kept.
+- **Passkeys** (off at first): for each one, its private key, the site, and the identifier and the names the site gave your account. They are in
+  the Vault only, never in a file of Grassfield's, and leave this computer only inside a backup you make. A site receives what your browser
+  asks for: the public half of the key, then a signature each time you say yes and prove that it is you. It also learns that Grassfield keeps
+  the passkey, by a number that is the same for everyone.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, and to find whom to call
   when you type in Search, they are also read over Bluetooth if you allow it on the phone; those stay in memory and go when the phone does.
   A call you place from here is placed by your phone; whom you call is written nowhere here. Connect opens ports to the private networks you
