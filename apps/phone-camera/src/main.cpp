@@ -89,7 +89,9 @@ int main(int argc, char **argv)
     // session's other programs.
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     bound(RLIMIT_CORE, 0);
+#ifndef __SANITIZE_ADDRESS__ // whose own memory is more than that
     bound(RLIMIT_DATA, rlim_t(1024) * 1024 * 1024);
+#endif
     bound(RLIMIT_NOFILE, 128);
     // Qt's own messages about a connection may hold its address, which has the code in it.
     qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &) {});
