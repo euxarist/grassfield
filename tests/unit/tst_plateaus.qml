@@ -148,6 +148,26 @@ TestCase {
             verify(r.y >= Tokens.menubarHeight && r.y + r.h <= small.height, "on the screen, under the menu bar");
     }
 
+    // The bench of 2026-12-30: with a compositor slower than the state's fetch, a state unknown for a moment asked the plugin for no
+    // tier, its notice asked for the state again, and the two never stopped (one generation every few seconds, nobody there).
+    function test_anUnknownStateAsksThePluginForNothing() {
+        const full = JSON.stringify(Tiers.onRequest([{monitor: "A", hidden: false, tiles: [{x: 1, y: 1, w: 100, h: 80}]}], 350, [0.2, 0, 0, 1]));
+        const empty = JSON.stringify(Tiers.onRequest([{monitor: "A", hidden: true, tiles: []}], 350, [0.2, 0, 0, 1]));
+        verify(Tiers.worthSending(false, "", empty), "Stages comes on: the plugin is asked before any state");
+        verify(Tiers.worthSending(true, empty, full), "the state came: its tiers");
+        verify(!Tiers.worthSending(false, full, empty), "the state is unknown for a moment: nothing is asked");
+        verify(!Tiers.worthSending(true, full, full), "it is known again, the same: nothing either");
+        verify(Tiers.worthSending(true, full, empty), "a known state with no group left: the tiers go");
+        verify(Tiers.worthSending(false, "", full), "the plugin asked for it again (no-strip, interrupted, a reload)");
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/plateaus/Plateaus.qml"), false);
+        xhr.send();
+        const text = xhr.responseText;
+        verify(/if \(!Tiers\.worthSending\(StagesLink\.state !== null, root\.sent, next\)\)\s*return;\s*if \(StagesLink\.send\(request\)\)\s*root\.sent = next;/.test(text), "the surface asks it before each request");
+        for (const f of ["onResumed\\(\\): void", "onResendNeeded\\(reason: string\\): void", "onActiveChanged\\(\\): void"])
+            verify(new RegExp("function " + f + " \\{[^}]*root\\.sent = \"\";").test(text), f + " forgets what was sent");
+    }
+
     function test_whatTheTiersAskForIsWithinTheContractLimits() {
         // The plugin validates strictly (docs/specs/stages.md contract 3); the shell's own requests stay inside the limits.
         const g = Tiers.geometry(screen, insets, Tokens.plateausMaxTiers, t);
