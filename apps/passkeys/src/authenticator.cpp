@@ -659,7 +659,12 @@ void Authenticator::tick()
     }
     if (m_current->phase == Phase::Paced && delay() == 0) {
         m_current->phase = Phase::Working;
-        whenOpen([this] { show(); }); // locked during the wait: no window
+        m_host.sessionOpen(during([this](bool open) {
+            if (open)
+                show();
+            else
+                m_current->phase = Phase::Silent; // locked during the wait: as when nothing is here
+        }));
     }
     if (m_current)
         m_host.keepAlive(m_current->channel, m_current->phase == Phase::Working ? CtapHid::Status::Processing : CtapHid::Status::WaitingForPerson);

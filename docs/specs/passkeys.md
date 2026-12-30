@@ -59,7 +59,8 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 - PK14. The window is the permission alert (`docs/specs/system-dialogs.md`, section 2): its delay before an answer counts, no default button, Esc and the window closed say no. It names the site alone on its line, whole, in ASCII, and the account.
 - PK15. Then polkit, each time: the person's password or fingerprint, in the sheet of the session. A system that lets the action through without asking is refused, and the journal says so.
 - PK16. The session must be the active one and unlocked (`Active` and `LockedHint` of logind): before anything is looked for, again when a window had to wait (PK17), and again after the proof. What cannot be read counts as locked.
-  Locked, every request gets the same answer whether something is here for the site or not.
+  Locked, every request gets the same answer whether something is here for the site or not: `OPERATION_DENIED` when it comes; when it was locked while a window waited, keepalives until the browser
+  gives up, as when nothing is here.
 - PK17. After three questions within ten minutes that did not end in a yes, the next window waits 10 s, then 20, 40, 80 and 120. A yes, or ten minutes, clears it.
 - PK18. Text of a site is shown as plain text, on one line, 64 characters, without control, invisible or direction characters; the letters and signs that are drawn as nothing (the fillers of
   Hangul, the empty Braille pattern) count as spaces (`shown.cpp`).

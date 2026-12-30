@@ -743,9 +743,15 @@ TEST(Authenticator, AWindowThatHadToWaitNeedsAnOpenSessionToo)
     w.open = false;
     w.wait(Authenticator::kFirstDelayMs);
     EXPECT_TRUE(w.questions.empty()) << "locked meanwhile: no window";
-    EXPECT_EQ(w.last().status, Ctap::OperationDenied);
-    EXPECT_FALSE(w.key.busy());
+    EXPECT_TRUE(w.answers.empty()) << "and no word: a site that has nothing here gets none either";
+    w.wait(1000);
+    EXPECT_TRUE(w.answers.empty());
+    EXPECT_EQ(w.lastStatus, CtapHid::Status::WaitingForPerson);
     w.open = true;
+    w.wait(1000);
+    EXPECT_TRUE(w.questions.empty()) << "it stays so";
+    w.key.cancel(1);
+    EXPECT_EQ(w.last().status, Ctap::Cancelled);
     w.now += Authenticator::kForgetFailuresMs;
     refuseAll();
     w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
