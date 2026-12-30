@@ -110,7 +110,7 @@ is "another day: the days that are kept move, unchanged events are not read" "$(
 echo "calendars that are not shown"
 work=$(agenda accounts | jq -r '.accounts[0].calendars[] | select(.name != "home") | .id')
 is "one is hidden" "$(agenda show "$id" "$work" off | jq -c '[.ok, .changed]') $(titles 2)" "[true,true] Dinner"
-is "nothing of it is kept" "$(ls "$t/state/agenda" | grep -c "$work")" 0
+is "nothing of it is kept" "$(find "$t/state/agenda" -name "*$work*" | wc -l)" 0
 mark one
 agenda refresh >/dev/null
 is "it is not read" "$(since one)" "PROPFIND /dav/calendars/ewa/ auth"
@@ -149,7 +149,7 @@ is "a redirection to another server is not followed" "$(add caldav "http://127.0
 echo "http://127.0.0.1:$two/dav/calendars/ewa/" >"$t/one/home"
 is "nor calendars that it says are elsewhere" "$(agenda remove "$id" | jq -c '[.ok, .left, (.accounts | length)]') $(add caldav "http://127.0.0.1:$one" ewa@example.test right | jq -r .why) $(cat "$t/two/log" 2>/dev/null)" "[true,false,0] address "
 rm "$t/one/home"
-is "an account that is removed leaves nothing" "$(ls "$t/state/agenda" | grep -v accounts.json) $(jq -c . "$t/vault.json")" " {}"
+is "an account that is removed leaves nothing" "$(find "$t/state/agenda" -name "*-*" -printf "%f ") $(jq -c . "$t/vault.json")" " {}"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$t/key" -out "$t/cert" -days 2 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 2>/dev/null
 serve tls --tls "$t/cert" "$t/key"
 is "a certificate nobody vouches for" "$(add caldav "https://127.0.0.1:$port" ewa@example.test right | jq -r .why) $(add address "https://127.0.0.1:$port/feeds/x.ics" | jq -r .why) $(cat "$t/tls/log" 2>/dev/null)" "certificate certificate "
@@ -195,7 +195,7 @@ echo "what is kept is damaged"
 echo "{" >"$t/state/agenda/accounts.json"
 is "no account is invented" "$(agenda accounts)" '{"accounts":[]}'
 event "$t/g.ics" z New "$(day tomorrow)T200000Z"
-is "the next change puts it aside" "$(add file "$t/g.ics" | jq .ok) $(ls "$t/state/agenda" | grep -c damaged)" "true 1"
+is "the next change puts it aside" "$(add file "$t/g.ics" | jq .ok) $(find "$t/state/agenda" -name "*damaged*" | wc -l)" "true 1"
 is "no word of any of it was written elsewhere" "$(cat "$t/said")" ""
 wait "$slow"
 is "a server that never ends is left" "$(cat "$t/slow/answer")" "unreachable 1"

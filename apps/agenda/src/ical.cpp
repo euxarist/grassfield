@@ -213,7 +213,7 @@ QString plainText(const QByteArray &value, int most)
 
 bool isMeetingLink(const QString &address)
 {
-    if (address.size() > 2000)
+    if (address.size() > 2000 || std::any_of(address.begin(), address.end(), [](QChar c) { return c.unicode() <= 0x20 || c.unicode() >= 0x7f; }))
         return false;
     const QUrl url(address, QUrl::StrictMode);
     if (!url.isValid() || url.scheme() != QLatin1String("https") || !url.userInfo().isEmpty() || url.port(443) != 443)
@@ -231,19 +231,22 @@ bool isMeetingLink(const QString &address)
     return false;
 }
 
-QString meetingLink(const QString &text)
+QString meetingLink(const QString &said)
 {
+    const QString text = QString(said).replace(QLatin1String("&amp;"), QLatin1String("&")); // some descriptions are HTML
     static const QString stops = QStringLiteral("<>\"'`()[]{}|\\^,;");
+    const auto isPart = [](QChar c) { return c.unicode() > 0x20 && c.unicode() < 0x7f && !stops.contains(c); };
     qsizetype at = -1;
     while ((at = text.indexOf(QLatin1String("https://"), at + 1, Qt::CaseInsensitive)) >= 0) {
         qsizetype end = at;
-        while (end < text.size() && end - at <= 2000 && !text.at(end).isSpace() && !stops.contains(text.at(end)))
+        while (end < text.size() && end - at <= 2000 && isPart(text.at(end)))
             ++end;
-        QString address = text.mid(at, end - at).replace(QLatin1String("&amp;"), QLatin1String("&"));
+        QString address = text.mid(at, end - at);
         while (!address.isEmpty() && QStringLiteral(".:!?*").contains(address.back()))
             address.chop(1);
+        address.replace(0, 8, QStringLiteral("https://"));
         if (isMeetingLink(address))
-            return QUrl(address, QUrl::StrictMode).toString(QUrl::FullyEncoded);
+            return address;
     }
     return {};
 }
@@ -280,7 +283,7 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
     // One day more than what is shown: a day ends at another time elsewhere.
     const QDate since = today.addDays(-kKeptPastDays - 1);
     Kept kept;
-    QByteArray zones, events, zone, zoneName;
+    QByteArray zones, events, zone, zoneName, part; // part: STANDARD or DAYLIGHT, in a zone
     Event event;
     enum { Outside, InEvent, InZone } where = Outside;
     int depth = 0; // of the components in that one
@@ -298,11 +301,14 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             }
         } else if (line.name == "BEGIN") {
             ++depth;
-            if (where == InZone && depth == 1 && (value == "STANDARD" || value == "DAYLIGHT"))
-                zone += "BEGIN:" + value + "\r\n";
+            if (where == InZone && depth == 1) {
+                part = value == "STANDARD" || value == "DAYLIGHT" ? value : QByteArray();
+                if (!part.isEmpty())
+                    zone += "BEGIN:" + part + "\r\n";
+            }
         } else if (line.name == "END" && depth > 0) {
-            if (where == InZone && depth == 1 && (value == "STANDARD" || value == "DAYLIGHT"))
-                zone += "END:" + value + "\r\n";
+            if (where == InZone && depth == 1 && !part.isEmpty())
+                zone += "END:" + part + "\r\n";
             --depth;
         } else if (line.name == "END" && where == InEvent) {
             where = Outside;
@@ -321,8 +327,8 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
                 zones += "BEGIN:VTIMEZONE\r\n" + zone + "END:VTIMEZONE\r\n";
         } else if (where == InEvent && depth == 0) {
             take(&event, line, me);
-        } else if (where == InZone && depth <= 1) {
-            if (line.name == "TZID")
+        } else if (where == InZone && (depth == 0 || (depth == 1 && !part.isEmpty()))) {
+            if (line.name == "TZID" && depth == 0)
                 zoneName = line.value;
             static const QList<QByteArray> known{"TZID", "X-LIC-LOCATION", "DTSTART", "RRULE", "RDATE", "TZOFFSETFROM", "TZOFFSETTO", "TZNAME"};
             if (known.contains(line.name) && line.value.size() < 4096)

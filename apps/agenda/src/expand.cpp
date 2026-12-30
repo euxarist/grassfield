@@ -18,6 +18,7 @@ namespace {
 
 constexpr qint64 kDayMs = 24 * 3600 * 1000LL;
 constexpr qint64 kLongestMs = 366 * kDayMs; // of one occurrence
+constexpr int kMostSearch = 20000;          // the seconds, minutes, hours or days libical looks at for the next time of a rule
 
 // A time as it is written: a day, a time of the clock somewhere, or a time everywhere (UTC).
 struct Moment {
@@ -361,13 +362,21 @@ private:
         // Days of the event's own clock that can touch the window.
         const QDate first = m_window.from.addDays(-2 - lasts(e) / kDayMs), last = m_window.to.addDays(2);
         // Several times a day since years ago: straight to the window. A rule that counts must be followed from its first time.
-        if (rule->count == 0 && rule->freq <= ICAL_HOURLY_RECURRENCE && e.start.date < first && !e.start.allDay)
-            icalrecur_iterator_set_start(each.get(), icalOf(first, QTime(0, 0), false));
+        const bool fromStart = rule->count != 0 || rule->freq > ICAL_HOURLY_RECURRENCE || e.start.date >= first || e.start.allDay
+            || !icalrecur_iterator_set_start(each.get(), icalOf(first, QTime(0, 0), false));
+        // After kMostSearch steps without a time libical (4.0.9) answers with the step it is at, whether the rule names it or not.
+        const qint64 step = rule->freq > ICAL_DAILY_RECURRENCE ? 0 : rule->freq == ICAL_DAILY_RECURRENCE ? 86400 : rule->freq == ICAL_HOURLY_RECURRENCE ? 3600 : rule->freq == ICAL_MINUTELY_RECURRENCE ? 60 : 1;
+        const qint64 tooFar = step * kMostSearch * std::max<int>(rule->interval, 1);
+        QDateTime before = fromStart ? QDateTime(e.start.date, e.start.time.isValid() ? e.start.time : QTime(0, 0), QTimeZone::UTC) : QDateTime(first, QTime(0, 0), QTimeZone::UTC);
         for (int found = 0; found < kMostOfOneEvent * 2 && m_budget->spend();) {
             const icaltimetype t = icalrecur_iterator_next(each.get());
             const QDate date(t.year, t.month, t.day);
             if (icaltime_is_null_time(t) || !date.isValid() || date > last)
                 return;
+            const QDateTime now(date, QTime(t.hour, t.minute, t.second), QTimeZone::UTC);
+            if (step > 0 && before.secsTo(now) >= tooFar)
+                return;
+            before = now;
             if (date < first)
                 continue;
             ++found;
@@ -447,7 +456,7 @@ QList<Occurrence> occurrences(const QByteArray &kept, const QString &source, con
     static const bool once = [] {
         icalerror_set_errors_are_fatal(false);
         ical_set_invalid_rrule_handling_setting(ICAL_RRULE_IGNORE_INVALID);
-        icallimit_set(ICAL_LIMIT_RECURRENCE_SEARCH, 20000); // the periods looked at for one repetition: a rule that names no day never ends
+        icallimit_set(ICAL_LIMIT_RECURRENCE_SEARCH, kMostSearch);
         icallimit_set(ICAL_LIMIT_RRULE_SEARCH, 2000);
         return true;
     }();
