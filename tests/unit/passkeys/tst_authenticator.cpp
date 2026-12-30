@@ -774,8 +774,9 @@ TEST(Authenticator, RemembersABoundedNumberOfChannels)
 {
     World w;
     const std::uint32_t last = std::uint32_t(CtapHid::kMaxChannels) + 1;
+    const Bytes probe = Sign{.allowed = {Bytes(32, 5)}, .up = false}.wire();
     for (std::uint32_t channel = 1; channel <= last; ++channel)
-        w.key.request(channel, Sign{.allowed = {Bytes(32, 5)}, .up = false}.wire());
+        w.key.request(channel, probe);
     EXPECT_EQ(w.answers.size(), last);
     for (const std::uint32_t known : {last, 2u}) {
         w.key.request(known, blink(true));
