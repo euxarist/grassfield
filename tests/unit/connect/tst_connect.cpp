@@ -1071,6 +1071,46 @@ namespace {
         EXPECT_TRUE(pairing(QStringLiteral("asked")));
     }
 
+    // The device's yes and the no said here cross: it does not stay paired, whether the engine's word of that yes comes after the no or before it, not read yet.
+    TEST_F(OnABus, ANoThatCrossesTheYesOfTheDeviceStands) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        client->setUnlocked(true);
+        const auto called = [this](const char* what) { return engine->calls.join(QLatin1Char('\n')).contains(QLatin1String(what)); };
+        QString    no;
+        const auto refuse = [this, &no] {
+            no = QStringLiteral("-");
+            client->answerPairing(kPhone, false, QString(), [&no](const QString& error) { no = error; });
+        };
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->calls.clear();
+        engine->move(kPhone, 3);
+        refuse();
+        EXPECT_TRUE(waitFor([&] { return called("unpair") && no.isEmpty(); }));
+        EXPECT_TRUE(pairing(QStringLiteral("none")));
+
+        // One that asks right after, and is accepted here, stays.
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
+        engine->calls.clear();
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        EXPECT_TRUE(pairing(QStringLiteral("paired")));
+        EXPECT_FALSE(called("unpair"));
+
+        engine->move(kPhone, 0);
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->calls.clear();
+        engine->silent = QStringLiteral("GetAll"); // the state is asked for, and does not come
+        engine->move(kPhone, 3);
+        ASSERT_TRUE(waitFor([&called] { return called("GetAll"); }));
+        refuse();
+        EXPECT_TRUE(waitFor([&] { return called("unpair") && no.isEmpty(); }));
+        EXPECT_FALSE(called("cancelPairing"));
+    }
+
     TEST_F(OnABus, OneQuestionAtATimeToADevice) {
         start();
         ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
