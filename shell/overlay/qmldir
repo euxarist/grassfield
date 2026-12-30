@@ -8,6 +8,7 @@ NoticeDialog 1.0 NoticeDialog.qml
 AppAboutPanel 1.0 AppAboutPanel.qml
 ForceQuitPanel 1.0 ForceQuitPanel.qml
 ResumePanel 1.0 ResumePanel.qml
+WirelessDisplayPanel 1.0 WirelessDisplayPanel.qml
 SystemMenu 1.0 SystemMenu.qml
 AppMenu 1.0 AppMenu.qml
 TrayMenu 1.0 TrayMenu.qml

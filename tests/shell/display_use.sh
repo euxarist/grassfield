@@ -43,7 +43,7 @@ panel='desc:BOE 0x0BCA' dell='desc:Dell Inc. DELL U2720Q 7XXXX'
 state() { # names of the connected displays
   python3 -I - "$tmp/state" "$@" <<'P'
 import json, sys
-known = {"eDP-1": "BOE 0x0BCA", "DP-3": "Dell Inc. DELL U2720Q 7XXXX", "HDMI-A-1": "Twin", "HDMI-A-2": "Twin"}
+known = {"eDP-1": "BOE 0x0BCA", "DP-3": "Dell Inc. DELL U2720Q 7XXXX", "HDMI-A-1": "Twin", "HDMI-A-2": "Twin", "GF-WIRELESS": ""}
 json.dump([{"id": i, "name": n, "description": known[n], "disabled": False, "mirrorOf": "none"} for i, n in enumerate(sys.argv[2:])], open(sys.argv[1], "w"))
 P
 }
@@ -104,6 +104,11 @@ conf "#use${T}mirror${T}$panel${T}$dell"
 use
 desc="a mirror whose source is not there stays an ordinary display"
 check test "$(is eDP-1)/$(calls)" = on/0
+state eDP-1 GF-WIRELESS
+conf "#use${T}off${T}$panel"
+use
+desc="a wireless display alone beside it: the display on the desk is not turned off (ADR-0118)"
+check test "$(is eDP-1)/$(is GF-WIRELESS)" = on/on
 state HDMI-A-1 HDMI-A-2
 conf "#use${T}off${T}output:HDMI-A-2"
 use

@@ -33,6 +33,7 @@ shell | Shut down, restart, sleep | menubar panel power {out} | menubar close | 
 shell | Help | menubar panel help {out} | menubar close | dialog "Help"
 shell | Mise en Place | menubar panel windowsets {out} | menubar close | dialog "Mise en Place"
 shell | Save Mise en Place | menubar panel windowsetsave {out} | menubar close | dialog "Save Mise en Place"
+shell | Wireless Display | wirelessDisplay open | menubar close | dialog "Wireless Display"
 shell | Dock item menu | dock menu 0 {out} | menubar close | popup menu "Dock item menu"
 
 # Drawn by the Overlay and not opened here: they need what they are about (a file, a program that asks, a share, a session to resume).

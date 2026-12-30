@@ -649,6 +649,8 @@ Variants {
                     return sharePicker;
                 case "resume":
                     return resumePanel;
+                case "wirelessDisplay":
+                    return wirelessDisplay;
                 case "agentRequest":
                     return agentRequest;
                 case "confirm":
@@ -841,6 +843,11 @@ Variants {
         Component {
             id: resumePanel
             ResumePanel {}
+        }
+
+        Component {
+            id: wirelessDisplay
+            WirelessDisplayPanel {}
         }
 
         Component {

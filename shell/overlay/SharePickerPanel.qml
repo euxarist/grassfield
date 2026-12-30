@@ -40,7 +40,7 @@ Dialog {
     readonly property var screens: Screens.list
     // A display's name for a person, never its connector alone (DisplayLabel).
     function displayName(connector: string): string {
-        return DisplayLabel.of(connector, root.screens, qsTranslate("AppMenuModel", "Built-in Display"));
+        return DisplayLabel.of(connector, root.screens, qsTranslate("AppMenuModel", "Built-in Display"), qsTranslate("AppMenuModel", "Wireless Display"));
     }
     readonly property var windows: Logic.ordered(SharePicker.windows, appId => Apps.nameFor(appId))
     readonly property var tiles: root.tab === "window" ? root.windows : root.screens
@@ -130,7 +130,11 @@ Dialog {
     panelWidth: Tokens.panelSharePickerWidth
 
     onRejected: SharePicker.cancel()
-    Component.onCompleted: root.remember = root.opensTicked
+    Component.onCompleted: {
+        root.remember = root.opensTicked;
+        // A display being connected without wires, when the request could not be told to be its own (SP11): chosen, and Share still asks.
+        root.chosen = SharePicker.suggested;
+    }
     // The keys that the box, the tabs and the buttons leave.
     Keys.onPressed: event => {
         if (guard.refuses(event))

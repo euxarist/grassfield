@@ -44,6 +44,9 @@ there keeps no log of its own.
 - **Backups**: your files, encrypted, to the place you chose.
 - **Agenda**: your user name and password to the calendar server you added, or the address you gave to the site that has it, every half hour
   while there is an account. Nothing in your calendars is changed.
+- **Wireless Display**: the picture, and with Google Cast the sound, of the display you chose, to the television you chose, over your local
+  network and nowhere else, until you disconnect. While its panel is open, your network is asked which televisions are there. The program
+  that speaks AirPlay keeps the pairing with each receiver on your computer.
 - **Reply in WhatsApp Web or Messenger**: opens that site; the address for WhatsApp holds your contact's phone number.
 - **Firmware updates and network checks**: the services your system uses for them (fwupd's servers, ping.archlinux.org).
 - **The install script**: packages.grassfield.site and keys.openpgp.org, for the signing key.

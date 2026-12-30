@@ -32,6 +32,9 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 - PV9. **A passkey is in the Vault and nowhere else** (`docs/specs/passkeys.md`, PK19 to PK21). Its private key is never printed, logged, passed to another program or
   shown. The journal has no site and no account: only that the Vault or the window failed, and why. What a site learns besides the public key and the signatures is the AAGUID, the same for everyone.
 
+- PV8. **Wireless Display** (`docs/specs/wireless-display.md`): the search asks the network only while its panel shows the list, and the picture goes to the receiver chosen in it, from the click to Disconnect. The shell keeps no name of
+  a receiver. The codes of the AirPlay receivers paired are kept by the program that speaks to them.
+
 ## Known limits
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
 - Agent Usage runs Omarchy's own program, which reads the sign-ins of the AI tools on this computer (`docs/specs/menubar.md`; owner decision Q-157).

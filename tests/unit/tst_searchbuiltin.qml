@@ -272,13 +272,13 @@ TestCase {
     // ---- the small tools (A11-41) ----
 
     function toolState(extra) {
-        return Object.assign({canHibernate: true, trackpad: {present: true, off: false}}, extra || {});
+        return Object.assign({canHibernate: true, wireless: "", trackpad: {present: true, off: false}}, extra || {});
     }
     function toolAct() {
-        return {timer: rec("timer"), cities: rec("cities"), hibernate: rec("hibernate"), trackpad: rec("trackpad")};
+        return {timer: rec("timer"), cities: rec("cities"), hibernate: rec("hibernate"), trackpad: rec("trackpad"), wireless: rec("wireless")};
     }
     function toolWords() {
-        return words({cities: "World Clock", citiesWords: ["time in other cities"], hibernate: "Hibernate", hibernateWords: [], trackpadOn: "Turn Trackpad On", trackpadOff: "Turn Trackpad Off", trackpadWords: [], timer: "New Timer or Reminder", timerWords: [], timerHint: "Or type it here"});
+        return words({cities: "World Clock", citiesWords: ["time in other cities"], hibernate: "Hibernate", hibernateWords: [], wirelessOn: "Connect a Wireless Display", wirelessOff: "Disconnect the Wireless Display", wirelessWords: ["television"], wirelessHint: "Show this computer’s picture on a television", trackpadOn: "Turn Trackpad On", trackpadOff: "Turn Trackpad Off", trackpadWords: [], timer: "New Timer or Reminder", timerWords: [], timerHint: "Or type it here"});
     }
 
     function test_timerField() {
@@ -307,6 +307,21 @@ TestCase {
         verify(!Commands.ordered(Commands.find(r, "sys.cities"), "time", false) && !Commands.ordered(Commands.find(r, "sys.cities"), "heure", false));
         verify(runId(r, "sys.cities"));
         compare(calls, ["cities"]);
+    }
+
+    // The wireless display: found by the words people have for it, never by "display" or "screen" alone; connected, the row ends it.
+    function test_wirelessDisplay() {
+        const off = reg(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses));
+        for (const q of ["wireless display", "cast", "airplay", "télé", "écran sans fil"])
+            verify(Commands.match(off, q)[0].cmd.id === "sys.wireless" && Commands.ordered(Commands.match(off, q)[0].cmd, q, false), q);
+        for (const q of ["display", "screen", "écran"])
+            verify(!Commands.ordered(Commands.find(off, "sys.wireless"), q, false), q);
+        runId(off, "sys.wireless");
+        const on = reg(Builtin.toolCommands(toolWords(), toolState({wireless: "Living Room"}), toolAct(), refuses));
+        compare(Commands.find(on, "sys.wireless").title, "Disconnect the Wireless Display");
+        compare(Commands.find(on, "sys.wireless").subtitle, "Living Room");
+        runId(on, "sys.wireless");
+        compare(calls, ["wireless:true", "wireless:false"]);
     }
 
     // The trackpad: naming it never turns it off, asking for it does; only where there is one.

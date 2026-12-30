@@ -196,6 +196,8 @@ Scope {
             calmHour: qsTr("Calm for 1 Hour"), calmTomorrow: qsTr("Calm Until Tomorrow"),
             calmName: qsTr("calm"), calmWords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("focus"), qsTr("silence"), qsTr("notifications")],
             cities: qsTr("World Clock"), citiesWords: [qsTr("time in other cities"), qsTr("time zones")], citiesHint: qsTr("Time and weather of your cities (weather from wttr.in)"),
+            wirelessOn: qsTr("Connect a Wireless Display"), wirelessOff: qsTr("Disconnect the Wireless Display"), wirelessWords: [qsTr("television"), qsTr("cast")],
+            wirelessHint: qsTr("Show this computer’s picture on a television"),
             hibernate: qsTr("Hibernate"), hibernateWords: [qsTr("hibernation")],
             trackpadOn: qsTr("Turn Trackpad On"), trackpadOff: qsTr("Turn Trackpad Off"), trackpadWords: [qsTr("trackpad"), qsTr("touchpad")],
             timer: qsTr("New Timer or Reminder"), timerWords: [qsTr("timer"), qsTr("reminder"), qsTr("alarm")], timerHint: qsTr("Or type it here: “timer 10 min”, “reminder 3 pm call Awa”"),
@@ -289,10 +291,12 @@ Scope {
         };
         const stateTools = {
             canHibernate: Power.canHibernate,
+            wireless: WirelessDisplay.busy ? WirelessDisplay.name : "",
             trackpad: {present: Touchpad.present, off: Touchpad.off}
         };
         const actTools = {
             cities: () => Shortcuts.deliver({target: "menubar", fn: "open", args: ["worldclock", root.screenName]}),
+            wireless: on => on ? WirelessDisplay.openOn(root.screenName) : WirelessDisplay.disconnectNow(),
             hibernate: () => Power.hibernateNow(),
             trackpad: off => Touchpad.setOff(off),
             timer: () => Countdowns.openField(root.screenName)

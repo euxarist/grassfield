@@ -177,11 +177,12 @@ Singleton {
         send(Ongoing.lockLine(SessionState.locked));
     }
 
-    // An agent the person lets change things (ADR-0094 D-5): an entry that ends with the shell's word alone. {id: what its button does}.
+    // An agent the person lets change things (ADR-0094 D-5), a display connected without wires (ADR-0118): entries that end with the shell's
+    // word alone. {id: what its button does}.
     property var own: ({})
     property int ownCount: 0
 
-    // Shows an entry ({title, subtitle, actions}) and returns its id; `act` runs on its button.
+    // Shows an entry ({title, subtitle, actions, kind}) and returns its id; `act` runs on its button.
     function showOwn(entry: var, act: var): string {
         root.ownCount++;
         const item = Ongoing.agreementItem(Object.assign({

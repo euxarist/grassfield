@@ -556,6 +556,20 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.21.9** **La personne reste maîtresse de ses clés** : elle les voit, les nomme et les oublie. Grassfield dit ce que perdre l'ordinateur ferait perdre, et conseille un autre moyen de connexion.
 - **R-6.21.10** Une vraie clé de sécurité ou le téléphone restent utilisables à côté.
 
+### 6.23 Écran sans fil (ADR-0118)
+
+*Ajouté* (Q-174) : montrer l'image de l'ordinateur sur un téléviseur, sans câble. Le détail est dans `docs/specs/wireless-display.md`.
+
+- **R-6.23.1** **Étendre ou recopier.** On choisit un téléviseur dans une liste, puis ce qu'il montre : un écran de plus, à droite des autres, ou l'image de l'écran qu'on regarde. Seuls les appareils capables de montrer un écran sont dans la liste.
+- **R-6.23.2** **Éteint, rien ne tourne** : ni recherche sur le réseau, ni port, ni programme. On ne cherche que panneau ouvert ; un programme ne travaille que pendant une connexion.
+- **R-6.23.3** **Tout est rendu à la fin** : demandée, ratée, téléviseur éteint, programme en panne, shell relancé, session fermée. L'écran de plus disparaît, et ses fenêtres reviennent sur les autres.
+- **R-6.23.4** **Un seul clic suffit, et il ne vaut qu'une fois.** L'écran choisi dans notre panneau n'est pas redemandé par la fenêtre de partage. Au moindre doute sur qui demande, cette fenêtre s'ouvre et attend la personne.
+- **R-6.23.5** **On le voit tant que cela dure** : l'indicateur de partage et l'activité en cours de la barre des menus, avec « Déconnecter ».
+- **R-6.23.6** **Des mots honnêtes** : l'image arrive avec un peu de retard ; c'est fait pour un film ou des diapositives, pas pour un jeu. Un échec dit pourquoi, et quoi faire.
+- **R-6.23.7** **Le programme qui parle aux téléviseurs s'installe si on le veut**, depuis Réglages, comme les autres programmes facultatifs. Il est derrière un seul service, pour qu'on puisse en changer.
+- **R-6.23.8** Grassfield n'ouvre pas le pare-feu de lui-même : quand un téléviseur AirPlay en a besoin, le panneau dit quels ports ouvrir, au réseau local seulement.
+- **R-6.23.9** Miracast attend un essai sur de vrais appareils ; il viendra derrière le même service.
+
 ---
 
 ## 7. Comportements et interactions

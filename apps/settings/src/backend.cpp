@@ -725,6 +725,16 @@ void Backend::askShellForLayoutEditor(const QString &tag)
     start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("layouts"), QStringLiteral("edit")}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
+void Backend::askShellForWirelessDisplay(bool on, const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    const QString function = on ? QStringLiteral("open") : QStringLiteral("disconnect"); // i18n-ignore: the shell's IPC
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("wirelessDisplay"), function}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
 void Backend::askShellForModels(const QString &tag)
 {
     QProcessEnvironment env;

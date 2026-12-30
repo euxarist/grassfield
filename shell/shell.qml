@@ -418,6 +418,13 @@ ShellRoot {
         property: "backlight"
         value: Brightness.deviceAvailable ? {device: Brightness.device, level: Brightness.deviceLevel} : null
     }
+    // The display connected without wires (docs/specs/wireless-display.md): Settings says it, and ends it. Reading it starts the service, which
+    // removes what a shell that died left behind.
+    Binding {
+        target: Displays
+        property: "wireless"
+        value: WirelessDisplay.busy ? {phase: WirelessDisplay.phase, name: WirelessDisplay.name} : null
+    }
     // A display without a mode is read again on a timer only where no one sees the reload's flash (audit SC-05).
     Binding {
         target: Displays

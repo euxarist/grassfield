@@ -5,6 +5,7 @@ import qs.services
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import "../lib/WirelessOutput.js" as WirelessOutput
 
 // The main display (ADR-0044): the output that holds the Dock, the desktop icons
 // and the notification banners. Chosen in Settings > Displays (`displays.main`: one remembered choice per set of connected
@@ -23,7 +24,8 @@ Singleton {
     id: root
 
     readonly property string devScreen: Mode.devValue("DESKTOP_SCREEN")
-    readonly property var names: Screens.names
+    // Without the output of a wireless display: never the main one, and no part of a remembered set (ADR-0118).
+    readonly property var names: WirelessOutput.others(Screens.names)
     // The outputs with their identity, and whether every one has been described by Hyprland.
     readonly property var live: DisplayRole.connected(root.names, Displays.described)
     // The wait for Hyprland's answer is over without it.

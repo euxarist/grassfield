@@ -44,6 +44,12 @@ Singleton {
     property var asks: []
     // The app that asks keeps the choice until it quits, whatever the box says: the panel tells it (SP10c).
     readonly property bool keptUntilQuit: Logic.untilItQuits(root.asks)
+    // The share the person has already chosen elsewhere (SP11), {output, pid, until}, or null: a display they connect without wires. Given at
+    // their click, for the one program that does it (allowOnce). Its request, and no other, is answered without the panel, once.
+    property var leave: null
+    // Whose the current request is, while that is asked; and the display the panel opens on when it cannot be known.
+    property bool judging: false
+    property string suggested: ""
     // The panel was shown for the current request.
     property bool shown: false
     // The handles of the listed windows that hide themselves from capture (no_screen_share; step 7b): greyed, never chosen.
@@ -96,6 +102,10 @@ Singleton {
         const line = Logic.selection(kind, value, remember || root.keptUntilQuit, root.outputs(), root.windows, root.sizes(), root.blockedKnown ? root.blocked : null);
         if (line === "" || root.current === null)
             return;
+        root.answer(kind, value, line);
+    }
+
+    function answer(kind: string, value: string, line: string): void {
         const w = kind === "window" ? root.windows.find(x => x.handle === value) : null;
         root.pending = root.pending.concat([{
                 at: Date.now(),
@@ -133,6 +143,9 @@ Singleton {
         root.blocked = [];
         root.blockedKnown = false;
         root.shown = false;
+        root.judging = false;
+        root.suggested = "";
+        callerWait.stop();
         connectDeadline.stop();
         if (wasShown && Popups.kind === "sharePicker")
             Popups.close();
@@ -140,7 +153,7 @@ Singleton {
 
     // A line on a request's channel; a channel that is not the current request's says nothing.
     function received(sock: Socket, line: string): void {
-        if (sock === null || sock !== root.channel || root.current === null || root.shown)
+        if (sock === null || sock !== root.channel || root.current === null || root.shown || root.judging)
             return;
         const options = Logic.parseOptions(line, root.current.id);
         if (options !== null) {
@@ -151,12 +164,97 @@ Singleton {
         if (listed === null)
             return;
         root.windows = listed;
-        root.shown = true;
         connectDeadline.stop();
+        if (root.leave !== null && Date.now() <= root.leave.until) {
+            root.judging = true;
+            root.judgeBy = Date.now() + root.judgeMs;
+            root.judge();
+            return;
+        }
+        root.show();
+    }
+
+    function show(): void {
+        root.judging = false;
+        root.shown = true;
         root.askBlocked();
         Popups.openCentered("sharePicker", {}, "");
         if (Popups.kind !== "sharePicker")
             root.cancel();
+    }
+
+    // ---- The share already chosen (SP11) ----
+
+    // `output` may go to the program `pid`, which the person has just asked to show it (a click, then this): one answer, within leaveMs.
+    function allowOnce(output: string, pid: int): void {
+        root.leave = {output: output, pid: pid, until: Date.now() + root.leaveMs};
+    }
+
+    function forbid(): void {
+        root.leave = null;
+    }
+
+    // From the click to the program's request: it looks at what this computer can encode first.
+    readonly property int leaveMs: 10000
+    // How long the request's owner may take to be known; the stand-in waits 15 s.
+    readonly property int judgeMs: 2500
+    property double judgeBy: 0
+
+    // Whose the current request is. One that is not known opens the panel, on that display; another program's opens it as ever.
+    function judge(): void {
+        if (!root.judging || root.current === null)
+            return;
+        const state = root.leave === null || Date.now() > root.judgeBy ? "no" : Logic.whose(root.asks);
+        if (state === "no") {
+            root.suggested = root.leave !== null ? root.leave.output : "";
+            root.leave = null;
+            root.show();
+        } else if (state === "ask" && !callerQuery.running) {
+            callerQuery.forId = root.current.id;
+            callerQuery.ask = root.asks[0];
+            callerQuery.command = ["sh", Quickshell.shellPath("services/portal-caller.sh"), root.asks[0].app];
+            callerQuery.running = true;
+        }
+        if (root.judging)
+            callerWait.restart();
+    }
+
+    function judged(id: string, ask: var, said: string): void {
+        if (!root.judging || root.current === null || root.current.id !== id)
+            return;
+        const asker = Logic.caller(root.leave, ask, said);
+        // Still the only one that waits: xdph asks for one share at a time.
+        const alone = root.asks.length === 1 && root.asks[0].cookie === ask.cookie && root.asks[0].from === ask.from;
+        if (asker === "other" && alone) {
+            root.show();
+            return;
+        }
+        const output = root.leave !== null && Date.now() <= root.leave.until ? root.leave.output : "";
+        // Never the flag of a lasting choice: the next time is another click.
+        const line = asker === "ours" && alone ? Logic.selection("screen", output, false, root.outputs(), [], null, null) : "";
+        root.leave = null;
+        if (line !== "") {
+            console.info("grassfield: the display connected without wires is shared, as the person asked");
+            root.answer("screen", output, line);
+            return;
+        }
+        root.suggested = output;
+        root.show();
+    }
+
+    Timer {
+        id: callerWait
+        interval: 50
+        onTriggered: root.judge()
+    }
+
+    Process {
+        id: callerQuery
+        property string forId: ""
+        property var ask: null
+        stdout: StdioCollector {
+            onStreamFinished: root.judged(callerQuery.forId, callerQuery.ask, text)
+        }
     }
 
     // Which listed windows hide themselves from capture: Hyprland's effective rule, one getprop per window with an address, 16
@@ -334,6 +432,8 @@ Singleton {
             return JSON.stringify({
                 open: root.current !== null,
                 shown: root.shown,
+                leave: root.leave !== null,
+                suggested: root.suggested,
                 connected: root.channel !== null && root.channel.connected,
                 channels: root.channels,
                 popup: Popups.kind,

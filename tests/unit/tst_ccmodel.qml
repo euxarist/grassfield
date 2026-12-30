@@ -177,6 +177,15 @@ TestCase {
         compare(Model.closingCols(4), 4);
     }
 
+    // Wireless Display never makes the panel a row higher on a small display.
+    function test_aTileThatCanBeLeftOut() {
+        for (let cells = 0; cells <= 26; cells += 2) {
+            verify(Model.spareTile(cells, true), "a display with room");
+            const rows = n => Math.ceil((n + Model.closingCols(n)) / 4);
+            compare(Model.spareTile(cells, false), rows(cells + 2) === rows(cells), cells + " cells");
+        }
+    }
+
     // M6 (UI audit of 2026-12-12): the panel's height glides when a detail opens or closes, a list's height glides when it gains
     // or loses rows (one owner per change, motion.normal on the standard curve; at once under Reduce Motion), and the lists hold
     // their order while the pointer or the keyboard is on them.

@@ -47,6 +47,9 @@ programme qui y répond ne tient aucun journal.
 - **Sauvegardes** : vos fichiers, chiffrés, vers l'emplacement que vous avez choisi.
 - **Agenda** : votre nom d'utilisateur et votre mot de passe au serveur de calendriers que vous avez ajouté, ou l'adresse que vous avez donnée
   au site qui l'héberge, toutes les demi-heures tant qu'il y a un compte. Rien n'est changé dans vos calendriers.
+- **Écran sans fil** : l'image, et avec Google Cast le son, de l'écran que vous avez choisi, au téléviseur que vous avez choisi, par votre
+  réseau local et nulle part ailleurs, jusqu'à ce que vous le déconnectiez. Tant que son panneau est ouvert, votre réseau est interrogé pour
+  trouver les téléviseurs. Le programme qui parle AirPlay garde sur votre ordinateur l'appairage avec chaque appareil.
 - **Répondre dans WhatsApp Web ou Messenger** : ouvre ce site ; l'adresse de WhatsApp contient le numéro de téléphone de votre contact.
 - **Micrologiciels et vérification du réseau** : les services que votre système utilise pour cela (les serveurs de fwupd,
   ping.archlinux.org).

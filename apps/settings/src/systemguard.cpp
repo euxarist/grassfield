@@ -819,6 +819,9 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add rclone"), // i18n-ignore: a command
                                         // Displays > Turn the picture with the computer: what reads the sensor.
                                         QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
+                                        // Displays > Wireless display: Google Cast, and AirPlay (ADR-0118).
+                                        QStringLiteral("omarchy-pkg-add cast-helper"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-pkg-add doubletake"), // i18n-ignore: a command
                                         // Sharing > Share the Connection: what gives the devices their addresses and names.
                                         QStringLiteral("omarchy-pkg-add dnsmasq"), // i18n-ignore: a command
                                         // Network > Firewall > Turn On…: ufw is installed by Omarchy, and only root starts it.

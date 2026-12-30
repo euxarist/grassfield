@@ -172,6 +172,15 @@ Singleton {
         }
     }
 
+    // A wireless display that went (WirelessDisplay).
+    Connections {
+        target: WirelessDisplay
+
+        function onSaid(text: string, symbol: string): void {
+            root.showNotice(text, symbol);
+        }
+    }
+
     Connections {
         target: WorkGroups
 
