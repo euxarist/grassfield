@@ -8553,6 +8553,13 @@
         <source>Commands are still running in terminals: %1. They will be stopped.</source>
         <translation>Des commandes tournent encore dans des terminaux&#xa0;:&#xa0;%1. Elles seront arrêtées.</translation>
     </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et %n autre</numerusform>
+            <numerusform>et %n autres</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>

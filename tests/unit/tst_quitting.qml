@@ -24,10 +24,18 @@ TestCase {
     function test_aPanelGoesWithTheWindowThatOpenedIt() {
         const main = {}, panel = {}, second = {}, elsewhere = {};
         const ownerOf = w => w === panel ? main : w;
-        compare(Quitting.counted([main], ownerOf), 1);
-        compare(Quitting.counted([main, panel], ownerOf), 1);
-        compare(Quitting.counted([main, panel, second], ownerOf), 2);
-        compare(Quitting.counted([main, second], w => w === second ? elsewhere : w), 2, "an opener that is not asked to close hides nothing");
+        compare(Quitting.counted([main], ownerOf).length, 1);
+        compare(Quitting.counted([main, panel], ownerOf).length, 1);
+        compare(Quitting.counted([main, panel, second], ownerOf).length, 2);
+        compare(Quitting.counted([main, second], w => w === second ? elsewhere : w).length, 2, "an opener that is not asked to close hides nothing");
+    }
+
+    function test_theQuestionNamesAFewWindows() {
+        const windows = ["One", "", "Three", "Four", "Five"].map(t => ({title: t}));
+        compare(Quitting.named(windows.slice(0, 3), 3, "App").titles, ["One", "App", "Three"]);
+        compare(Quitting.named(windows.slice(0, 3), 3, "App").more, 0);
+        compare(Quitting.named(windows, 3, "App").titles.length, 3);
+        compare(Quitting.named(windows, 3, "App").more, 2);
     }
 
     function test_aWindowClosedMeanwhileIsLeftAlone() {

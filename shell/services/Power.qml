@@ -80,12 +80,14 @@ Singleton {
     // Quit of an application: its `windows` are asked to close (never a kill). Several ask first, for one key closes them all: true when
     // the question was put, on `screen` (none: the active display). Return quits: an app with unsaved work still asks for itself.
     function quitApp(windows: var, screen): bool {
-        const count = Quitting.counted(windows, w => Compositor.ownerOf(w));
-        if (!Quitting.asks(count)) {
+        const counted = Quitting.counted(windows, w => Compositor.ownerOf(w));
+        if (!Quitting.asks(counted.length)) {
             windows.forEach(w => Compositor.close(w));
             return false;
         }
-        Popups.confirm(qsTranslate("Power", "Quit “%1”?").arg(Apps.nameFor(Compositor.appIdOf(windows[0]))), qsTranslate("Power", "Its %n windows will close.", "", count), qsTranslate("Power", "Quit"), "quitapp", {windows: windows.slice()}, false, screen ?? "");
+        const appId = Compositor.appIdOf(windows[0]);
+        const name = Apps.nameFor(appId);
+        Popups.confirm(qsTranslate("Power", "Quit “%1”?").arg(name), qsTranslate("Power", "Its %n windows will close.", "", counted.length), qsTranslate("Power", "Quit"), "quitapp", {windows: windows.slice(), appId: appId, name: name, named: Quitting.named(counted, 3, name)}, false, screen ?? "");
         return true;
     }
 
