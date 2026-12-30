@@ -1378,8 +1378,8 @@ screen): NOT VERIFIED.
     (`systemctl --no-ask-password suspend`: refused, no authorization sheet waits behind the lock), and only once the compositor says that the
     lock is on every display (the stand-in's `lock status`, waited for for 15 s): a security process that did not answer is being replaced
     then, and a computer that slept unlocked would show its session when the lid opens. The shell has 20 s to say the choice, asked again while
-    it starts. Refused (a Store installation or Software Update holds the sleep), not locked yet (the lock is asked for again), or without an answer,
-    all of it is done again every minute, until the lid opens or closes anew.
+    it starts. Refused (a Store installation or Software Update holds the sleep), not locked yet (the lock is asked for again), or without an answer
+    of the shell or to any one of logind's questions, all of it is done again every minute, until the lid opens or closes anew.
     Never when logind sleeps by itself, with an external display, with the lid open again, while a program holds `handle-lid-switch`, nor
     on a monitor event (a resume under a closed lid does not put the computer back to sleep). So an external display unplugged under a closed
     lid, on the power adapter, locks the session and leaves the computer on.

@@ -158,6 +158,20 @@ logind() { # <property of its manager>: the value, without its type and its quot
   printf '%s\n' "${value//\"/}"
 }
 
+# What logind does with a closed lid by itself, on the power source in use. It fails when one of the questions has no answer: that is not
+# "nothing", nor the answer of the other question.
+lid_of_logind() {
+  local plugged action=""
+  plugged=$(logind OnExternalPower) || return 1
+  if [[ $plugged == true ]]; then
+    action=$(logind HandleLidSwitchExternalPower) || return 1
+  fi
+  if [[ -z $action ]]; then
+    action=$(logind HandleLidSwitch) || return 1
+  fi
+  [[ -n $action ]] && printf '%s\n' "$action"
+}
+
 # The shell's answer to "what does the lid do?" (sleep, stay or auto). The session is locked by then, and a computer that is slow, or whose
 # shell is starting again, must not stay on in a bag: asked again until it answers, for CHOICE_WAIT seconds in all.
 lid_choice() {
@@ -195,16 +209,14 @@ locked() {
 # every SLEEP_AGAIN seconds, until the computer slept, the lid opened (or closed anew: the later call then asks, not this one), the choice is
 # another one, or logind sleeps by itself.
 sleep_if_chosen() {
-  local mine="$$.$RANDOM" choice action
+  local mine="$$.$RANDOM" choice action blocked
   printf '%s\n' "$mine" >"$ASKED" 2>/dev/null || return 0
   while :; do
     choice=$(lid_choice)
     [[ $choice == stay || $choice == auto ]] && return 0
-    action=""
-    [[ $(logind OnExternalPower) == true ]] && action=$(logind HandleLidSwitchExternalPower)
-    [[ -n $action ]] || action=$(logind HandleLidSwitch)
+    action=$(lid_of_logind)
     [[ -z $action || $action == ignore || $action == lock ]] || return 0
-    if [[ $choice == sleep && -n $action && $(logind BlockInhibited) != *handle-lid-switch* ]]; then
+    if [[ $choice == sleep && -n $action ]] && blocked=$(logind BlockInhibited) && [[ $blocked != *handle-lid-switch* ]]; then
       if locked; then
         still_closed "$mine" || return 0
         timeout -k 1 30 systemctl --no-ask-password suspend 2>/dev/null && return 0

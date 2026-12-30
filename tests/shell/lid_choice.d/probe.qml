@@ -49,6 +49,8 @@ ShellRoot {
         [() => {}, 400],
         [() => {
                 root.check("nothing is held by default", !LidChoice.held && root.said() === "");
+                root.check("grassfield-lid is told nothing while the power source is not known: " + LidChoice.answer, LidChoice.answer === "");
+                root.lid.tKnown = true;
                 root.lid.tOnPower = "stay";
             }, 700],
         [() => {
@@ -99,7 +101,10 @@ ShellRoot {
                 root.lid.tOnBattery = false;
                 root.lid.tOnPower = "sleep";
             }, 700],
-        [() => root.check("Sleep on the adapter: not held there: " + root.said(), !LidChoice.held && root.said().endsWith(" end")), 0],
+        [() => {
+                root.check("Sleep on the adapter: not held there: " + root.said(), !LidChoice.held && root.said().endsWith(" end"));
+                root.check("what grassfield-lid is told, without a settings file: " + LidChoice.answer, LidChoice.answer === "sleep");
+            }, 0],
         [() => root.lid.tOnPower = "stay", 700]
     ]
 

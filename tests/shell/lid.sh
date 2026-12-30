@@ -48,6 +48,11 @@ EOF
 cat >"$tmp/bin/busctl" <<'EOF'
 #!/bin/sh
 for last; do :; done
+# FAKE_MUTE: this property's question fails, as many times as FAKE_MUTED says.
+if [ "$last" = "${FAKE_MUTE:-}" ] && [ "$(cat "$FAKE_DIR/muted" 2>/dev/null | wc -l)" -lt "${FAKE_MUTED:-1}" ]; then
+  echo x >>"$FAKE_DIR/muted"
+  exit 1
+fi
 case $last in
   OnExternalPower) echo "b ${FAKE_PLUGGED:-false}" ;;
   HandleLidSwitch) echo "s \"${FAKE_LID-suspend}\"" ;;
@@ -240,6 +245,15 @@ check asks_sleep 0
 desc="logind does not say what it does: not asked"
 reset; LIMIT=4 FAKE_LID="" FAKE_LID_POWER="" FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed || true
 check asks_sleep 0
+desc="one question that logind does not answer is not an answer: asked again, then asked to sleep once"
+for silent in OnExternalPower HandleLidSwitchExternalPower BlockInhibited; do
+  reset; rm -f "$tmp/muted"; FAKE_MUTE=$silent FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+  check bash -c '[[ $(wc -l <"$1/muted") == 1 && $(grep -c "^systemctl" "$1/calls.log") == 1 ]]' _ "$tmp"
+done
+desc="whether a program holds the lid is not known: never asked"
+reset; rm -f "$tmp/muted"; LIMIT=4 FAKE_MUTE=BlockInhibited FAKE_MUTED=99 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed || true
+check asks_sleep 0
+rm -f "$tmp/muted"
 desc="the security process does not answer: no sleep before the lock its stand-in puts up is seen"
 reset; WAITS="2 10 1" FAKE_LOCK=fail FAKE_SECURE=4 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
 check bash -c '[[ $(wc -l <"$1/status.log") == 4 && $(tail -n 1 "$1/calls.log") == "systemctl --no-ask-password suspend" ]] && grep -qx "fallback lock lock" "$1/calls.log"' _ "$tmp"

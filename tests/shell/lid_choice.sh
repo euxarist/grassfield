@@ -5,7 +5,9 @@
 #  - "Stay on" on battery alone is held on the adapter already, where logind leaves the computer on: unplugged, there is no time to take it;
 #  - and only while this person's session is the one on the screen: at the login screen or in another person's session it is given back;
 #  - it is the lid's lock and no other: sleep, idle and the power key are never held;
-#  - the choice said to grassfield-lid (IPC "lid choice") is the one for the power source in use;
+#  - the choice said to grassfield-lid (IPC "lid choice") is the one for the power source in use, said once that source is known, and without
+#    a settings file too (there is none here);
+#  - what logind does on the adapter is asked again when it did not answer;
 #  - a shell that is killed leaves nothing held;
 #  - in a dev session nothing is held at all; and nothing under shell/security/ knows this choice (the lid locks the session either way).
 # No compositor, no bus. Plain shell test: PASS/FAIL lines, non-zero on failure.
@@ -41,7 +43,8 @@ for name, old, new in (
      "Logic.holds(true, root.tOnBattery, root.tChoice, root.tOnPower, "),
     ("LidChoice.qml", 'Settings.energyLidOnBattery === "stay" || Settings.energyLidOnPower === "stay"', 'root.tChoice === "stay" || root.tOnPower === "stay"'),
     ("LidChoice.qml", "    property bool held: false\n",
-     "    property bool held: false\n    property bool tOnBattery: false\n    property string tChoice: \"sleep\"\n    property string tOnPower: \"sleep\"\n"),
+     "    property bool held: false\n    property bool tOnBattery: false\n    property bool tKnown: false\n    property string tChoice: \"sleep\"\n    property string tOnPower: \"sleep\"\n"),
+    ("LidChoice.qml", "Battery.device !== null && Battery.device.ready", "root.tKnown"),
     ("LidLogic.js", "var AGAIN_MS = 5000;", "var AGAIN_MS = 300;"),
 ):
     text = open(f"{base}/{name}").read()
@@ -74,9 +77,10 @@ cat >"$tmp/bin/gdbus" <<EOF
 echo "The name org.freedesktop.login1 is owned by :1.5"
 exec tail -n 0 -F "$tmp/seat" 2>/dev/null
 EOF
-# logind's own rule on the power adapter, as Omarchy sets it.
+# logind's own rule on the power adapter, as Omarchy sets it; the first question has no answer.
 cat >"$tmp/bin/busctl" <<EOF
 #!/bin/bash
+[[ -e "$tmp/asked" ]] || { : >"$tmp/asked"; exit 1; }
 [[ \$* == *"HandleLidSwitchExternalPower HandleLidSwitch" ]] && printf 's "ignore"\ns "suspend"\n'
 EOF
 chmod +x "$tmp"/bin/*

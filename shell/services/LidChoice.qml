@@ -20,8 +20,9 @@ Singleton {
     id: root
 
     readonly property string choice: Logic.choice(Battery.present, Battery.onBattery, Settings.energyLidOnBattery, Settings.energyLidOnPower)
-    // grassfield-lid is told nothing until the power source and the settings are known (it asks again).
-    readonly property string answer: Battery.device !== null && Battery.device.ready && Settings.validRead ? root.choice : ""
+    // grassfield-lid is told nothing until the power source is known and the settings were read (it asks again). A file that is not there, or
+    // that cannot be read any more, is an answer too: the defaults, or the last good choice, which `wanted` follows as well.
+    readonly property string answer: Battery.device !== null && Battery.device.ready && Settings.loaded ? root.choice : ""
     readonly property bool wanted: root.here && Logic.holds(Battery.present, Battery.onBattery, Settings.energyLidOnBattery, Settings.energyLidOnPower, root.rule)
     // What logind does by itself on the power adapter ("" until read).
     property string rule: ""
@@ -98,7 +99,12 @@ Singleton {
         id: ruleOnPower
         command: ["timeout", "-k", "1", "10", "busctl", "--system", "get-property", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "HandleLidSwitchExternalPower", "HandleLidSwitch"]
         stdout: StdioCollector {
-            onStreamFinished: root.rule = Logic.ruleOnPower(text)
+            onStreamFinished: {
+                root.rule = Logic.ruleOnPower(text);
+                // No answer: asked again, as for who is on the screen.
+                if (root.rule === "" && seat.running)
+                    lookAgain.restart();
+            }
         }
     }
 
