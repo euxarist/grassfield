@@ -83,6 +83,10 @@ need(not section(BROKER, "Install"), f"{BROKER.name}: it can be enabled, so it c
 started = [line.strip() for line in code(INSTALL) if "systemctl" in line and "passkeys" in line]
 need(len(started) == 2 and " start grassfield-passkeys-broker.socket " in started[0] and " stop " in started[1], f"the scriptlet does something else: {started}")
 
+text = INSTALL.read_text(encoding="utf-8")
+need('systemd_here() { [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ]; }' in text and "  systemd_here || return 0\n  systemctl" in text and "  if systemd_here; then\n    systemctl" in text,
+     "the scriptlet may reach the systemd of whoever runs a test that reads it")
+
 # The broker's limits.
 unit = section(BROKER, "Service")
 for line in ("DynamicUser=yes", "OpenFile=/dev/uhid:uhid", "DevicePolicy=closed", "DeviceAllow=/dev/uhid rw", "CapabilityBoundingSet=", "AmbientCapabilities=",

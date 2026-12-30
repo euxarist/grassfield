@@ -13,10 +13,13 @@ say() {
   esac
 }
 
+# systemd runs here, and this is pacman, which is root: the tests that read this file as somebody else reach no unit of the computer.
+systemd_here() { [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ]; }
+
 # The socket behind which the passkeys' broker waits (ADR-0117 D2) is there from the next start of the computer by itself; from now on too, when
 # systemd runs here. Nothing runs behind it before somebody turns passkeys on. An administrator who masked it keeps it masked: start then fails.
 passkeys_socket() {
-  [ -d /run/systemd/system ] || return 0
+  systemd_here || return 0
   systemctl --no-ask-password start grassfield-passkeys-broker.socket >/dev/null 2>&1 || true
 }
 
@@ -83,7 +86,7 @@ post_upgrade() {
 
 pre_remove() {
   # The passkeys' socket and the device behind it, if somebody uses it now.
-  if [ -d /run/systemd/system ]; then
+  if systemd_here; then
     systemctl --no-ask-password stop grassfield-passkeys-broker.socket 'grassfield-passkeys-broker@*.service' >/dev/null 2>&1 || true
   fi
   # No [grassfield] line, no /etc/pacman.d/grassfield.conf and no trusted Grassfield key are left behind: an Include whose
