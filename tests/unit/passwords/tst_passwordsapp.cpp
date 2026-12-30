@@ -389,6 +389,16 @@ TEST_F(PasswordsAppTest, AnEditOfThePasswordKeepsTheItem)
     app->save(s("ana"), s("third"));
     settle();
     EXPECT_EQ(vault.log.size(), 1);
+    // Deleted elsewhere while the sheet was open: said, so that the sheet does not wait.
+    app->edit();
+    answer(Answer::Granted);
+    vault.kept.remove(work);
+    app->refresh();
+    settle();
+    said.clear();
+    app->save(s("ana"), s("third"));
+    EXPECT_EQ(said.size(), 1);
+    EXPECT_EQ(saved, 1);
 }
 
 TEST_F(PasswordsAppTest, AnotherUserNameIsAnotherItemWithTheSameAttributes)

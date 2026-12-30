@@ -457,8 +457,11 @@ void PasswordsApp::edit()
 void PasswordsApp::save(const QString &user, const QString &password)
 {
     const Entry *entry = find(m_current);
-    if (!entry || entry->kind != kLogin || m_editing != m_current)
+    if (!entry || entry->kind != kLogin || m_editing != m_current) {
+        // (deleted elsewhere while the sheet was open)
+        emit failed(tr("This password is no longer in the Vault."));
         return;
+    }
     const Entry before = *entry;
     const auto finish = [this](Result result) {
         say(result);
