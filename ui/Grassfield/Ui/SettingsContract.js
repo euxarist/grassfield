@@ -4,6 +4,8 @@
 .import "DisplayRole.js" as DisplayRole
 .import "DisplayScope.js" as DisplayScope
 .import "NotificationPrefs.js" as NotificationPrefs
+.import "ProfileRules.js" as ProfileRules
+.import "WorkGroupRules.js" as WorkGroupRules
 
 // The contract version of grassfield.json.
 const VERSION = 1;
@@ -56,6 +58,8 @@ const DEFAULTS = {
     "windows.tilingLayouts": true,
     "windows.tilingSuggestions": true,
     "windows.tilingGroups": true,
+    "windows.groups.auto": false,
+    "windows.groups.apps": [],
     "windows.stages": false,
     "windows.rebuildExtension": false,
     "notifications.previews": "unlocked",
@@ -68,6 +72,8 @@ const DEFAULTS = {
     "calm.until": 420,
     "calm.days": "everyDay",
     "calm.allowedApps": [],
+    "profiles.active": "",
+    "profiles.list": [{"id": "work", "name": "", "calm": "leave", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": false, "groups": "on", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}, {"id": "development", "name": "", "calm": "on", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": false, "groups": "on", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}, {"id": "meeting", "name": "", "calm": "on", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": true, "groups": "leave", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}, {"id": "personal", "name": "", "calm": "leave", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": false, "groups": "leave", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}],
     "lock.idleMinutes": 5,
     "lock.displayOffBattery": 2,
     "lock.displayOffPower": 10,
@@ -260,6 +266,8 @@ const ALL_DEFAULTS = {
     "windows.activeLayouts.displays": [],
     "windows.activeLayouts.desktops": [],
     "windows.sets": [],
+    "windows.groups.auto": false,
+    "windows.groups.apps": [],
     "windows.stages": false,
     "windows.rebuildExtension": false,
     "notifications.previews": "unlocked",
@@ -272,6 +280,8 @@ const ALL_DEFAULTS = {
     "calm.until": 420,
     "calm.days": "everyDay",
     "calm.allowedApps": [],
+    "profiles.active": "",
+    "profiles.list": [{"id": "work", "name": "", "calm": "leave", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": false, "groups": "on", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}, {"id": "development", "name": "", "calm": "on", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": false, "groups": "on", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}, {"id": "meeting", "name": "", "calm": "on", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": true, "groups": "leave", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}, {"id": "personal", "name": "", "calm": "leave", "apps": [], "appearance": "leave", "wallpaper": null, "dock": false, "awake": false, "groups": "leave", "set": "", "hours": {"on": false, "days": "weekdays", "from": 540, "until": 1080}, "network": "", "camera": false, "meeting": false}],
     "lock.idleMinutes": 5,
     "lock.displayOffBattery": 2,
     "lock.displayOffPower": 10,
@@ -464,6 +474,8 @@ const RULES = {
     "windows.tilingLayouts": {"type": "boolean"},
     "windows.tilingSuggestions": {"type": "boolean"},
     "windows.tilingGroups": {"type": "boolean"},
+    "windows.groups.auto": {"type": "boolean"},
+    "windows.groups.apps": {"type": "workGroupApps"},
     "windows.stages": {"type": "boolean"},
     "windows.rebuildExtension": {"type": "boolean"},
     "notifications.previews": {"type": "enum", "values": ["always", "unlocked", "never"]},
@@ -476,6 +488,8 @@ const RULES = {
     "calm.until": {"type": "integer", "min": 0, "max": 1439},
     "calm.days": {"type": "enum", "values": ["everyDay", "weekdays", "weekends"]},
     "calm.allowedApps": {"type": "appNames"},
+    "profiles.active": {"type": "profileId", "pattern": "^(|work|development|meeting|personal|own-[1-9][0-9]{0,3})$"},
+    "profiles.list": {"type": "profileList"},
     "lock.idleMinutes": {"type": "integer", "zeroIsExact": true, "min": 0, "max": 240},
     "lock.displayOffBattery": {"type": "integer", "min": 0, "max": 240},
     "lock.displayOffPower": {"type": "integer", "min": 0, "max": 240},
@@ -671,6 +685,8 @@ function validate(path, value) {
         return typeof value === "string" && new RegExp(rule.pattern).test(value) ? "" : path + ": expected one line of text without control characters";
     case "nodeName":
         return typeof value === "string" && new RegExp(rule.pattern).test(value) ? "" : path + ": expected \"\" or a PipeWire node name";
+    case "profileId":
+        return typeof value === "string" && new RegExp(rule.pattern).test(value) ? "" : path + ": expected \"\" or the id of a profile";
     case "wallpaperPath":
         // "" (no path) is valid: the source then reads as the built-in artwork.
         return value === "" || WallpaperConfig.pathProblem(value) === "" ? "" : path + ": expected an absolute path without control characters (at most 4096 bytes)";
@@ -698,6 +714,14 @@ function validate(path, value) {
     }
     case "appNames": {
         const why = NotificationPrefs.problemNames(value);
+        return why === "" ? "" : path + ": " + why;
+    }
+    case "profileList": {
+        const why = ProfileRules.problem(value);
+        return why === "" ? "" : path + ": " + why;
+    }
+    case "workGroupApps": {
+        const why = WorkGroupRules.problem(value);
         return why === "" ? "" : path + ": " + why;
     }
     case "pathList": {
@@ -751,6 +775,11 @@ function normalize(path, value) {
         return NotificationPrefs.normalizeStyles(value);
     if (rule.type === "appNames")
         return NotificationPrefs.normalizeNames(value);
+    // A list keeps what reads of it; something else than a list is the default one.
+    if (rule.type === "profileList")
+        return Array.isArray(value) ? ProfileRules.normalize(value) : DEFAULTS[path];
+    if (rule.type === "workGroupApps")
+        return WorkGroupRules.normalize(value);
     // The World Clock keeps its good, distinct zone names, the first 12.
     if (rule.type === "zoneIds")
         return Array.isArray(value) ? value.filter((v, i) => typeof v === "string" && ZONE_ID.test(v) && value.indexOf(v) === i).slice(0, 12) : DEFAULTS[path];

@@ -275,6 +275,20 @@ function setCommands(t, sets, canSave, act, refuses) {
         ]);
 }
 
+// Profiles and work groups (docs/specs/profiles.md): a command for each profile and one to turn it off, one that sorts the windows and one that
+// undoes it. `ctx`: {profiles: [{id, name, glyph, on}], canUndoSort}; `act`: {profile(id), sortWindows(), undoSort()}.
+function profileCommands(t, ctx, act, refuses) {
+    const on = ctx.profiles.some(p => p.on);
+    return ctx.profiles.map(p => _entry({id: "profile." + p.id, title: t.profileFmt.arg(p.name), subtitle: p.on ? t.stateOn : t.stateOff, words: t.profileWords, wordsEn: ["profile", "mode"], glyph: p.glyph,
+        kind: KIND_SETTING, run: () => act.profile(p.id), available: !p.on}, refuses))
+        .concat([
+            _entry({id: "profile.off", title: t.profileOff, subtitle: t.stateOn, words: t.profileWords, wordsEn: ["profile", "mode"].concat(OFF_VERBS), glyph: "profile", kind: KIND_SETTING, run: () => act.profile(""), available: on}, refuses),
+            _entry({id: "workgroups.sort", title: t.sortWindows, subtitle: t.subtitleWindow, words: t.sortWords, wordsEn: ["sort windows", "work groups", "organise", "tidy"], glyph: "arrange", kind: KIND_WINDOW, run: () => act.sortWindows()}, refuses),
+            _entry({id: "workgroups.undo", title: t.undoSort, subtitle: t.subtitleWindow, words: t.undoWords.concat(t.sortWords), wordsEn: ["undo", "sort windows", "put back"], glyph: "undo", kind: KIND_WINDOW, run: () => act.undoSort(),
+                available: ctx.canUndoSort}, refuses)
+        ]);
+}
+
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------
 
 // Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light, Stay Awake (and for 30 minutes, 1 hour,

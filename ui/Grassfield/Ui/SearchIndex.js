@@ -202,6 +202,8 @@ function pages() {
         {id: "sound", group: 3, title: qsTranslate("Main", "Sound"), icon: "volume-3", keywords: qsTranslate("Main", "volume output input speakers microphone mute audio alert sound effects beep feedback"), also: "haut-parleur micro casque headphones headset"},
         // One pane for the one mode (owner decision Q-42; docs/design-system.md section 13, « Calme »).
         {id: "calm", group: 3, title: qsTranslate("Main", "Calm"), icon: "moon", keywords: qsTranslate("Main", "calm quiet focus do not disturb silence banners schedule allowed apps"), also: "dnd silencieux silent"},
+        // R-6.18.1, ADR-0115: several settings changed at once, and given back.
+        {id: "profiles", group: 3, title: qsTranslate("Main", "Profiles"), icon: "profile", keywords: qsTranslate("Main", "profiles profile work development meeting personal mode automatic hours network camera"), also: "travail réunion personnel mode routine"},
         {id: "lock", group: 4, title: qsTranslate("Main", "Lock Screen"), icon: "lock", keywords: qsTranslate("Main", "idle inactivity password"), also: "verrouillage lock"},
         {id: "privacy", group: 4, title: qsTranslate("Main", "Privacy & Security"), icon: "hand", keywords: qsTranslate("Main", "privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks"), also: "vie privée"},
         // ADR-0045 OC-6, OC-7: finger or security key for sudo and administrator prompts, finger for the lock screen.
@@ -246,6 +248,7 @@ function pages() {
 function places() {
     return [
         {id: "network#airplane", parent: "network", title: qsTranslate("Main", "Airplane Mode"), icon: "airplane", keywords: qsTranslate("Main", "airplane flight mode turn radios off"), also: "mode avion vol couper le wifi couper les ondes"},
+        {id: "windows#groups", parent: "windows", title: qsTranslate("Main", "Work Groups"), icon: "overview", keywords: qsTranslate("Main", "work groups sort windows desktops by kind of work development communication research"), also: "trier ranger fenetres groupes de travail"},
         {id: "wallpaper#screen-saver", parent: "wallpaper", title: qsTranslate("Main", "Screen Saver"), icon: "sparkle", keywords: qsTranslate("Main", "screen saver pictures clouds clock when inactive"), also: "screensaver économiseur d’écran"},
         {id: "search#clipboard", parent: "search", title: qsTranslate("Main", "Clipboard History"), icon: "clipboard", keywords: qsTranslate("Main", "clipboard history copied items copy paste"), also: "presse-papiers historique copier coller clipboard manager"},
         {id: "search#ask", parent: "search", title: qsTranslate("Main", "Ask a Model"), icon: "lightbulb", keywords: qsTranslate("Main", "ask question model on this computer ollama claude codex"), also: "poser une question demander à un modèle ia intelligence artificielle ai assistant chatgpt openai anthropic llm"},

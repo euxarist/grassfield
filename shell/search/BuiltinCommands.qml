@@ -183,6 +183,8 @@ Scope {
             keepOn: qsTr("Keep Window on Top"), keepOff: qsTr("Stop Keeping Window on Top"), keepOnWords: [qsTr("keep on top"), qsTr("above the others")],
             miniature: qsTr("Open Live Miniature"), closeMiniatures: qsTr("Close Live Miniatures"), miniatureWords: [qsTr("miniature"), qsTr("floating picture")],
             setFmt: qsTr("Mise en Place: %1"), saveSet: qsTr("Save Mise en Place…"), manageSets: qsTr("Mise en Place…"), setWords: [qsTr("set of apps"), qsTr("workspace")],
+            profileFmt: qsTr("Profile: %1", "the name of a profile, as Work"), profileOff: qsTr("Turn the Profile Off"), profileWords: [qsTr("profile"), qsTr("mode")],
+            sortWindows: qsTr("Sort Windows by Work Group"), undoSort: qsTr("Undo the Window Sort"), sortWords: [qsTr("sort the windows"), qsTr("work groups"), qsTr("tidy up")],
             enterFullscreen: qsTr("Enter Full Screen"), exitFullscreen: qsTr("Exit Full Screen"), fullscreenWords: [qsTr("full screen"), qsTr("fullscreen")],
             stateOn: qsTr("On"), stateOff: qsTr("Off"), stateOnUntil: qsTr("On until %1"),
             wifiTurnOn: qsTr("Turn Wi-Fi On"), wifiTurnOff: qsTr("Turn Wi-Fi Off"), wifiWords: [qsTr("wifi"), qsTr("wireless"), qsTr("network")],
@@ -306,6 +308,14 @@ Scope {
                 openSet: id => WindowSets.open(id),
                 saveSet: () => Popups.openCentered("windowsetsave", {}, root.screenName),
                 manageSets: () => Popups.openCentered("windowsets", {}, root.screenName)
+            }, refuses))
+            .concat(Builtin.profileCommands(t, {
+                profiles: Profiles.list.map(p => ({id: p.id, name: ProfileRules.nameOf(p), glyph: ProfileRules.symbolOf(p), on: p.id === Profiles.applied})),
+                canUndoSort: WorkGroups.canUndo
+            }, {
+                profile: id => Profiles.pick(id),
+                sortWindows: () => WorkGroups.sort(),
+                undoSort: () => WorkGroups.undo()
             }, refuses))
             .concat(Builtin.toggleCommands(t, stateToggles, actToggles, refuses));
     }

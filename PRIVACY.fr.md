@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -62,6 +62,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Mémos** : leur texte, jusqu'à ce que vous les supprimiez.
 - **Terminal** : les dossiers et les noms des onglets de ses fenêtres ouvertes, pour les rétablir ; une fenêtre que vous fermez ne laisse
   rien. Le texte des volets, seulement si vous activez « Rétablir aussi le texte » dans les réglages du Terminal (éteint d'origine).
+- **Profils et groupes de travail** : ce que chaque profil change, et le nom du réseau Wi-Fi qui en lance un quand vous l'avez choisi ; le
+  genre de travail que vous avez donné à une app. La caméra, le réseau et vos réunions ne lancent un profil que si vous l'avez réglé ainsi, et
+  rien n'est écrit sur le moment où cela arrive.
 - **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
 - **Sauvegardes** : les emplacements que vous avez choisis, les dossiers exclus, le résultat des dernières sauvegardes, les noms des
   fichiers qui n'ont pas pu être lus ou qui ne sont pas revenus (100 au plus), et où se trouve la fiche de récupération tant qu'elle est encore

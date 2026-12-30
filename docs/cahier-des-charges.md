@@ -494,6 +494,19 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.17.9** **Rien hors de la session Grassfield** : l'aide pour une commande absente et la réponse à `dnf` ne touchent pas à la session Omarchy.
 - **R-6.17.10** La forme suit les règles communes : français complet, aucune information par la couleur seule, la ligne d'horizon pour la progression, toujours avec un nombre.
 
+### 6.18 Les profils et les groupes de travail (ADR-0115)
+
+*Ajouté* (Q-174) : l'ordinateur prend la forme de ce qu'on fait, et la rend ensuite. Le détail est dans `docs/specs/profiles.md`.
+
+- **R-6.18.1** **Un profil change plusieurs choses d'un coup** : Calme et les apps qu'il laisse passer, l'apparence, le fond d'écran, le Dock, « Rester éveillé », les fenêtres par groupe de travail, une Mise en place. Quatre sont fournis : Travail, Développement, Réunion, Personnel. On en ajoute et on les change dans Réglages › Profils ; on en choisit un dans les Réglages rapides ou la recherche.
+- **R-6.18.2** **Tout revient à la fin.** Ce que la personne a changé pendant le profil est son choix et reste. Le Dock arrangé pendant un profil appartient au profil.
+- **R-6.18.3** **Il peut démarrer seul**, si la personne le demande pour ce profil : à des heures, sur un réseau, quand la caméra sert, pendant une réunion de l'agenda. Aucun ne démarre seul d'origine.
+- **R-6.18.4** **La personne a le dernier mot.** Un profil qu'elle éteint ne revient pas tant que dure ce qui l'avait lancé. Démarré seul, il n'ouvre aucune app et ne déplace aucune fenêtre déjà là.
+- **R-6.18.5** Rien ne commence ni ne finit quand la session est verrouillée.
+- **R-6.18.6** **Les fenêtres par groupe de travail.** Une nouvelle fenêtre s'ouvre sur le bureau de son groupe : Développement, Administration, Communication, Recherche, Création, Loisirs. Éteint d'origine. Ce bureau naît avec la première fenêtre et part avec la dernière, sauf si la personne l'a renommé.
+- **R-6.18.7** **La règle se lit et se corrige.** Le groupe vient de ce que l'app dit d'elle-même ; le choix de la personne passe devant (Réglages › Fenêtres). Une app sans groupe reste où elle s'ouvre. Aucun titre ni contenu n'est lu.
+- **R-6.18.8** **Une fois pour toutes les fenêtres** : la recherche a « Trier les fenêtres par groupe de travail », et l'annule.
+
 ---
 
 ## 7. Comportements et interactions

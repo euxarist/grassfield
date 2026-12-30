@@ -358,6 +358,19 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The profile that is on, and the desktops of the work groups (docs/specs/profiles.md): the same.
+    Binding {
+        target: Profiles
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    Binding {
+        target: WorkGroups
+        property: "ready"
+        value: Settings.validRead
+    }
+
     // The keyboard on the screen (Settings > Accessibility > Keyboard): the same.
     Binding {
         target: OnScreenKeyboard

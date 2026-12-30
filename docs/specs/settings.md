@@ -297,6 +297,11 @@ groups other than the administrator right (user accounts are the Users pane sinc
      Its apps, like Notifications', are the senders the shell saw without the commands a script signs with (`notify-send`: a
      switch for it would speak for every script), each with its app's own picture (`Senders.js`: the entry that goes by that name
      in any language, by that id or by that program); `tests/unit/tst_settingsnotifications.qml`.
+   - Profiles (R-6.18.1 to R-6.18.5, ADR-0115; `ProfilesPage.qml`, `ProfilePage.qml`; `tests/unit/tst_settingsprofiles.qml`): a sidebar pane after Calm. The profile that is on (`profiles.active`), the
+     list, each with a line that says what starts it or what it changes, Add a Profile…, and Bring Back the Profiles of Grassfield while one of the four is missing. A row opens the profile's own pane
+     (`profiles/<id>`): its switch, its name (a field, as About's), What It Changes, the apps also allowed during its Calm, Starts by Itself, Remove This Profile. The network offered is the one in use.
+   - Work Groups, in Windows (R-6.18.6, R-6.18.7; `WindowsPage.qml`): the switch (`windows.groups.auto`), the apps the person decided for with their group (`windows.groups.apps`; the usual group needs no entry), and Choose the
+     Group of an App… (the app picker of Login Items).
    - Lock Screen: `lock.idleMinutes` (Never = 0, 1, 2, 5, 10, 15, 30, 60; a hand-edited other value stays selectable).
    - Accessibility > Keyboard (`AccessibilityKeyboardPage.qml`): Sticky Keys (ADR-0097: a modifier key let go holds for the next key,
      twice until it is pressed again; `sticky_keys` in `keyboard.lua`, Grassfield's xkb option in
@@ -715,6 +720,7 @@ One model, `ui/Grassfield/Ui/DisplayScope.js`: the key itself is the "All Displa
 | `desktops.names` | not a setting of the app | the shell's own key (ADR-0070): the Overview renames desktops in place; the app keeps the list as it is |
 | `windows.layouts`, `windows.activeLayouts.displays`, `windows.activeLayouts.desktops` | not settings of the app | the shell's own keys (ADR-0079, `docs/specs/tiling.md` TL36, TL38): the Layout Editor and the layout menu write them |
 | `windows.sets` | not a setting of the app | the shell's own key (ADR-0079, `docs/specs/window-tools.md` § 3): the sheets of Mise en place write it |
+| `profiles.*`, `windows.groups.*` | global | what one is doing, and what an app is for, do not depend on a display |
 | `displays.main` | per display by nature | already one choice per set of displays |
 | appearance, material, accessibility, accent, icons, pointer, sound, notifications, lock, energy, keyboard, region, search, capture, updates, store, terminal, screensaver, preview, privacy | global | system-wide or not tied to a display's surface |
 

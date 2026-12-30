@@ -6850,6 +6850,43 @@
         <translation>masquer</translation>
     </message>
     <message>
+        <source>Profile: %1</source>
+        <comment>the name of a profile, as Work</comment>
+        <translation>Profil&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Turn the Profile Off</source>
+        <translation>Désactiver le profil</translation>
+    </message>
+    <message>
+        <source>profile</source>
+        <translation>profil</translation>
+    </message>
+    <message>
+        <source>mode</source>
+        <translation>mode</translation>
+    </message>
+    <message>
+        <source>Sort Windows by Work Group</source>
+        <translation>Trier les fenêtres par groupe de travail</translation>
+    </message>
+    <message>
+        <source>Undo the Window Sort</source>
+        <translation>Annuler le tri des fenêtres</translation>
+    </message>
+    <message>
+        <source>sort the windows</source>
+        <translation>trier les fenêtres</translation>
+    </message>
+    <message>
+        <source>work groups</source>
+        <translation>groupes de travail</translation>
+    </message>
+    <message>
+        <source>tidy up</source>
+        <translation>ranger</translation>
+    </message>
+    <message>
         <source>Enter Full Screen</source>
         <translation>Passer en plein écran</translation>
     </message>
@@ -22585,6 +22622,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>calme silence concentration ne pas déranger bannières horaire apps autorisées</translation>
     </message>
     <message>
+        <source>Profiles</source>
+        <translation>Profils</translation>
+    </message>
+    <message>
+        <source>profiles profile work development meeting personal mode automatic hours network camera</source>
+        <translation>profils profil travail développement réunion personnel mode automatique heures réseau caméra</translation>
+    </message>
+    <message>
         <source>Privacy &amp; Security</source>
         <translation>Confidentialité et sécurité</translation>
     </message>
@@ -22787,6 +22832,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>airplane flight mode turn radios off</source>
         <translation>avion mode vol couper radios</translation>
+    </message>
+    <message>
+        <source>Work Groups</source>
+        <translation>Groupes de travail</translation>
+    </message>
+    <message>
+        <source>work groups sort windows desktops by kind of work development communication research</source>
+        <translation>groupes de travail trier ranger fenêtres bureaux par genre de travail développement communication recherche</translation>
     </message>
     <message>
         <source>Screen Saver</source>
@@ -28150,6 +28203,366 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>ProfileList</name>
+    <message>
+        <source>None</source>
+        <comment>no profile is on</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>By itself</source>
+        <comment>the profile started without the person asking</comment>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>What a profile changes comes back when you turn it off.</source>
+        <translation>Ce qu’un profil change revient quand vous le désactivez.</translation>
+    </message>
+    <message>
+        <source>Profile Settings…</source>
+        <translation>Réglages des profils…</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilePage</name>
+    <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Prairie</translation>
+    </message>
+    <message>
+        <source>Field Rows</source>
+        <translation>Sillons</translation>
+    </message>
+    <message>
+        <source>Ridgeline</source>
+        <translation>Ligne de crête</translation>
+    </message>
+    <message>
+        <source>Leave as It Is</source>
+        <translation>Ne pas changer</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Non</translation>
+    </message>
+    <message>
+        <source>Use this profile</source>
+        <translation>Utiliser ce profil</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Profile name</source>
+        <translation>Nom du profil</translation>
+    </message>
+    <message>
+        <source>What It Changes</source>
+        <translation>Ce qu’il change</translation>
+    </message>
+    <message>
+        <source>Each thing comes back when the profile ends, except what you changed meanwhile. The Dock you arrange during the profile stays the profile&apos;s.</source>
+        <translation>Chaque chose revient à la fin du profil, sauf ce que vous avez changé entre-temps. Le Dock que vous arrangez pendant le profil reste celui du profil.</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Calme</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>A wallpaper of its own</source>
+        <translation>Son propre fond d’écran</translation>
+    </message>
+    <message>
+        <source>The one you have now, when you turn this on</source>
+        <translation>Celui d’aujourd’hui, quand vous l’activez</translation>
+    </message>
+    <message>
+        <source>Take the One in Use</source>
+        <translation>Prendre celui en place</translation>
+    </message>
+    <message>
+        <source>A Dock of its own</source>
+        <translation>Son propre Dock</translation>
+    </message>
+    <message>
+        <source>Arrange it while the profile is on</source>
+        <translation>Arrangez-le pendant que le profil est activé</translation>
+    </message>
+    <message>
+        <source>Stay awake</source>
+        <translation>Rester éveillé</translation>
+    </message>
+    <message>
+        <source>The display stays on and does not lock by itself</source>
+        <translation>L’écran reste allumé et ne se verrouille pas tout seul</translation>
+    </message>
+    <message>
+        <source>Windows by work group</source>
+        <translation>Fenêtres par groupe de travail</translation>
+    </message>
+    <message>
+        <source>Open a Mise en Place</source>
+        <translation>Ouvrir une Mise en place</translation>
+    </message>
+    <message>
+        <source>When you choose the profile, never when it starts by itself</source>
+        <translation>Quand vous choisissez le profil, jamais quand il démarre tout seul</translation>
+    </message>
+    <message>
+        <source>Save one first, with Search</source>
+        <translation>Enregistrez-en d’abord une, avec la recherche</translation>
+    </message>
+    <message>
+        <source>Also Allowed During Calm</source>
+        <translation>Autorisées en plus pendant Calme</translation>
+    </message>
+    <message>
+        <source>Apps appear here after they send a notification.</source>
+        <translation>Les apps apparaissent ici après avoir envoyé une notification.</translation>
+    </message>
+    <message>
+        <source>Besides the apps allowed in Calm.</source>
+        <translation>En plus des apps autorisées dans Calme.</translation>
+    </message>
+    <message>
+        <source>Allow %1 during Calm</source>
+        <translation>Autoriser %1 pendant Calme</translation>
+    </message>
+    <message>
+        <source>Starts by Itself</source>
+        <translation>Démarre tout seul</translation>
+    </message>
+    <message>
+        <source>A meeting needs an account in Agenda. A camera or a meeting comes before a network, and a network before the hours. Nothing starts or ends while the computer is locked.</source>
+        <translation>Une réunion demande un compte dans Agenda. La caméra et la réunion passent avant le réseau, et le réseau avant les heures. Rien ne commence ni ne finit quand l’ordinateur est verrouillé.</translation>
+    </message>
+    <message>
+        <source>While the camera is in use</source>
+        <translation>Quand la caméra est utilisée</translation>
+    </message>
+    <message>
+        <source>During a meeting of the agenda</source>
+        <translation>Pendant une réunion de l’agenda</translation>
+    </message>
+    <message>
+        <source>On a Wi-Fi network</source>
+        <translation>Sur un réseau Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Connect to the network first</source>
+        <translation>Connectez-vous d’abord au réseau</translation>
+    </message>
+    <message>
+        <source>At set hours</source>
+        <translation>À des heures choisies</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>De</translation>
+    </message>
+    <message>
+        <source>The profile starts at</source>
+        <translation>Le profil commence à</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>À</translation>
+    </message>
+    <message>
+        <source>The profile ends at</source>
+        <translation>Le profil finit à</translation>
+    </message>
+    <message>
+        <source>Days</source>
+        <translation>Jours</translation>
+    </message>
+    <message>
+        <source>The profile&apos;s days</source>
+        <translation>Jours du profil</translation>
+    </message>
+    <message>
+        <source>Every Day</source>
+        <translation>Tous les jours</translation>
+    </message>
+    <message>
+        <source>Weekdays</source>
+        <translation>En semaine</translation>
+    </message>
+    <message>
+        <source>Weekends</source>
+        <translation>Le week-end</translation>
+    </message>
+    <message>
+        <source>Remove This Profile</source>
+        <translation>Supprimer ce profil</translation>
+    </message>
+</context>
+<context>
+    <name>Profiles</name>
+    <message>
+        <source>Profile: %1</source>
+        <comment>the name of a profile, as Work</comment>
+        <translation>Profil&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Profile %1 is off</source>
+        <comment>the name of a profile, as Work</comment>
+        <translation>Profil %1 terminé</translation>
+    </message>
+    <message>
+        <source>Profile off</source>
+        <translation>Profil terminé</translation>
+    </message>
+    <message>
+        <source>Work</source>
+        <translation>Travail</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Développement</translation>
+    </message>
+    <message>
+        <source>Meeting</source>
+        <translation>Réunion</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <comment>the profile for one&apos;s own life, beside Work</comment>
+        <translation>Personnel</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilesPage</name>
+    <message>
+        <source>Profiles</source>
+        <translation>Profils</translation>
+    </message>
+    <message>
+        <source>A profile changes several things at once, and gives them back when it ends.</source>
+        <translation>Un profil change plusieurs choses à la fois, et les rend quand il se termine.</translation>
+    </message>
+    <message>
+        <source>at set hours</source>
+        <translation>à des heures choisies</translation>
+    </message>
+    <message>
+        <source>on the network “%1”</source>
+        <translation>sur le réseau «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>with the camera</source>
+        <translation>avec la caméra</translation>
+    </message>
+    <message>
+        <source>during a meeting</source>
+        <translation>pendant une réunion</translation>
+    </message>
+    <message>
+        <source>Starts %1</source>
+        <comment>%1: when a profile starts by itself, as: at set hours, with the camera</comment>
+        <translation>Démarre %1</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Calme</translation>
+    </message>
+    <message>
+        <source>appearance</source>
+        <translation>apparence</translation>
+    </message>
+    <message>
+        <source>wallpaper</source>
+        <translation>fond d’écran</translation>
+    </message>
+    <message>
+        <source>Dock</source>
+        <translation>Dock</translation>
+    </message>
+    <message>
+        <source>stay awake</source>
+        <translation>rester éveillé</translation>
+    </message>
+    <message>
+        <source>windows</source>
+        <translation>fenêtres</translation>
+    </message>
+    <message>
+        <source>Mise en Place</source>
+        <translation>Mise en place</translation>
+    </message>
+    <message>
+        <source>Changes: %1</source>
+        <comment>%1: what a profile changes, as: Calm, appearance, Dock</comment>
+        <translation>Change&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Changes nothing yet</source>
+        <translation>Ne change encore rien</translation>
+    </message>
+    <message>
+        <source>New Profile</source>
+        <translation>Nouveau profil</translation>
+    </message>
+    <message>
+        <source>New Profile %1</source>
+        <translation>Nouveau profil %1</translation>
+    </message>
+    <message>
+        <source>Profile on now</source>
+        <translation>Profil activé</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>no profile is on</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Quick Settings and Search turn a profile on too. One that starts by itself never opens an app, and turning it off holds until the next time.</source>
+        <translation>Les Réglages rapides et la recherche activent aussi un profil. Celui qui démarre tout seul n’ouvre jamais d’app, et le désactiver vaut jusqu’à la prochaine fois.</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Add a Profile…</source>
+        <translation>Ajouter un profil…</translation>
+    </message>
+    <message>
+        <source>Bring Back the Profiles of Grassfield</source>
+        <translation>Remettre les profils de Grassfield</translation>
+    </message>
+</context>
+<context>
     <name>ProgressWindow</name>
     <message>
         <source>In Progress</source>
@@ -28411,6 +28824,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Apparence</translation>
     </message>
     <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
         <source>Quick Settings</source>
         <translation>Réglages rapides</translation>
     </message>
@@ -28449,6 +28866,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Auto</source>
         <translation>Auto</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>no profile is on</comment>
+        <translation>Aucun</translation>
     </message>
     <message>
         <source>Airplane Mode</source>
@@ -39260,6 +39682,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Fenêtres</translation>
     </message>
     <message>
+        <source>Choose the Group of an App</source>
+        <translation>Choisir le groupe d’une app</translation>
+    </message>
+    <message>
+        <source>Choose an app, then its work group in the list.</source>
+        <translation>Choisissez une app, puis son groupe de travail dans la liste.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
         <source>Minimized window animation</source>
         <translation>Animation de réduction des fenêtres</translation>
     </message>
@@ -39358,6 +39792,35 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Keep the windows of one app in front and stage the other recent apps on plates behind them, each with its name.</source>
         <translation>Garder au premier plan les fenêtres d’une app et poser les autres apps récentes sur des plateaux étagés derrière, chacun avec son nom.</translation>
+    </message>
+    <message>
+        <source>Work Groups</source>
+        <translation>Groupes de travail</translation>
+    </message>
+    <message>
+        <source>Development, administration, communication, research, creation and leisure. The group comes from what the app says of itself; the list holds the apps you decided for. Search can also sort the windows you have now, once.</source>
+        <translation>Développement, administration, communication, recherche, création et loisirs. Le groupe vient de ce que l’app dit d’elle-même&#xa0;; la liste contient les apps pour lesquelles vous avez décidé. La recherche peut aussi trier une fois les fenêtres que vous avez.</translation>
+    </message>
+    <message>
+        <source>Open windows on their group’s desktop</source>
+        <translation>Ouvrir les fenêtres sur le bureau de leur groupe</translation>
+    </message>
+    <message>
+        <source>Each kind of work has its desktop, made with its first window and gone with the last one.</source>
+        <translation>Chaque genre de travail a son bureau, créé avec sa première fenêtre et supprimé avec la dernière.</translation>
+    </message>
+    <message>
+        <source>Work group of %1</source>
+        <translation>Groupe de travail de %1</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>an app without a work group</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Choose the Group of an App…</source>
+        <translation>Choisir le groupe d’une app…</translation>
     </message>
     <message>
         <source>Compositor Extension</source>
@@ -39474,6 +39937,52 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Edit Layouts…</source>
         <translation>Modifier les dispositions…</translation>
+    </message>
+</context>
+<context>
+    <name>WorkGroups</name>
+    <message>
+        <source>Every window is with its group</source>
+        <translation>Chaque fenêtre est avec son groupe</translation>
+    </message>
+    <message>
+        <source>1 window sorted by work group</source>
+        <translation>1 fenêtre triée par groupe de travail</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n windows sorted by work group</source>
+        <translation>
+            <numerusform>%n fenêtre triée par groupe de travail</numerusform>
+            <numerusform>%n fenêtres triées par groupe de travail</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The windows are back</source>
+        <translation>Les fenêtres sont revenues</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Développement</translation>
+    </message>
+    <message>
+        <source>Administration</source>
+        <translation>Administration</translation>
+    </message>
+    <message>
+        <source>Communication</source>
+        <translation>Communication</translation>
+    </message>
+    <message>
+        <source>Research</source>
+        <translation>Recherche</translation>
+    </message>
+    <message>
+        <source>Creation</source>
+        <translation>Création</translation>
+    </message>
+    <message>
+        <source>Leisure</source>
+        <translation>Loisirs</translation>
     </message>
 </context>
 <context>

@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 29 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 30 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -57,6 +57,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Memos**: their text, until you delete them.
 - **Terminal**: the folders and the tab names of its open windows, to bring them back; a window you close leaves nothing. The text of the
   panes, only once you turn on "Bring back the text too" in Terminal's settings (off at first).
+- **Profiles and work groups**: what each profile changes, and the name of the Wi-Fi network that starts one when you chose it; the kind of work you gave
+  an app. The camera, the network and your meetings only start a profile that you set so, and nothing is written about when.
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Backups**: the places you chose, the folders left out, how the last backups went, the names of the files that could not be read or did not
   come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.

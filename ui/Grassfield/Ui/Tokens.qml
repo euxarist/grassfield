@@ -4450,6 +4450,18 @@ QtObject {
     // R-6.14.9, ADR-0079 section 4: a row of the sets, px: the set's name and its apps under it, two lines of text and their air [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
     readonly property int windowSetRowHeight: 44
 
+    // R-6.18.3: how long a program must use the camera before a profile starts, ms: an app that only looks at the camera (a list of devices, a photo) starts nothing [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int profileCameraOnMs: 3000
+    // R-6.18.3: how long the camera must be free before that profile ends, ms: a call taken up again, or a camera turned off for a moment, stays one meeting [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int profileCameraOffMs: 20000
+
+    // R-6.18.6: between two looks at a new window that Hyprland has not described yet, ms: under the time the eye takes for its opening [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupTurnMs: 120
+    // R-6.18.6: the looks before a new window is left where it opened: about two and a half seconds [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupTries: 20
+    // R-6.18.7: how long a group's desktop stays empty before it goes, ms: an app that closes its first window for another keeps its desktop [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupEmptyMs: 4000
+
     // Stay Awake's "30 Minutes" choice lasts this long, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
     readonly property int stayAwakeHalfHourMs: 1800000
     // Stay Awake's "1 Hour" choice, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]

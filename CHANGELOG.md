@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
-Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171 and Q-173.
+What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174.
 
 - **Closing the lid is yours to choose.** Settings › Battery › When the lid is closed: sleep, or stay on, on battery and on the power adapter apart. The screen locks in every case, unless an external
   display is connected. Until you choose, the computer does what it did, and the page says what that is (Q-170, R-6.14.13).
@@ -14,6 +14,10 @@ Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163)
   while Connect is on, and keeps no list of calls. Codes with `*` and `#` are typed on the phone (Q-171, ADR-0112).
 - **How fast the battery charges**, in watts: "Charging: 45 W" in the battery's menu, and on the Charging row of Settings › Battery. It is the power that goes into the battery, not the charger's; a battery
   that does not say it shows nothing (Q-173, R-6.14.14).
+- **Profiles.** Work, Development, Meeting and Personal, and your own: each changes Calm, the appearance, the wallpaper, the Dock and more at once, and gives everything back at its end. From Quick
+  Settings, Search or Settings › Profiles; or by itself, at hours, on a network, with the camera or during a meeting, once you ask for it (R-6.18.1, ADR-0115).
+- **Windows by work group.** Development, administration, communication, research, creation and leisure have each their desktop: a new window goes to its own, or Search sorts them all, once, and undoes it.
+  Off at first; Settings › Windows says and changes the group of an app (R-6.18.6, ADR-0115).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 

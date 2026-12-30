@@ -37,6 +37,8 @@ Window {
     readonly property string sectionTitle: {
         if (root.notificationApp !== "")
             return Senders.shownName(root.notificationApp);
+        if (root.profile !== "")
+            return ProfileRules.nameOf(ProfileRules.find(cfg.value("profiles.list"), root.profile));
         for (const e of root.sections) {
             if (e.id === root.selectedId)
                 return e.title;
@@ -51,6 +53,9 @@ Window {
     // An app's sub-pane of Notifications: "notifications/<app name>" (the name as the shell saw it).
     readonly property string notificationAppPrefix: "notifications/"
     readonly property string notificationApp: root.selectedId.indexOf(root.notificationAppPrefix) === 0 ? root.selectedId.substring(root.notificationAppPrefix.length) : ""
+    // A profile's sub-pane of Profiles: "profiles/<id>".
+    readonly property string profilePrefix: "profiles/"
+    readonly property string profile: root.selectedId.indexOf(root.profilePrefix) === 0 ? root.selectedId.substring(root.profilePrefix.length) : ""
     property string selectedId: root.startSection !== "" ? root.pointerPane(root.paneOf(root.startSection)) : "appearance"
     property string query: ""
     // The state a pane shows under its title in the toolbar (Battery), "" for none.
@@ -91,6 +96,8 @@ Window {
     function parentOf(id: string): string {
         if (id.indexOf(root.notificationAppPrefix) === 0)
             return "notifications";
+        if (id.indexOf(root.profilePrefix) === 0)
+            return "profiles";
         for (const e of root.sections) {
             if (e.id === id)
                 return e.parent !== undefined ? e.parent : "";
@@ -230,6 +237,8 @@ Window {
         const openPane = {open: pane => root.select(pane)};
         if (id.indexOf(root.notificationAppPrefix) === 0)
             return {file: "NotificationAppPage.qml", given: {store: cfg, app: id.substring(root.notificationAppPrefix.length)}};
+        if (id.indexOf(root.profilePrefix) === 0)
+            return {file: "ProfilePage.qml", given: Object.assign({profile: id.substring(root.profilePrefix.length)}, all), on: {gone: () => root.select("profiles")}};
         switch (id) {
         case "wifi":
             return {file: "WifiPage.qml", given: machine, on: {
@@ -331,7 +340,10 @@ Window {
             return {file: "DesktopPage.qml", given: settings, follow: {requestedDisplay: () => root.desktopDisplay},
                 on: {screenCornersRequested: () => screenCornersSheet.made().open()}};
         case "windows":
-            return {file: "WindowsPage.qml", given: {store: cfg, system: sys}, on: {logOutRequested: () => logOutSheet.made().open()}};
+            return {file: "WindowsPage.qml", given: all, on: {
+                logOutRequested: () => logOutSheet.made().open(),
+                appPickerRequested: (apps, texts, chosen) => appPicker.made().openWith(apps, texts, chosen)
+            }};
         case "menubar":
             return {file: "MenuBarPage.qml", given: settings, follow: {hasBattery: () => root.hasBattery}, on: {
                 clockOptionsRequested: () => clockSheet.made().open(),
@@ -349,6 +361,8 @@ Window {
             return {file: "NotificationsPage.qml", given: settings, on: {appRequested: name => root.select(root.notificationAppPrefix + name)}};
         case "calm":
             return {file: "FocusPage.qml", given: settings};
+        case "profiles":
+            return {file: "ProfilesPage.qml", given: {store: cfg}, on: {profileRequested: id => root.select(root.profilePrefix + id)}};
         case "lock":
             return {file: "LockPage.qml", given: {store: cfg}, follow: {hasBattery: () => root.hasBattery},
                 on: {messageRequested: () => lockMessageSheet.made().open()}};
