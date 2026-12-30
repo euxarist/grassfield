@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <ctime>
+#include <limits>
 #include <memory>
 #include <tuple>
 #include <utility>
@@ -289,16 +290,27 @@ public:
 
     qsizetype size() const { return m_names.size(); }
 
-    // Whether libical may take long over it: by a rule that is not of the simplest, or by a zone that the text describes.
-    bool isCostly(qsizetype number) const
+    // How much there is to work out, so that what is quick comes first. Last, what libical may take long over: a rule that is not of the simplest,
+    // or a zone that the text describes.
+    qsizetype weight(qsizetype number) const
     {
-        const auto own = [this](const Line &line) { return m_zones.isOwn(line.param("TZID")); };
+        constexpr qsizetype most = std::numeric_limits<qsizetype>::max();
         const QList<qsizetype> &events = m_names.at(number);
-        return std::any_of(events.begin(), events.end(), [&](qsizetype i) {
+        qsizetype all = events.size();
+        for (const qsizetype i : events) {
             const Event &e = m_events.at(i);
-            return !std::all_of(e.rules.begin(), e.rules.end(), isCheap) || m_zones.isOwn(e.start.tzid) || m_zones.isOwn(e.end.tzid) || m_zones.isOwn(e.instance.tzid)
-                || std::any_of(e.more.begin(), e.more.end(), own) || std::any_of(e.except.begin(), e.except.end(), own);
-        });
+            if (!std::all_of(e.rules.begin(), e.rules.end(), isCheap) || m_zones.isOwn(e.start.tzid) || m_zones.isOwn(e.end.tzid) || m_zones.isOwn(e.instance.tzid))
+                return most;
+            all += e.rules.size();
+            for (const QList<Line> *lines : {&e.more, &e.except}) {
+                for (const Line &line : *lines) {
+                    if (m_zones.isOwn(line.param("TZID")))
+                        return most;
+                    all += line.value.size();
+                }
+            }
+        }
+        return all;
     }
 
     // Its occurrences in the window, the first ones first; those that were found before the time was over.
@@ -564,7 +576,7 @@ private:
 // The occurrences of one name, among those of all the texts.
 struct Named {
     Reader *reader;
-    qsizetype number;
+    qsizetype number, weight;
     QList<Occurrence> found;
 };
 
@@ -652,9 +664,9 @@ QList<Occurrence> occurrences(const QList<Source> &sources, const QTimeZone &her
     for (const Source &source : sources) {
         readers.push_back(std::make_unique<Reader>(source, here, window, budget));
         for (qsizetype i = 0; i < readers.back()->size(); ++i)
-            all.push_back({readers.back().get(), i, {}});
+            all.push_back({readers.back().get(), i, readers.back()->weight(i), {}});
     }
-    std::stable_partition(all.begin(), all.end(), [](const Named &n) { return !n.reader->isCostly(n.number); });
+    std::stable_sort(all.begin(), all.end(), [](const Named &x, const Named &y) { return x.weight < y.weight; });
 
     // Each name has its part of the time, and what the ones before it left. Those it was not enough for try again with what is left then, for as
     // long as that serves some of them.

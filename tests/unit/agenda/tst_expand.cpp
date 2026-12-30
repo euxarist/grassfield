@@ -6,6 +6,8 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <gtest/gtest.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <ctime>
@@ -22,6 +24,7 @@ namespace {
 
 const QTimeZone kParis("Europe/Paris"), kNewYork("America/New_York");
 const QDate kToday(2026, 12, 30);
+double busy = 0; // not 0: the clock on the wall goes that many times as fast as the processor works for this test
 
 QList<Occurrence> read(const QByteArray &text, const QDate &from, int days, const QTimeZone &here = kParis, const QDate &today = {})
 {
@@ -30,6 +33,23 @@ QList<Occurrence> read(const QByteArray &text, const QDate &from, int days, cons
     EXPECT_TRUE(std::is_sorted(all.begin(), all.end(), [](const Occurrence &x, const Occurrence &y) { return x.start < y.start; }));
     return all;
 }
+
+} // namespace
+
+// In the place of the system's.
+extern "C" int clock_gettime(clockid_t clock, timespec *now)
+{
+    const bool wall = clock == CLOCK_MONOTONIC && busy != 0;
+    const int result = int(::syscall(SYS_clock_gettime, wall ? CLOCK_THREAD_CPUTIME_ID : clock, now));
+    if (wall) {
+        const double all = (double(now->tv_sec) + double(now->tv_nsec) / 1e9) * busy;
+        now->tv_sec = time_t(all);
+        now->tv_nsec = long((all - double(now->tv_sec)) * 1e9);
+    }
+    return result;
+}
+
+namespace {
 
 // "30/12 09:00-10:00 Title", or "30/12+2 Title" for whole days, in the zone `here`.
 QStringList said(const QList<Occurrence> &all, const QTimeZone &here = kParis)
@@ -312,6 +332,21 @@ TEST(Hostile, OneEventDoesNotTakeThePlaceOfTheOthers)
             EXPECT_EQ(std::count_if(all.begin(), all.end(), [](const Occurrence &o) { return o.title == QLatin1String("Mine"); }), 22) << others.left(120).constData();
         }
     }
+}
+
+TEST(Hostile, WhatIsQuickComesFirst)
+{
+    // On a busy computer, where the time on the clock is over long before that of the processor.
+    QByteArray text;
+    for (int i = 0; i < 400; ++i)
+        text += event("DTSTART:20261230T000000Z\r\nEXDATE;TZID=Europe/Paris:20260101T000000" + QByteArray(",20260101T000000").repeated(4000) + "\r\n", "e" + QByteArray::number(i));
+    text += event("DTSTART:20261231T090000Z\r\nSUMMARY:Mine\r\n", "m") + event("DTSTART:20261203T090000Z\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:Mine\r\n", "w");
+    Budget budget(400);
+    busy = 20;
+    const QList<Occurrence> all = occurrences({{calendar(text), QStringLiteral("x"), {}}}, kParis, kToday, 7, &budget);
+    busy = 0;
+    EXPECT_FALSE(budget.isWhole());
+    EXPECT_EQ(std::count_if(all.begin(), all.end(), [](const Occurrence &o) { return o.title == QLatin1String("Mine"); }), 2);
 }
 
 TEST(FairShares, WhoWantsFewHasThemAll)

@@ -59,7 +59,7 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
 - AG13. **A damaged `accounts.json`** is no accounts; the next change puts it aside (`accounts-damaged-….json`), and never writes over it.
 
 - AG14. **One account never costs another.** Each is read, and its events worked out, by a process of its own (`child.cpp`), which ends with the one that waits for it. One that ends too soon leaves its
-  account `unreadable`, with its last events, and the next is read. Nor does one event cost another of its account: the simple ones are worked out first, those with a costly rule or a time zone of their own
+  account `unreadable`, with its last events, and the next is read. Nor does one event cost another of its account: the quick ones are worked out first, those with a costly rule or a time zone of their own
   last; each may take its part of the time that is left, and those it was not enough for try again with what the others did not use. When there are more than 2,000 occurrences, an event that has few keeps
   them all and the others share the rest; the same between accounts. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not be read." in the day of the Calendar widget and
   in Your Day, for the whole month asked for, and never that a day is empty.
