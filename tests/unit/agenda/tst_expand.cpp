@@ -349,6 +349,55 @@ TEST(Hostile, WhatIsQuickComesFirst)
     EXPECT_EQ(std::count_if(all.begin(), all.end(), [](const Occurrence &o) { return o.title == QLatin1String("Mine"); }), 2);
 }
 
+TEST(Rules, NearTheWindowAsFromTheStart)
+{
+    // A rule that counts its times is followed from the first one: with a number that is never reached, it is the same rule the slow way.
+    std::mt19937 random(174);
+    const auto below = [&random](int n) { return int(random() % unsigned(n)); };
+    const char *days[] = {"MO", "TU", "WE", "TH", "FR", "SA", "SU"};
+    int found = 0;
+    for (int i = 0; i < 1500; ++i) {
+        const bool weekly = below(2), whole = below(4) == 0;
+        const QDate start = QDate(2016, 1, 1).addDays(below(4000)), from = QDate(2026, 1, 1).addDays(below(400));
+        QByteArray rule = weekly ? "FREQ=WEEKLY" : "FREQ=DAILY";
+        if (below(3))
+            rule += ";INTERVAL=" + QByteArray::number(1 + below(below(4) ? 9 : 500));
+        if (below(2))
+            rule += QByteArray(";WKST=") + days[below(7)];
+        if (below(2)) {
+            rule += QByteArray(";BYDAY=") + days[below(7)];
+            for (int more = below(4); more > 0; --more)
+                rule += QByteArray(",") + days[below(7)];
+        }
+        if (below(5) == 0)
+            rule += ";BYMONTH=" + QByteArray::number(1 + below(12)) + ',' + QByteArray::number(1 + below(12));
+        if (!weekly && below(6) == 0)
+            rule += ";BYMONTHDAY=1,2,3,15,28,30,-1";
+        if (!whole && below(6) == 0)
+            rule += ";BYHOUR=8,20";
+        if (below(10) == 0)
+            rule += ";BYSETPOS=1";
+        const QByteArray lines = whole ? "DTSTART;VALUE=DATE:" + start.toString(QStringLiteral("yyyyMMdd")).toLatin1() + "\r\nDTEND;VALUE=DATE:" + start.addDays(1 + below(9)).toString(QStringLiteral("yyyyMMdd")).toLatin1() + "\r\n"
+                                       : "DTSTART;TZID=Europe/Paris:" + start.toString(QStringLiteral("yyyyMMdd")).toLatin1() + "T093000\r\nDURATION:PT" + QByteArray::number(1 + below(90)) + "H\r\n";
+        const auto shown = [&](const QByteArray &more) {
+            Budget budget(20000);
+            const QStringList all = said(occurrences({{calendar(event(lines + "RRULE:" + rule + more + "\r\n")), QStringLiteral("x"), {}}}, kParis, from, 1 + i % 40, &budget));
+            EXPECT_TRUE(budget.isWhole() || rule.contains("BYSETPOS") || rule.contains("INTERVAL")) << rule.constData();
+            return all;
+        };
+        const QStringList fast = shown("");
+        ASSERT_EQ(fast, shown(";COUNT=1000000")) << rule.constData() << ' ' << lines.constData() << qPrintable(from.toString(Qt::ISODate));
+        found += !fast.isEmpty();
+        // The same until a day that is in the window, before it or after.
+        const QDate until = from.addDays(below(60) - 20);
+        if (!whole && until > start) {
+            const QStringList some = shown(";UNTIL=" + until.toString(QStringLiteral("yyyyMMdd")).toLatin1() + "T235959");
+            EXPECT_TRUE(some.size() <= fast.size() && some == fast.first(some.size())) << rule.constData();
+        }
+    }
+    EXPECT_GT(found, 700);
+}
+
 TEST(FairShares, WhoWantsFewHasThemAll)
 {
     using N = QList<qsizetype>;

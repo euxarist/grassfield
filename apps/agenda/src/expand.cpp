@@ -488,18 +488,25 @@ private:
         }
         if (!m_budget->spend())
             return;
-        const std::unique_ptr<icalrecur_iterator, FreeIterator> each(icalrecur_iterator_new(rule.get(), icalOf(e.start.date, e.start.time, e.start.allDay)));
-        if (!each)
-            return;
         // Days of the event's own clock that can touch the window.
         const QDate first = m_window.from.addDays(-2 - lasts(e) / kDayMs), last = m_window.to.addDays(2);
+        // Every so many days or weeks since years ago: from a day before the first of those, a whole number of steps later, so that the same days are
+        // named. Not a rule that counts its times, nor one that takes some of those of a week.
+        QDate start = e.start.date;
+        if ((rule->freq == ICAL_DAILY_RECURRENCE || rule->freq == ICAL_WEEKLY_RECURRENCE) && rule->count == 0 && rule->by[ICAL_BY_SET_POS].size == 0 && start < first) {
+            const qint64 days = std::max<qint64>(rule->interval, 1) * (rule->freq == ICAL_WEEKLY_RECURRENCE ? 7 : 1);
+            start = start.addDays((start.daysTo(first) - 1) / days * days);
+        }
+        const std::unique_ptr<icalrecur_iterator, FreeIterator> each(icalrecur_iterator_new(rule.get(), icalOf(start, e.start.time, e.start.allDay)));
+        if (!each)
+            return;
         // Several times a day since years ago: straight to the window. A rule that counts must be followed from its first time.
         const bool fromStart = rule->count != 0 || rule->freq > ICAL_HOURLY_RECURRENCE || e.start.date >= first || e.start.allDay
             || !icalrecur_iterator_set_start(each.get(), icalOf(first, QTime(0, 0), false));
         // After kMostSearch steps without a time libical (4.0.9) answers with the step it is at, whether the rule names it or not.
         const qint64 step = rule->freq > ICAL_DAILY_RECURRENCE ? 0 : rule->freq == ICAL_DAILY_RECURRENCE ? 86400 : rule->freq == ICAL_HOURLY_RECURRENCE ? 3600 : rule->freq == ICAL_MINUTELY_RECURRENCE ? 60 : 1;
         const qint64 tooFar = step * kMostSearch * std::max<int>(rule->interval, 1);
-        QDateTime before = fromStart ? QDateTime(e.start.date, e.start.time.isValid() ? e.start.time : QTime(0, 0), QTimeZone::UTC) : QDateTime(first, QTime(0, 0), QTimeZone::UTC);
+        QDateTime before = fromStart ? QDateTime(start, e.start.time.isValid() ? e.start.time : QTime(0, 0), QTimeZone::UTC) : QDateTime(first, QTime(0, 0), QTimeZone::UTC);
         for (int found = 0; m_budget->spend();) {
             const icaltimetype t = icalrecur_iterator_next(each.get());
             const QDate date(t.year, t.month, t.day);
