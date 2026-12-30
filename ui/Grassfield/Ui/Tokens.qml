@@ -4688,6 +4688,15 @@ QtObject {
     // Terminal: the sixteen colours programs name, dark appearance, in the same order: 4.5:1 on the window's ground, veil included, except black, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property var terminalDarkAnsi: ["#3A4640", "#DD8A72", "#52AE71", "#E7C87A", "#7FAECB", "#C795B8", "#79BDB4", "#DFDDD7", "#8FA096", "#EDA793", "#8FCB9B", "#F2DDA4", "#A6C9DF", "#DDB6D1", "#A2D6CF", "#F8F5F0"]
 
+    // Phone's width, px: three keys of a thumb's size beside each other, and a number with its country's code on one line [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]
+    readonly property int phoneWindowWidth: 300
+    // Phone's height, px: the number, its keys, Call and two lines under it; it stands between the menu bar and the Dock of 1366 x 768 [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]
+    readonly property int phoneWindowHeight: 488
+    // a key of the keypad, the field above it and Call under it, px: tall enough for a finger on a touch screen [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]
+    readonly property int phoneKeyHeight: 44
+    // the number typed, px: checked at a glance before the call, at the size where the display cut begins [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]
+    readonly property int phoneNumberSize: Math.round(20 * Appearance.textScale)
+
     // Messages' first width, px: the conversations beside a thread whose lines stay short enough to read [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
     readonly property int messagesWindowWidth: 860
     // Messages' first height, px: about a dozen messages above the field [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]

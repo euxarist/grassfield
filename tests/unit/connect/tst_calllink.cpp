@@ -301,6 +301,7 @@ namespace {
         EXPECT_EQ(found("NDON éw"), ewa);
         EXPECT_EQ(found("677 000"), ewa.mid(0, 1));
         EXPECT_EQ(calls->callees(QStringLiteral("ewa")).first().address, bluez->kAddress);
+        EXPECT_EQ(calls->calleesFor(QStringLiteral("677")), (QJsonArray{QJsonObject{{QStringLiteral("name"), QString::fromUtf8("\xc3\x89wa Ndongo")}, {QStringLiteral("number"), QStringLiteral("+237677000001")}, {QStringLiteral("phone"), bluez->kAddress}}}));
         for (const char* nobody : {"", " ", "dongo", "ewa mensah", "12", "*"})
             EXPECT_TRUE(found(nobody).isEmpty()) << nobody;
         // They go with the phone, and with its calls.

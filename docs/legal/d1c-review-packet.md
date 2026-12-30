@@ -53,6 +53,8 @@ charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consult
   Windows' own is the question to ask here.
 - **Messages** (`apps/messages`, ADR-0103 lot C6, 2026-12-26): a phone's SMS in a window. The name is the ordinary word, which several systems give to such an app, one of Apple's
   included; the symbol (`message.svg`, two offset plates) is drawn here and is not a speech bubble. The owner keeps the name (Q-135); the review sees it.
+- **Phone** (`apps/phone`, ADR-0112, 2026-12-30): a field, a keypad and Call. The name is the ordinary word for it, as Messages is, and one of Apple's apps has it too; the French is *Téléphone*.
+  The keypad is Grassfield's own: capsule keys without letters under the digits, "+" and Delete at its foot, no round key and no green disc; the icon is a plate of keys over the horizon line, not a receiver.
 - **Other makers' names in sentences** (Q-136, cahier R-4.8.6, 2026-12-26): Settings › Connect says "iPhone", "Android" and "KDE Connect" of a person's own devices and apps, and "SMS and iMessage" of what an iPhone gives; a notification's button says "Reply in WhatsApp Web" or "Reply in Messenger" and opens that maker's page (lot C7). Words
   only: no logo, no icon of theirs, never the name of a feature or an app of Grassfield.
 - **Token sources**: the count of tokens whose source still cites a macOS measurement only goes down

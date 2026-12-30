@@ -57,6 +57,7 @@ namespace gf::connect {
         Q_SCRIPTABLE QString Conversations(const QString& device);
         Q_SCRIPTABLE QString Conversation(const QString& device, qlonglong thread, int count);
         Q_SCRIPTABLE QString People(const QString& device);
+        Q_SCRIPTABLE QString Callees(const QString& words);
         Q_SCRIPTABLE void    Answer(const QString& device, qlonglong thread, const QString& text);
         Q_SCRIPTABLE void    WriteTo(const QString& device, const QStringList& numbers, const QString& text);
         // The phone whose Bluetooth address this is calls the number, and its sound comes here.

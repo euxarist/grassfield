@@ -91,11 +91,11 @@ need(not [name for name in hard if "kdeconnect" in name], "the engine is a hard 
 need("'kdeconnect: " in pkgbuild, "the engine is not an optional dependency any more")
 
 # Entries.
-for entry in ("packaging/connect/org.grassfield.Connect.desktop", "apps/messages/org.grassfield.Messages.desktop"):
+for entry in ("packaging/connect/org.grassfield.Connect.desktop", "apps/messages/org.grassfield.Messages.desktop", "apps/phone/org.grassfield.Phone.desktop"):
     need("NoDisplay=true" in section(code(ROOT / entry), "Desktop Entry"), f"{entry}: every list of applications shows it, with Connect off too")
 
 # Network sockets.
-for path in files("bridges/connect", "apps/messages"):
+for path in files("bridges/connect", "apps/messages", "apps/phone"):
     if path.suffix in (".cpp", ".h"):
         for line in code(path):
             need(not re.search(r"\bAF_INET6?\b|\bQTcpServer\b|\bQTcpSocket\b|\bQUdpSocket\b|\bQSslSocket\b|\bQNetworkAccessManager\b", line),

@@ -4,6 +4,15 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170 and Q-171.
+
+- **Closing the lid is yours to choose.** Settings › Battery › When the lid is closed: sleep, or stay on, on battery and on the power adapter apart. The screen locks in every case, unless an external
+  display is connected. Until you choose, the computer does what it did, and the page says what that is (Q-170, R-6.14.13).
+- **Phone**, an app to dial a number: with its keys or the keyboard, or a contact by their name, and your phone places the call. The call is in the menu bar, as every other. It shows among the apps
+  while Connect is on, and keeps no list of calls. Codes with `*` and `#` are typed on the phone (Q-171, ADR-0112).
+
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 
 The computer and the phone, further: two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-167 and Q-168, and one correction.

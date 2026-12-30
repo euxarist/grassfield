@@ -14,6 +14,7 @@
 #include "Telephony.h"
 
 #include <QHash>
+#include <QJsonArray>
 #include <QObject>
 #include <QSet>
 #include <QTimer>
@@ -55,6 +56,8 @@ namespace gf::connect {
         QList<Phone> callers() const;
         // Their contacts whose name has each of these words at the start of one of its own, or whose number has these digits.
         QList<Callee> callees(const QString& words);
+        // The same, as Search and Phone read them: [{name, number, phone: the address}].
+        QJsonArray calleesFor(const QString& words);
         // The phone calls this number, and the sound comes here. `done`: "" once it took it, "unknown" for no such phone or number, "busy" during
         // another call, on any phone; the person is told of what does not work, a number that is none apart.
         void place(const QString& address, const QString& number, Telephony::Done done);

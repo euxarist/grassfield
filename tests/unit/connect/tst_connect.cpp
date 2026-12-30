@@ -2667,6 +2667,10 @@ namespace {
         EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
         EXPECT_EQ(call(QStringLiteral("Call"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), QStringLiteral("*#06#")}), QStringLiteral("Unknown"));
         EXPECT_EQ(state().value(QLatin1String("devices")).toArray().first().toObject().value(QLatin1String("caller")).toString(), QStringLiteral("AA:BB:CC:DD:EE:0F"));
+        // Whom to call, asked by an app: this phone gives no contact.
+        QVariant people;
+        EXPECT_EQ(call(QStringLiteral("Callees"), {QStringLiteral("ama")}, &people), QString());
+        EXPECT_EQ(people.toString(), QStringLiteral("[]"));
         // Cut to what a line may hold, it would be another number.
         shell->say(R"({"type":"call","seq":10,"phone":"AA:BB:CC:DD:EE:0F","number":")" + QByteArray("112").leftJustified(70) + R"("})");
         EXPECT_FALSE(waitFor([this] { return !phone->acts.isEmpty(); }, 200));

@@ -4725,7 +4725,7 @@
     </message>
     <message>
         <source>The session locks either way. A computer that stays on continues its downloads, until the sleep time set in Options… is over. With an external display connected, it stays on and unlocked, whatever you choose here.</source>
-        <translation>La session se verrouille dans les deux cas. Un ordinateur qui reste allumé continue ses téléchargements, jusqu’au délai de veille choisi dans Options…. Avec un écran externe, il reste allumé et déverrouillé, quel que soit votre choix ici.</translation>
+        <translation>La session se verrouille dans les deux cas. Un ordinateur qui reste allumé continue ses téléchargements, jusqu’au délai de veille choisi dans «&#xa0;Options…&#xa0;». Avec un écran externe, il reste allumé et déverrouillé, quel que soit votre choix ici.</translation>
     </message>
     <message>
         <source>On battery</source>
@@ -16297,6 +16297,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Other Folder</source>
         <translation>Autre dossier</translation>
     </message>
+    <message>
+        <source>Call</source>
+        <comment>a verb: calls the number typed</comment>
+        <translation>Appeler</translation>
+    </message>
 </context>
 <context>
     <name>GoToFolderPanel</name>
@@ -23170,8 +23175,89 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Recherche oublie les résultats que vous avez choisis et ne les place plus en premier.</translation>
     </message>
     <message>
+        <source>The call is in the menu bar.</source>
+        <translation>L’appel est dans la barre de menus.</translation>
+    </message>
+    <message>
+        <source>The call could not be placed.</source>
+        <translation>L’appel n’a pas pu être passé.</translation>
+    </message>
+    <message>
+        <source>Call with</source>
+        <translation>Appeler avec</translation>
+    </message>
+    <message>
+        <source>Name or number</source>
+        <translation>Nom ou numéro</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Plus</source>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <source>No contact found</source>
+        <translation>Aucun contact trouvé</translation>
+    </message>
+    <message>
+        <source>“%1” doesn’t give its contacts</source>
+        <translation>« %1 » ne donne pas ses contacts</translation>
+    </message>
+    <message>
+        <source>Allow contacts for this computer in its Bluetooth settings, or type the number.</source>
+        <translation>Autorisez les contacts pour cet ordinateur dans ses réglages Bluetooth, ou tapez le numéro.</translation>
+    </message>
+    <message>
+        <source>Calling…</source>
+        <translation>Numérotation…</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>a verb: calls the number typed</comment>
+        <translation>Appeler</translation>
+    </message>
+    <message>
+        <source>Codes with * or # are typed on the phone.</source>
+        <translation>Les codes avec * ou # se tapent sur le téléphone.</translation>
+    </message>
+    <message>
+        <source>The calls of “%1” are off here</source>
+        <translation>Les appels de « %1 » sont désactivés ici</translation>
+    </message>
+    <message>
+        <source>The calls of “%1” don’t come here</source>
+        <translation>Les appels de « %1 » n’arrivent pas ici</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à « %1 »…</translation>
+    </message>
+    <message>
+        <source>Connect lets your phone call from this computer.</source>
+        <translation>Connect permet d’appeler depuis cet ordinateur avec votre téléphone.</translation>
+    </message>
+    <message>
+        <source>Pair your phone with this computer to call from here.</source>
+        <translation>Jumelez votre téléphone avec cet ordinateur pour appeler d’ici.</translation>
+    </message>
+    <message>
+        <source>Turn them on in Settings to call with it from here.</source>
+        <translation>Activez-les dans les Réglages pour appeler avec lui d’ici.</translation>
+    </message>
+    <message>
+        <source>Bring it near this computer, with its Bluetooth on.</source>
+        <translation>Approchez-le de cet ordinateur, Bluetooth activé.</translation>
+    </message>
+    <message>
+        <source>In Settings, turn its calls off and on again to ask for them.</source>
+        <translation>Dans les Réglages, désactivez puis réactivez ses appels pour les redemander.</translation>
+    </message>
+    <message>
+        <source>Bluetooth Settings…</source>
+        <translation>Réglages Bluetooth…</translation>
     </message>
     <message>
         <source>Calm</source>
@@ -26269,6 +26355,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PersonRow</name>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
     <name>PhoneLogic</name>
     <message>
         <source>Device</source>
@@ -28271,6 +28368,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Show each location, and open no file.</source>
         <translation>Montrer chaque emplacement, sans ouvrir aucun fichier.</translation>
+    </message>
+    <message>
+        <source>Call with your phone, from this computer.</source>
+        <translation>Appeler avec votre téléphone, depuis cet ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -40886,6 +40987,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>The phone could not be asked for its messages. Try again.</source>
         <translation>Le téléphone n’a pas pu recevoir la demande de ses messages. Réessayez.</translation>
     </message>
+    <message>
+        <source>Settings could not be opened.</source>
+        <translation>Les Réglages n’ont pas pu s’ouvrir.</translation>
+    </message>
+</context>
+<context>
+    <name>phone::PhoneApp</name>
     <message>
         <source>Settings could not be opened.</source>
         <translation>Les Réglages n’ont pas pu s’ouvrir.</translation>

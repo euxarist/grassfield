@@ -207,6 +207,10 @@ namespace gf::connect {
             m_texts.write(device, numbers, text, answer());
     }
 
+    QString Service::Callees(const QString& words) {
+        return QString::fromUtf8(QJsonDocument(m_engine.unlocked() ? m_calls.calleesFor(words) : QJsonArray()).toJson(QJsonDocument::Compact));
+    }
+
     void Service::Call(const QString& phone, const QString& number) {
         if (m_engine.unlocked())
             m_calls.place(phone, number, answer());
