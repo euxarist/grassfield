@@ -74,17 +74,20 @@ need(not list((ROOT / "apps/passkeys").rglob("*.desktop")), "an entry of applica
 
 # What waits on every machine.
 socket = section(SOCKET, "Socket")
-for line in ("ListenSequentialPacket=/run/grassfield-passkeys/broker.sock", "Accept=yes", "MaxConnections=1"):
+for line in ("ListenSequentialPacket=/run/grassfield-passkeys/broker.sock", "Accept=yes", "MaxConnectionsPerSource=1", "MaxConnections=16", "AcceptFileDescriptors=no"):
     need(line in socket, f"{SOCKET.name}: {line} is gone")
 links = [line.strip() for line in code(PKGBUILD) if "passkeys" in line and (".wants/" in line)]
 need(links == ['ln -s ../grassfield-passkeys-broker.socket "$pkgdir/usr/lib/systemd/system/sockets.target.wants/grassfield-passkeys-broker.socket"'],
      f"the package enables something else than the socket: {links}")
 need(not section(BROKER, "Install"), f"{BROKER.name}: it can be enabled, so it could run without a client")
 started = [line.strip() for line in code(INSTALL) if "systemctl" in line and "passkeys" in line]
-need(len(started) == 2 and " start grassfield-passkeys-broker.socket " in started[0] and " stop " in started[1], f"the scriptlet does something else: {started}")
+need(started == ["systemctl --no-ask-password start grassfield-passkeys-broker.socket >/dev/null 2>&1 || true",
+                 "systemctl --no-ask-password stop 'grassfield-passkeys-broker@*.service' >/dev/null 2>&1 || true",
+                 "systemctl --no-ask-password stop grassfield-passkeys-broker.socket 'grassfield-passkeys-broker@*.service' >/dev/null 2>&1 || true"],
+     f"the scriptlet does something else: {started}")
 
 text = INSTALL.read_text(encoding="utf-8")
-need('systemd_here() { [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ]; }' in text and "  systemd_here || return 0\n  systemctl" in text and "  if systemd_here; then\n    systemctl" in text,
+need('systemd_here() { [ -d /run/systemd/system ] && [ "$(id -u)" -eq 0 ]; }' in text and "  systemd_here || return 0\n  systemctl" in text and text.count("  if systemd_here; then\n    systemctl") == 2,
      "the scriptlet may reach the systemd of whoever runs a test that reads it")
 
 # The broker's limits.

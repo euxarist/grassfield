@@ -6,8 +6,8 @@
 //   everything else the client says ends the link.
 // - Only for the person whose session is on the screen, asked again before every report.
 //
-// One process for one client, and one client at a time (grassfield-passkeys-broker.socket: Accept=yes, MaxConnections=1). It ends with its client; the
-// kernel removes the device when /dev/uhid is closed.
+// One process for one client, and one client at a time for each person (grassfield-passkeys-broker.socket: Accept=yes, MaxConnectionsPerSource=1). It ends
+// with its client; the kernel removes the device when /dev/uhid is closed.
 #pragma once
 
 #include <array>

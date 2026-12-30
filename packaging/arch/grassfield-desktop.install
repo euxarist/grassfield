@@ -3,7 +3,7 @@
 # (ADR-0033 b.8, h.3), which run grassfield-channel-scriptlet, a root program over grassfield-channel.sh (opus security
 # review): pre_remove takes the [grassfield] section and the Grassfield keys away, post_upgrade migrates a configuration
 # that still names a previous host. pre_remove also closes the ports that Connect opened in ufw (ADR-0103 D5), with its own helper.
-# The passkeys' socket (ADR-0117 D2) is started, and stopped before the package goes.
+# The passkeys' socket (ADR-0117 D2) is started, and stopped before the package goes; a broker that runs is stopped by an upgrade.
 
 # One line in the language of whoever runs pacman (sudo and pkexec keep it): <English> <French>.
 say() {
@@ -32,6 +32,11 @@ post_install() {
 
 post_upgrade() {
   passkeys_socket
+  # A broker lives as long as its client, so one from before would keep the former program. Nothing is lost with it: a question on the screen goes
+  # unanswered, and the client is back with the new one after 2 s (docs/specs/passkeys.md, PK8).
+  if systemd_here; then
+    systemctl --no-ask-password stop 'grassfield-passkeys-broker@*.service' >/dev/null 2>&1 || true
+  fi
   # GF-115: since this version the shell is started from /usr/share/grassfield/shell by path. A shell still running from the
   # earlier unit was started by name (through /etc/xdg/quickshell) and Quickshell matches instances by the path they were
   # started with, so the key bindings, lid handler and sleep lock cannot reach it until it restarts. Restarting is safe while
