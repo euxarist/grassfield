@@ -6,14 +6,16 @@
 Two files per family: weights 100 to 699, whose default is Regular, and 700 to the top, whose default is Bold and which says it is
 bold. In one file, Qt (6.12, QFontEngineFT) takes a weight of 700 or more for a missing one, because the file's default is not bold,
 and thickens the real bold by hand. The optical size stays in both files. The kerning of the Latin files is rewritten small
-(kerning.py). The names, the version and the licence are written here."""
+(kerning.py). The letters are made of strokes that cover one another, and each glyph says so (the overlap flags): without them a
+screen counts the covered edges twice, and a letter like y looks bolder than its neighbours. The names, the version and the licence
+are written here."""
 import os
 import sys
 from multiprocessing import Pool
 
 from fontTools.otlLib.builder import buildStatTable
 from fontTools.ttLib import TTFont
-from fontTools.varLib.instancer import instantiateVariableFont
+from fontTools.varLib.instancer import instantiateVariableFont, setMacOverlapFlags
 
 import kerning
 
@@ -73,6 +75,7 @@ def finish(job):
     said = []
     if base == "GrassfieldSans":
         kerning.rewrite(font, said.append)
+    setMacOverlapFlags(font["glyf"])
     path = os.path.join(out, f"{base}-{style.replace(' ', '')}.ttf")
     font.save(path)
     return "; ".join([f"{path} {os.path.getsize(path)}", *said])

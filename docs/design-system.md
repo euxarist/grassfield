@@ -280,8 +280,9 @@ The Mist follows the light of the Highlands: where an output shows a wallpaper w
 - **One family for the whole system** (owner decision Q-174, ADR-0113): `typography.family` "Grassfield Sans", then `fallbackFamily`
   "Inter" for a character it does not have. Tokens: `headingWeight` 500, `headingLarge` 44, `heading` 34, `headingSmall` 26,
   `clockSize` 96, `clockWeight` 400, `headlineSize` 13, `calloutSize` 12.
-- **The optical size follows the size**: every text sets `font.variableAxes: Appearance.axes(size)` (the `opsz` axis, 9 to 72). Small
-  text is wider, looser and sturdier, a title tighter and finer: no added tracking, and no display cut.
+- **The optical size follows the size** (the `opsz` axis, 9 to 72): small text is wider, looser and sturdier, a title tighter and
+  finer, with no added tracking. The text steps (11 to 17) share the files' own default, the text drawing (13); from 20 px a text sets
+  `font.variableAxes: Appearance.axes(size)`, and what measures a text sets the axes of the text it measures.
 - Line heights (the distance between two lines of one size): `typography.captionLineHeight` 14 (Caption),
   `calloutLineHeight` 15 (Callout), `bodyLineHeight` 17 (Body), `titleLineHeight` 19 (Title: the text steps' ratio, about
   1.27), `headingSmallLineHeight` 30, `headingLineHeight` 39, `headingLargeLineHeight` 51 (the display steps at about 1.15 their
@@ -304,7 +305,7 @@ The Mist follows the light of the Highlands: where an output shows a wallpaper w
 - **The heading roles** are for page titles and the clock, never for running text, menus, controls, tables or the menu bar.
   `tests/ci/type_roles.py` (in `just check-literals`) holds it: `Heading` and `ClockText` are used by the display surfaces it lists
   with their role (the clock and the lock and login faces, page titles of Settings, the Store, About, the Apps panel and the Feed).
-  Every `font.family` is `Appearance.fontFamily` or the monospace token, and a text in the interface's family sets its axes.
+  Every `font.family` is `Appearance.fontFamily` or the monospace token, and a text at 20 px or more sets its axes.
 - The clock uses fixed-width digits from its component, so that no digit moves the others.
 - **`monospace` is the person's choice** (Terminal, code). Grassfield Mono is installed with the family and can be chosen.
 - The files come from `branding/type/` (sources, build, checks: `tests/ci/type_files.py`); nobody edits a font file.
@@ -606,7 +607,7 @@ the item's (shifted only to stay on screen), at most `ongoing.capsuleMaxWidth` 3
 line along its lower edge (`accentLine`, the Dock's line weight, pale and pulsing without an amount). It comes at a moment (done,
 stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a time, or after the pointer rests on the item for
 `control.tooltipDelay`; then folds back into the item. A phone's call that rings (ADR-0103 lot C3) is the one capsule with buttons: Decline (destructive) then Answer
-(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 400 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
+(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 416 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
 ### 12.6 Menus and context menus

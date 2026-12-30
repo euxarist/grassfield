@@ -376,7 +376,7 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
     rectangle with eight handles over a dimmed picture; the aspect presets are Free, Original, 1:1, 4:3, 3:2, 16:9 and 9:16; Return or Crop applies and Esc or Cancel gives it up.
     A crop is pixel-exact: a crop of the whole picture is none. Revert puts the capture back; Done writes the framed picture.
   - Tests: `tst_strokes.cpp`, `tst_text.cpp`, `tst_framing.cpp`, the new goldens in `tst_golden.cpp` (the three text styles and the counters
-    need the font `Grassfield Sans`, which they name, and are skipped where it is not installed) and the style bar, the text editor and the crop overlay in `tst_screenshotview.qml`.
+    need the font `Inter`, which they name, and are skipped where it is not installed) and the style bar, the text editor and the crop overlay in `tst_screenshotview.qml`.
 - As built in slice B7 (Redact X, Pixelate M, Blur B, Spotlight S; `redaction.h`, `regionGeometry` in `annotations.cpp`, `tst_regions.cpp`):
   - **One box, four pixel operations.** A region layer is a box (`x y w h`) in the framed picture's pixels. Its **area** is the box rounded
     outward to whole device pixels (`regionArea`) and is never anti-aliased, so a pixel the box touches at all is wholly inside it: no source

@@ -9,6 +9,7 @@ Read with the standard library alone, from the tables of each file:
   is changed in the sources, never in the file;
 - its family, style and version, one version for all; the weights of its half of the family (a file up to 699 and one from
   700, since Qt draws a false bold over a variable file asked for 700 or more) and the optical sizes 9 to 72;
+- the overlap flags: its letters are strokes that cover one another, and a renderer that is not told draws the covered edges twice;
 - its copyright and licence (OFL-1.1, no reserved name), free embedding, the same copyright as OFL.txt;
 - what it must draw: French and English for the Latin files, every digit and Latin letter at one width for the Mono, the
   letters of Hebrew and of Arabic for theirs.
@@ -95,6 +96,26 @@ def widths(t):
     return lambda glyph: v[min(glyph, count - 1)]
 
 
+def unflagged(t):
+    """how many drawn glyphs do not say that their parts may overlap"""
+    glyf, count = t["glyf"], struct.unpack(">H", t["maxp"][4:6])[0]
+    if struct.unpack(">h", t["head"][50:52])[0]:
+        at = struct.unpack(f">{count + 1}I", t["loca"][:4 * count + 4])
+    else:
+        at = [2 * v for v in struct.unpack(f">{count + 1}H", t["loca"][:2 * count + 2])]
+    out = 0
+    for start, end in zip(at, at[1:]):
+        if start == end:
+            continue
+        contours = struct.unpack(">h", glyf[start:start + 2])[0]
+        if contours < 0:
+            out += not struct.unpack(">H", glyf[start + 10:start + 12])[0] & 0x0400  # OVERLAP_COMPOUND, on the first part
+        elif contours:
+            code = start + 10 + 2 * contours
+            out += not glyf[code + 2 + struct.unpack(">H", glyf[code:code + 2])[0]] & 0x40  # OVERLAP_SIMPLE, on the first point
+    return out
+
+
 def problems(file, data, version):
     base, _, style = file.removesuffix(".ttf").partition("-")
     family, _, most, sizes, needs = FAMILIES[base]
@@ -114,6 +135,8 @@ def problems(file, data, version):
     check(struct.unpack(">H", t["OS/2"][8:10])[0] == 0, "restricts its embedding")
     check(a.get("wght") == ((700, 700, most) if bold else (100, 400, 699)), f"weights {a.get('wght')}")
     check((a["opsz"][0], a["opsz"][2]) == sizes if sizes and "opsz" in a else a.get("opsz") == sizes, f"optical sizes {a.get('opsz')}")
+    bare = unflagged(t)
+    check(not bare, f"{bare} glyphs without the overlap flag")
     missing = sorted(needs - set(c))
     check(not missing, f"does not draw {' '.join(f'U+{m:04X}' for m in missing[:12])}")
     if base == "GrassfieldMono" and not missing:

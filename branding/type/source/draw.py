@@ -115,7 +115,9 @@ def make(q,mini=False):
     W=486*w;c_,_=vee(W,X,V*1.05,td*1.10,V*.30);g['v']=([c_],W)
     W=490*w;wr=td*1.10;a=wr/2;c_,c=vee(W,X,V*1.10,wr,a);s_=(W-c-a)/X;xo=lambda y:W-s_*(X-y);xn=lambda y:W-wr-s_*(X-y)
     tail=P(W+f,X);ed(tail,W,X,xo(24),24,0).c(xo(-82),-82,W*.34,D,W*.12,D).l(W*.02,D+T*.35+V*.62).c(W*.16,D+T*1.0+V*.12,xn(-100),-100,xn(2),2);ed(tail,xn(2),2,W-wr,X,-f)
-    g['y']=([c_,tail],W)
+    # The left arm ends inside the long stroke: a whole v under it would lay two edges on one line, which a screen draws darker.
+    sv=(W-wr-V*1.10)/(W-2*a);yi=X*(1-sv);xi=V*1.10+(c-a)*sv;arm_=P(c-a,0);ed(arm_,c-a,0,0,X,-f);arm_.l(V*1.10+f,X);ed(arm_,V*1.10,X,xi,yi,0);arm_.l(xi+wr*.5,yi).l(xn(8)+wr*.5,8)
+    g['y']=([arm_,tail],W)
     hy=P(xn(X*.6),X*.6).l(xn(X*.72),X*.72).c(xn(X*.92),X*.92,W*1.02,X+o,W*1.16,X+o).l(W*1.25,X-4).l(W*1.20,X-T*1.05-V*.35).c(W*1.10,X-T*1.1-V*.1,xo(X*.86),X*.86,xo(X*.72),X*.72).l(xo(X*.6),X*.6)
     c2,_=vee(W,X,V*1.10,wr,a,fR=(0,0));cutv=P(c-a,0);ed(cutv,c-a,0,0,X,-f);cutv.l(V*1.10+f,X);xi=V*1.10+(c-a)*((W-wr-V*1.1)/(W-2*a));yi=X*(1-(W-wr-V*1.1)/(W-2*a));ed(cutv,V*1.1,X,xi,yi,0);cutv.l(xn(X*.64),X*.64,xo(X*.64),X*.64,c+a,0)
     tl2=P(xo(X*.3),X*.3).l(xo(-40),-40).c(xo(-105),-105,W*.36,D,W*.12,D).l(W*.02,D+T*.35+V*.62).c(W*.12,D+T*1.05+V*.2,xn(-100),-100,xn(-30),-30).l(xn(X*.3),X*.3)

@@ -27,7 +27,8 @@ Ways looked at:
 
 1. **Grassfield Sans sets everything the shell and its apps draw**: text, titles, clock (`typography.family`). The titles keep their own roles, sizes and weight (R-5.3.5); what sets them
    apart is the optical size, not another family. **Inter stays a dependency**, for a character Grassfield Sans does not have (`typography.fallbackFamily`).
-2. **The optical size follows the size** (`Appearance.axes(px)`, the `opsz` axis from 9 to 72): small text is wider, looser and sturdier, large text tighter and finer. It replaces Inter's
+2. **The optical size follows the size** (`Appearance.axes(px)`, the `opsz` axis from 9 to 72): small text is wider, looser and sturdier, large text tighter and finer. The text steps (11 to 17) share
+   the files' default, the drawing for 13, which asks for one face in memory; from 20 px a text sets its axes. It replaces Inter's
    dynamic tracking, Inter Display from 20 px and Fraunces' own axes: `typography.displayFamily`, `displayFrom`, `trackingA/B/C`, `headingFamily`, `headingSoft` and `headingWonk` are retired.
 3. **Twelve files, in `ui/Grassfield/Ui/fonts/`**: Grassfield Sans (regular, bold, italic, bold italic), its Hebrew and its Arabic (upright), Grassfield Mono (four styles). The package
    installs them in `/usr/share/fonts/grassfield/`, for every program of the computer, and the module there carries none. A development session and the
@@ -44,7 +45,9 @@ Ways looked at:
 - Exception to Q-163 (no new feature before the 1.0), asked by the owner (Q-174).
 - Of the three signatures, "Fraunces for the titles" becomes "Grassfield Sans, drawn for it". Gate D1b (what people recognise) is to be run with it.
 - The package grows by 8.7 MB, less the 0.4 MB of Fraunces.
-- The widths change: a line is a little wider or narrower than in Inter. French and 1366 × 768 are looked at again.
+- The widths change: over the French words of the interface, a line is 2 % wider than in Inter on average and 7 % at most in nineteen cases of twenty (3 % and 9 % for the strong weight). `menu.maxWidth` goes
+  from 400 to 416 for it, and a Quick Settings state that is one pixel too wide ("Automatique") is drawn a step smaller instead of being cut.
+- The letters are strokes that cover one another, as in most variable fonts. The files say so (the overlap flags): without them Qt counted the covered edges twice, and "y" looked bold.
 - A program that sizes its text in points (GTK) gets the optical size of the points, a third smaller than the pixels: its small text is drawn a little looser than in Grassfield's apps. Accepted.
 - The lock screen, the login screen and the password prompt draw it too: through the shared parts of `Grassfield.Ui`. In `shell/security/`,
   only comments of the lock's view change (R12, to be reviewed).
