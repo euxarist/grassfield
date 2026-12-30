@@ -19,7 +19,8 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 
 ### On and off
 - PK1. **Off at first.** Off: no process, no device, no client of the broker, no `uhid` module loaded for it. `tests/ci/passkeys_off.py` holds it.
-- PK2. On, the user unit starts with the Grassfield session and only there (`ConditionEnvironment=GRASSFIELD_SESSION=1`). It wakes for a request, for a change of the session on the screen, and for nothing else.
+- PK2. On, the user unit starts with the Grassfield session and only there (`ConditionEnvironment=GRASSFIELD_SESSION=1`). It wakes for a request and for a change of the session on
+  the screen; while it has no device, it also tries again, after 2 s at first and every five minutes at most.
 - PK3. A development process never reaches the system's broker, the person's buses or systemd (ADR-0019): `--daemon` needs `GRASSFIELD_PASSKEYS_BROKER`, `GRASSFIELD_PASSKEYS_WINDOW` and private test buses (`GF_TEST_BUS=1`,
   `GF_TEST_BUS_DIR`); `--on` and `--off` need `GRASSFIELD_PASSKEYS_SYSTEMCTL`.
 
@@ -98,6 +99,7 @@ What a switch must say: the passkeys stay on this computer, in the Vault; to kee
 ## Tests
 - `tests/unit/passkeys` (gtest, also with ASan and UBSan): CBOR (hostile input, canonical form), CTAPHID (fragments, busy, cancel, wrong channel, time), the rules of the security key with a pretend Vault, window and proof (each way to
   say no; several accounts; the lists of a site; the signatures, checked against the public key; 60,000 broken requests), the broker over a pretend `/dev/uhid` (only FIDO reports pass).
-- `tests/integration/passkeys.sh`: python-fido2 speaks to the real program, makes passkeys and checks them as a site does; a pretend Secret Service, polkit and logind; the commands. Skipped where python-fido2 is not installed.
+- `tests/integration/passkeys.sh`: python-fido2 speaks to the real program, makes passkeys and checks them as a site does; a pretend Secret Service, polkit and logind; the real
+  gnome-keyring, where it is installed; the commands. Skipped where python-fido2 is not installed.
 - `tests/unit/tst_passkeyalert.qml` (the window), `tests/ci/passkeys_off.py` (off costs nothing; the broker's limits).
 - By hand, on a machine: `docs/testing/passkeys.md`.
