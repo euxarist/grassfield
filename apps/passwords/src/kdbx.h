@@ -92,8 +92,8 @@ public:
     // Slow (the key's function): not on the thread of the window. nullptr with an error. `keys`: a file that is open, for a copy of it. Its key serves
     // when the copy has the same function and the same salt; a function that asks for more than the file's own is refused before it is computed.
     static std::unique_ptr<File> read(const QByteArray &bytes, const QByteArray &password, Error *error, const File *keys = nullptr);
-    // A new one, with a group that has no entry.
-    static std::unique_ptr<File> make(const QByteArray &password, const QString &name, const Kdf &kdf = {});
+    // A new one, with a group that has no entry. `now`: the date it has; 0, this moment.
+    static std::unique_ptr<File> make(const QByteArray &password, const QString &name, const Kdf &kdf = {}, qint64 now = 0);
     ~File();
 
     // The whole file with a new key, or nothing when it could not be made. What was made is read again and compared before it is given.

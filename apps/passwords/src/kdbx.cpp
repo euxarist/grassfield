@@ -819,7 +819,7 @@ bool File::parse(const QByteArray &bytes, Error *error)
     return *error == Error::None;
 }
 
-std::unique_ptr<File> File::make(const QByteArray &password, const QString &name, const Kdf &wanted)
+std::unique_ptr<File> File::make(const QByteArray &password, const QString &name, const Kdf &wanted, qint64 seconds)
 {
     Kdf kdf = wanted;
     if (kdf.salt.isEmpty())
@@ -831,7 +831,7 @@ std::unique_ptr<File> File::make(const QByteArray &password, const QString &name
     if (file->m_key.isEmpty())
         return nullptr;
     file->root = std::make_unique<Node>(QStringLiteral("KeePassFile"));
-    const QString now = writeDate(QDateTime::currentSecsSinceEpoch()), id = QString::fromLatin1(random(16).toBase64());
+    const QString now = writeDate(seconds > 0 ? seconds : QDateTime::currentSecsSinceEpoch()), id = QString::fromLatin1(random(16).toBase64());
     Node *meta = file->root->add(QStringLiteral("Meta"));
     for (const auto &[key, value] : std::initializer_list<QPair<const char *, QString>>{
              {"Generator", QStringLiteral("Grassfield")}, {"DatabaseName", name}, {"DatabaseNameChanged", now}, {"DatabaseDescription", {}}, {"DatabaseDescriptionChanged", now}, {"DefaultUserName", {}},

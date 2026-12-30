@@ -417,6 +417,153 @@ TEST(Kdbx, ACopyIsBroughtIn)
     EXPECT_FALSE(absorb(*here, *there));
 }
 
+// Two devices changed one entry in the same second: both take the same version, and it is dated after that second, so that every program that has the other
+// one, and looks at the dates only, sees a change.
+TEST(Kdbx, TwoVersionsOfOneSecond)
+{
+    const auto start = File::make("word", s("x"), light());
+    setField(*addEntry(*start, 100), kPassword, "before", true);
+    const QByteArray bytes = start->write();
+    const auto changed = [&](const char *password) {
+        auto file = open(bytes);
+        Node &entry = *places(*file).at(0).entry;
+        remember(*file, entry, version(entry));
+        setField(entry, kPassword, password, true);
+        setEdited(entry, 200);
+        return file;
+    };
+    const auto a = changed("one"), b = changed("other"), a2 = changed("one"), b2 = changed("other");
+    absorb(*a, *b2);
+    absorb(*b, *a2);
+    for (const File *file : {a.get(), b.get()}) {
+        const Node &entry = *places(*file).at(0).entry;
+        EXPECT_EQ(kdbx::field(entry, kPassword), kdbx::field(*places(*a).at(0).entry, kPassword));
+        EXPECT_EQ(changedAt(entry), 201);
+        EXPECT_TRUE(holds(entry, "one") && holds(entry, "other") && holds(entry, "before"));
+    }
+}
+
+// An entry that was moved after its last change, then changed by a device whose clock is behind: whoever deletes it meanwhile did not see that.
+TEST(Kdbx, WhatIsChangedIsAfterWhereItWasPut)
+{
+    const auto start = File::make("word", s("x"), light());
+    Node *entry = addEntry(*start, 100);
+    setField(*entry, kPassword, "before", true);
+    setPlaced(*entry, 500);
+    const QByteArray bytes = start->write();
+    const auto less = open(bytes), more = open(bytes);
+    const Place place = places(*less).at(0);
+    removeEntry(*less, place, std::max(changedAt(*place.entry), placedAt(*place.entry)) + 1);
+    setField(*places(*more).at(0).entry, kPassword, "after", true);
+    setEdited(*places(*more).at(0).entry, 300);
+    const auto less2 = open(less->write()), more2 = open(more->write());
+    absorb(*less, *more2);
+    absorb(*more, *less2);
+    for (const File *file : {less.get(), more.get()}) {
+        ASSERT_EQ(places(*file).size(), 1);
+        EXPECT_EQ(kdbx::field(*places(*file).at(0).entry, kPassword), "after");
+    }
+}
+
+// Whichever of two copies is brought into the other one, the result says the same: two devices that merge them at the same time have nothing to argue about.
+TEST(Kdbx, TwoCopiesMakeTheSameFile)
+{
+    const auto says = [](const File &in) {
+        QStringList out;
+        for (const Place &place : places(in)) {
+            QStringList history;
+            if (const Node *versions = place.entry->child(L("History"))) {
+                for (const auto &one : versions->children)
+                    history.append(QString::fromUtf8(kdbx::field(*one, kPassword)) + QLatin1Char('@') + QString::number(changedAt(*one)));
+            }
+            out.append(QStringLiteral("%1 %2 %3@%4 %5 %6 [%7]").arg(place.uuid, place.binned ? s("bin") : s("there"), QString::fromUtf8(kdbx::field(*place.entry, kPassword))).arg(changedAt(*place.entry)).arg(placedAt(*place.entry)).arg(QString::fromUtf8(kdbx::field(*place.entry, kNotes)), history.join(QLatin1Char(' '))));
+        }
+        const QHash<QString, qint64> away = gone(in);
+        for (auto it = away.cbegin(); it != away.cend(); ++it)
+            out.append(QStringLiteral("%1 gone %2").arg(it.key()).arg(*it));
+        out.sort();
+        return out;
+    };
+    QRandomGenerator random(20261230);
+    int passwords = 0;
+    for (int round = 0; round < 400; ++round) {
+        const auto start = File::make("word", s("x"), light());
+        const auto play = [&](File &in, int steps) {
+            for (int i = 0; i < steps; ++i) {
+                const qint64 when = 1000 + random.bounded(12); // (many of the same second)
+                QList<Place> all = places(in);
+                all.removeIf([](const Place &place) { return place.binned; });
+                const int what = random.bounded(10);
+                if (all.isEmpty() || what < 2) {
+                    Node *entry = addEntry(in, when);
+                    setField(*entry, kUrl, "https://s" + QByteArray::number(random.bounded(3)) + ".example");
+                    setField(*entry, kPassword, "p" + QByteArray::number(++passwords), true);
+                    continue;
+                }
+                const Place place = all.at(random.bounded(int(all.size())));
+                if (what < 7) {
+                    remember(in, *place.entry, version(*place.entry));
+                    setField(*place.entry, kPassword, "p" + QByteArray::number(++passwords), true);
+                    if (what == 6)
+                        setField(*place.entry, kNotes, "n" + QByteArray::number(random.bounded(3)));
+                    setEdited(*place.entry, std::max(when, changedAt(*place.entry)));
+                } else {
+                    removeEntry(in, place, std::max({when, changedAt(*place.entry), placedAt(*place.entry)}) + 1);
+                }
+            }
+        };
+        play(*start, 5);
+        const QByteArray bytes = start->write();
+        const auto a = open(bytes), b = open(bytes);
+        play(*a, 1 + random.bounded(5));
+        play(*b, 1 + random.bounded(5));
+        const auto a2 = open(a->write()), b2 = open(b->write());
+        absorb(*a, *b2);
+        absorb(*b, *a2);
+        ASSERT_EQ(says(*a), says(*b)) << round;
+        // And once is enough, of either.
+        const QStringList both = says(*a);
+        absorb(*a, *a2);
+        absorb(*a, *b2);
+        ASSERT_EQ(says(*a), both) << round;
+        EXPECT_FALSE(absorb(*a, *b)) << round;
+    }
+}
+
+// Two entries of one login were made one, and another device had written the one that went: what it wrote is in the history of the one that stays.
+TEST(Kdbx, WhatWasWrittenInAnEntryThatWasFolded)
+{
+    const auto file = File::make("word", s("x"), light());
+    const auto add = [&](const char *password, qint64 when) {
+        Node *entry = addEntry(*file, when);
+        setField(*entry, kUrl, "https://a.example");
+        setField(*entry, kPassword, password, true);
+        return entry->value(L("UUID"));
+    };
+    const auto find = [](const File &in, const QString &uuid) {
+        const QList<Place> all = places(in);
+        const auto it = std::find_if(all.cbegin(), all.cend(), [&](const Place &place) { return place.uuid == uuid; });
+        return it == all.cend() ? Place() : *it;
+    };
+    const QString first = add("first", 200), stays = add("stays", 300);
+    const auto here = open(file->write()), there = open(file->write());
+    fold(*here, *find(*here, stays).entry, find(*here, first));
+    EXPECT_EQ(find(*here, first).entry, nullptr);
+    EXPECT_TRUE(holds(*find(*here, stays).entry, "first"));
+    EXPECT_EQ(gone(*here).value(first), 201) << "of when it was, not of now: one that is changed after it is another matter";
+    // (it was written twice in one second, and here is the other of the two)
+    setField(*find(*there, first).entry, kPassword, "of the same second", true);
+    const QByteArray theirs = there->write();
+    EXPECT_TRUE(absorb(*here, *there));
+    EXPECT_EQ(find(*here, first).entry, nullptr);
+    EXPECT_TRUE(holds(*find(*here, stays).entry, "of the same second"));
+    EXPECT_FALSE(absorb(*here, *open(theirs)));
+    // The other way round it is the same.
+    EXPECT_TRUE(absorb(*there, *here));
+    EXPECT_EQ(find(*there, first).entry, nullptr);
+    EXPECT_TRUE(holds(*find(*there, stays).entry, "of the same second"));
+}
+
 // What no program writes: one identifier for two entries, in groups that are not the same.
 TEST(Kdbx, ACopyThatNamesTwoEntriesTheSame)
 {
@@ -507,6 +654,21 @@ TEST(OtherPrograms, AFileOfAnother)
                int(place.entry->child(L("History")) ? place.entry->child(L("History"))->children.size() : 0));
     if (out.isEmpty())
         return;
+    const auto keep = [&] {
+        const QByteArray bytes = file->write();
+        ASSERT_FALSE(bytes.isEmpty());
+        QFile to(out);
+        ASSERT_TRUE(to.open(QIODevice::WriteOnly) && to.write(bytes) == bytes.size());
+    };
+    // Deleted, as the synchronisation does: dated just after what the entry was.
+    if (const QByteArray title = qgetenv("GF_KDBX_DELETE"); !title.isEmpty()) {
+        for (const Place &place : places(*file)) {
+            if (kdbx::field(*place.entry, kTitle) == title)
+                removeEntry(*file, place, std::max(changedAt(*place.entry), placedAt(*place.entry)) + 1);
+        }
+        keep();
+        return;
+    }
     Node *entry = addEntry(*file, 1767090000);
     setField(*entry, kTitle, "added.example");
     setField(*entry, kUser, s("élodie").toUtf8());
@@ -519,8 +681,5 @@ TEST(OtherPrograms, AFileOfAnother)
             setChanged(*place.entry, 1893456000);
         }
     }
-    const QByteArray bytes = file->write();
-    ASSERT_FALSE(bytes.isEmpty());
-    QFile to(out);
-    ASSERT_TRUE(to.open(QIODevice::WriteOnly) && to.write(bytes) == bytes.size());
+    keep();
 }

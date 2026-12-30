@@ -68,6 +68,7 @@ if(GTest_FOUND)
         ../../tests/unit/passwords/tst_kdbx.cpp
         ../../tests/unit/passwords/tst_syncplan.cpp
         ../../tests/unit/passwords/tst_sync.cpp
+        ../../tests/unit/passwords/tst_syncsimulation.cpp
         ../../tests/unit/passwords/tst_devices.cpp
         ../../tests/unit/passwords/tst_secretvault.cpp)
     target_link_libraries(passwords-unit-tests PRIVATE grassfield-passwords-core GTest::gtest)
