@@ -31,18 +31,21 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
    Outlook's published link; a file. No sign-in to Google or Microsoft (OAuth).
 4. **Where a password goes.** `https` only, with a certificate the system trusts, and no exception to accept one: an address in clear is refused. The password goes to the
    server the person typed (scheme, name and port) and to no other: a redirection to another server is not followed. One exception, written in the code: iCloud, whose
-   `caldav.icloud.com` sends to `pNN-caldav.icloud.com`. A calendar's address carries nothing of the person in its headers, so its server may send to another one, still in `https`. No cookie, no
-   cache, no other way to sign in than Basic.
+   `caldav.icloud.com` sends to `pNN-caldav.icloud.com`. A calendar's address carries nothing of the person in its headers, so its server may send to another one, still in `https`, on
+   port 443, if that one is of the internet: the name is looked up once, the address is checked, and the request goes to that address, under the name for the certificate. A proxy looks the names up
+   itself: behind one, only the port is checked. No cookie, no cache, no other way to sign in than Basic.
 5. **Secrets are in the Vault**, schema `org.grassfield.Agenda`: the password, or the whole address of a calendar, since whoever has it reads the calendar. Of such an
    address the state keeps the server's name only. A request reaches the program by its standard input. A refresh nobody asked for never has the Vault ask to be unlocked: the
    account says "locked". A password that was refused is not tried again by itself for six hours: servers lock an account for less.
 6. **What strangers write is read apart.** The process that knows a secret and speaks to servers cuts the texts itself, line by line (`ical.cpp`), reads the XML with Qt's reader and
-   never calls libical. libical runs only in `events`, which reads neither the Vault nor the network. Texts, answers, times and repetitions are bounded, and so is the
-   processor's time of a run.
+   never calls libical. libical runs only for `events`, which reads neither the Vault nor the network. Texts, answers, times and repetitions are bounded. Each account is
+   read by a process of its own, the same program run by itself with the account's id, with its own bounds of time and memory: a calendar that takes them all costs its own account, not the next. One process
+   that counts what each account takes is not enough: a single call of libical or of the XML reader cannot be stopped from inside. No secret goes between the two: the one that needs it asks the Vault.
+   An answer that is not whole says so (`partial`).
 7. **Little is kept.** Of an event: its title, place, times, repetitions, the person's own answer and the meeting's address. Never its description, the addresses of the
    others, an attachment or an alarm. Seven days back, sixty ahead, and only the calendars that are shown.
 8. **A meeting's address is offered only for known services** (a closed list, `ical.cpp`): anyone can send an invitation, and a button that joins is no place for
-   an address of their choice.
+   an address of their choice. The whole path must have the shape of a meeting of that service, since these sites have other pages too.
 9. **In Settings it is named Agenda**, in both languages, with its own page: it is not an account of Grassfield nor of the system. Another company's service keeps its name there
    (R-4.8.6): the names are given apart from the translated texts, iCloud's among them.
 
@@ -53,6 +56,8 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
 - Google's and Outlook's addresses are updated by those companies when they want to: a change made there may take hours to come here. An event made on a CalDAV server comes with
   the next refresh.
 - A Google account has one address for each calendar: each is an account here.
+- One process more for each account, at each reading and each time the events are asked for.
+- On a network that has IPv6 alone and reaches IPv4 by translated addresses (NAT64), an address that leads to a server without IPv6 is not followed.
 - Not handled: a change made to "this event and the next ones" by the old way of RFC 5545 (`RANGE=THISANDFUTURE`), read as a change of that one; Digest sign-in; a server with
   its own certificate, which has to be one the system trusts.
 - Settings › Users no longer says that Grassfield reads no calendar; mail stays Thunderbird's.

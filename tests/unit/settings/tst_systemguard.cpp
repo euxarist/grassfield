@@ -1389,6 +1389,9 @@ TEST(Agenda, OnlySettingsOwnVerbsWithExactlyTheirArguments)
     EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, id}, false));
     EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, id, QStringLiteral("yes")}, false));
     EXPECT_FALSE(isAgendaCall(QStringLiteral("events"), {QStringLiteral("--from"), QStringLiteral("2026-12-30"), QStringLiteral("--days"), QStringLiteral("1")}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh-one"), {id}, false)) << "the program's own";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh-one"), {asked, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("events-one"), {id}, false));
     EXPECT_FALSE(isAgendaCall(QString(), {}, false));
     for (const QString &bad : {QString(), QStringLiteral("2K7X"), QStringLiteral("../x"), QStringLiteral("--asked"), QStringLiteral("abc\n"), QString(33, QLatin1Char('a'))}) {
         EXPECT_FALSE(isAgendaCall(QStringLiteral("remove"), {bad}, false)) << bad.toStdString();

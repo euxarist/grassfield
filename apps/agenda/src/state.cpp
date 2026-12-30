@@ -71,6 +71,7 @@ Account accountFrom(const QJsonObject &o)
     a.state = text("state");
     a.read = qint64(o.value(QLatin1String("read")).toDouble());
     a.tried = qint64(o.value(QLatin1String("tried")).toDouble());
+    a.turn = o.value(QLatin1String("turn")).toInt();
     const QJsonArray me = o.value(QLatin1String("me")).toArray();
     for (const QJsonValue &v : me)
         a.me << v.toString();
@@ -93,7 +94,7 @@ QJsonObject toJson(const Account &a)
     return {{QStringLiteral("id"), a.id}, {QStringLiteral("kind"), a.kind}, {QStringLiteral("name"), a.name}, {QStringLiteral("host"), a.host},
             {QStringLiteral("user"), a.user}, {QStringLiteral("address"), a.address}, {QStringLiteral("home"), a.home},
             {QStringLiteral("me"), QJsonArray::fromStringList(a.me)}, {QStringLiteral("state"), a.state}, {QStringLiteral("read"), double(a.read)},
-            {QStringLiteral("tried"), double(a.tried)}, {QStringLiteral("calendars"), calendars}};
+            {QStringLiteral("tried"), double(a.tried)}, {QStringLiteral("turn"), a.turn}, {QStringLiteral("calendars"), calendars}};
 }
 
 // Nothing when a file is there and is damaged or of a later version.
@@ -155,6 +156,11 @@ bool updateState(const std::function<void(State &)> &change)
     return true;
 }
 
+bool hasEvents(const QString &account, const QString &calendar)
+{
+    return isId(account) && isId(calendar) && QFileInfo::exists(eventsPath(account, calendar));
+}
+
 std::optional<Events> readEvents(const QString &account, const QString &calendar)
 {
     if (!isId(account) || !isId(calendar))
@@ -171,7 +177,8 @@ std::optional<Events> readEvents(const QString &account, const QString &calendar
     const QJsonArray items = o.value(QLatin1String("items")).toArray();
     for (const QJsonValue &v : items) {
         const QJsonObject i = v.toObject();
-        events.items << Item{i.value(QLatin1String("href")).toString(), i.value(QLatin1String("etag")).toString(), i.value(QLatin1String("text")).toString().toUtf8()};
+        events.items << Item{i.value(QLatin1String("href")).toString(), i.value(QLatin1String("etag")).toString(), i.value(QLatin1String("text")).toString().toUtf8(),
+                              i.value(QLatin1String("cut")).toBool()};
     }
     return events;
 }
@@ -182,7 +189,7 @@ bool writeEvents(const QString &account, const QString &calendar, const Events &
         return false;
     QJsonArray items;
     for (const Item &i : events.items)
-        items << QJsonObject{{QStringLiteral("href"), i.href}, {QStringLiteral("etag"), i.etag}, {QStringLiteral("text"), QString::fromUtf8(i.text)}};
+        items << QJsonObject{{QStringLiteral("href"), i.href}, {QStringLiteral("etag"), i.etag}, {QStringLiteral("text"), QString::fromUtf8(i.text)}, {QStringLiteral("cut"), i.cut}};
     const QByteArray bytes = QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("token"), events.token}, {QStringLiteral("day"), events.day},
                                                        {QStringLiteral("items"), items}}).toJson(QJsonDocument::Compact);
     return bytes.size() <= kMostEventsFile && writePrivate(eventsPath(account, calendar), bytes);

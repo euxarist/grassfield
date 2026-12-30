@@ -43,7 +43,8 @@ there keeps no log of its own.
   packages you installed from outside the repositories.
 - **Backups**: your files, encrypted, to the place you chose.
 - **Agenda**: your user name and password to the calendar server you added, or the address you gave to the site that has it, every half hour
-  while there is an account. Nothing in your calendars is changed.
+  while there is an account. That site may send to another one of the internet, never to a device of your own network. Nothing in your
+  calendars is changed.
 - **Wireless Display**: the picture, and with Google Cast the sound, of the display you chose, to the television you chose, over your local
   network and nowhere else, until you disconnect. While its panel is open, your network is asked which televisions are there. The program
   that speaks AirPlay keeps the pairing with each receiver on your computer.

@@ -46,7 +46,8 @@ programme qui y répond ne tient aucun journal.
   installés hors des dépôts.
 - **Sauvegardes** : vos fichiers, chiffrés, vers l'emplacement que vous avez choisi.
 - **Agenda** : votre nom d'utilisateur et votre mot de passe au serveur de calendriers que vous avez ajouté, ou l'adresse que vous avez donnée
-  au site qui l'héberge, toutes les demi-heures tant qu'il y a un compte. Rien n'est changé dans vos calendriers.
+  au site qui l'héberge, toutes les demi-heures tant qu'il y a un compte. Ce site peut renvoyer vers un autre site d'Internet, jamais vers un
+  appareil de votre réseau. Rien n'est changé dans vos calendriers.
 - **Écran sans fil** : l'image, et avec Google Cast le son, de l'écran que vous avez choisi, au téléviseur que vous avez choisi, par votre
   réseau local et nulle part ailleurs, jusqu'à ce que vous le déconnectiez. Tant que son panneau est ouvert, votre réseau est interrogé pour
   trouver les téléviseurs. Le programme qui parle AirPlay garde sur votre ordinateur l'appairage avec chaque appareil.
