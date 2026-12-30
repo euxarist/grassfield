@@ -220,6 +220,7 @@ session, In Progress, sleep during a backup, and everything of the system snapsh
   name (ADR-0104 section 8).
 - An SFTP server needs an SSH key and must already be known to SSH: Settings says so, and does not add it.
 - A verification that never ends, on a computer without the memory for it, is said in the journal only, not in Settings.
-- A sheet changed by hand is told apart by its first line, a key of ours or its restic commands: one that has none of them is taken for a file of the person's.
+- A sheet changed by hand is told apart by its first line, a key of ours or its restic commands: one that has none of them is taken for a file of the person's, and so is one that another
+  program saved again as UTF-16. Words that the person added to a sheet of ours are not told from it, and go when it is saved again over it.
 - One home folder per account; each account sets up its own.
 - The rescue key and a restore during an installation belong to the Grassfield image (ADR-0045 OC-15), not to this repository.

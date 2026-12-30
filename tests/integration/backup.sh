@@ -382,6 +382,8 @@ part_three() {
   is "then both" "$(json '[.destinations[].lastResult] | join(" ")')" "ok ok"
   is "a third one takes the key of ours, and its sheet" "$(a=$(gb setup <<<"$(folder far)"); jq -r .sheet <<<"$a"; key "$(jq -r .id <<<"$a")")" "true"$'\n'"$key"
   is "a sheet that has both is not written over by one that has one" "$(gb remove "$id" >/dev/null; gb sheet "$t/cleo.txt" | jq -r .reason)" othersheet
+  sed 's/^    my own words 1$/my own words 1/' "$t/cleo.txt" >"$t/cleo2.txt"
+  is "nor when the line of the other password alone lost its spaces" "$(gb sheet "$t/cleo2.txt" | jq -r .reason) $(grep -c "^my own words 1$" "$t/cleo2.txt")" "othersheet 1"
   mkdir -p "$t/thirty"
   RESTIC_PASSWORD=abcdefghjk0123456789mnpqrstvwx "$restic" -q -r "$t/thirty/restic" init
   is "a password of the form of our keys is tried as it was typed" \

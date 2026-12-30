@@ -755,9 +755,9 @@ QJsonObject Engine::sheet(const QString &file)
             return now || (d.kind == QLatin1String("sftp") && place.endsWith(kSheetWhere + d.address()));
         };
         const auto unsaid = [&](const QString &place) { return std::none_of(keys.cbegin(), keys.cend(), [&](const auto &one) { return says(place, one.first); }); };
-        // One that was changed by hand and does not read as a sheet does: what else it opens cannot be told. Its commands say that it was one.
-        const bool ours = there->startsWith(QLatin1String("Grassfield")), commands = there->contains(QLatin1String("restic -r '"));
-        const bool changed = ours ? commands && where.isEmpty() : commands || !theirs.isEmpty();
+        // One that was changed by hand and does not read as a sheet does: what else it opens cannot be told. Its commands, one for each place, say so.
+        const qsizetype commands = there->count(QLatin1String("restic -r "));
+        const bool changed = there->startsWith(QLatin1String("Grassfield")) ? commands > where.size() : commands > 0 || !theirs.isEmpty();
         if (changed || std::any_of(theirs.cbegin(), theirs.cend(), lost) || std::any_of(where.cbegin(), where.cend(), unsaid))
             return refuse(QStringLiteral("othersheet"));
     }
