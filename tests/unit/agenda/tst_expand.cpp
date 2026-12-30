@@ -242,6 +242,23 @@ TEST(Rules, TheirEnd)
     EXPECT_EQ(of("DTSTART:20261225T100000Z\r\nRRULE:FREQ=DAILY;COUNT=10\r\nEXDATE:20270102T100000Z\r\n", QDate(2027, 1, 1), 10), (L{"01/01 11:00-11:00", "03/01 11:00-11:00"}));
 }
 
+TEST(Rules, TheirEndOnAClockThatIsLost)
+{
+    // The last time is at the end of the rule, which is written in UTC: 8 in the morning in Tokyo is 23 the day before.
+    const auto whole = [](const QByteArray &until, const QDate &from) {
+        Budget budget;
+        EXPECT_TRUE(occurrences({{calendar(event("DTSTART;TZID=Nowhere:20270102T080000\r\nRRULE:FREQ=WEEKLY;UNTIL=" + until + "\r\n")), QStringLiteral("x"), {}}}, kParis, from, 1, &budget).isEmpty());
+        return budget.isWhole();
+    };
+    EXPECT_FALSE(whole("20270115T230000Z", QDate(2027, 1, 9)));
+    EXPECT_FALSE(whole("20270115T230000Z", QDate(2027, 1, 16)));
+    EXPECT_FALSE(whole("20270115T180000Z", QDate(2027, 1, 16))); // 14 hours before UTC
+    EXPECT_TRUE(whole("20270115T170000Z", QDate(2027, 1, 16)));
+    EXPECT_TRUE(whole("20270115T230000Z", QDate(2027, 1, 23)));
+    EXPECT_FALSE(whole("20270116T080000", QDate(2027, 1, 16))); // on its own clock
+    EXPECT_TRUE(whole("20270116T075959", QDate(2027, 1, 16)));
+}
+
 TEST(Rules, DaysOfTheMonthAndOfTheYear)
 {
     EXPECT_EQ(of("DTSTART;VALUE=DATE:20260131\r\nRRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1\r\n", kToday, 62), (L{"31/12+0", "29/01+0", "26/02+0"}));
@@ -418,6 +435,32 @@ qsizetype named(const QList<Occurrence> &all, const char *title)
 
 } // namespace
 
+TEST(Hostile, ANameDoesNotDependOnTheTimeLeft)
+{
+    // A time that was moved, from one clock of the text to another: a reminder knows it by its name.
+    const QByteArray text = calendar(customZone("Mine") + customZone("Other").replace("+0100", "+0300")
+                                     + event("DTSTART;TZID=Mine:20270102T120000\r\nRECURRENCE-ID;TZID=Other:20270102T100000\r\n"));
+    const auto names = [&text](int milliseconds) {
+        Counted work;
+        Budget budget(milliseconds);
+        QStringList all;
+        for (const Occurrence &o : occurrences({{text, QStringLiteral("x"), {}}}, kParis, QDate(2027, 1, 2), 1, &budget))
+            all << o.id;
+        EXPECT_TRUE(!all.isEmpty() || !budget.isWhole()) << milliseconds;
+        return all;
+    };
+    const QStringList right = names(1000);
+    ASSERT_EQ(right.size(), 1);
+    int none = 0;
+    for (int milliseconds = 1; milliseconds < 40; ++milliseconds) {
+        const QStringList all = names(milliseconds);
+        EXPECT_TRUE(all.isEmpty() || all == right) << milliseconds;
+        none += all.isEmpty();
+    }
+    EXPECT_GT(none, 0);
+    EXPECT_LT(none, 39);
+}
+
 TEST(Many, OnAClockOfTheirOwn)
 {
     const auto each = [](const QByteArray &more, const QDate &first) {
@@ -468,6 +511,37 @@ TEST(Many, LongOnesBeforeAnother)
     });
     sources << objects(1, [](int) { return event("DTSTART:20160101T100000Z\r\nSUMMARY:Mine\r\nRRULE:FREQ=MONTHLY;BYDAY=1FR\r\n"); });
     EXPECT_EQ(named(occurrences(sources, kParis, kToday, 7, &budget), "Mine"), 1);
+    EXPECT_FALSE(budget.isWhole());
+}
+
+TEST(Many, TheSecondTuesday)
+{
+    // What people write is looked at before rules that may take long, whichever comes first in the text.
+    for (const char *rule : {"FREQ=MONTHLY;BYDAY=2TU", "FREQ=MONTHLY;BYDAY=5TU", "FREQ=MONTHLY;BYDAY=-1TU", "FREQ=MONTHLY;UNTIL=20301231T000000Z;INTERVAL=1;BYDAY=TU;BYSETPOS=2;WKST=MO", "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"}) {
+        Counted work(100);
+        Budget budget;
+        QList<Source> sources = objects(30, [](int i) { return event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=MONTHLY;BYMONTHDAY=1,2,3;BYSETPOS=2\r\n", QByteArray::number(i)); });
+        sources << objects(1, [rule](int) { return event("DTSTART:20270105T100000Z\r\nSUMMARY:Mine\r\nRRULE:" + QByteArray(rule) + "\r\n"); });
+        EXPECT_EQ(named(occurrences(sources, kParis, kToday, 7, &budget), "Mine"), 1) << rule;
+    }
+}
+
+TEST(Many, BesideOthersWithManyZones)
+{
+    // A zone takes longer to make than what one event has at first, and all that follows is for others: the first event of a zone is shown too.
+    Counted work;
+    Budget budget;
+    QList<Source> sources = objects(100, [](int i) {
+        QByteArray all, except;
+        for (int j = 0; j < 10; ++j) {
+            const QByteArray name = "Z " + QByteArray::number(j), time = "T02" + QByteArray::number(10 + j) + QByteArray::number(10 + i % 50);
+            all += customZone(name).replace("T020000", time).replace("16010101", i < 50 ? "16010101" : "16020101");
+            except += "EXDATE;TZID=" + name + ":20270101T000000\r\n";
+        }
+        return all + event("DTSTART:20261230T000000Z\r\n" + except, "x" + QByteArray::number(i));
+    });
+    sources << objects(7, [](int i) { return customZone("Mine") + event("DTSTART;TZID=Mine:20270102T100000\r\nSUMMARY:Mine\r\n", QByteArray::number(i)); });
+    EXPECT_EQ(named(occurrences(sources, kParis, kToday, 7, &budget), "Mine"), 7);
     EXPECT_FALSE(budget.isWhole());
 }
 
@@ -581,8 +655,369 @@ TEST(Hours, OfAZoneWithAHistory)
     for (int i = 0; i < 48; ++i)
         history += part(i % 2 ? "STANDARD" : "DAYLIGHT", QByteArray(QByteArray::number(1900 + i) + "0401T020000").constData(), "+0100", "+0200", "BYMONTH=4;BYDAY=1SU;UNTIL=" + QByteArray::number(1902 + i) + "0501T000000Z");
     EXPECT_EQ(at(history + part("STANDARD", "19961027T030000", "+0200", "+0100", "BYMONTH=10;BYDAY=-1SU")), QStringLiteral("02 11:00"));
-    // More changes than any zone has: that is no zone, and the event is on this computer's clock.
-    EXPECT_EQ(at(summer.repeated(50), false), QStringLiteral("02 17:00"));
+    // More changes than any zone has: that is no zone, and nobody can say the hour of the event.
+    EXPECT_EQ(at(summer.repeated(50), false), QString());
+    // Since the first year there is, as some programs write.
+    EXPECT_EQ(at(part("STANDARD", "00010101T000000", "+0300", "+0300", "")), QStringLiteral("02 09:00"));
+    EXPECT_EQ(at(part("STANDARD", "00010101T030000", "+0200", "+0100", "BYMONTH=10;BYDAY=-1SU") + part("DAYLIGHT", "00010101T020000", "+0100", "+0200", "BYMONTH=3;BYDAY=-1SU")), QStringLiteral("02 11:00"));
+}
+
+namespace {
+
+// The zone of New York under a name of its own; `more` in both rules.
+QByteArray eastern(const QByteArray &more = {}, const QByteArray &time = "020000")
+{
+    return "BEGIN:VTIMEZONE\r\nTZID:Eastern\r\nBEGIN:STANDARD\r\nDTSTART:19501105T" + time + "\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nRRULE:FREQ=YEARLY;" + more + "BYDAY=1SU;BYMONTH=11\r\nEND:STANDARD\r\n"
+           "BEGIN:DAYLIGHT\r\nDTSTART:19500312T" + time + "\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nRRULE:FREQ=YEARLY;" + more + "BYDAY=2SU;BYMONTH=3\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n";
+}
+
+// What is shown of a text as it came, in the hours of UTC. It is the same wherever the computer is, or the text says a time without a zone.
+QStringList everywhere(const QByteArray &text, const QDate &from, int days, bool *whole)
+{
+    const Kept kept = reduce(text, {}, from);
+    QStringList all[3];
+    int i = 0;
+    for (const char *here : {"UTC", "Pacific/Auckland", "Pacific/Honolulu"}) {
+        Budget budget;
+        for (const Occurrence &o : occurrences({{kept.text, QStringLiteral("x"), {}}}, QTimeZone(here), from.addDays(-1), days + 2, &budget)) {
+            const QDateTime start = QDateTime::fromMSecsSinceEpoch(o.start, QTimeZone::UTC);
+            if (start.date() >= from && start.date() < from.addDays(days))
+                all[i] << start.toString(QStringLiteral("dd HH:mm")) + QDateTime::fromMSecsSinceEpoch(o.end, QTimeZone::UTC).toString(QStringLiteral("-HH:mm")) + (o.title.isEmpty() ? QString() : QLatin1Char(' ') + o.title);
+        }
+        *whole = budget.isWhole() && !kept.cut;
+        ++i;
+    }
+    EXPECT_EQ(all[0], all[1]) << text.constData();
+    EXPECT_EQ(all[0], all[2]) << text.constData();
+    return all[0];
+}
+
+} // namespace
+
+TEST(Hours, OfAZoneThatSaysItsTime)
+{
+    // The hour in a rule is most often the one of its first time: it is the same zone. When it is another one, the rule's counts.
+    bool whole = false;
+    const auto changes = [&whole](const QByteArray &zone) {
+        return everywhere(calendar(zone + event("DTSTART;TZID=Eastern:20270314T013000\r\nRRULE:FREQ=DAILY;COUNT=1\r\nRDATE;TZID=Eastern:20270314T033000,20270314T043000,20271107T100000\r\n")), QDate(2027, 3, 14), 1, &whole);
+    };
+    const QStringList right{QStringLiteral("14 06:30-06:30"), QStringLiteral("14 07:30-07:30"), QStringLiteral("14 08:30-08:30")};
+    for (const QByteArray &same : {QByteArray(), QByteArray("BYMINUTE=0;BYHOUR=2;"), QByteArray("BYHOUR=02;BYMINUTE=00;BYSECOND=00;"), QByteArray("BYHOUR=2;")}) {
+        EXPECT_EQ(changes(eastern(same)), right) << same.constData();
+        EXPECT_TRUE(whole);
+    }
+    EXPECT_EQ(changes(eastern("BYHOUR=2;BYMINUTE=0;", "000000")), right);
+    // From 4 to 5: 3:30 is still in winter, and 4:30, which is not there, counts from before the change.
+    EXPECT_EQ(changes(eastern("BYHOUR=4;")), (QStringList{QStringLiteral("14 06:30-06:30"), QStringLiteral("14 08:30-08:30"), QStringLiteral("14 09:30-09:30")}));
+    EXPECT_TRUE(whole);
+}
+
+TEST(Hours, AreNeverGuessed)
+{
+    const QDate day(2027, 1, 2);
+    bool whole = false;
+    const auto shown = [&](const QByteArray &lines) { return everywhere(calendar(lines), day, 7, &whole); };
+    const QByteArray start = "DTSTART;TZID=Eastern:20270102T100000\r\n", none = "BEGIN:VTIMEZONE\r\nTZID:Eastern\r\nEND:VTIMEZONE\r\n", known = "DTSTART;TZID=America/New_York:20270102T100000\r\n";
+    const QStringList right{QStringLiteral("02 15:00-15:00")};
+    EXPECT_EQ(shown(eastern() + event(start)), right);
+    EXPECT_TRUE(whole);
+    // Nobody says what the zone is.
+    const QByteArray many(201, 'E');
+    for (const QByteArray &no : {event(start), none + event(start), eastern("BYMONTH=3;") + event(start), eastern() + none + event(start), none + eastern() + event(start),
+                                 eastern() + eastern().replace("-0500", "-0600") + event(start),
+                                 eastern().replace("RRULE:FREQ=YEARLY;BYDAY=2SU;BYMONTH=3\r\nEND:DAYLIGHT\r\n", "END:DAYLIGHT\r\nRRULE:FREQ=YEARLY;BYDAY=2SU;BYMONTH=3\r\n") + event(start), eastern().replace("Eastern", many) + event(QByteArray(start).replace("Eastern", many)),
+                                 event("DTSTART:20270102T100000-0500\r\n"), event("DTSTART:20270102T150000Z\r\nDTEND;TZID=Eastern:20270102T110000\r\n"), event(start + "RRULE:FREQ=DAILY\r\n"), event(start + "DTEND:20270102T160000Z\r\n")}) {
+        EXPECT_EQ(shown(no), QStringList()) << no.constData();
+        EXPECT_FALSE(whole) << no.constData();
+    }
+    // A name that this computer knows needs no text, nor a good one.
+    for (const QByteArray &name : {QByteArray("America/New_York"), QByteArray("Eastern Standard Time"), QByteArray("/mozilla.org/20050126_1/America/New_York"), QByteArray("/freeassociation.sourceforge.net/America/New_York")}) {
+        for (const QByteArray &text : {QByteArray(), QByteArray(none), eastern("BYMONTH=3;"), eastern() + none}) {
+            EXPECT_EQ(shown(QByteArray(text + event(start)).replace("Eastern", name).replace("Eastern Standard Time Standard Time", "Eastern Standard Time")), right) << name.constData();
+            EXPECT_TRUE(whole);
+        }
+    }
+    // A whole day has no clock. A time without a zone is on the clock of the person: the text says so.
+    EXPECT_EQ(of("DTSTART;VALUE=DATE;TZID=Eastern:20270102\r\n", day, 1), QStringList{QStringLiteral("02/01+0")});
+    EXPECT_EQ(of("DTSTART:20270102T100000\r\n", day, 1, kNewYork), QStringList{QStringLiteral("02/01 10:00-10:00")});
+    EXPECT_EQ(of("DTSTART:20270102T100000\r\n", day, 1), QStringList{QStringLiteral("02/01 10:00-10:00")});
+    // Only what may be of the days asked for is missing from them.
+    shown(event("DTSTART;TZID=Eastern:20270120T100000\r\n"));
+    EXPECT_TRUE(whole);
+    shown(event("DTSTART;TZID=Eastern:20261225T100000\r\nRRULE:FREQ=DAILY;COUNT=3\r\n"));
+    EXPECT_TRUE(whole);
+    shown(event("DTSTART;TZID=Eastern:20270111T010000\r\n")); // the 10th somewhere
+    EXPECT_FALSE(whole);
+
+    // One time of an event that nobody can say: the others are there, and the one it changes is not shown as if nothing had.
+    const QByteArray weekly = "RRULE:FREQ=WEEKLY;BYDAY=SA,MO,WE\r\nSUMMARY:a\r\n";
+    const QStringList three{QStringLiteral("02 15:00-15:00 a"), QStringLiteral("04 15:00-15:00 a"), QStringLiteral("06 15:00-15:00 a")}, two{three.at(0), three.at(2)};
+    EXPECT_EQ(shown(event(known + weekly)), three);
+    EXPECT_TRUE(whole);
+    const QByteArray moved = "SUMMARY:b\r\nRECURRENCE-ID;TZID=";
+    for (const QByteArray &one : {event(known + weekly + "EXDATE;TZID=Eastern:20270104T100000\r\n"), event(known + weekly + "EXDATE;TZID=" + many + ":20270104T100000\r\n"),
+                                  event(known + weekly) + event(moved + "America/New_York:20270104T100000\r\nDTSTART;TZID=Eastern:20270104T120000\r\n"),
+                                  event(known + weekly) + event(moved + "America/New_York:20270104T100000\r\nDTSTART:20270104T170000Z\r\nDTEND;TZID=Eastern:20270104T130000\r\n"),
+                                  event(known + weekly) + event(moved + "Eastern:20270104T100000\r\nDTSTART;TZID=Eastern:20270104T120000\r\n")}) {
+        EXPECT_EQ(shown(one), two) << one.constData();
+        EXPECT_FALSE(whole);
+    }
+    EXPECT_EQ(shown(event(known + weekly) + event(moved + "Eastern:20270104T100000\r\nDTSTART:20270105T170000Z\r\n")), (QStringList{two.at(0), QStringLiteral("05 17:00-17:00 b"), two.at(1)})); // its own hour is known
+    EXPECT_FALSE(whole);
+    // No clock is asked for its hour when the day is not the one: these are all the times that it may take away.
+    EXPECT_EQ(shown(event("DTSTART:20270102T130000Z\r\nRRULE:FREQ=HOURLY;INTERVAL=13;COUNT=8\r\nEXDATE;TZID=Eastern:20270104T040000\r\n")),
+              (QStringList{QStringLiteral("02 13:00-13:00"), QStringLiteral("03 02:00-02:00"), QStringLiteral("04 17:00-17:00"), QStringLiteral("05 06:00-06:00"), QStringLiteral("05 19:00-19:00"), QStringLiteral("06 08:00-08:00")}));
+    EXPECT_FALSE(whole);
+    // A time that is added on that clock is missing, and takes the place of none, even of one that is written alike in UTC.
+    EXPECT_EQ(shown(event(known + weekly + "RDATE;TZID=Eastern:20270104T150000,20270105T100000\r\n")), three);
+    EXPECT_FALSE(whole);
+    // The event is lost, not a time of it that was moved to a clock that is known.
+    EXPECT_EQ(shown(event(start + weekly) + event(moved + "Eastern:20270104T100000\r\nDTSTART:20270104T170000Z\r\n")), QStringList{QStringLiteral("04 17:00-17:00 b")});
+    EXPECT_FALSE(whole);
+    // All its times of these days were taken away: nothing is missing.
+    EXPECT_EQ(shown(event("DTSTART;TZID=Eastern:20270104T100000\r\nEXDATE;TZID=Eastern:20270104T100000\r\n")), QStringList());
+    EXPECT_TRUE(whole);
+}
+
+TEST(Hours, OfAShortName)
+{
+    // "EST" is five hours behind all year for this computer. A program may give the name to a zone with a summer.
+    const QDate day(2027, 7, 1);
+    bool whole = false;
+    const auto shown = [&](const QByteArray &zone, const QByteArray &name) {
+        return everywhere(QByteArray(calendar(zone + event("DTSTART;TZID=Eastern:20270701T100000\r\nDTEND;TZID=Eastern:20270701T110000\r\n"))).replace("Eastern", name), day, 1, &whole);
+    };
+    const QStringList summer{QStringLiteral("01 14:00-15:00")}, winter{QStringLiteral("01 15:00-16:00")};
+    const QByteArray none = "BEGIN:VTIMEZONE\r\nTZID:Eastern\r\nEND:VTIMEZONE\r\n", other = eastern().replace("-0400", "-0300");
+    EXPECT_EQ(shown(eastern(), "EST"), summer);
+    EXPECT_TRUE(whole);
+    EXPECT_EQ(shown(eastern(), "Israel"), summer);
+    // The text says nothing of it: this computer's.
+    EXPECT_EQ(shown({}, "EST"), winter);
+    EXPECT_TRUE(whole);
+    // It says it, but not as a zone, or in two ways: it is not this computer's, and nobody knows which.
+    const QByteArray part = "BEGIN:STANDARD\r\nDTSTART:19501105T020000\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nEND:STANDARD\r\n";
+    for (const QByteArray &no : {none, eastern("BYMONTH=3;"), eastern() + other, other + eastern(), eastern() + none, eastern().replace("BYMONTH=11", "BYMONTH=10,11"), eastern().replace("TZOFFSETTO:-0400\r\n", ""),
+                                 eastern().replace("END:VTIMEZONE", part.repeated(50) + "END:VTIMEZONE"), eastern().replace("END:VTIMEZONE\r\n", "")}) {
+        for (const char *name : {"EST", "CET"}) {
+            EXPECT_EQ(shown(no, name), QStringList()) << name << no.constData();
+            EXPECT_FALSE(whole) << name << no.constData();
+        }
+    }
+    // However many others there are.
+    QByteArray others;
+    for (int i = 0; i < 1200; ++i)
+        others += eastern().replace("Eastern", "Z-" + QByteArray::number(i));
+    EXPECT_EQ(shown(others + eastern(), "EST"), summer);
+    // The names of places, UTC and Windows' names are this computer's.
+    EXPECT_EQ(shown(eastern(), "America/Panama"), winter);
+    EXPECT_EQ(shown(eastern(), "UTC"), QStringList{QStringLiteral("01 10:00-11:00")});
+    EXPECT_EQ(shown(eastern(), "SA Pacific Standard Time"), winter);
+    // A word that is no zone is no clock.
+    EXPECT_EQ(shown(eastern(), "Office2"), summer);
+    EXPECT_EQ(shown({}, "Office2"), QStringList());
+    EXPECT_FALSE(whole);
+    // The same occurrence, by the same name: a time that was moved, one that was taken away.
+    EXPECT_EQ(everywhere(QByteArray(calendar(eastern() + event("DTSTART;TZID=Eastern:20270628T100000\r\nRRULE:FREQ=DAILY;COUNT=9\r\nEXDATE;TZID=Eastern:20270702T100000\r\n")
+                                             + event("RECURRENCE-ID;TZID=Eastern:20270701T100000\r\nDTSTART;TZID=Eastern:20270701T120000\r\n"))).replace("Eastern", "EST"), day, 3, &whole),
+              (QStringList{QStringLiteral("01 16:00-16:00"), QStringLiteral("03 14:00-14:00")}));
+    EXPECT_TRUE(whole);
+}
+
+TEST(Hours, OfAZoneWithoutAName)
+{
+    // The text names a zone, and not which: it is not the clock of the person, which is for a time that names none.
+    const QDate day(2027, 1, 2);
+    bool whole = false;
+    for (const char *name : {"", "\"\"", " ", "\" \"", "\\", "\"\\\""}) {
+        const QByteArray zone = ";TZID=" + QByteArray(name);
+        EXPECT_EQ(everywhere(calendar(event("DTSTART" + zone + ":20270102T100000\r\n")), day, 1, &whole), QStringList()) << name;
+        EXPECT_FALSE(whole) << name;
+        EXPECT_EQ(everywhere(calendar(event("DTSTART:20270102T100000Z\r\nDTEND" + zone + ":20270102T110000\r\n")), day, 1, &whole), QStringList()) << name;
+        EXPECT_FALSE(whole) << name;
+        EXPECT_EQ(everywhere(calendar(event("DTSTART:20270102T100000Z\r\nRRULE:FREQ=DAILY\r\nEXDATE" + zone + ":20270104T100000\r\n")), day, 4, &whole),
+                  (QStringList{QStringLiteral("02 10:00-10:00"), QStringLiteral("03 10:00-10:00"), QStringLiteral("05 10:00-10:00")})) << name;
+        EXPECT_FALSE(whole) << name;
+        // It is not asked for when the time says UTC, nor for a whole day.
+        EXPECT_EQ(everywhere(calendar(event("DTSTART" + zone + ":20270102T100000Z\r\n")), day, 1, &whole), QStringList{QStringLiteral("02 10:00-10:00")}) << name;
+        EXPECT_TRUE(whole) << name;
+        EXPECT_EQ(of("DTSTART;VALUE=DATE" + zone + ":20270102\r\n", day, 1), QStringList{QStringLiteral("02/01+0")}) << name;
+    }
+}
+
+TEST(Hours, OfWhatIsDamaged)
+{
+    const QDate day(2027, 1, 2);
+    bool whole = false;
+    const QByteArray good = event("DTSTART:20270102T100000Z\r\nSUMMARY:good\r\n", "good"), start = "BEGIN:VEVENT\r\nUID:bad\r\nSUMMARY:bad\r\nDTSTART:20270102T080000Z\r\n";
+    const QStringList shown{QStringLiteral("02 10:00-10:00 good")};
+    for (const QByteArray &bad : {QByteArray(start + "BEGIN:VALARM\r\nEND:VEVENT\r\n"), start, QByteArray(start + "END:VALARM\r\nEND:VEVENT\r\n"), eastern().replace("END:VTIMEZONE\r\n", "")}) {
+        EXPECT_EQ(everywhere(calendar(bad + good + eastern().replace("Eastern", "Other")), day, 1, &whole), shown) << bad.constData();
+        EXPECT_FALSE(whole) << bad.constData();
+        EXPECT_EQ(everywhere(calendar(good + bad), day, 1, &whole), shown) << bad.constData();
+        EXPECT_FALSE(whole) << bad.constData();
+    }
+    // The time that one takes the place of is no longer there.
+    const QByteArray series = event("DTSTART:20270102T090000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\n");
+    EXPECT_EQ(everywhere(calendar(series + "BEGIN:VEVENT\r\nUID:1\r\nRECURRENCE-ID:20270103T090000Z\r\nDTSTART:20270103T150000Z\r\nBEGIN:VALARM\r\nEND:VEVENT\r\n" + good), day, 4, &whole),
+              (QStringList{QStringLiteral("02 09:00-09:00"), shown.first(), QStringLiteral("04 09:00-09:00")}));
+    EXPECT_FALSE(whole);
+    // An event that has lost its end does not take the place of the one of its name.
+    EXPECT_EQ(everywhere(calendar(series + "BEGIN:VEVENT\r\nUID:1\r\nSEQUENCE:1\r\nDTSTART:20270103T150000Z\r\n"), day, 1, &whole), QStringList{QStringLiteral("02 09:00-09:00")});
+    EXPECT_FALSE(whole);
+}
+
+TEST(Hours, OfLinesThatNobodyReads)
+{
+    const QDate day(2027, 1, 2);
+    bool whole = false;
+    const auto shown = [&](const QByteArray &lines, int days = 4) { return everywhere(calendar(lines), day, days, &whole); };
+    const QByteArray start = "DTSTART:20270102T090000Z\r\nSUMMARY:a\r\n", series = event(start + "RRULE:FREQ=DAILY\r\n"), other = event("DTSTART:20270103T120000Z\r\n", "2");
+    const QStringList four{QStringLiteral("02 09:00-09:00 a"), QStringLiteral("03 09:00-09:00 a"), QStringLiteral("04 09:00-09:00 a"), QStringLiteral("05 09:00-09:00 a")}, first{four.first()},
+        alone{QStringLiteral("03 12:00-12:00")};
+    EXPECT_EQ(shown(series), four);
+    EXPECT_TRUE(whole);
+    // When it is: it is left out, with the time that it takes the place of.
+    for (const char *no : {"", "DTSTART:garbage\r\n", "DTSTART:\r\n", "DTSTART:20270231T100000Z\r\n", "DTSTART:20270103T250000Z\r\n", "DTSTART:29990103T090000Z\r\n", "DTSTART:2027-01-03T10:00:00\r\n"}) {
+        EXPECT_EQ(shown(event(no) + other), alone) << no;
+        EXPECT_FALSE(whole) << no;
+        EXPECT_EQ(shown(series + event("RECURRENCE-ID:20270103T090000Z\r\n" + QByteArray(no))), (QStringList{four.at(0), four.at(2), four.at(3)})) << no;
+        EXPECT_FALSE(whole) << no;
+        EXPECT_EQ(shown(series + event("RECURRENCE-ID;RANGE=THISANDFUTURE:20270103T090000Z\r\n" + QByteArray(no))), first) << no;
+        EXPECT_FALSE(whole) << no;
+    }
+    // When it ends.
+    for (const char *no : {"DTEND:garbage\r\n", "DTEND:20270102T250000Z\r\n", "DURATION:an hour\r\n", "DURATION:-PT1H\r\n"}) {
+        EXPECT_EQ(shown(event(start + no) + other), alone) << no;
+        EXPECT_FALSE(whole) << no;
+    }
+    // Which one it takes the place of: it may be any of them, and of no other event.
+    for (const char *no : {"garbage", "", "00010101T000000", "20270231T090000Z", "20270103T250000Z"}) {
+        const QByteArray moved = "SUMMARY:b\r\nDTSTART:20270103T150000Z\r\nRECURRENCE-ID";
+        const QStringList changed{alone.first(), QStringLiteral("03 15:00-15:00 b")};
+        EXPECT_EQ(shown(series + event(moved + ":" + no + "\r\n") + other), changed) << no;
+        EXPECT_FALSE(whole) << no;
+        EXPECT_EQ(shown(event(moved + ":" + no + "\r\n") + series + other), changed) << no;
+        EXPECT_FALSE(whole) << no;
+        // Nothing of these days is missing; with the next ones, it may be.
+        const QByteArray yearly = event("DTSTART:20270601T090000Z\r\nRRULE:FREQ=YEARLY\r\n");
+        shown(yearly + event(moved + ":" + no + "\r\n"));
+        EXPECT_TRUE(whole) << no;
+        shown(yearly + event(moved + ";RANGE=THISANDFUTURE:" + no + "\r\n"));
+        EXPECT_FALSE(whole) << no;
+    }
+    EXPECT_EQ(shown(event("DTSTART:20270103T150000Z\r\nRECURRENCE-ID:?\r\n") + event("DTSTART:20270104T150000Z\r\nRECURRENCE-ID:?\r\n")), (QStringList{QStringLiteral("03 15:00-15:00"), QStringLiteral("04 15:00-15:00")}));
+    // One that is taken away: the others are there, and that one too when nobody can read which it is.
+    for (const char *no : {"garbage", "00010101T000000", "20270231T090000Z", "20270103T250000Z", "?"}) {
+        EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\nEXDATE:" + no + "\r\n")), four) << no;
+        EXPECT_FALSE(whole) << no;
+        EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\nEXDATE:20270103T090000Z," + no + ",20270105T090000Z\r\n")), (QStringList{four.at(0), four.at(2)})) << no;
+        EXPECT_FALSE(whole) << no;
+    }
+    // Nothing is not a time, on whatever clock.
+    for (const char *nothing : {":", ": ", ":,", ": , ", ";TZID=Europe/Paris:", ";TZID=Nowhere: ", ";TZID=:", ";VALUE=DATE:", ";VALUE=DATE: ,"}) {
+        for (const char *name : {"EXDATE", "RDATE"}) {
+            EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\n" + name + nothing + "\r\n")), four) << name << nothing;
+            EXPECT_TRUE(whole) << name << nothing;
+        }
+    }
+    // A time that is added.
+    EXPECT_EQ(shown(event(start + "RDATE:20270103T090000Z,garbage,20270104T090000Z\r\n")), four.mid(0, 3));
+    EXPECT_FALSE(whole);
+    EXPECT_EQ(shown(event(start + "RDATE:20270103T090000Z,\r\nEXDATE:\r\n")), four.mid(0, 2)); // nothing is not one
+    EXPECT_TRUE(whole);
+    // When it comes back: its first time is known.
+    for (const QByteArray &no : {QByteArray("FREQ=DAILY;UNTIL=20270231"), QByteArray("FREQ=DAILY;UNTIL=garbage"), QByteArray("FREQ=SOMETIMES"), QByteArray("every day"), QByteArray(), QByteArray("FREQ=DAILY;" + QByteArray(2100, ';') + "COUNT=2"),
+                                 QByteArray("FREQ=DAILY;COUNT=1\r\n" + QByteArray("RRULE:FREQ=DAILY;COUNT=1\r\n").repeated(3) + "RRULE:FREQ=DAILY;COUNT=2")}) {
+        EXPECT_EQ(shown(event(start + "RRULE:" + no + "\r\n")), first) << no.constData();
+        EXPECT_FALSE(whole) << no.constData();
+        shown(event("DTSTART:20270120T090000Z\r\nRRULE:" + no + "\r\n"));
+        EXPECT_TRUE(whole) << no.constData();
+    }
+    EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY;COUNT=2\r\n" + QByteArray("RRULE:FREQ=DAILY;COUNT=1\r\n").repeated(3))), four.mid(0, 2));
+    EXPECT_TRUE(whole);
+}
+
+TEST(Hours, OfTheNextOnesAreNotTheOldOnes)
+{
+    // "This event and the next ones": the changed one is shown, those before it too, and nobody says the hour of the next ones.
+    bool whole = false;
+    const auto shown = [&whole](const QByteArray &rule, const QByteArray &changed, const QDate &from, int days) {
+        return everywhere(calendar(event("DTSTART;TZID=Europe/Paris:20270104T100000\r\nSUMMARY:a\r\nRRULE:" + rule + "\r\n") + event("SUMMARY:b\r\n" + changed)), from, days, &whole);
+    };
+    const QByteArray weekly = "FREQ=WEEKLY", id = "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270118T100000\r\n", moved = "DTSTART;TZID=Europe/Paris:20270118T120000\r\n";
+    const QStringList first{QStringLiteral("04 09:00-09:00 a"), QStringLiteral("11 09:00-09:00 a"), QStringLiteral("18 11:00-11:00 b")};
+    EXPECT_EQ(shown(weekly, id + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_FALSE(whole);
+    EXPECT_EQ(shown(weekly, QByteArray(id).replace(";RANGE=THISANDFUTURE", ";range=ThisAndFuture") + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_EQ(shown(weekly, QByteArray(id).replace(";RANGE=THISANDFUTURE", "") + moved, QDate(2027, 1, 1), 31), first + QStringList{QStringLiteral("25 09:00-09:00 a")});
+    EXPECT_TRUE(whole);
+    // Written in UTC, or as a day.
+    EXPECT_EQ(shown(weekly, "RECURRENCE-ID;RANGE=THISANDFUTURE:20270118T090000Z\r\n" + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_EQ(shown(weekly, "RECURRENCE-ID;RANGE=THISANDFUTURE;VALUE=DATE:20270118\r\n" + moved, QDate(2027, 1, 1), 31), first);
+    EXPECT_EQ(everywhere(calendar(event("DTSTART;TZID=Europe/Paris:20270104T200000\r\nRRULE:FREQ=DAILY\r\n") + event("RECURRENCE-ID;RANGE=THISANDFUTURE;VALUE=DATE:20270106\r\nDTSTART:20270106T080000Z\r\n")),
+                         QDate(2027, 1, 1), 31, &whole), (QStringList{QStringLiteral("04 19:00-19:00"), QStringLiteral("05 19:00-19:00"), QStringLiteral("06 08:00-08:00")}));
+    // On a clock that nobody describes: from the first one that it may be.
+    EXPECT_EQ(shown("FREQ=DAILY", "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Nowhere:20270107T010000\r\nDTSTART:20270107T110000Z\r\n", QDate(2027, 1, 1), 31),
+              (QStringList{QStringLiteral("04 09:00-09:00 a"), QStringLiteral("05 09:00-09:00 a"), QStringLiteral("06 09:00-09:00 a"), QStringLiteral("07 11:00-11:00 b")}));
+    EXPECT_FALSE(whole);
+    // Long after the change, which is over; not before it.
+    EXPECT_EQ(shown(weekly, id + moved, QDate(2028, 6, 1), 20), QStringList());
+    EXPECT_FALSE(whole);
+    EXPECT_EQ(shown(weekly, id + moved, QDate(2027, 1, 4), 7), first.mid(0, 1));
+    EXPECT_TRUE(whole);
+    // The next ones may be as far from their old day as that one is, and last as long.
+    const QByteArray monthly = "FREQ=MONTHLY;COUNT=3";
+    shown(monthly, "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270204T100000\r\nDTSTART;TZID=Europe/Paris:20270220T100000\r\n", QDate(2027, 3, 18), 5);
+    EXPECT_FALSE(whole);
+    shown(monthly, "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270204T100000\r\nDTSTART;TZID=Europe/Paris:20270204T100000\r\nDURATION:P16D\r\n", QDate(2027, 3, 18), 5);
+    EXPECT_FALSE(whole);
+    shown(monthly, "RECURRENCE-ID;RANGE=THISANDFUTURE;TZID=Europe/Paris:20270204T100000\r\nDTSTART;TZID=Europe/Paris:20270204T120000\r\n", QDate(2027, 3, 18), 5);
+    EXPECT_TRUE(whole); // the last one was on the 4th
+    // A time that another event moves alone is known.
+    EXPECT_EQ(everywhere(calendar(event("DTSTART:20270104T090000Z\r\nRRULE:FREQ=WEEKLY\r\n") + event("RECURRENCE-ID;RANGE=THISANDFUTURE:20270111T090000Z\r\nDTSTART:20270111T100000Z\r\n")
+                                  + event("RECURRENCE-ID:20270118T090000Z\r\nDTSTART:20270119T080000Z\r\n")), QDate(2027, 1, 1), 31, &whole),
+              (QStringList{QStringLiteral("04 09:00-09:00"), QStringLiteral("11 10:00-10:00"), QStringLiteral("19 08:00-08:00")}));
+    EXPECT_FALSE(whole);
+    // Whole days.
+    for (const char *when : {";VALUE=DATE:20270118", ":20270118T000000", ";TZID=Europe/Paris:20270118T000000"}) {
+        EXPECT_EQ(of("DTSTART;VALUE=DATE:20270104\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:1\r\nRECURRENCE-ID;RANGE=THISANDFUTURE" + QByteArray(when) + "\r\nDTSTART;VALUE=DATE:20270120\r\n",
+                     QDate(2027, 1, 1), 31),
+                  (QStringList{QStringLiteral("04/01+0"), QStringLiteral("11/01+0"), QStringLiteral("20/01+0")}))
+            << when;
+    }
+}
+
+TEST(Hours, DoNotDependOnThisComputer)
+{
+    // A zone that is damaged in any way is still one or is none: the clock of this computer never takes its place (everywhere() looks).
+    std::mt19937 random(174);
+    const auto below = [&random](qsizetype n) { return qsizetype(random() % size_t(n)); };
+    int shown = 0, lost = 0;
+    for (int i = 0; i < 1500; ++i) {
+        QByteArray zone = eastern(i % 2 ? "BYHOUR=2;BYMINUTE=0;" : "");
+        for (qsizetype times = 1 + below(3); times > 0; --times) {
+            QList<QByteArray> lines = zone.split('\n');
+            const qsizetype line = below(lines.size()), at = below(std::max<qsizetype>(lines.at(line).size(), 1));
+            switch (below(5)) {
+            case 0: lines.removeAt(line); break;
+            case 1: lines.insert(line, lines.at(below(lines.size()))); break;
+            case 2: lines[line].remove(at, 1); break;
+            case 3: lines[line].replace(at, 1, QByteArray(1, "0129:;,=-+TZ\"\\X"[below(16)])); break;
+            default: lines.swapItemsAt(line, below(lines.size())); break;
+            }
+            zone = lines.join('\n');
+        }
+        zone += "\r\n";
+        bool whole = false;
+        const QStringList all = everywhere(calendar(zone + event("DTSTART;TZID=Eastern:20270102T100000\r\n")), QDate(2027, 1, 1), 4, &whole);
+        EXPECT_LE(all.size(), 1);
+        EXPECT_TRUE(all.size() == 1 || !whole) << zone.constData();
+        shown += !all.isEmpty();
+        lost += all.isEmpty();
+    }
+    EXPECT_GT(shown, 100);
+    EXPECT_GT(lost, 200);
 }
 
 TEST(Hours, OfTheCenturiesThatMatter)
@@ -641,11 +1076,17 @@ TEST(Hostile, Zones)
     };
     EXPECT_EQ(read(zone("BEGIN:STANDARD\r\nDTSTART:16010101T000000\r\nTZOFFSETFROM:+0530\r\nTZOFFSETTO:+0530\r\nEND:STANDARD\r\n"), QDate(2027, 1, 1), 2).at(0).start,
               QDateTime(QDate(2027, 1, 1), QTime(4, 30), QTimeZone::UTC).toMSecsSinceEpoch());
-    for (const char *odd : {"", "BEGIN:STANDARD\r\nEND:STANDARD\r\n", "BEGIN:STANDARD\r\nDTSTART:16010101T000000\r\nTZOFFSETFROM:+9999\r\nTZOFFSETTO:-9999\r\nRRULE:FREQ=SECONDLY\r\nEND:STANDARD\r\n",
-                            "BEGIN:STANDARD\r\nDTSTART:00000000T000000\r\nTZOFFSETTO:x\r\nRRULE:FREQ=YEARLY;UNTIL=1\r\nRDATE:99991231T000000\r\nEND:STANDARD\r\n"})
-        EXPECT_LE(read(zone(odd), QDate(2027, 1, 1), 3).size(), 4) << odd;
-    // A zone that nobody describes: the clock of wherever one is.
-    EXPECT_EQ(of("DTSTART;TZID=Somewhere:20270101T100000\r\n", QDate(2027, 1, 1), 1), (L{"01/01 10:00-10:00"}));
+    for (const char *odd : {"", "BEGIN:STANDARD\r\nEND:STANDARD\r\n", "BEGIN:STANDARD\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\n",
+                            "BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY;BYDAY=9XX\r\nEND:STANDARD\r\n",
+                            "BEGIN:STANDARD\r\nDTSTART:00000000T000000\r\nTZOFFSETTO:x\r\nRRULE:FREQ=YEARLY;UNTIL=1\r\nRDATE:99991231T000000\r\nEND:STANDARD\r\n"}) {
+        EXPECT_TRUE(read(zone(odd), QDate(2027, 1, 1), 3).isEmpty()) << odd;
+        Budget budget; // the same for a text that reduce() did not see
+        EXPECT_TRUE(occurrences({{zone(odd), QStringLiteral("x"), {}}}, kParis, QDate(2027, 1, 1), 3, &budget).isEmpty()) << odd;
+        EXPECT_FALSE(budget.isWhole()) << odd;
+    }
+    EXPECT_LE(read(zone("BEGIN:STANDARD\r\nDTSTART:16010101T000000\r\nTZOFFSETFROM:+9999\r\nTZOFFSETTO:-9999\r\nRRULE:FREQ=SECONDLY\r\nEND:STANDARD\r\n"), QDate(2027, 1, 1), 3).size(), 4);
+    // A zone that nobody describes: nobody can say the hour.
+    EXPECT_EQ(of("DTSTART;TZID=Somewhere:20270101T100000\r\n", QDate(2027, 1, 1), 1), QStringList());
 }
 
 TEST(Hostile, AnythingAtAll)

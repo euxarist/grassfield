@@ -134,7 +134,7 @@ void take(Reading *reading, const Kept &kept, const QString &mark)
     only.name = kept.name.isEmpty() ? reading->account.name : kept.name;
     reading->account.calendars = {only};
     Events now{mark, {}, {}};
-    if (kept.events > 0)
+    if (kept.events > 0 || kept.cut)
         now.items << Item{{}, {}, kept.text, kept.cut};
     const std::optional<Events> before = readEvents(reading->account.id, only.id);
     reading->changed = !before || !sameText(*before, now);

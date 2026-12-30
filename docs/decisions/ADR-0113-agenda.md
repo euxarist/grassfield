@@ -43,6 +43,11 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
    that counts what each account takes is not enough: a single call of libical or of the XML reader cannot be stopped from inside. No secret goes between the two: the one that needs it asks the Vault.
    An answer that is not whole says so (`partial`). Within an account, the events share the time and the places in the same way: an event that repeats all the time does not
    hide the others, nor does an object of a server that holds many. What many events repeat, such as their time zone, is worked out once.
+   **An hour is never guessed** (chosen by delegation): a wrong hour is worse than a missing event. When nobody can say what a time zone is, what is on its clock is left out and `partial` says so,
+   and nothing takes the clock of this computer or UTC in its place (AG15). The name of a place is used even when the text describes it otherwise: the system's zones are kept up to date, a
+   calendar's text may be years old. A name of one word (`EST`) may be a program's own, so what the text says of it comes first, and the computer's zone is not used when that is not understood. The hour in a zone's rule is read.
+   A line that says when, and that cannot be read, is not passed over either: what it leaves unknown is left out (AG16). One exception: a date to take
+   away that cannot be read does not hide the event, which is shown with all its dates, and `partial` says so. Real meetings that are missing are worse than one date that comes back.
 7. **Little is kept.** Of an event: its title, place, times, repetitions, the person's own answer and the meeting's address. Never its description, the addresses of the
    others, an attachment or an alarm. Seven days back, sixty ahead, and only the calendars that are shown.
 8. **A meeting's address is offered only for known services** (a closed list, `ical.cpp`): anyone can send an invitation, and a button that joins is no place for
@@ -59,7 +64,10 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
 - A Google account has one address for each calendar: each is an account here.
 - One process more for each account, at each reading and each time the events are asked for.
 - On a network that has IPv6 alone and reaches IPv4 by translated addresses (NAT64), an address that leads to a server without IPv6 is not followed.
-- Not handled: a change made to "this event and the next ones" by the old way of RFC 5545 (`RANGE=THISANDFUTURE`), read as a change of that one; Digest sign-in; a server with
+- A change made to "this event and the next ones" by the old way of RFC 5545 (`RANGE=THISANDFUTURE`) is not worked out for the next ones: they are left out, which is said. A program that
+  ends the event and makes another one instead is read whole.
+- Not handled: `RANGE=THISANDPRIOR`, which RFC 5545 took away, read as a change of that one; the length of a time added as a period (`RDATE;VALUE=PERIOD`), which has
+  the event's; Digest sign-in; a server with
   its own certificate, which has to be one the system trusts.
 - Settings › Users no longer says that Grassfield reads no calendar; mail stays Thunderbird's.
 

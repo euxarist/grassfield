@@ -24,7 +24,7 @@ struct Line {
     QByteArray params; // as written, without the first ";"
     QByteArray value;  // as written
 
-    QByteArray param(const char *wanted) const; // "" when it has none
+    QByteArray param(const char *wanted) const; // null when it has none
 };
 
 // Each line of the text, unfolded, until `each` answers false. Nothing else is kept in memory.
@@ -39,15 +39,18 @@ QString meetingLink(const QString &text, int *left);
 bool isMeetingLink(const QString &address);
 
 // The time zone a TZID names for this computer: "Europe/Paris", the same behind a prefix ("/mozilla.org/20050126_1/Europe/Paris"), or
-// Windows' name of it ("Romance Standard Time"). Not valid for any other: the text itself then says what the zone is (VTIMEZONE).
+// Windows' name of it ("Romance Standard Time"). Not valid for any other: the text itself then says what the zone is (VTIMEZONE), or nobody.
 QTimeZone knownZone(const QByteArray &tzid);
+// "EST", "CET", "Israel": this computer has a zone of that name, but a program may give such a word to a zone of its own. What the text says of it
+// comes first, and is the only one even when it is not understood. Not "UTC" nor "GMT".
+bool isShortName(const QByteArray &tzid);
 
 struct Kept {
     bool calendar = false; // the text is an iCalendar one
     QString name;          // the name it gives itself
     QByteArray text;       // iCalendar again, with the events' titles, places, times, rules, own answer and meeting link. "" without an event
     int events = 0;
-    bool cut = false;      // something is missing: more events than are kept, or a time zone that is not one (its events are on this computer's clock)
+    bool cut = false;      // something is missing: more events than are kept, or more of one, or one that is damaged
 };
 // What is kept of a text: no description, no other person's address, no attachment, no alarm, nothing over for more than kKeptPastDays.
 // `me`: the person's own addresses, in small letters.
