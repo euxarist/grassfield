@@ -260,7 +260,7 @@ Reserved Font Name (to be confirmed by the owner before the public release). Twe
 
 ## 5. Icons and wallpaper
 
-Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own, Grassfield Glyphs (ADR-0114; `ls branding/icons/symbolic/*.svg | wc -l` prints 166 (164 symbolic icons and the two logo files); `16/` and `20/` hold their drawings for those sizes)
+Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own, Grassfield Glyphs (ADR-0114; `ls branding/icons/symbolic/*.svg | wc -l` prints 167 (165 symbolic icons and the two logo files); `16/` and `20/` hold their drawings for those sizes)
 (CC-BY-SA-4.0); the procedural wallpaper is QML code in `ui/Grassfield/Ui/GrassfieldArtwork.qml`.
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield

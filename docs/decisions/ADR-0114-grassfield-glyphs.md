@@ -8,7 +8,7 @@ Supersedes: the drawings of ADR-0003 as amended on 2026-12-02 (stroke 1.75, roun
 
 The symbols were line icons drawn one by one since October: a stroke of 1.75 with round caps, one drawing scaled to 16, 20 and 24 px. They were correct and could have been
 anyone's: round caps are what most open sets have. At 16 px, one drawing scaled down put most of its strokes between two pixels. The owner asked for a set that belongs to Grassfield as
-its typeface does, and it was drawn with it: 369 symbols, of which the interface uses 260.
+its typeface does, and it was drawn with it: 369 symbols, of which the interface uses 261.
 
 Ways looked at:
 

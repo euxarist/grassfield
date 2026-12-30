@@ -730,7 +730,7 @@ more (`Sheet.panelWidth`, Connect's guides: `settings.guideSheetWidth`) and narr
 go round its own controls, never to the window under it.
 
 **The Help sheet** (« Aide » in the Grassfield menu, and from the search) is the shell's sheet shape, `panel.helpWidth` 720: its
-topics in the sidebar's rows on the left (`panel.helpTopicsWidth` 212, a glyph and a name, the accent on the chosen one), the page
+topics in the sidebar's rows on the left (`panel.helpTopicsWidth` 224, a glyph and a name, the accent on the chosen one), the page
 on the right with its title, at most three short paragraphs of body text, its keys in rows (the command in `textSecondary`, the
 keys right-aligned at 600) and at most two buttons. `panel.helpHeight` 408 holds its twelve topics without scrolling on 1280 × 720.
 At the standard text size no page scrolls: a text that does not fit is shortened.

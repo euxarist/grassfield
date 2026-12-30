@@ -167,6 +167,7 @@ wifi-1 of wifi
 wifi-2 of wifi
 wifi-3 = wifi
 wifi-off
+window
 wrench
 zoom-in
 
