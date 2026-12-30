@@ -15,7 +15,7 @@ Two hills of the highlands of the Grassfields of West Cameroon, early in the mor
 - `symbol-black`, `symbol-white`, `symbol-green`: the symbol alone, respectively for light backgrounds, dark backgrounds and brand uses on light backgrounds.
 - `lockup-horizontal-black/white`: the main signature with the name, for the website, documents and communications.
 - `lockup-stacked-black/white`: the centred signature, for vertical compositions.
-- Each variant is provided as an editable SVG and as a transparent PNG exported 1,024 px wide. In the signatures the name is set in Fraunces, already converted to outlines: the SVGs show and print the same everywhere.
+- Each variant is provided as an editable SVG and as a transparent PNG exported 1,024 px wide. In the signatures the name is set in Grassfield Sans, already converted to outlines: the SVGs show and print the same everywhere.
 
 **Proposed clear space:** keep free space around the symbol of at least 20 % of its height. For a signature, apply the same margin around the whole. Do not distort, slant or frame the symbol, and do not add a shadow, an outline or a gradient to it. On a photo, place the logo in a calm area with enough contrast; otherwise use a plain surface.
 
@@ -42,7 +42,7 @@ Computed contrasts: ink/white **17.88:1**, Vert Grassfield/white **5.89:1**, Ver
 
 ## Typography
 
-**Fraunces** for headings and for the name (cahier R-5.3.2, § 9): weight 500, softness 50, “wonky” off, optical size following the size. **Inter** for everything else, in Regular or Medium. Keep a simple hierarchy: heading 48/52, subheading 34/39, body 16/24 px as a web starting point. In the lockups the name is drawn as outlines, not text: no font is needed to show or print them. The board reads Fraunces from the repository (`ui/Grassfield/Ui/fonts/`, its OFL licence beside it); Inter is not distributed in this kit.
+**Grassfield Sans**, Grassfield's own typeface (cahier § 5.3, Q-174), for everything: headings and the name at 500, text at 400 or 500, the optical size following the size. Keep a simple hierarchy: heading 48/52, subheading 34/39, body 16/24 px as a starting point for the web. In the signatures the name is drawn (shapes, not text): no font is needed to show or print them. The board reads the typeface from the repository (`ui/Grassfield/Ui/fonts/`, its OFL licence beside it).
 
 ## Tone and applications
 

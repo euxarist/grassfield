@@ -3,7 +3,7 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // One card of the hero carousel (spec SR4): the card role's corner (radius.group), the eyebrow in sentence case at the title
-// weight, a title of two lines in Fraunces and a sentence of up to three lines in white (the UI audit of 2026-12-09, 5.12: the eyebrow in
+// weight, a title of two lines and a sentence of up to three lines in white (the UI audit of 2026-12-09, 5.12: the eyebrow in
 // capitals was another store's). The artwork is Grassfield's own (ADR-0037 e.10): the
 // app's icon large on a tint taken from it, darkened until white text on it holds A2 (StoreView::heroTint), lighter
 // towards the icon; an app whose icon gives no colour gets the neutral tint.
@@ -78,10 +78,10 @@ FocusScope {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeHeroEyebrowSize
         font.weight: Tokens.storeEyebrowWeight
-        font.letterSpacing: Appearance.tracking(Tokens.storeHeroEyebrowSize)
+        font.variableAxes: Appearance.axes(Tokens.storeHeroEyebrowSize)
     }
 
-    // The hero's title in Fraunces (R-5.3.2, the Store's heading face), the small role so that two lines stay in the card.
+    // The hero's title (R-5.3.2), the small heading role so that two lines stay in the card.
     Heading {
         id: title
         role: "small"
@@ -112,7 +112,7 @@ FocusScope {
         color: Appearance.withAlpha(Tokens.storeHeroText, Tokens.storeHeroSecondaryOpacity)
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeHeroBodySize
-        font.letterSpacing: Appearance.tracking(Tokens.storeHeroBodySize)
+        font.variableAxes: Appearance.axes(Tokens.storeHeroBodySize)
     }
 
     TapHandler {

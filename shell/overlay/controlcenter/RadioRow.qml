@@ -145,7 +145,7 @@ NavItem {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            // The name: Inter 13/600, the headline role (docs/design-system.md section 5), across the whole width. A long name
+            // The name: 13/600, the headline role (docs/design-system.md section 5), across the whole width. A long name
             // wraps to a second line at the one size (French is about 30 % longer, R-8.5); a word wider than the tile is drawn
             // smaller (fittedSize), and only past that elided.
             Label {
@@ -162,7 +162,7 @@ NavItem {
                 elide: Text.ElideRight
             }
 
-            // The state: Inter 12/400, the callout role, in the secondary text colour, across the whole width. Fixed states wrap to
+            // The state: 12/400, the callout role, in the secondary text colour, across the whole width. Fixed states wrap to
             // two lines; only a device or network name longer than that ends in an ellipsis. A toggle with a detail shows its
             // chevron right after the state, whenever the state leaves it room on its line (the detail is found without
             // hovering, and the chevron never takes room from a word: "Automatique" fills a 2x1 tile's line).

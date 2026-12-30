@@ -66,7 +66,7 @@ namespace gf::theme {
     inline constexpr int         kTitleFontWeight = 600; // semibold, typography.titleWeight
     // The title's family is the interface's (typography.family), not Hyprland's default font family (misc.font_family), so a
     // third-party window's title is set in the face of the Grassfield apps' titles (T9).
-    inline constexpr const char* kTitleFontFamily = "Inter";
+    inline constexpr const char* kTitleFontFamily = "Grassfield Sans";
 
     // ---- Interaction ----
     inline constexpr uint32_t kDoubleClickMs   = 400; // max delay between the two presses

@@ -1892,7 +1892,7 @@ Scope {
                         }
 
                         // The named desktop this display shows (cahier des charges § 6.4; docs/design-system.md section 12.5): a small
-                        // desktop glyph and the name in Inter 13, elided past menubar.desktopMaxWidth with the full name in a tooltip
+                        // desktop glyph and the name at 13, elided past menubar.desktopMaxWidth with the full name in a tooltip
                         // (R-8.5). Not a menu: a click opens the Overview, where desktops are named and chosen.
                         BarButton {
                             id: desktopButton

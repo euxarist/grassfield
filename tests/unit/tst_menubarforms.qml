@@ -37,17 +37,17 @@ TestCase {
         verify(!/"wifiIconScale"|"volumeIconScale"/.test(tokens), "the scale tokens are retired");
     }
 
-    function test_theGlyphsAreGrassfields() {
+    // Grassfield Glyphs (ADR-0114; tests/ci/icon_glyphs.py checks every file): a weak signal keeps Wi-Fi's whole shape, the
+    // missing arcs faint; a full one has none.
+    function test_wifiKeepsItsShape() {
         for (const dir of ["../../branding/icons/symbolic/", "../../ui/Grassfield/Ui/icons-bar/"]) {
-            const wifi = read(dir + "wifi-3.svg");
-            verify(wifi.length > 0, dir);
-            // Three stroked arcs (an A command each) and the dot; no filled band.
-            compare((wifi.match(/<path d="M[^"]*A/g) || []).length, 3, dir + "wifi-3: three stroked arcs");
-            verify(!/<path fill="#000" stroke="none"/.test(wifi), dir + "wifi-3: no filled band");
-            const cc = read(dir + "control-center.svg");
-            verify(cc.length > 0);
-            verify(!/width="18" height="6"/.test(cc), dir + "control-center: not the pair of switches");
-            verify(/<path d="M3\.5 17\.5h17"\/>/.test(cc), dir + "control-center: the slider");
+            for (const size of ["", "20/", "16/"]) {
+                for (const n of ["wifi-1", "wifi-2"])
+                    verify(/fill-opacity="0\.3"/.test(read(dir + size + n + ".svg")), dir + size + n);
+                verify(read(dir + size + "wifi-3.svg").length > 0);
+                verify(!/fill-opacity/.test(read(dir + size + "wifi-3.svg")), dir + size + "wifi-3");
+            }
         }
     }
+
 }

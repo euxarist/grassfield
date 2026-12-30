@@ -6,7 +6,7 @@
 // onTextChanged, and its icons reloaded. A row whose result stays keeps its delegate; only its itemIndex and header move.
 // Keys are made unique (a repeated key gets "#<position>"), so two results with one key never share a row.
 // `header` is the title of the group a row opens ("" for every other row): the first row of each group draws its group's
-// header above itself (cahier des charges section 6.6, docs/design-system.md section 12.8: group headers in Inter 13/600), so
+// header above itself (cahier des charges section 6.6, docs/design-system.md section 12.8: group headers at 13/600), so
 // the row index stays the result index.
 // Returns {removed, inserted, moved} (counts, for tests).
 

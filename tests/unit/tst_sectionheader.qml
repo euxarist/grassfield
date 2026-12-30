@@ -3,8 +3,8 @@ import QtTest
 import Grassfield.Ui
 
 // The one caption of a group of rows (docs/design-system.md section 12.21; section 5, Headline; UI audit of 2026-12-09, 8.4):
-// Inter 13/600 in the text colour, an optional Callout description in the secondary colour, at the labels' inset; never
-// Fraunces, never 700, never capitals; a heading for assistive technologies.
+// 13/600 in the text colour, an optional Callout description in the secondary colour, at the labels' inset; never
+// a heading role, never 700, never capitals; a heading for assistive technologies.
 TestCase {
     id: tc
     name: "SectionHeader"
@@ -46,8 +46,8 @@ TestCase {
         compare(title.font.pixelSize, Tokens.typographyHeadlineSize, "Headline, 13");
         compare(title.font.weight, Tokens.typographyTitleWeight, "600, not 700");
         compare(Tokens.typographyTitleWeight, 600);
-        compare(title.font.family, Appearance.fontFamily, "Inter, never Fraunces");
-        verify(title.font.family !== Tokens.typographyHeadingFamily);
+        compare(title.font.family, Appearance.fontFamily);
+        verify(title.role === undefined, "never a heading role (R-5.3.2)");
         compare(title.font.capitalization, Font.MixedCase, "sentence case, never capitals");
         verify(Qt.colorEqual(title.color, Appearance.colors.text));
     }

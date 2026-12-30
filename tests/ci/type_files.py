@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""The shipped font files are Grassfield Sans and Grassfield Mono as branding/type built them (ADR-0113).
+
+  python3 -I tests/ci/type_files.py             check ui/Grassfield/Ui/fonts, exit 1 on any problem
+  python3 -I tests/ci/type_files.py --record    write branding/type/fonts.sha256 for the files as they are (after a build)
+
+Read with the standard library alone, from the tables of each file:
+- the folder holds the twelve files and the licence text, and each is the one that branding/type/fonts.sha256 records: a letter
+  is changed in the sources, never in the file;
+- its family, style and version, one version for all; the weights of its half of the family (a file up to 699 and one from
+  700, since Qt draws a false bold over a variable file asked for 700 or more) and the optical sizes 9 to 72;
+- its copyright and licence (OFL-1.1, no reserved name), free embedding, the same copyright as OFL.txt;
+- what it must draw: French and English for the Latin files, every digit and Latin letter at one width for the Mono, the
+  letters of Hebrew and of Arabic for theirs.
+"""
+import hashlib
+import struct
+import sys
+import unicodedata
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+FONTS = REPO / "ui" / "Grassfield" / "Ui" / "fonts"
+RECORD = REPO / "branding" / "type" / "fonts.sha256"
+COPYRIGHT = "Copyright 2026 The Grassfield contributors (https://github.com/grassfieldhq/grassfield)"
+LATIN = set(map(ord, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,;:!?…'’‘“”«»()[]{}/\\|-–—_@#&*+=<>%‰€$£°§·•©®™"
+                         "ÀÂÄÆÇÉÈÊËÎÏÔÖŒÙÛÜŸàâäæçéèêëîïôöœùûüÿ\u00a0\u202f→←↑↓⇧⌃⌥⏎⌫✓×"))
+HEBREW = set(range(0x5D0, 0x5EB))
+ARABIC = {c for c in range(0x621, 0x64B) if unicodedata.category(chr(c)) == "Lo"} - set(range(0x63B, 0x640)) | set(range(0x660, 0x66A))
+FAMILIES = {
+    "GrassfieldSans": ("Grassfield Sans", True, 900, (9, 72), LATIN),
+    "GrassfieldSansHebrew": ("Grassfield Sans Hebrew", False, 900, (13, 72), HEBREW),
+    "GrassfieldSansArabic": ("Grassfield Sans Arabic", False, 900, (13, 72), ARABIC),
+    "GrassfieldMono": ("Grassfield Mono", True, 800, None, LATIN - {0x202F}),
+}
+
+
+def tables(data):
+    count = struct.unpack(">H", data[4:6])[0]
+    out = {}
+    for i in range(count):
+        tag, _, offset, length = struct.unpack(">4sIII", data[12 + 16 * i:28 + 16 * i])
+        out[tag.decode("latin-1")] = data[offset:offset + length]
+    return out
+
+
+def names(t):
+    """name id -> text, the English Windows records"""
+    _, count, strings = struct.unpack(">HHH", t[:6])
+    out = {}
+    for i in range(count):
+        platform, _, language, name, length, offset = struct.unpack(">HHHHHH", t[6 + 12 * i:18 + 12 * i])
+        if (platform, language) == (3, 0x409):
+            out[name] = t[strings + offset:strings + offset + length].decode("utf-16-be")
+    return out
+
+
+def axes(t):
+    """axis -> (least, default, most)"""
+    start, _, count, size = struct.unpack(">HHHH", t[4:12])
+    out = {}
+    for i in range(count):
+        tag, *v = struct.unpack(">4siii", t[start + i * size:start + i * size + 16])
+        out[tag.decode()] = tuple(x / 65536 for x in v)
+    return out
+
+
+def characters(t):
+    """code -> glyph, from the format 12 or 4 subtable"""
+    count = struct.unpack(">H", t[2:4])[0]
+    subtables = {struct.unpack(">H", t[o:o + 2])[0]: t[o:] for o in (struct.unpack(">HHI", t[4 + 8 * i:12 + 8 * i])[2] for i in range(count))}
+    out = {}
+    if 12 in subtables:
+        s = subtables[12]
+        for i in range(struct.unpack(">I", s[12:16])[0]):
+            first, last, glyph = struct.unpack(">III", s[16 + 12 * i:28 + 12 * i])
+            out.update({c: glyph + c - first for c in range(first, last + 1)})
+        return out
+    s = subtables[4]
+    n = struct.unpack(">H", s[6:8])[0] // 2
+    word = lambda o: struct.unpack(">H", s[o:o + 2])[0]
+    for i in range(n):
+        end, start, delta, offset = word(14 + 2 * i), word(16 + 2 * (n + i)), word(16 + 2 * (2 * n + i)), word(16 + 2 * (3 * n + i))
+        for c in range(start, min(end, 0xFFFE) + 1):
+            glyph = c if offset == 0 else word(16 + 2 * (3 * n + i) + offset + 2 * (c - start))
+            if glyph:
+                out[c] = (glyph + delta) & 0xFFFF
+    return out
+
+
+def widths(t):
+    """glyph -> advance"""
+    count = struct.unpack(">H", t["hhea"][34:36])[0]
+    v = struct.unpack(f">{2 * count}H", t["hmtx"][:4 * count])[::2]
+    return lambda glyph: v[min(glyph, count - 1)]
+
+
+def problems(file, data, version):
+    base, _, style = file.removesuffix(".ttf").partition("-")
+    family, _, most, sizes, needs = FAMILIES[base]
+    bold = style.startswith("Bold")
+    t = tables(data)
+    n, a, c = names(t["name"]), axes(t["fvar"]), characters(t["cmap"])
+    out = []
+
+    def check(ok, what):
+        if not ok:
+            out.append(f"{file}: {what}")
+
+    check((n.get(1), n.get(2)) == (family, {"BoldItalic": "Bold Italic"}.get(style, style)), f"is named {n.get(1)!r} {n.get(2)!r}")
+    check(n.get(5) == version, f"is {n.get(5)!r}, the others {version!r}")
+    check(n.get(0) == COPYRIGHT, f"copyright {n.get(0)!r}")
+    check("SIL Open Font License, Version 1.1" in n.get(13, "") and "Reserved" not in n.get(13, "") and n.get(14) == "https://openfontlicense.org", "does not state OFL-1.1 without a reserved name")
+    check(struct.unpack(">H", t["OS/2"][8:10])[0] == 0, "restricts its embedding")
+    check(a.get("wght") == ((700, 700, most) if bold else (100, 400, 699)), f"weights {a.get('wght')}")
+    check((a["opsz"][0], a["opsz"][2]) == sizes if sizes and "opsz" in a else a.get("opsz") == sizes, f"optical sizes {a.get('opsz')}")
+    missing = sorted(needs - set(c))
+    check(not missing, f"does not draw {' '.join(f'U+{m:04X}' for m in missing[:12])}")
+    if base == "GrassfieldMono" and not missing:
+        width = widths(t)
+        check(len({width(c[m]) for m in needs}) == 1, "letters of several widths")
+    return out
+
+
+def main():
+    want = [f"{b}-{s}.ttf" for b, (_, italic, *_) in FAMILIES.items() for s in ("Regular", "Bold", *(("Italic", "BoldItalic") if italic else ()))]
+    data = {f: (FONTS / f).read_bytes() for f in want if (FONTS / f).is_file()}
+    record = "".join(f"{hashlib.sha256(data[f]).hexdigest()}  {f}\n" for f in sorted(data))
+    if "--record" in sys.argv[1:]:
+        RECORD.write_text(record, encoding="utf-8")
+    found = [f"{f}: missing" for f in want if f not in data]
+    found += [f"{p.name}: not one of Grassfield's files" for p in sorted(FONTS.iterdir()) if p.name not in (*want, "OFL.txt")]
+    if data and RECORD.read_text(encoding="utf-8") != record:
+        found.append("not the files that branding/type/fonts.sha256 records (branding/type/README.md)")
+    if (FONTS / "OFL.txt").read_text(encoding="utf-8").splitlines()[0] != COPYRIGHT:
+        found.append("OFL.txt: not the copyright of the files")
+    version = names(tables(data[want[0]])["name"]).get(5) if want[0] in data else None
+    for f in data:
+        found += problems(f, data[f], version)
+    for line in found:
+        print("FAIL:", line)
+    if not found:
+        print(f"PASS: type_files ({len(data)} files, {version})")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

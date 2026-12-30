@@ -135,7 +135,7 @@ Item {
         color: root.foreground
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyMenuSize
-        font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+        font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
         font.weight: Tokens.typographySmallWeight
     }
 
@@ -162,7 +162,7 @@ Item {
             color: root.trailColor
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyMenuSize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
             font.weight: Tokens.typographySmallWeight
         }
 
@@ -175,7 +175,7 @@ Item {
             color: root.trailColor
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyMenuSize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
             font.weight: Tokens.typographySmallWeight
         }
 

@@ -13,7 +13,7 @@ import "CenterLogic.js" as CenterLogic
 // Le Fil / The Feed (N7; cahier des charges § 6.7, R-4.8.5, R-7.7; docs/design-system.md sections 4.3, 8 and 12.11): the history
 // of the notifications, a column at the right of the screen under the menu bar, opened from the clock, Super+Ctrl+H or IPC. Every
 // surface in it is Highland Mist of the notification class. From the top:
-//  * the head: one Mist plate with the name "The Feed" (Fraunces, the small heading: the Feed's own title, R-5.3.2), Calm's
+//  * the head: one Mist plate with the name "The Feed" (the small heading: the Feed's own title, R-5.3.2), Calm's
 //    switch (Calm, the one mode: calm.on) and, while there are notifications, Clear All;
 //  * the cards, grouped by app, newest first. A group of two or more that is not opened shows its newest card only, and on that
 //    card a line "N more" (the group's Show All); opened, its first card carries the group's header (app name, Counter, Show

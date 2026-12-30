@@ -13,7 +13,7 @@ import "SwitcherModel.js" as Model
 // release itself, and stays transparent until the panel is due (quick switch). The panel is Grassfield's (UI audit of
 // 2026-12-09, 5.8; owner decision Q-35): a centred Mist panel with the floating corner, one large icon per app (most recently
 // used first), the horizon ring round the chosen one (the Overview's selection ring, in the horizon line's colour) and its
-// name under the row in the headline role (Inter 13/600). Hover selects, a click activates.
+// name under the row in the headline role (13/600). Hover selects, a click activates.
 Variants {
     id: root
 
@@ -253,10 +253,10 @@ Variants {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 color: Appearance.colors.text
-                // The headline role, Inter 13/600 (docs/design-system.md section 5).
+                // The headline role, 13/600 (docs/design-system.md section 5).
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.switcherNameSize
-                font.letterSpacing: Appearance.tracking(Tokens.switcherNameSize)
+                font.variableAxes: Appearance.axes(Tokens.switcherNameSize)
                 font.weight: Tokens.typographyTitleWeight
             }
         }

@@ -88,7 +88,7 @@ FocusScope {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeLockupNameSize
         font.weight: Tokens.storeLockupNameWeight
-        font.letterSpacing: Appearance.tracking(Tokens.storeLockupNameSize)
+        font.variableAxes: Appearance.axes(Tokens.storeLockupNameSize)
         Accessible.ignored: true
     }
 

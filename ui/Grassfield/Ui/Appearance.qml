@@ -179,11 +179,12 @@ QtObject {
         return (r === 1 && g === 2 && b === 3) || (r === 255 && g === 255 && b === 254) || (r === 0 && g === 0 && b === 1);
     }
 
-    // First installed family of the token list (Qt has no per-font fallback list in QML).
-    readonly property string fontFamily: Qt.fontFamilies().indexOf(Tokens.typographyFamily) !== -1 ? Tokens.typographyFamily : Tokens.typographyFallbackFamily
-    // Inter Display from typography.displayFrom (20) px (ADR-0003 O1, T-1: where the reference's typeface switches to its
-    // display cut); the text family below, and when the display cut is not installed.
-    readonly property string displayFamily: Qt.fontFamilies().indexOf(Tokens.typographyDisplayFamily) !== -1 ? Tokens.typographyDisplayFamily : fontFamily
+    // The text face, Grassfield Sans, and the axes of a text at a size: its optical size (R-5.3.1; TextFace).
+    readonly property string fontFamily: TextFace.family
+
+    function axes(pixelSize: real): var {
+        return TextFace.axes(pixelSize);
+    }
 
     // The size a symbol that accompanies text is drawn at (Icon.followsText; docs/design-system.md section 10): its optical size
     // times Text Size, up to the largest optical size (control.textSymbolMax); a larger symbol is a picture and keeps its size.
@@ -192,9 +193,6 @@ QtObject {
         return size <= Tokens.controlTextSymbolMax ? size * appearance.textScale : size;
     }
 
-    function fontFamilyFor(pixelSize: real): string {
-        return pixelSize >= Tokens.typographyDisplayFrom ? displayFamily : fontFamily;
-    }
     readonly property var curve: Tokens.motionCurveStandard
     // One curve per role (ADR-0039 step 20): `curve` moves, `curveEnter` arrives, `curveExit` leaves (the compositor's windows
     // and layers on the same curves, looknfeel.lua), `curvePanel` carries a panel or a sheet over motion.panel (R-7.7, owner
@@ -202,17 +200,6 @@ QtObject {
     readonly property var curveEnter: Tokens.motionCurveEnter
     readonly property var curveExit: Tokens.motionCurveExit
     readonly property var curvePanel: Tokens.motionCurvePanel
-
-    // Size-dependent tracking of Inter's "dynamic metrics" (the reference's optical tracking): em = a + b * e^(c * px),
-    // returned in pixels for Text.font.letterSpacing. Larger text is set tighter, small text slightly looser.
-    function tracking(pixelSize: real): real {
-        return (Tokens.typographyTrackingA + Tokens.typographyTrackingB * Math.exp(Tokens.typographyTrackingC * pixelSize)) * pixelSize;
-    }
-
-    // Tracking for the family fontFamilyFor picks: Inter Display carries its own display spacing (none added).
-    function trackingFor(pixelSize: real): real {
-        return pixelSize >= Tokens.typographyDisplayFrom && displayFamily === Tokens.typographyDisplayFamily ? 0 : tracking(pixelSize);
-    }
 
     function clamp01(v: real): real {
         return Math.max(0, Math.min(1, v));

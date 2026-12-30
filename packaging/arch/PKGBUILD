@@ -384,7 +384,7 @@ package_grassfield-desktop() {
   conflicts+=("grassfield-compositor<$pkgver-$pkgrel" "grassfield-store<$pkgver-$pkgrel" "grassfield-login-themes<$pkgver-$pkgrel")
   # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg and ui/Grassfield/Ui/mark/grassfield-mark-hills*.svg:
   # the owner's mark, which may be redistributed unmodified with Grassfield, owner decision Q-156: LicenseRef-Grassfield-logo); Unicode-derived grapheme tables Unicode-3.0; the
-  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).
+  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); Grassfield's typefaces OFL-1.1 (ADR-0113).
   license=(MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo)
   optdepends=(
     'grassfield-compositor: Grassfield titlebars and window controls, minimize, global menu protocol'
@@ -428,13 +428,15 @@ package_grassfield-desktop() {
   # The package must be the source apart from its import lines (a change only the package carries would escape every source test).
   python3 -I "$root/scripts/dev/migrate-qs-imports.py" --verify --src "$root/shell" "$pkgdir/usr/share/grassfield/shell" || return 1
 
-  # Design system as a regular QML module; icons copied into the module (repo symlink resolved).
+  # Design system as a regular QML module; icons copied into the module (repo symlink resolved), with the drawings for 16 and 20 px.
   install -d "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui"
   cp -a --no-preserve=ownership "$root/ui/Grassfield/Ui/." "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/"
   _no_hidden "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui" || return 1
   rm -f "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
-  install -d "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
-  install -m644 "$root"/branding/icons/symbolic/*.svg "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons/"
+  cp -a --no-preserve=ownership "$root/branding/icons/symbolic" "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
+  # The typefaces are installed for every program (ADR-0113), so the module does not carry them a second time.
+  rm -r "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/fonts"
+  install -Dm644 -t "$pkgdir/usr/share/fonts/grassfield" "$root"/ui/Grassfield/Ui/fonts/*.ttf
   # The Qt Quick Controls style "Grassfield" (module Grassfield, next to Grassfield.Ui): selected by Grassfield's own apps only.
   install -m644 "$root/ui/Grassfield/qmldir" "$root"/ui/Grassfield/*.qml "$pkgdir/usr/lib/qt6/qml/Grassfield/"
   # Both trees compiled beside their sources (ADR-0056 amendment 3): the first login after an update, and the login screen at every

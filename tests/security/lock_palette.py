@@ -65,8 +65,8 @@ DIM = "shell/security/idle/IdleDim.qml"
 LOCK = "shell/security/lock/Lock.qml"
 # Lot 6 (ADR-0068): the Mist's level (effectiveTransparency, mistDensity with the dark density named, mistRaised) and Increase
 # Contrast, which do not follow the appearance.
-ALLOWED_APPEARANCE = {"darkColors", "duration", "effectiveTransparency", "fontFamily", "fontFamilyFor", "increaseContrast", "mistDensity",
-                      "mistRaised", "reduceMotion", "trackingFor", "withAlpha"}
+ALLOWED_APPEARANCE = {"axes", "darkColors", "duration", "effectiveTransparency", "fontFamily", "increaseContrast", "mistDensity",
+                      "mistRaised", "reduceMotion", "withAlpha"}
 # PasswordField: the defaults of the five colours the lock gives itself (rule 6), and these only.
 FIELD_DEFAULTS = ("textColor", "placeholderColor", "fillColor", "selectionColor", "selectedTextColor")
 # PasswordField's own shared parts, whose colours rule 6 holds (the Icon takes the field's text colour; the field's box,

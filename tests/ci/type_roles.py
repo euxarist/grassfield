@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
-"""Fraunces stays in its display roles, and every text takes its family through Appearance (cahier des charges R-5.3.1, R-5.3.2;
-docs/design-system.md section 5; CLAUDE.md section 3; finish plan J3).
+"""The heading roles stay on the display surfaces, and every text takes its family and its optical size through Appearance (cahier des charges
+R-5.3.1, R-5.3.2; docs/design-system.md section 5; ADR-0113; finish plan J3).
 
   python3 -I tests/ci/type_roles.py             check shell/, apps/, ui/Grassfield/ and packaging/greetd/ui, exit 1 on any problem
   python3 -I tests/ci/type_roles.py --selftest  the scanner on fixed samples, with negative controls
 
-1. Fraunces (the heading face) is read in three places only: HeadingFont (the font), Heading (the page, small and large titles)
-   and ClockText (the clock). A file that reads it (HeadingFont, typography.headingFamily or the clock's tokens) or instantiates
-   one of its components (Heading, ClockText, LockClock) is a display surface listed in DISPLAY with its reason: the clock and the
-   lock and login faces, page titles (Settings, the Store, About, the Apps panel, the Feed), the first launch. A
-   menu, a control or the menu bar is never one (FORBIDDEN): listing it there fails, and so does an entry that no longer reads
-   Fraunces, so the list cannot rot.
-2. A text's family comes from Appearance: `font.family:` is Appearance.fontFamily (Inter), Appearance.fontFamilyFor(size) (Inter
-   Display from typography.displayFrom), HeadingFont.family (inside the components above) or the monospace token
-   (Tokens.typographyMonoFamily: code, figures that line up). Anything else (a string, another token, a Qt.font() family) bypasses
-   the fallback and the display cut, and fails unless FAMILY_ALLOWED gives the file and its reason. With fontFamilyFor, the tracking
-   is Appearance.trackingFor (Inter Display carries its own spacing): Appearance.tracking() beside it fails.
-3. A text set at typography.displayFrom (20) or more in Appearance.fontFamily misses the display cut (R-5.3.1): it takes
-   Appearance.fontFamilyFor(size), unless DISPLAY_CUT_ALLOWED gives the file and its reason. The size is read from the token its
-   font.pixelSize names (ui/Grassfield/Ui/Tokens.qml, references followed; a text scaled by Text Size is read at 1).
+1. The heading roles are drawn by two components: Heading (the page, small and large titles) and ClockText (the clock). A file
+   that reads the clock's tokens or instantiates one of them (Heading, ClockText, LockClock) is a display surface listed in DISPLAY
+   with its reason: the clock and the lock and login faces, page titles (Settings, the Store, About, the Apps panel, the Feed), the
+   first launch. A menu, a control or the menu bar is never one (FORBIDDEN): listing it there fails, and so does an entry that no
+   longer uses them, so the list cannot rot.
+2. A text's family comes from Appearance: `font.family:` is Appearance.fontFamily (Grassfield Sans, or its fallback; TextFace.family inside
+   the components above) or the monospace token (Tokens.typographyMonoFamily: code, figures that line up). Anything else (a
+   string, another token, a Qt.font() family) bypasses the fallback, and fails unless FAMILY_ALLOWED gives the file and its reason.
+3. A text set at 20 px or more in Appearance.fontFamily without its axes is drawn with the small text's shapes (R-5.3.1): it takes
+   `font.variableAxes: Appearance.axes(size)`, unless AXES_ALLOWED gives the file and its reason. The size is read from the token
+   its font.pixelSize names (ui/Grassfield/Ui/Tokens.qml, references followed; a text scaled by Text Size is read at 1).
 """
 import re
 import sys
@@ -26,13 +23,12 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 ROOTS = ("shell", "apps", "ui/Grassfield", "packaging/greetd/ui")
-# The components that draw Fraunces, and the font itself: they are where the face is set.
+# The components that draw the heading roles.
 FACE = {
-    "ui/Grassfield/Ui/HeadingFont.qml": "the font: loads Fraunces and gives its axes",
     "ui/Grassfield/Ui/Heading.qml": "the heading component: page, small and large titles (R-5.3.5)",
     "ui/Grassfield/Ui/ClockText.qml": "the clock component (R-5.3.2: the clock and the lock screen)",
 }
-# Display surfaces that use Fraunces through the components, each with its role.
+# Display surfaces that use the components, each with its role.
 DISPLAY = {
     "ui/Grassfield/Ui/LockClock.qml": "the lock and login faces' clock",
     "shell/security/lock/LockView.qml": "the lock screen's clock (R-5.3.2)",
@@ -50,21 +46,23 @@ DISPLAY = {
 }
 # Generated: the token definitions themselves.
 SKIP = {"ui/Grassfield/Ui/Tokens.qml"}
-# Where Fraunces never goes (R-5.3.2): menus, controls, the menu bar, Search, tables.
+# Where a heading role never goes (R-5.3.2): menus, controls, the menu bar, Search, tables.
 FORBIDDEN = re.compile(r"(^shell/menubar/|^shell/search/|/Menu[A-Z]\w*\.qml$|/(Button|ToolButton|CheckBox|RadioButton|ComboBox|"
                        r"Switch|Toggle|Slider|SpinBox|TextField|SearchField|SegmentedControl|Tooltip|PopupMenu|CapsuleButton)\.qml$|"
                        r"/(FileList|ProcessList|ColumnView)\.qml$)")
-READS = re.compile(r"\bHeadingFont\b|\bTokens\.typographyHeadingFamily\b|\bTokens\.typographyClock\w*|(?<![\w.])(?:Ui\.)?"
-                   r"(?:Heading|ClockText|LockClock)\s*\{|[\"']Fraunces[\"']")
+READS = re.compile(r"\bTokens\.typography(?:Clock|Heading)(?:Size|Weight)\b|(?<![\w.])(?:Ui\.)?(?:Heading|ClockText|LockClock)\s*\{")
 FAMILY = re.compile(r"(?:font\.family|(?<![\w.])family)\s*:\s*([^;\n}]+)")
-FAMILY_OK = re.compile(r"^(?:Appearance\.fontFamily|Appearance\.fontFamilyFor\(.*\)|HeadingFont\.family|Tokens\.typographyMonoFamily)$")
+FAMILY_OK = re.compile(r"^(?:Appearance\.fontFamily|Tokens\.typographyMonoFamily)$")
 # A file whose family is set otherwise, with its reason.
 FAMILY_ALLOWED = {
+    "ui/Grassfield/Ui/TextFace.qml": "the face itself: the family, or its fallback where it is not installed",
     "apps/settings/qml/FontSheet.qml": "a sentence written with the font a person opened, before they install it: its family is what is shown",
     "apps/settings/qml/FontListSheet.qml": "the list of the computer's fonts: each name is written with its own font",
 }
-# A file with a text at 20 px or more in the text cut, with its reason.
-DISPLAY_CUT_ALLOWED = {
+# From this size a text needs its optical size: the scale's first display step is 26, its last text step 17.
+DISPLAY_FROM = 20
+# A file with a text at 20 px or more without its axes, with its reason.
+AXES_ALLOWED = {
     "shell/overlay/EmojiPanel.qml": "emoji: the colour emoji font draws the glyphs; the text family only names the fallback",
 }
 TOKEN_PROP = re.compile(r"readonly property (?:int|real) (\w+): ([^\n]+)")
@@ -95,7 +93,7 @@ OBJECT_SPLIT = re.compile(r"(?<![\w.])[A-Z][\w.]*\s*\{")
 
 
 def strip(src):
-    """The source without comments and with string contents blanked (offsets kept), except "Fraunces" stays visible."""
+    """The source without comments and with string contents blanked (offsets kept), so a word in a string is never read as code."""
     out, i, n = [], 0, len(src)
     while i < n:
         if src.startswith("//", i):
@@ -113,7 +111,7 @@ def strip(src):
             while j < n and src[j] != q and src[j] != "\n":
                 j += 2 if src[j] == "\\" else 1
             body = src[i + 1:j]
-            out.append(q + (body if body == "Fraunces" else re.sub(r"[^\n]", " ", body)) + (q if j < n else ""))
+            out.append(q + re.sub(r"[^\n]", " ", body) + (q if j < n else ""))
             i = j + 1
         else:
             out.append(src[i])
@@ -135,40 +133,37 @@ def problems_in(src, rel, sizes=None):
     out = []
     if READS.search(code):
         if FORBIDDEN.search(rel):
-            out.append(f"{rel}: Fraunces in a menu, a control, Search, a table or the menu bar (R-5.3.2)")
+            out.append(f"{rel}: a heading role in a menu, a control, Search, a table or the menu bar (R-5.3.2)")
         elif not listed(rel, FACE) and not listed(rel, DISPLAY):
-            out.append(f"{rel}: reads Fraunces but is not a display surface listed in DISPLAY (R-5.3.2: the clock, page titles, "
-                       f"the first launch)")
+            out.append(f"{rel}: uses a heading role but is not a display surface listed in DISPLAY (R-5.3.2: the clock, page "
+                       f"titles, the first launch)")
     for m in FAMILY.finditer(code):
         value = m.group(1).strip()
         line = code.count("\n", 0, m.start()) + 1
         if not FAMILY_OK.match(value) and not listed(rel, FAMILY_ALLOWED) and not listed(rel, FACE):
-            out.append(f"{rel}:{line}: family {value!r} bypasses Appearance (fontFamily, fontFamilyFor(size), the monospace token)")
-    display_from = sizes.get("typographyDisplayFrom") or 20
-    # fontFamilyFor and trackingFor go together, object by object (an object's text up to the next object or its end).
+            out.append(f"{rel}:{line}: family {value!r} bypasses Appearance (fontFamily, the monospace token)")
+    # Object by object: an object's text up to the next object or its end.
     for part in OBJECT_SPLIT.split(code):
-        if re.search(r"font\.family\s*:\s*Appearance\.fontFamily\s*$", part, re.M) and not listed(rel, DISPLAY_CUT_ALLOWED):
+        if (re.search(r"font\.family\s*:\s*Appearance\.fontFamily\s*$", part, re.M) and not listed(rel, AXES_ALLOWED)
+                and not re.search(r"font\.variableAxes\s*:\s*Appearance\.axes\(", part)):
             m = re.search(r"font\.pixelSize\s*:\s*Tokens\.(\w+)\s*$", part, re.M)
             size = sizes.get(m.group(1)) if m else None
-            if size is not None and size >= display_from:
-                out.append(f"{rel}: Tokens.{m.group(1)} ({size:g} px) in Appearance.fontFamily: from typography.displayFrom the "
-                           f"family is Appearance.fontFamilyFor(size), the display cut (R-5.3.1)")
-        if "Appearance.fontFamilyFor(" in part and re.search(r"letterSpacing\s*:\s*Appearance\.tracking\(", part):
-            out.append(f"{rel}: Appearance.fontFamilyFor with Appearance.tracking(): use Appearance.trackingFor (Inter Display "
-                       f"carries its own spacing)")
+            if size is not None and size >= DISPLAY_FROM:
+                out.append(f"{rel}: Tokens.{m.group(1)} ({size:g} px) without its optical size: from {DISPLAY_FROM} px a text takes "
+                           f"font.variableAxes: Appearance.axes(size) (R-5.3.1)")
     return out
 
 
 def table_problems(files_reading):
-    """Entries of DISPLAY and FACE that are forbidden or no longer read Fraunces."""
+    """Entries of DISPLAY and FACE that are forbidden or no longer use the heading roles."""
     out = []
     for table, name in ((FACE, "FACE"), (DISPLAY, "DISPLAY")):
         for key in table:
             if FORBIDDEN.search(key):
-                out.append(f"{name}: {key} is a menu, a control, Search, a table or the menu bar; Fraunces never goes there")
+                out.append(f"{name}: {key} is a menu, a control, Search, a table or the menu bar; a heading role never goes there")
             elif not any(rel == key or (key.endswith("/") and rel.startswith(key)) for rel in files_reading):
                 if not (key.endswith("/") and not (REPO / key).exists()):
-                    out.append(f"{name}: {key} no longer reads Fraunces; drop it")
+                    out.append(f"{name}: {key} no longer uses a heading role; drop it")
     return out
 
 
@@ -193,38 +188,33 @@ def selftest():
         # (path, source, problems)
         ("shell/menubar/MenuBar.qml", "Text {\n font.family: Appearance.fontFamily\n}\n", 0),
         ("shell/menubar/MenuBar.qml", "Heading {\n text: x\n}\n", 1),
-        ("ui/Grassfield/Ui/MenuItem.qml", "Text {\n font.family: HeadingFont.family\n}\n", 1),
-        ("ui/Grassfield/Ui/Button.qml", "Text {\n font.family: Tokens.typographyHeadingFamily\n}\n", 2),
-        ("ui/Grassfield/Ui/HeadingFont.qml", "QtObject {\n readonly property string family: Tokens.typographyHeadingFamily\n}\n", 0),
+        ("ui/Grassfield/Ui/MenuItem.qml", "Text {\n font.pixelSize: Tokens.typographyClockSize\n}\n", 1),
+        ("ui/Grassfield/Ui/Button.qml", "Text {\n font.family: TextFace.family\n}\n", 1),
+        ("ui/Grassfield/Ui/ClockText.qml", "Text {\n font.family: TextFace.family\n}\n", 0),
         ("shell/search/SearchPanel.qml", "Ui.Heading {\n}\n", 1),
         ("apps/files/qml/Sidebar.qml", "Heading {\n role: \"small\"\n}\n", 1),
         ("apps/settings/qml/SettingsPage.qml", "Heading {\n role: \"page\"\n}\n", 0),
         ("apps/store/qml/PageTitle.qml", "Heading {\n role: \"large\"\n}\n", 0),
-        ("apps/files/qml/X.qml", "Text {\n font.family: \"Fraunces\"\n}\n", 2),
-        ("apps/files/qml/X.qml", "Text {\n text: \"Fraunces is our heading face\"\n}\n", 0),
-        ("apps/files/qml/X.qml", "Text {\n text: qsTr(\"Fraunces\")\n}\n", 1),
+        ("apps/files/qml/X.qml", "Text {\n text: \"Heading { in a string\"\n}\n", 0),
         ("apps/files/qml/X.qml", "// Heading { in a comment\nText {\n font.family: Appearance.fontFamily\n}\n", 0),
         ("apps/files/qml/X.qml", "Text {\n font.family: \"Inter\"\n}\n", 1),
         ("apps/files/qml/X.qml", "Text {\n font.family: Tokens.typographyFamily\n}\n", 1),
         ("apps/files/qml/X.qml", "Text {\n font: Qt.font({family: \"Noto Sans\", pixelSize: 13})\n}\n", 1),
         ("apps/files/qml/X.qml", "Text {\n font.family: Tokens.typographyMonoFamily\n}\n", 0),
-        ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamilyFor(Tokens.x)\n font.letterSpacing: Appearance.trackingFor(Tokens.x)\n}\n", 0),
-        ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamilyFor(Tokens.x)\n font.letterSpacing: Appearance.tracking(Tokens.x)\n}\n", 1),
-        ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamilyFor(Tokens.x)\n}\nText {\n font.letterSpacing: Appearance.tracking(Tokens.y)\n}\n", 0),
     ]
-    sizes = {"typographyDisplayFrom": 20.0, "small": 13.0, "big": 26.0}
+    sizes = {"small": 13.0, "big": 26.0}
     cases += [
         ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamily\n font.pixelSize: Tokens.small\n}\n", 0),
         ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamily\n font.pixelSize: Tokens.big\n}\n", 1),
-        ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamilyFor(Tokens.big)\n font.pixelSize: Tokens.big\n}\n", 0),
+        ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamily\n font.pixelSize: Tokens.big\n font.variableAxes: Appearance.axes(Tokens.big)\n}\n", 0),
+        ("apps/files/qml/X.qml", "Text {\n font.family: Appearance.fontFamily\n font.pixelSize: Tokens.big\n}\nText {\n font.variableAxes: Appearance.axes(Tokens.big)\n}\n", 1),
         ("shell/overlay/EmojiPanel.qml", "Text {\n font.family: Appearance.fontFamily\n font.pixelSize: Tokens.big\n}\n", 0),
     ]
     failed = [f"{p}: {s!r}" for p, s, want in cases if len(problems_in(s, p, sizes)) != want]
     real = token_sizes()
-    if real.get("typographyDisplayFrom") != 20 or real.get("typographyBodySize") != 13 or real.get("storeCardTitleSize") != 26:
-        failed.append("token sizes: %r %r %r" % (real.get("typographyDisplayFrom"), real.get("typographyBodySize"),
-                                                  real.get("storeCardTitleSize")))
-    if not table_problems({"ui/Grassfield/Ui/HeadingFont.qml", "ui/Grassfield/Ui/Heading.qml"}):
+    if real.get("typographyBodySize") != 13 or real.get("storeCardTitleSize") != 26:
+        failed.append("token sizes: %r %r" % (real.get("typographyBodySize"), real.get("storeCardTitleSize")))
+    if not table_problems({"ui/Grassfield/Ui/Heading.qml"}):
         failed.append("stale DISPLAY entries pass")
     if not FORBIDDEN.search("ui/Grassfield/Ui/MenuItem.qml") or FORBIDDEN.search("apps/settings/qml/SettingsPage.qml"):
         failed.append("FORBIDDEN")
@@ -244,8 +234,8 @@ def main():
         print("FAIL:", p)
     if found:
         return 1
-    print(f"type_roles: ok ({count} files; Fraunces in {len(reading)}: its {len(FACE)} components and display surfaces only; every "
-          f"family through Appearance)")
+    print(f"type_roles: ok ({count} files; heading roles in {len(reading)}: {len(FACE)} components and display surfaces only; every "
+          f"family and optical size through Appearance)")
     return 0
 
 

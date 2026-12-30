@@ -10,7 +10,7 @@ import "../../Weather.js" as WeatherLogic
 // (the host's panel class, cahier des charges § 6.12), read as one glance from the top: the condition's glyph from the shared
 // symbol set (Grassfield's own `cloud*`, `sun`, `moon` line glyphs, in the accent ink of the Mist) with the condition in a
 // word beside it; at the foot of the tile the temperature, the day's high and low in words ("High 14°, low 7°") and the place.
-// The temperature is a figure in Inter Display with tabular digits: Fraunces is for the clock, never for a reading like this
+// The temperature is a figure with tabular digits: the clock role is for the clock, never for a reading like this
 // one (R-5.3.2). Medium adds, right of a hairline, the next forecast slots as a list (time, glyph, temperature), one row
 // each (wttr.in gives one every three hours). The data is the shared WeatherSampler's (wttr.in's report for Omarchy's saved
 // place); this widget only shows it and, while it is shown and placed (never as a gallery preview), counts as one of its

@@ -217,8 +217,8 @@ TestCase {
         compare(test.control(sheet, "Paper size").model.map(m => m.text), ["A4", "A5"]);
     }
 
-    // Grassfield's own form (Q-35, UI audit 10.4): the Mist of the panel class, the title in the window title style (Inter, never
-    // Fraunces), the settings as grouped rows (Printer, Copies and pages, Layout, Paper) with no right-aligned label form and no
+    // Grassfield's own form (Q-35, UI audit 10.4): the Mist of the panel class, the title in the window title style (never
+    // a heading role), the settings as grouped rows (Printer, Copies and pages, Layout, Paper) with no right-aligned label form and no
     // label ending in a colon, the Spinner while the printers are looked for and while the chosen one's options are read.
     function test_grassfields_own_form(): void {
         const sheet = test.open({title: "Quarterly Report"});
@@ -231,7 +231,7 @@ TestCase {
         verify(heading !== null, "the title over the groups");
         compare(heading.font.pixelSize, Tokens.windowTitleSize);
         compare(heading.font.weight, Tokens.typographyTitleWeight);
-        verify(heading.font.family !== HeadingFont.family, "never Fraunces on a sheet");
+        verify(heading.role === undefined, "never a heading role on a sheet");
         const captions = [];
         const stack = [sheet.contentItem];
         while (stack.length) {

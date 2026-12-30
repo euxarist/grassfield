@@ -104,7 +104,7 @@ Item {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyHeadlineSize
             font.weight: Tokens.typographyTitleWeight
-            font.letterSpacing: Appearance.tracking(Tokens.typographyHeadlineSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
@@ -119,7 +119,7 @@ Item {
             color: Appearance.colors.textSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCalloutSize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyCalloutSize)
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -183,7 +183,7 @@ Item {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -201,7 +201,7 @@ Item {
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
                 // A failure is said as an alert (the words carry it, never a colour).
                 Accessible.role: root.failed ? Accessible.AlertMessage : Accessible.StaticText
                 Accessible.name: text
@@ -219,7 +219,7 @@ Item {
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -251,7 +251,7 @@ Item {
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCalloutSize
                         font.weight: Tokens.typographyTitleWeight
-                        font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+                        font.variableAxes: Appearance.axes(Tokens.typographyCalloutSize)
                         Accessible.ignored: true
                     }
 
@@ -265,7 +265,7 @@ Item {
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
-                        font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                        font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
                         Accessible.ignored: true
                     }
                 }

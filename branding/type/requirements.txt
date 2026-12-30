@@ -1,0 +1,8 @@
+# What branding/type/build.sh needs, at the versions the shipped files were made with.
+brotli==1.2.1
+defcon==0.12.2
+fonttools==4.69.1
+hyperglot==0.8.2
+numpy==2.6.0
+pillow==13.0.0
+scipy==1.18.1

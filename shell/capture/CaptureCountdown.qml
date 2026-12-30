@@ -98,9 +98,9 @@ Variants {
                 // Tabular figures: a changing number keeps its width and does not move what stands beside it (UI audit of 2026-12-12, T4).
                 font.features: {"tnum": 1}
                 color: Appearance.colors.text
-                font.family: Appearance.fontFamilyFor(Tokens.captureCountdownTextSize)
+                font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.captureCountdownTextSize
-                font.letterSpacing: Appearance.trackingFor(Tokens.captureCountdownTextSize)
+                font.variableAxes: Appearance.axes(Tokens.captureCountdownTextSize)
                 font.weight: Tokens.typographyTitleWeight
             }
         }

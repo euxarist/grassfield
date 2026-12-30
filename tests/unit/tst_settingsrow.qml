@@ -134,7 +134,7 @@ TestCase {
 
     // One scale: a row of one line is settings.rowHeight, a row with a line under its title or a picture settings.rowHeightTall,
     // plus the separator above every row but the first.
-    // A group's caption is Grassfield.Ui's one section header (docs/design-system.md section 12.21; UI audit 8.4): Inter 13/600,
+    // A group's caption is Grassfield.Ui's one section header (docs/design-system.md section 12.21; UI audit 8.4): 13/600,
     // never 700, its description in Callout, at the rows' inset, its first baseline on the pane's caption line, the rows at its
     // foot; a long caption wraps (French) and pushes the rows down, never under them.
     function test_theCaptionIsTheSectionHeader() {

@@ -3,7 +3,7 @@ import Grassfield.Ui
 
 // Rounded inset list: rows (SettingsRow, or any Item) are stacked with a separator between them, on a light group fill
 // without a border. An optional caption sits above the list, a footnote below it. The caption is Grassfield.Ui's one section
-// header (SectionHeader, docs/design-system.md section 12.21): the title in Inter 13/600, an optional description under it in
+// header (SectionHeader, docs/design-system.md section 12.21): the title at 13/600, an optional description under it in
 // Callout, at the rows' inset.
 Item {
     id: root

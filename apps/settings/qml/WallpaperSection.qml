@@ -27,7 +27,7 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: root.title
 
-    // The section's title: Grassfield.Ui's one section header (docs/design-system.md section 12.21, Inter 13/600), its first
+    // The section's title: Grassfield.Ui's one section header (docs/design-system.md section 12.21, 13/600), its first
     // baseline `lead` below the section's top, beside Show All.
     SectionHeader {
         id: header

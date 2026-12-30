@@ -208,61 +208,45 @@ QtObject {
 
     // the generic monospace family: code and plain-text views (Viewer) and figures that must line up; the fontconfig default; no alias borrows another system's font names (R-4.6.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property string typographyMonoFamily: "monospace"
-    // ADR-0003 candidate (OFL); owner installs it
-    readonly property string typographyFamily: "Inter"
-    // ADR-0003 O1: Inter Display at 20 px and above (T-1, the size where the reference typeface switches to its display cut) [ref: ADR-0003]
-    readonly property string typographyDisplayFamily: "Inter Display"
-    // ADR-0003 O1: the display cut from 20 px [ref: ADR-0003]
-    readonly property int typographyDisplayFrom: 20
-    // the installed fallback when Inter lacks a glyph (R-5.3.1: Inter is the text family; R-4.6.3: no clone) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
-    readonly property string typographyFallbackFamily: "Noto Sans"
-    // menu bar titles and menu rows, px: Body, menus, Inter 13 (docs/design-system.md section 5); follows Text Size as every other text (it did not: UI audit of 2026-12-12, T6; the bar keeps its height, 24, and its text at 1.3 still fits it, tst_textsizelayout) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    // the text face, and the headings and the clock: Grassfield's own family, drawn for the session (R-5.3.1, R-5.3.2, owner decision Q-174); the package installs it for the computer [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    readonly property string typographyFamily: "Grassfield Sans"
+    // the family of a character Grassfield Sans does not have, and of the whole text should the face be missing: the text face until rc20, a dependency of the package (R-5.3.1; R-4.6.3: no clone) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    readonly property string typographyFallbackFamily: "Inter"
+    // menu bar titles and menu rows, px: Body, menus, 13 (docs/design-system.md section 5); follows Text Size as every other text (it did not: UI audit of 2026-12-12, T6; the bar keeps its height, 24, and its text at 1.3 still fits it, tst_textsizelayout) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int typographyMenuSize: Math.round(13 * Appearance.textScale)
     // menu bar titles and the clock are regular (docs/design-system.md section 5: Body, menus 13/400); the app name keeps typography.menuBoldWeight (docs/design-system.md section 12.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyMenuWeight: 400
     // the app name in the menu bar, bold (docs/design-system.md section 12.5: the app name (bold)), and nothing else: every other title, header and strong label is typography.titleWeight 600, on the scale of section 5 (UI audit of 2026-12-12, T5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyMenuBoldWeight: 700
-    // window and toolbar titles, semibold (docs/design-system.md section 5: Title, Inter 15/600; section 12.9: the title at the title weight); alert titles and the menu bar's app name stay bold [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
+    // window and toolbar titles, semibold (docs/design-system.md section 5: Title, 15/600; section 12.9: the title at the title weight); alert titles and the menu bar's app name stay bold [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyTitleWeight: 600
-    // body text, px: Body, Inter 13/400 (docs/design-system.md section 5), scaled by the text size (textScale), never by density (docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
+    // body text, px: Body, 13/400 (docs/design-system.md section 5), scaled by the text size (textScale), never by density (docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyBodySize: Math.round(13 * Appearance.textScale)
-    // captions, px: Caption, Inter 11/400, labels under icons and metadata (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
+    // captions, px: Caption, 11/400, labels under icons and metadata (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyCaptionSize: Math.round(11 * Appearance.textScale)
     // estimate: a pressed light darkens by this much
     readonly property real typographyPressedOpacity: opacityO20
-    // titles, px: Title, Inter 15 (docs/design-system.md section 5: window titles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
+    // titles, px: Title, 15 (docs/design-system.md section 5: window titles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographyTitleSize: Math.round(15 * Appearance.textScale)
     // small text (Callout, Caption) is regular (docs/design-system.md section 5: Callout 12/400, Caption 11/400) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographySmallWeight: 400
-    // Inter's dynamic tracking, kept by the direction change (R-5.3.1; docs/design-system.md section 5: Inter keeps its dynamic tracking), text family (rsms.me/inter/lab, InterDynamicTracking): tracking in em = a + b * e^(c * size in px) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
-    readonly property real typographyTrackingA: -0.0223
-    // Inter's dynamic tracking (R-5.3.1), text family: see typography.trackingA [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
-    readonly property real typographyTrackingB: 0.185
-    // Inter's dynamic tracking (R-5.3.1), text family: see typography.trackingA [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
-    readonly property real typographyTrackingC: -0.1745
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property string typographyHeadingFamily: "Fraunces"
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyHeadingWeight: 500
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyHeadingSoft: 50
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property int typographyHeadingWonk: 0
-    // R-5.3.4: the optical size follows the size, within the range of the shipped Fraunces file (its fvar: opsz 9 to 144) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0069]
-    readonly property int typographyHeadingOpticalMin: 9
-    // R-5.3.4: the top of that range [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0069]
-    readonly property int typographyHeadingOpticalMax: 144
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // the optical size follows the size (R-5.3.1): the bottom of the axis of Grassfield Sans, whose small sizes are wider, looser and sturdier [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    readonly property int typographyOpticalMin: 9
+    // the top of that axis: from 72 px the drawing no longer changes [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    readonly property int typographyOpticalMax: 72
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyClockWeight: 400
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyHeadingLarge: Math.round(44 * Appearance.textScale)
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyHeading: Math.round(34 * Appearance.textScale)
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyHeadingSmall: Math.round(26 * Appearance.textScale)
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyClockSize: Math.round(96 * Appearance.textScale)
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyHeadlineSize: Math.round(13 * Appearance.textScale)
     // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Caption (11): its lines 14 apart, the room a second line of a label or of metadata takes (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-09.md]
     readonly property int typographyCaptionLineHeight: Math.round(14 * Appearance.textScale)
@@ -278,7 +262,7 @@ QtObject {
     readonly property int typographyHeadingLineHeight: Math.round(39 * Appearance.textScale)
     // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Heading large (44): its lines 51 apart, the display steps set at about 1.15 their size on a whole pixel (UI audit of 2026-12-12, T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int typographyHeadingLargeLineHeight: Math.round(51 * Appearance.textScale)
-    // R-5.3: Fraunces for titles, Inter for text; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
     readonly property int typographyCalloutSize: Math.round(12 * Appearance.textScale)
 
     // R-5.1.3, R-5.4: a primitive of the spacing scale (4, 8, 12, 16, 24, 32), scaled by density [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -519,9 +503,9 @@ QtObject {
     readonly property real menubarInactiveOpacity: 0.65
     // the bar slides in on the motion scale (UI audit 2026-12-09, T5: 200 off the scale); under Reduce Motion it fades within motion.reducedMax (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int menubarRevealDuration: motionNormal
-    // between the clock's date and time: an en space and a space, so date and time read as two groups in Inter 13 (tests/unit/tst_visualaudit.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
+    // between the clock's date and time: an en space and a space, so date and time read as two groups at 13 (tests/unit/tst_visualaudit.qml) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.5 Menu bar; docs/specs/menubar.md § Clock and crowding]
     readonly property string menubarClockGap: "\u2002 "
-    // cahier des charges section 6.4 (the desktop's name in the menu bar) and R-8.5; docs/design-system.md section 12.5 (on the right, the named desktop in Inter 13 with a small desktop glyph): the name is elided past this width, the full name in its tooltip (px) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // cahier des charges section 6.4 (the desktop's name in the menu bar) and R-8.5; docs/design-system.md section 12.5 (on the right, the named desktop at 13 with a small desktop glyph): the name is elided past this width, the full name in its tooltip (px) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int menubarDesktopMaxWidth: 160
 
     // the Dock's default tile size, px: one of the base metrics the direction change kept (docs/design-system.md section 3: Dock icon 48 px, 32 to 96); the Size setting moves it between dock.sizeMin and dock.sizeMax (R-4.2.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/dock.md § Look]
@@ -922,7 +906,7 @@ QtObject {
     readonly property int stateMessageGap: spacingSm
     // StateMessage: round a centred message, the large step of the spacing scale (R-5.1.3, docs/design-system.md section 3); a leading message (a note under a list) has none [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int stateMessagePadding: spacingLg
-    // StateMessage: its text column, about 48 characters of body text (Inter 13), so a state reads as one short sentence and wraps as a designed second line (docs/design-system.md section 16.1, Typography and Layout; R-8.5); narrower in a narrower view, wider with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    // StateMessage: its text column, about 48 characters of body text (13), so a state reads as one short sentence and wraps as a designed second line (docs/design-system.md section 16.1, Typography and Layout; R-8.5); narrower in a narrower view, wider with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int stateMessageMaxWidth: Math.round(320 * Appearance.textScale)
     // StateMessage's optional illustration, a small Highlands scene of the Grassfield artwork family (owner decision Q-55: empty states and first launches), px: a 3:2 picture on the 4 px grid (docs/design-system.md section 3) that stays under half the 320 text column, so the sentence keeps the lead [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 12.20 States]
     readonly property int stateMessageSceneWidth: 132
@@ -1147,7 +1131,7 @@ QtObject {
     readonly property int notificationPillTextSize: typographyCalloutSize
     // docs/design-system.md 12.11: Clear All in the head of Le Fil, a round x the size of a card's x (notification.closeSize); the compact icon button, as the card's (UI audit of 2026-12-12, K14) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationTitleCloseSize: controlToolButtonCompactSize
-    // docs/design-system.md 12.11 (cahier des charges 6.7: the title line is redrawn): the head of Le Fil, one Mist plate of the notification class holding its name (Fraunces, the small heading), Calm's switch and Clear All; it grows with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // docs/design-system.md 12.11 (cahier des charges 6.7: the title line is redrawn): the head of Le Fil, one Mist plate of the notification class holding its name (the small heading), Calm's switch and Clear All; it grows with Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationHeadHeight: 48
     // a notification with no app icon shows the bell symbol at the menu icon size plus this, px, so it fills about as much of the icon box as an app icon would [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationIconGlyphExtra: 4
@@ -1237,9 +1221,9 @@ QtObject {
     readonly property int searchRowRadius: searchPanelRadius - searchRowInset
     // a result's title and line start this far from the panel's edge: the icon's inset (search.rowIconInset), the icon tile (search.rowIconSize) and spacing.md [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchRowTextInset: 72
-    // a result's title in the body role, Inter 13 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 17) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    // a result's title in the body role, 13 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 17) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchTitleSize: typographyBodySize
-    // a result's second line in the callout role, Inter 12 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
+    // a result's second line in the callout role, 12 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.7: it was 15) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/search.md]
     readonly property int searchSubtitleSize: typographyCalloutSize
     // the selected row's neutral fill under the selection ring: at most material.fillOpacity, so the A2 material roles cover the text on it (tests/visual/test_contrast_tokens.py) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real searchSelectionFillOpacity: 0.06
@@ -1315,7 +1299,7 @@ QtObject {
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsMinWidth: 220
-    // cahier des charges section 6.6: each group of results under a header in Inter 13/600 (typography.headlineSize, typography.titleWeight; docs/design-system.md sections 5 and 12.8), the header row 32 tall, the spacing scale's step (spacing.xxl, R-5.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // cahier des charges section 6.6: each group of results under a header at 13/600 (typography.headlineSize, typography.titleWeight; docs/design-system.md sections 5 and 12.8), the header row 32 tall, the spacing scale's step (spacing.xxl, R-5.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int searchGroupHeaderHeight: Math.max(densityMinHit, Math.round(32 * Appearance.densityScale))
 
     // the Emoji & Characters popover (owner decision Q-25): nine glyphs to a row, so that the popover keeps a popover's width (344 with the padding) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0045]
@@ -1345,11 +1329,11 @@ QtObject {
     readonly property int lockFootGlyphSize: 16
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date and clock block's distance below the screen's top, px; on the 4 px grid; off the spacing scale (docs/design-system.md section 3), kept at 64: the nearest step (32) would move it by 32, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockTopMargin: 64
-    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date above the clock, px: the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), the nearest display step, set in Inter Display (Appearance.fontFamilyFor) since the date is not one of Fraunces' headings (the clock is, typography.clockSize; R-5.3.1, R-5.3.2); it was 22, off the scale (UI audit of 2026-12-12, T6, settled in the R12 security review); follows Text Size as the clock does, and at 1.3 the date and clock stay in the top half of a 768-pixel screen (tst_lockmist); the screen saver's date refers to it (saver.dateSize, ADR-0032) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look; docs/testing/ui-audit-2026-12-12.md]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date above the clock, px: the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), the nearest display step, set at its optical size (Appearance.axes; R-5.3.1); it was 22, off the scale (UI audit of 2026-12-12, T6, settled in the R12 security review); follows Text Size as the clock does, and at 1.3 the date and clock stay in the top half of a 768-pixel screen (tst_lockmist); the screen saver's date refers to it (saver.dateSize, ADR-0032) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look; docs/testing/ui-audit-2026-12-12.md]
     readonly property int lockDateSize: typographyHeadingSmall
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the date's weight: semibold, the title weight (typography.titleWeight); the screen saver's date refers to it (saver.dateWeight) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockDateWeight: 600
-    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the clock size of the screen saver (saver.clockSize refers to it, ADR-0032); the lock and login faces draw their clock in Fraunces at typography.clockSize (96, docs/design-system.md section 5) since the lock moved to the Mist; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
+    // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the clock size of the screen saver (saver.clockSize refers to it, ADR-0032); the lock and login faces draw their clock at typography.clockSize (96, docs/design-system.md section 5) since the lock moved to the Mist; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/security.md § The lock screen's look]
     readonly property int lockClockSize: 104
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the account picture (AccountPicture: the picture or the initials), px; on the 4 px grid; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.16 Lock and login; docs/specs/security.md § The lock screen's look]
     readonly property int lockAvatarSize: 64
@@ -1422,8 +1406,6 @@ QtObject {
     readonly property int bootBulletSize: (lockFieldHeight) * 0.25
     // the lock beside the entry: the shared symbol set's lock drawn at 1:1 on its 24-unit grid (docs/design-system.md section 10; UI audit 2026-12-09, 10.5: Plymouth had a private padlock) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
     readonly property int bootGlyphSize: 24
-    // the lock glyph's stroke: the symbol grid's regular weight (R-4.9.2; docs/design-system.md section 10), not the private padlock's 2 (UI audit 2026-12-09, 10.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
-    readonly property real bootGlyphStroke: dropMarkStroke
     // the Grassfield mark on the boot screen's ground, the size ADR-0042 section 3 drew it at (the mark is the owner's, drawn unchanged; branding/LICENSES.md) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
     readonly property int bootMarkSize: 112
     // the transparent box Plymouth's two-step module lays the lock and the entry in: the lock face's large spacing round them [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; ADR-0042]
@@ -1518,7 +1500,7 @@ QtObject {
     readonly property int overviewBarTopMargin: 21
     // the desktops row's band under the menu bar, px: the miniatures, their names and the ring; the layout kept by owner decision Q-13 (cahier section 6.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewBarHeight: 140
-    // a desktop's name under its miniature, px: one line of Inter 13 (docs/design-system.md section 5), renamed in place (docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
+    // a desktop's name under its miniature, px: one line of 13 (docs/design-system.md section 5), renamed in place (docs/design-system.md section 12.13) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewTileLabelHeight: 18
     // a desktop's miniature to its name, px; the layout kept by owner decision Q-13 (cahier section 6.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Direction and named desktops]
     readonly property int overviewTileLabelGap: 6
@@ -1806,7 +1788,7 @@ QtObject {
     readonly property int settingsHeadingMarkSize: 24
     // the labels end at this share of the width, right-aligned, and the values start a spacing.sm after it: About Grassfield's two columns of facts, labels and values (ADR-0040 ID-19; the mockup b3-about.svg) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property real settingsAboutWindowLabelColumn: 0.42
-    // About Grassfield: the mark beside the name in Fraunces at the large heading role (typography.headingLarge, 44): its cap height and a little more, so that mark and name read as one lockup (R-5.3.2, the brand) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    // About Grassfield: the mark beside the name at the large heading role (typography.headingLarge, 44): its cap height and a little more, so that mark and name read as one lockup (R-5.3.2, the brand) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAboutWindowMarkSize: Math.round(30 * Appearance.textScale)
     // estimate: About Grassfield maps once hostname1 has named the computer and its chassis (ADR-0040 P-2), at the latest after this long with what it has (P-6), ms; hostnamed starts on demand, a few hundred ms when cold [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property int settingsAboutWindowRevealTimeout: 800
@@ -2218,7 +2200,7 @@ QtObject {
     readonly property int widgetSampleMs: 2000
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widget's secondary figure (the large Clock's digits, the System and Battery symbols), px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetGlyphSize: 34
-    // the Battery widget's percentage in its ring, px: at most the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), Inter Display, fitted down to the ring's inside (Text.Fit, never under Caption); it was the glyph size divided by 1.5, 22.67 px, off the scale (UI audit of 2026-12-12, T6) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    // the Battery widget's percentage in its ring, px: at most the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), at its optical size, fitted down to the ring's inside (Text.Fit, never under Caption); it was the glyph size divided by 1.5, 22.67 px, off the scale (UI audit of 2026-12-12, T6) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int widgetBatteryDigitSize: typographyHeadingSmall
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widget's primary figure (the small Clock's digits, the Weather and Calendar symbols, the small Now Playing artwork), px: the size of Heading large (44, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/widgets.md § Functional requirements]
     readonly property int widgetBigSize: 44
@@ -2320,7 +2302,7 @@ QtObject {
     readonly property int filesSidebarItemHeight: sidebarRowHeight
     // Files' sidebar: a row's monochrome symbol, px, on no tile (docs/design-system.md section 12.9), the tool glyphs' optical size 20 (owner decision Q-49; UI audit of 2026-12-12, T1) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int filesSidebarIconSize: controlToolIconSize
-    // Files' sidebar: a section header row (Favourites, Locations, Tags) over the rows, px: Inter 11/600 uppercase (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
+    // Files' sidebar: a section header row (Favourites, Locations, Tags) over the rows, px: 11/600 uppercase (docs/design-system.md section 12.9); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarHeaderHeight: 34
     // Files' sidebar: the selected row's plate sits this far from both sidebar edges, px (the Row role, docs/design-system.md section 6.1); off the spacing scale (docs/design-system.md section 3), kept at 10: the nearest step (8) would move it by 2, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Toolbar, sidebar and chrome]
     readonly property int filesSidebarInset: 10
@@ -2851,7 +2833,7 @@ QtObject {
     readonly property int previewGlanceMinHeight: 284
     // Glance (docs/design-system.md section 13): a Glance takes at most this share of the screen, so the window it was called from stays in view [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property real previewGlanceScreenFraction: 0.7
-    // Glance (docs/design-system.md section 13): a text file's Glance, px: a readable line length in Inter 13; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
+    // Glance (docs/design-system.md section 13): a text file's Glance, px: a readable line length at 13; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceTextWidth: 720
     // Glance (docs/design-system.md section 13): a text file's Glance height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceTextHeight: 520
@@ -3280,7 +3262,7 @@ QtObject {
     readonly property int switcherRingWidth: selectionRingWidth
     // the horizon ring stands this far outside the selected app's card, as the Overview's ring outside a window [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherRingGap: selectionRingGap
-    // the selected app's name under the row in the headline role, Inter 13/600 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
+    // the selected app's name under the row in the headline role, 13/600 (docs/design-system.md section 5; UI audit of 2026-12-09, 5.8) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherNameSize: typographyHeadlineSize
     // the row of tiles to the app's name: one step of the spacing scale [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/switcher.md]
     readonly property int switcherNameGap: spacingSm
@@ -3492,7 +3474,7 @@ QtObject {
     readonly property string windowMinimizeColor: "#27723F"
     // R-4.1.3: accent tint of the capsule on hover [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string windowZoomColor: "#27723F"
-    // the toolbar's window title, px: Title, Inter 15/600 (docs/design-system.md sections 5 and 12.1; section 12.9: the title is the window title size; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
+    // the toolbar's window title, px: Title, 15/600 (docs/design-system.md sections 5 and 12.1; section 12.9: the title is the window title size; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
     readonly property int windowTitleSize: typographyTitleSize
     // estimate: gap between toolbar items and groups
     readonly property int windowItemsGap: 8
@@ -3732,7 +3714,7 @@ QtObject {
     readonly property int storeHeroTextInset: 28
     // the Store: the hero's text column, where its lines wrap and end with an ellipsis (French, +30 %), px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroTextWidth: 300
-    // the Store: the hero's eyebrow, px: Headline, Inter 13 (docs/design-system.md section 5: group headers, list headers) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
+    // the Store: the hero's eyebrow, px: Headline, 13 (docs/design-system.md section 5: group headers, list headers) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeHeroEyebrowSize: typographyBodySize
     // the Store: the eyebrow's baseline under the hero's top, px; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property real storeHeroEyebrowBaseline: 59.5
@@ -3772,21 +3754,21 @@ QtObject {
     readonly property int storeCardTextInset: 33
     // the Store: a card's text column ends this far before its artwork, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTextGap: 15
-    // the Store: a card's eyebrow, px: Caption, Inter 11 (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
+    // the Store: a card's eyebrow, px: Caption, 11 (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardEyebrowSize: typographyCaptionSize
     // the Store: a card eyebrow's baseline under the card's top, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardEyebrowBaseline: 36
-    // the Store: a card's title, px: the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), the size of the Store's section titles beside it, set in Inter Display (Appearance.fontFamilyFor) since a card title is not one of Fraunces' headings (R-5.3.1, R-5.3.2: page titles only); it was Inter 25, off the scale (UI audit of 2026-12-12, T6); follows Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
+    // the Store: a card's title, px: the type scale's 26 (typography.headingSmall, docs/design-system.md section 5), the size of the Store's section titles beside it, set at its optical size (Appearance.axes; R-5.3.1); it was 25, off the scale (UI audit of 2026-12-12, T6); follows Text Size [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int storeCardTitleSize: typographyHeadingSmall
     // the Store: a card title's first baseline under the card's top, px; kept from the Store's first layout, off the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property real storeCardTitleBaseline: 63.5
     // the Store: a card title's line pitch, px: the line height of its size, 26 (typography.headingSmallLineHeight, docs/design-system.md section 5; it was 28 for a title of 25: UI audit of 2026-12-12, T6 and T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int storeCardTitleLineHeight: typographyHeadingSmallLineHeight
-    // the Store: a card's title in the regular weight, so the artwork leads the card (Fraunces is kept for page headings, docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
+    // the Store: a card's title in the regular weight, so the artwork leads the card (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTitleWeight: 400
     // the Store: a card's secondary line's baseline under the title's last, px; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardTextGapBelowTitle: Math.round(29 * Appearance.textScale)
-    // the Store: a card's secondary line, px: Body, Inter 13 (docs/design-system.md section 5), in the secondary colour [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
+    // the Store: a card's secondary line, px: Body, 13 (docs/design-system.md section 5), in the secondary colour [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/store.md § Functional requirements]
     readonly property int storeCardBodySize: typographyBodySize
     // the Store: a card's round artwork, px: a picture drawn round (the Full role of a disc, docs/design-system.md section 6.1), its right edge store.cardArtworkInset from the card's; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/store.md § Functional requirements]
     readonly property int storeCardArtwork: 170
@@ -3900,7 +3882,7 @@ QtObject {
     readonly property real storePlateIconShare: 0.74
     // Q-143: the large card’s text and plates from its edges [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
     readonly property int storeFeatureInset: spacingXl
-    // Q-143: the large card’s name: the scale’s 26 in Inter Display, a card title and not a page title (R-5.3.2) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
+    // Q-143: the large card’s name: the scale’s 26, a card title and not a page title (R-5.3.2) [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
     readonly property int storeFeatureNameSize: typographyHeadingSmall
     // Q-143: the large card’s sentence wraps at this width, two lines in French [ref: docs/decisions/ADR-0107-the-store-by-its-categories.md; docs/design-system.md § 12.29 The Store’s category cards]
     readonly property int storeFeatureTextWidth: 300
