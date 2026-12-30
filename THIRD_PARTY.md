@@ -211,7 +211,7 @@ Grassfield source headers name `omacom/omarchy`, branch quattro; both are record
 | `config/hypr/grassfield/omarchy.lua`, `config/hypr/grassfield/input.lua` | `default/hypr/input.lua` | the reading of `vconsole.conf`, the keyboard's defaults, the list of layouts without Latin letters |
 | `apps/settings/qml/Fingerprint.js` | the fingerprint setup | the order in which fingers are proposed |
 | `shell/notifications/Sanitizer.js` | the notifications' text | the table of character names |
-| `apps/preview/src/previewlogic.cpp`, `packaging/bin/grassfield-capture` | `bin/omarchy-capture-text`, `bin/omarchy-capture-qr`, `bin/omarchy-capture-screenrecording` | the arguments given to tesseract, zbarimg and gpu-screen-recorder |
+| `apps/recognition.h`, `packaging/bin/grassfield-capture` | `bin/omarchy-capture-text`, `bin/omarchy-capture-qr`, `bin/omarchy-capture-screenrecording` | the arguments given to tesseract, zbarimg and gpu-screen-recorder |
 
 Other files follow the behaviour of an Omarchy command without its text: `docs/upstream/omarchy.lock` pins each such command and names the
 Grassfield file that depends on it.

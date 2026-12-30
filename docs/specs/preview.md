@@ -199,7 +199,7 @@ single instance.
       shown, nothing stored. The languages are asked once per window (`tesseract --list-langs`): the traineddata of the
       session's language (`Qt.locale().name`, "fr_FR" → `fra`, Chinese by script) then English, among the installed
       ones ("fra+eng"); none of them installed: no text (one journal line).
-    - The backend (`src/previewapp.cpp`, `src/previewlogic.cpp` `recognitionCommand`): three allowlisted commands, each
+    - The backend (`src/previewapp.cpp`, `apps/recognition.h` `recognitionCommand`): three allowlisted commands, each
       program looked up on the PATH at use time, an argument vector (never a shell): `tesseract --list-langs`;
       `tesseract stdin stdout --oem 1 --psm 3 --dpi 300 -l <langs> tsv` (Omarchy's `omarchy-capture-text` options, a whole
       page's segmentation instead of its one block); `zbarimg -q -Sdisable -Sqrcode.enable -` (Omarchy's

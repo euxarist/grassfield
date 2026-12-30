@@ -273,7 +273,7 @@ with one difference: the page segmentation mode.
 - languages: `tesseract --list-langs` ∩ {the session's language, eng};
 - `--oem 1 --dpi 300`;
 - page mode: `--psm 6` (one block of text, Omarchy's choice for a region). Preview keeps `--psm 3` for a whole picture
-  (previewlogic.cpp:231);
+  (`apps/recognition.h`);
 - plain text output for the clipboard (Preview reads TSV word boxes);
 - lowest CPU priority, one OpenMP thread;
 - zbarimg with QR only.
