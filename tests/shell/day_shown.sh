@@ -31,7 +31,7 @@ chmod 755 "$tmp/bin/grassfield-agenda"
 echo "Stand-up" >"$tmp/title"
 
 run() { # NAME [STATE]: the harness's part of that name, over that state
-  env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u GRASSFIELD_SESSION PART="$1" SAID="$tmp/said" TITLE="$tmp/title" ACCOUNTS="$tmp/${2:-state}/agenda/accounts.json" PATH="$tmp/bin:$PATH" HOME="$tmp" \
+  env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u GRASSFIELD_SESSION PART="$1" SAID="$tmp/said" TITLE="$tmp/title" ACCOUNTS="$tmp/${2:-state}/agenda/accounts.json" GRASSFIELD_AGENDA="$tmp/bin/grassfield-agenda" HOME="$tmp" \
     GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/${2:-state}" GRASSFIELD_CONFIG_HOME="$tmp/config" XDG_RUNTIME_DIR="$tmp/run" XDG_CACHE_HOME="$tmp/cache" \
     QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" GRASSFIELD_LANG=en timeout 50 qs -p "$tmp/cfg" --no-color >"$tmp/$1.log" 2>&1
   grep -aoE '(PASS|FAIL): .*' "$tmp/$1.log"

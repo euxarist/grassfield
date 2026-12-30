@@ -15,6 +15,9 @@ import "TasksLogic.js" as Days
 Singleton {
     id: root
 
+    // Dev: the program built by apps/agenda/build-direct.sh (GRASSFIELD_AGENDA names another, for tests); the session: the package's, by its
+    // whole path, never what PATH finds.
+    readonly property string tool: Mode.dev ? (Mode.devValue("AGENDA") || Quickshell.shellPath("../.dev/build/grassfield-agenda")) : "/usr/lib/grassfield/grassfield-agenda"
     readonly property string accountsPath: Mode.stateDir + "/agenda/accounts.json"
     property bool present: false
     // {month: [events]}, for the months somebody asked for.
@@ -82,7 +85,7 @@ Singleton {
             return;
         reader.month = root.waiting[0];
         root.waiting = root.waiting.slice(1);
-        reader.command = ["grassfield-agenda", "events", "--from", reader.month + "-01", "--days", String(Logic.daysIn(reader.month))];
+        reader.command = [root.tool, "events", "--from", reader.month + "-01", "--days", String(Logic.daysIn(reader.month))];
         reader.running = true;
     }
 
@@ -155,7 +158,7 @@ Singleton {
 
     Process {
         id: refresher
-        command: ["grassfield-agenda", "refresh"]
+        command: [root.tool, "refresh"]
         onRunningChanged: root.refreshing = refresher.running
     }
 

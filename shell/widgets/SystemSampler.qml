@@ -24,7 +24,8 @@ Item {
     // Bytes a second on the computer's network cards, received and sent.
     readonly property real netDown: StatsSampler.netIn
     readonly property real netUp: StatsSampler.netOut
-    // The disks of this computer: {mount, size, used, free}, bytes; the system's first. And the time since its start, in whole minutes.
-    readonly property var disks: StatsSampler.diskSpace
+    // The disks of this computer a person fills: {mount, size, used, free}, bytes; the system's first, the start-up partition left out. And
+    // the time since its start, in whole minutes.
+    readonly property var disks: StatsSampler.diskSpace.filter(d => !/^\/(boot|efi)(\/|$)/.test(d.mount))
     readonly property int upMinutes: Math.floor(StatsSampler.uptimeSeconds / 60)
 }
