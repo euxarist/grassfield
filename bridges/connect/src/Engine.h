@@ -140,6 +140,7 @@ namespace gf::connect {
 
       private:
         void call(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Answer& answer);
+        void callOff(const QString& id, const Done& done);
         void act(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Done& done);
 
         void connected();

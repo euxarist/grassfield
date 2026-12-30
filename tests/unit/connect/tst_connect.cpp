@@ -504,6 +504,8 @@ namespace {
                 return true;
             }
             bus.send(call.createReply());
+            if (call.member() == QLatin1String("cancelPairing") && beforeCancel)
+                std::exchange(beforeCancel, {})();
             // KDE Connect takes our question for a yes when the device has asked already (Device::requestPairing, from memory: not installed here).
             if (call.member() == QLatin1String("requestPairing") && peers.value(id).state == 2)
                 move(id, 3);
@@ -513,7 +515,8 @@ namespace {
                 move(id, 1);
             else if (call.member() == QLatin1String("acceptPairing"))
                 move(id, 3);
-            else if (call.member() == QLatin1String("cancelPairing") || call.member() == QLatin1String("unpair"))
+            // A question can be called off, not a pairing (KDE Connect 26.12).
+            else if ((call.member() == QLatin1String("cancelPairing") && peers.value(id).state != 3) || call.member() == QLatin1String("unpair"))
                 move(id, 0);
             return true;
         }
@@ -566,6 +569,7 @@ namespace {
         bool                        forgets = false; // answers, and writes nothing
         int                         sets = 0;
         std::function<void(int)>    onSet;                                     // what the device does when that many plugins were set
+        std::function<void()>       beforeCancel;                              // what it does right before our next cancel is taken
         std::function<void()>       onAsks;                                    // the service reads that it asks
         QString                     code = QStringLiteral("D8A69204"), refuseOnce, silent; // a call that fails once; one that gets no answer
         bool                        late = false, refusesAtOnce = false; // a question to pair: its signal does not come; the device said no already
@@ -1090,6 +1094,16 @@ namespace {
         EXPECT_TRUE(waitFor([&] { return called("unpair") && no.isEmpty(); }));
         EXPECT_TRUE(pairing(QStringLiteral("none")));
 
+        // A no while the question was on its way, and a yes right before it is taken back.
+        engine->calls.clear();
+        QString answer = QStringLiteral("-");
+        client->requestPairing(kPhone, [&answer](const QString& error) { answer = error; });
+        refuse();
+        engine->beforeCancel = [this] { engine->move(kPhone, 3); };
+        ASSERT_TRUE(waitFor([&answer] { return answer != QStringLiteral("-"); }));
+        EXPECT_TRUE(waitFor([&] { return called("cancelPairing") && called("unpair"); }));
+        EXPECT_TRUE(pairing(QStringLiteral("none")));
+
         // One that asks right after, and is accepted here, stays.
         engine->move(kPhone, 2);
         ASSERT_TRUE(pairing(QStringLiteral("asking")));
@@ -1098,6 +1112,22 @@ namespace {
         EXPECT_TRUE(pairing(QStringLiteral("paired")));
         EXPECT_FALSE(called("unpair"));
 
+        engine->move(kPhone, 0);
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+
+        // After a no that crossed nothing, a device that asks and is accepted here stays.
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        refuse();
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
+        engine->calls.clear();
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        EXPECT_TRUE(pairing(QStringLiteral("paired")));
+        EXPECT_FALSE(called("unpair"));
+
+        // The device's yes is here, not read yet.
         engine->move(kPhone, 0);
         ASSERT_TRUE(pairing(QStringLiteral("none")));
         EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());

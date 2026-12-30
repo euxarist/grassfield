@@ -489,7 +489,7 @@ namespace gf::connect {
             m_asking.remove(id);
             const bool off = m_calledOff.remove(id);
             if (off && *sent)
-                act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+                callOff(id, [](const QString&) {});
             // Nothing was asked: nobody has a code to confirm.
             const Device* known = device(id);
             if (!*sent && (!known || known->pairing == Pairing::None))
@@ -524,12 +524,22 @@ namespace gf::connect {
             // Called off while it went: taken back, whatever came of it.
             const Pairing pairing = m_devices.value(id).pairing;
             if (m_calledOff.remove(id)) {
-                if (failed(reply) || pairing != Pairing::None)
-                    act(kDevices + id, kDevice, pairing == Pairing::Confirming ? QStringLiteral("unpair") : QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+                if (pairing == Pairing::Confirming)
+                    act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, [](const QString&) {});
+                else if (failed(reply) || pairing != Pairing::None)
+                    callOff(id, [](const QString&) {});
             } else if (pairing == Pairing::AskedByPeer)
                 announce(id);
             done({});
         });
+    }
+
+    // No to a question of this computer's. The device's yes may be here, not read yet, or on its way (onDeviceSignal): it does not stay paired.
+    void Engine::callOff(const QString& id, const Done& done) {
+        if (m_accepted.contains(id))
+            return act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, done);
+        m_refusedAt.insert(id, monotonicMs());
+        act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, done);
     }
 
     void Engine::answerPairing(const QString& id, bool accept, const QString& code, Done done) {
@@ -549,12 +559,8 @@ namespace gf::connect {
             return done(QStringLiteral("unknown"));
         if (!accept) {
             m_askedAt.remove(id);
-            if (asked->pairing == Pairing::Asked) {
-                // The device's yes is here, and was not read yet.
-                if (m_accepted.contains(id))
-                    return act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, done);
-                m_refusedAt.insert(id, monotonicMs()); // or it may be on its way
-            }
+            if (asked->pairing == Pairing::Asked)
+                return callOff(id, done);
             return act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, done);
         }
         // One that is still unconfirmed has its code compared now, and starts from the values at pairing.
