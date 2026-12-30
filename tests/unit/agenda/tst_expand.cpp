@@ -5,12 +5,15 @@
 
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <dlfcn.h>
 #include <gtest/gtest.h>
+#include <libical/ical.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <ctime>
+#include <functional>
 #include <random>
 
 static void PrintTo(const QString &s, std::ostream *out)
@@ -36,9 +39,50 @@ QList<Occurrence> read(const QByteArray &text, const QDate &from, int days, cons
 
 } // namespace
 
+// A computer whose work is counted, not timed: its processor takes `perZone` ms to make a zone and `perStep` for each time of a rule, whatever the
+// one that runs this test does.
+namespace {
+
+struct Counted {
+    explicit Counted(double step = 0.01) : perStep(step) { now = this; }
+    ~Counted() { now = nullptr; }
+    Counted(const Counted &) = delete;
+    static inline Counted *now = nullptr;
+    double perZone = 10, perStep, worked = 1; // ms
+    int zones = 0, steps = 0;
+};
+
+} // namespace
+
+extern "C" icaltimezone *icaltimezone_new(void)
+{
+    static const auto real = reinterpret_cast<decltype(&::icaltimezone_new)>(::dlsym(RTLD_NEXT, "icaltimezone_new"));
+    if (Counted *c = Counted::now) {
+        ++c->zones;
+        c->worked += c->perZone;
+    }
+    return real();
+}
+
+extern "C" icaltimetype icalrecur_iterator_next(icalrecur_iterator *iterator)
+{
+    static const auto real = reinterpret_cast<decltype(&::icalrecur_iterator_next)>(::dlsym(RTLD_NEXT, "icalrecur_iterator_next"));
+    if (Counted *c = Counted::now) {
+        ++c->steps;
+        c->worked += c->perStep;
+    }
+    return real(iterator);
+}
+
 // In the place of the system's.
 extern "C" int clock_gettime(clockid_t clock, timespec *now)
 {
+    if (Counted *c = Counted::now; c && (clock == CLOCK_THREAD_CPUTIME_ID || clock == CLOCK_MONOTONIC)) {
+        c->worked += 0.0005;
+        now->tv_sec = time_t(c->worked / 1000);
+        now->tv_nsec = long((c->worked - double(now->tv_sec) * 1000) * 1e6);
+        return 0;
+    }
     const bool wall = clock == CLOCK_MONOTONIC && busy != 0;
     const int result = int(::syscall(SYS_clock_gettime, wall ? CLOCK_THREAD_CPUTIME_ID : clock, now));
     if (wall) {
@@ -349,6 +393,119 @@ TEST(Hostile, WhatIsQuickComesFirst)
     EXPECT_EQ(std::count_if(all.begin(), all.end(), [](const Occurrence &o) { return o.title == QLatin1String("Mine"); }), 2);
 }
 
+namespace {
+
+// What a program that knows no name for its zone writes with each event.
+QByteArray customZone(const QByteArray &name)
+{
+    return "BEGIN:VTIMEZONE\r\nTZID:" + name + "\r\nBEGIN:STANDARD\r\nDTSTART:16010101T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=10\r\nEND:STANDARD\r\n"
+           "BEGIN:DAYLIGHT\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=3\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n";
+}
+
+// A calendar of a server: an object for each event.
+QList<Source> objects(int count, const std::function<QByteArray(int)> &lines)
+{
+    QList<Source> all;
+    for (int i = 0; i < count; ++i)
+        all << Source{calendar(lines(i)), QStringLiteral("x"), {}, true};
+    return all;
+}
+
+qsizetype named(const QList<Occurrence> &all, const char *title)
+{
+    return std::count_if(all.begin(), all.end(), [title](const Occurrence &o) { return o.title == QLatin1String(title); });
+}
+
+} // namespace
+
+TEST(Many, OnAClockOfTheirOwn)
+{
+    const auto each = [](const QByteArray &more, const QDate &first) {
+        return objects(1000, [=](int i) {
+            const QByteArray name = "Customized Time Zone " + QByteArray::number(i % 3);
+            return customZone(name) + event("DTSTART;TZID=" + name + ":" + first.addDays(i % 7).toString(QStringLiteral("yyyyMMdd")).toLatin1() + "T100000\r\nSUMMARY:Mine\r\n" + more, QByteArray::number(i));
+        });
+    };
+    for (const auto &[more, first] : {std::pair<QByteArray, QDate>{"", kToday}, {"RRULE:FREQ=WEEKLY\r\n", QDate(2016, 1, 6)}}) {
+        Counted work;
+        Budget budget;
+        const QList<Occurrence> all = occurrences(each(more, first), kNewYork, kToday, 7, &budget);
+        EXPECT_EQ(named(all, "Mine"), 1000);
+        EXPECT_TRUE(budget.isWhole());
+        EXPECT_EQ(work.zones, 1);
+        ASSERT_FALSE(all.isEmpty());
+        EXPECT_EQ(all.first().start, QDateTime(kToday, QTime(9, 0), QTimeZone::UTC).toMSecsSinceEpoch());
+    }
+}
+
+TEST(Many, EachDayForYears)
+{
+    Counted work;
+    Budget budget;
+    const QList<Occurrence> all = occurrences(objects(1000, [](int i) { return event("DTSTART;TZID=Europe/Paris:20160104T100000\r\nSUMMARY:Mine\r\nRRULE:FREQ=DAILY\r\n", QByteArray::number(i)); }), kParis, kToday, 1, &budget);
+    EXPECT_EQ(named(all, "Mine"), 1000);
+    EXPECT_TRUE(budget.isWhole());
+    EXPECT_LT(work.steps, 10 * 1000);
+}
+
+TEST(Many, SomeWhenThereIsNoTimeForAll)
+{
+    // 5 ms for each of them: there is time for 400, and none would be shown if each had as much as the others.
+    Counted work;
+    Budget budget;
+    const QList<Occurrence> all = occurrences(objects(1000, [](int i) { return event("DTSTART:19850130T100000Z\r\nSUMMARY:Mine\r\nRRULE:FREQ=MONTHLY\r\n", QByteArray::number(i)); }), kParis, kToday, 7, &budget);
+    EXPECT_GT(named(all, "Mine"), 250);
+    EXPECT_FALSE(budget.isWhole());
+}
+
+TEST(Many, LongOnesBeforeAnother)
+{
+    // Those that would take 400 ms each do not take the time of one that has a rule as long to read.
+    Counted work;
+    Budget budget;
+    QList<Source> sources = objects(100, [](int i) {
+        return event("DTSTART:19000101T100000Z\r\nRRULE:FREQ=MONTHLY;BYMONTHDAY=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28\r\n", QByteArray::number(i));
+    });
+    sources << objects(1, [](int) { return event("DTSTART:20160101T100000Z\r\nSUMMARY:Mine\r\nRRULE:FREQ=MONTHLY;BYDAY=1FR\r\n"); });
+    EXPECT_EQ(named(occurrences(sources, kParis, kToday, 7, &budget), "Mine"), 1);
+    EXPECT_FALSE(budget.isWhole());
+}
+
+TEST(Many, InOneObject)
+{
+    // An object of a calendar is one event: with many names in it, it has the places of one.
+    QList<Source> sources = objects(1, [](int) {
+        QByteArray others;
+        for (int i = 0; i < 2100; ++i)
+            others += event("DTSTART:20261230T000000Z\r\nSUMMARY:Other\r\n", QByteArray::number(i));
+        return others;
+    });
+    sources << objects(20, [](int i) { return event("DTSTART:20270102T100000Z\r\nSUMMARY:Mine\r\n", "m" + QByteArray::number(i)); });
+    Budget budget;
+    QList<Occurrence> all = occurrences(sources, kParis, kToday, 7, &budget);
+    EXPECT_EQ(named(all, "Mine"), 20);
+    EXPECT_EQ(all.size(), kMostOccurrences);
+    EXPECT_FALSE(budget.isWhole());
+    // Nor does what it finds stay in memory: twenty events by the minute, the first of them all.
+    sources.first() = objects(1, [](int) {
+        QByteArray others;
+        for (int i = 0; i < 20; ++i)
+            others += event("DTSTART:20261230T000000Z\r\nRRULE:FREQ=MINUTELY\r\nSUMMARY:Other\r\n", QByteArray::number(i));
+        return others;
+    }).first();
+    Counted work(0.001);
+    Budget second;
+    all = occurrences(sources, kParis, kToday, 7, &second);
+    EXPECT_EQ(named(all, "Mine"), 20);
+    EXPECT_EQ(all.size(), kMostOccurrences);
+    // A time that was moved stays with its own event.
+    const QByteArray moved = event("DTSTART:20261228T100000Z\r\nRRULE:FREQ=DAILY;COUNT=5\r\nSUMMARY:a\r\n", "a") + event("DTSTART:20261228T100000Z\r\nRRULE:FREQ=DAILY;COUNT=5\r\nSUMMARY:b\r\n", "b")
+        + event("RECURRENCE-ID:20261231T100000Z\r\nDTSTART:20261231T150000Z\r\nSUMMARY:a\r\n", "a");
+    const QStringList together = said(occurrences(objects(1, [&](int) { return moved; }), kParis, kToday, 3, &second));
+    EXPECT_EQ(together, (QStringList{QStringLiteral("30/12 11:00-11:00 a"), QStringLiteral("30/12 11:00-11:00 b"), QStringLiteral("31/12 11:00-11:00 b"), QStringLiteral("31/12 16:00-16:00 a"),
+                                     QStringLiteral("01/01 11:00-11:00 a"), QStringLiteral("01/01 11:00-11:00 b")}));
+}
+
 TEST(Rules, NearTheWindowAsFromTheStart)
 {
     // A rule that counts its times is followed from the first one: with a number that is never reached, it is the same rule the slow way.
@@ -396,6 +553,52 @@ TEST(Rules, NearTheWindowAsFromTheStart)
         }
     }
     EXPECT_GT(found, 700);
+}
+
+TEST(Hours, OfAZoneWithAHistory)
+{
+    const auto part = [](const char *kind, const char *start, const char *from, const char *to, const QByteArray &rule) {
+        return QByteArray("BEGIN:") + kind + "\r\nDTSTART:" + start + "\r\nTZOFFSETFROM:" + from + "\r\nTZOFFSETTO:" + to + "\r\n" + (rule.isEmpty() ? "" : "RRULE:FREQ=YEARLY;" + rule + "\r\n") + "END:" + kind + "\r\n";
+    };
+    const auto at = [](const QByteArray &parts, bool whole = true) {
+        Budget budget;
+        const QList<Occurrence> all = occurrences({{calendar("BEGIN:VTIMEZONE\r\nTZID:Mine\r\n" + parts + "END:VTIMEZONE\r\n" + event("DTSTART;TZID=Mine:20270102T120000\r\n")), QStringLiteral("x"), {}}}, kNewYork, kToday, 7, &budget);
+        EXPECT_EQ(budget.isWhole(), whole) << parts.left(300).constData();
+        return all.isEmpty() ? QString() : QDateTime::fromMSecsSinceEpoch(all.first().start, QTimeZone::UTC).toString(QStringLiteral("dd HH:mm"));
+    };
+    const QByteArray summer = part("DAYLIGHT", "16010325T020000", "+0100", "+0200", "BYMONTH=3;BYDAY=-1SU");
+    EXPECT_EQ(at(part("STANDARD", "16011028T030000", "+0200", "+0100", "BYMONTH=10;BYDAY=-1SU") + summer), QStringLiteral("02 11:00"));
+    // Changes that came to an end, a long time ago or not: the last one counts.
+    for (const QByteArray &year : {QByteArray("1602"), QByteArray("1950"), QByteArray("1970"), QByteArray("1995"), QByteArray("2020")}) {
+        EXPECT_EQ(at(part("DAYLIGHT", "16010325T020000", "+0100", "+0200", "BYMONTH=3;BYDAY=-1SU;UNTIL=" + year + "0401T000000Z")
+                     + part("STANDARD", "16011028T030000", "+0200", "+0300", "BYMONTH=10;BYDAY=-1SU;UNTIL=" + year + "1101T000000Z")), QStringLiteral("02 09:00")) << year.constData();
+        EXPECT_EQ(at(part("STANDARD", "16011028T030000", "+0200", "+0100", "BYMONTH=10;BYDAY=-1SU;UNTIL=" + year + "1101T000000Z")
+                     + part("DAYLIGHT", "16010325T020000", "+0100", "+0400", "BYMONTH=3;BYDAY=-1SU;UNTIL=" + QByteArray::number(year.toInt() + 1) + "0401T000000Z")), QStringLiteral("02 08:00")) << year.constData();
+    }
+    EXPECT_EQ(at(part("STANDARD", "16010229T000000", "+0100", "+0300", "") + part("STANDARD", "16040229T000000", "+0300", "+0500", "")), QStringLiteral("02 07:00"));
+    // A whole history is one: fifty rules that were kept two years each.
+    QByteArray history;
+    for (int i = 0; i < 48; ++i)
+        history += part(i % 2 ? "STANDARD" : "DAYLIGHT", QByteArray(QByteArray::number(1900 + i) + "0401T020000").constData(), "+0100", "+0200", "BYMONTH=4;BYDAY=1SU;UNTIL=" + QByteArray::number(1902 + i) + "0501T000000Z");
+    EXPECT_EQ(at(history + part("STANDARD", "19961027T030000", "+0200", "+0100", "BYMONTH=10;BYDAY=-1SU")), QStringLiteral("02 11:00"));
+    // More changes than any zone has: that is no zone, and the event is on this computer's clock.
+    EXPECT_EQ(at(summer.repeated(50), false), QStringLiteral("02 17:00"));
+}
+
+TEST(Hours, OfTheCenturiesThatMatter)
+{
+    // libical works out a zone's changes one by one, since the first of them and until the last day it is asked for.
+    const auto steps = [](const QByteArray &more) {
+        Counted work;
+        Budget budget;
+        const QList<Occurrence> all = occurrences({{calendar(customZone("Mine") + event("DTSTART;TZID=Mine:20270102T120000\r\n" + more)), QStringLiteral("x"), {}}}, kNewYork, kToday, 7, &budget);
+        EXPECT_EQ(said(all), QStringList{QStringLiteral("02/01 12:00-12:00")});
+        EXPECT_TRUE(budget.isWhole());
+        return work.steps;
+    };
+    EXPECT_GT(steps(""), 60);
+    EXPECT_LT(steps(""), 200);
+    EXPECT_LT(steps("EXDATE;TZID=Mine:24991201T120000\r\nRRULE:FREQ=YEARLY;UNTIL=24991201T120000Z\r\n"), 250);
 }
 
 TEST(FairShares, WhoWantsFewHasThemAll)

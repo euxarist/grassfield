@@ -575,7 +575,7 @@ QJsonObject eventsOne(const QString &account, const QDate &from, int days)
             const std::optional<Events> kept = c.shown ? readEvents(a->id, c.id) : std::nullopt;
             partial = partial || (!kept && c.shown && hasEvents(a->id, c.id));
             for (const Item &i : kept.value_or(Events()).items) {
-                sources << Source{i.text, account + QLatin1Char('/') + c.id, c.name};
+                sources << Source{i.text, account + QLatin1Char('/') + c.id, c.name, a->kind == QLatin1String("caldav")};
                 partial = partial || i.cut;
             }
         }

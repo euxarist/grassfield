@@ -54,15 +54,17 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   Proton Meet only. Any other address is not given.
 - AG12. **Bounds.** 20 accounts of 50 calendars; an answer of a server 8 MiB, an address or a file 32 MiB; 20 s for a request, 60 s for an account; 5,000 objects in an answer, 20,000 events in a text,
   64 KiB for a line, 256 KiB for an event, 16 MiB kept of an account; 254 characters for a person's address there, 4,096 for a calendar's; 62 days, 2,000 events in an answer. XML without entities. A
-  process: 10 s of processor, 512 MiB of memory. The events of an account: 2 s of processor. A time zone that a text describes: a name of 200 bytes, 16 KiB, 50 parts, rules that come once a year on a day
+  process: 10 s of processor, 512 MiB of memory. The events of an account: 2 s of processor. A time zone that a text describes: a name of 200 bytes, 16 KiB, 50 parts, 2,000 changes of hour, rules that come once a year on a day
   that exists; 100 of them. A rule names 288 times a day at most.
 - AG13. **A damaged `accounts.json`** is no accounts; the next change puts it aside (`accounts-damaged-….json`), and never writes over it.
 
-- AG14. **One account never costs another.** Each is read, and its events worked out, by a process of its own (`child.cpp`), which ends with the one that waits for it. One that ends too soon leaves its
-  account `unreadable`, with its last events, and the next is read. Nor does one event cost another of its account: the quick ones are worked out first, those with a costly rule or a time zone of their own
-  last; each may take its part of the time that is left, and those it was not enough for try again with what the others did not use. When there are more than 2,000 occurrences, an event that has few keeps
-  them all and the others share the rest; the same between accounts. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not be read." in the day of the Calendar widget and
-  in Your Day, for the whole month asked for, and never that a day is empty.
+- AG14. **One account never costs another.** Each is read, and its events worked out, by a process of its own (`child.cpp`), which ends with the one that waits for it. One that ends too soon leaves
+  its account `unreadable`, with its last events, and the next is read. Nor does one event cost another of its account: the quick ones are worked out first. Each has a small part of a quarter of the
+  time that is left, and again for those it was not enough for, as long as it serves some; the others then have 50 ms at least, one after the other. When there are more than 2,000 occurrences, an
+  event that has few keeps them all and the others share the rest; the same between accounts. An object of a CalDAV calendar counts as one event, whatever it holds. What all the events of a calendar
+  repeat is worked out once: the time zones that the text describes, by what they say and not by their name, from 1970 to the year after the days asked for. A rule by the day or by the week starts
+  near those days, not when the event began. A calendar of 3,000 events takes 0.2 s of processor. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not
+  be read." in the day of the Calendar widget and in Your Day, for the whole month asked for, and never that a day is empty.
 
 ## Settings › Agenda
 - A page of the third group of the sidebar, with its own symbol (`calendar`). Nothing set up: what it is for, and Add an Account….
@@ -74,10 +76,11 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
 - The page follows `accounts.json`: a refresh of the shell shows at once.
 
 ## Tests
-- `tests/unit/agenda/` (C++, also with ASan and UBSan): the calendars of Google, Outlook, iCloud and Nextcloud as they write them, hostile ones, the changes of hour in Paris and New York, exceptions, rules without
-  end; the XML; where a password may go; where an address may lead, over TLS to a server of the test (`tst_web.cpp`); the meetings' addresses.
+- `tests/unit/agenda/` (C++, also with ASan and UBSan): the calendars of Google, Outlook, iCloud and Nextcloud as they write them, hostile ones, the changes of hour in Paris and New York, exceptions,
+  rules without end; many events, on a processor whose work is counted rather than timed; rules near the days asked for against the same ones from their beginning; the XML; where a password may go;
+  where an address may lead, over TLS to a server of the test (`tst_web.cpp`); the meetings' addresses.
 - `tests/integration/agenda.sh`: the program against a small server on the loopback (`tests/fixtures/calendar-server.py`) and a Vault in a file (`GRASSFIELD_AGENDA_VAULT`, development processes only);
-  calendars that cost too much beside a healthy one, readers that are stopped, a password that changes while the old one is tried.
+  calendars that cost too much beside a healthy one, a calendar of many events, readers that are stopped, a password that changes while the old one is tried.
 - `tests/unit/tst_settingsagenda.qml`, `tests/unit/settings/` (what Settings may run, the password by the standard input).
 
 The Vault itself was tried by hand on 2026-12-30, with libsecret 0.21 and gnome-keyring 51 on a bus of their own: an account added, read, removed; and, once the Vault was locked, a

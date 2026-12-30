@@ -11,7 +11,6 @@
 
 #include <algorithm>
 #include <ctime>
-#include <limits>
 #include <memory>
 #include <tuple>
 #include <utility>
@@ -25,6 +24,9 @@ constexpr qint64 kDayMs = 24 * 3600 * 1000LL;
 constexpr qint64 kLongestMs = 366 * kDayMs; // of one occurrence
 constexpr int kMostSearch = 20000;          // the seconds, minutes, hours or days libical looks at for the next time of a rule
 constexpr int kMostTimesADay = 288;         // that one rule names, every five minutes: libical makes them all before it gives the first
+constexpr qsizetype kMostZonesMade = 64, kMostZonesText = 64 * 1024; // at once: what libical makes of one takes a hundred times its text and more
+constexpr int kFirstYear = 1970, kMostChanges = 2000; // of hour, in a zone that a text describes; one since then has 120
+constexpr double kLeastMs = 50;             // of a long share: enough for any event that a person writes
 constexpr qsizetype kMostFound = 10 * kMostOccurrences; // in memory at once, before the ones there is no room for go
 
 double ms(clockid_t clock)
@@ -151,11 +153,75 @@ icaltimetype icalOf(const QDate &date, const QTime &time, bool allDay)
     return t;
 }
 
+// Takes away the changes of hour of the centuries before the calendars, which many programs write ("since 1601") and libical would work out one by
+// one: a change that comes back each year is said from kFirstYear on, or from the year before its last one. False when there are still more
+// changes than a zone has.
+bool shorten(icalcomponent *zone)
+{
+    const int now = QDate::currentDate().year();
+    qint64 changes = 0;
+    for (icalcomponent *part = icalcomponent_get_first_component(zone, ICAL_ANY_COMPONENT); part; part = icalcomponent_get_next_component(zone, ICAL_ANY_COMPONENT)) {
+        icaltimetype start = icalcomponent_get_dtstart(part);
+        const int rules = icalcomponent_count_properties(part, ICAL_RRULE_PROPERTY);
+        int last = now;
+        if (icalproperty *line = icalcomponent_get_first_property(part, ICAL_RRULE_PROPERTY); line && rules == 1) {
+            const icalrecurrencetype *rule = icalproperty_get_rrule(line);
+            if (rule && !icaltime_is_null_time(rule->until))
+                last = std::min(rule->until.year, now);
+            if (const int year = std::min(last - 1, kFirstYear); rule && rule->count == 0 && year > start.year) {
+                start.year = year;
+                start.day = start.month == 2 ? std::min(start.day, 28) : start.day;
+                icalcomponent_set_dtstart(part, start);
+            }
+        }
+        changes += 1 + icalcomponent_count_properties(part, ICAL_RDATE_PROPERTY) + rules * std::max<qint64>(last - start.year, 0);
+    }
+    return changes <= kMostChanges;
+}
+
+// The zones that the texts describe, as libical made them: once for all the events whose zone says the same, whatever its name. A calendar has
+// one or a few, and each of its events says them again.
+class MadeZones
+{
+public:
+    explicit MadeZones(Budget *budget) : m_budget(budget) {}
+
+    // Null when libical could not read it, or when there is no time left to make it.
+    icaltimezone *of(const QByteArray &text)
+    {
+        if (const auto made = m_made.constFind(text); made != m_made.constEnd())
+            return made->get();
+        if (!m_budget->spend())
+            return nullptr;
+        if (m_made.size() >= kMostZonesMade || m_size + text.size() > kMostZonesText) {
+            m_made.clear();
+            m_size = 0;
+        }
+        std::shared_ptr<icaltimezone> zone;
+        if (icalcomponent *component = icalcomponent_new_from_string(text.constData())) {
+            zone.reset(icaltimezone_new(), FreeZone());
+            if (icalcomponent_isa(component) != ICAL_VTIMEZONE_COMPONENT || !shorten(component) || !icaltimezone_set_component(zone.get(), component)) {
+                icalcomponent_free(component); // else the zone has it now
+                zone.reset();
+                m_budget->cut();
+            }
+        }
+        m_size += text.size();
+        return m_made.insert(text, zone)->get();
+    }
+
+private:
+    Budget *m_budget;
+    QHash<QByteArray, std::shared_ptr<icaltimezone>> m_made; // null: libical could not read it
+    qsizetype m_size = 0; // of their texts
+};
+
 // The zones of one text: those this computer knows, then those the text describes, then the one the person is in.
 class Zones
 {
 public:
-    Zones(const QTimeZone &here, Budget *budget) : m_here(here), m_budget(budget) {}
+    // `last`: the last year of the window.
+    Zones(const QTimeZone &here, int last, MadeZones *made) : m_here(here), m_last(last), m_made(made) {}
 
     void add(const QByteArray &tzid, const QByteArray &text)
     {
@@ -164,8 +230,8 @@ public:
     }
     // Whether only the text says what it is.
     bool isOwn(const QByteArray &tzid) const { return m_texts.contains(tzid) && !knownZone(tzid).isValid(); }
-    // What libical made of the texts takes some memory.
-    void forget() { m_own.clear(); }
+    // How long what the text says of it is; 0 when it does not have to be read.
+    qsizetype sizeOf(const QByteArray &tzid) const { return isOwn(tzid) ? m_texts.value(tzid).size() : 0; }
 
     qint64 msOf(const Moment &m) const { return msOf(m, m.date, m.time); }
     // The same clock as `like`, on another day.
@@ -176,7 +242,7 @@ public:
         if (!like.tzid.isEmpty()) {
             if (const QTimeZone known = knownZone(like.tzid); known.isValid())
                 return at(date, time, known);
-            if (icaltimezone *zone = own(like.tzid)) {
+            if (icaltimezone *zone = own(like.tzid, date)) {
                 icaltimetype t = icalOf(date, time, false);
                 int daylight = 0;
                 const int offset = icaltimezone_get_utc_offset(zone, &t, &daylight);
@@ -193,7 +259,7 @@ public:
             return utc;
         if (const QTimeZone known = knownZone(like.tzid); known.isValid())
             return utc.toTimeZone(known);
-        if (icaltimezone *zone = own(like.tzid)) {
+        if (icaltimezone *zone = own(like.tzid, utc.date())) {
             icaltimetype t = icalOf(utc.date(), utc.time(), false);
             int daylight = 0;
             return utc.addSecs(icaltimezone_get_utc_offset_of_utc_time(zone, &t, &daylight));
@@ -208,31 +274,17 @@ private:
         return QDateTime(date, time, zone, QDateTime::TransitionResolution::RelativeToBefore).toMSecsSinceEpoch();
     }
 
-    // The zone that the text describes: libical works out all its changes the first time it is asked something.
-    icaltimezone *own(const QByteArray &tzid) const
+    // For a day; null when it is so far away that its hour does not matter: libical would work out all the changes until then.
+    icaltimezone *own(const QByteArray &tzid, const QDate &day) const
     {
         const auto text = m_texts.constFind(tzid);
-        if (text == m_texts.constEnd() || !m_budget->spend())
-            return nullptr;
-        auto made = m_own.constFind(tzid);
-        if (made == m_own.constEnd()) {
-            std::shared_ptr<icaltimezone> zone;
-            if (icalcomponent *component = icalcomponent_new_from_string(text->constData())) {
-                zone.reset(icaltimezone_new(), FreeZone());
-                if (icalcomponent_isa(component) != ICAL_VTIMEZONE_COMPONENT || !icaltimezone_set_component(zone.get(), component)) {
-                    icalcomponent_free(component); // else the zone has it now
-                    zone.reset();
-                }
-            }
-            made = m_own.insert(tzid, zone);
-        }
-        return made->get();
+        return text == m_texts.constEnd() || day.year() > m_last + 1 ? nullptr : m_made->of(*text);
     }
 
     QTimeZone m_here;
-    Budget *m_budget;
+    int m_last;
+    MadeZones *m_made;
     QHash<QByteArray, QByteArray> m_texts;
-    mutable QHash<QByteArray, std::shared_ptr<icaltimezone>> m_own; // null: libical could not read it
 };
 
 void readLine(Event *e, const Line &line)
@@ -282,31 +334,29 @@ bool isBefore(const Occurrence &x, const Occurrence &y)
 class Reader
 {
 public:
-    Reader(const Source &source, const QTimeZone &here, const Window &window, Budget *budget)
-        : m_source(source.id), m_calendar(source.calendar), m_here(here), m_zones(here, budget), m_budget(budget), m_window(window)
+    Reader(const Source &source, const QTimeZone &here, const Window &window, MadeZones *made, Budget *budget)
+        : m_source(source.id), m_calendar(source.calendar), m_one(source.one), m_here(here), m_zones(here, window.to.year(), made), m_budget(budget), m_window(window)
     {
         load(source.text);
     }
 
-    qsizetype size() const { return m_names.size(); }
+    // How many shares its events have: one for each name, or one for all of them.
+    qsizetype size() const { return m_one ? std::min<qsizetype>(m_names.size(), 1) : m_names.size(); }
 
-    // How much there is to work out, so that what is quick comes first. Last, what libical may take long over: a rule that is not of the simplest,
-    // or a zone that the text describes.
-    qsizetype weight(qsizetype number) const
+    // How much there is to work out, so that what is quick comes first. libical may take long over a rule that is not of the simplest, and over a
+    // zone with very many parts.
+    qsizetype weight(qsizetype part) const
     {
-        constexpr qsizetype most = std::numeric_limits<qsizetype>::max();
-        const QList<qsizetype> &events = m_names.at(number);
-        qsizetype all = events.size();
-        for (const qsizetype i : events) {
-            const Event &e = m_events.at(i);
-            if (!std::all_of(e.rules.begin(), e.rules.end(), isCheap) || m_zones.isOwn(e.start.tzid) || m_zones.isOwn(e.end.tzid) || m_zones.isOwn(e.instance.tzid))
-                return most;
-            all += e.rules.size();
-            for (const QList<Line> *lines : {&e.more, &e.except}) {
-                for (const Line &line : *lines) {
-                    if (m_zones.isOwn(line.param("TZID")))
-                        return most;
-                    all += line.value.size();
+        qsizetype all = 0;
+        for (const QList<qsizetype> &events : namesOf(part)) {
+            for (const qsizetype i : events) {
+                const Event &e = m_events.at(i);
+                if (!std::all_of(e.rules.begin(), e.rules.end(), isCheap))
+                    all += 4096;
+                all += 1 + e.rules.size() + m_zones.sizeOf(e.start.tzid) + m_zones.sizeOf(e.end.tzid) + m_zones.sizeOf(e.instance.tzid);
+                for (const QList<Line> *lines : {&e.more, &e.except}) {
+                    for (const Line &line : *lines)
+                        all += line.value.size() + m_zones.sizeOf(line.param("TZID"));
                 }
             }
         }
@@ -314,28 +364,35 @@ public:
     }
 
     // Its occurrences in the window, the first ones first; those that were found before the time was over.
-    QList<Occurrence> read(qsizetype number)
+    QList<Occurrence> read(qsizetype part)
     {
         m_out.clear();
-        const QList<qsizetype> &events = m_names.at(number);
-        QList<Moment> moved;
-        for (const qsizetype i : events) {
-            if (const Event &e = m_events.at(i); e.instance.isValid() && !e.uid.isEmpty())
-                moved << e.instance;
-        }
-        for (const bool one : {true, false}) { // the moved times, then the rest
+        for (const QList<qsizetype> &events : namesOf(part)) {
+            QList<Moment> moved;
             for (const qsizetype i : events) {
-                if (const Event &e = m_events.at(i); e.instance.isValid() == one && !m_budget->isLate())
-                    expand(e, moved);
+                if (const Event &e = m_events.at(i); e.instance.isValid() && !e.uid.isEmpty())
+                    moved << e.instance;
+            }
+            for (const bool one : {true, false}) { // the moved times, then the rest
+                for (const qsizetype i : events) {
+                    if (const Event &e = m_events.at(i); e.instance.isValid() == one && !m_budget->isLate())
+                        expand(e, moved);
+                }
+            }
+            if (m_out.size() > kMostFound) {
+                std::stable_sort(m_out.begin(), m_out.end(), isBefore);
+                m_out.resize(kMostOccurrences);
+                m_budget->cut();
             }
         }
         std::stable_sort(m_out.begin(), m_out.end(), isBefore);
         return std::exchange(m_out, {});
     }
 
-    void rest() { m_zones.forget(); }
-
 private:
+    // The names that have one share together.
+    QList<QList<qsizetype>> namesOf(qsizetype part) const { return m_one ? m_names : m_names.mid(part, 1); }
+
     void load(const QByteArray &text)
     {
         // One event is known by its UID and the occurrence it replaces. Twice there, the last revision counts.
@@ -370,11 +427,12 @@ private:
             } else if (line.name == "BEGIN" && line.value == "VTIMEZONE") {
                 inZone = true;
                 tzid.clear();
-                zone = "BEGIN:VTIMEZONE\r\n";
+                zone = "BEGIN:VTIMEZONE\r\nTZID:x\r\n"; // the names of a zone do not make it another one
             } else if (inZone) {
                 if (line.name == "TZID")
                     tzid = line.value.trimmed();
-                zone += line.name + ':' + line.value + "\r\n";
+                else if (line.name != "TZNAME" && line.name != "X-LIC-LOCATION")
+                    zone += line.name + ':' + line.value + "\r\n";
                 if (line.name == "END" && line.value == "VTIMEZONE") {
                     inZone = false;
                     m_zones.add(tzid, zone);
@@ -571,6 +629,7 @@ private:
     }
 
     QString m_source, m_calendar;
+    bool m_one;
     QTimeZone m_here;
     Zones m_zones;
     Budget *m_budget;
@@ -580,25 +639,25 @@ private:
     QList<Occurrence> m_out;
 };
 
-// The occurrences of one name, among those of all the texts.
-struct Named {
+// The occurrences of what has one share, among those of all the texts.
+struct Part {
     Reader *reader;
     qsizetype number, weight;
     QList<Occurrence> found;
 };
 
-// Leaves the occurrences that there is room for, in fair shares, each name's first ones. False when some had to go.
-bool fit(std::vector<Named> *all)
+// Leaves the occurrences that there is room for, in fair shares, the first ones of each. False when some had to go.
+bool fit(std::vector<Part> *all)
 {
-    std::vector<Named *> some;
-    for (Named &n : *all) {
-        if (!n.found.isEmpty())
-            some.push_back(&n);
+    std::vector<Part *> some;
+    for (Part &p : *all) {
+        if (!p.found.isEmpty())
+            some.push_back(&p);
     }
-    std::stable_sort(some.begin(), some.end(), [](const Named *x, const Named *y) { return isBefore(x->found.first(), y->found.first()); });
+    std::stable_sort(some.begin(), some.end(), [](const Part *x, const Part *y) { return isBefore(x->found.first(), y->found.first()); });
     QList<qsizetype> sizes;
-    for (const Named *n : some)
-        sizes << n->found.size();
+    for (const Part *p : some)
+        sizes << p->found.size();
     const QList<qsizetype> shares = fairShares(sizes, kMostOccurrences);
     for (qsizetype i = 0; i < sizes.size(); ++i)
         some[size_t(i)]->found.resize(shares.at(i));
@@ -612,14 +671,14 @@ Budget::Budget(int milliseconds)
 {
 }
 
-bool Budget::share(qsizetype waiting)
+bool Budget::share(qsizetype parts, double least)
 {
     const double now = ms(CLOCK_THREAD_CPUTIME_ID), clock = ms(CLOCK_MONOTONIC);
     if (m_until == 0) {
         m_until = now + m_milliseconds;
         m_clockUntil = clock + 4.0 * m_milliseconds;
     }
-    m_shareUntil = now + (m_until - now) / double(std::max<qsizetype>(waiting, 1));
+    m_shareUntil = std::min(m_until, now + std::max(least, (m_until - now) / double(std::max<qsizetype>(parts, 1))));
     m_late = now >= m_until || clock >= m_clockUntil;
     return !m_late;
 }
@@ -666,58 +725,53 @@ QList<Occurrence> occurrences(const QList<Source> &sources, const QTimeZone &her
     Window window{from, from.addDays(std::clamp(days, 1, kMostDays)), 0, 0};
     window.fromMs = window.from.startOfDay(here).toMSecsSinceEpoch();
     window.toMs = window.to.startOfDay(here).toMSecsSinceEpoch();
+    MadeZones made(budget);
     std::vector<std::unique_ptr<Reader>> readers;
-    std::vector<Named> all;
+    std::vector<Part> all;
     for (const Source &source : sources) {
-        readers.push_back(std::make_unique<Reader>(source, here, window, budget));
+        readers.push_back(std::make_unique<Reader>(source, here, window, &made, budget));
         for (qsizetype i = 0; i < readers.back()->size(); ++i)
             all.push_back({readers.back().get(), i, readers.back()->weight(i), {}});
     }
-    std::stable_sort(all.begin(), all.end(), [](const Named &x, const Named &y) { return x.weight < y.weight; });
+    std::stable_sort(all.begin(), all.end(), [](const Part &x, const Part &y) { return x.weight < y.weight; });
 
-    // Each name has its part of the time, and what the ones before it left. Those it was not enough for try again with what is left then, for as
-    // long as that serves some of them.
-    std::vector<Named *> waiting;
-    for (Named &n : all)
-        waiting.push_back(&n);
+    // Each has its part of the time, and what the ones before it left. First a small one, all together a quarter of the time, which is enough for
+    // most of them; and again for those it was not enough for, as long as it serves some. The others then have a long one, one after the other:
+    // rather some of them than none.
+    std::vector<Part *> waiting;
+    for (Part &p : all)
+        waiting.push_back(&p);
     qsizetype found = 0;
-    while (!waiting.empty()) {
-        std::vector<Named *> late;
-        Reader *last = nullptr;
-        for (size_t i = 0; i < waiting.size(); ++i) {
-            Named *n = waiting[i];
-            if (!budget->share(qsizetype(waiting.size() - i))) {
-                late.insert(late.end(), waiting.begin() + qptrdiff(i), waiting.end());
+    for (bool small = true; !waiting.empty();) {
+        std::vector<Part *> late;
+        const size_t before = waiting.size();
+        for (size_t i = 0; i < before; ++i) {
+            if (!(small ? budget->share(4 * qsizetype(before), 0) : budget->share(qsizetype(before - i), kLeastMs))) {
+                budget->cut();
+                late.clear();
                 break;
             }
-            if (last && last != n->reader)
-                last->rest();
-            last = n->reader;
-            if (QList<Occurrence> now = last->read(n->number); now.size() >= n->found.size()) {
-                found += now.size() - n->found.size();
-                n->found = std::move(now);
+            Part *p = waiting[i];
+            if (QList<Occurrence> now = p->reader->read(p->number); now.size() >= p->found.size()) {
+                found += now.size() - p->found.size();
+                p->found = std::move(now);
             }
             if (budget->isLate())
-                late.push_back(n);
+                late.push_back(p);
             if (found > kMostFound) {
                 if (!fit(&all))
                     budget->cut();
                 found = kMostOccurrences;
             }
         }
-        if (last)
-            last->rest();
-        if (late.size() == waiting.size()) {
-            budget->cut();
-            break;
-        }
+        small = small && late.size() < before;
         waiting = std::move(late);
     }
     if (!fit(&all))
         budget->cut();
     QList<Occurrence> answer;
-    for (const Named &n : all)
-        answer += n.found;
+    for (const Part &p : all)
+        answer += p.found;
     std::stable_sort(answer.begin(), answer.end(), isBefore);
     return answer;
 }
