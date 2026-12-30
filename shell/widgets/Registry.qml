@@ -33,6 +33,8 @@ QtObject {
             return Qt.resolvedUrl("builtin/system/System.qml");
         case "weather":
             return Qt.resolvedUrl("builtin/weather/Weather.qml");
+        case "tasks":
+            return Qt.resolvedUrl("builtin/tasks/TaskList.qml");
         }
         return "";
     }
@@ -55,6 +57,8 @@ QtObject {
             return qsTranslate("Registry", "System");
         case "weather":
             return qsTranslate("Registry", "Weather");
+        case "tasks":
+            return qsTranslate("Registry", "Tasks");
         }
         return id;
     }

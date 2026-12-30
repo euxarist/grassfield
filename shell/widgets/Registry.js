@@ -8,15 +8,17 @@ const CONTRACT = "widgets/1";
 const SIZES = ["small", "medium", "large"];
 // "weather": the Weather widget reads the shell's WeatherSampler (wttr.in's report for Omarchy's saved place, ADR-0045 OC-14):
 // the one network read a widget gets, made by the shell on one fixed host, never by the widget.
-const PERMISSIONS = ["media", "battery", "system", "weather"];
+// "agenda": the events the shell reads through the agenda program (ADR-0113). "tasks": the person's tasks, which it may change.
+const PERMISSIONS = ["media", "battery", "system", "weather", "agenda", "tasks"];
 
 const MANIFESTS = [
     {id: "clock", name: "Clock", version: "1.0.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: []},
-    {id: "calendar", name: "Calendar", version: "1.0.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: []},
+    {id: "calendar", name: "Calendar", version: "1.1.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["agenda", "tasks"]},
     {id: "battery", name: "Battery", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["battery"]},
     {id: "nowplaying", name: "Now Playing", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["media"]},
     {id: "system", name: "System", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["system"]},
-    {id: "weather", name: "Weather", version: "1.1.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["weather"]}
+    {id: "weather", name: "Weather", version: "1.1.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["weather"]},
+    {id: "tasks", name: "Tasks", version: "1.0.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["tasks"]}
 ];
 
 // "" when the manifest is valid, otherwise the first problem found.

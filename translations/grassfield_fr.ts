@@ -28274,7 +28274,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce qu’il change</translation>
     </message>
     <message>
-        <source>Each thing comes back when the profile ends, except what you changed meanwhile. The Dock you arrange during the profile stays the profile&apos;s.</source>
+        <source>Each thing comes back when the profile ends, except what you changed meanwhile. The Dock you arrange during the profile stays the profile’s.</source>
         <translation>Chaque chose revient à la fin du profil, sauf ce que vous avez changé entre-temps. Le Dock que vous arrangez pendant le profil reste celui du profil.</translation>
     </message>
     <message>
@@ -28406,7 +28406,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Jours</translation>
     </message>
     <message>
-        <source>The profile&apos;s days</source>
+        <source>The profile’s days</source>
         <translation>Jours du profil</translation>
     </message>
     <message>

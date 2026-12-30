@@ -407,6 +407,15 @@ Variants {
                     menuEntry = entry;
                 }
 
+                // The popover a widget asked for (WidgetBase.editorRequested).
+                function openWidgetEditor(tile: Item, kind: string, subject: var, x: real, y: real): void {
+                    const p = tile.mapToItem(panelItem, x, y);
+                    menuX = p.x;
+                    menuY = p.y;
+                    menuReturn = tile;
+                    editEntry = {kind: kind, subject: subject};
+                }
+
                 function closeWidgetMenu(): void {
                     menuEntry = null;
                     editEntry = null;
@@ -419,7 +428,7 @@ Variants {
                 function applyWidgetMenu(action: string): void {
                     const entry = menuEntry;
                     if (entry && action === "weather:location") {
-                        editEntry = entry;
+                        editEntry = {kind: "location", subject: entry};
                         menuEntry = null;
                         return;
                     }
@@ -555,6 +564,7 @@ Variants {
                                     // The column at rest, wherever the list scrolls the tile (audit B-13, as the cards).
                                     backdropRect: panelItem.restRect
                                     onMenuRequested: (x, y) => panelItem.openWidgetMenu(tile, x, y, modelData)
+                                    onEditorRequested: (kind, subject, x, y) => panelItem.openWidgetEditor(tile, kind, subject, x, y)
                                     onRemoveRequested: {
                                         Widgets.remove(modelData.uid);
                                         panelItem.forceActiveFocus();
@@ -646,12 +656,17 @@ Variants {
                     onPressed: panelItem.closeWidgetMenu()
                 }
 
-                // The Weather widget's Edit Location… where its menu was, on its own blur region.
+                // A widget's popover where the click was, or the Weather widget's Edit Location… where its menu was, on its own blur region.
                 Loader {
+                    id: widgetEditor
+                    property var held: null
                     active: panelItem.editEntry !== null
+                    onActiveChanged: if (active)
+                        held = panelItem.editEntry
                     x: Math.max(Tokens.spacingSm, Math.min(panelItem.menuX, panelItem.width - width - Tokens.spacingSm))
                     y: Math.max(Tokens.spacingSm, Math.min(panelItem.menuY, panelItem.height - height - Tokens.spacingSm))
-                    sourceComponent: LocationEditor {
+                    sourceComponent: WidgetEditor {
+                        edit: panelItem.editEntry ?? widgetEditor.held
                         onClosed: panelItem.closeWidgetMenu()
                         Component.onCompleted: {
                             hostItem.addSurface(surface, false, Tokens.radiusPopover, null);

@@ -713,6 +713,13 @@ Scope {
             subtitle: full ? qsTr("The list is full: delete one first.") : qsTr("%1 (%2 sets it)", "what is set; a key: Return").arg(Countdowns.askedText(asked)).arg(keyNames.enter)};
     }
 
+    // "task call Ewa tomorrow" (Tasks.asked): the row Return adds it with.
+    function mkTask(asked: var): var {
+        const more = Tasks.askedText(asked);
+        return {kind: "task", key: "task", title: asked.text, glyph: "checklist", asked: asked, ordered: !Tasks.full,
+            subtitle: Tasks.full ? qsTr("The list is full: finish one first.") : (more !== "" ? more + " " : "") + qsTr("(%1 adds it)", "a key: Return").arg(keyNames.enter)};
+    }
+
     // Under an answer: the typed expression and what Return does with it.
     function copyHint(expression: string): string {
         return expression + " (" + qsTr("%1 copies the result", "a key: Return").arg(keyNames.enter) + ")";
@@ -745,6 +752,7 @@ Scope {
         // Each kind of result only when Settings > Search shows it.
         const calc = showCalculator && q !== "" ? Calc.answer(q, Qt.locale()) : null;
         const countdown = showCommands && q !== "" ? Countdowns.read(q, false) : null;
+        const task = countdown === null && showCommands && q !== "" ? Tasks.asked(q) : null;
         const unit = countdown === null && showConversions && q !== "" ? Units.answer(q, Qt.locale()) : null;
         const lq = Ranking.norm(q);
 
@@ -1214,6 +1222,10 @@ Scope {
             hide();
             // Read again: what was typed a while ago starts now.
             Countdowns.add(Countdowns.read(query, false) ?? item.asked);
+            return;
+        case "task":
+            hide();
+            Tasks.add(item.asked);
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.

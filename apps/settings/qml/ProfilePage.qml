@@ -144,7 +144,7 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("What It Changes")
-        footnote: qsTr("Each thing comes back when the profile ends, except what you changed meanwhile. The Dock you arrange during the profile stays the profile's.")
+        footnote: qsTr("Each thing comes back when the profile ends, except what you changed meanwhile. The Dock you arrange during the profile stays the profile’s.")
 
         SettingsRow {
             title: qsTr("Calm")
@@ -341,7 +341,7 @@ SettingsPage {
             title: qsTr("Days")
             ComboBox {
                 inline: true
-                accessibleName: qsTr("The profile's days")
+                accessibleName: qsTr("The profile’s days")
                 model: [{id: "everyDay", text: qsTr("Every Day")}, {id: "weekdays", text: qsTr("Weekdays")}, {id: "weekends", text: qsTr("Weekends")}]
                 value: root.own.hours.days
                 onPicked: id => root.changeHours({days: id})

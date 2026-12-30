@@ -2252,6 +2252,14 @@ QtObject {
     readonly property int widgetWeatherMaxBytes: 1048576
     // estimate: the longest place name Edit Location… takes [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
     readonly property int widgetWeatherLocationMaxChars: 100
+    // R-6.19.2: the events of today a large Calendar widget shows under its month: the month keeps rows a finger can hit [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetCalendarEvents: 3
+    // R-6.19.2: the dot of a day that holds an event or a task, px: seen at arm's length beside an 11 px number [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetCalendarDotSize: 4
+    // R-6.19.6: the width of the popovers of a task and of a day, px: three days side by side in French, and the words of a task with its day [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int widgetEditorWidth: 340
+    // R-6.19.6: the tallest list of the popover of a day, px: ten rows of a menu, then it scrolls [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int widgetEditorListHeight: 280
     // Edit Location…'s popover: one field and two buttons on a row, the popover role of docs/design-system.md section 12.10 [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherEditorWidth: 280
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widgets.json larger than this is refused, bytes, so a broken or hostile file cannot stall the shell [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Host API]
@@ -4449,6 +4457,11 @@ QtObject {
     readonly property int windowSetRows: 6
     // R-6.14.9, ADR-0079 section 4: a row of the sets, px: the set's name and its apps under it, two lines of text and their air [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
     readonly property int windowSetRowHeight: 44
+
+    // R-6.19.1: between two readings of the person's calendars, ms (30 minutes): a meeting moved in the morning is right by noon, for two requests an hour [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int agendaRefreshMs: 1800000
+    // R-6.19.2: how long before its hour a meeting can be joined from here, ms (10 minutes) [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int agendaJoinMs: 600000
 
     // R-6.18.3: how long a program must use the camera before a profile starts, ms: an app that only looks at the camera (a list of devices, a photo) starts nothing [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
     readonly property int profileCameraOnMs: 3000
