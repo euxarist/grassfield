@@ -51,7 +51,7 @@ Cahier des charges § 6.23; decision: ADR-0118. Service: `shell/services/Wireles
 - **WD12** What it is asked: `discover`, `start` (the receiver, 1920 × 1080, 30 pictures a second, the sound to the receiver), `pair`, `stop`. Never a token of the portal. For a receiver that speaks both, Google Cast by name. What it says is read field by field; its own sentences are
   never shown.
 - **WD12a** What it says is bounded before it is kept: 262 144 characters a line, 4 194 304 characters and 2048 lines in a second. An engine that says more is killed, which ends the connection as a crash does (WD16). The list is shown again ten times a second at most.
-- **WD13** Waits: 5 s for the output, 20 s for the engine to begin, 8 s for it to stop. After that it is stopped, by force if it must.
+- **WD13** Waits: 15 s for the output (a slow computer makes one in 5 s), 20 s for the engine to begin, 8 s for it to stop. After that it is stopped, by force if it must.
 - **WD14** An engine that ended by itself is not started again until the person asks.
 
 ## 5. The output

@@ -1,9 +1,9 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
-import qs.lib
 import qs.platform
+import qs.lib
 import qs.services
-import QtCore
+import QtCore as Core
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -50,7 +50,7 @@ Singleton {
         if (SessionState.locked)
             return;
         // The program is given the folder of the documents, and says their names alone.
-        root.state = Logic.begun(use, decodeURIComponent(String(StandardPaths.writableLocation(StandardPaths.DownloadLocation)).replace(/^file:\/\//, "")));
+        root.state = Logic.begun(use, decodeURIComponent(String(Core.StandardPaths.writableLocation(Core.StandardPaths.DownloadLocation)).replace(/^file:\/\//, "")));
         root.sentTo = "";
         root.sendFailed = false;
         // The one that ends leaves its port first (onRunningChanged).

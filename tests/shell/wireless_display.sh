@@ -14,7 +14,7 @@ export STAGE_SED='/^\/\/ A wireless display \(docs/,$ {
 s/(Compositor|Screens|SharePicker)\./TestDesk./g
 s/target: (Screens|Compositor)$/target: TestDesk/
 s/stopMs: 8000/stopMs: 1200/
-s/outputMs: 5000/outputMs: 1000/
+s/outputMs: 15000/outputMs: 1000/
 s/startMs: 20000/startMs: 1500/
 }'
 # A socket's path has 107 characters at most, and the runner's folder may be long.

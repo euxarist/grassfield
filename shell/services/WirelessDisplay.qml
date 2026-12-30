@@ -174,7 +174,7 @@ Singleton {
     property var why: null
 
     readonly property int stopMs: 8000
-    readonly property int outputMs: 5000
+    readonly property int outputMs: 15000
     readonly property int startMs: 20000
 
     // Once the output is there (at once for a mirror), the program is asked. It takes the request from the click as this computer's.
