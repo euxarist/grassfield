@@ -15,6 +15,15 @@ Timer {
     property bool lastLook: false
     signal held
 
+    // The release came, and the press it ends took `seconds` by the events' own clock (eventPoint.timeHeld): was it a click after all?
+    // The compositor itself can be the late one: held() came before a release it had not sent yet.
+    function tookBack(seconds: real): bool {
+        if (!root.done || seconds * 1000 >= root.duration)
+            return false;
+        root.done = false;
+        return true;
+    }
+
     interval: root.lastLook ? root.look : root.duration - root.look
     readonly property int look: Math.ceil(root.duration / 10)
 

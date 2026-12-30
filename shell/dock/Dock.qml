@@ -3135,8 +3135,19 @@ Scope {
                                         if (transition === PointerDevice.CancelGrabExclusive || transition === PointerDevice.CancelGrabPassive)
                                             tile.pressCancelled = true;
                                     }
-                                    onTapped: {
-                                        if (tile.menuByHold || !tile.ownsPress)
+                                    onTapped: eventPoint => {
+                                        if (!tile.ownsPress)
+                                            return;
+                                        if (tileHold.tookBack(eventPoint.timeHeld)) {
+                                            // The release was late, not the finger: the menu it left goes, and the click counts.
+                                            if (VisualFixtures.active)
+                                                console.info("dock-launch: hold-taken-back", Date.now());
+                                            tile.menuByHold = false;
+                                            Popups.close();
+                                            Popups.withPointer(true, () => root.activateItem(tile.modelData, true));
+                                            return;
+                                        }
+                                        if (tile.menuByHold)
                                             return;
                                         if (VisualFixtures.active)
                                             console.info("dock-launch: tapped", tile.modelData.key !== undefined ? tile.modelData.key : tile.modelData.kind, Date.now());
@@ -3160,6 +3171,7 @@ Scope {
                                 }
 
                                 HoldPress {
+                                    id: tileHold
                                     down: tile.isApp && leftTap.pressed
                                     duration: Tokens.dockMenuHold
                                     onHeld: if (tile.ownsPress) {

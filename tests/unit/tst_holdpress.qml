@@ -104,4 +104,23 @@ TestCase {
         compare(tc.plainHeld, 1, "the control: a plain timer takes it for a hold");
         plain.destroy();
     }
+
+    // The compositor sent the release late: the menu is open, but the events' own clock says a click.
+    function test_a_late_release_is_taken_back(): void {
+        tc.button = true;
+        tryCompare(held, "count", 1, 1000);
+        tc.button = false;
+        verify(!tc.hold.tookBack(0.3), "as long as the hold: held");
+        verify(tc.hold.done);
+        verify(tc.hold.tookBack(0.05), "a click");
+        verify(!tc.hold.done);
+        verify(!tc.hold.tookBack(0.05), "once");
+    }
+
+    function test_a_click_takes_nothing_back(): void {
+        tc.button = true;
+        wait(50);
+        tc.button = false;
+        verify(!tc.hold.tookBack(0.05), "nothing was held");
+    }
 }
