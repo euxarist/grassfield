@@ -302,10 +302,10 @@ namespace gf::connect {
     }
 
     void Engine::drop(const QString& id) {
-        const Device gone = m_devices.take(id);
-        m_askedAt.remove(id);
         m_accepted.remove(id);
         m_refusedAt.remove(id);
+        const Device gone = m_devices.take(id);
+        m_askedAt.remove(id);
         if (gone.pairing == Pairing::AskedByPeer)
             emit pairingEnded(id);
     }
