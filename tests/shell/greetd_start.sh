@@ -222,6 +222,10 @@ check bash -c 'grep -qx "GRASSFIELD_GREETER_USER=$2" <<<"$1" && grep -qx "GRASSF
 desc="greeter: the boot splash's frame is adopted only while Omarchy's splash hold says so"
 o1=$(greeter "$me"); mkdir -p "$g/run/omarchy-splash-hold"; : >"$g/run/omarchy-splash-hold/adopt"; o2=$(greeter "$me"); rm -r "$g/run"
 check bash -c '! grep -q AQ_SPLASH_ADOPT <<<"$1" && grep -qx "AQ_SPLASH_ADOPT=1" <<<"$2"' _ "$o1" "$o2"
+desc="the login screen and the session give a slow picture five seconds before Qt takes the window for hidden (it redraws for ever otherwise)"
+check bash -c 'grep -qx "QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=5000" <<<"$1" && [[ $(env -i PATH="$PATH" sh -c ". \"\$1\"; printf %s \"\$QT_WAYLAND_FRAME_CALLBACK_TIMEOUT\"" _ "$2") == 5000 ]]' _ "$o1" "$root/packaging/uwsm/env-grassfield"
+desc="a value the person has set for it is kept in the session"
+check bash -c '[[ $(env -i PATH="$PATH" QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=200 sh -c ". \"\$1\"; printf %s \"\$QT_WAYLAND_FRAME_CALLBACK_TIMEOUT\"" _ "$1") == 200 ]]' _ "$root/packaging/uwsm/env-grassfield"
 desc="greeter: Omarchy's layout helper, when present, orders the layouts (a Latin one first)"
 printf '#!/bin/sh\necho XKBLAYOUT=us,ru\necho XKBVARIANT=,phonetic\n' >"$g/usr/share/omarchy/default/splash/layouts"; chmod +x "$g/usr/share/omarchy/default/splash/layouts"
 out=$(greeter "$me")

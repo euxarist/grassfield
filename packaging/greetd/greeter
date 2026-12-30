@@ -240,9 +240,12 @@ if [[ -e $root/run/omarchy-splash-hold/adopt ]]; then
   export AQ_SPLASH_ADOPT=1
 fi
 
+# A login screen that draws with the processor must not redraw for ever (packaging/uwsm/env-grassfield says how it would).
+export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=5000
+
 cmd=(Hyprland --config /usr/share/grassfield/greeter/greeter.lua)
 if [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]]; then
-  env | grep -E '^(GRASSFIELD_GREETER_(USER|NAME|XKBLAYOUT|XKBVARIANT)|LANG|AQ_SPLASH_ADOPT)=' | sort
+  env | grep -E '^(GRASSFIELD_GREETER_(USER|NAME|XKBLAYOUT|XKBVARIANT)|LANG|AQ_SPLASH_ADOPT|QT_WAYLAND_FRAME_CALLBACK_TIMEOUT)=' | sort
   # The accounts on one line (their newlines as ;), after the sorted list.
   printf 'GRASSFIELD_GREETER_LANGUAGES=%s\n' "${GRASSFIELD_GREETER_LANGUAGES//$'\n'/;}"
   printf 'GRASSFIELD_GREETER_XKBNAMES=%s\n' "$(tr '\t\n' '|;' <<<"$GRASSFIELD_GREETER_XKBNAMES")"
