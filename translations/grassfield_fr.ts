@@ -10848,6 +10848,95 @@
         <source>Copied</source>
         <translation>Copié</translation>
     </message>
+    <message numerus="yes">
+        <source>Used for %n sites: whoever learns it on one can open the others.</source>
+        <translation>
+            <numerusform>Utilisé pour %n site&#xa0;: qui l’apprend sur l’un peut ouvrir les autres.</numerusform>
+            <numerusform>Utilisé pour %n sites&#xa0;: qui l’apprend sur l’un peut ouvrir les autres.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Easy to guess: change it on the site, then here.</source>
+        <translation>Facile à deviner&#xa0;: changez-le sur le site, puis ici.</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Site</translation>
+    </message>
+    <message>
+        <source>Network place</source>
+        <translation>Emplacement réseau</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Open the site</source>
+        <translation>Ouvrir le site</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the user name</source>
+        <translation>Copier le nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>hidden</source>
+        <translation>masqué</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Masquer</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Hide the password</source>
+        <translation>Masquer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Show the password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Copy the password</source>
+        <translation>Copier le mot de passe</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <extracomment>The date a password was last changed.</extracomment>
+        <translation>Modifié le</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <extracomment>The browser&apos;s profile that a password belongs to.</extracomment>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Modifier…</translation>
+    </message>
+    <message>
+        <source>Delete…</source>
+        <translation>Supprimer…</translation>
+    </message>
 </context>
 <context>
     <name>DevNote</name>
@@ -11775,6 +11864,90 @@
     </message>
 </context>
 <context>
+    <name>EditSheet</name>
+    <message>
+        <source>New Password</source>
+        <translation>Nouveau mot de passe</translation>
+    </message>
+    <message>
+        <source>Edit the Password</source>
+        <translation>Modifier le mot de passe</translation>
+    </message>
+    <message>
+        <source>Sanaga fills it on this site.</source>
+        <translation>Sanaga le remplit sur ce site.</translation>
+    </message>
+    <message>
+        <source>Change it on the site too: this only changes what is kept here.</source>
+        <translation>Changez-le aussi sur le site&#xa0;: seul ce qui est gardé ici est modifié.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Type a password, or generate one.</source>
+        <translation>Saisissez un mot de passe, ou générez-en un.</translation>
+    </message>
+    <message>
+        <source>Site, such as example.com</source>
+        <translation>Site, par exemple example.com</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Site</translation>
+    </message>
+    <message>
+        <source>User name or email address</source>
+        <translation>Nom d’utilisateur ou adresse e-mail</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>New password (empty: unchanged)</source>
+        <translation>Nouveau mot de passe (vide&#xa0;: inchangé)</translation>
+    </message>
+    <message>
+        <source>New password, empty to leave it unchanged</source>
+        <translation>Nouveau mot de passe, vide pour ne pas le changer</translation>
+    </message>
+    <message>
+        <source>Show the password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Générer</translation>
+    </message>
+    <message>
+        <source>Generate a password</source>
+        <translation>Générer un mot de passe</translation>
+    </message>
+    <message>
+        <source>Length:</source>
+        <extracomment>The number of characters of a generated password.</extracomment>
+        <translation>Longueur&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Length of the password</source>
+        <translation>Longueur du mot de passe</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symboles</translation>
+    </message>
+</context>
+<context>
     <name>Editor</name>
     <message>
         <source>Zoom Out</source>
@@ -12194,6 +12367,14 @@
     <message>
         <source>Keep “.%1”</source>
         <translation>Garder «&#xa0;.%1&#xa0;»</translation>
+    </message>
+</context>
+<context>
+    <name>Fact</name>
+    <message>
+        <source>%1: %2</source>
+        <comment>%1 names a fact, %2 is its value</comment>
+        <translation>%1&#xa0;: %2</translation>
     </message>
 </context>
 <context>
@@ -16922,6 +17103,54 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <comment>a verb: calls the number typed</comment>
         <translation>Appeler</translation>
     </message>
+    <message>
+        <source>New Password…</source>
+        <translation>Nouveau mot de passe…</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importer…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exporter…</translation>
+    </message>
+    <message>
+        <source>Find a Password</source>
+        <translation>Rechercher un mot de passe</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Hide Password</source>
+        <translation>Masquer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Show Password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Copy Password</source>
+        <translation>Copier le mot de passe</translation>
+    </message>
+    <message>
+        <source>Copy User Name</source>
+        <translation>Copier le nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Open Site</source>
+        <translation>Ouvrir le site</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Modifier…</translation>
+    </message>
+    <message>
+        <source>Check Passwords</source>
+        <translation>Vérifier les mots de passe</translation>
+    </message>
 </context>
 <context>
     <name>GoToFolderPanel</name>
@@ -20661,6 +20890,90 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>ImportSheet</name>
+    <message>
+        <source>Import 1 Password?</source>
+        <translation>Importer 1 mot de passe&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Import %n Passwords?</source>
+        <translation>
+            <numerusform>Importer %n mot de passe&#xa0;?</numerusform>
+            <numerusform>Importer %n mots de passe&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing to Import</source>
+        <translation>Rien à importer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n added.</source>
+        <translation>
+            <numerusform>%n ajouté.</numerusform>
+            <numerusform>%n ajoutés.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n changed: the file’s password takes the place of the Vault’s.</source>
+        <translation>
+            <numerusform>%n modifié&#xa0;: le mot de passe du fichier remplace celui du Coffre.</numerusform>
+            <numerusform>%n modifiés&#xa0;: les mots de passe du fichier remplacent ceux du Coffre.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n left out.</source>
+        <translation>
+            <numerusform>%n laissé de côté.</numerusform>
+            <numerusform>%n laissés de côté.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importer</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuer</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation>Ajouté</translation>
+    </message>
+    <message>
+        <source>Password changed</source>
+        <translation>Mot de passe modifié</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>Déjà présent</translation>
+    </message>
+    <message>
+        <source>Twice in the file</source>
+        <translation>En double dans le fichier</translation>
+    </message>
+    <message>
+        <source>User name too long</source>
+        <translation>Nom d’utilisateur trop long</translation>
+    </message>
+    <message>
+        <source>No password to keep</source>
+        <translation>Aucun mot de passe à garder</translation>
+    </message>
+    <message>
+        <source>Not a website</source>
+        <translation>Pas un site web</translation>
+    </message>
+    <message>
+        <source>What the import does</source>
+        <translation>Ce que fait l’importation</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3</source>
+        <comment>a site, a user name, and what happens to them</comment>
+        <translation>%1, %2, %3</translation>
+    </message>
+</context>
+<context>
     <name>InfoCard</name>
     <message>
         <source>%1 Card</source>
@@ -23843,8 +24156,161 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nom ou numéro</translation>
     </message>
     <message>
+        <source>Passwords</source>
+        <translation>Mots de passe</translation>
+    </message>
+    <message>
+        <source>Search passwords</source>
+        <translation>Rechercher dans les mots de passe</translation>
+    </message>
+    <message>
+        <source>Passwords shown</source>
+        <translation>Mots de passe affichés</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <extracomment>All the passwords, or only those to change after a check; %1 is how many.</extracomment>
+        <translation>Tous</translation>
+    </message>
+    <message>
+        <source>To change (%1)</source>
+        <translation>À changer (%1)</translation>
+    </message>
+    <message>
+        <source>No password found</source>
+        <translation>Aucun mot de passe trouvé</translation>
+    </message>
+    <message>
+        <source>Part of the Vault is locked.</source>
+        <translation>Une partie du Coffre est verrouillée.</translation>
+    </message>
+    <message>
+        <source>Unlock…</source>
+        <translation>Déverrouiller…</translation>
+    </message>
+    <message>
+        <source>Check for easy and reused passwords</source>
+        <translation>Chercher les mots de passe faciles à deviner ou réutilisés</translation>
+    </message>
+    <message>
+        <source>New Password</source>
+        <translation>Nouveau mot de passe</translation>
+    </message>
+    <message>
+        <source>Import and export</source>
+        <translation>Importer et exporter</translation>
+    </message>
+    <message>
+        <source>Choose a password</source>
+        <translation>Choisissez un mot de passe</translation>
+    </message>
+    <message>
+        <source>It stays hidden until you confirm that it is you.</source>
+        <translation>Il reste masqué tant que vous n’avez pas confirmé que c’est vous.</translation>
+    </message>
+    <message>
+        <source>No passwords yet</source>
+        <translation>Aucun mot de passe pour l’instant</translation>
+    </message>
+    <message>
+        <source>Those you save in Sanaga appear here, and those you add here are filled by Sanaga. You can also bring the ones of another browser, from the CSV file it exports.</source>
+        <translation>Ceux que vous enregistrez dans Sanaga paraissent ici, et Sanaga remplit ceux que vous ajoutez ici. Vous pouvez aussi apporter ceux d’un autre navigateur, avec le fichier CSV qu’il exporte.</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importer…</translation>
+    </message>
+    <message>
+        <source>The Vault is locked</source>
+        <translation>Le Coffre est verrouillé</translation>
+    </message>
+    <message>
+        <source>The Vault does not answer</source>
+        <translation>Le Coffre ne répond pas</translation>
+    </message>
+    <message>
+        <source>Opening the Vault…</source>
+        <translation>Ouverture du Coffre…</translation>
+    </message>
+    <message>
+        <source>Your passwords are in it. It usually opens with your session.</source>
+        <translation>Vos mots de passe y sont. Il s’ouvre d’habitude avec votre session.</translation>
+    </message>
+    <message>
+        <source>Your passwords are safe in it. Log out, then log in again if it does not come back.</source>
+        <translation>Vos mots de passe y sont en sécurité. S’il ne revient pas, fermez la session, puis rouvrez-la.</translation>
+    </message>
+    <message>
+        <source>Waiting for you to confirm…</source>
+        <translation>En attente de votre confirmation…</translation>
+    </message>
+    <message>
+        <source>Reading the Vault…</source>
+        <translation>Lecture du Coffre…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exporter…</translation>
+    </message>
+    <message>
+        <source>Delete the password of “%1”?</source>
+        <translation>Supprimer le mot de passe de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Files will ask for it the next time. This can’t be undone.</source>
+        <translation>Fichiers le demandera la prochaine fois. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>Sanaga will no longer fill it. This can’t be undone.</source>
+        <translation>Sanaga ne le remplira plus. Cette action est irréversible.</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Move the File to Trash?</source>
+        <translation>Mettre le fichier à la corbeille&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Passwords added: %1. Changed: %2.</source>
+        <translation>Mots de passe ajoutés&#xa0;: %1. Modifiés&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.</source>
+        <translation>Le fichier contient encore vos mots de passe en clair&#xa0;: quiconque l’ouvre peut les lire. Videz ensuite la corbeille.</translation>
+    </message>
+    <message>
+        <source>Move to Trash</source>
+        <translation>Mettre à la corbeille</translation>
+    </message>
+    <message>
+        <source>Keep the File</source>
+        <translation>Garder le fichier</translation>
+    </message>
+    <message>
+        <source>Export Your Passwords?</source>
+        <translation>Exporter vos mots de passe&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The file holds all of them in clear: anyone, and any app, that opens it can read them. Delete it once it has served.</source>
+        <translation>Le fichier les contient tous en clair&#xa0;: toute personne et toute app qui l’ouvre peut les lire. Supprimez-le dès qu’il a servi.</translation>
+    </message>
+    <message>
+        <source>Choose the file of passwords</source>
+        <translation>Choisir le fichier de mots de passe</translation>
+    </message>
+    <message>
+        <source>CSV files (%1)</source>
+        <translation>Fichiers CSV (%1)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>Export Your Passwords</source>
+        <translation>Exporter vos mots de passe</translation>
     </message>
     <message>
         <source>Plus</source>
@@ -26938,6 +27404,32 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PasswordRow</name>
+    <message numerus="yes">
+        <source>Used for %n sites</source>
+        <translation>
+            <numerusform>Utilisé pour %n site</numerusform>
+            <numerusform>Utilisé pour %n sites</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Easy to guess</source>
+        <translation>Facile à deviner</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Network Places</source>
+        <translation>Emplacements réseau</translation>
+    </message>
+    <message>
+        <source>No user name</source>
+        <translation>Aucun nom d’utilisateur</translation>
+    </message>
+</context>
+<context>
     <name>PastePreview</name>
     <message>
         <source>… and 1 more character</source>
@@ -29436,6 +29928,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Call with your phone, from this computer.</source>
         <translation>Appeler avec votre téléphone, depuis cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>See and change the passwords kept in the Vault.</source>
+        <translation>Voir et modifier les mots de passe gardés dans le Coffre.</translation>
     </message>
 </context>
 <context>
@@ -42363,6 +42859,124 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Settings could not be opened.</source>
         <translation>Les Réglages n’ont pas pu s’ouvrir.</translation>
+    </message>
+</context>
+<context>
+    <name>passwords::PasswordsApp</name>
+    <message>
+        <source>The Vault does not answer.</source>
+        <translation>Le Coffre ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The Vault is locked.</source>
+        <translation>Le Coffre est verrouillé.</translation>
+    </message>
+    <message>
+        <source>The Vault could not do that.</source>
+        <translation>Le Coffre n’a pas pu le faire.</translation>
+    </message>
+    <message>
+        <source>The browser could not be opened.</source>
+        <translation>Le navigateur n’a pas pu être ouvert.</translation>
+    </message>
+    <message>
+        <source>You closed the confirmation. The passwords stay hidden.</source>
+        <translation>Vous avez fermé la confirmation. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>Nothing in this session can ask you to confirm. The passwords stay hidden.</source>
+        <translation>Rien dans cette session ne peut vous demander de confirmer. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>The confirmation is not available on this computer. The passwords stay hidden.</source>
+        <translation>La confirmation n’est pas disponible sur cet ordinateur. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>The confirmation was refused. The passwords stay hidden.</source>
+        <translation>La confirmation a été refusée. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>Password copied. It leaves the clipboard in one minute.</source>
+        <translation>Mot de passe copié. Il quitte le presse-papiers dans une minute.</translation>
+    </message>
+    <message>
+        <source>User name copied.</source>
+        <translation>Nom d’utilisateur copié.</translation>
+    </message>
+    <message>
+        <source>This password is no longer in the Vault.</source>
+        <translation>Ce mot de passe n’est plus dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>The user name or the password is too long, or holds a line break.</source>
+        <translation>Le nom d’utilisateur ou le mot de passe est trop long, ou contient un saut de ligne.</translation>
+    </message>
+    <message>
+        <source>There is already a password for this site and this user name.</source>
+        <translation>Il y a déjà un mot de passe pour ce site et ce nom d’utilisateur.</translation>
+    </message>
+    <message>
+        <source>Type the address of a website, such as example.com.</source>
+        <translation>Saisissez l’adresse d’un site web, par exemple example.com.</translation>
+    </message>
+    <message>
+        <source>The user name is too long, or holds a line break.</source>
+        <translation>Le nom d’utilisateur est trop long, ou contient un saut de ligne.</translation>
+    </message>
+    <message>
+        <source>The password is too long, or holds a line break.</source>
+        <translation>Le mot de passe est trop long, ou contient un saut de ligne.</translation>
+    </message>
+    <message>
+        <source>No password is easy to guess or used for several sites.</source>
+        <translation>Aucun mot de passe n’est facile à deviner ni utilisé pour plusieurs sites.</translation>
+    </message>
+    <message>
+        <source>This file could not be read.</source>
+        <translation>Ce fichier n’a pas pu être lu.</translation>
+    </message>
+    <message>
+        <source>This file is too big to be a list of passwords.</source>
+        <translation>Ce fichier est trop gros pour être une liste de mots de passe.</translation>
+    </message>
+    <message>
+        <source>This file has no columns of addresses and passwords. Export a CSV file from the other browser or password manager.</source>
+        <translation>Ce fichier n’a pas de colonnes d’adresses et de mots de passe. Exportez un fichier CSV depuis l’autre navigateur ou gestionnaire de mots de passe.</translation>
+    </message>
+    <message>
+        <source>This is not a CSV file.</source>
+        <translation>Ce n’est pas un fichier CSV.</translation>
+    </message>
+    <message>
+        <source>There is no password in this file.</source>
+        <translation>Il n’y a aucun mot de passe dans ce fichier.</translation>
+    </message>
+    <message>
+        <source>The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.</source>
+        <translation>Le Coffre a refusé un mot de passe&#xa0;: l’importation s’est arrêtée après %1 ajoutés et %2 modifiés. Le fichier est resté à sa place.</translation>
+    </message>
+    <message>
+        <source>The file is in the Trash. Empty the Trash to delete the passwords it holds.</source>
+        <translation>Le fichier est dans la corbeille. Videz-la pour supprimer les mots de passe qu’il contient.</translation>
+    </message>
+    <message>
+        <source>The file could not be moved to Trash. It still holds your passwords in clear.</source>
+        <translation>Le fichier n’a pas pu être mis à la corbeille. Il contient toujours vos mots de passe en clair.</translation>
+    </message>
+    <message>
+        <source>1 password exported. The file holds it in clear: delete it once it has served.</source>
+        <translation>1 mot de passe exporté. Le fichier le contient en clair&#xa0;: supprimez-le dès qu’il a servi.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords exported. The file holds them in clear: delete it once it has served.</source>
+        <translation>
+            <numerusform>%n mot de passe exporté. Le fichier le contient en clair&#xa0;: supprimez-le dès qu’il a servi.</numerusform>
+            <numerusform>%n mots de passe exportés. Le fichier les contient en clair&#xa0;: supprimez-le dès qu’il a servi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Le fichier n’a pas pu être écrit.</translation>
     </message>
 </context>
 <context>
