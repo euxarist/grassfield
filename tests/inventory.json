@@ -1280,6 +1280,7 @@
  {"path": "tests/unit/phone/tst_phoneapp.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_passwordlogic.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_csv.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_otp.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_passwordsapp.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_confirmation.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_passkeys.cpp", "layer": "logic"},
