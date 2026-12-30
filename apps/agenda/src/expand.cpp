@@ -496,6 +496,9 @@ private:
     // from there on nobody says their hour, and they may be as many days away as that one is (m_away).
     void expand(const Event &e, const QList<const Event *> &moved)
     {
+        // Asked before its zone is worked out, not after: many events share one, and the first of them would be late for all.
+        if (!m_budget->spend())
+            return;
         qint64 changed = std::numeric_limits<qint64>::max();
         m_away = 0;
         const bool lost = !e.start.allDay && (m_zones.isLost(e.start) || m_zones.isLost(e.end));
@@ -540,8 +543,6 @@ private:
             if (add(e, k, date, isSure))
                 ++count;
         };
-        if (!m_budget->spend())
-            return;
         put(e.start, e.start.date, e.start.time, !lost);
         if (e.instance.isValid())
             return; // one occurrence, whatever it says of the others
@@ -759,6 +760,9 @@ QList<Occurrence> occurrences(const QList<Source> &sources, const QTimeZone &her
         ical_set_invalid_rrule_handling_setting(ICAL_RRULE_IGNORE_INVALID);
         icallimit_set(ICAL_LIMIT_RECURRENCE_SEARCH, kMostSearch);
         icallimit_set(ICAL_LIMIT_RRULE_SEARCH, 2000);
+        // The first rule of a process has libical load its calendars, 20 ms: not in the time of the event that has it.
+        const std::unique_ptr<icalrecurrencetype, FreeRule> rule(icalrecurrencetype_new_from_string("FREQ=DAILY"));
+        const std::unique_ptr<icalrecur_iterator, FreeIterator> first(icalrecur_iterator_new(rule.get(), icalOf(QDate(kFirstYear, 1, 1), QTime(0, 0), false)));
         return true;
     }();
     Q_UNUSED(once)

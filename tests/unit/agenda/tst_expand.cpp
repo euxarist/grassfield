@@ -483,6 +483,25 @@ TEST(Many, TheSecondTuesday)
     }
 }
 
+TEST(Many, BesideOthersWithManyZones)
+{
+    // A zone takes longer to make than what one event has at first, and all that follows is for others: the first event of a zone is shown too.
+    Counted work;
+    Budget budget;
+    QList<Source> sources = objects(100, [](int i) {
+        QByteArray all, except;
+        for (int j = 0; j < 10; ++j) {
+            const QByteArray name = "Z " + QByteArray::number(j), time = "T02" + QByteArray::number(10 + j) + QByteArray::number(10 + i % 50);
+            all += customZone(name).replace("T020000", time).replace("16010101", i < 50 ? "16010101" : "16020101");
+            except += "EXDATE;TZID=" + name + ":20270101T000000\r\n";
+        }
+        return all + event("DTSTART:20261230T000000Z\r\n" + except, "x" + QByteArray::number(i));
+    });
+    sources << objects(7, [](int i) { return customZone("Mine") + event("DTSTART;TZID=Mine:20270102T100000\r\nSUMMARY:Mine\r\n", QByteArray::number(i)); });
+    EXPECT_EQ(named(occurrences(sources, kParis, kToday, 7, &budget), "Mine"), 7);
+    EXPECT_FALSE(budget.isWhole());
+}
+
 TEST(Many, InOneObject)
 {
     // An object of a calendar is one event: with many names in it, it has the places of one.
