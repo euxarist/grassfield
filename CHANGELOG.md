@@ -25,6 +25,9 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
   meeting starts. Battery turns Low Power Mode on and off; Weather passes from the hours to the next days; System has a large size, with the disks (Q-174, R-6.19.9).
 - **Your Day**, at the top of the Feed: what goes on, what comes next, the tasks that press and the weather if you show it, in a few sentences made on this computer. A notification can say it in the
   morning, and one comes ten minutes before an event; Settings › Notifications changes both. With a model on this computer, Search sums it up when you ask (Q-174, R-6.19.10 to R-6.19.13, ADR-0116).
+- **Wireless Display.** Show this computer's picture on a television that speaks Google Cast or AirPlay: as one more display, or the same picture. From Settings › Displays, Search ("Connect a Wireless Display") or Quick
+  Settings; it needs one more piece of software, which Settings installs. Nothing searches your network until you open it, and everything goes back when you disconnect. The picture comes a moment late: right for a film or
+  slides, not for a game (Q-174, R-6.23.1 to R-6.23.9, ADR-0118).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 
