@@ -1,0 +1,218 @@
+// The confirmation against a pretend polkit, and the session's lock against a pretend logind, on a private bus (skipped without a dbus-daemon):
+// what is asked of polkit, and what each of its answers means (docs/specs/passwords.md).
+#include "passwordsapp.h"
+
+#include <QCoreApplication>
+#include <QDBusArgument>
+#include <QDBusContext>
+#include <QDBusMessage>
+#include <QDBusMetaType>
+#include <QDBusObjectPath>
+#include <QElapsedTimer>
+#include <QProcess>
+#include <QStandardPaths>
+
+#include <gtest/gtest.h>
+#include <memory>
+
+using namespace passwords;
+using Answer = Confirmation::Answer;
+
+struct PolkitResult
+{
+    bool authorized = false, challenge = false;
+    QMap<QString, QString> details;
+};
+Q_DECLARE_METATYPE(PolkitResult)
+
+QDBusArgument &operator<<(QDBusArgument &argument, const PolkitResult &result)
+{
+    argument.beginStructure();
+    argument << result.authorized << result.challenge << result.details;
+    argument.endStructure();
+    return argument;
+}
+const QDBusArgument &operator>>(const QDBusArgument &argument, PolkitResult &result)
+{
+    argument.beginStructure();
+    argument >> result.authorized >> result.challenge >> result.details;
+    argument.endStructure();
+    return argument;
+}
+
+class FakePolkit : public QObject, protected QDBusContext
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.PolicyKit1.Authority")
+
+public:
+    PolkitResult result;
+    bool broken = false;
+    QStringList asked;
+
+public slots:
+    void CheckAuthorization(const QDBusMessage &call)
+    {
+        QString kind;
+        QVariantMap subject;
+        QMap<QString, QString> details;
+        const QDBusArgument argument = call.arguments().at(0).value<QDBusArgument>();
+        argument.beginStructure();
+        argument >> kind >> subject;
+        argument.endStructure();
+        call.arguments().at(2).value<QDBusArgument>() >> details;
+        asked.append(QStringLiteral("%1 %2 %3 %4 %5 %6 %7")
+                         .arg(call.signature(), kind, subject.value(QStringLiteral("name")).toString() == call.service() ? QStringLiteral("caller") : QStringLiteral("other"),
+                              call.arguments().at(1).toString())
+                         .arg(details.size())
+                         .arg(call.arguments().at(3).toUInt())
+                         .arg(call.arguments().at(4).toString().size()));
+        if (broken)
+            connection().send(call.createErrorReply(QStringLiteral("org.freedesktop.PolicyKit1.Error.Failed"), QStringLiteral("Action is not registered")));
+        else
+            connection().send(call.createReply(QVariant::fromValue(result)));
+    }
+};
+
+class FakeLogind : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.login1.Manager")
+
+public slots:
+    QDBusObjectPath GetSession(const QString &id) { return QDBusObjectPath(id == QLatin1String("auto") ? "/org/freedesktop/login1/session/_31" : "/nothing"); }
+};
+
+class ConfirmationTest : public testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        const QString program = QStandardPaths::findExecutable(QStringLiteral("dbus-daemon"));
+        if (program.isEmpty())
+            GTEST_SKIP() << "no dbus-daemon here";
+        qDBusRegisterMetaType<PolkitResult>();
+        daemon.start(program, {QStringLiteral("--session"), QStringLiteral("--nofork"), QStringLiteral("--print-address=1")});
+        ASSERT_TRUE(daemon.waitForReadyRead(10000));
+        const QString address = QString::fromUtf8(daemon.readLine()).trimmed();
+        mine = std::make_unique<QDBusConnection>(QDBusConnection::connectToBus(address, QStringLiteral("passwords")));
+        system = std::make_unique<QDBusConnection>(QDBusConnection::connectToBus(address, QStringLiteral("system")));
+        ASSERT_TRUE(mine->isConnected() && system->isConnected());
+        system->registerObject(QStringLiteral("/org/freedesktop/PolicyKit1/Authority"), &polkit, QDBusConnection::ExportAllSlots);
+        system->registerObject(QStringLiteral("/org/freedesktop/login1"), &logind, QDBusConnection::ExportAllSlots);
+    }
+    void TearDown() override
+    {
+        mine.reset();
+        // QtDBus closes a connection on a thread of its own and still reaches for what is registered on it: the doubles leave first.
+        if (system) {
+            system->unregisterObject(QStringLiteral("/org/freedesktop/PolicyKit1/Authority"));
+            system->unregisterObject(QStringLiteral("/org/freedesktop/login1"));
+        }
+        system.reset();
+        QDBusConnection::disconnectFromBus(QStringLiteral("passwords"));
+        QDBusConnection::disconnectFromBus(QStringLiteral("system"));
+        daemon.kill();
+        daemon.waitForFinished();
+    }
+
+    static bool until(const std::function<bool()> &done, int ms = 5000)
+    {
+        QElapsedTimer clock;
+        clock.start();
+        while (!done() && clock.elapsed() < ms)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        return done();
+    }
+    Answer ask()
+    {
+        PolkitConfirmation confirmation(*mine);
+        QList<Answer> answers;
+        confirmation.ask([&](Answer answer) { answers.append(answer); });
+        EXPECT_TRUE(until([&] { return !answers.isEmpty(); }));
+        EXPECT_EQ(answers.size(), 1);
+        return answers.value(0, Answer::Unavailable);
+    }
+
+    QProcess daemon;
+    FakePolkit polkit;
+    FakeLogind logind;
+    std::unique_ptr<QDBusConnection> mine, system;
+};
+
+TEST_F(ConfirmationTest, EachAnswerOfPolkit)
+{
+    // Nobody holds polkit's name.
+    EXPECT_EQ(ask(), Answer::Unavailable);
+    ASSERT_TRUE(system->registerService(QStringLiteral("org.freedesktop.PolicyKit1")));
+    polkit.result = {true, false, {{QStringLiteral("polkit.retains_authorization_after_challenge"), QStringLiteral("1")}}};
+    EXPECT_EQ(ask(), Answer::Granted);
+    polkit.result = {false, false, {}};
+    EXPECT_EQ(ask(), Answer::Refused);
+    polkit.result = {false, false, {{QStringLiteral("polkit.dismissed"), QStringLiteral("true")}}};
+    EXPECT_EQ(ask(), Answer::Closed);
+    polkit.result = {false, true, {}};
+    EXPECT_EQ(ask(), Answer::NoSheet);
+    polkit.broken = true;
+    EXPECT_EQ(ask(), Answer::Unavailable);
+    // This process, our action, no detail, with the person's answer awaited.
+    for (const QString &asked : std::as_const(polkit.asked))
+        EXPECT_EQ(asked, QStringLiteral("(sa{sv})sa{ss}us system-bus-name caller org.grassfield.passwords.reveal 0 1 0"));
+    EXPECT_EQ(polkit.asked.size(), 5);
+}
+
+TEST_F(ConfirmationTest, OneQuestionAtATime)
+{
+    ASSERT_TRUE(system->registerService(QStringLiteral("org.freedesktop.PolicyKit1")));
+    polkit.result = {true, false, {}};
+    PolkitConfirmation confirmation(*mine);
+    int first = 0, second = 0;
+    confirmation.ask([&](Answer) { ++first; });
+    confirmation.ask([&](Answer) { ++second; });
+    ASSERT_TRUE(until([&] { return second == 1; }));
+    EXPECT_EQ(first, 0);
+    EXPECT_EQ(polkit.asked.size(), 1);
+}
+
+namespace {
+class NoVault : public Vault
+{
+public:
+    void list(std::function<void(Result, const Contents &)>) override { }
+    void unlock(Done) override { }
+    void secret(const QString &, std::function<void(Result, QByteArray)>) override { }
+    void add(const QString &, const Attributes &, const QByteArray &, Done) override { }
+    void setSecret(const QString &, const QByteArray &, Done) override { }
+    void remove(const QString &, Done) override { }
+};
+} // namespace
+
+TEST_F(ConfirmationTest, TheLockOfThisSessionIsHeard)
+{
+    ASSERT_TRUE(system->registerService(QStringLiteral("org.freedesktop.login1")));
+    NoVault vault;
+    PolkitConfirmation confirmation(*mine);
+    PasswordsApp app(&vault, &confirmation);
+    app.followLock(*mine);
+    int away = 0;
+    QObject::connect(&app, &PasswordsApp::lockedAway, [&] { ++away; });
+    const auto say = [&](const char *path, const char *interface, const char *property, bool value) {
+        QDBusMessage signal = QDBusMessage::createSignal(QString::fromLatin1(path), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("PropertiesChanged"));
+        signal << QString::fromLatin1(interface) << QVariantMap{{QString::fromLatin1(property), value}} << QStringList();
+        system->send(signal);
+        until([] { return false; }, 50);
+    };
+    const char *const mineOnly = "/org/freedesktop/login1/session/_31";
+    ASSERT_TRUE(until([&] {
+        say(mineOnly, "org.freedesktop.login1.Session", "LockedHint", true);
+        return away > 0;
+    }));
+    away = 0;
+    say(mineOnly, "org.freedesktop.login1.Session", "LockedHint", false);
+    say(mineOnly, "org.freedesktop.login1.Session", "IdleHint", true);
+    say(mineOnly, "org.freedesktop.login1.User", "LockedHint", true);
+    say("/org/freedesktop/login1/session/_32", "org.freedesktop.login1.Session", "LockedHint", true);
+    EXPECT_EQ(away, 0);
+}
+
+#include "tst_confirmation.moc"

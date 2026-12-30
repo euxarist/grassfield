@@ -1,0 +1,195 @@
+// Grassfield Passwords' backend (docs/specs/passwords.md; ADR-0114): the passwords that Sanaga and the network places keep in the Vault. A password is
+// read from the Vault only after the person's confirmation, one at a time, and let go as soon as it has served; nothing is written but in the Vault,
+// and nothing goes to the network.
+#pragma once
+
+#include "appearance.h"
+#include "confirmation.h"
+#include "csv.h"
+#include "rowmodel.h"
+#include "vault.h"
+
+#include <QDBusConnection>
+#include <QHash>
+#include <QMimeData>
+#include <QPointer>
+#include <QTimer>
+#include <QUrl>
+#include <QVariantMap>
+
+#include <functional>
+#include <memory>
+
+namespace passwords {
+
+using messages::RowModel;
+
+class PasswordsApp : public AppearanceSettings
+{
+    Q_OBJECT
+    // "opening" (the first answer is awaited), "absent" (no Vault in this session), "locked" or "ready".
+    Q_PROPERTY(QString state READ state NOTIFY changed)
+    // Part of the Vault is locked, though something of it is listed.
+    Q_PROPERTY(bool partly READ partly NOTIFY changed)
+    // The list, without any password: rows {key, kind, title, user, first, easy, uses}. `total`: before the search and the filter.
+    Q_PROPERTY(messages::RowModel *entries READ entries CONSTANT)
+    Q_PROPERTY(int total READ total NOTIFY changed)
+    Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY changed)
+    // The one chosen: {key, kind, site, title, user, profile, changed, easy, uses}; empty when there is none.
+    Q_PROPERTY(QString current READ current WRITE setCurrent NOTIFY changed)
+    Q_PROPERTY(QVariantMap entry READ entry NOTIFY changed)
+    // Its password while it is shown (kShownMs at most), else "".
+    Q_PROPERTY(QString shown READ shown NOTIFY shownChanged)
+    // The person's confirmation is awaited, or the Vault's answer to a long question (the check, an import, an export).
+    Q_PROPERTY(bool waiting READ waiting NOTIFY changed)
+    Q_PROPERTY(bool working READ working NOTIFY changed)
+    // The passwords were checked since the window opened: how many are to change, and the list of these alone.
+    Q_PROPERTY(bool checked READ checked NOTIFY changed)
+    Q_PROPERTY(int flagged READ flagged NOTIFY changed)
+    Q_PROPERTY(bool onlyFlagged READ onlyFlagged WRITE setOnlyFlagged NOTIFY changed)
+    // What an import would do: rows {key, site, user, what} with what = "added", "changed", or why it is skipped (csv.h, or "same").
+    Q_PROPERTY(messages::RowModel *plan READ plan CONSTANT)
+    // The window has the keyboard (Main.qml): a password shows only then.
+    Q_PROPERTY(bool front READ front WRITE setFront NOTIFY changed)
+
+public:
+    static constexpr int kShownMs = 30 * 1000;
+    static constexpr int kCopiedMs = 60 * 1000;
+
+    PasswordsApp(Vault *vault, Confirmation *confirmation, QObject *parent = nullptr);
+    ~PasswordsApp() override;
+
+    QString state() const { return m_state; }
+    bool partly() const { return m_partly; }
+    RowModel *entries() { return &m_rows; }
+    int total() const { return m_entries.size(); }
+    QString query() const { return m_query; }
+    void setQuery(const QString &query);
+    QString current() const { return m_current; }
+    void setCurrent(const QString &id);
+    QVariantMap entry() const;
+    QString shown() const { return m_shown; }
+    bool waiting() const { return m_waiting; }
+    bool working() const { return m_working; }
+    bool checked() const { return m_checked; }
+    int flagged() const;
+    bool onlyFlagged() const { return m_onlyFlagged; }
+    void setOnlyFlagged(bool only);
+    RowModel *plan() { return &m_planRows; }
+    bool front() const { return m_front; }
+    void setFront(bool front);
+
+    // The session's lock (logind's LockedHint, which the shell sets): everything read is let go, and the sheets close.
+    void followLock(const QDBusConnection &system);
+
+    Q_INVOKABLE void unlock();
+    Q_INVOKABLE void openSite();
+    Q_INVOKABLE void copyUser();
+    // After the confirmation.
+    Q_INVOKABLE void reveal();
+    Q_INVOKABLE void conceal();
+    Q_INVOKABLE void copyPassword();
+    Q_INVOKABLE void check();
+    // The confirmation, then editable(): save() is refused without it. An empty password stays the one there is.
+    Q_INVOKABLE void edit();
+    Q_INVOKABLE void save(const QString &user, const QString &password);
+    Q_INVOKABLE void remove();
+    // What is wrong with a login that would be added, "" when nothing is; then add() keeps it.
+    Q_INVOKABLE QString problem(const QString &site, const QString &user) const;
+    Q_INVOKABLE void add(const QString &site, const QString &user, const QString &password);
+    Q_INVOKABLE QString generate(int length, bool symbols) const { return passwords::generate(length, symbols); }
+    // A file: read, compared after the confirmation, then planned(); applyPlan() writes it; dropPlan() lets the passwords go, trash() moves the file.
+    Q_INVOKABLE void readFile(const QUrl &file);
+    Q_INVOKABLE void applyPlan();
+    Q_INVOKABLE void dropPlan();
+    Q_INVOKABLE void trashFile();
+    Q_INVOKABLE void exportTo(const QUrl &file);
+
+    // Tests only.
+    std::function<bool(const QString &program, const QStringList &args)> start;
+    int shownMs = kShownMs;
+    int copiedMs = kCopiedMs;
+
+public slots:
+    void refresh();
+
+signals:
+    void changed();
+    void shownChanged();
+    // One sentence to show: something failed, or was done.
+    void failed(const QString &message);
+    void told(const QString &message);
+    void editable();
+    // A login was added or saved.
+    void kept();
+    void planned(int added, int changed, int skipped);
+    void imported(int added, int changed);
+    // The session locks: the window closes its sheets.
+    void lockedAway();
+
+private slots:
+    void onSessionChanged(const QString &interface, const QVariantMap &values);
+
+private:
+    using Result = Vault::Result;
+    using Next = std::function<void()>;
+    struct Check
+    {
+        bool easy = false;
+        int uses = 1;
+    };
+    struct Change
+    {
+        QString id; // "": added
+        Login login;
+    };
+
+    void confirmed(Next next);
+    void runNext();
+    void setWorking(bool working);
+    void show();
+    void take(const Vault::Contents &contents);
+    const Entry *find(const QString &id) const;
+    const Entry *find(const QString &profile, const QString &site, const QString &user) const;
+    void say(Result result);
+    // The passwords of these entries, one after the other; `each` takes one and may keep it; `done` at the end, or at the first failure.
+    void read(const QStringList &ids, std::function<void(const QString &id, QByteArray &secret)> each, std::function<void(Result)> done, int at = 0);
+    void compare(const std::shared_ptr<CsvLogins> &file);
+    void applyNext(int at, int added, int changed);
+    void copy(const QString &text, bool secret);
+    void uncopy();
+
+    Vault *m_vault;
+    Confirmation *m_confirmation;
+    QString m_state = QStringLiteral("opening");
+    bool m_partly = false;
+    QList<Entry> m_entries;
+    QHash<QString, Check> m_checks;
+    RowModel m_rows;
+    RowModel m_planRows;
+    QString m_query;
+    QString m_current;
+    QString m_shown;
+    QString m_editing;
+    // The attributes of a login just kept: the next list chooses it.
+    Attributes m_wanted;
+    bool m_front = false;
+    bool m_waiting = false;
+    bool m_working = false;
+    bool m_checked = false;
+    bool m_onlyFlagged = false;
+    Next m_next;
+    bool m_granted = false;
+    // Each lock of the session starts another turn; an answer asked for before it is dropped. m_look: the same for each password hidden.
+    int m_turn = 0;
+    int m_look = 0;
+    int m_list = 0;
+    QTimer m_grantTimer;
+    QTimer m_shownTimer;
+    QTimer m_copyTimer;
+    QPointer<QMimeData> m_copied;
+    QList<Change> m_changes;
+    QString m_file;
+};
+
+} // namespace passwords

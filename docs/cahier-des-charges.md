@@ -526,6 +526,20 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.19.12** **Un modèle de cet ordinateur peut le dire en peu de mots**, seulement quand la personne le demande, depuis la vue qui montre le texte entier. Jamais de lui-même, jamais par un service d'Internet.
 - **R-6.19.13** **Les avis sont peu nombreux** : un par matin si la personne le veut (éteint d'origine), un avant chaque événement (dix minutes, réglable, ou jamais), avec « Rejoindre » pour une réunion. Calme les retient comme les autres.
 
+### 6.20 Mots de passe (ADR-0114)
+
+*Ajouté* : une app pour voir, corriger, créer et transporter les mots de passe que Sanaga enregistre et remplit. Ils sont et restent dans le Coffre. Le détail est dans `docs/specs/passwords.md`.
+
+- **R-6.20.1** **Une seule place : le Coffre.** L'app ne garde rien à elle : ce qu'on y ajoute ou modifie est ce que Sanaga remplit, et ce que Sanaga enregistre y paraît. Seuls les mots de passe des sites et des emplacements réseau sont listés ; les secrets propres à Sanaga et ceux des autres apps ne le sont jamais.
+- **R-6.20.2** **Rien ne se montre sans une confirmation.** Afficher, copier, modifier ou exporter un mot de passe demande d'abord le mot de passe de la session, dans la feuille d'authentification de Grassfield. L'app ne le voit pas. Refusée, fermée ou impossible, la confirmation ne donne rien, et la fenêtre le dit.
+- **R-6.20.3** **Affiché peu de temps.** Trente secondes au plus, et jamais dans une fenêtre qui n'a plus le clavier ni dans une session verrouillée. La copie est marquée pour que l'historique ne la garde pas, et quitte le presse-papiers après une minute.
+- **R-6.20.4** **La liste ne contient aucun mot de passe**, et la fenêtre est noire dans une capture ou un partage d'écran.
+- **R-6.20.5** **Un générateur** propose un mot de passe : une longueur, des symboles ou non, le hasard du système.
+- **R-6.20.6** **Facile à deviner, utilisé pour plusieurs sites** : l'app le dit quand on le lui demande, après la confirmation, par un calcul fait ici, jamais écrit et jamais envoyé.
+- **R-6.20.7** **Aucun réseau.** Ni icône de site, ni recherche de fuite, ni synchronisation cachée.
+- **R-6.20.8** **Importer** un fichier CSV d'un navigateur ou de Bitwarden montre d'abord ce qui sera ajouté, modifié ou laissé, puis propose de mettre à la corbeille ce fichier, qui contient les mots de passe en clair. **Exporter** le dit avant d'écrire.
+- **R-6.20.9** **Une liste vide dit comment elle se remplit**, et un Coffre verrouillé s'ouvre par un seul bouton.
+
 ---
 
 ## 7. Comportements et interactions

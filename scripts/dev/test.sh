@@ -295,13 +295,14 @@ done
 # The shard (of 4) of each suite, balanced by the wall time of the first CI run (2026-11-24, build plus both runs, minutes):
 # files 20, store 18, activity 18, portal 10, settings 8, menu-bridge 7, prompter ~5 (cut off), stack-helper 4, wallpaper-tool 3,
 # memos 2, clipboard-helper 2, the rest 1 each (screenshot, timezones, terminal, connect, messages and phone, added with the capture suite,
-# the palette, the Terminal, Connect, Phone and the agenda, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
+# the palette, the Terminal, Connect, Phone, Passwords and the agenda, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
 # (every suite should be listed; one that is not goes to its position K mod N) and keep the sums even.
 declare -A gtest_shard4=(
   [tests/unit/files]=0 [tests/unit/preview]=0 [tests/unit/secrets-handover]=0 [tests/unit/backup]=0 [tests/unit/portal-settings]=0 [tests/unit/memos]=0 [tests/unit/agenda]=0
   [tests/unit/store]=1 [tests/unit/menu-bridge]=1 [tests/unit/timezones]=1 [tests/unit/drawing]=1
   [tests/unit/terminal]=1 [tests/unit/connect]=1
   [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2 [tests/unit/messages]=2 [tests/unit/phone]=2
+  [tests/unit/passwords]=2
   [tests/unit/portal]=3 [tests/unit/settings]=3 [tests/unit/wallpaper-tool]=3 [tests/unit/clipboard-helper]=3 [tests/unit/screenshot]=3
   [tests/unit/grassland]=3
 )
@@ -437,6 +438,11 @@ gtest_suite tests/unit/messages "apps/messages/build-direct.sh --tests >/dev/nul
 # on its own D-Bus daemon (skipped where the sandbox has no Unix sockets). Built twice: plain, then with ASan and UBSan.
 gtest_suite tests/unit/phone "apps/phone/build-direct.sh --tests >/dev/null && apps/phone/build-direct.sh --tests --asan" \
   ".dev/build/phone-unit-tests --gtest_brief=1" ".dev/build/phone-unit-tests-asan --gtest_brief=1"
+# Grassfield Passwords (ADR-0114): which items of the Vault are listed, the generator, the CSV files, the backend with a pretend Vault and a
+# pretend confirmation, and polkit's answers on a D-Bus daemon of its own (skipped where the sandbox has no Unix sockets). Built twice: plain,
+# then with ASan and UBSan. The real gnome-keyring is tests/integration/passwords_vault.sh.
+gtest_suite tests/unit/passwords "apps/passwords/build-direct.sh --tests >/dev/null && apps/passwords/build-direct.sh --tests --asan" \
+  ".dev/build/passwords-unit-tests --gtest_brief=1" ".dev/build/passwords-unit-tests-asan --gtest_brief=1"
 # grassfield-menu-bridge logic (menu/1 validation, DBusMenu layout mapping, mnemonics, guards). The peer-to-peer D-Bus
 # case skips itself inside the sandbox (no Unix sockets).
 # Built twice: plain, then with ASan and UBSan.

@@ -1,0 +1,106 @@
+# Grassfield Passwords (`apps/passwords`)
+
+Cahier des charges section 6.20 (Q-174), ADR-0114. The passwords that Sanaga keeps in the Vault, and those of the network places: seen, copied, changed, made,
+checked, brought in and taken out. The Vault is the Secret Service (gnome-keyring in a Grassfield session): the app keeps nothing of its own.
+
+## Goals
+
+- See and correct what the browser saved, without the browser.
+- Make a good password, and find the bad ones.
+- Bring the passwords of another browser, and take them away.
+- Show nothing to somebody who only finds the session open.
+
+## Requirements
+
+- **PW-1. What is listed.** Two searches of the Secret Service, and nothing else: `application=sanaga`, and the schema `org.grassfield.NetworkPassword`
+  (`passwordlogic.cpp` `searches()`). Of Sanaga's items only those whose `site` is an `http` or `https` address: its own secrets (`https://api.anthropic.com`,
+  `sanaga://sync`, `sanaga-mcp:…`) are never listed, counted, checked or exported. The list shows the site, the user name and the group; it never holds a password.
+- **PW-2. One login, two programs.** A login added here has the four attributes and the label Sanaga writes (`application`, `profile`, `site`, `user`; the main
+  profile is an empty text), so Sanaga fills it once it has read its list again (at its start, or when its own page of passwords opens); a password changed here is filled at once. `site` is the origin,
+  `https://host[:port]`, from whatever address is typed. An edit of the password alone writes into the same item: its attributes and its label stay. The Secret Service has no change
+  of a user name: another item is added with the other attributes as they were, then the old one is deleted. The site is not editable.
+- **PW-3. The confirmation.** Before a password is shown, copied, edited, checked, compared (an import) or exported: see "The confirmation". Adding, deleting (which asks first), copying a user name and
+  opening the site need none.
+- **PW-4. Shown.** 30 s at most, and hidden at once when the window loses the keyboard, is minimized or closed, when another password is chosen and when the session locks. It is a text that cannot
+  be selected; a screen reader says it while it shows.
+- **PW-5. Copied.** With the hint `x-kde-passwordManagerHint=secret` (no clipboard history keeps it, ADR-0034 and ADR-0101), taken back after 60 s if the clipboard still holds it, and when
+  the app quits.
+- **PW-6. The generator.** 8 to 64 characters (20), with or without symbols. Each character is drawn from the kernel's random source (`getrandom`); a byte that would favour some characters is
+  drawn again, and so is a whole password that lacks one of its kinds. `l`, `I`, `O`, `0` and `1` are left out. The symbols are `!#$%&*+-=?@_`.
+- **PW-7. Easy to guess, used for several sites.** On request, after the confirmation: see below. The result stays in memory until the window closes, the session locks or the list changes.
+- **PW-8. No network.** No icon of a site, no check against lists of leaked passwords, no synchronisation (ADR-0114, 7). Open gives the address to the default browser.
+- **PW-9. Bounds.** What comes from the Vault or a file is shown as plain text; a CSV file is read within bounds. A user name (256 characters) and a password (1024) are on one
+  line: a line feed would make two lines of the list that Sanaga reads.
+- **PW-10. One window and one instance.**
+
+## The window
+
+860 × 600 px, 620 × 400 at least (`passwords.*` tokens). On the left the search (site and user name, without case or accents), the list, and the network places under their name.
+On the right the password chosen: its site (Open), its user name (Copy), the password (Show or Hide, Copy), when it was changed, the browser's profile when it is not the main one, then Edit… and
+Delete…. A network place has no Edit: Files asks for the new password itself. In a narrow window each value has a line of its own. The toolbar has Check Passwords, New Password and a menu (Import…, Export…).
+
+| State | What it says | What it offers |
+|---|---|---|
+| `opening` | Opening the Vault… | |
+| `absent`: nothing answers for the Secret Service | The Vault does not answer | Try Again |
+| `locked` | The Vault is locked | Unlock…, which has the session's own sheet ask for its password |
+| `ready`, empty | No passwords yet, and how they arrive | Import… |
+| `ready` | the list | |
+
+After a check the list can show only the passwords to change, each with a sign and words: "Used for 3 sites", "Easy to guess".
+
+Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new password, Ctrl+Shift+C to copy the password chosen, Delete to delete it (it asks), Ctrl+W to close. Return never shows a password.
+
+## The confirmation
+
+The polkit action `org.grassfield.passwords.reveal` (`packaging/passwords/org.grassfield.passwords.policy`: never for a remote or an inactive session, `auth_self_keep` for the active one). The app asks polkit
+with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
+with PAM. No password of the account passes through the app.
+
+- polkit is asked each time. It keeps a yes a few minutes for this process alone, and answers at once meanwhile.
+- The sheet takes the keyboard from the window. What was asked for happens once the window has the keyboard again, within 30 s; later, it is asked again.
+- Refused, closed, no agent, no polkit or no action installed: nothing is read from the Vault, and the window says which it was.
+
+**What it does not protect from.** A program that runs as the same person asks the Secret Service itself: gnome-keyring answers any program of the session while the Vault is open. The confirmation is for the
+person who sits at an open session, not for a program (ADR-0114, 3).
+
+## Easy to guess
+
+A local estimate, not a promise (`passwordlogic.cpp` `guessBits`). The password is read from the left and its steps are counted: a character is one step, and none when it follows from the one before it (the same, the next or
+the previous one of the alphabet or the digits, its neighbour on a QWERTY or an AZERTY row); a word of a list of about fifty common ones, the user name or a part of the site's name is one step for its whole length, capitals and usual
+swaps (`@` for `a`, `0` for `o`) set aside. Each step is worth log2 of the characters it could be (26 small letters, 26 capitals, 10 digits, 33 signs, 100 others, for the kinds the password uses). Under 50 bits the password is easy to
+guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random among all kinds are not.
+
+"Used for 3 sites" counts the different sites with the same password. Two passwords are compared by an HMAC-SHA-256 whose key is drawn for that check and forgotten with it.
+
+## Import and export
+
+- **Read**: Chromium and Chrome (`name,url,username,password,note`), Firefox (`url,username,password,…`) and Bitwarden (`…,type,…,login_uri,login_username,login_password,…`), by the names of their columns. UTF-8, 4 MiB,
+  10 000 lines, 64 columns, 16 384 characters a field at most: past a bound nothing is taken. Bitwarden's several addresses make several logins.
+- **Said before anything is written**, line by line: added, password changed (the same site and user name are in the Vault's main profile with another password), or left, and why: the same password is there already, not a website's address,
+  no password that can be kept, a user name that cannot be kept, twice in the file (the first is taken).
+- **Then** the app offers to move the file to Trash: it holds the passwords in clear, and so does the Trash until it is emptied.
+- **Written**: `name,url,username,password`, for its owner alone (mode 0600), after a warning and the confirmation. The logins of every profile are in it; the network places are not. A spreadsheet may read a field that begins with `=` as a formula: the
+  fields are written as they are, since a password changed would be a password lost.
+
+## Interfaces
+
+- The Secret Service through libsecret, asynchronously, over an encrypted session. A call is never cancelled: it may hold the prompt that unlocks the Vault (ADR-0035, decision 9-50).
+- `org.freedesktop.PolicyKit1.Authority.CheckAuthorization` on the system bus; `org.freedesktop.login1`: the session's `LockedHint`, which the shell sets.
+- The session bus name `org.grassfield.Passwords` (`Activate(token)`): a second launch brings the window forward.
+- The global menu: File, Edit and Password.
+- `GRASSFIELD_PASSWORDS_QML` in a development run, which is refused on any bus but a private test one.
+
+## The process
+
+Not dumpable, so without a core file (once the desktop portal has seen it, before anything is read from the Vault: `main.cpp` says why); the debug output of the two D-Bus libraries off. The class is in the list of windows that captures and screen sharing leave black
+(`shell/services/protected-classes.txt`). A password is asked for one at a time, only when it serves, and what the app holds of it is overwritten after. What Qt and QML copy on the way to the screen or the clipboard is freed, not overwritten.
+
+## Non-goals
+
+Passkeys (studied apart: an entry has a `kind`, so that a second one can be listed), a synchronisation of its own, notes, cards and one-time codes, filling in other browsers, sharing with somebody, a check against leaks.
+
+## Tests
+
+`tests/unit/passwords` (the rules, hostile CSV files, the backend with a pretend Vault and a pretend confirmation, polkit's answers on a private bus), `tests/integration/passwords_vault.sh` (the real gnome-keyring, with items made as Sanaga makes them),
+`tests/unit/tst_passwords.qml` (the window), `tests/unit/tst_clipboard.qml` and `tests/security/screenshare_rules.sh` (the protected class).

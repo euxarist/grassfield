@@ -1,0 +1,69 @@
+// The rules of Grassfield Passwords that need no Vault and no window (docs/specs/passwords.md; ADR-0114): which items of the Vault are listed, the
+// address a login is kept under, how easy a password is to guess, and the generator.
+#pragma once
+
+#include <QByteArray>
+#include <QList>
+#include <QMap>
+#include <QString>
+
+#include <functional>
+
+namespace passwords {
+
+using Attributes = QMap<QString, QString>;
+
+// An item of the Vault without its password, as the Secret Service gives it.
+struct Item
+{
+    QString id; // its object path
+    Attributes attributes;
+    QString label;
+    qint64 changed = 0; // seconds since 1970
+    bool locked = false;
+};
+
+// An item this app lists. `kind` is open: "login" (a website's, the one Sanaga fills) and "network" (a network place's, read and delete only).
+struct Entry
+{
+    QString id;
+    QString kind;
+    QString site; // a login: "https://host[:port]"; a network place: "smb://host"
+    QString user;
+    QString profile; // the browser's profile, "" for the main one
+    Attributes attributes;
+    qint64 changed = 0;
+};
+
+// The searches that find what this app may list, and nothing else.
+QList<Attributes> searches();
+// False: the item is not this app's to show (Sanaga's own secrets, what is not a website, another program's item).
+bool entryOf(const Item &item, Entry *entry);
+
+// "https://host[:port]" as Sanaga keeps a login, from an address as it is typed or as a file gives it ("example.com/login"); "" when it is no website's.
+QString siteOf(const QString &text);
+// The four attributes of a login of the browser's main profile, and the label Sanaga writes.
+Attributes loginAttributes(const QString &site, const QString &user);
+QString loginLabel(const Attributes &attributes);
+// A user name or a password that can be kept: within the bound, on one line, without a control character.
+constexpr int kMaxUser = 256;
+constexpr int kMaxPassword = 1024;
+bool keepable(const QString &text, int most);
+
+// Few enough guesses: under kEasyBits by the measure of docs/specs/passwords.md section "Easy to guess".
+constexpr double kEasyBits = 50;
+double guessBits(const QString &password, const QString &user, const QString &site);
+
+// A password of `length` characters from `random` (fills a buffer; false: no random source, and the answer is ""). Every character is drawn
+// without bias, and the whole is drawn again until it holds each kind of character. Look-alikes (l, I, O, 0, 1) are left out.
+constexpr int kMinLength = 8;
+constexpr int kMaxLength = 64;
+using Random = std::function<bool(void *, size_t)>;
+bool systemRandom(void *to, size_t size);
+QString generate(int length, bool symbols, const Random &random = systemRandom);
+
+// Overwrites a text of ours before it is let go. A copy that Qt, QML or another holder made is out of reach (ADR-0114).
+void wipe(QString &text);
+void wipe(QByteArray &bytes);
+
+} // namespace passwords

@@ -21,6 +21,9 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
   (`docs/specs/notifications.md`, `History.serialize`). The Feed shows its words until the session ends; at the next login it shows the app,
   the phone and a generic line. A file of an earlier version that holds such words gives none back and is rewritten without them at the
   next login.
+- PV6. **The Passwords app keeps no copy and asks nobody.** It has no network code: no icon of a site, no query to a list of leaked passwords. What it finds easy to
+  guess or used twice stays in its memory. The passwords stay in the Vault; the two files that hold some in clear, an import and an export, are the person's, and the
+  app says so (`docs/specs/passwords.md`, ADR-0114).
 
 - PV6. **Agenda** (`docs/specs/agenda.md`): nothing without an account. Of an event, only what the notice names is kept: a description or another person's
   address read from a server is dropped before anything is written (`apps/agenda/src/ical.cpp` `reduce`). A password goes to the server the person typed

@@ -1,0 +1,47 @@
+// The CSV files that browsers and password managers write (docs/specs/passwords.md section "Import and export"): read within bounds, compared with
+// what the Vault holds, and written. The file is untrusted text; it holds passwords in clear.
+#pragma once
+
+#include "passwordlogic.h"
+
+#include <QList>
+#include <QString>
+
+namespace passwords {
+
+constexpr qint64 kMaxFile = 4 * 1024 * 1024;
+constexpr int kMaxRows = 10000;
+constexpr int kMaxFields = 64;
+constexpr int kMaxField = 16 * 1024;
+
+struct Login
+{
+    QString site;
+    QString user;
+    QString password;
+};
+
+struct CsvLogins
+{
+    // "" when it was read; else "big" (past a bound), "text" (not UTF-8 text, or its quotes do not close) or "columns" (no address or no password column).
+    QString error;
+    QList<Login> logins;
+    // Why the other lines are not kept: "site" (no website's address), "password" (none, or one that cannot be kept), "user", "twice" (the first of
+    // the file is kept). {the address as the file gives it, bounded; the user; the reason}
+    struct Skipped
+    {
+        QString site, user, why;
+    };
+    QList<Skipped> skipped;
+};
+
+// Chromium and Chrome (name,url,username,password,note), Firefox (url,username,password,…) and Bitwarden (…,type,…,login_uri,login_username,
+// login_password,…): the columns are found by their names.
+CsvLogins readCsv(const QByteArray &bytes);
+
+// The same columns as Chromium's, which the browsers and Sanaga read back.
+QByteArray writeCsv(const QList<Login> &logins);
+
+void wipe(QList<Login> &logins);
+
+} // namespace passwords
