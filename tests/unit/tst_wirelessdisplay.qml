@@ -64,6 +64,16 @@ TestCase {
         compare(marks([["\u00e9", "TV", ""], ["\u00e8", "TV", ""]]), ["TV 1", "TV 2"]);
     }
 
+    // What nobody sees is not in a name: two that look the same are told apart, and one of nothing else is the model's.
+    function test_whatNobodySees() {
+        const unseen = [0x200b, 0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2060, 0x2066, 0x2067, 0x2068, 0x2069, 0xfeff].map(c => String.fromCharCode(c));
+        for (const c of unseen) {
+            const list = Logic.read(told([{id: "a-12ab", name: "Salon", model: "TV", protocol: "chromecast"}, {id: "b-99cd", name: c + "Sa" + c + "lon" + c, model: "T" + c + "V", protocol: "chromecast"}, {id: "c", name: c + c, model: "Box", protocol: "chromecast"}])).receivers;
+            compare(list.map(r => [r.name, r.model, r.mark]).sort(), [["Box", "Box", ""], ["Salon", "TV", "12AB"], ["Salon", "TV", "99CD"]], c.charCodeAt(0).toString(16));
+        }
+        compare(Logic.read(told([{id: "a", name: "\u200b".repeat(500) + "Salon", model: "", protocol: "chromecast"}])).receivers[0].name, "Salon", "taken out before the length is bounded");
+    }
+
     // What it says is put together in lines, within bounds: a line of 256 K characters, four million characters and 2048 lines a second.
     function test_whatItSaysIsBounded() {
         let h = Logic.take(null, "one\ntw", 1000);

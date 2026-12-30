@@ -128,7 +128,7 @@ Dialog {
     // Which app asks is not known for certain (a program names itself), but for our own: then it is said, and beside one being connected too (SP11b).
     message: root.asker === "ours" ? qsTr("The wireless display you are connecting asks for your screen. Choose what it can see.")
         : !root.beside ? qsTr("An app wants to share your screen. Choose what it can see.")
-        : root.asker === "other" ? qsTr("An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting, which comes after.")
+        : root.asker === "other" ? qsTr("An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting.")
         : qsTr("An app wants to share your screen. Choose what it can see. It may not be the wireless display you are connecting.")
     sheet: true
     panelWidth: Tokens.panelSharePickerWidth

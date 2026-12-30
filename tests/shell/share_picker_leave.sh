@@ -12,7 +12,7 @@
 #   4b another program asks just after the click, ours a moment later: the picker is the other program's, nothing chosen, and ours is answered after;
 #   5 a request that did not come from the portal, with our process's name in its session: the picker, nothing chosen; the leave is gone;
 #   6 two requests wait: which one the picker is for is not known, so the picker opens, nothing chosen;
-#   7 the leave ends by itself after leaveMs; a display that is not there is never answered; the session locked: cancelled;
+#   7 the leave ends by itself after leaveMs, what the picker says of the display being connected only once it is; a display that is not there is never answered; the session locked: cancelled;
 #   8 a call sent to something else than xdph waits for nothing and stops nothing; nor does what waited at an xdph that ended;
 #   9 our own program is never given a choice that lasts, whatever is ticked and asked; another program is, while ours runs.
 # Prints PASS/FAIL, exits non-zero on failure.
@@ -224,12 +224,26 @@ check shown
 press
 app direct
 ipc probe allow GF-WIRELESS "$app" >/dev/null
+ipc probe runs "$app" >/dev/null
 sleep 10.2
+"${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >/dev/null 2>&1 &
+desc="7 10 s after the click, the display still connecting (its code is typed): another program's picker says that it is not the display"
+check shown
+check test "$(panel)/$(state '%(leave)s')" == "[] not it/False"
+press
 go
-desc="7 10 s after the click the leave is over"
+desc="7 10 s after the click the leave is over: the picker, for ours too"
+check shown
+check test "$(panel)" == "[] ours"
+press
+answered >/dev/null
+ipc probe connected >/dev/null
+"${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >/dev/null 2>&1 &
+desc="7 the display is connected: another program's picker as for any app"
 check shown
 check test "$(panel)" == "[] -"
 press
+ipc probe runs 0 >/dev/null
 app direct
 ipc probe allow GF-WIRELESS "$app" >/dev/null
 ipc probe lock on >/dev/null
@@ -269,6 +283,7 @@ go
 desc="8 ... and ours is answered by the new one"
 check test "$(answered)" == "$ours"
 
+ipc probe connected >/dev/null
 # 9: no leave, and our own program's request: the person answers, and it does not last.
 box() { ipc probe panel | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["now"]["offered"])'; }
 for keep in x 1 2; do

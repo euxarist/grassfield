@@ -9,7 +9,8 @@ Cahier des charges § 6.23; decision: ADR-0118. Service: `shell/services/Wireles
 - **WD2** Only receivers that can show a display are listed: Google Cast and AirPlay. Loudspeakers and players of files, which the engine finds too, are left out; those that speak Google Cast by the model they announce
   (section 10). A name and a model come from the
   network: plain text, 64 characters at most, 32 receivers at most. The interface names Google Cast, and calls the others "televisions without Google Cast"; the search words
-  know them by the name people type. Two that say the same of themselves are told apart by the end of the number the engine gives each ("ends in 1A2B"); it gives no address. Those without Google Cast are listed when
+  know them by the name people type. Two that say the same of themselves are told apart by the end of the identifier each announces ("ends in 1A2B"). A receiver chooses its own
+  identifier, as it chooses its name: the mark only tells two lines of the list apart (section 10). Characters that nobody sees (zero width, direction marks) are taken out of the names. Those without Google Cast are listed when
   `doubletake` is installed or can be.
 - **WD3** The words say the delay before the choice: "right for a film or slides, not for a game".
 
@@ -67,7 +68,7 @@ Cahier des charges § 6.23; decision: ADR-0118. Service: `shell/services/Wireles
   the ports, "to your local network".
 - **WD20** The search is Avahi's (mDNS), and a question to the network for the devices that play files (SSDP, to 239.255.255.250 port 1900; the engine listens for the answers on UDP 47831), both only while the panel shows the list. Without Avahi the panel says that the network cannot be searched.
 - **WD21** With Google Cast the engine makes its own sound output the default one: the sound of the **whole computer** goes to the receiver, calls included, and comes back here at the end. Where that cannot be done it is heard in
-  both places. With AirPlay it stays here. The panel says which. At its pairing an AirPlay receiver is told this computer's name.
+  both places. With AirPlay it stays here. The panel says which. An AirPlay receiver is told this computer's name, with a code or without: it is in the request that opens the session (`doubletake` 0.7.0).
 
 ## 7. Locked session
 
