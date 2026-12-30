@@ -98,11 +98,17 @@ void search(const Attributes &wanted, bool mayAsk, bool withKey, std::function<v
 
 using Answer = std::function<void(bool)>;
 
+void wipe(QByteArray &text)
+{
+    OPENSSL_cleanse(text.data(), std::size_t(text.size()));
+}
+
 } // namespace
 
 QByteArray encoded(const Bytes &bytes)
 {
-    return QByteArray(reinterpret_cast<const char *>(bytes.data()), qsizetype(bytes.size())).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+    // Read where they are.
+    return QByteArray::fromRawData(reinterpret_cast<const char *>(bytes.data()), qsizetype(bytes.size())).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
 }
 
 std::optional<Bytes> decoded(const QByteArray &text)
@@ -110,24 +116,29 @@ std::optional<Bytes> decoded(const QByteArray &text)
     auto result = QByteArray::fromBase64Encoding(text, QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals | QByteArray::AbortOnBase64DecodingErrors);
     if (!result)
         return std::nullopt;
-    const Bytes bytes(result.decoded.begin(), result.decoded.end());
-    result.decoded.fill('\0');
-    return bytes;
+    Bytes bytes(result.decoded.cbegin(), result.decoded.cend());
+    wipe(result.decoded);
+    return bytes; // moved: not const
 }
 
 QByteArray pack(const Item &item)
 {
     const Account &a = item.account;
-    QByteArray text = encoded(item.key.get());
+    const QByteArray names = QJsonDocument(QJsonObject{{QStringLiteral("site"), QString::fromStdString(item.site)},
+                                                       {QStringLiteral("credential"), QString::fromLatin1(encoded(a.credential))},
+                                                       {QStringLiteral("user"), QString::fromLatin1(encoded(a.user))},
+                                                       {QStringLiteral("name"), QString::fromStdString(a.name)},
+                                                       {QStringLiteral("displayName"), QString::fromStdString(a.displayName)},
+                                                       {QStringLiteral("title"), QString::fromStdString(a.title)},
+                                                       {QStringLiteral("created"), qint64(a.created)}})
+                                 .toJson(QJsonDocument::Compact);
+    QByteArray key = encoded(item.key.get());
+    QByteArray text;
+    text.reserve(key.size() + 1 + names.size()); // it never grows, which would leave a copy behind
+    text += key;
     text += '\n';
-    text += QJsonDocument(QJsonObject{{QStringLiteral("site"), QString::fromStdString(item.site)},
-                                      {QStringLiteral("credential"), QString::fromLatin1(encoded(a.credential))},
-                                      {QStringLiteral("user"), QString::fromLatin1(encoded(a.user))},
-                                      {QStringLiteral("name"), QString::fromStdString(a.name)},
-                                      {QStringLiteral("displayName"), QString::fromStdString(a.displayName)},
-                                      {QStringLiteral("title"), QString::fromStdString(a.title)},
-                                      {QStringLiteral("created"), qint64(a.created)}})
-                .toJson(QJsonDocument::Compact);
+    text += names;
+    wipe(key);
     return text;
 }
 
@@ -209,7 +220,7 @@ void write(const Item &item, std::function<void(bool)> done)
             (*answer)(!failed("keep the passkey", error) && stored);
         },
         new Answer(std::move(done)));
-    secret.fill('\0');
+    wipe(secret); // libsecret has a copy of its own, in memory that is locked and wiped
 }
 
 void remove(const Bytes &credential, std::function<void(bool)> done)
