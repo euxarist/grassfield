@@ -21,6 +21,8 @@ const all = [
     {id: "find-next", name: QT_TRANSLATE_NOOP("Commands", "Find Next"), keys: ["Ctrl+Shift+G", "Meta+G"], repeats: true},
     {id: "find-previous", name: QT_TRANSLATE_NOOP("Commands", "Find Previous"), keys: ["Ctrl+Shift+H", "Meta+Shift+G"], repeats: true},
     {id: "clear", name: QT_TRANSLATE_NOOP("Commands", "Clear"), keys: ["Ctrl+Shift+K", "Meta+K"]},
+    {id: "open-link", name: QT_TRANSLATE_NOOP("Commands", "Open Link…"), keys: []},
+    {id: "copy-link", name: QT_TRANSLATE_NOOP("Commands", "Copy Link…"), keys: []},
 
     {id: "previous-prompt", name: QT_TRANSLATE_NOOP("Commands", "Previous Prompt"), keys: ["Ctrl+Shift+Up"], repeats: true, yields: true},
     {id: "next-prompt", name: QT_TRANSLATE_NOOP("Commands", "Next Prompt"), keys: ["Ctrl+Shift+Down"], repeats: true, yields: true},
@@ -58,6 +60,9 @@ const all = [
     {id: "move-tab-left", name: QT_TRANSLATE_NOOP("Commands", "Move Tab Left"), keys: ["Ctrl+Shift+PgUp"], repeats: true, yields: true},
     {id: "move-tab-right", name: QT_TRANSLATE_NOOP("Commands", "Move Tab Right"), keys: ["Ctrl+Shift+PgDown"], repeats: true, yields: true},
     {id: "rename-tab", name: QT_TRANSLATE_NOOP("Commands", "Rename Tab…"), keys: []},
+    {id: "move-tab-to-window", name: QT_TRANSLATE_NOOP("Commands", "Move Tab to New Window"), keys: []},
+    {id: "close-tab", name: QT_TRANSLATE_NOOP("Commands", "Close Tab"), keys: []},
+    {id: "close-other-tabs", name: QT_TRANSLATE_NOOP("Commands", "Close Other Tabs"), keys: []},
 
     {id: "print", name: QT_TRANSLATE_NOOP("Commands", "Print…"), keys: ["Meta+P"]},
     {id: "settings", name: QT_TRANSLATE_NOOP("Commands", "Settings…"), keys: ["Ctrl+,", "Meta+,"]}

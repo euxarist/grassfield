@@ -8034,6 +8034,14 @@
         <translation>Effacer</translation>
     </message>
     <message>
+        <source>Open Link…</source>
+        <translation>Ouvrir un lien…</translation>
+    </message>
+    <message>
+        <source>Copy Link…</source>
+        <translation>Copier un lien…</translation>
+    </message>
+    <message>
         <source>Previous Prompt</source>
         <translation>Invite précédente</translation>
     </message>
@@ -8168,6 +8176,18 @@
     <message>
         <source>Rename Tab…</source>
         <translation>Renommer l’onglet…</translation>
+    </message>
+    <message>
+        <source>Move Tab to New Window</source>
+        <translation>Placer l’onglet dans une nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>Close Tab</source>
+        <translation>Fermer l’onglet</translation>
+    </message>
+    <message>
+        <source>Close Other Tabs</source>
+        <translation>Fermer les autres onglets</translation>
     </message>
     <message>
         <source>Print…</source>
@@ -36317,16 +36337,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Copier le lien</translation>
     </message>
     <message>
-        <source>Move Tab to New Window</source>
-        <translation>Placer l’onglet dans une nouvelle fenêtre</translation>
+        <source>Type part of an address</source>
+        <translation>Saisissez une partie de l’adresse</translation>
     </message>
     <message>
-        <source>Close Other Tabs</source>
-        <translation>Fermer les autres onglets</translation>
-    </message>
-    <message>
-        <source>Close Tab</source>
-        <translation>Fermer l’onglet</translation>
+        <source>No such address</source>
+        <translation>Aucune adresse de ce type</translation>
     </message>
     <message>
         <source>Close the other tabs?</source>
