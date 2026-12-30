@@ -27389,6 +27389,85 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PasskeyAlert</name>
+    <message>
+        <source>An account without a name</source>
+        <translation>Un compte sans nom</translation>
+    </message>
+    <message>
+        <source>Create a Passkey for This Site?</source>
+        <translation>Créer une clé d’accès pour ce site&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer keeps the passkey in its Vault. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur garde la clé d’accès dans son Coffre. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <source>Replace Your Passkey for This Site?</source>
+        <translation>Remplacer votre clé d’accès pour ce site&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer already keeps a passkey for this account: the new one takes its place. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur garde déjà une clé d’accès pour ce compte&#xa0;: la nouvelle prend sa place. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <source>Sign In with Your Passkey?</source>
+        <translation>Se connecter avec votre clé d’accès&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Choose the account. You then prove that it’s you.</source>
+        <translation>Choisissez le compte. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Account: %1. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Sign In</source>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>You Already Have a Passkey for This Site</source>
+        <translation>Vous avez déjà une clé d’accès pour ce site</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer keeps it. No new passkey is created.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur la garde. Aucune nouvelle clé d’accès n’est créée.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Use a Passkey of This Computer?</source>
+        <translation>Utiliser une clé d’accès de cet ordinateur&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Your browser found several security keys and asks which one to use. Nothing is signed yet.</source>
+        <translation>Votre navigateur a trouvé plusieurs clés de sécurité et demande laquelle utiliser. Rien n’est encore signé.</translation>
+    </message>
+    <message>
+        <source>Use This Computer</source>
+        <translation>Utiliser cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+</context>
+<context>
     <name>PasswordField</name>
     <message>
         <source>Enter Password</source>
