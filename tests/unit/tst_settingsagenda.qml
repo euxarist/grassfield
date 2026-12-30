@@ -1,6 +1,5 @@
 import QtQuick
 import QtTest
-import Grassfield.Ui
 import "../../apps/settings/qml/Agenda.js" as Agenda
 import "../../apps/settings/qml" as SettingsQml
 
