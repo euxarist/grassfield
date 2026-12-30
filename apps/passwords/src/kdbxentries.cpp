@@ -441,11 +441,11 @@ bool remember(File &file, Node &entry, std::unique_ptr<Node> version)
     return kept;
 }
 
-bool holds(const Node &entry, const QByteArray &password)
+bool holds(const Node &entry, const QByteArray &password, qint64 changed)
 {
     const Node *history = entry.child(L("History"));
-    return field(entry, kPassword) == password
-        || (history && std::any_of(history->children.cbegin(), history->children.cend(), [&](const auto &one) { return field(*one, kPassword) == password; }));
+    const auto is = [&](const Node &one) { return (changed == 0 || changedAt(one) == changed) && field(one, kPassword) == password; };
+    return is(entry) || (history && std::any_of(history->children.cbegin(), history->children.cend(), [&](const auto &one) { return is(*one); }));
 }
 
 bool isOfOneSecond(const Node &entry)

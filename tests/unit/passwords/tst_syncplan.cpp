@@ -57,12 +57,12 @@ protected:
         }
         return nullptr;
     }
-    std::unique_ptr<SyncPlan> plan(const QList<Entry> &items, const QHash<QString, QByteArray> &secrets, QList<Pair> pairs = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask, bool older = false)
+    std::unique_ptr<SyncPlan> plan(const QList<Entry> &items, const QHash<QString, QByteArray> &secrets, QList<Pair> pairs = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask, bool older = false, const QList<Pair> &begun = {})
     {
         // (what login() says of them)
         for (Pair &pair : pairs)
             pair.itemMade = pair.itemMade > 0 ? pair.itemMade : 50;
-        auto out = std::make_unique<SyncPlan>(*file, items, pairs, 9000, gone, older);
+        auto out = std::make_unique<SyncPlan>(*file, items, pairs, 9000, gone, older, begun);
         const QStringList needed = out->needed();
         EXPECT_TRUE(std::all_of(needed.cbegin(), needed.cend(), [&](const QString &id) { return secrets.contains(id); })) << qPrintable(needed.join(QLatin1Char(' ')));
         out->run(secrets);
@@ -360,6 +360,39 @@ TEST_F(SyncPlanTest, TwoEntriesOfOneLogin)
 }
 
 // Whoever carries the file puts back the one of last week, whole and with the right password: what it says is older than what was known.
+// What a run that did not end wrote in the Vault is what the file said then, whichever entry it was of: the one that was known may be gone, and another one has
+// its login; and that one may have become one with a third since.
+TEST_F(SyncPlanTest, WhatARunThatDidNotEndWrote)
+{
+    const QString known = put("https://a.example", "ana", "first", 100), written = put("https://a.example", "ana", "second", 200);
+    kdbx::removeEntry(*file, kdbx::places(*file).at(0).uuid == known ? kdbx::places(*file).at(0) : kdbx::places(*file).at(1), 101);
+    const QList<Pair> pairs{{known, s("1"), 110, 100}};
+    const Pair begun{written, s("1"), 0, 200, 50, 200};
+    // (written at 800, and the file has a later version, which is from before that)
+    const QList<Entry> items{login("1", "https://a.example", "ana", 800)};
+    kdbx::remember(*file, *at(written), kdbx::version(*at(written)));
+    kdbx::setField(*at(written), kdbx::kPassword, "third");
+    kdbx::setEdited(*at(written), 300);
+    auto done = plan(items, {{s("1"), "second"}}, pairs, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).secret, "third");
+    // One that nobody had begun to write is the person's.
+    done = plan(items, {{s("1"), "the person's"}}, pairs, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_EQ(done->sent, 1);
+    // In the history of another one.
+    SetUp();
+    const QString third = put("https://a.example", "ana", "third", 300);
+    auto version = kdbx::version(*at(third));
+    kdbx::setField(*version, kdbx::kPassword, "second");
+    kdbx::setChanged(*version, 200);
+    kdbx::remember(*file, *at(third), std::move(version));
+    done = plan(items, {{s("1"), "second"}}, pairs, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).secret, "third");
+}
+
 // A program whose clock is behind changed it last: what is deleted here is all that the entry says, and no copy brings it back.
 TEST_F(SyncPlanTest, WhatIsDeletedAfterAClockThatIsBehind)
 {

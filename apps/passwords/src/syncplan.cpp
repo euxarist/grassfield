@@ -60,7 +60,7 @@ std::optional<FileLogin> loginOf(const QString &uuid, kdbx::Node *entry)
     return usable ? std::optional(out) : std::nullopt;
 }
 
-SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone, bool older)
+SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone, bool older, const QList<Pair> &begun)
     : m_file(file)
     , m_now(now)
     , m_older(older)
@@ -98,6 +98,19 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         const auto login = m_logins.constFind(pair.uuid);
         return item != all.constEnd() && ((pair.itemMade > 0 && item->made == pair.itemMade) || (login != m_logins.constEnd() && keyOf(*item) == keyOf(*login)));
     };
+
+    // (an item is its number and when it was made)
+    const auto itemOf = [](const Pair &pair) { return pair.item + QLatin1Char(' ') + QString::number(pair.itemMade); };
+    QSet<QString> tookAway; // the items that a run that did not end removed for the file
+    for (const Pair &pair : begun) {
+        if (pair.uuid.isEmpty()) {
+            tookAway.insert(itemOf(pair));
+            continue;
+        }
+        m_begun.insert(pair.uuid, pair);
+        if (!pair.item.isEmpty())
+            m_begun.insert(pair.item, pair);
+    }
 
     QList<Pair> fromVault, traces, doubtful; // `doubtful`: traces too, of a Vault that was taken for another one
     QList<qint64> missing; // of the pairs, not in the Vault: when their items were made
@@ -139,7 +152,7 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         }
         // (one that is gone there too tells as much of this Vault as the others: its entry may have become one with another)
         missing.append(pair.itemMade);
-        if (login == m_logins.constEnd() && (isThere(pair.uuid) || m_gone.contains(pair.uuid)))
+        if (tookAway.contains(itemOf(pair)) || (login == m_logins.constEnd() && (isThere(pair.uuid) || m_gone.contains(pair.uuid))))
             continue;
         if (login == m_logins.constEnd()) {
             (asked ? doubtful : traces).append(pair);
@@ -315,9 +328,23 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd();
     const QString newest = m_newest.value(keyOf(item));
     std::optional<FileLogin> login;
-    if (own != m_logins.constEnd() && (here.elsewhere || newest.isEmpty() || newest == pair.uuid))
+    // A run that did not end had begun to write an entry here, and what is here is what that entry said then: nothing changed here since. (The entry may have
+    // become one with another since: then that one has it in its history.)
+    for (const QString &uuid : {newest, here.known ? pair.uuid : QString()}) {
+        const auto entry = m_logins.constFind(uuid);
+        const QList<Pair> all = entry != m_logins.constEnd() ? m_begun.values(uuid) + m_begun.values(item.id) : QList<Pair>();
+        const auto begun = std::find_if(all.cbegin(), all.cend(), [&](const Pair &one) { return kdbx::holds(*entry->entry, secret, one.entryChanged); });
+        if (begun == all.cend())
+            continue;
+        login = *entry;
+        here.known = true, here.moved = false, here.old = false, here.deleted = false;
+        here.elsewhere = keyOf(*login) != keyOf(item);
+        here.pair = {uuid, item.id, item.changed, begun->entryChanged, item.made, begun->entryPlaced};
+        break;
+    }
+    if (!login && own != m_logins.constEnd() && (here.elsewhere || newest.isEmpty() || newest == pair.uuid))
         login = *own;
-    else if (!newest.isEmpty() && (!here.known || here.deleted || isThere(pair.uuid)))
+    else if (!login && !newest.isEmpty() && (!here.known || here.deleted || isThere(pair.uuid)))
         login = m_logins.value(newest);
     // (an entry that is only missing comes back even when another one has its login: the other devices know it, and a deletion later on must reach them)
 

@@ -179,7 +179,10 @@ checked that nobody wrote it meanwhile (three tries, then the next run). Between
 the same run brings in. On a folder that cannot do that (some servers'), the look is just before the rename. One run at a time, by a lock file. Each item of the Vault is looked at again just before it is written over, and what was written is
 read again at the end: what a browser saved meanwhile stays, and the next run finds that both sides changed.
 
-**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, the latest date seen in the file, the copies that were looked at (their place, size and date), the last time, the last trouble. No user name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
+**A run that ends too early.** Once something was written in the Vault, a run that is stopped (the session locks) writes nothing more, and says in the state what it wrote before it ends. For a process that ends between two writes, what is about to be written, and what the person is about to be asked, is kept in the state before the
+first one: the next run takes an item that says what the entry said at the date it noted for the file's, and not for a change made here. Where that cannot be kept, nothing is written in the Vault.
+
+**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, those that are being written in the Vault, the latest date seen in the file, the copies that were looked at (their place, size and date), the last time, the last trouble. No user name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
 before Grassfield last wrote it, for the day when something went wrong. Turned off, both go.
 
 **What stands in the way** is said in the window's list, with *See Why…*, and in the sheet: the file is gone; it cannot be read, or written; there is no room on the disk; its password changed (*Type Its New Password…*); it is damaged, too large, too heavy, of an older

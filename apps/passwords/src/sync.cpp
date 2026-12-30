@@ -267,21 +267,30 @@ void Sync::load()
         state.tried.insert(it.key(), it.value().toInt());
     state.newest = o.value(QStringLiteral("newest")).toInteger();
     state.older = o.value(QStringLiteral("older")).toInt();
-    for (const QJsonValue &one : o.value(QStringLiteral("pairs")).toArray()) {
-        const QJsonArray pair = one.toArray();
-        // (without the date of its item it could be another one's: the two sides meet by their names again)
-        if (pair.size() == 7)
-            state.pairs.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool()});
-    }
+    const auto pairsOf = [&o](const QString &key) {
+        QList<Pair> out;
+        for (const QJsonValue &one : o.value(key).toArray()) {
+            const QJsonArray pair = one.toArray();
+            // (without the date of its item it could be another one's: the two sides meet by their names again)
+            if (pair.size() == 7)
+                out.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool()});
+        }
+        return out;
+    };
+    state.pairs = pairsOf(QStringLiteral("pairs"));
+    state.begun = pairsOf(QStringLiteral("begun"));
     if (QDir::isAbsolutePath(state.file))
         m_state = state;
 }
 
 bool Sync::save() const
 {
-    QJsonArray pairs;
-    for (const Pair &pair : m_state.pairs)
-        pairs.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked});
+    const auto arrayOf = [](const QList<Pair> &all) {
+        QJsonArray out;
+        for (const Pair &pair : all)
+            out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked});
+        return out;
+    };
     QJsonObject tried;
     for (auto it = m_state.tried.cbegin(); it != m_state.tried.cend(); ++it)
         tried.insert(it.key(), it.value());
@@ -296,7 +305,8 @@ bool Sync::save() const
                         {QStringLiteral("tried"), tried},
                         {QStringLiteral("newest"), m_state.newest},
                         {QStringLiteral("older"), m_state.older},
-                        {QStringLiteral("pairs"), pairs}};
+                        {QStringLiteral("begun"), arrayOf(m_state.begun)},
+                        {QStringLiteral("pairs"), arrayOf(m_state.pairs)}};
     if (!QDir().mkpath(m_folder) || !QFile::setPermissions(m_folder, kPrivate | QFile::ExeOwner))
         return false;
     return writeAll(statePath(), QJsonDocument(o).toJson(QJsonDocument::Compact), true) == Problem::None;
@@ -642,10 +652,10 @@ void Sync::begin()
     list(run);
 }
 
-// Stopped by a lock: what was read is let go, and nothing more is done.
+// Stopped by a lock: what was read is let go, and nothing more is done. (Not one that wrote in the Vault: change() stops it, and settle() says what it did.)
 bool Sync::over(const std::shared_ptr<Run> &run)
 {
-    if (run->turn == m_turn)
+    if (run->turn == m_turn || !run->doneWrites.isEmpty())
         return false;
     if (m_run == run)
         end(run, Problem::VaultLocked);
@@ -780,7 +790,7 @@ void Sync::opened(const std::shared_ptr<Run> &run)
     }
     // (a date that is still to come was a clock that was wrong, here or there)
     run->older = !run->ahead && m_state.newest <= now() + kClockSlack && run->newest < m_state.newest;
-    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, m_state.pairs, now(), run->gone, run->older);
+    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, m_state.pairs, now(), run->gone, run->older, m_state.begun);
     run->needed = run->plan->needed();
     readNext(run, 0);
 }
@@ -850,10 +860,45 @@ void Sync::written(const std::shared_ptr<Run> &run)
 {
     if (over(run))
         return;
-    if (run->plan->writes.isEmpty())
+    if (run->plan->writes.isEmpty()) {
         settle(run);
-    else
-        change(run, 0);
+        return;
+    }
+    if (!note(run))
+        run->vaultProblem = Problem::CannotWrite;
+    change(run, 0);
+}
+
+// Kept before the first write, and without it nothing is written: a process that ends between two of them leaves the Vault with passwords of the file that the
+// state does not know, and the next run would take them for the person's own changes, later than what the file says meanwhile.
+bool Sync::note(const std::shared_ptr<Run> &run)
+{
+    QHash<QString, qint64> made;
+    for (const Entry &item : std::as_const(run->items))
+        made.insert(item.id, item.made);
+    // (beside what an earlier one had begun, which is not in the state yet either)
+    const auto nameOf = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.entryChanged); };
+    QSet<QString> known;
+    for (const Pair &pair : std::as_const(m_state.begun))
+        known.insert(nameOf(pair));
+    const qsizetype before = m_state.begun.size();
+    for (const SyncPlan::Write &one : std::as_const(run->plan->writes)) {
+        const Pair pair{one.uuid, one.item, 0, one.entryChanged, made.value(one.item), one.entryPlaced};
+        if ((run->wrote || !one.needsFile) && !known.contains(nameOf(pair)))
+            m_state.begun.append(pair);
+    }
+    // And what the person is to be asked: this run puts right what told it.
+    QSet<QString> asked;
+    for (const Pair &pair : std::as_const(run->plan->settled)) {
+        if (pair.asked)
+            asked.insert(pair.uuid);
+    }
+    bool news = m_state.begun.size() > before;
+    for (Pair &pair : m_state.pairs) {
+        if (!pair.asked && asked.contains(pair.uuid))
+            pair.asked = news = true;
+    }
+    return !news || save();
 }
 
 // Each item is looked at again just before it is written over. What a browser saved since the run began stays, and the next run finds that both sides
@@ -863,7 +908,7 @@ void Sync::change(const std::shared_ptr<Run> &run, int at)
     QList<SyncPlan::Write> &writes = run->plan->writes;
     for (; at < writes.size() && writes.at(at).needsFile && !run->wrote; ++at)
         writes[at].uuid = QStringLiteral("-");
-    if (at >= writes.size() || run->vaultProblem != Problem::None) {
+    if (at >= writes.size() || run->vaultProblem != Problem::None || run->turn != m_turn) {
         settle(run);
         return;
     }
@@ -896,7 +941,9 @@ void Sync::change(const std::shared_ptr<Run> &run, int at)
         loginsNow(m_vault, profile, site, user, [this, run, at, next, right, then](Result result, const QList<Entry> &found) {
             if (over(run))
                 return;
-            if (result != Result::Ok) {
+            if (run->turn != m_turn) {
+                settle(run);
+            } else if (result != Result::Ok) {
                 next(result);
             } else if (right(found)) {
                 then();
@@ -1007,13 +1054,22 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         known.insert(itemOf(pair));
     }
     const QHash<QString, qint64> goneThere = kdbx::gone(*run->file);
+    QSet<QString> tookAway; // by an earlier run, which did not say so
+    for (const Pair &pair : std::as_const(m_state.begun)) {
+        if (pair.uuid.isEmpty())
+            tookAway.insert(itemOf(pair));
+    }
     for (const Pair &pair : std::as_const(m_state.pairs)) {
         // (deleted on one side, and on the other one by this run)
-        const bool over = gone.contains(pair.item) || run->plan->letGo.contains(pair.uuid) || (run->wrote && !there(pair)) || (!there(pair) && goneThere.contains(pair.uuid));
+        const bool over = gone.contains(pair.item) || run->plan->letGo.contains(pair.uuid) || (!there(pair) && tookAway.contains(itemOf(pair))) || (run->wrote && !there(pair)) || (!there(pair) && goneThere.contains(pair.uuid));
         if (!known.contains(pair.uuid) && !known.contains(itemOf(pair)) && !over)
             pairs.append(pair);
     }
+    const bool stopped = run->turn != m_turn;
     m_state.pairs = pairs;
+    // What was not written after all is still as an earlier run may have left it.
+    const bool whole = !stopped && run->doneWrites.size() == run->plan->writes.size();
+    m_state.begun.removeIf([&](const Pair &pair) { return whole || pair.uuid.isEmpty() || known.contains(pair.uuid); });
     m_state.gone = run->plan->goneFromFile + run->plan->goneFromVault;
     if (run->problem == Problem::None) {
         // The copies whose changes are in the file now go to the Trash; one that cannot go is not brought in again.
@@ -1036,7 +1092,8 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         QHash<QString, qint64> looked;
         for (const Entry &item : std::as_const(run->items))
             looked.insert(item.id, item.changed);
-        bool quiet = run->overtaken.isEmpty();
+        // (one that was stopped does not say what it would have asked)
+        bool quiet = whole && run->overtaken.isEmpty();
         for (const SyncPlan::Write &one : std::as_const(run->plan->writes))
             quiet = quiet && one.uuid != QLatin1String("-");
         for (const int at : std::as_const(run->doneWrites))
@@ -1048,7 +1105,8 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
             quiet = items.contains(it.key());
         m_state.items = quiet ? digestOf(all) : QString();
     }
-    const Problem done = run->problem != Problem::None ? run->problem
+    const Problem done = stopped ? Problem::VaultLocked
+        : run->problem != Problem::None               ? run->problem
         : run->vaultProblem != Problem::None          ? run->vaultProblem
         : run->plan->goneFromFile > 0                 ? Problem::GoneFromFile
         : run->plan->goneFromVault > 0                ? Problem::GoneFromVault
@@ -1056,7 +1114,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         : m_state.older >= kOften                     ? Problem::Behind
                                                       : Problem::None;
     // Another program wrote the file at the last moment: what it wrote is a copy now, and is brought in at once.
-    if (!std::exchange(run->kept, false) || run->problem != Problem::None || run->vaultProblem != Problem::None || ++run->tries >= kMaxTries) {
+    if (!std::exchange(run->kept, false) || stopped || run->problem != Problem::None || run->vaultProblem != Problem::None || ++run->tries >= kMaxTries) {
         end(run, done);
         return;
     }
@@ -1084,7 +1142,7 @@ void Sync::end(const std::shared_ptr<Run> &run, Problem problem)
             const bool left = std::any_of(run->copies.cbegin(), run->copies.cend(), [this](const Copy &copy) { return m_state.tried.value(copy.mark) >= kGivenUp; });
             problem = left ? Problem::Copy : Problem::None;
         }
-        if (!run->counted.isEmpty() || problem != Problem::VaultLocked)
+        if (!run->counted.isEmpty() || !run->doneWrites.isEmpty() || problem != Problem::VaultLocked)
             keepResult(problem);
     }
     run->count();

@@ -62,7 +62,9 @@ public:
     };
 
     // `older`: the file is one from before the last that was seen. What it says was deleted may be there again since.
-    SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone = Gone::Ask, bool older = false);
+    // `begun`: what a run that did not end was about to write in the Vault: the entry, up to which date of it, and the item (none: a new one); without an
+    // entry, an item that was to go.
+    SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone = Gone::Ask, bool older = false, const QList<Pair> &begun = {});
     ~SyncPlan();
     SyncPlan(const SyncPlan &) = delete;
 
@@ -129,6 +131,7 @@ private:
     QHash<QString, kdbx::Place> m_places; // every entry, those of the recycle bin too
     QHash<QString, qint64> m_gone; // what the file said was deleted, when it came
     QSet<QString> m_several; // the names that are more than one account of a site
+    QMultiHash<QString, Pair> m_begun; // by entry, and by item; more than one when several runs did not end
     QSet<QString> m_written; // the entries that have something of the Vault that the file on the disk does not
     QList<Pair> m_leaveFile, m_traces;
     QSet<QString> m_held; // the names that wait for an answer

@@ -54,8 +54,8 @@ std::unique_ptr<Node> version(const Node &entry);
 // One more version in the history, at its place by date; the oldest goes past the number the file asks for. False when nothing changed: it is there
 // already, or older than all that the history has room for.
 bool remember(File &file, Node &entry, std::unique_ptr<Node> version);
-// The entry has this password, or had it: it is in its history.
-bool holds(const Node &entry, const QByteArray &password);
+// The entry has this password, or had it: it is in its history. `changed`: in the version of that date only.
+bool holds(const Node &entry, const QByteArray &password, qint64 changed = 0);
 // It was changed twice in one second: its date does not say which of the two it is.
 bool isOfOneSecond(const Node &entry);
 // Which one of two entries stays when nothing else tells them apart: the later one, then the one that says more, then the one that comes first by
