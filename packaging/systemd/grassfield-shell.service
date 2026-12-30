@@ -53,6 +53,11 @@ LimitCORE=0
 # Qt's "@2x" image lookup off (review of cbd6ef05): a file:// picture is decoded from the very path the shell asked for (the
 # lock checks its wallpaper still by that path), never from a "<name>@2x.<ext>" beside it. The shell ships no such file.
 Environment=QT_HIGHDPI_DISABLE_2X_IMAGE_LOADING=1
+# A late frame is not a hidden window (Q-164). Qt takes a window whose frame the compositor has not answered within 100 ms for hidden, and draws
+# it again whole as soon as the answer comes. This process has a surface for the bar, the Dock, the wallpaper and each widget: on a slow
+# computer, or one in Low Power Mode, one widget's figure made two surfaces draw each other late without end (the test machine, 30 December
+# 2026: 1.4 frames a second for each, all the time, with nothing to draw; none with this). 2 s: what is really hidden still stops soon.
+Environment=QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=2000
 # Leaked developer search paths and accidental overrides must not replace or disable the shell's QML (review of 360d6fa,
 # the GF-115 class): a `qs/security/lock` directory on QML_IMPORT_PATH replaced the whole lock screen, and a stray
 # QS_MANIFEST (or QS_CONFIG_NAME) made `qs -n -p` refuse to start at all (no lock, no polkit agent). So the unit clears
