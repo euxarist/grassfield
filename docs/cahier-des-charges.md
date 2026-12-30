@@ -39,6 +39,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-167)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : ses neuf idées entrent dans la même candidate que le capot, l'app Téléphone et la vitesse de charge. Chaque idée ajoute ses règles ici avec son code.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -813,8 +814,9 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-169 | 29 déc. | La barre de menus en apparence sombre | **La bande est sombre sur tout fond d'écran** quand l'apparence est sombre ; en apparence claire, son ton suit toujours le fond d'écran sous la barre. Un diaporama ne fait plus passer la barre du sombre au clair. La barre reste transparente par défaut (Q-19), et la bande apparaît dans les mêmes cas (§ 6.1, n° 285). |
 | Q-170 | 30 déc. | Le capot fermé | **Un réglage dans Réglages › Batterie** : « Mettre en veille » ou « Rester allumé », sur batterie et sur secteur. Demande du propriétaire, quatrième exception à Q-163. Le verrouillage n'est pas un choix : un capot fermé verrouille toujours (R-6.14.13, ADR-0010, modification du 30 décembre). |
 | Q-171 | 30 déc. | Composer un numéro | **Une app Téléphone**, avec un clavier, à côté de la recherche et de Messages (Q-168). Demande du propriétaire, cinquième exception à Q-163. Elle n'apparaît que si Connect est activé (R-6.16.11, ADR-0112). |
-| Q-172 | 30 déc. | Neuf idées de plus | Notées pour après la 1.0, avec ce qui existe déjà : `docs/release/1.0-plan.md`, § 5 (Q-163). Le propriétaire choisira lesquelles, et l'ordre. |
+| Q-172 | 30 déc. | Neuf idées de plus | Notées le matin pour après la 1.0, puis décidées le jour même : **Q-174**. |
 | Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
+| Q-174 | 30 déc. | Les neuf idées, et quand | **Toutes, dans une seule candidate**, avec le capot (Q-170), l'app Téléphone (Q-171) et la vitesse de charge (Q-173) : profils ; fenêtres par groupes de travail ; widgets avec lesquels on agit ; clavier et souris partagés ; mots de passe ; fichiers entre appareils ; écran externe sans fil ; téléphone comme caméra et scanner ; point du jour. Décision du propriétaire, septième exception à Q-163. La rc21 n'est pas étiquetée avant qu'ils y soient. Une partie que le matériel ou un tiers empêche est dite dans les notes, jamais annoncée comme faite (`docs/release/1.0-plan.md`, § 5). |
 
 Toutes les questions de direction sont tranchées.
 
