@@ -1,7 +1,7 @@
 # ADR-0114: An app for the passwords in the Vault
 
 Status: Accepted (asked by the owner, Q-174) · Date: 2026-12-30 · Decider: owner (the need); the lead, by delegation, for the way ·
-Related: ADR-0035 (the Vault), ADR-0034 and ADR-0101 (the clipboard's history), ADR-0109 (the design rules), ADR-0112 (the last app added)
+Related: ADR-0035 (the Vault), ADR-0034 and ADR-0101 (the clipboard's history), ADR-0109 (the design rules), ADR-0112 (the last app added), ADR-0120 (between devices: replaces decision 7)
 
 Security review: R12, before the merge (`apps/passwords`, `packaging/passwords/org.grassfield.passwords.policy`).
 
@@ -44,7 +44,7 @@ Ways looked at:
 5. **Weak and reused passwords are said on request**, by a calculation made here from what is known without a network: a short list of common words, runs and repetitions. A measure with a large dictionary, or a query to a list of leaked passwords, was left out:
    the first is a dependency, the second sends something about a password to somebody.
 6. **CSV in, CSV out.** It is the one format that Chromium, Firefox and Bitwarden all write. The file is in clear: the app says it, offers the Trash after an import, and writes an export for its owner alone.
-7. **No synchronisation is added, and there is none for passwords today.** Sanaga's synchronisation (its `src/sync.rs`) writes to a folder that another program carries between the devices: the favourites, the reading list, the open tabs, and the
+7. (Replaced by ADR-0120: a KeePass file that the person's own programs carry. What follows is why this decision had none.) **No synchronisation is added, and there is none for passwords today.** Sanaga's synchronisation (its `src/sync.rs`) writes to a folder that another program carries between the devices: the favourites, the reading list, the open tabs, and the
    assistant's saved requests when the folder is sealed (Argon2id, XChaCha20-Poly1305). The passwords are not in it. To carry them in the sealed form is possible, and is a decision of its own: what a device that is lost still holds, how a password changed
    on two devices is settled, and a security review. Until then a password goes from one device to another through a CSV file, or by hand.
 

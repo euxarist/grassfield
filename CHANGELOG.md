@@ -26,7 +26,10 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
 - **Your Day**, at the top of the Feed: what goes on, what comes next, the tasks that press and the weather if you show it, in a few sentences made on this computer. A notification can say it in the
   morning, and one comes ten minutes before an event; Settings › Notifications changes both. With a model on this computer, Search sums it up when you ask (Q-174, R-6.19.10 to R-6.19.13, ADR-0116).
 - **Passwords**, an app for the passwords that Sanaga keeps in the Vault, and those of the network places: search, add, change, delete, a generator, which ones are easy to guess or used for several sites, and CSV files of
-  Chrome, Firefox or Bitwarden in and out. Before a password shows, is copied, changed or exported, you confirm that it is you. No network, and no synchronisation (Q-174, R-6.20.1 to R-6.20.9, ADR-0114).
+  Chrome, Firefox or Bitwarden in and out. Before a password shows, is copied, changed or exported, you confirm that it is you. No network (Q-174, R-6.20.1 to R-6.20.9, ADR-0114).
+- **Your passwords on your other devices**, without a server or an account: Passwords can keep those of your websites in an encrypted KeePass file too, in a folder that Nextcloud, Syncthing or a drive already carries. Another
+  computer with Grassfield reads it, and so do KeePassXC, KeePassDX on Android, KeePassium and Strongbox on an iPhone. Changes go both ways, what was replaced stays in the file's history, and what other apps put in the file stays
+  there. Off at first: More › Between Devices… (Q-174, R-6.20.7, ADR-0120).
 - **Passkeys** in Chromium, Firefox and the browsers made from them, without an extension. Your computer keeps them in the Vault. For each new passkey and each sign-in, an alert says which site and which
   account, and you prove that it's you with your password or your fingerprint. Off until you turn it on, in Passwords, where you also see them and remove one. Keep another way to sign in to each site; a security key or your phone still work beside it (Q-174, R-6.21.1 to R-6.21.10, ADR-0117).
 - **Terminal**: Find takes « été » and « ÉTÉ » for the same word. Open Link…, Copy Link…, Move Tab to New Window, Close Tab and Close Other Tabs are in the command palette, for the keyboard alone (UT-08, UT-09).

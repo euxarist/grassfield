@@ -41,6 +41,7 @@
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : ses neuf idées entrent dans la même candidate que le capot, l'app Téléphone et la vitesse de charge. Chaque idée ajoute ses règles ici avec son code.
 - **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
+- **30 décembre 2026** : les mots de passe d'un appareil à l'autre, par un fichier KeePass que la personne choisit (§ 6.20, R-6.20.7, ADR-0120), demandés avec Q-174.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -532,12 +533,12 @@ Décisions Q-131 à Q-139, ADR-0103.
 *Ajouté* : une app pour voir, corriger, créer et transporter les mots de passe que Sanaga enregistre et remplit. Ils sont et restent dans le Coffre. Le détail est dans `docs/specs/passwords.md`.
 
 - **R-6.20.1** **Une seule place : le Coffre.** L'app ne garde rien à elle : ce qu'on y ajoute ou modifie est ce que Sanaga remplit, et ce que Sanaga enregistre y paraît. Seuls les mots de passe des sites et des emplacements réseau sont listés ; les secrets propres à Sanaga et ceux des autres apps ne le sont jamais.
-- **R-6.20.2** **Rien ne se montre sans une confirmation.** Afficher, copier, modifier ou exporter un mot de passe demande d'abord le mot de passe de la session, dans la feuille d'authentification de Grassfield. L'app ne le voit pas. Un export a sa propre question, posée à chaque fois, qui dit que c'en est un. Refusée, fermée ou impossible, la confirmation ne donne rien, et la fenêtre le dit.
+- **R-6.20.2** **Rien ne se montre sans une confirmation.** Afficher, copier, modifier ou exporter un mot de passe demande d'abord le mot de passe de la session, dans la feuille d'authentification de Grassfield. L'app ne le voit pas. Un export a sa propre question, posée à chaque fois, qui dit que c'en est un ; le fichier partagé entre appareils (R-6.20.7) a la sienne. Refusée, fermée ou impossible, la confirmation ne donne rien, et la fenêtre le dit.
 - **R-6.20.3** **Affiché peu de temps.** Trente secondes au plus, et jamais dans une fenêtre qui n'a plus le clavier ni dans une session verrouillée. La copie est marquée pour que l'historique ne la garde pas, et quitte le presse-papiers après une minute.
 - **R-6.20.4** **La liste ne contient aucun mot de passe**, et la fenêtre est noire dans une capture ou un partage d'écran.
 - **R-6.20.5** **Un générateur** propose un mot de passe : une longueur, des symboles ou non, le hasard du système.
 - **R-6.20.6** **Facile à deviner, utilisé pour plusieurs sites** : l'app le dit quand on le lui demande, après la confirmation, par un calcul fait ici, jamais écrit et jamais envoyé.
-- **R-6.20.7** **Aucun réseau.** Ni icône de site, ni recherche de fuite, ni synchronisation cachée.
+- **R-6.20.7** **Aucun réseau.** Ni icône de site, ni recherche de fuite, ni synchronisation cachée, ni serveur à nous. D'un appareil à l'autre, les mots de passe des sites passent par **un fichier KeePass que la personne choisit**, dans un dossier que ses propres programmes transportent déjà. Désactivé au départ ; l'activer comme l'arrêter demande la confirmation. Rien de ce qu'une autre app a mis dans ce fichier n'est perdu, une version remplacée reste dans son historique, et une disparition en nombre attend une réponse. Fermée, l'app ne regarde ce fichier que dans une session ouverte, sans jamais rien demander (ADR-0120).
 - **R-6.20.8** **Importer** un fichier CSV d'un navigateur ou de Bitwarden montre d'abord ce qui sera ajouté, modifié ou laissé, puis propose de mettre à la corbeille ce fichier, qui contient les mots de passe en clair. **Exporter** le dit avant d'écrire.
 - **R-6.20.9** **Une liste vide dit comment elle se remplit**, et un Coffre verrouillé s'ouvre par un seul bouton.
 

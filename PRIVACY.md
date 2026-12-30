@@ -59,7 +59,10 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Memos**: their text, until you delete them.
 - **Passwords**: the app shows and changes those your browser Sanaga and your network places keep in the Vault, which your session's password encrypts. It keeps
   no copy, and sends nothing: it asks nobody whether one has leaked. A file you export holds your passwords in clear, until you delete it; so does the file you
-  import, which the app offers to move to Trash.
+  import, which the app offers to move to Trash. If you turn on "Between Devices" (off at first), a KeePass file in the folder you choose holds the passwords of
+  your websites too, encrypted with a password you choose. Grassfield sends it nowhere: the program that carries that folder does, and whoever gets the file can
+  open it with its password only. Its password stays in the Vault. The app remembers where the file is and when things changed, without a name or a password, and
+  keeps the encrypted file as it was before its last change. Turned off, those go, and the file stays until you delete it.
 - **Terminal**: the folders and the tab names of its open windows, to bring them back; a window you close leaves nothing. The text of the
   panes, only once you turn on "Bring back the text too" in Terminal's settings (off at first).
 - **Profiles and work groups**: what each profile changes, and the name of the Wi-Fi network that starts one when you chose it; the kind of work you gave
