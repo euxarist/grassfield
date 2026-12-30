@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -60,6 +60,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   disque. Ce que vous épinglez est toujours sur le disque, jusqu'à ce que vous l'enleviez. Les copies qu'un gestionnaire de mots de passe
   marque comme secrètes ne sont jamais enregistrées.
 - **Mémos** : leur texte, jusqu'à ce que vous les supprimiez.
+- **Mots de passe** : l'app montre et modifie ceux que votre navigateur Sanaga et vos emplacements réseau gardent dans le Coffre, que chiffre le mot de passe
+  de votre session. Elle n'en garde aucune copie et n'envoie rien : elle ne demande à personne si l'un d'eux a fuité. Un fichier que vous exportez contient vos mots
+  de passe en clair, jusqu'à ce que vous le supprimiez ; celui que vous importez aussi, et l'app propose de le mettre à la corbeille.
 - **Terminal** : les dossiers et les noms des onglets de ses fenêtres ouvertes, pour les rétablir ; une fenêtre que vous fermez ne laisse
   rien. Le texte des volets, seulement si vous activez « Rétablir aussi le texte » dans les réglages du Terminal (éteint d'origine).
 - **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.

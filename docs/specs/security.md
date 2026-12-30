@@ -1146,6 +1146,20 @@ answer here. The lock closes the clipboard, files and links, the session's list,
 pointer and the keyboard as well; without the shell the session counts as locked. The rules, the protocol of the shell's socket, the points for the review and the tests:
 `docs/specs/connect.md`, "Security (R12)".
 
+## Passwords (ADR-0114; R12 review required)
+
+`apps/passwords` reads and writes passwords of the Vault for the person. The rules are in `docs/specs/passwords.md`; what a reader of the code should hold it to:
+
+- **What it can meet.** Two searches of the Secret Service and one filter (`passwordlogic.cpp`, `searches` and `entryOf`), before anything else sees an item: the logins of websites that Sanaga keeps, and the network places. Sanaga's own secrets are out.
+- **When a password leaves the Vault.** `Vault::secret` is called from `passwordsapp.cpp` only, behind `confirmed()`: polkit's `org.grassfield.passwords.reveal` (`auth_self_keep`, active session only), asked with `CheckAuthorization` for the
+  process's own name on the system bus. Any answer but a yes reads nothing. The authorization sheet of `shell/security` asks as for any other action, and nothing there changed.
+- **What the confirmation is.** A question to the person, not a barrier between programs: any program of the session can ask the Secret Service while the Vault is open.
+- **Where a password goes.** The window (30 s at most, with the keyboard, session unlocked), the clipboard (marked for histories, 60 s), a CSV file asked for (mode 0600). Never a log, an argument, an environment variable, a D-Bus error or a file of the app.
+- **The process.** No core file, not dumpable, the class in `protected-classes.txt`, `GrassfieldInput::keepSecrets()` for its fields, refused in a development run on any bus but a private test one.
+- **What comes from outside** (a CSV file, the names of an item) is bounded and drawn as plain text; an address is opened only when it is `http` or `https`.
+
+Tests: `tests/unit/passwords`, `tests/integration/passwords_vault.sh` (the real gnome-keyring), `tests/unit/tst_passwords.qml`.
+
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
 package since 2026-11-03 (4.0.6-1; previously 4.0.4 = `c668141e9c42b13c80c9ca4ea108e11708c5e8a5`), and against
@@ -1295,7 +1309,7 @@ match = …, no_screen_share = true })`. With Omarchy 4.0.4/4.0.6: 1Password, Bi
 window; with 4.5.0 also 1Password 8.12's app id `com.onepassword.OnePassword`, `bitwarden` and the extension's window in any
 browser and profile. A later Omarchy addition is picked up without a Grassfield change. The password managers of
 `shell/services/protected-classes.txt` (Omarchy 4.5.0's three matches, each covering the 4.0.6 one it replaced, then the other managers a
-person can install here: KeePassXC and KeePass, GNOME Secrets, Proton Pass, Enpass, Passwords and Keys, KWallet Manager; one class
+person can install here: KeePassXC and KeePass, GNOME Secrets, Proton Pass, Enpass, Passwords and Keys, KWallet Manager; Grassfield Passwords; one class
 regex per line) are always added (duplicates dropped), so a rule file that stops early or disappears never leaves a password
 manager unprotected; when nothing at all is read, Hyprland's log says so. That file is the ONE list (R7-SEC-03 and its
 security review): privacy.lua reads it from the shell's folder as `bindings.lua` finds the shell (`GRASSFIELD_SHELL_DIR` in a
