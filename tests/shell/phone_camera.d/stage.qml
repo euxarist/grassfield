@@ -4,6 +4,7 @@ import QtTest
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.notifications
 import qs.overlay
 import qs.platform
 import qs.services
@@ -15,18 +16,8 @@ ShellRoot {
 
     property int done: 0
     property string seen: ""
-    property var told: []
 
-    Connections {
-        target: PhoneCamera
-
-        function onWritten(paths: var): void {
-            root.told = root.told.concat([["written", paths.length]]);
-        }
-        function onLost(why: string): void {
-            root.told = root.told.concat([["lost", why]]);
-        }
-    }
+    PhoneCameraNotices {}
 
     Window {
         id: win
@@ -87,6 +78,9 @@ ShellRoot {
         case "stop":
             MenuBridge.ongoingAction(PhoneCamera.entry, "stop");
             break;
+        case "notice":
+            Notifications.internalActions[Notifications.history.find(e => e.summary === what[1]).key]();
+            break;
         case "lock":
             SessionState.locked = what[1];
             break;
@@ -130,7 +124,7 @@ ShellRoot {
                 words: root.words(),
                 entry: entry ? [entry.kind, entry.title, entry.subtitle] : null,
                 entries: Object.keys(MenuBridge.ongoing.items).length,
-                told: root.told,
+                told: Notifications.history.filter(e => e.appName === "Grassfield").map(e => [e.summary, e.body, e.actions.length]),
                 devices: Connect.devices.length,
                 locked: SessionState.locked
             });
