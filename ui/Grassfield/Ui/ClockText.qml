@@ -20,7 +20,7 @@ Item {
     // Above 0: the width the time must fit in; the drawn size shrinks to it (the widget's tile).
     property real fitWidth: 0
     // The time's width at `pixelSize`.
-    readonly property real naturalWidth: sizing.advanceWidth
+    readonly property real naturalWidth: root.widthOf(sizing, root.text)
     // The size the time is drawn at.
     readonly property int drawnSize: root.fitWidth > 0 && root.naturalWidth > root.fitWidth ? Math.max(Tokens.typographyBodySize, Math.floor(root.pixelSize * root.fitWidth / root.naturalWidth)) : root.pixelSize
     readonly property var axes: TextFace.axes(root.pixelSize)
@@ -28,14 +28,19 @@ Item {
             "tnum": 1
         })
 
+    // Read again when the font changes: a call alone would not follow it.
+    function widthOf(m: FontMetrics, t: string): real {
+        void m.font;
+        return m.advanceWidth(t);
+    }
+
     // The advance and not the ink, which a last digit may overrun: a time centred on its host stays where it is.
     implicitWidth: root.naturalWidth * root.drawnSize / root.pixelSize
     implicitHeight: time.implicitHeight
 
     // The time at the size asked for, measured before it is fitted.
-    TextMetrics {
+    FontMetrics {
         id: sizing
-        text: root.text
         font.family: TextFace.family
         font.pixelSize: root.pixelSize
         font.weight: Tokens.typographyClockWeight

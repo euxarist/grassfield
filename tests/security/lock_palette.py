@@ -107,7 +107,7 @@ ALLOWED_TYPES = {
                                               "RadialGradient", "Rectangle", "Repeater", "Shape", "ShapePath", "Timer"},
     "shell/services/WallClock.qml": {"QtObject", "Timer"},
     # Lot 6 (ADR-0068): the clock in the heading face and the Mist's grain, both palette-free (their host gives the colour).
-    "ui/Grassfield/Ui/ClockText.qml": {"FontMetrics", "Item", "Repeater", "Row", "Text"},
+    "ui/Grassfield/Ui/ClockText.qml": {"FontMetrics", "Item", "Text"},
     "ui/Grassfield/Ui/MistGrain.qml": {"Image", "ShaderEffect"},
 }
 def _string_end(src, i):
@@ -665,7 +665,7 @@ def main(argv):
             ("ADR-0071: LockMessage reading a light Tokens colour", {MESSAGE: lambda s: s.replace("Tokens.colorDark.text", "Tokens.colorLight.text", 1)}),
             ("ADR-0071: the cue instantiating an Icon", {CUE: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property Item probe: Icon {\n    }\n}\n"}),
             ("lot 6: ClockText reading the palette", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
-            ("lot 6: ClockText's glyphs left to a default colour of the appearance", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("                color: root.color\n", "                color: Appearance.colors.text\n", 1)}),
+            ("lot 6: ClockText's time left to a default colour of the appearance", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("        color: root.color\n", "        color: Appearance.colors.text\n", 1)}),
             ("lot 6: ClockText instantiating an Icon", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    Icon {\n    }\n}\n"}),
             ("lot 6: MistGrain reading the appearance", {"ui/Grassfield/Ui/MistGrain.qml": lambda s: s.replace("    property real radius: 0\n", "    property real radius: 0\n    readonly property bool probe: Appearance.dark\n", 1)}),
             ("lot 6: a second MistGrain in the light Mist's colour", {VIEW: lambda s: s.replace(anchor, "    MistGrain {\n        grainColor: Tokens.mistGrainLight\n        strength: Tokens.mistGrainStrengthLight\n    }\n" + anchor, 1)}),
