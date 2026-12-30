@@ -2988,6 +2988,10 @@
         <translation>Centrer</translation>
     </message>
     <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
         <source>Quarters</source>
         <translation>Quarts</translation>
     </message>
@@ -7415,6 +7419,26 @@
         <translation>Heure et météo de vos villes (météo demandée à wttr.in)</translation>
     </message>
     <message>
+        <source>Connect a Wireless Display</source>
+        <translation>Connecter un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Disconnect the Wireless Display</source>
+        <translation>Déconnecter l’écran sans fil</translation>
+    </message>
+    <message>
+        <source>television</source>
+        <translation>téléviseur</translation>
+    </message>
+    <message>
+        <source>cast</source>
+        <translation>diffuser</translation>
+    </message>
+    <message>
+        <source>Show this computer’s picture on a television</source>
+        <translation>Montrer l’image de cet ordinateur sur un téléviseur</translation>
+    </message>
+    <message>
         <source>Hibernate</source>
         <translation>Veille prolongée</translation>
     </message>
@@ -11149,6 +11173,10 @@
         <translation>La modification n’a pas été appliquée&#xa0;: le bureau Grassfield n’a pas répondu.</translation>
     </message>
     <message>
+        <source>Grassfield did not answer. Try again in a moment.</source>
+        <translation>Grassfield n’a pas répondu. Réessayez dans un instant.</translation>
+    </message>
+    <message>
         <source>Display settings are not available: the Grassfield shell has not described the displays.</source>
         <translation>Les réglages des écrans ne sont pas disponibles&#xa0;: le shell Grassfield n’a pas décrit les écrans.</translation>
     </message>
@@ -11215,6 +11243,70 @@
     <message>
         <source>Colour profiles (*.icc *.icm)</source>
         <translation>Profils de couleur (*.icc *.icm)</translation>
+    </message>
+    <message>
+        <source>The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose.</source>
+        <translation>L’image arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu. Elle passe par votre réseau jusqu’au téléviseur que vous choisissez.</translation>
+    </message>
+    <message>
+        <source>Wireless display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Shows this computer’s picture on a television. It needs one more piece of software.</source>
+        <translation>Montre l’image de cet ordinateur sur un téléviseur. Il faut un logiciel de plus.</translation>
+    </message>
+    <message>
+        <source>Connected to “%1”</source>
+        <translation>Connecté à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Connect…</source>
+        <translation>Connecter…</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Disconnect the wireless display</source>
+        <translation>Déconnecter l’écran sans fil</translation>
+    </message>
+    <message>
+        <source>Connect a wireless display</source>
+        <translation>Connecter un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Install what a wireless display needs</source>
+        <translation>Installer ce qu’il faut pour un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Televisions with AirPlay</source>
+        <translation>Téléviseurs avec AirPlay</translation>
+    </message>
+    <message>
+        <source>They need one more piece of software. Google Cast works without it.</source>
+        <translation>Il leur faut un logiciel de plus. Google Cast fonctionne sans lui.</translation>
+    </message>
+    <message>
+        <source>Install what AirPlay needs</source>
+        <translation>Installer ce qu’il faut pour AirPlay</translation>
     </message>
     <message>
         <source>The brightness could not be changed</source>
@@ -23860,6 +23952,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>rotation écran tourner pivoter portrait paysage tablette</translation>
     </message>
     <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>wireless display television cast screen mirroring</source>
+        <translation>écran sans fil téléviseur télévision diffuser recopie d’écran</translation>
+    </message>
+    <message>
         <source>Share the Connection</source>
         <translation>Partage de connexion</translation>
     </message>
@@ -30127,6 +30227,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Rotation Lock</source>
         <translation>Verrou de rotation</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
     </message>
     <message>
         <source>Low Power Mode</source>
@@ -38031,6 +38135,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un logiciel de plus lit le capteur qui sait comment l’ordinateur est tenu. Omarchy l’installe dans une fenêtre du Terminal où il demande votre mot de passe. Activez ensuite le réglage ici.</translation>
     </message>
     <message>
+        <source>Show the Picture on a Television</source>
+        <translation>Montrer l’image sur un téléviseur</translation>
+    </message>
+    <message>
+        <source>One more piece of software, cast-helper, sends this computer’s picture to the televisions that speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there. Then connect a wireless display here.</source>
+        <translation>Un logiciel de plus, cast-helper, envoie l’image de cet ordinateur aux téléviseurs qui parlent Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé. Connectez ensuite un écran sans fil ici.</translation>
+    </message>
+    <message>
+        <source>Televisions with AirPlay</source>
+        <translation>Téléviseurs avec AirPlay</translation>
+    </message>
+    <message>
+        <source>One more piece of software, doubletake, is needed for the televisions and boxes that speak AirPlay. Omarchy installs it in a Terminal window and asks for your password there.</source>
+        <translation>Un logiciel de plus, doubletake, est nécessaire pour les téléviseurs et les boîtiers qui parlent AirPlay. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé.</translation>
+    </message>
+    <message>
         <source>Install the On-Screen Keyboard</source>
         <translation>Installer le clavier à l’écran</translation>
     </message>
@@ -41386,6 +41506,223 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Edit Layouts…</source>
         <translation>Modifier les dispositions…</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessDisplay</name>
+    <message>
+        <source>“%1” is disconnected</source>
+        <translation>«&#xa0;%1&#xa0;» est déconnecté</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>“%1” · one more display</source>
+        <translation>«&#xa0;%1&#xa0;» · un écran de plus</translation>
+    </message>
+    <message>
+        <source>“%1” · same picture</source>
+        <translation>«&#xa0;%1&#xa0;» · la même image</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>“%1” asks for a code</source>
+        <translation>«&#xa0;%1&#xa0;» demande un code</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessDisplayPanel</name>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>Showing this computer’s picture on a television needs one more piece of software. Settings installs it.</source>
+        <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus. Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>Choose where to show this computer’s picture. It arrives a moment late: right for a film or slides, not for a game.</source>
+        <translation>Choisissez où montrer l’image de cet ordinateur. Elle arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu.</translation>
+    </message>
+    <message>
+        <source>Type the password of “%1”.</source>
+        <translation>Saisissez le mot de passe de «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Type the code shown on “%1”.</source>
+        <translation>Saisissez le code affiché sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” is one more display, at the right of the others.</source>
+        <translation>«&#xa0;%1&#xa0;» est un écran de plus, à droite des autres.</translation>
+    </message>
+    <message>
+        <source>“%1” shows the same picture as this display.</source>
+        <translation>«&#xa0;%1&#xa0;» montre la même image que cet écran.</translation>
+    </message>
+    <message>
+        <source>The sound stays on this computer.</source>
+        <translation>Le son reste sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>This computer cannot prepare the picture for “%1”.</source>
+        <translation>Cet ordinateur ne peut pas préparer l’image pour «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” needs one more piece of software, for AirPlay. Settings installs it.</source>
+        <translation>Il faut un logiciel de plus pour «&#xa0;%1&#xa0;», à cause d’AirPlay. Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>“%1” needs software that is not on this computer: %2.</source>
+        <translation>Pour «&#xa0;%1&#xa0;», il manque des logiciels sur cet ordinateur&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>“%1” did not take the picture. Turn it off and on, then try again.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pris l’image. Éteignez-le, rallumez-le, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>If this computer’s firewall is on, open the UDP ports %1 to your local network.</source>
+        <translation>Si le pare-feu de cet ordinateur est activé, ouvrez les ports UDP %1 à votre réseau local.</translation>
+    </message>
+    <message>
+        <source>“%1” does not answer any more. Is it on, and on the same network?</source>
+        <translation>«&#xa0;%1&#xa0;» ne répond plus. Est-il allumé, et sur le même réseau&#xa0;?</translation>
+    </message>
+    <message>
+        <source>“%1” ended the connection.</source>
+        <translation>«&#xa0;%1&#xa0;» a mis fin à la connexion.</translation>
+    </message>
+    <message>
+        <source>Nothing is shown on “%1”: the screen was not shared.</source>
+        <translation>Rien n’est montré sur «&#xa0;%1&#xa0;»&#xa0;: l’écran n’a pas été partagé.</translation>
+    </message>
+    <message>
+        <source>One more display could not be made for “%1”. Mirror may still work.</source>
+        <translation>L’écran de plus n’a pas pu être créé pour «&#xa0;%1&#xa0;». Recopier peut encore fonctionner.</translation>
+    </message>
+    <message>
+        <source>“%1” took too long to answer. Try again.</source>
+        <translation>«&#xa0;%1&#xa0;» a mis trop de temps à répondre. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The program that speaks to the televisions stopped.</source>
+        <translation>Le programme qui parle aux téléviseurs s’est arrêté.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être connecté.</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>a television&apos;s model, then what it speaks</comment>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>The network cannot be searched: the service that finds its devices (Avahi) does not answer.</source>
+        <translation>La recherche sur le réseau est impossible&#xa0;: le service qui trouve ses appareils (Avahi) ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Looking for televisions. Turn yours on, on the same network as this computer.</source>
+        <translation>Recherche de téléviseurs. Allumez le vôtre, sur le même réseau que cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Televisions and receivers</source>
+        <translation>Téléviseurs et récepteurs</translation>
+    </message>
+    <message>
+        <source>What it shows</source>
+        <translation>Ce qu’il montre</translation>
+    </message>
+    <message>
+        <source>Extend</source>
+        <translation>Étendre</translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation>Recopier</translation>
+    </message>
+    <message>
+        <source>One more display, with its own desktops and windows.</source>
+        <translation>Un écran de plus, avec ses bureaux et ses fenêtres.</translation>
+    </message>
+    <message>
+        <source>The same picture as this display.</source>
+        <translation>La même image que cet écran.</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>That was not it. Try again.</source>
+        <translation>Ce n’est pas le bon. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Unnamed receiver</source>
+        <translation>Récepteur sans nom</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>ends a connection being made</comment>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Open Settings…</source>
+        <translation>Ouvrir Réglages…</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Connecter</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <comment>gives the code</comment>
+        <translation>Connecter</translation>
     </message>
 </context>
 <context>
