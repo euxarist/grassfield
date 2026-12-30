@@ -4178,6 +4178,10 @@ QtObject {
     readonly property int joseFieldMaxHeight: 120
     // José's key held for that long starts the dictation tool, ms: longer than a tap, shorter than a wait (Q-178) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
     readonly property int joseHoldMs: 350
+    // the longest the microphone stays open for one press of José's key, ms, when its release never comes: longer than anyone holds a key to speak [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int joseVoiceMaxMs: 120000
+    // how long José says that the dictation tool is writing when the tool does not say so itself, ms: a sentence recognised on a processor alone (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int joseVoiceWriteMs: 20000
     // between José's open panel and the notification banners, which come under it, px [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
     readonly property int joseBannerGap: panelPopupMargin
 

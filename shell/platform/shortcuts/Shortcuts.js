@@ -31,6 +31,7 @@ const requests = {
     desktops: {go: ["desktop"], send: ["desktop"]},
     layouts: {arrange: [], next: [], previous: []},
     search: {toggle: [], clipboard: [], run: ["command"]},
+    jose: {press: [], release: [], toggle: []},
     emoji: {toggle: []},
     page: {continueOn: []},
     apps: {toggle: [], open: [], close: []},

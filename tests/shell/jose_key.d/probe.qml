@@ -1,0 +1,211 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Grassfield.Ui
+import Quickshell
+import Quickshell.Io
+import qs.jose
+import qs.search
+import qs.services
+
+// José's key on the REAL Jose, his panel, copied-text.sh and curl, against stand-ins for Ollama, wl-paste and the dictation tool (tests/shell/jose_key.sh). Prints
+// "jose-key: PASS" or the failures.
+ShellRoot {
+    id: root
+
+    property var failures: []
+    property var until: null
+    property string waited: ""
+    property int ticks: 0
+    readonly property JosePanel panel: loader.item as JosePanel
+
+    function check(name: string, ok: bool): void {
+        if (!ok)
+            failures.push(name);
+    }
+
+    function when(name: string, cond: var, then: var): void {
+        waited = name;
+        until = {cond: cond, then: then};
+        ticks = 0;
+    }
+
+    function after(ms: int, then: var): void {
+        const from = Date.now();
+        when(ms + " ms", () => Date.now() - from >= ms, then);
+    }
+
+    function finish(): void {
+        console.log(failures.length === 0 ? "jose-key: PASS" : "jose-key: FAIL " + failures.join("; "));
+        Qt.exit(failures.length === 0 ? 0 : 1);
+    }
+
+    Timer {
+        interval: 10
+        repeat: true
+        running: true
+        onTriggered: {
+            const u = root.until ?? {cond: () => false};
+            if (++root.ticks > 800) {
+                root.until = null;
+                root.check("waited in vain for " + root.waited, false);
+                root.finish();
+            } else if (u.cond()) {
+                root.until = null;
+                u.then();
+            }
+        }
+    }
+
+    FloatingWindow {
+        implicitWidth: 1366
+        implicitHeight: 768
+
+        Loader {
+            id: loader
+            active: Jose.open
+            focus: true
+            sourceComponent: JosePanel {}
+        }
+    }
+
+    function named(name: string): Item {
+        const items = [root.panel];
+        while (items.length > 0) {
+            const item = items.pop();
+            if (item.objectName === name)
+                return item;
+            for (const c of item.children)
+                items.push(c);
+        }
+        return null;
+    }
+
+    readonly property string clip: Quickshell.env("GF_CLIP")
+
+    Process {
+        id: sh
+    }
+
+    function shell(command: string, then: var): void {
+        sh.command = ["sh", "-c", command, "sh", root.clip];
+        sh.running = true;
+        when(command, () => !sh.running, then);
+    }
+
+    function select(text: string, types: string, then: var): void {
+        sh.command = ["sh", "-c", "printf '%s' \"$2\" >\"$1/text\"; printf '%s' \"$3\" >\"$1/types\"", "sh", root.clip, text, types];
+        sh.running = true;
+        when("the selection", () => !sh.running, then);
+    }
+
+    readonly property string plain: "text/plain;charset=utf-8\ntext/plain"
+    readonly property string poem: "A lake is still water.\nIt has land around it."
+
+    function tap(): void {
+        Jose.press();
+        Jose.release();
+    }
+
+    Component.onCompleted: when("the settings", () => Settings.ready !== false, () => select(root.poem, root.plain, tapped))
+
+    function tapped(): void {
+        Jose.press();
+        check("the panel is there as the key goes down", Jose.open);
+        Jose.release();
+        check("a tap leaves it open", Jose.open);
+        when("the selected text", () => Jose.given !== null, () => {
+            check("it stands beside the question: " + JSON.stringify(Jose.given), Jose.given.text === root.poem && Jose.given.words === 10 && Jose.given.kind === "given" && Jose.offered === null);
+            check("with its words in the panel", named("joseGiven").visible);
+            named("joseField").erasedEmpty();
+            check("one key takes it away", Jose.given === null);
+            tap();
+            check("a second tap folds the panel", !Jose.open);
+            tap();
+            when("the same selection", () => Jose.offered !== null, again);
+        });
+    }
+
+    function again(): void {
+        check("what was selected the last time is offered, not taken", Jose.given === null && named("joseOffered").visible && named("joseOffered").text === "Use the Selected Text (10 words)");
+        named("joseOffered").clicked();
+        check("until the person takes it", Jose.given !== null && Jose.given.text === root.poem && !named("joseOffered").visible);
+        when("the model", () => Jose.able, () => {
+            named("joseField").text = "make it shorter";
+            check("beside a text the answer comes first, the actions second", !named("joseAct").visible || named("joseAsk").primary && !named("joseAct").primary);
+            Jose.placeSince = 0;
+            Jose.submit();
+            when("the answer", () => Jose.last !== null && Jose.last.state !== "waiting", () => {
+                check("asked with its text: " + JSON.stringify(Jose.last), Jose.last.state === "done" && Jose.last.given.words === 10 && Jose.given === null);
+                Popups.close();
+                select("hunter2", root.plain + "\nx-kde-passwordManagerHint", secret);
+            });
+        });
+    }
+
+    function secret(): void {
+        tap();
+        when("what is said of a password", () => Jose.note !== "", () => {
+            check("a password is not read: " + Jose.note, Jose.given === null && Jose.offered === null && Jose.note.indexOf("marked as a password") > 0);
+            Popups.close();
+            select("", "", held);
+        });
+    }
+
+    // Dictation is off as shipped.
+    function held(): void {
+        Jose.press();
+        after(Tokens.joseHoldMs + 60, () => {
+            check("without Dictation a long press opens no microphone, and says why: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text.indexOf("turn on Dictation") > 0);
+            Jose.release();
+            check("and is no tap", Jose.open);
+            Popups.close();
+            shell("printf '{\"version\": 1, \"keyboard\": {\"dictation\": true}}' >\"$GRASSFIELD_CONFIG_HOME/grassfield.json\"; ls \"$1/dictation\" 2>/dev/null && touch \"$1/early\"; :", () =>
+                when("the setting", () => Settings.keyboardDictation, speaking));
+        });
+    }
+
+    function speaking(): void {
+        Jose.press();
+        check("the microphone waits for a long press", Jose.voice.phase === "");
+        when("the microphone", () => Jose.voice.phase !== "", () => {
+            check("listening, in words, with the line: " + named("joseVoice").text, Jose.voice.phase === "listening" && named("joseVoiceLine").visible && named("joseVoice").text.startsWith("Listening."));
+            // Before the tool has started.
+            Jose.release();
+            check("let go, it writes", Jose.voice.phase === "writing" && named("joseVoice").text === "Writing what was said…" && Jose.open);
+            after(500, () => {
+                const field = named("joseField");
+                field.editor.insert(0, "What is a lake");
+                check("the words are in the field, and it is over", Jose.draft === "What is a lake" && Jose.voice.phase === "" && !named("joseVoiceLine").visible);
+                const asked = Jose.last;
+                Jose.placeSince = 0;
+                panel.enter();
+                check("the Return the tool ends with sends nothing", Jose.last === asked && Jose.draft === "What is a lake");
+                after(Tokens.searchDictationRestMs + 50, () => {
+                    panel.enter();
+                    check("the person's own does", Jose.last !== asked && Jose.last.asked === "What is a lake");
+                    when("its answer", () => Jose.last.state !== "waiting", locked);
+                });
+            });
+        });
+    }
+
+    function locked(): void {
+        Jose.press();
+        when("the microphone", () => Jose.voice.phase === "listening", () => {
+            Popups.close();
+            check("folding the panel closes the microphone", Jose.voice.phase !== "listening");
+            Jose.release();
+            after(700, () => {
+                Jose.voice.phase = "";
+                shell("touch \"$1/broken\"", () => {
+                    Jose.press();
+                    when("a tool that does not start", () => Jose.voice.why !== "", () => {
+                        check("a failure is said: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text === "The dictation tool did not start.");
+                        Jose.release();
+                        after(200, finish);
+                    });
+                });
+            });
+        });
+    }
+}

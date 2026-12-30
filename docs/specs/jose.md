@@ -77,11 +77,36 @@ where it goes; otherwise it waits in the field, for a Return.
   (`Jose.asText`): `grassfield-ask` keeps its rules, one process and one question.
 - When the whole needs more room than Ollama gives by itself, the room is asked for (8,192 to 32,768 tokens).
 
-## 6. Tests
+## 6. His key, the voice, the selected text (ADR-0113 D-5, D-6)
+**The key** is Super+Shift+Space (Q-178), in the keys of `docs/specs/shortcuts.md`: the person can give another or turn it off. The panel is there as it goes down.
+- **A tap** opens the panel, or folds it.
+- **Held** for `jose.holdMs`, it opens the microphone of the person's dictation tool; let go of any of its keys, the tool writes in the field. Nothing is sent before Return, and the Return a tool types at the
+  end of its text is not the person's.
+- Hyprland tells a key let go only with the modifiers the bind names, so `bindings.lua` binds the end of the hold on the key and on each of its modifiers, and tells the shell once. If none is heard, the
+  microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds and when the screen locks.
+- On a Hyprland that cannot send a key to the shell (no event dispatcher), the key only opens and folds.
+
+**The voice** (`shell/jose/Voice.qml`, `voice.sh`). Grassfield hears nothing itself: it starts and stops the tool chosen in Omarchy (`omarchy-dictation`), else `voxtype record`. It needs Dictation turned on
+in Settings > Keyboard; without it, or without a tool, a sentence of the panel says so and the key does nothing more than a tap. While it listens, the horizon line moves beside the word "Listening."; the
+tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone always open.
+
+**The selected text** (`shell/jose/Selected.qml`): what is selected in the app in front, read once when José opens by his key. Not when he opens by a click in the bar, from Search or from an app.
+- **New since the last time**, it stands beside the question with its first words and their number. Backspace in the empty field, or its button, takes it off.
+- **The same as the last time**, it is offered ("Use the Selected Text"), because it may have nothing to do with the question.
+- A text a password manager marks is not read, and the panel says so; so does a text longer than what a model is given (`TextCommands.MAX_TEXT`).
+- Beside a text, Ask comes first and Return asks: a sentence such as "make it shorter" is about the text, not about the windows. Show Actions stays the second button.
+- A service gets it only after the panel showed it whole, with Send (Q-179).
+
+**Where the selection cannot be read.** It comes from the primary selection of Wayland (`wl-paste --primary`): an app that does not offer one gives nothing, and the panel opens empty. No app was tried on a real
+Hyprland session yet (**not verified**: Files, Preview, Terminal, Memos, Firefox, Chromium, an Electron app, LibreOffice). The list of those that give nothing goes here once it is measured.
+
+## 7. Tests
 - `tests/unit/tst_jose.qml` (what goes with a question), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).
 - `tests/shell/search_ask.sh`, `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768; `JOSE_SHOTS=DIR` writes a picture of each.
+- `tests/shell/jose_key.sh`: the key, against stand-ins for wl-paste, the dictation tool and Ollama: a tap, a long press, a text that is new, one that is not, a password, and that nothing of them is in the log.
+  `tests/shell/bindings_inprocess.sh`: what the binds send, with the shipped keys and with the person's own.
 - `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_overlayblur.qml`, `tst_popupkinds.qml`: the popup's own rules.
 
-**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
+**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Superwhisper, Hex and voxtype themselves, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.

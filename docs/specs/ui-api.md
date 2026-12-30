@@ -453,7 +453,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   (its TextEdit, read-only alias), `fieldFocused`, `focusField(reason)`, `small` (small text, for a card), `pixelRatio`. It grows from
   `minimumHeight` to `maximumHeight`, then scrolls; Tab goes to the next control. `accepted()` is Ctrl+Return, Return adds a line; with
   `acceptsReturn` (default false; a message) Return is `accepted()` and Shift+Return adds the line. Users: the comment of a card in
-  Files, the message of Messages. Test: `tests/unit/tst_controlstext.qml`.
+  Files, the message of Messages, the question of José. Test: `tests/unit/tst_controlstext.qml`.
+- 2026-12-30 `TextArea.erasedEmpty()` (signal): Backspace in the empty field. José takes off the text that stands beside the question (`docs/specs/jose.md` section 6). Test: `tests/shell/jose_key.sh`.
 
 - 2026-12-26 `Sheet.panelWidth` (real, default `control.sheetWidth`): a sheet that shows steps side by side asks for more; it still narrows
   with its window. Test: `tests/unit/tst_connectapp.qml`.

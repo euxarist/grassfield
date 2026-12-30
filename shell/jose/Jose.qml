@@ -1,6 +1,7 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 import qs.platform
+import qs.platform.shortcuts
 import qs.lib
 import qs.search
 import qs.services
@@ -11,6 +12,7 @@ import Grassfield.Ui
 import "Jose.js" as Logic
 import "../platform/Minimized.js" as Minimized
 import "../search/Ask.js" as Ask
+import "../search/Details.js" as Details
 import "../search/Menus.js" as MenusJs
 import "../search/Models.js" as ModelsJs
 
@@ -31,6 +33,10 @@ Singleton {
     property var last: null
     // A text that goes with the next question, null for none: {kind (Models.js), text, name, words, start}.
     property var given: null
+    // A selected text that was there the last time already: it goes along only when the person says so. null for none.
+    property var offered: null
+    // Why the selected text is not there, "" for nothing to say.
+    property string note: ""
     // The panel is open.
     readonly property bool open: Popups.kind === root.kind
     readonly property bool waiting: root.last !== null && root.last.state === "waiting"
@@ -80,7 +86,10 @@ Singleton {
             sendTo: qsTr("Send to %1", "%1: a company's name"),
             wrong: qsTr("%1. A model can be wrong.", "under a whole answer; %1: where the question went, for example On this computer, with llama3.2"),
             notCopied: qsTr("The text could not be copied"),
-            locked: qsTr("Stopped when the screen was locked")
+            locked: qsTr("Stopped when the screen was locked"),
+            selected: qsTr("Selected text"),
+            tooLong: qsTr("The selected text is too long: a model gets %1 characters at most."),
+            secret: qsTr("The selected text is marked as a password: it is not read.")
         })
 
     // ---- opening and folding -----------------------------------------------------------------------------------------------------------
@@ -103,8 +112,12 @@ Singleton {
     }
 
     onOpenChanged: {
-        if (!root.open)
+        if (!root.open) {
+            root.offered = null;
+            root.note = "";
+            selected.drop();
             return;
+        }
         root.unseen = false;
         root.since = Date.now();
         root.placeSince = root.since;
@@ -123,18 +136,99 @@ Singleton {
         Clipboard.watchTarget(target ? target.address : "");
     }
 
+    // ---- his key (Super+Shift+Space), the voice, the selected text ----------------------------------------------------------------------
+
+    // A tap opens the panel, at once, or folds it when it was open. Held, it opens the microphone of the dictation tool; let go, it closes it.
+    property bool wasOpen: false
+
+    function press(): void {
+        if (SessionState.refuses("jose key"))
+            return;
+        root.wasOpen = root.open;
+        holding.restart();
+        if (root.open)
+            return;
+        // Before the panel takes the keyboard: some apps drop their selection with it.
+        selected.read();
+        root.show();
+    }
+
+    function release(): void {
+        const tap = holding.running;
+        holding.stop();
+        if (!tap)
+            microphone.stop();
+        else if (root.wasOpen)
+            Popups.close();
+    }
+
+    Timer {
+        id: holding
+        interval: Tokens.joseHoldMs
+        onTriggered: microphone.start()
+    }
+
+    readonly property alias voice: microphone
+
+    Voice {
+        id: microphone
+        panel: root.open
+    }
+
+    Selected {
+        id: selected
+        onCame: (text, isNew) => {
+            if (!root.open)
+                return;
+            const given = {kind: "given", text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
+            if (isNew && root.given === null)
+                root.given = given;
+            else if (root.given === null || root.given.text !== text)
+                root.offered = given;
+        }
+        onMissed: why => {
+            if (root.open)
+                root.note = why === "long" ? root.words.tooLong.arg(Number(Details.MAX_TEXT).toLocaleString(Qt.locale(), "f", 0)) : root.words.secret;
+        }
+    }
+
+    function useOffered(): void {
+        root.given = root.offered;
+        root.offered = null;
+    }
+
+    // qs ipc call jose <press|release|toggle>: Super+Shift+Space (bindings.lua), `toggle` where Hyprland has no event dispatcher. None of them sends anything.
+    IpcHandler {
+        target: "jose"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function press(): void {
+            root.press();
+        }
+
+        function release(): void {
+            root.release();
+        }
+
+        function toggle(): void {
+            root.toggle();
+        }
+    }
+
     // ---- asking ------------------------------------------------------------------------------------------------------------------------
 
     // Return in the field: the actions of a sentence that asks for some, else its answer.
     function submit(): void {
-        if (root.acts)
+        if (root.acts && root.given === null)
             root.act();
         else
             root.ask();
     }
 
-    // Whether what is typed asks for actions (Say.js), and the model it goes to passed for that.
-    readonly property bool acts: root.given === null && acting.wants(root.draft)
+    // Whether what is typed asks for actions (Say.js), and the model it goes to passed for that. With a text beside it, it more likely asks about the text: the answer comes first
+    // then, and the actions are the second button.
+    readonly property bool acts: acting.wants(root.draft)
 
     // A sentence that comes from Search (`by`: the way its row said, `whole`: the row showed all of it). It is asked at once when the person has read all of it and where it
     // goes; else it stands in the field, and Return sends it.
@@ -172,6 +266,7 @@ Singleton {
         e.given = given !== null ? {name: given.name, words: given.words, text: given.text} : null;
         root.draft = "";
         root.given = null;
+        root.offered = null;
         // A text that is not the person's own typing is read whole before a company gets it (Q-179).
         if (ModelsJs.shownFirst(e.kind, e.to, e.by, given === null)) {
             root.begin(Object.assign(e, root.review(e)));
@@ -361,6 +456,7 @@ Singleton {
         root.past = [];
         root.last = null;
         root.given = null;
+        root.offered = null;
         root.draft = "";
         root.unseen = false;
     }

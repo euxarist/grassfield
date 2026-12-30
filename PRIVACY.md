@@ -52,6 +52,10 @@ there keeps no log of its own.
 Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
 
 - **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
+- **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
+  shows it before anything is asked. A text that a password manager marks as secret is not read.
+- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
+  what it hears is written in its own rules.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never
   written: only the app, the phone's name and the time. Settings > Notifications sets a day, or nothing at all.
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always

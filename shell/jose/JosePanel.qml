@@ -30,9 +30,11 @@ FocusScope {
     Accessible.role: Accessible.Window
     Accessible.name: qsTr("José", "the name of the system's AI")
 
-    // Esc stops an answer first, then folds.
+    // Esc closes the microphone or stops an answer first, then folds.
     Keys.onEscapePressed: {
-        if (Jose.waiting)
+        if (Jose.voice.phase === "listening")
+            Jose.voice.stop();
+        else if (Jose.waiting)
             Jose.stop();
         else
             Popups.close();
@@ -52,7 +54,7 @@ FocusScope {
     // Return: the field when something is typed, else the first button of the last exchange.
     function enter(): void {
         // The dictation tool ends its text with a Return: that one is not the person's.
-        if (dictation.holdsReturn())
+        if (Jose.voice.holdsReturn())
             return;
         if (field.text.trim() !== "")
             Jose.submit();
@@ -71,11 +73,6 @@ FocusScope {
         value: Popups.anchorY + root.height
         when: Jose.open
         restoreMode: Binding.RestoreValue
-    }
-
-    Dictation {
-        id: dictation
-        active: Jose.open
     }
 
     Connections {
@@ -315,6 +312,17 @@ FocusScope {
             }
         }
 
+        // A selection that was there before: beside the question only when the person says so.
+        Button {
+            objectName: "joseOffered"
+            visible: Jose.offered !== null
+            text: Jose.offered === null ? "" : qsTr("Use the Selected Text (%1)", "%1: how long, for example 52 words").arg(root.counted(Jose.offered.words))
+            onClicked: {
+                Jose.useOffered();
+                field.focusField(Qt.OtherFocusReason);
+            }
+        }
+
         TextArea {
             id: field
             objectName: "joseField"
@@ -324,8 +332,42 @@ FocusScope {
             maximumHeight: Tokens.joseFieldMaxHeight
             placeholderText: root.last === null ? qsTr("Ask José, or say what to do") : qsTr("Ask something else")
             accessibleName: qsTr("Ask José")
-            onTextChanged: Jose.draft = text
+            onTextChanged: {
+                Jose.voice.wrote(field.text.length - Jose.draft.length);
+                Jose.draft = field.text;
+            }
             onAccepted: root.enter()
+            // Backspace in the empty field takes the text away.
+            onErasedEmpty: Jose.given = null
+        }
+
+        // The microphone is open, by the person's own tool: the line runs over the words that say so (Q-53).
+        HorizonProgress {
+            objectName: "joseVoiceLine"
+            width: parent.width
+            visible: Jose.voice.phase !== ""
+            indeterminate: visible
+            accessibleName: voiceWords.text
+        }
+
+        Words {
+            id: voiceWords
+            objectName: "joseVoice"
+            width: parent.width
+            visible: text !== ""
+            text: ({listening: qsTr("Listening. Let go of the keys to stop."), writing: qsTr("Writing what was said…")})[Jose.voice.phase]
+                ?? ({off: qsTr("To speak to José, turn on Dictation in Settings > Keyboard."), none: qsTr("To speak to José, install a dictation tool: Settings > Keyboard says how."), failed: qsTr("The dictation tool did not start.")})[Jose.voice.why] ?? ""
+            color: Appearance.colors.textSecondary
+            onTextChanged: if (voiceWords.text !== "")
+                voiceWords.Accessible.announce(voiceWords.text)
+        }
+
+        Words {
+            objectName: "joseNote"
+            width: parent.width
+            visible: text !== ""
+            text: Jose.note
+            color: Appearance.colors.textSecondary
         }
 
         Item {
@@ -363,7 +405,7 @@ FocusScope {
                     objectName: "joseAsk"
                     visible: Jose.able
                     enabled: field.text.trim() !== "" && !Jose.waiting
-                    primary: enabled && !Jose.acts
+                    primary: enabled && (!Jose.acts || Jose.given !== null)
                     text: qsTr("Ask", "a button: puts the sentence to the model as a question")
                     onClicked: Jose.ask()
                 }
@@ -372,7 +414,7 @@ FocusScope {
                     objectName: "joseAct"
                     visible: Jose.acts
                     enabled: !Jose.waiting
-                    primary: enabled
+                    primary: enabled && Jose.given === null
                     text: qsTr("Show Actions", "a button: what the sentence asks for is shown as a list, and nothing runs yet")
                     onClicked: Jose.act()
                 }

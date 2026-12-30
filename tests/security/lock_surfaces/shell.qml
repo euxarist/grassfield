@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.apps
+import qs.jose
 import qs.notifications
 import qs.overview
 import qs.platform
@@ -255,6 +256,11 @@ ShellRoot {
         // ADR-0045 OC-3: Ctrl+Super+Space (IPC emoji toggle) asks Hyprland nothing and opens nothing.
         Emoji.toggle();
         check("locked: Emoji.toggle stays closed and places nothing", !Popups.active && !Emoji.placing);
+        // ADR-0113 D-5: Super+Shift+Space (IPC jose press, toggle) reads no selected text, opens no microphone and shows nothing.
+        Jose.press();
+        Jose.toggle();
+        check("locked: José stays closed, without the selected text and without the voice", !Popups.active && !Jose.open && Jose.given === null && Jose.offered === null && Jose.voice.phase === "");
+        Jose.release();
         // Tiling step 3 (integrator review of 4ead6fb): the plugin's tile-hover event and Super+Ctrl+L go through here.
         TilingHover.show({address: "1", state: "open", light: {x: 0, y: 0, w: 14, h: 14}, tileable: true});
         TilingHover.show({address: "1", state: "enter", light: {x: 0, y: 0, w: 14, h: 14}, tileable: true});

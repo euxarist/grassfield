@@ -150,6 +150,8 @@ first_decision("shell/overlay/ExitCover.qml", "cover", R, lines=1)
 # ADR-0045 OC-3: Emoji & Symbols (Ctrl+Super+Space) asks nothing and opens nothing while locked (a close comes before the
 # refusal: closing is always allowed), and the pointer's answer opens it only when the session is still unlocked.
 first_decision("shell/services/Emoji.qml", "toggle", R, lines=8)
+# ADR-0113 D-5: his key reads the selected text and opens the microphone; neither while locked, and a lock closes the microphone.
+first_decision("shell/jose/Jose.qml", "press", R)
 emoji = read("shell/services/Emoji.qml")
 expect("shell/services/Emoji.qml: place() opens nothing once the session locked", re.search(r"if\s*\(SessionState\.locked\)\s*return;[\s\S]*Popups\.open", code(function(emoji, "place") or "")) is not None)
 # ADR-0045 OC-1 (opus security review of e3542510, MINOR-3): the capture toolbar (Shift-Super-5, IPC capture toggle) refuses
@@ -358,6 +360,7 @@ closes("shell/dock/Dock.qml", r"target:\s*SessionState.*?onLockedChanged.*?Sessi
 closes("shell/switcher/Switcher.qml", r"onLockedChanged:.*?if\s*\(locked\)\s*cancel\(\)", "ends when the session locks")
 closes("shell/desktop/IconsView.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.closeMenu\(\"outside\"\).*?root\.closeAbout\(\"outside\"\)", "closes its menu and card when the session locks")
 closes("shell/desktop/DesktopWidgets.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?scope\.closeMenu\(\)", "closes the widget menu when the session locks")
+closes("shell/jose/Voice.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.stop\(\)", "closes the microphone when the session locks")
 closes("shell/services/Emoji.qml", r"target:\s*SessionState.*?onLockedChanged.*?root\.placing\s*=\s*false;.*?root\.cancelInsert\(\"locked\"\)", "stops placing the panel and drops a waiting insertion when the session locks")
 closes("shell/capture/Capture.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*hide\(\);\s*\}", "closes the toolbar when the session locks")
 closes("shell/capture/CaptureFrozen.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*close\(\);\s*\}", "closes the frozen screen when the session locks")
@@ -380,6 +383,8 @@ route("shell/menubar/MenuBar.qml", "menubar", "open", r"bar\.popup\(")
 route("shell/menubar/MenuBar.qml", "menubar", "panel", r"Popups\.open\(")
 route("shell/dock/Dock.qml", "dock", "keyboard", r"root\.enterKeyboardMode\(\)")
 route("shell/services/Emoji.qml", "emoji", "toggle", r"root\.toggle\(\)")
+route("shell/jose/Jose.qml", "jose", "toggle", r"root\.toggle\(\)")
+route("shell/jose/Jose.qml", "jose", "press", r"root\.press\(\)")
 route("shell/capture/Capture.qml", "capture", "toggle", r"root\.toggle\(\)")
 route("shell/capture/Capture.qml", "capture", "open", r"root\.show\(\)")
 search =read("shell/search/Search.qml")
@@ -945,7 +950,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/platform/PanelRotation.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/capture/CaptureDraw.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/jose/Jose.qml shell/jose/Voice.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/capture/CaptureDraw.qml shell/services/PopupKinds.js \
   shell/plateaus/Plateaus.qml shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -974,6 +979,8 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/safemode/SafeModeNotice.qml#WlrKeyboardFocus.OnDemand#WlrKeyboardFocus.Exclusive' \
   'shell/overlay/ExitCover.qml#SessionState.refuses("exit cover")#false' \
   'shell/services/Emoji.qml#SessionState.refuses("emoji")#false' \
+  'shell/jose/Jose.qml#SessionState.refuses("jose key")#false' \
+  'shell/jose/Voice.qml#            if (SessionState.locked)\n                root.stop();#            root.stop();' \
   'shell/services/Emoji.qml#        if (SessionState.locked)\n            return;\n        root.cancelInsert#        root.cancelInsert' \
   'shell/desktop/DesktopWidgets.qml#SessionState.refuses("widget menu")#false' \
   'shell/desktop/IconsView.qml#root.closeMenu("outside");#root.closeAbout("outside");' \

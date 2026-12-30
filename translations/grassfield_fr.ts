@@ -5269,6 +5269,10 @@
         <translation>Précédent</translation>
     </message>
     <message>
+        <source>José</source>
+        <translation>José</translation>
+    </message>
+    <message>
         <source>In the App</source>
         <translation>Dans l’app</translation>
     </message>
@@ -19036,6 +19040,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>recherche, chercher, trouver, ouvrir, app, fichier</translation>
     </message>
     <message>
+        <source>José</source>
+        <translation>José</translation>
+    </message>
+    <message>
+        <source>José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click his name in the bar, or press his key.</source>
+        <translation>José répond aux questions et fait ce que vous demandez, avec un modèle de cet ordinateur, Claude ou Codex. Cliquez sur son nom dans la barre, ou appuyez sur sa touche.</translation>
+    </message>
+    <message>
+        <source>Select a text first, and he gets it with your question. Hold his key to speak.</source>
+        <translation>Sélectionnez d’abord un texte, et il le reçoit avec votre question. Maintenez sa touche pour parler.</translation>
+    </message>
+    <message>
+        <source>He shows what he is about to do, and does nothing before you say so.</source>
+        <translation>Il montre ce qu’il va faire, et ne fait rien avant votre accord.</translation>
+    </message>
+    <message>
+        <source>José, AI, assistant, ask, model, Claude, Codex, voice</source>
+        <translation>José, IA, assistant, demander, modèle, Claude, Codex, voix</translation>
+    </message>
+    <message>
         <source>Windows</source>
         <translation>Fenêtres</translation>
     </message>
@@ -20566,6 +20590,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Stopped when the screen was locked</source>
         <translation>Arrêté au verrouillage de l’écran</translation>
     </message>
+    <message>
+        <source>Selected text</source>
+        <translation>Texte sélectionné</translation>
+    </message>
+    <message>
+        <source>The selected text is too long: a model gets %1 characters at most.</source>
+        <translation>Le texte sélectionné est trop long&#xa0;: un modèle reçoit %1 caractères au plus.</translation>
+    </message>
+    <message>
+        <source>The selected text is marked as a password: it is not read.</source>
+        <translation>Le texte sélectionné est marqué comme un mot de passe&#xa0;: il n’est pas lu.</translation>
+    </message>
 </context>
 <context>
     <name>JosePanel</name>
@@ -20615,6 +20651,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ne pas utiliser ce texte</translation>
     </message>
     <message>
+        <source>Use the Selected Text (%1)</source>
+        <comment>%1: how long, for example 52 words</comment>
+        <translation>Utiliser le texte sélectionné (%1)</translation>
+    </message>
+    <message>
         <source>Ask José, or say what to do</source>
         <translation>Demandez à José, ou dites-lui quoi faire</translation>
     </message>
@@ -20625,6 +20666,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Ask José</source>
         <translation>Demander à José</translation>
+    </message>
+    <message>
+        <source>Listening. Let go of the keys to stop.</source>
+        <translation>José écoute. Relâchez les touches pour arrêter.</translation>
+    </message>
+    <message>
+        <source>Writing what was said…</source>
+        <translation>Écriture de ce qui a été dit…</translation>
+    </message>
+    <message>
+        <source>To speak to José, turn on Dictation in Settings &gt; Keyboard.</source>
+        <translation>Pour parler à José, activez la dictée dans Réglages&#xa0;&gt; Clavier.</translation>
+    </message>
+    <message>
+        <source>To speak to José, install a dictation tool: Settings &gt; Keyboard says how.</source>
+        <translation>Pour parler à José, installez un outil de dictée&#xa0;: Réglages&#xa0;&gt; Clavier dit comment.</translation>
+    </message>
+    <message>
+        <source>The dictation tool did not start.</source>
+        <translation>L’outil de dictée n’a pas démarré.</translation>
     </message>
     <message>
         <source>%1. %2</source>

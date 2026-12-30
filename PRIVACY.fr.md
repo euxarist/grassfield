@@ -58,6 +58,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 
 - **Ce que vous dites à José** : jamais sur le disque. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
   session se termine.
+- **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
+  Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu.
+- **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit.
+  Où cet outil envoie ce qu'il entend est écrit dans ses propres règles.
 - **Notifications** : les 200 dernières, sept jours au plus, avec leur texte. Le texte des notifications venues de votre téléphone n'est
   jamais écrit : seulement l'app, le nom du téléphone et l'heure. Réglages > Notifications permet un jour, ou rien du tout.
 - **Historique du presse-papiers** : éteint d'origine. Une fois activé, il reste en mémoire, sauf si vous choisissez de le garder sur le
