@@ -16,10 +16,10 @@ What must not be seen in a list of processes comes on its standard input. On the
 | `add` (stdin) | Settings | `{kind: caldav \| address \| file, address, user, password, name}`: tries the account, then keeps it: `{ok: true, account}` or `{ok: false, why}`. With `{id, password}` or `{id, address}`: the same for an account that is there |
 | `remove ID` | Settings | `{ok, changed, left, accounts}`; `left`: the Vault, which stayed closed, still holds its secret |
 | `show ACCOUNT CALENDAR on\|off` | Settings | `{ok, changed, accounts}`. A calendar that is hidden is not kept: one shown again needs a `refresh` |
-| `refresh [--asked] [ID]` | the shell; Settings with `--asked` | reads the accounts one after the other: `{changed, accounts}`; `changed`: the events are not the same. `--asked`: a person asks, so the Vault may ask to be unlocked and a refused account is tried again |
+| `refresh [--asked] [ID]` | the shell; Settings with `--asked` | reads the accounts one after the other: `{changed, accounts}`; `changed`: the events are not the same. `ok: false`, `why: disk` beside them when what was read could not be saved. `--asked`: a person asks, so the Vault may ask to be unlocked and a refused account is tried again |
 | `events --from YYYY-MM-DD --days N` | the shell | `{events: […], read, partial}`, from what is kept only; N from 1 to 62; `read`: the oldest of the last good readings of the accounts shown, 0 for none; `partial`: the ids of the accounts some of whose events may be missing (AG14), `[]` when nothing is |
 
-It runs itself once for each account, with two verbs that nobody else uses: `refresh-one ID [--asked]` (`{changed}`) and `events-one ID --from … --days …` (`{events, partial}`, `partial` true or false).
+It runs itself once for each account, with two verbs that nobody else uses: `refresh-one ID [--asked]` (`{changed, kept}`) and `events-one ID --from … --days …` (`{events, partial}`, `partial` true or false).
 
 - An account: `id`, `kind`, `name`, `host`, `user`, `state`, `read` (ms, the last reading that went well), `calendars: [{id, name, shown}]`.
 - `state`: `ok`; `refused` (the password, or an address that was withdrawn); `unreachable` (no answer, not a calendar, a file that is gone); `unreadable` (too large, or its reader stopped
@@ -33,8 +33,9 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
 - AG2. **Off costs nothing.** No account at first; without one, nobody runs the program but Settings' page, and no server is asked.
 - AG3. **The password's way.** `https` only (`http` on 127.0.0.1 in a development process, for the tests), with the system's certificates. The password goes to the server the person typed: same
   scheme, name and port; iCloud's numbered servers are the one exception (`web.cpp` `mayCarry`). Redirections are followed by the program, five at most, never by Qt. No cookie, no cache.
-  A calendar's address carries no password, and its server may send to another one: of the internet only, on port 443, at an address that is checked and then used (`isPublic`: neither this computer's
-  nor its network's). Behind a proxy, which looks the names up itself, only the port is checked. The server the person typed may be on their own network.
+  A calendar's address carries no password, and its server may send to another one: of the internet only, on port 443, at an address that is checked and then used. Not one of those that every
+  network has for itself (`isPublic`), nor one of the networks this computer is on, by its interfaces (`isNear`: with IPv6 their addresses are of the internet too). A proxy looks the names up itself:
+  behind one, the port, `localhost` and an address that is written are checked, not where a name leads. The server the person typed may be on their own network.
 - AG4. **The Vault** (schema `org.grassfield.Agenda`, one item for each account): the password, or the whole address of a calendar. Neither is in a file, an argument, the environment, an answer
   or a journal. The program leaves no core file, and the session's other programs cannot read its memory.
 - AG5. **A refresh nobody asked for** neither has the Vault ask nor tries an account that was refused or unreadable again within six hours. A reading counts only if no other was saved since it
@@ -52,13 +53,15 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   Whereby, GoTo, Chime, Proton Meet, visio.numerique.gouv.fr, Framatalk. The whole path has the shape of a meeting of that service (`ical.cpp`), once every `%` is resolved, and no `..`. What follows a `#` is kept for FaceTime and
   Proton Meet only. Any other address is not given.
 - AG12. **Bounds.** 20 accounts of 50 calendars; an answer of a server 8 MiB, an address or a file 32 MiB; 20 s for a request, 60 s for an account; 5,000 objects in an answer, 20,000 events in a text,
-  64 KiB for a line, 256 KiB for an event, 16 MiB kept of an account; 62 days, 2,000 events in an answer. XML without entities. A process: 10 s of processor, 512 MiB of memory. The events of an
-  account: 2 s of processor. A time zone that a text describes: 16 KiB, 50 parts, rules that come once a year on a day that exists; 100 of them. A rule names 288 times a day at most.
+  64 KiB for a line, 256 KiB for an event, 16 MiB kept of an account; 254 characters for a person's address there, 4,096 for a calendar's; 62 days, 2,000 events in an answer. XML without entities. A
+  process: 10 s of processor, 512 MiB of memory. The events of an account: 2 s of processor. A time zone that a text describes: a name of 200 bytes, 16 KiB, 50 parts, rules that come once a year on a day
+  that exists; 100 of them. A rule names 288 times a day at most.
 - AG13. **A damaged `accounts.json`** is no accounts; the next change puts it aside (`accounts-damaged-….json`), and never writes over it.
 
 - AG14. **One account never costs another.** Each is read, and its events worked out, by a process of its own (`child.cpp`), which ends with the one that waits for it. One that ends too soon leaves its
-  account `unreadable`, with its last events, and the next is read. The simple events of an account are worked out before those with a costly rule. When there are more than 2,000 events, who has few keeps
-  them all and the others share the rest. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not be read." in the day of the Calendar widget and
+  account `unreadable`, with its last events, and the next is read. Nor does one event cost another of its account: the simple ones are worked out first, those with a costly rule or a time zone of their own
+  last; each may take its part of the time that is left, and those it was not enough for try again with what the others did not use. When there are more than 2,000 occurrences, an event that has few keeps
+  them all and the others share the rest; the same between accounts. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not be read." in the day of the Calendar widget and
   in Your Day, for the whole month asked for, and never that a day is empty.
 
 ## Settings › Agenda
