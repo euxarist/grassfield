@@ -29,6 +29,8 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
   Chrome, Firefox or Bitwarden in and out. Before a password shows, is copied, changed or exported, you confirm that it is you. No network, and no synchronisation (Q-174, R-6.20.1 to R-6.20.9, ADR-0114).
 - **Passkeys** in Chromium, Firefox and the browsers made from them, without an extension. Your computer keeps them in the Vault. For each new passkey and each sign-in, an alert says which site and which
   account, and you prove that it's you with your password or your fingerprint. Off until you turn it on. Keep another way to sign in to each site; a security key or your phone still work beside it (Q-174, R-6.21.1 to R-6.21.10, ADR-0117).
+- **Terminal**: Find takes « été » and « ÉTÉ » for the same word. Open Link…, Copy Link…, Move Tab to New Window, Close Tab and Close Other Tabs are in the command palette, for the keyboard alone (UT-08, UT-09).
+- **Files**: an item with a "$" in its name goes whole to LocalSend. Settings › Connect says how files go to an iPhone or to a computer of any system.
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 
