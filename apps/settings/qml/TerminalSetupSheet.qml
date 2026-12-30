@@ -67,7 +67,7 @@ Sheet {
             "rotation-setup": {title: qsTr("Turn the Picture with the Computer"),
                 message: qsTr("One more piece of software reads the sensor that knows how the computer is held. Omarchy installs it in a Terminal window and asks for your password there. Then turn the setting on here.")},
             "wireless-setup": {title: qsTr("Show the Picture on a Television"),
-                message: qsTr("One more piece of software, cast-helper, sends this computer’s picture to the televisions that speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there. Then connect a wireless display here.")},
+                message: qsTr("One more piece of software, grassfield-cast-helper, sends this computer’s picture to the televisions that speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there. Then connect a wireless display here.")},
             "airplay-setup": {title: qsTr("Televisions without Google Cast"),
                 message: qsTr("One more piece of software, doubletake, is needed for some of the televisions and boxes that do not speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there.")},
             "osk-setup": {title: qsTr("Install the On-Screen Keyboard"),

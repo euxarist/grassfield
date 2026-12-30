@@ -47,9 +47,12 @@ Ways not taken:
 
 ## Consequences
 
-- Two more programs may be installed: `cast-helper` and `doubletake`. On this date neither is in Arch's repositories, Omarchy's or Grassfield's; both are in the AUR, which Omarchy's `omarchy-pkg-add` does not read. Settings ›
-  Displays therefore offers each only when a package repository of the computer has it, installs it through that command, in a terminal, and says it plainly otherwise; televisions without Google Cast are not listed on a
-  computer that has no `doubletake` and cannot install it. Building `cast-helper` in Grassfield's repository, and whether `doubletake` can be there, are decided for that repository.
+- Two more programs may be installed. Neither is in Arch's repositories or Omarchy's; both are in the AUR, which Omarchy's `omarchy-pkg-add` does not read.
+  - `cast-helper`: Grassfield's own repository offers it from 1.0.0-rc21 on, as `grassfield-cast-helper`, which provides `cast-helper` and installs `/usr/bin/cast-helper`. Settings asks for it by that name, for pacman takes a
+    package named `cast-helper`, from any repository, before one that provides the name. One already installed from elsewhere works as well: the program is looked for at its path.
+  - `doubletake`: not provided by Grassfield.
+- Settings › Displays offers each only when a package repository of the computer has it, installs it through Omarchy's command, in a terminal, and says it plainly otherwise; televisions without Google Cast are not listed on a
+  computer that has no `doubletake` and cannot install it.
 - The shell looks for `/usr/bin/doubletake` just before it asks for a receiver that speaks AirPlay alone, and asks for Google Cast by name where a receiver speaks both.
 - `PRIVACY.md`: the search on the network and the picture sent to the receiver, both only while asked.
 - For the security review (R12): the leave of section 4 (`SharePicker.allowOnce`, `portal-caller.sh`), and a program outside the package that reads what devices of the network send. It runs as the person, as a browser does.

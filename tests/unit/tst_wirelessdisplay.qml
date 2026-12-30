@@ -101,8 +101,8 @@ TestCase {
     }
 
     function test_whatIsThere() {
-        const said = "cast-helper present\ndoubletake offered\n";
-        compare([Logic.partOf(said, "cast-helper"), Logic.partOf(said, "doubletake"), Logic.partOf(said, "other"), Logic.partOf("", "doubletake"), Logic.partOf("doubletake yes", "doubletake")],
+        const said = "grassfield-cast-helper present\ndoubletake offered\n";
+        compare([Logic.partOf(said, "grassfield-cast-helper"), Logic.partOf(said, "doubletake"), Logic.partOf(said, "other"), Logic.partOf("", "doubletake"), Logic.partOf("doubletake yes", "doubletake")],
             ["present", "offered", "none", "none", "none"]);
     }
 
