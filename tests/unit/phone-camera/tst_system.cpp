@@ -3,6 +3,7 @@
 #include "camera.h"
 #include "certificate.h"
 #include "code.h"
+#include "documents.h"
 #include "network.h"
 #include "sandbox.h"
 
@@ -17,10 +18,23 @@
 #include <QRegularExpression>
 #include <QSslCertificateExtension>
 #include <QTemporaryDir>
+#include <QThreadPool>
+
+#include <cerrno>
+#include <csignal>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
 
 #include <arpa/inet.h>
 #include <fcntl.h>
+#include <sys/inotify.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -187,7 +201,8 @@ TEST(Page, TheColoursOfTheTokens)
     EXPECT_EQ(page.count("NONCE"), 2);
 }
 
-// In a process of its own, which can give up what this one needs.
+// In a process of its own, which can give up what this one needs. What it still reaches and should not, or no longer does and should, it names on
+// its standard error.
 TEST(Sandbox, WhatIsLeft)
 {
     QTemporaryDir home;
@@ -195,41 +210,80 @@ TEST(Sandbox, WhatIsLeft)
     QDir().mkpath(downloads);
     put(other, "x");
     put(downloads + "/there", "x");
-    const int listener = ::socket(AF_INET, SOCK_STREAM, 0);
-    sockaddr_in at{};
-    at.sin_family = AF_INET;
-    at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    ASSERT_EQ(::bind(listener, reinterpret_cast<sockaddr *>(&at), sizeof at), 0);
-    ASSERT_EQ(::listen(listener, 1), 0);
+    // Another program of the person: a port, a socket with a name, one without, and a process.
+    const int port = ::socket(AF_INET, SOCK_STREAM, 0), datagrams = ::socket(AF_INET, SOCK_DGRAM, 0);
+    sockaddr_in at{}, to{};
+    at.sin_family = to.sin_family = AF_INET;
+    at.sin_addr.s_addr = to.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    ASSERT_EQ(::bind(port, reinterpret_cast<sockaddr *>(&at), sizeof at), 0);
+    ASSERT_EQ(::listen(port, 1), 0);
+    ASSERT_EQ(::bind(datagrams, reinterpret_cast<sockaddr *>(&to), sizeof to), 0);
     socklen_t size = sizeof at;
-    ::getsockname(listener, reinterpret_cast<sockaddr *>(&at), &size);
+    ::getsockname(port, reinterpret_cast<sockaddr *>(&at), &size);
+    ::getsockname(datagrams, reinterpret_cast<sockaddr *>(&to), &size);
+    const auto listens = [](const QByteArray &name) {
+        sockaddr_un where{};
+        where.sun_family = AF_UNIX;
+        std::memcpy(where.sun_path, name.constData(), size_t(name.size()));
+        const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        EXPECT_EQ(::bind(fd, reinterpret_cast<sockaddr *>(&where), socklen_t(offsetof(sockaddr_un, sun_path) + size_t(name.size()))), 0);
+        EXPECT_EQ(::listen(fd, 1), 0);
+        return where;
+    };
+    const sockaddr_un named = listens(QFile::encodeName(home.filePath("bus"))), abstract = listens(QByteArray(1, '\0') + "grassfield-test-" + QByteArray::number(::getpid()));
 
     const pid_t child = ::fork();
     if (child == 0) {
-        const auto opens = [](const QString &path, int how) { return ::open(QFile::encodeName(path).constData(), how, 0600) >= 0; };
+        const auto path = [](const QString &p) { return QFile::encodeName(p); };
+        const auto opens = [&path](const QString &p, int how) { return ::open(path(p).constData(), how, 0600) >= 0; };
+        const auto connects = [](int family, const auto &where, size_t length = sizeof where) {
+            return ::connect(::socket(family, SOCK_STREAM, 0), reinterpret_cast<const sockaddr *>(&where), socklen_t(length)) == 0;
+        };
+        const pid_t outside = ::getppid();
+        // One that was there before: it may speak with nobody new.
+        const int before = ::socket(AF_INET, SOCK_DGRAM, 0), stream = ::socket(AF_UNIX, SOCK_STREAM, 0);
         if (!confine(downloads, {}))
             ::_exit(77);
         int wrong = 0;
-        wrong |= !opens("/usr/lib/os-release", O_RDONLY) ? 1 : 0;
-        wrong |= opens(other, O_RDONLY) || opens(home.filePath("new"), O_WRONLY | O_CREAT) ? 2 : 0;
-        wrong |= opens(downloads + "/there", O_RDONLY) || ::unlink(QFile::encodeName(downloads + "/there").constData()) == 0 ? 4 : 0;
-        wrong |= !opens(downloads + "/new", O_WRONLY | O_CREAT | O_EXCL) ? 8 : 0;
-        const int out = ::socket(AF_INET, SOCK_STREAM, 0);
-        wrong |= ::connect(out, reinterpret_cast<const sockaddr *>(&at), sizeof at) == 0 ? 16 : 0;
-        if (::fork() == 0) {
-            ::execl("/usr/bin/true", "true", nullptr);
-            ::_exit(126);
-        }
-        int status = 0;
-        ::wait(&status);
-        wrong |= WEXITSTATUS(status) != 126 ? 32 : 0;
-        ::_exit(wrong);
+        const auto refused = [&wrong](const char *what, bool reached) { reached ? wrong += std::fprintf(stderr, "reached: %s\n", what) > 0 : 0; };
+        const auto allowed = [&wrong](const char *what, bool reached) { reached ? 0 : wrong += std::fprintf(stderr, "refused: %s (%s)\n", what, std::strerror(errno)) > 0; };
+        const QString there = downloads + "/there";
+        refused("a file of the person", opens(other, O_RDONLY));
+        refused("a new file elsewhere", opens(home.filePath("new"), O_WRONLY | O_CREAT | O_EXCL));
+        refused("reading in Downloads", opens(there, O_RDONLY) || opens(downloads, O_RDONLY | O_DIRECTORY));
+        refused("writing over a file", opens(there, O_WRONLY) || opens(there, O_WRONLY | O_CREAT) || opens(there, O_RDWR) || opens(there, O_WRONLY | O_APPEND));
+        refused("emptying a file", opens(there, O_RDONLY | O_TRUNC) || opens(there, O_WRONLY | O_CREAT | O_TRUNC) || ::truncate(path(there).constData(), 0) == 0);
+        refused("a file that can be run", ::open(path(downloads + "/run").constData(), O_WRONLY | O_CREAT | O_EXCL, 0700) >= 0);
+        refused("the rights of a file", ::chmod(path(there).constData(), 0777) == 0 || ::utimensat(AT_FDCWD, path(other).constData(), nullptr, 0) == 0);
+        refused("taking a file away", ::unlink(path(there).constData()) == 0 || ::rename(path(there).constData(), path(downloads + "/else").constData()) == 0);
+        refused("a link", ::symlink("/etc/passwd", path(downloads + "/link").constData()) == 0);
+        refused("news of a folder", ::inotify_init1(0) >= 0);
+        refused("a TCP connection", connects(AF_INET, at));
+        refused("a UDP datagram", ::sendto(before, "x", 1, 0, reinterpret_cast<const sockaddr *>(&to), sizeof to) == 1);
+        refused("a socket by its name", connects(AF_UNIX, named) || ::connect(stream, reinterpret_cast<const sockaddr *>(&named), sizeof named) == 0);
+        refused("an abstract socket", connects(AF_UNIX, abstract, offsetof(sockaddr_un, sun_path) + 1 + std::strlen(abstract.sun_path + 1)));
+        refused("another process", ::kill(outside, 0) == 0 || ::syscall(SYS_tgkill, outside, outside, 0) == 0 || ::setpriority(PRIO_PROCESS, id_t(outside), 19) == 0);
+        const rlimit little{0, 0};
+        refused("the limits of another process", ::prlimit(outside, RLIMIT_CORE, &little, nullptr) == 0);
+        refused("memory that can be written and runs", ::mmap(nullptr, 4096, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) != MAP_FAILED);
+        const pid_t another = ::fork();
+        if (another == 0)
+            ::_exit(0);
+        refused("another process of its own", another > 0);
+        refused("a program", ::execl("/usr/bin/true", "true", nullptr) == 0); // gone, with 0, if it runs
+        allowed("the system's files", opens("/usr/lib/os-release", O_RDONLY));
+        allowed("a new file in Downloads", opens(downloads + "/new", O_WRONLY | O_CREAT | O_EXCL));
+        allowed("a document", writeNew(downloads, "Scan", ".pdf", "one") == "Scan.pdf");
+        allowed("a thread", QThreadPool::globalInstance()->tryStart([] {}) && QThreadPool::globalInstance()->waitForDone(5000));
+        ::_exit(wrong == 0 ? 42 : 1);
     }
     int status = 0;
     ::waitpid(child, &status, 0);
-    ::close(listener);
-    ASSERT_TRUE(WIFEXITED(status));
+    ASSERT_TRUE(WIFEXITED(status)) << WTERMSIG(status);
     if (WEXITSTATUS(status) == 77)
         GTEST_SKIP() << "this kernel has no Landlock with the network";
-    EXPECT_EQ(WEXITSTATUS(status), 0);
+    EXPECT_EQ(WEXITSTATUS(status), 42);
+    QFile one(downloads + "/Scan.pdf"), there(downloads + "/there");
+    EXPECT_TRUE(one.open(QIODevice::ReadOnly) && one.readAll() == "one");
+    EXPECT_TRUE(there.open(QIODevice::ReadOnly) && there.readAll() == "x");
 }

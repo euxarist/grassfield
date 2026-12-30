@@ -1,7 +1,7 @@
 // grassfield-phone-camera (ADR-0119; docs/specs/phone-camera.md): a phone's browser as the camera of this computer, or its scanner. The shell
 // starts it when the person asks, reads one JSON object a line, and ends it by closing its standard input: it never outlives the shell, and nothing
-// listens while it does not run. The order of main() is what the security of it rests on: everything that needs the person's files or another
-// program comes first, then the program gives them up (sandbox.h), and only then is a phone listened to.
+// listens while it does not run. The order of main() is what the security of it rests on: everything that needs the person's files, another
+// program or a connection comes first, then the program gives them up (sandbox.h), and only then is a phone listened to.
 #include "camera.h"
 #include "certificate.h"
 #include "code.h"
@@ -85,6 +85,8 @@ bool readsPictures()
 
 int main(int argc, char **argv)
 {
+    // What the shell had open is not this program's: its input, its output and its errors are.
+    ::close_range(STDERR_FILENO + 1, ~0U, 0);
     // The camera's pictures and the key of the certificate pass through this process: no core file, and no reading of its memory by the
     // session's other programs.
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
@@ -138,6 +140,8 @@ int main(int argc, char **argv)
     QStringList paths;
     for (const Loopback &one : loops)
         paths.append(one.path);
+    // PipeWire is spoken with only where there is no such device.
+    const auto camera = loops.isEmpty() ? pipeWire() : [&loops] { return openLoopback(loops); };
 
     QElapsedTimer since;
     since.start();
@@ -151,13 +155,9 @@ int main(int argc, char **argv)
         QCoreApplication::quit();
     };
     Show show(
-        [&loops] {
-            std::unique_ptr<Camera> camera = openLoopback(loops);
-            return camera ? std::move(camera) : openPipeWire();
-        },
-        [&loops](const QString &what, const QString &camera) {
-            const bool everywhere = std::any_of(loops.cbegin(), loops.cend(), [&camera](const Loopback &one) { return one.name == camera; });
-            say({{QStringLiteral("state"), QStringLiteral("camera")}, {QStringLiteral("camera"), what}, {QStringLiteral("name"), camera}, {QStringLiteral("everywhere"), everywhere}});
+        [&camera] { return camera ? camera() : nullptr; },
+        [&loops](const QString &what, const QString &name) {
+            say({{QStringLiteral("state"), QStringLiteral("camera")}, {QStringLiteral("camera"), what}, {QStringLiteral("name"), name}, {QStringLiteral("everywhere"), !loops.isEmpty()}});
         });
     shown = &show;
     PhoneDesk desk(token, page, args.at(0).toLatin1(), QSysInfo::machineHostName(), Documents(folder, args.at(1)),

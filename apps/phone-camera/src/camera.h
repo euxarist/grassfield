@@ -7,6 +7,7 @@
 #include <QList>
 #include <QString>
 
+#include <functional>
 #include <memory>
 
 namespace grassfield::phonecamera {
@@ -31,8 +32,9 @@ QList<Loopback> loopbacks(const QString &devices);
 // Opened for as long as it lives; null when none of `candidates` takes pictures now (another program writes to it).
 std::unique_ptr<Camera> openLoopback(const QList<Loopback> &candidates);
 
-// Null when PipeWire does not run or was not built in.
-std::unique_ptr<Camera> openPipeWire();
+// What makes a camera of PipeWire, on a connection opened now: once the program is confined (sandbox.h) it could not be. Empty when PipeWire does
+// not run; it gives null once the connection is gone.
+std::function<std::unique_ptr<Camera>()> pipeWire();
 
 // The command that adds the loopback device to a computer whose kernel is of the package `kernel` ("linux-omarchy", "linux"): one line for a
 // terminal.
