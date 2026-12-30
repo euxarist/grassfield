@@ -39,6 +39,9 @@ ShellRoot {
             remember: p.remember,
             armed: p.armed,
             box: box !== null ? box.checked : null,
+            offered: box !== null && box.visible,
+            chosen: p.chosen,
+            message: p.message,
             share: share !== null ? share.enabled : null,
             kept: kept !== null && kept.visible,
             said: share !== null ? share.Accessible.description : null
@@ -83,6 +86,8 @@ ShellRoot {
                 {
                     cookie: 1,
                     from: ":1.24",
+                    to: ":1.41",
+                    at: Date.now(),
                     app: "",
                     persist: persist
                 }
@@ -93,6 +98,12 @@ ShellRoot {
         // The one share already chosen, as WirelessDisplay gives it at the click (tests/shell/share_picker_leave.sh).
         function allow(output: string, pid: int): string {
             SharePicker.allowOnce(output, pid);
+            return "ok";
+        }
+
+        // A program of ours runs that may ask for the screen, as WirelessDisplay says it (0: none).
+        function runs(pid: int): string {
+            SharePicker.program = pid;
             return "ok";
         }
 

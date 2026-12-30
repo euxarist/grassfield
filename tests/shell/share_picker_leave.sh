@@ -7,11 +7,14 @@
 #   2 with a leave, the request of the process of ours is answered at once, without the picker, with the display chosen and no flag of a lasting
 #     choice; the next one of the same process opens the picker: once;
 #   3 so for the request of a process it started;
-#   4 another program's request opens the picker as ever, nothing chosen, and takes nothing of the leave;
-#   5 a request that did not come from the portal, with our process's name in its session: the picker, the display chosen beforehand, and Share
-#     still to press; the leave is gone;
-#   6 two requests wait: which one the picker is for is not known, so the picker opens;
-#   7 the leave ends by itself after leaveMs; a display that is not there is never answered; the session locked: cancelled.
+#   4 another program's request opens the picker as ever, nothing chosen, says that it is not the display being connected, and takes nothing of
+#     the leave;
+#   4b another program asks just after the click, ours a moment later: the picker is the other program's, nothing chosen, and ours is answered after;
+#   5 a request that did not come from the portal, with our process's name in its session: the picker, nothing chosen; the leave is gone;
+#   6 two requests wait: which one the picker is for is not known, so the picker opens, nothing chosen;
+#   7 the leave ends by itself after leaveMs; a display that is not there is never answered; the session locked: cancelled;
+#   8 a call sent to something else than xdph waits for nothing and stops nothing; nor does what waited at an xdph that ended;
+#   9 our own program is never given a choice that lasts, whatever is ticked and asked; another program is, while ours runs.
 # Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -91,13 +94,14 @@ sleep 0.5
 
 call=(busctl --address="unix:path=$tmp/run/bus" --timeout=60 call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop)
 # A program waits for a word, then asks for the screen: `app direct` by itself, `app child` by a process it starts. Sets `app`, its process.
-app() {
+app() { # direct|child [how long it would keep the choice]
+  local keep=${2:-x}
   rm -f "$tmp/go" "$tmp/answer"
   mkfifo "$tmp/go"
   if [[ $1 == direct ]]; then
-    (read -r _ <"$tmp/go"; exec "${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >"$tmp/answer" 2>&1) &
+    (read -r _ <"$tmp/go"; exec "${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s "$keep" >"$tmp/answer" 2>&1) &
   else
-    (read -r _ <"$tmp/go"; "${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >"$tmp/answer" 2>&1; :) &
+    (read -r _ <"$tmp/go"; "${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s "$keep" >"$tmp/answer" 2>&1; :) &
   fi
   app=$!
 }
@@ -112,6 +116,8 @@ press() {
   for ((i = 0; i < 60; i++)); do [[ $(ipc picker status | grep -o '"cookie":[0-9]*' | head -1 || true) != "$was" ]] && return 0; sleep 0.05; done
   echo "a request did not end" >&2
 }
+# What the open picker has chosen, and what it says of the display being connected.
+panel() { ipc probe panel | python3 -I -c 'import json, sys; d = json.load(sys.stdin)["now"]; print("[%s] %s" % (d["chosen"], "not it" if "It is not the wireless" in d["message"] else "maybe" if "It may not be the wireless" in d["message"] else "ours" if d["message"].startswith("The wireless") else "-"))'; }
 ours='s "[SELECTION]/screen:GF-WIRELESS"'
 chosen='s "[SELECTION]/screen:DP-1"'
 
@@ -119,7 +125,7 @@ app direct
 go
 desc="1 no leave: the picker opens, nothing chosen beforehand"
 check shown
-check test "$(state '%(suggested)s/%(leave)s')" == /False
+check test "$(panel)/$(state '%(leave)s')" == "[] -/False"
 press
 check test "$(answered)" == "$chosen"
 
@@ -152,20 +158,40 @@ ipc probe allow GF-WIRELESS "$mine" >/dev/null
 go
 desc="4 another program's request: the picker, as ever, nothing chosen beforehand"
 check shown
-check test "$(state '%(suggested)s')" == ""
+check test "$(panel)" == "[] not it"
 desc="4 what the person chooses there is that program's answer; the leave stays for ours"
 press
 check test "$(answered)/$(state '%(leave)s')" == "$chosen/True"
 wait "$other" 2>/dev/null || true
+
+# 4b: the picker that opens first is the other program's.
+for delay in 0 0.05 0.2; do
+  app direct
+  ipc probe allow GF-WIRELESS "$app" >/dev/null
+  rm -f "$tmp/other"
+  "${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >"$tmp/other" 2>&1 &
+  other=$!
+  sleep "$delay"
+  go
+  desc="4b another program asks at the click, ours ${delay} s later: its picker, nothing chosen"
+  check shown
+  first=$(panel)
+  check test "${first%% *}" == "[]"
+  ipc picker choose screen DP-1 no >/dev/null
+  desc="4b ... then ours is answered, with its display (${delay} s, the picker said: ${first#* })"
+  check test "$(answered)" == "$ours"
+  wait "$other" 2>/dev/null || true
+  check test "$(cat "$tmp/other")" == "$chosen"
+done
 
 # 5: the session names a connection of the process the leave is for (here the pretend portal's own), and the request comes from another one.
 rm -f "$tmp/answer"
 name=$(busctl --address="unix:path=$tmp/run/bus" call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.freedesktop.portal.Desktop | sed -n 's/^s "\(.*\)"$/\1/p')
 ipc probe allow GF-WIRELESS "$portal" >/dev/null
 "${call[@]}" site.grassfield.Test Forge s "$name" >"$tmp/answer" 2>&1 &
-desc="5 a request that did not come from the portal: the picker, the display chosen beforehand, nothing answered"
+desc="5 a request that did not come from the portal: the picker, nothing chosen, nothing answered"
 check shown
-check test "$(state '%(suggested)s/%(leave)s')" == GF-WIRELESS/False
+check test "$(panel)/$(state '%(leave)s')" == "[] maybe/False"
 check test ! -s "$tmp/answer"
 press
 
@@ -182,10 +208,11 @@ ipc probe allow GF-WIRELESS "$app" >/dev/null
 press
 desc="6 two requests wait: which one the picker is for is not known, the picker opens"
 check shown
-check test "$(state '%(suggested)s/%(leave)s')" == GF-WIRELESS/False
+check test "$(panel)" == "[] maybe"
 press
-desc="6 the one after it opens the picker too"
+desc="6 the one after it is another program's: the picker too, nothing chosen"
 check shown
+check test "$(panel)" == "[] not it"
 press
 answered >/dev/null
 
@@ -201,7 +228,7 @@ sleep 10.2
 go
 desc="7 10 s after the click the leave is over"
 check shown
-check test "$(state '%(suggested)s')" == ""
+check test "$(panel)" == "[] -"
 press
 app direct
 ipc probe allow GF-WIRELESS "$app" >/dev/null
@@ -210,6 +237,64 @@ go
 desc="7 the session locked: nothing is shared"
 check test "$(answered)" == 's "refused 1"'
 ipc probe lock off >/dev/null
+
+# 8: calls that xdph has not to answer.
+count() { state '%(asks)s' | grep -o cookie | wc -l; }
+for to in org.freedesktop.DBus org.freedesktop.portal.Desktop; do
+  busctl --address="unix:path=$tmp/run/bus" --timeout=1 call $to /x org.freedesktop.impl.portal.ScreenCast SelectSources >/dev/null 2>&1 || true
+done
+sleep 0.3
+desc="8 a call sent to something else than xdph is not one that waits"
+check test "$(count)" == 0
+app direct
+ipc probe allow GF-WIRELESS "$app" >/dev/null
+go
+desc="8 ... and ours is answered"
+check test "$(answered)" == "$ours"
+"${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >/dev/null 2>&1 &
+shown || true
+"${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >/dev/null 2>&1 &
+waits 2 || true
+before=$(state '%(backend)s')
+busctl --address="unix:path=$tmp/run/bus" call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop site.grassfield.Test Again >/dev/null
+ipc picker cancel >/dev/null 2>&1 || true
+ipc probe sheet on >/dev/null
+ipc probe sheet off >/dev/null
+for ((i = 0; i < 40; i++)); do [[ $(state '%(backend)s') != "$before" && $(count) == 0 ]] && break; sleep 0.05; done
+desc="8 xdph that ended: what waited there waits no more"
+check test "$(count)" == 0
+app direct
+ipc probe allow GF-WIRELESS "$app" >/dev/null
+go
+desc="8 ... and ours is answered by the new one"
+check test "$(answered)" == "$ours"
+
+# 9: no leave, and our own program's request: the person answers, and it does not last.
+box() { ipc probe panel | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["now"]["offered"])'; }
+for keep in x 1 2; do
+  app direct "$keep"
+  ipc probe runs "$app" >/dev/null
+  go
+  desc="9 our own program asks (it would keep the choice: $keep): the picker says so, without Remember this choice"
+  check shown
+  check test "$(panel)/$(box)" == "[] ours/False"
+  ipc picker choose screen DP-1 remember >/dev/null
+  desc="9 ... and the answer has no lasting flag"
+  check test "$(answered)" == "$chosen"
+done
+sleep 30 &
+mine=$!
+pids+=("$mine")
+ipc probe runs "$mine" >/dev/null
+app direct 2
+go
+desc="9 another program while ours runs: Remember this choice is there, and counts"
+check shown
+check test "$(panel)/$(box)" == "[] -/True"
+ipc picker choose screen DP-1 remember >/dev/null
+check test "$(answered)" == 's "[SELECTION]r/screen:DP-1"'
+ipc probe runs 0 >/dev/null
+
 desc="the stock picker never ran; no error of the shell"
 check bash -c '[[ $(cat "$1/stock.ran" 2>/dev/null | wc -l) == 0 ]] && ! grep -E "TypeError|ReferenceError" "$1/shell.log"' _ "$tmp"
 exit $fail

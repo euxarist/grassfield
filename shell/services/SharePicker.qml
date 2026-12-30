@@ -39,17 +39,28 @@ Singleton {
     // options line: false.
     property bool allowToken: false
     // What the portal asks xdph to choose and xdph has not answered (Logic.portalAsks): how long the app that asks may keep the choice.
-    // Read from the session bus by `busctl monitor`, narrowed to that call and xdph's own answers; none while it does not run, and
-    // then only the box gives a token.
+    // Read from the session bus by `busctl monitor`, narrowed to that call, xdph's own answers and the bus's word on who xdph is; none while it
+    // does not run, and then only the box gives a token.
     property var asks: []
+    // xdph's connection on the bus: "" for none, null while it is not known.
+    property var backend: null
+    // When the last picker closed (ms): a call still in `asks` long after waits no more (Logic.aged).
+    property double idleSince: 0
     // The app that asks keeps the choice until it quits, whatever the box says: the panel tells it (SP10c).
-    readonly property bool keptUntilQuit: Logic.untilItQuits(root.asks)
+    readonly property bool keptUntilQuit: root.lasting && Logic.untilItQuits(root.asks)
+    // The process of ours that asks the portal for the screen while it runs (WirelessDisplay's program), 0 for none.
+    property int program: 0
     // The share the person has already chosen elsewhere (SP11), {output, pid, until}, or null: a display they connect without wires. Given at
     // their click, for the one program that does it (allowOnce). Its request, and no other, is answered without the panel, once.
     property var leave: null
-    // Whose the current request is, while that is asked; and the display the panel opens on when it cannot be known.
+    // Whose the current request is, while that is asked; then "ours", "other" (another program) or "" (not known, or nothing of ours runs).
     property bool judging: false
-    property string suggested: ""
+    property string asker: ""
+    // A display was being connected without wires as the panel opened for a request that is not known to be its own: the panel says it.
+    property bool beside: false
+    // The answer may let the app share again without asking (Remember this choice, or until it quits). Never our own program: the next time is
+    // another click, whoever answers.
+    property bool lasting: true
     // The panel was shown for the current request.
     property bool shown: false
     // The handles of the listed windows that hide themselves from capture (no_screen_share; step 7b): greyed, never chosen.
@@ -99,7 +110,7 @@ Singleton {
     // The user's choice: a display's name, a window's handle or an area (`<display>@x,y,w,h`); `remember` for Remember this
     // choice.
     function share(kind: string, value: string, remember: bool): void {
-        const line = Logic.selection(kind, value, remember || root.keptUntilQuit, root.outputs(), root.windows, root.sizes(), root.blockedKnown ? root.blocked : null);
+        const line = Logic.selection(kind, value, root.lasting && (remember || root.keptUntilQuit), root.outputs(), root.windows, root.sizes(), root.blockedKnown ? root.blocked : null);
         if (line === "" || root.current === null)
             return;
         root.answer(kind, value, line);
@@ -144,7 +155,10 @@ Singleton {
         root.blockedKnown = false;
         root.shown = false;
         root.judging = false;
-        root.suggested = "";
+        root.asker = "";
+        root.beside = false;
+        root.lasting = true;
+        root.idleSince = Date.now();
         callerWait.stop();
         connectDeadline.stop();
         if (wasShown && Popups.kind === "sharePicker")
@@ -165,7 +179,10 @@ Singleton {
             return;
         root.windows = listed;
         connectDeadline.stop();
-        if (root.leave !== null && Date.now() <= root.leave.until) {
+        if (!root.leaveStands())
+            root.leave = null;
+        if (root.leave !== null || root.program > 0) {
+            root.lasting = false;
             root.judging = true;
             root.judgeBy = Date.now() + root.judgeMs;
             root.judge();
@@ -194,20 +211,24 @@ Singleton {
         root.leave = null;
     }
 
+    function leaveStands(): bool {
+        return root.leave !== null && Date.now() <= root.leave.until;
+    }
+
     // From the click to the program's request: it looks at what this computer can encode first.
     readonly property int leaveMs: 10000
     // How long the request's owner may take to be known; the stand-in waits 15 s.
     readonly property int judgeMs: 2500
     property double judgeBy: 0
 
-    // Whose the current request is. One that is not known opens the panel, on that display; another program's opens it as ever.
+    // Whose the current request is. While several wait it is not known which one the picker is for: the panel opens as for any app, nothing
+    // chosen, and the leave stays for the request it was given for.
     function judge(): void {
         if (!root.judging || root.current === null)
             return;
-        const state = root.leave === null || Date.now() > root.judgeBy ? "no" : Logic.whose(root.asks);
+        const state = Date.now() > root.judgeBy || !portalWatch.running ? "no" : Logic.whose(root.asks);
         if (state === "no") {
-            root.suggested = root.leave !== null ? root.leave.output : "";
-            root.leave = null;
+            root.beside = root.leaveStands();
             root.show();
         } else if (state === "ask" && !callerQuery.running) {
             callerQuery.forId = root.current.id;
@@ -222,23 +243,21 @@ Singleton {
     function judged(id: string, ask: var, said: string): void {
         if (!root.judging || root.current === null || root.current.id !== id)
             return;
-        const asker = Logic.caller(root.leave, ask, said);
         // Still the only one that waits: xdph asks for one share at a time.
         const alone = root.asks.length === 1 && root.asks[0].cookie === ask.cookie && root.asks[0].from === ask.from;
-        if (asker === "other" && alone) {
-            root.show();
-            return;
-        }
-        const output = root.leave !== null && Date.now() <= root.leave.until ? root.leave.output : "";
-        // Never the flag of a lasting choice: the next time is another click.
-        const line = asker === "ours" && alone ? Logic.selection("screen", output, false, root.outputs(), [], null, null) : "";
-        root.leave = null;
+        root.asker = alone ? Logic.caller(root.leave !== null ? root.leave.pid : root.program, ask, said) : "";
+        root.lasting = root.asker === "other";
+        const stands = root.leaveStands(), output = stands ? root.leave.output : "";
+        // The leave ends with the request it was given for; one that nothing is known of may be that one.
+        if (root.asker === "ours" || (alone && root.asker === ""))
+            root.leave = null;
+        const line = root.asker === "ours" ? Logic.selection("screen", output, false, root.outputs(), [], null, null) : "";
         if (line !== "") {
             console.info("grassfield: the display connected without wires is shared, as the person asked");
             root.answer("screen", output, line);
             return;
         }
-        root.suggested = output;
+        root.beside = stands && root.asker !== "ours";
         root.show();
     }
 
@@ -287,15 +306,63 @@ Singleton {
         command: ["setpriv", "--pdeathsig", "TERM", "--", "busctl", "--user", "--json=short"].concat(Logic.MATCHES.map(m => "--match=" + m)).concat(["monitor"])
         running: true
         stdout: SplitParser {
-            onRead: line => root.asks = Logic.portalAsks(root.asks, line)
+            onRead: line => root.heardOnBus(line)
         }
+        onStarted: root.askBackend()
         onRunningChanged: {
             if (running)
                 return;
+            // What waits is not known any more, nor who xdph is.
             root.asks = [];
+            root.backend = null;
+            root.leave = null;
             portalWatchAgain.restart();
         }
     }
+
+    function heardOnBus(line: string): void {
+        const changed = Logic.newOwner(line);
+        if (changed === null) {
+            root.asks = Logic.portalAsks(root.asks, line, root.backend, Date.now());
+            return;
+        }
+        root.ownerAsked = false;
+        root.backend = changed.after;
+        // A call that made the bus start xdph waits for the new one; what waited at one that ended waits no more.
+        root.asks = changed.before === "" ? Logic.ownedBy(root.asks, changed.after) : [];
+    }
+
+    // Who xdph is: asked as the reading of the bus starts, and at each request, for the bus says it by itself only when it changes.
+    property bool ownerAsked: false
+    function askBackend(): void {
+        if (ownerQuery.running)
+            return;
+        root.ownerAsked = true;
+        ownerQuery.running = true;
+    }
+
+    Process {
+        id: ownerQuery
+        command: ["busctl", "--user", "--timeout=2", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", "s", Logic.BACKEND]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // The bus said it by itself meanwhile, or it has none: a call to its name starts it.
+                const owner = /^s "(:[0-9.]{1,32})"$/.exec(text.trim());
+                if (!root.ownerAsked || !portalWatch.running)
+                    return;
+                root.backend = owner !== null ? owner[1] : "";
+                root.asks = Logic.ownedBy(root.asks, root.backend);
+            }
+        }
+    }
+
+    Timer {
+        interval: 5000
+        repeat: true
+        running: root.asks.length > 0 && root.current === null
+        onTriggered: root.asks = Logic.aged(root.asks, root.idleSince, Date.now())
+    }
+
     Timer {
         id: portalWatchAgain
         interval: 30000
@@ -418,6 +485,7 @@ Singleton {
             root.windows = [];
             root.allowToken = false;
             root.shown = false;
+            root.askBackend();
             connectDeadline.restart();
             root.channel = channelComponent.createObject(root, {
                 path: socket
@@ -433,7 +501,10 @@ Singleton {
                 open: root.current !== null,
                 shown: root.shown,
                 leave: root.leave !== null,
-                suggested: root.suggested,
+                asker: root.asker,
+                beside: root.beside,
+                lasting: root.lasting,
+                backend: root.backend,
                 connected: root.channel !== null && root.channel.connected,
                 channels: root.channels,
                 popup: Popups.kind,

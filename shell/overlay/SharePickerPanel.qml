@@ -125,15 +125,24 @@ Dialog {
     readonly property string untilQuitText: qsTr("This app can share your choice again without asking until you quit it.")
 
     title: qsTr("Share Your Screen")
-    message: qsTr("An app wants to share your screen. Choose what it can see.")
+    // Which app asks is not known for certain (a program names itself), but for our own: then it is said, and beside one being connected too (SP11b).
+    message: root.asker === "ours" ? qsTr("The wireless display you are connecting asks for your screen. Choose what it can see.")
+        : !root.beside ? qsTr("An app wants to share your screen. Choose what it can see.")
+        : root.asker === "other" ? qsTr("An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting, which comes after.")
+        : qsTr("An app wants to share your screen. Choose what it can see. It may not be the wireless display you are connecting.")
     sheet: true
     panelWidth: Tokens.panelSharePickerWidth
 
     onRejected: SharePicker.cancel()
+    // What is known of the request as the panel opens; the service forgets it as it ends, while the panel still goes.
+    property string asker: ""
+    property bool beside: false
+    property bool lasting: true
     Component.onCompleted: {
+        root.asker = SharePicker.asker;
+        root.beside = SharePicker.beside;
+        root.lasting = SharePicker.lasting;
         root.remember = root.opensTicked;
-        // A display being connected without wires, when the request could not be told to be its own (SP11): chosen, and Share still asks.
-        root.chosen = SharePicker.suggested;
     }
     // The keys that the box, the tabs and the buttons leave.
     Keys.onPressed: event => {
@@ -484,6 +493,8 @@ Dialog {
         CheckBox {
             id: rememberBox
             objectName: "sharepicker-remember"
+            // Not for our own program: the next time is another click (SP11a).
+            visible: root.lasting
             text: qsTr("Remember this choice")
             checked: root.remember
             onActiveFocusChanged: guard.reached(rememberBox)
