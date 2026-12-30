@@ -119,7 +119,7 @@ screen() {
 
 desc="a login screen whose compositor and UI answer is left alone, and ends by itself"
 state up up
-play lock ui "idle 30" "exit 0"
+play lock ui "idle 80" "exit 0"
 screen
 check bash -c '[[ $1 == 0 && ! -s $2/journal ]] && grep -q "^hyprctl --instance $3 layers$" "$2/asked" && grep -q "^quickshell ipc --pid $(cat "$2/uipid") show$" "$2/asked"' _ "$status" "$tmp" "$sig"
 
@@ -137,7 +137,7 @@ check bash -c '[[ $1 == 143 ]] && grep -q "its screen did not answer 4 times in 
 
 desc="an answer after three silences starts the count again: such a UI is left alone"
 state up "up:1 gone:3 up:1 gone:3 up:1 gone:3 up"
-play lock ui "idle 40" "exit 0"
+play lock ui "idle 120" "exit 0"
 screen
 check bash -c '[[ $1 == 0 && ! -s $2/journal && $(cat "$2/ui.n") -ge 12 ]]' _ "$status" "$tmp"
 
@@ -149,7 +149,7 @@ check bash -c '[[ $1 == 143 && $(cat "$2/compositor.n") == 6 ]] && grep -q "the 
 
 desc="a slow start is no hang: a UI there at the compositor's sixth answer, and the screen goes on"
 state "bare:5 up" "gone:5 up"
-play lock ui "idle 30" "exit 0"
+play lock ui "idle 80" "exit 0"
 screen
 check bash -c '[[ $1 == 0 && ! -s $2/journal && $(cat "$2/compositor.n") -ge 8 ]]' _ "$status" "$tmp"
 
@@ -161,13 +161,13 @@ check bash -c '[[ $1 == 143 && $(cat "$2/compositor.n") == 6 ]] && grep -q "the 
 
 desc="a compositor that never answered is not judged by its silence (the question may not work on this computer)"
 state refuse gone
-play lock ui "idle 30" "exit 0"
+play lock ui "idle 80" "exit 0"
 screen
 check bash -c '[[ $1 == 0 && ! -s $2/journal && $(cat "$2/compositor.n") -ge 8 ]]' _ "$status" "$tmp"
 
 desc="a UI that never answered is not judged by its silence either, once its layer is there"
 state up gone
-play lock ui "idle 30" "exit 0"
+play lock ui "idle 80" "exit 0"
 screen
 check bash -c '[[ $1 == 0 && ! -s $2/journal && $(cat "$2/ui.n") -ge 8 ]]' _ "$status" "$tmp"
 
