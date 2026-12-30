@@ -316,6 +316,14 @@ namespace {
         EXPECT_EQ(kindOf(QStringLiteral("<b>")), QStringLiteral("other"));
     }
 
+    TEST(Device, TwoOfTheSameNameAreToldApart) {
+        const QString name = QStringLiteral("Pixel 9"), id = QStringLiteral("_a1b2_c3d4_e5f6_");
+        EXPECT_EQ(nameAmong(name, id, {}), name);
+        EXPECT_EQ(nameAmong(name, id, {QStringLiteral("0000111122223333")}), QStringLiteral("Pixel 9 (e5f6)"));
+        EXPECT_EQ(nameAmong(name, id, {QStringLiteral("_9999_8888_E5F6_")}), QStringLiteral("Pixel 9 (c3d4e5f6)")) << "as much as tells them apart";
+        EXPECT_EQ(nameAmong(QString(), id, {QStringLiteral("0000111122223333")}), QString());
+    }
+
     TEST(Address, AnAddressOrAHostName) {
         for (const char* good : {"192.168.1.20", "fd00::12", "ama-laptop", "ama-laptop.local", "100.64.0.7"})
             EXPECT_TRUE(isAddress(QLatin1String(good))) << good;
@@ -1159,6 +1167,34 @@ namespace {
         ASSERT_TRUE(pairing(QStringLiteral("none")));
         EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
         EXPECT_FALSE(Grants(m_dir.path()).unconfirmed(kPhone));
+    }
+
+    TEST_F(OnABus, TwoPhonesOfTheSameNameAreToldApartEverywhere) {
+        const QString second = QStringLiteral("1111222233334444aaaabbbbccccdddd"), stranger = QStringLiteral("9999888877776666555544443333abcd");
+        engine->peers[kPhone] = {QStringLiteral("Pixel 9"), QStringLiteral("phone"), 3, true};
+        start();
+        const auto name = [this](const QString& id) { return shown(id).value(QLatin1String("name")).toString(); };
+        ASSERT_TRUE(waitFor([&] { return name(kPhone) == QStringLiteral("Pixel 9"); }));
+        // One that only announces itself changes nothing to the name of the person's own, and is the one that is marked.
+        engine->peers.insert(stranger, {QStringLiteral("pixel 9"), QStringLiteral("phone"), 0, true});
+        engine->move(stranger, 0);
+        EXPECT_TRUE(waitFor([&] { return name(stranger) == QStringLiteral("pixel 9 (abcd)"); })) << name(stranger).toStdString();
+        EXPECT_EQ(name(kPhone), QStringLiteral("Pixel 9"));
+        // Two that are paired: both are, in Settings, in the shell and in what is said of them.
+        engine->peers.insert(second, {QStringLiteral("Pixel 9"), QStringLiteral("phone"), 3, true});
+        engine->move(second, 3);
+        EXPECT_TRUE(waitFor([&] { return name(second) == QStringLiteral("Pixel 9 (dddd)") && name(kPhone) == QStringLiteral("Pixel 9 (cdef)"); })) << name(kPhone).toStdString() << ", " << name(second).toStdString();
+        ASSERT_TRUE(client->device(second));
+        EXPECT_EQ(client->device(second)->ownName, QStringLiteral("Pixel 9"));
+        // Renamed on one of them, or unpaired: the other has its own name again.
+        engine->peers[second].name = QStringLiteral("Ama's");
+        engine->say(second, QStringLiteral("org.kde.kdeconnect.device"), QStringLiteral("nameChanged"), {QStringLiteral("Ama's")});
+        EXPECT_TRUE(waitFor([&] { return name(second) == QStringLiteral("Ama's") && name(kPhone) == QStringLiteral("Pixel 9"); }));
+        engine->peers[second].name = QStringLiteral("Pixel 9");
+        engine->say(second, QStringLiteral("org.kde.kdeconnect.device"), QStringLiteral("nameChanged"), {QStringLiteral("Pixel 9")});
+        EXPECT_TRUE(waitFor([&] { return name(kPhone) == QStringLiteral("Pixel 9 (cdef)"); }));
+        engine->move(second, 0);
+        EXPECT_TRUE(waitFor([&] { return name(kPhone) == QStringLiteral("Pixel 9") && name(second) == QStringLiteral("Pixel 9 (dddd)"); }));
     }
 
     // One notice at a time, and a few devices that wait.
