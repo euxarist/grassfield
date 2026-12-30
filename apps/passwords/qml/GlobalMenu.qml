@@ -34,6 +34,12 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         Platform.MenuItem {
+            text: qsTr("Between Devices…")
+            enabled: bar.win.ready && !bar.win.asking
+            onTriggered: bar.win.showDevices()
+        }
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
             text: qsTr("Close Window")
             shortcut: "Ctrl+W"
             onTriggered: bar.win.close()

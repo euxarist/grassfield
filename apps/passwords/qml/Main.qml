@@ -20,7 +20,9 @@ Window {
     property bool keys: false
     readonly property var part: root.keys ? root.backend.passkeys : root.backend
     readonly property bool listed: root.keys ? root.part.state === "ready" : root.ready
-    readonly property bool asking: editSheet.shown || importSheet.shown || doneSheet.shown || deleteSheet.shown || forgetSheet.shown || exportSheet.shown
+    readonly property bool asking: editSheet.shown || importSheet.shown || doneSheet.shown || deleteSheet.shown || forgetSheet.shown || exportSheet.shown || devicesSheet.shown || deviceFileSheet.shown || devicesOffSheet.shown
+    // Something stands between the passwords here and the file shared with the other devices.
+    readonly property bool apart: root.backend.devices.on && (root.backend.devices.trouble !== "" || root.backend.devices.goneFrom !== "")
     readonly property bool chosen: !root.keys && root.ready && root.backend.current !== "" && !root.asking && !root.backend.waiting
     readonly property bool canCheck: root.ready && root.backend.total > 0 && !root.backend.waiting && !root.backend.working
     readonly property bool filtered: search.text !== "" || !root.keys && root.backend.onlyFlagged
@@ -124,6 +126,10 @@ Window {
         root.act(() => importFile.open());
     }
 
+    function showDevices(): void {
+        root.act(() => devicesSheet.open());
+    }
+
     function askExport(): void {
         root.showPart(false);
         root.act(() => exportSheet.open());
@@ -167,7 +173,7 @@ Window {
         }
         // (the question about the imported file stays: no password is in it, and the file still is there)
         function onLockedAway(): void {
-            for (const sheet of [editSheet, importSheet, deleteSheet, forgetSheet, exportSheet]) {
+            for (const sheet of [editSheet, importSheet, deleteSheet, forgetSheet, exportSheet, devicesSheet, deviceFileSheet, devicesOffSheet]) {
                 if (sheet.shown)
                     sheet.cancel();
             }
@@ -347,14 +353,16 @@ Window {
         StateMessage {
             id: partly
             objectName: "partly"
-            visible: !root.keys && root.ready && root.backend.partly
+            // Or the file shared between the devices has a trouble that waits for the person.
+            readonly property bool locked: root.backend.partly
+            visible: !root.keys && root.ready && (locked || root.apart)
             leading: true
             x: head.x
             width: head.width
             y: parent.height - height - Tokens.windowSidebarPanelInset - Tokens.spacingSm
-            text: qsTr("Part of the Vault is locked.")
-            actionText: qsTr("Unlock…")
-            onActionTriggered: root.act(() => root.backend.unlock())
+            text: locked ? qsTr("Part of the Vault is locked.") : qsTr("Your other devices may not have the same passwords.")
+            actionText: locked ? qsTr("Unlock…") : qsTr("See Why…")
+            onActionTriggered: root.act(() => partly.locked ? root.backend.unlock() : root.showDevices())
         }
     }
 
@@ -397,7 +405,7 @@ Window {
                 menuButton: true
                 enabled: root.ready
                 iconName: "ellipsis-circle"
-                accessibleName: qsTr("Import and export")
+                accessibleName: qsTr("More")
                 onClicked: {
                     const place = more.mapToItem(root.contentItem, 0, more.height + Tokens.spacingXs);
                     moreMenu.byKeyboard = more.visualFocus;
@@ -495,9 +503,9 @@ Window {
         objectName: "moreMenu"
         parent: root.contentItem
         focusBack: more
-        accessibleName: qsTr("Import and export")
-        items: [{id: "import", text: qsTr("Import…")}, {id: "export", text: qsTr("Export…"), enabled: root.backend.total > 0}]
-        onChosen: id => id === "import" ? root.chooseImport() : root.askExport()
+        accessibleName: qsTr("More")
+        items: [{id: "devices", text: qsTr("Between Devices…")}, {id: "import", text: qsTr("Import…")}, {id: "export", text: qsTr("Export…"), enabled: root.backend.total > 0}]
+        onChosen: id => id === "devices" ? root.showDevices() : id === "import" ? root.chooseImport() : root.askExport()
     }
 
     // The questions -----------------------------------------------------------------------------
@@ -513,7 +521,8 @@ Window {
         objectName: "deleteSheet"
         focusBack: list
         title: qsTr("Delete the password of “%1”?").arg((root.backend.entry.title ?? "").slice(0, 100))
-        message: root.backend.entry.kind === "network" ? qsTr("Files will ask for it the next time. This can’t be undone.") : qsTr("Sanaga will no longer fill it. This can’t be undone.")
+        message: root.backend.entry.kind === "network" ? qsTr("Files will ask for it the next time. This can’t be undone.")
+            : root.backend.devices.on ? qsTr("Sanaga will no longer fill it, and it goes from your other devices too. This can’t be undone.") : qsTr("Sanaga will no longer fill it. This can’t be undone.")
         destructive: true
         confirmText: qsTr("Delete")
         onAccepted: root.backend.remove()
@@ -573,6 +582,73 @@ Window {
         onAccepted: exportFile.open()
     }
 
+    DevicesSheet {
+        id: devicesSheet
+        objectName: "devicesSheet"
+        focusBack: list
+        win: root
+        onCreateAsked: {
+            devicesSheet.close();
+            newDeviceFile.open();
+        }
+        onUseAsked: {
+            devicesSheet.close();
+            deviceFile.open();
+        }
+        onAgainAsked: {
+            devicesSheet.close();
+            deviceFileSheet.openFor(root.backend.devices.url, false);
+        }
+        onOffAsked: {
+            devicesSheet.close();
+            devicesOffSheet.open();
+        }
+    }
+
+    // On: what it does now, in the place of what was typed.
+    Connections {
+        target: root.backend.devices
+
+        function onTurnedOn(): void {
+            deviceFileSheet.close();
+            devicesSheet.open();
+        }
+        function onTurnedOff(): void {
+            root.say(qsTr("Your passwords are no longer shared between devices."), false);
+        }
+    }
+
+    DeviceFileSheet {
+        id: deviceFileSheet
+        objectName: "deviceFileSheet"
+        focusBack: list
+        backend: root.backend
+    }
+
+    Sheet {
+        id: devicesOffSheet
+        objectName: "devicesOffSheet"
+        focusBack: list
+        title: qsTr("Stop sharing your passwords between devices?")
+        message: qsTr("The passwords of this computer stay in the Vault. The file stays where it is, with the passwords in it, for your other devices.")
+        confirmText: qsTr("Turn Off")
+        onAccepted: root.backend.devices.leave()
+    }
+
+    FileDialog {
+        id: newDeviceFile
+        title: qsTr("Where to keep the file: a folder that travels between your devices")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "kdbx"
+        nameFilters: [qsTr("KeePass files (%1)").arg("*.kdbx")]
+        onAccepted: root.act(() => deviceFileSheet.openFor(newDeviceFile.selectedFile, true))
+    }
+    FileDialog {
+        id: deviceFile
+        title: qsTr("Choose the file of your other device")
+        nameFilters: [qsTr("KeePass files (%1)").arg("*.kdbx"), qsTr("All files (*)")]
+        onAccepted: root.act(() => deviceFileSheet.openFor(deviceFile.selectedFile, false))
+    }
     FileDialog {
         id: importFile
         title: qsTr("Choose the file of passwords")
