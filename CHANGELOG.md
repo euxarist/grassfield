@@ -35,9 +35,10 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
 - **Terminal**: Find takes « été » and « ÉTÉ » for the same word. Open Link…, Copy Link…, Move Tab to New Window, Close Tab and Close Other Tabs are in the command palette, for the keyboard alone (UT-08, UT-09).
 - **At rest, a slow computer rests.** With widgets on the desktop, the menu bar and the widgets could draw each other again without end, with nothing to draw. Now a widget is drawn when its figure changes, and nothing else is (Q-164, ADR-0006).
 - **Files**: an item with a "$" in its name goes whole to LocalSend. Settings › Connect says how files go to an iPhone or to a computer of any system.
-- **Wireless Display.** Show this computer's picture on a television that speaks Google Cast or AirPlay: as one more display, or the same picture. From Settings › Displays, Search ("Connect a Wireless Display") or Quick
-  Settings; it needs one more piece of software, `cast-helper`, which Settings installs once your package repositories have it. Nothing searches your network until you open it, and everything goes back when you disconnect. The picture comes a moment late: right for a film or
-  slides, not for a game. With Google Cast, all the sound of the computer goes to the television too (Q-174, R-6.23.1 to R-6.23.9, ADR-0118).
+- **Wireless Display.** Show this computer's picture on a television that speaks Google Cast: as one more display, or the same picture. From Settings › Displays, Search ("Connect a Wireless Display") or Quick
+  Settings; it needs one more piece of software, `cast-helper`, which Settings installs once your package repositories have it. A television that speaks AirPlay alone needs `doubletake` too, which Grassfield does not provide. Nothing
+  searches your network until you open it, and everything goes back when you disconnect. The picture comes a moment late: right for a film or slides, not for a game. With Google Cast, all the sound of the computer goes to the
+  television too (Q-174, R-6.23.1 to R-6.23.9, ADR-0118).
 - **Your phone as a camera, and as a scanner.** Search "Use My Phone as a Camera" or "Scan with My Phone", or Settings › Connect: scan the code with any phone, iPhone included, and its browser becomes this computer's camera, or sends the pages of a
   document, which arrive in Downloads as one PDF or as pictures. Nothing to install on the phone, nothing leaves your network, and nothing listens the rest of the time; Connect is turned on for the firewall to let the phone in. For browsers and
   video calls to see the camera, one module is installed once: the panel gives the command (Q-174, R-6.24.1 to R-6.24.9, ADR-0119).
