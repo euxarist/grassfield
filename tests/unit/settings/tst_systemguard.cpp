@@ -377,6 +377,18 @@ TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-audio-output-sink"), QStringLiteral("x")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("lspci")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-Q"), QStringLiteral("hyprland")}));
+    // Displays > Wireless display: whether what it needs can be installed; two names, one of them.
+    const auto taken = [](const QString &verb, const QStringList &names) {
+        return QStringList{QStringLiteral("pacman"), verb, QStringLiteral("--noconfirm"), QStringLiteral("--print-format"), QStringLiteral("%n")} + names;
+    };
+    for (const char *part : {"cast-helper", "doubletake"})
+        EXPECT_TRUE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QLatin1String(part)}))) << part;
+    for (const char *other : {"firefox", "", "--config=/tmp/x"})
+        EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QLatin1String(other)}))) << other;
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {})));
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Sdd"), {QStringLiteral("cast-helper")}))) << "would take it";
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QStringLiteral("cast-helper"), QStringLiteral("doubletake")})));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-S"), QStringLiteral("cast-helper")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("set-volume"), QStringLiteral("52"), QStringLiteral("0.5")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("nmcli"), QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("WIFI"), QStringLiteral("radio")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("bluetoothctl"), QStringLiteral("show")}));

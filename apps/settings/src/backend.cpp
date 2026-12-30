@@ -731,8 +731,10 @@ void Backend::askShellForWirelessDisplay(bool on, const QString &tag)
     const QStringList ipc = shellIpc(tag, &env);
     if (ipc.isEmpty())
         return;
-    const QString function = on ? QStringLiteral("open") : QStringLiteral("disconnect"); // i18n-ignore: the shell's IPC
-    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("wirelessDisplay"), function}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+    // Each call in full: the inventory of the shell's IPC reads them here (tests/security/ipc_inventory.sh).
+    const QStringList asked = on ? ipc + QStringList{QStringLiteral("wirelessDisplay"), QStringLiteral("open")}
+                                 : ipc + QStringList{QStringLiteral("wirelessDisplay"), QStringLiteral("disconnect")};
+    start(QStringList{QStringLiteral("qs")} + asked, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
 void Backend::askShellForModels(const QString &tag)
