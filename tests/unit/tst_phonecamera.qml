@@ -1,0 +1,107 @@
+import QtQuick
+import QtTest
+import "../../shell/platform/Ongoing.js" as Ongoing
+import "../../shell/services/PhoneCameraLogic.js" as Logic
+
+// The phone as a camera, the shell's side (docs/specs/phone-camera.md, ADR-0119): what grassfield-phone-camera says as the state of the panel and
+// of In Progress, and whether the firewall lets a phone in. The service and its panel against a pretend program are tests/shell/phone_camera.sh.
+TestCase {
+    name: "PhoneCamera"
+
+    readonly property string token: "Abc-_012".repeat(4)
+
+    function code(host: string, size: int): var {
+        return {address: "https://" + host + ":1764/" + token, wireless: true, rows: Array(size).fill("01".repeat(size).slice(0, size))};
+    }
+    // The state after these lines, from the start of `use`.
+    function told(use: string, lines: var): var {
+        return lines.reduce((state, line) => Logic.after(state, typeof line === "string" ? line : JSON.stringify(line)), Logic.begun(use));
+    }
+    readonly property var waiting: ({state: "waiting", codes: [code("192.168.1.20", 37), code("10.0.0.4", 37)], port: 1764, fingerprint: "3F:A2:00:11", camera: "Phone Camera", setup: ""})
+
+    function test_theCode() {
+        const s = told("camera", [waiting]);
+        compare([s.phase, s.use, s.codes.length, s.port, s.camera, s.fingerprint], ["waiting", "camera", 2, 1764, "Phone Camera", "3F:A2:00:11"]);
+        compare(s.codes[0].code.size, 37);
+        compare(Logic.hostOf(s.codes[1].address), "10.0.0.4");
+        compare(told("documents", [waiting]).use, "documents");
+        compare(told("anything", []).use, "camera");
+    }
+
+    function test_whatIsNoCode() {
+        for (const address of ["http://192.168.1.20:1764/" + token, "https://example.org/" + token, "https://192.168.1.20:1764/short", "https://192.168.1.20:1764/" + token + "?x", 4, null])
+            compare(Logic.codeOf({address: address, rows: []}), null, String(address));
+        // Without qrencode: the address, and nothing to draw.
+        const plain = Object.assign(code("192.168.1.20", 37), {rows: []});
+        compare(Logic.codeOf(plain).code, null);
+        compare(Logic.codeOf(Object.assign(plain, {rows: Array(37).fill("012")})).code, null, "not square");
+        compare(told("camera", [Object.assign({}, waiting, {codes: [{address: "x"}]})]).phase, "starting");
+        compare(told("camera", ["", "nonsense", "null", "[]", "{\"state\":\"nothing\"}", "{}"]).phase, "starting");
+    }
+
+    function test_theCamera() {
+        let s = told("camera", [waiting, {state: "opened"}, {state: "joined", phone: "iphone"}]);
+        compare([s.phase, s.phone, s.codes, s.live], ["joined", "iphone", [], ""]);
+        s = Logic.after(s, JSON.stringify({state: "camera", camera: "live", name: "Phone\nCamera", everywhere: true}));
+        compare([s.live, s.shown, s.everywhere], ["live", "Phone Camera", true]);
+        compare(Logic.after(s, "{\"state\":\"camera\",\"camera\":\"paused\"}").live, "paused");
+        compare(Logic.after(s, "{\"state\":\"camera\",\"camera\":\"stopped\"}").live, "");
+        compare(Logic.after(s, "{\"state\":\"camera\",\"camera\":\"else\"}").live, "live");
+        compare(told("camera", [waiting, {state: "joined", phone: "<b>"}]).phone, "other");
+        // It went by itself: said. The person's own end is not.
+        for (const why of ["silent", "long", "broken"])
+            verify(Logic.lost(s, Logic.over(s, why)), why);
+        verify(!Logic.lost(s, Logic.over(s, "left")));
+        verify(!Logic.lost(told("camera", [waiting]), Logic.over(s, "late")), "no app saw it");
+    }
+
+    function test_theDocuments() {
+        let s = told("camera", [waiting, {state: "joined", phone: "android"}, {state: "pages", pages: 2}]);
+        compare([s.use, s.pages], ["documents", 2], "chosen on the phone");
+        s = Logic.after(s, JSON.stringify({state: "written", files: ["/home/me/Downloads/Scan 1.pdf", "relative", 4]}));
+        compare(s.files, ["/home/me/Downloads/Scan 1.pdf"]);
+        compare(Logic.after(s, "{\"state\":\"pages\",\"pages\":0}").pages, 0);
+        compare(Logic.after(s, "{\"state\":\"pages\",\"pages\":-3}").pages, 2);
+        const over = Logic.after(s, "{\"state\":\"ended\",\"why\":\"left\"}");
+        compare([over.phase, over.why, over.files.length, over.use], ["ended", "left", 1, "documents"], "the panel still says where they are");
+        compare(Logic.nameOf(over.files[0]), "Scan 1.pdf");
+    }
+
+    function test_itsEnd() {
+        compare(told("camera", [{state: "ended", why: "network"}]).why, "network");
+        compare(told("camera", [{state: "ended", why: "<script>"}]).why, "broken");
+        const over = told("camera", [waiting, {state: "ended", why: "late"}]);
+        compare([over.phase, over.codes], ["ended", []]);
+        compare(Logic.after(over, JSON.stringify(waiting)).phase, "ended", "nothing follows it");
+        compare(Logic.after(Logic.off(), JSON.stringify(waiting)).phase, "", "nor comes before");
+    }
+
+    function test_theFirewall_data() {
+        const on = "# ufw\nENABLED=yes\nLOGLEVEL=low\n", off = "ENABLED=no\n";
+        return [
+            {tag: "Connect is on", answer: "on open\n", ufw: on, want: "open"},
+            {tag: "Connect is off", answer: "off closed\n", ufw: on, want: "closed"},
+            {tag: "no firewall", answer: "off none\n", ufw: off, want: "open"},
+            {tag: "another one", answer: "off other\n", ufw: "", want: "other"},
+            {tag: "no engine, ufw on", answer: "off missing\n", ufw: on, want: "closed"},
+            {tag: "no engine, ufw off", answer: "off missing\n", ufw: off, want: "open"},
+            {tag: "no engine, no ufw", answer: "off missing\n", ufw: "", want: "open"},
+            {tag: "no answer, ufw on", answer: "", ufw: on, want: "closed"}
+        ];
+    }
+    function test_theFirewall(data) {
+        compare(Logic.firewall(data.answer, data.ufw), data.want);
+    }
+
+    function test_whoTakesThePage() {
+        const device = more => Object.assign({id: "a", name: "Pixel 9", kind: "phone", reachable: true, can: ["files"]}, more);
+        const all = [device({}), device({id: "b", kind: "laptop"}), device({id: "c", reachable: false}), device({id: "d", can: []}), device({id: "e", kind: "tablet"}), device({id: "f"})];
+        compare(Logic.takers(all).map(d => d.id), ["a", "e"]);
+    }
+
+    function test_theEntryOfInProgress() {
+        const item = Ongoing.agreementItem({n: 3, kind: "camera", title: "The phone’s camera is on", subtitle: "Phone Camera", actions: [{id: "stop", label: "Stop"}]});
+        compare([item.kind, item.own, item.stays, Ongoing.symbolOf(item.kind), Ongoing.agreementNumber(item.id)], ["camera", true, true, "camera", 3]);
+        compare(Ongoing.agreementItem({n: 3, kind: "call", title: "", subtitle: "", actions: []}).kind, "progress");
+    }
+}

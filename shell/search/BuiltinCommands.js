@@ -48,7 +48,7 @@ function _both(a, b) {
 // Appearance, Empty and Open Trash, Show Desktop, Emoji & Characters, Keyboard Shortcuts, volume and media. `st`: {dark, appearance
 // ("light", "dark", "auto"), trashEmpty, audioReady, muted, mediaAvailable, playing, undo (what the last list did and can be put back,
 // as titles), last (what the last list was, as titles)}; `act`: {set(action, value) (a step of the closed list, Steps.js), undo, keep
-// (names the last list, Kept.qml), emptyTrash, openTrash, showDesktop, emoji, shortcuts, volumeKey(direction)}. A row that names a
+// (names the last list, Kept.qml), emptyTrash, openTrash, showDesktop, emoji, phone(use), shortcuts, volumeKey(direction)}. A row that names a
 // state sets that state; only Toggle Appearance, which says so, goes to the other one. The states themselves are offered when they are
 // not there already.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
@@ -82,6 +82,11 @@ function systemCommands(t, st, act, refuses) {
             () => act.showDesktop(), true),
         sys("sys.emoji", t.emoji, t.emojiWords, ["emoji", "emoji and characters", "smiley", "symbol", "special characters", "accents", "émoji", "symbole", "caractères spéciaux"],
             "face-smiling", () => act.emoji(), true),
+        // The phone's browser gives its camera, or the pages of a document (docs/specs/phone-camera.md).
+        sys("sys.phone.camera", t.phoneCamera, t.phoneCameraWords, ["phone camera", "webcam", "second camera", "iphone camera", "caméra du téléphone", "webcam"], "camera",
+            () => act.phone("camera"), true),
+        sys("sys.phone.scan", t.phoneScan, t.phoneScanWords, ["scan", "scanner", "scan a document", "document camera", "numériser", "scanner un document"], "document",
+            () => act.phone("documents"), true),
         // The list of the keyboard shortcuts, as its key opens it (docs/specs/shortcuts.md).
         sys("sys.shortcuts", t.shortcuts, t.shortcutsWords, ["keyboard shortcuts", "shortcuts", "keys", "hotkeys", "raccourcis clavier", "raccourcis"], "keyboard",
             () => act.shortcuts(), true),

@@ -651,6 +651,8 @@ Variants {
                     return resumePanel;
                 case "agentRequest":
                     return agentRequest;
+                case "phoneCamera":
+                    return phoneCamera;
                 case "confirm":
                     return confirmDialog;
                 case "power":
@@ -841,6 +843,11 @@ Variants {
         Component {
             id: resumePanel
             ResumePanel {}
+        }
+
+        Component {
+            id: phoneCamera
+            PhoneCameraPanel {}
         }
 
         Component {

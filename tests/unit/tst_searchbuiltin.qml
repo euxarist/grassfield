@@ -26,7 +26,7 @@ TestCase {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
             autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], keep: "Keep as a Command…", keepWords: ["keep"], openFmt: "Open %1", settingsFmt: "Open Settings: %1", volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
-            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], shortcuts: "Keyboard Shortcuts", shortcutsWords: ["shortcut sheet"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
+            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], phoneCamera: "Use My Phone as a Camera", phoneCameraWords: ["webcam"], phoneScan: "Scan with My Phone", phoneScanWords: ["scanner"], shortcuts: "Keyboard Shortcuts", shortcutsWords: ["shortcut sheet"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             subtitleCapture: "Capture", pickColor: "Pick Colour", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"], draw: "Draw on Screen", drawWords: ["annotate"],
@@ -51,7 +51,7 @@ TestCase {
     }
 
     function sysAct() {
-        return {set: rec("set"), undo: rec("undo"), keep: rec("keep"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"), shortcuts: rec("shortcuts"),
+        return {set: rec("set"), undo: rec("undo"), keep: rec("keep"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"), phone: rec("phone"), shortcuts: rec("shortcuts"),
             volumeKey: rec("volume")};
     }
 
@@ -97,7 +97,7 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "set:appearance:light", "sys.appearance.light": "set:appearance:light", "sys.appearance.auto": "set:appearance:auto", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji", "sys.shortcuts": "shortcuts",
+        const want = {"sys.saver": "startSaver", "sys.appearance": "set:appearance:light", "sys.appearance.light": "set:appearance:light", "sys.appearance.auto": "set:appearance:auto", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji", "sys.phone.camera": "phone:camera", "sys.phone.scan": "phone:documents", "sys.shortcuts": "shortcuts",
             "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "set:mute:on", "sys.media.toggle": "set:media:play",
             "sys.media.next": "set:media:next", "sys.media.previous": "set:media:previous"};
         for (const id of Object.keys(want)) {
@@ -537,6 +537,10 @@ TestCase {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
         for (const q of ["emoji", "émoji", "emojis", "smiley", "symbole", "symbol", "caractères spéciaux", "accents"])
             compare(Commands.match(r, q)[0].cmd.id, "sys.emoji", q);
+        for (const q of ["webcam", "phone camera", "caméra du téléphone"])
+            compare(Commands.match(r, q)[0].cmd.id, "sys.phone.camera", q);
+        for (const q of ["scan", "scanner", "numériser"])
+            compare(Commands.match(r, q)[0].cmd.id, "sys.phone.scan", q);
     }
 
     function test_windowCommandsMatchWithoutPunctuationAndNbsp() {
