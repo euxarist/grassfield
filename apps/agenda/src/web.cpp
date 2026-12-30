@@ -3,6 +3,8 @@
 #include "runmode.h"
 
 #include <QEventLoop>
+#include <QHostInfo>
+#include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
@@ -43,6 +45,21 @@ bool mayCarry(const QUrl &given, const QUrl &target)
         && numbered.match(target.host().toLower()).hasMatch();
 }
 
+bool isPublic(const QHostAddress &address)
+{
+    bool four = false;
+    const quint32 v4 = address.toIPv4Address(&four);
+    const QHostAddress a = four ? QHostAddress(v4) : address; // "::ffff:192.168.1.1" too
+    // What Qt calls global and is not, or holds another address: carriers' networks, tests of equipment, protocols, the ways from IPv6 to IPv4.
+    static const QList<std::pair<QHostAddress, int>> others = [] {
+        QList<std::pair<QHostAddress, int>> list;
+        for (const char *net : {"100.64.0.0/10", "198.18.0.0/15", "192.0.0.0/24", "192.88.99.0/24", "64:ff9b::/96", "64:ff9b:1::/48", "2002::/16", "2001::/32", "fec0::/10", "::/96"})
+            list << QHostAddress::parseSubnet(QString::fromLatin1(net));
+        return list;
+    }();
+    return a.isGlobal() && !a.isPrivateUse() && std::none_of(others.begin(), others.end(), [&a](const auto &net) { return a.isInSubnet(net.first, net.second); });
+}
+
 Web::Web(int budgetMs)
     : m_budgetMs(budgetMs)
 {
@@ -68,12 +85,19 @@ Web::Answer Web::dav(const QByteArray &verb, const QUrl &url, int depth, const Q
 
 Web::Answer Web::send(const QByteArray &verb, QUrl url, const QByteArray &etag, int depth, const QByteArray &body, qint64 most)
 {
+    const QUrl given = url;
     for (int i = 0; i <= kMostRedirections; ++i) {
-        // With a password: its server only. Without one: anywhere https goes.
+        // With a password: its server only. Without one: the server the person named, and those of the internet it sends to.
         if (!isAllowed(url) || (!m_authorization.isEmpty() && !mayCarry(m_server, url)))
             return {Said::Gone, {}, {}, url};
+        const QDeadlineTimer until(std::clamp<qint64>(m_budgetMs - m_clock.elapsed(), 0, kOneRequestMs)); // the whole exchange, however slowly it comes
+        QHostAddress at;
+        if (m_authorization.isEmpty() && !isSameServer(given, url)) {
+            if (const Said said = findPublic(url, until, &at); said != Said::Ok)
+                return {said, {}, {}, url};
+        }
         QUrl next;
-        const Answer answer = sendOnce(verb, url, etag, depth, body, most, &next);
+        const Answer answer = sendOnce(verb, url, at, until, etag, depth, body, most, &next);
         if (next.isEmpty())
             return answer;
         url = url.resolved(next).adjusted(QUrl::RemoveFragment);
@@ -81,14 +105,52 @@ Web::Answer Web::send(const QByteArray &verb, QUrl url, const QByteArray &etag, 
     return {Said::Gone, {}, {}, url};
 }
 
-Web::Answer Web::sendOnce(const QByteArray &verb, const QUrl &url, const QByteArray &etag, int depth, const QByteArray &body, qint64 most, QUrl *next)
+Web::Said Web::findPublic(const QUrl &url, const QDeadlineTimer &until, QHostAddress *at)
+{
+    if (url.port(443) != 443)
+        return Said::Gone;
+    // A proxy looks the name up and connects: this computer has no say in where.
+    if (QNetworkProxyFactory::proxyForQuery(QNetworkProxyQuery(url)).value(0).type() != QNetworkProxy::NoProxy)
+        return Said::Ok;
+    QList<QHostAddress> addresses;
+    if (const QHostAddress written(url.host()); !written.isNull()) {
+        addresses << written;
+    } else {
+        QEventLoop loop;
+        const int lookup = QHostInfo::lookupHost(url.host(QUrl::FullyEncoded), &loop, [&](const QHostInfo &info) {
+            addresses = info.addresses();
+            loop.quit();
+        });
+        QTimer::singleShot(int(until.remainingTime()), &loop, &QEventLoop::quit);
+        loop.exec();
+        QHostInfo::abortHostLookup(lookup);
+        if (addresses.isEmpty())
+            return Said::Unreachable;
+    }
+    if (!std::all_of(addresses.begin(), addresses.end(), isPublic))
+        return Said::Gone;
+    const auto four = std::find_if(addresses.begin(), addresses.end(), [](const QHostAddress &a) { return a.protocol() == QAbstractSocket::IPv4Protocol; });
+    *at = four == addresses.end() ? addresses.first() : *four;
+    return Said::Ok;
+}
+
+Web::Answer Web::sendOnce(const QByteArray &verb, const QUrl &url, const QHostAddress &at, const QDeadlineTimer &until, const QByteArray &etag, int depth, const QByteArray &body,
+                          qint64 most, QUrl *next)
 {
     Answer answer;
     answer.url = url;
-    const qint64 left = std::min<qint64>(kOneRequestMs, m_budgetMs - m_clock.elapsed());
-    if (left <= 0)
+    if (until.hasExpired())
         return answer;
     QNetworkRequest request(url);
+    m_manager.setProxy(QNetworkProxy(at.isNull() ? QNetworkProxy::DefaultProxy : QNetworkProxy::NoProxy));
+    if (!at.isNull()) { // the address that was checked: a name looked up again may give another one
+        QUrl there = url;
+        there.setHost(at.toString());
+        request.setUrl(there);
+        request.setPeerVerifyName(url.host(QUrl::FullyEncoded));
+        request.setRawHeader("Host", url.adjusted(QUrl::RemovePort).authority(QUrl::FullyEncoded).toLatin1());
+        request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false); // there the name would be the one of the address
+    }
     request.setRawHeader("User-Agent", "Grassfield-Agenda/1");
     request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
@@ -117,10 +179,10 @@ Web::Answer Web::sendOnce(const QByteArray &verb, const QUrl &url, const QByteAr
     QObject::connect(reply, &QNetworkReply::readyRead, reply, read);
     QEventLoop loop;
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-    QTimer guard; // the whole exchange, however slowly it comes
+    QTimer guard;
     guard.setSingleShot(true);
     QObject::connect(&guard, &QTimer::timeout, reply, &QNetworkReply::abort);
-    guard.start(int(left));
+    guard.start(int(until.remainingTime()));
     if (!reply->isFinished())
         loop.exec();
     if (!tooLarge && reply->isOpen())

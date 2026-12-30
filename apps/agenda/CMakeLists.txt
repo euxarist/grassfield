@@ -24,6 +24,7 @@ find_package(GTest)
 if(GTest_FOUND)
     enable_testing()
     add_executable(agenda-unit-tests ../../tests/unit/agenda/tst_ical.cpp ../../tests/unit/agenda/tst_expand.cpp ../../tests/unit/agenda/tst_dav.cpp
+        ../../tests/unit/agenda/tst_web.cpp
         src/caldav.cpp src/dav.cpp src/expand.cpp src/ical.cpp src/web.cpp)
     target_include_directories(agenda-unit-tests PRIVATE src ..)
     target_link_libraries(agenda-unit-tests PRIVATE Qt6::Core Qt6::Network PkgConfig::LIBICAL GTest::gtest GTest::gtest_main)

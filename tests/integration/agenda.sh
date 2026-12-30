@@ -173,9 +173,12 @@ mark one
 is "not read again when it is the same" "$(agenda refresh | jq -c '[.changed, .accounts[0].state]') $(since one | awk '{print $1, $2, NF}')" '[false,"ok"] GET /feeds/secret-key.ics 3'
 printf 'hello\n' >"$f/other.ics"
 is "a page is not a calendar" "$(add address "http://127.0.0.1:$one/feeds/other.ics" | jq -r .why) $(add address "http://127.0.0.1:$one/feeds/none.ics" | jq -r .why)" "nothing address"
-echo "/feeds/moved.ics http://127.0.0.1:$two/feeds/there.ics" >"$t/one/redirect"
+echo "/feeds/moved.ics /feeds/there.ics" >"$t/one/redirect"
+echo "/feeds/away.ics http://127.0.0.1:$two/feeds/there.ics" >>"$t/one/redirect"
+event "$f/there.ics" m Moved "$(day tomorrow)T100000Z"
 event "$t/two/feeds/there.ics" m Moved "$(day tomorrow)T100000Z"
-is "another server may answer for an address: it carries nothing of the person" "$(add address "http://127.0.0.1:$one/feeds/moved.ics" | jq .ok) $(cat "$t/two/log")" "true GET /feeds/there.ics"
+is "its server may send elsewhere" "$(add address "http://127.0.0.1:$one/feeds/moved.ics" | jq .ok)" true
+is "but not to another server of this computer or of its network (the internet: tst_web.cpp)" "$(add address "http://127.0.0.1:$one/feeds/away.ics" | jq -r .why) $(cat "$t/two/log" 2>/dev/null)" "address "
 rm "$f/secret-key.ics"
 is "an address that was withdrawn" "$(agenda refresh | jq -r '.accounts[0].state') $(titles)" "refused Fair,Moved"
 head -c 40000000 /dev/zero >"$f/huge.ics"
