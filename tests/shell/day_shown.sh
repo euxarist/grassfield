@@ -15,7 +15,7 @@ for d in "$root"/shell/*/; do [[ $d == */search/ ]] || ln -s "$d" "$tmp/cfg/$(ba
 mkdir "$tmp/cfg/search"
 for f in "$root"/shell/search/*; do [[ $f == */SearchPanel.qml ]] || ln -s "$f" "$tmp/cfg/search/"; done
 printf 'import QtQuick\n\nItem {\n    property var controller\n}\n' >"$tmp/cfg/search/SearchPanel.qml"
-cp "$root/tests/shell/day_shown.d/shell.qml" "$tmp/cfg/shell.qml"
+cp "$root/tests/shell/day_shown.d/harness.qml" "$tmp/cfg/shell.qml"
 
 # The events are today's, around now: one that goes on with an address, one that is over, one all day, one refused.
 cat >"$tmp/bin/grassfield-agenda" <<'P'
