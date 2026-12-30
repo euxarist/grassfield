@@ -4,3 +4,4 @@ singleton Screens 1.0 Screens.qml
 SurfaceDemand 1.0 SurfaceDemand.qml
 StateFile 1.0 StateFile.qml
 KeptProcess 1.0 KeptProcess.qml
+HoldPress 1.0 HoldPress.qml

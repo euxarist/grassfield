@@ -3102,7 +3102,8 @@ Scope {
                                     // shorter press is a click; a press that turns into a drag is a drag (the drag cancels this handler).
                                     // Only a tile with a Dock menu (apps and Files, the same as a right click) takes the hold; the others
                                     // (Apps, Trash, minimized windows) keep the click on release however long the button is held, as before.
-                                    longPressThreshold: tile.isApp ? Tokens.dockMenuHold / 1000 : Tokens.dockClickHoldLimit
+                                    // HoldPress decides it, not Qt's longPressed: a busy shell made the menu of a plain click.
+                                    longPressThreshold: Tokens.dockClickHoldLimit
                                     // The label goes away on the press and stays away until the pointer leaves the tile.
                                     onPressedChanged: {
                                         if (VisualFixtures.active)
@@ -3134,12 +3135,6 @@ Scope {
                                         if (transition === PointerDevice.CancelGrabExclusive || transition === PointerDevice.CancelGrabPassive)
                                             tile.pressCancelled = true;
                                     }
-                                    onLongPressed: if (tile.isApp && tile.ownsPress) {
-                                        tile.menuByHold = true;
-                                        if (VisualFixtures.active)
-                                            console.info("dock-launch: menu-by-hold", Date.now());
-                                        Popups.withPointer(true, () => win.openMenu(tile.index));
-                                    }
                                     onTapped: {
                                         if (tile.menuByHold || !tile.ownsPress)
                                             return;
@@ -3161,6 +3156,17 @@ Scope {
                                             console.info("dock-launch: tap", Date.now(), "tile", tile.tileId);
                                         // A click: a stack or menu it opens shows its ring only after a key (ADR-0039 steps 8 and 25).
                                         Popups.withPointer(true, () => root.activateItem(tile.modelData, true));
+                                    }
+                                }
+
+                                HoldPress {
+                                    down: tile.isApp && leftTap.pressed
+                                    duration: Tokens.dockMenuHold
+                                    onHeld: if (tile.ownsPress) {
+                                        tile.menuByHold = true;
+                                        if (VisualFixtures.active)
+                                            console.info("dock-launch: menu-by-hold", Date.now());
+                                        Popups.withPointer(true, () => win.openMenu(tile.index));
                                     }
                                 }
 
