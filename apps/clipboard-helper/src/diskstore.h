@@ -1,8 +1,17 @@
 // The clipboard stores on disk (ADR-0034 §5): $XDG_STATE_HOME/grassfield/clipboard/pinned (always) and .../history (opt-in).
 // Each is a directory (0700) holding index.json and one <id>.item per item (0600). Read only with bounds: the directory and
-// every file must belong to the user, not be links, have exactly these modes and sizes; a directory or an index that breaks a
-// rule makes the whole store deleted, an item file that does only that item. Files are written atomically (QSaveFile) and
-// explicitly 0600 whatever the umask.
+// every file must belong to the user, not be links, have exactly these modes and sizes. Files are written atomically (QSaveFile)
+// and explicitly 0600 whatever the umask.
+//
+// What load() does with what breaks a rule depends on the store (Broken):
+// - Delete (the history store, which is a copy with a retention): a directory or an index that breaks a rule makes the whole
+//   store deleted, an item file that does only that item.
+// - SetAside (the pinned items, which the person chose to keep: ST-A01): nothing is erased. The user's own directory, index or
+//   item file with another mode is given its mode back and read, unless the group or the others could have written the file. What
+//   still cannot be read (a directory of another owner or that is not one, an index that is missing with items left, too large,
+//   not the format or of a version before 1, an item file that does not decode) is moved beside the store, unread, as
+//   "<store>.unreadable-<UTC date>": the whole store, or a directory of that name holding the item files alone. A clear of the
+//   pinned items deletes these too (deleteSetAside).
 #pragma once
 
 #include "cliplogic.h"
@@ -11,17 +20,24 @@
 #include <QList>
 #include <QString>
 
+#include <functional>
+#include <limits>
+
 class DiskStore
 {
 public:
-    explicit DiskStore(const QString &dir);
+    enum class Broken { Delete, SetAside };
+    explicit DiskStore(const QString &dir, Broken broken = Broken::Delete);
 
-    enum class Status { Empty, Loaded, Deleted, Newer };
+    enum class Status { Empty, Loaded, Deleted, Newer, SetAside };
     struct Loaded {
         Status status = Status::Empty;
         QList<ClipLogic::Item> items;
-        int dropped = 0; // item files that broke a rule (deleted)
+        int dropped = 0; // item files that broke a rule (deleted, or set aside in `aside`)
         int orphans = 0; // the store's files the index does not name (deleted)
+        // Broken::SetAside: where the store (Status::SetAside) or the dropped item files went. Empty with Status::SetAside:
+        // it could not be moved and was left where it is (readOnly()).
+        QString aside;
     };
     Loaded load();
 
@@ -36,6 +52,9 @@ public:
     bool removeItemFile(const QByteArray &id);
     // Deletes the store's own files (index.json, *.item and their temporary files) and the directory; never follows a link.
     void deleteAll();
+    // Deletes what load() set aside for this store at or before `notAfterMs` (ms since the epoch; by default all of it): the
+    // person's clear of the pinned items covers the items that could not be read too.
+    void deleteSetAside(qint64 notAfterMs = std::numeric_limits<qint64>::max());
     bool readOnly() const { return m_readOnly; }
     QString dir() const { return m_dir; }
 
@@ -60,6 +79,10 @@ public:
 private:
     bool ensureDir();
     bool writeFile(const QString &name, const QByteArray &bytes);
+    Loaded refuse();
+    QString setAside() const;
+    QString claimAside(const std::function<bool(const QByteArray &)> &claim) const;
     QString m_dir;
+    Broken m_broken;
     bool m_readOnly = false; // an index of a newer version, or a store that could not be opened: left as it is, never written
 };

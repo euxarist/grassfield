@@ -11,6 +11,7 @@
 #include "shortcutstyle.h"
 #include "themefile.h"
 
+#include <QBuffer>
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QDBusConnection>
@@ -163,6 +164,13 @@ void TerminalApp::applySettings()
         apply(s);
 }
 
+// The process's budget for history and images, shared by the panes there are now (ST-A07).
+void TerminalApp::shareMemory()
+{
+    for (Session *s : std::as_const(m_sessions))
+        s->setMemoryShare(int(m_sessions.size()));
+}
+
 void TerminalApp::apply(Session *session) const
 {
     const QString shape = m_settings.value(QStringLiteral("cursor.shape")).toString();
@@ -175,7 +183,9 @@ Session *TerminalApp::newSession(const QString &directory, bool launched, const 
 {
     Session::Request request;
     request.environment = m_launch.environment;
-    request.directory = QFile::encodeName(!directory.isEmpty() && QFileInfo(directory).isDir() ? directory : QDir::homePath());
+    // Asked with a limit on the wait (ST-A04): a folder on a server that no longer answers opens the home folder instead of
+    // holding every window.
+    request.directory = QFile::encodeName(folderAnswers(directory) ? directory : QDir::homePath());
     request.integration = QByteArrayLiteral("/usr/share/ghostty");
     request.helpers = QByteArrayLiteral(GRASSFIELD_TERMINAL_HELPERS_DIR);
     request.adopt = [this](pid_t pid, const std::function<void()> &done) { m_scopes.adopt(pid, done); };
@@ -185,7 +195,11 @@ Session *TerminalApp::newSession(const QString &directory, bool launched, const 
     }
     auto *session = new Session(request, this);
     m_sessions << session;
-    connect(session, &QObject::destroyed, this, [this](QObject *gone) { m_sessions.removeIf([gone](Session *s) { return static_cast<QObject *>(s) == gone; }); });
+    connect(session, &QObject::destroyed, this, [this](QObject *gone) {
+        m_sessions.removeIf([gone](Session *s) { return static_cast<QObject *>(s) == gone; });
+        shareMemory();
+    });
+    shareMemory();
     if (launched)
         connect(session, &Session::runningChanged, this, [this, session] {
             if (!session->running())
@@ -426,31 +440,84 @@ bool TerminalApp::printText(Session *session)
 {
     if (!session)
         return false;
-    QString text = session->hasSelection() ? session->selectedText() : session->plainText();
-    while (!text.isEmpty() && text.back().isSpace())
-        text.chop(1);
+    // What is printed is bounded (ST-A07): a history of a million lines laid out on pages would take the memory of every pane
+    // with it. The end is what a person prints; a selection chooses anything else.
+    bool cut = false, more = false;
+    QString text = printedText(session->hasSelection() ? session->selectedText() : session->plainText(kPrintLines, &more), &cut);
     if (text.isEmpty())
         return false;
-    auto document = std::make_shared<QTextDocument>();
+    if (cut || more)
+        emit failed(tr("Only the last %L1 lines are printed.").arg(kPrintLines));
+    const QString title = session->title();
+    const apps::printing::Done done = [this](const QString &why) {
+        if (!why.isEmpty())
+            emit failed(tr("The text couldn’t be printed."));
+    };
+    // Laid out and written as a PDF off the interface's thread, as Preview does; sent to the portal from this one (or not at all
+    // once the backend goes: the pool waits for its job first).
+    m_printer.start([this, text, title, done] {
+        const QByteArray pdf = printedPdf(text, title);
+        QMetaObject::invokeMethod(this, [this, pdf, title, done] {
+            if (pdf.isEmpty()) {
+                qWarning("grassfield-terminal: the text could not be made into a PDF");
+                done(QStringLiteral("the document could not be made into a PDF"));
+                return;
+            }
+            apps::printing::sendWritten([pdf](QIODevice *device) { return device->write(pdf) == pdf.size(); }, title, this, done);
+        }, Qt::QueuedConnection);
+    });
+    return true;
+}
+
+QString TerminalApp::printedText(QString text, bool *cut)
+{
+    while (!text.isEmpty() && text.back().isSpace())
+        text.chop(1);
+    // The last kPrintLines lines: found from the end.
+    qsizetype from = text.size();
+    for (int lines = 0; lines < kPrintLines && from > 0; ++lines)
+        from = text.lastIndexOf(QLatin1Char('\n'), from - 1);
+    if (cut)
+        *cut = from > 0;
+    return from > 0 ? text.mid(from + 1) : text;
+}
+
+QByteArray TerminalApp::printedPdf(const QString &text, const QString &title)
+{
+    QTextDocument document;
     QFont font(QStringLiteral("monospace"));
     font.setStyleHint(QFont::Monospace);
     font.setPointSizeF(9); // eighty columns on A4 between the margins
-    document->setDefaultFont(font);
-    document->setPlainText(text);
-    const QString title = session->title();
-    apps::printing::sendWritten([document, title](QIODevice *device) { return apps::printing::writeText(device, *document, title); }, title, this,
-                                [this](const QString &why) {
-                                    if (!why.isEmpty())
-                                        emit failed(tr("The text couldn’t be printed."));
-                                });
-    return true;
+    document.setDefaultFont(font);
+    document.setPlainText(text);
+    QByteArray pdf;
+    QBuffer buffer(&pdf);
+    return buffer.open(QIODevice::WriteOnly) && apps::printing::writeText(&buffer, document, title) ? pdf : QByteArray();
 }
 
 // --- the windows to bring back -------------------------------------------------------------------------------------------
 
 QVariantList TerminalApp::savedWindows()
 {
-    return m_launch.single ? QVariantList() : m_state.load();
+    const QVariantList windows = m_launch.single ? QVariantList() : m_state.load();
+    // Every folder a pane comes back in is asked about now, together (ST-A04): when a server does not answer, the panes wait for it
+    // once (newSession), not one after the other.
+    std::function<void(const QVariant &)> ask = [&ask](const QVariant &value) {
+        if (value.typeId() == QMetaType::QVariantList) {
+            for (const QVariant &v : value.toList())
+                ask(v);
+        } else if (value.typeId() == QMetaType::QVariantMap) {
+            const QVariantMap map = value.toMap();
+            for (auto i = map.cbegin(); i != map.cend(); ++i) {
+                if (i.key() == QLatin1String("directory"))
+                    folderAnswers(i.value().toString(), 0);
+                else
+                    ask(i.value());
+            }
+        }
+    };
+    ask(windows);
+    return windows;
 }
 
 void TerminalApp::saveWindows(const QVariantList &windows)
@@ -462,7 +529,8 @@ void TerminalApp::saveWindows(const QVariantList &windows)
 QString TerminalApp::heldText(Session *session) const
 {
     const bool kept = session && m_settings.value(QStringLiteral("history.bringBackText")).toBool();
-    return kept ? QString::fromUtf8(session->styledText(WindowState::kTextMax)) : QString();
+    // Asked of every pane each time the windows are written down: only the end of the history is read (ST-A07).
+    return kept ? QString::fromUtf8(session->styledText(WindowState::kTextMax, WindowState::kTextRows)) : QString();
 }
 
 bool TerminalApp::sessionEnding()

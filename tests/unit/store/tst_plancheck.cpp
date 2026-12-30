@@ -758,3 +758,30 @@ esac)SH");
     EXPECT_EQ(needed.refusal, Refusal::Dependency);
     EXPECT_EQ(needed.dependents, QStringList{QStringLiteral("lib-tool")});
 }
+
+// ST-A12: pacman's lock names nobody, so a lock is called left behind only when no program that takes it (or runs pacman) is
+// running: pacman's name alone took another front end at work for a lock left behind.
+TEST(PlanCheck, ALockIsLeftBehindOnlyWhenNoPackageManagerRuns)
+{
+    for (const char *name : {"pacman", "pacman\n", "pacman-static", "makepkg", "yay", "paru", "pamac", "pamac-daemon", "pamac-manager", "packagekitd"})
+        EXPECT_TRUE(mayHoldPacmanLock(name)) << name;
+    for (const char *name : {"", "pacman-key", "pacmanx", "bash", "grassfield-stor", "Pacman", "systemd"})
+        EXPECT_FALSE(mayHoldPacmanLock(name)) << name;
+
+    QTemporaryDir proc;
+    ASSERT_TRUE(proc.isValid());
+    const auto process = [&proc](const QString &pid, const QByteArray &comm) {
+        ASSERT_TRUE(QDir(proc.path()).mkpath(pid));
+        QFile file(proc.filePath(pid + QStringLiteral("/comm")));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(comm + '\n');
+    };
+    process(QStringLiteral("1"), "systemd");
+    process(QStringLiteral("812"), "bash");
+    process(QStringLiteral("self"), "pacman"); // not a process's directory
+    ASSERT_TRUE(QDir(proc.path()).mkpath(QStringLiteral("4000"))); // gone before its name was read
+    EXPECT_FALSE(packageManagerRuns(proc.path()));
+    process(QStringLiteral("5120"), "pamac-daemon");
+    EXPECT_TRUE(packageManagerRuns(proc.path())) << "a front end of libalpm other than pacman";
+    EXPECT_FALSE(packageManagerRuns(proc.filePath(QStringLiteral("nowhere"))));
+}

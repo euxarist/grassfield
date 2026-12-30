@@ -185,7 +185,10 @@ single instance.
     render); the GUI thread never blocks. The arrows and "n of N" appear when the list arrives (`files`, `startIndex`,
     `listing` change notifications); the viewer stays on the opened file (same file, same viewer, no flash). The
     listing is cancelled (a flag checked per directory entry, then the thread is joined) when the application quits or
-    the backend is destroyed. `GRASSFIELD_PREVIEW_TIMING=1` prints `TIMING first-frame` and `TIMING list-ready` on
+    the backend is destroyed. The quit is bounded (stability audit ST-A09, `PreviewApp::drain`): the listing is waited
+    for 1 s, then every worker that only reads for 5 s in all, and a turn or a copy being written for 30 s; a worker
+    still at work then (a disk that does not answer) is left behind with the process (`_exit`), and nothing is left
+    half-written (a turn and a copy are written whole, by rename). `GRASSFIELD_PREVIEW_TIMING=1` prints `TIMING first-frame` and `TIMING list-ready` on
     stderr. Measured offscreen (software renderer, machine at load 10 of 8 cores), time to the first frame: 1,000
     images 404-648 ms, 5,000 images 513-708 ms, 20,000 images 313-645 ms (no dependence on the folder size); the list
     is ready after about 0.6-1.0 s, 1.1-1.7 s and 2.8-4.3 s.

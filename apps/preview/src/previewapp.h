@@ -98,8 +98,18 @@ public:
     Q_INVOKABLE void fetch(int index);
     // Glance shows file `index` now: said to Files when its own arrows went there (looked()).
     Q_INVOKABLE void look(int index);
-    // Stop a running listing (window closing).
+    // Stop a running listing (window closing). It is waited for kBrowseWaitMs at most: one that does not end (a folder on a
+    // disk that does not answer) stays for drain() and the destructor.
     void cancelBrowse();
+    // The end of the app is bounded (stability audit ST-A09). Every worker is told to stop and waited for: `ms` at most in
+    // all for those that only read, `editMs` at most for a turn or a copy the person asked for, which is written however
+    // soon the window closed (whole, by rename: one given up leaves nothing half-written). False when one is still at
+    // work, on a disk that does not answer: the caller then leaves the process without destroying this object, whose
+    // destructor waits for them all (they use it).
+    static constexpr int kQuitWaitMs = 5000;
+    static constexpr int kEditWaitMs = 30000;
+    static constexpr int kBrowseWaitMs = 1000;
+    bool drain(int ms = kQuitWaitMs, int editMs = kEditWaitMs);
 
     bool glance() const { return m_glance; }
     bool browsing() const { return m_browsing; }

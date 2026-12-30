@@ -213,7 +213,14 @@ TEST(StoreInstance, ALaunchTakesTheNameOrHandsItsPageOverAndLeaves)
     EXPECT_EQ(claimOrHandOver(first, &a, QString(), QStringLiteral("token-1"), 1000), Launch::Run);
     // The running Store is still starting (its thread does not run its event loop): the launch leaves anyway, its page queued
     // for that Store, and never opens a second one.
-    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("updates"), QString(), 300), Launch::Leave);
+    constexpr int kStarting = 24 * 3600 * 1000, kRunningForLong = 0;
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("updates"), QString(), 300, kStarting), Launch::Leave);
+    // ST-A03: a Store that has been running for a while and says nothing is Silent, after the wait given and not the bus's 25 s:
+    // main() then tells the person (secondstart.h) and still opens no second Store.
+    QElapsedTimer took;
+    took.start();
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("updates"), QString(), 300, kRunningForLong), Launch::Silent);
+    EXPECT_LT(took.elapsed(), 5000);
 
     // The running Store answers: the pages reach it, and each launch leaves.
     release(first);

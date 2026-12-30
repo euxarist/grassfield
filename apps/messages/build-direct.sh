@@ -29,6 +29,9 @@ done
 case ${1:-} in
   --tests)
     "$moc" "$root/tests/unit/messages/tst_messagesapp.cpp" -o "$out/tst_messagesapp.moc"
+    # The one-instance header has an object of its own (tst_messagesinstance.cpp).
+    "$moc" "$here/src/messagesinstance.h" -o "$out/moc_messages_messagesinstance$suffix.cpp"
+    generated+=("$out/moc_messages_messagesinstance$suffix.cpp")
     # shellcheck disable=SC2046
     g++ "${cxxflags[@]}" "${includes[@]}" -I"$out" $(pkg-config --cflags Qt6Core Qt6Gui Qt6DBus) \
       "${core[@]}" "${generated[@]}" "$root"/tests/unit/messages/tst_*.cpp \

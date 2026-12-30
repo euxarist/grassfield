@@ -23,7 +23,8 @@
 #      deny list (the helper's, ADR-0037 b.1, ADR-0046) names; an install only of names pacman does not resolve from the repositories (a package,
 #      a provider, a group: yay would take the repository's), a removal only of packages installed explicitly from
 #      outside the repositories, and whose whole plan (-Rs) names no denied package;
-#   5. runs the recipe, ${OMARCHY_PATH:-/usr/share/omarchy}/bin/<recipe>, with its arguments, as an argument vector;
+#   5. runs the recipe, ${OMARCHY_PATH:-/usr/share/omarchy}/bin/<recipe>, with its arguments, as an argument vector, while
+#      sleep, idle and shutdown wait (systemd-inhibit, as the helper's operations; ST-A06);
 #   6. writes <op-id>.exit with the code (by rename, the Store never reads half a file) and exits with it.
 # setup: <recipe> is omarchy-install-<name> or omarchy-remove-<name>, with at most 4 arguments of [a-z0-9][a-z0-9.-]{0,63}.
 # aur: <command> is omarchy-pkg-aur-add (yay builds the packages, sudo installs them) or omarchy-pkg-drop (sudo pacman
@@ -100,8 +101,20 @@ mkdir -p -- "$dir" 9>&- || usage
 chmod 700 -- "$dir" 9>&- || usage
 [[ ! -e $dir/$op.exit && ! -e $dir/$op.started ]] || usage # an operation id runs once
 
+# Sleep, idle and shutdown wait while the recipe runs (stability audit ST-A06: the helper's inhibitor, which these installs did
+# not have; a Shut Down could end pacman mid-way). In a session of its own: Ctrl+C in this terminal, which the recipe may
+# answer by going on, does not end it. It ends with this script, whatever ends it (tail --pid), and at finish. A failure (no
+# logind, no right to block) is no reason to stop.
+inhibitor=""
+inhibit() { # why
+  setsid systemd-inhibit --what=sleep:idle:shutdown --who="Grassfield Store" --why="$1" \
+    --mode=block tail --pid=$$ -f /dev/null </dev/null >/dev/null 2>&1 9>&- &
+  inhibitor=$!
+}
+
 # The exit file, by rename, then the exit (the lock goes with this process). Omarchy's launcher says "Done!" after it.
 finish() { # code [message]
+  [[ -n $inhibitor ]] && kill "$inhibitor" 2>/dev/null
   [[ -n ${2:-} ]] && printf '\n%s\n' "$2"
   printf '%s\n' "$1" >|"$dir/.$op.exit" && mv -f -- "$dir/.$op.exit" "$dir/$op.exit" 9>&-
   exit "$1"
@@ -268,7 +281,8 @@ if [[ $kind == aur ]]; then
 fi
 stop
 
-# 5. The recipe, without the lock's descriptor, in the user's own locale.
+# 5. The recipe, without the lock's descriptor, in the user's own locale, with shutdown and sleep waiting for it.
+if [[ $recipe == omarchy-pkg-drop || $recipe == omarchy-remove-* ]]; then inhibit "Removing apps"; else inhibit "Installing apps"; fi
 if [[ -n $lc_all_set ]]; then LC_ALL=$lc_all; else unset LC_ALL; fi
 printf '%s\n' "$(t "Grassfield Store runs Omarchy's $recipe $*" "Grassfield Store lance $recipe $* d’Omarchy")"
 echo

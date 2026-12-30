@@ -2,7 +2,14 @@
 
 #include <QDirIterator>
 #include <QFile>
+#include <QHash>
 #include <cerrno>
+#include <chrono>
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+#include <system_error>
+#include <thread>
 #include <climits>
 #include <csignal>
 #include <cstdlib>
@@ -10,6 +17,7 @@
 #include <linux/close_range.h>
 #include <poll.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <termios.h>
@@ -246,6 +254,59 @@ QString processDirectory(pid_t pid)
     if (n <= 0 || n >= ssize_t(sizeof buf) || buf[0] != '/')
         return {};
     return QFile::decodeName(QByteArray(buf, n));
+}
+
+bool folderAnswers(const QString &path, int ms, const std::function<bool(const QByteArray &)> &ask)
+{
+    using Clock = std::chrono::steady_clock;
+    struct Question {
+        Clock::time_point put;
+        bool done = false, folder = false;
+    };
+    struct Questions {
+        std::mutex lock;
+        std::condition_variable answered;
+        QHash<QString, Question> open;
+    };
+    // Never destroyed: a question still out when the process ends writes into it.
+    static const std::shared_ptr<Questions> all = std::make_shared<Questions>();
+    if (path.isEmpty())
+        return false;
+    std::unique_lock<std::mutex> held(all->lock);
+    auto question = all->open.find(path);
+    // An answer that came after everyone stopped waiting says how the disk was then: asked again.
+    if (question != all->open.end() && question->done && Clock::now() - question->put > std::chrono::milliseconds(kFolderAnswerMs)) {
+        all->open.erase(question);
+        question = all->open.end();
+    }
+    if (question == all->open.end()) {
+        const Clock::time_point put = Clock::now();
+        question = all->open.insert(path, Question{put});
+        const std::function<bool(const QByteArray &)> asked = ask ? ask : [](const QByteArray &name) {
+            struct stat st {};
+            return ::stat(name.constData(), &st) == 0 && S_ISDIR(st.st_mode);
+        };
+        try {
+            std::thread([questions = all, path, asked, put] {
+                const bool folder = asked(QFile::encodeName(path));
+                {
+                    const std::lock_guard<std::mutex> lock(questions->lock);
+                    questions->open.insert(path, Question{put, true, folder});
+                }
+                questions->answered.notify_all();
+            }).detach();
+        } catch (const std::system_error &) {
+            // No thread to ask with: not asked on this one, and not left as a question that is out.
+            all->open.remove(path);
+            return false;
+        }
+    }
+    const Clock::time_point until = question->put + std::chrono::milliseconds(ms);
+    all->answered.wait_until(held, until, [&] { return all->open.value(path).done; });
+    const Question now = all->open.value(path);
+    if (now.done)
+        all->open.remove(path); // an answer is used once: the next question asks the disk again
+    return now.done && now.folder;
 }
 
 } // namespace terminal

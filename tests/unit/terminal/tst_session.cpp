@@ -15,6 +15,8 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
+#include <QBuffer>
+#include <QImage>
 #include <gtest/gtest.h>
 
 #include <fcntl.h>
@@ -510,6 +512,102 @@ TEST(Session, HistoryIsKeptWithinItsLimit)
     for (int i = 0; i < 50; ++i)
         s.feed("n" + QByteArray::number(i) + "\r\n");
     EXPECT_FALSE(s.plainText().contains(QStringLiteral("n1\n")));
+}
+
+// ST-A04: the folder a pane is in is what the shell said, with no look at the disk: it is asked of every pane each time the
+// windows are written down, and a folder on a server that no longer answers would hold the interface. The disk is asked when a
+// pane opens there (TerminalApp::newSession, Backend.APaneOpensWhereItIsAskedAndAtHomeOtherwise).
+TEST(Session, TheFolderOfAPaneIsNotAskedOfTheDisk)
+{
+    Session s(silent());
+    s.feed("\x1b]7;file:///no/such/place\x1b\\");
+    EXPECT_EQ(s.currentDirectory(), QStringLiteral("/no/such/place"));
+}
+
+// ST-A07: every pane is one process, so what the panes keep is shared: one or two panes keep what one always had, more panes
+// share the budget, and none goes under what the default history needs. A lowered share drops the oldest history at once.
+TEST(Session, ThePanesShareTheMemoryOfTheProcess)
+{
+    constexpr quint64 kMiB = 1024 * 1024;
+    EXPECT_EQ(Session::historyShare(1), 512 * kMiB);
+    EXPECT_EQ(Session::historyShare(2), 512 * kMiB);
+    EXPECT_EQ(Session::historyShare(4), 256 * kMiB);
+    EXPECT_EQ(Session::historyShare(1000), 32 * kMiB);
+    EXPECT_EQ(Session::historyShare(0), 512 * kMiB);
+    EXPECT_EQ(Session::imagesShare(1), 256 * kMiB);
+    EXPECT_EQ(Session::imagesShare(2), 256 * kMiB);
+    EXPECT_EQ(Session::imagesShare(8), 64 * kMiB);
+    EXPECT_EQ(Session::imagesShare(1000), 32 * kMiB);
+    for (int panes = 1; panes <= 32; ++panes) {
+        EXPECT_LE(quint64(panes) * Session::historyShare(panes), 1024 * kMiB) << panes;
+        EXPECT_LE(quint64(panes) * Session::imagesShare(panes), 1024 * kMiB) << panes << " (two screens each)";
+    }
+
+    Session s(silent());
+    s.resize(40, 5, 8, 16);
+    s.setHistory(100000);
+    EXPECT_EQ(s.historyLimit(), 512 * kMiB);
+    for (int i = 0; i < 2000; ++i)
+        s.feed("line " + QByteArray::number(i) + "\r\n");
+    ASSERT_TRUE(s.plainText().contains(QStringLiteral("line 3\n")));
+    s.setMemoryShare(8);
+    EXPECT_EQ(s.historyLimit(), 128 * kMiB);
+    EXPECT_EQ(s.imagesLimit(), 64 * kMiB);
+    EXPECT_TRUE(s.plainText().contains(QStringLiteral("line 3\n"))) << "a history under its share is whole";
+    s.setHistory(0);
+    EXPECT_EQ(s.historyLimit(), 0u) << "no history stays no history";
+    s.setMemoryShare(1);
+    EXPECT_EQ(s.historyLimit(), 0u);
+}
+
+// ST-A07: what is read to print or to keep a pane's text is the end of the history, a bounded number of rows, not all of it.
+TEST(Session, OnlyTheEndOfTheHistoryIsReadWhenAskedSo)
+{
+    Session s(silent());
+    s.resize(40, 5, 8, 16);
+    s.setHistory(100000);
+    for (int i = 0; i < 3000; ++i)
+        s.feed("\x1b[1;32mrow " + QByteArray::number(i) + "\x1b[0m\r\n");
+    bool more = false;
+    const QString end = s.plainText(100, &more);
+    EXPECT_TRUE(more);
+    EXPECT_TRUE(end.contains(QStringLiteral("row 2999")));
+    EXPECT_TRUE(end.contains(QStringLiteral("row 2905")));
+    EXPECT_FALSE(end.contains(QStringLiteral("row 2800")));
+    EXPECT_LE(end.count(QLatin1Char('\n')), 100);
+    const QString all = s.plainText(100000, &more);
+    EXPECT_FALSE(more) << "fewer rows than asked: all of them";
+    EXPECT_TRUE(all.contains(QStringLiteral("row 0\n")));
+    EXPECT_EQ(s.plainText(), all);
+    const QByteArray styled = s.styledText(1 << 20, 100);
+    EXPECT_TRUE(styled.contains("row 2999"));
+    EXPECT_FALSE(styled.contains("row 2800"));
+    EXPECT_TRUE(styled.contains("\x1b["));
+    EXPECT_TRUE(s.styledText(1 << 20).contains("row 0"));
+}
+
+// ST-A08: a PNG is measured before it is decoded. One whose pixels no screen could keep costs nothing, however few its bytes.
+TEST(Session, APictureTooLargeToKeepIsNotDecoded)
+{
+    const auto png = [](int width, int height) {
+        QImage image(width, height, QImage::Format_Mono);
+        image.fill(0);
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return bytes;
+    };
+    const QImage small = Session::decodedPng(png(8, 4));
+    EXPECT_EQ(small.size(), QSize(8, 4));
+    EXPECT_EQ(small.format(), QImage::Format_RGBA8888);
+    // 9,000 x 9,000: ten megabytes as it is, a few kilobytes as a PNG, 309 MiB as the pixels a screen keeps (256 MiB at most).
+    const QByteArray large = png(9000, 9000);
+    EXPECT_LT(large.size(), 1024 * 1024);
+    EXPECT_TRUE(Session::decodedPng(large).isNull());
+    EXPECT_FALSE(Session::decodedPng(png(8000, 8000)).isNull()) << "244 MiB: within what a screen keeps";
+    EXPECT_TRUE(Session::decodedPng("not a picture").isNull());
+    EXPECT_TRUE(Session::decodedPng({}).isNull());
 }
 
 TEST(Session, StyledTextComesBackAsItWas)

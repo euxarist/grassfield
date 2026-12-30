@@ -2,8 +2,10 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QBuffer>
 #include <QFileInfo>
 #include <QImage>
+#include <QImageReader>
 #include <QPointer>
 #include <QThread>
 #include <QUrl>
@@ -38,6 +40,11 @@ constexpr qsizetype kClipboardMax = 1024 * 1024;
 constexpr qsizetype kRepliesMax = 1024 * 1024; // that wait for the program to read them
 constexpr quint64 kImagesMax = 256ull << 20;   // of decoded pixels, for one screen of one pane
 constexpr size_t kHistoryBytesMax = 512u << 20;
+// What every pane of the process may keep together (ST-A07: each pane had its own 768 MiB, and all the panes are one process):
+// shared equally (Session::setMemoryShare), never under a floor that holds the default history of 10,000 lines and one
+// full-screen picture. One or two panes keep what one pane always had.
+constexpr quint64 kHistoryBudget = 1024ull << 20, kHistoryShareMin = 32ull << 20;
+constexpr quint64 kImagesBudget = 512ull << 20, kImagesShareMin = 32ull << 20;
 
 Session *self(void *u)
 {
@@ -62,10 +69,9 @@ GhosttyColorRgb rgb(const QColor &c)
 // The engine has no PNG decoder of its own; Qt's does the work. The allocator bounds what one image may take.
 bool decodePng(void *, const GhosttyAllocator *allocator, const uint8_t *data, size_t length, GhosttySysImage *out)
 {
-    QImage image = QImage::fromData(data, int(qMin(length, size_t(INT_MAX))), "PNG");
+    QImage image = Session::decodedPng(QByteArray::fromRawData(reinterpret_cast<const char *>(data), qsizetype(qMin(length, size_t(INT_MAX)))));
     if (image.isNull())
         return false;
-    image = image.convertToFormat(QImage::Format_RGBA8888);
     const size_t line = size_t(image.width()) * 4, bytes = line * size_t(image.height());
     uint8_t *pixels = ghostty_alloc(allocator, bytes);
     if (!pixels || image.isNull())
@@ -138,6 +144,27 @@ QString Session::reportedDirectory(const QByteArray &report, const QByteArray &h
     if (!path.startsWith('/') || path.contains('\0'))
         return {};
     return QDir::cleanPath(QFile::decodeName(path));
+}
+
+// A program's PNG as RGBA pixels. Its size is read first (ST-A08): an image whose pixels no screen could keep (kImagesMax) is not
+// decoded at all, whatever its few bytes say (a picture of one colour compresses to almost nothing), and Qt's own limit on what
+// one decode may allocate is set to the same figure instead of left to its default.
+QImage Session::decodedPng(const QByteArray &bytes)
+{
+    static const bool once = [] {
+        QImageReader::setAllocationLimit(int(kImagesMax >> 20));
+        return true;
+    }();
+    Q_UNUSED(once)
+    QBuffer buffer;
+    buffer.setData(bytes);
+    if (!buffer.open(QIODevice::ReadOnly))
+        return {};
+    QImageReader reader(&buffer, "PNG");
+    const QSize size = reader.size();
+    if (!size.isValid() || quint64(size.width()) * quint64(size.height()) * 4 > kImagesMax)
+        return {};
+    return reader.read().convertToFormat(QImage::Format_RGBA8888);
 }
 
 Session::Session(const Request &request, QObject *parent)
@@ -351,7 +378,7 @@ void Session::setCallbacks()
     // Images: in the sequence only. No file is opened for a program, temporary ones included (the engine would wait for it, and every
     // window with it), and no shared memory: it is told by a name that may be another program's, and reading it removes it (ADR-0102
     // section 7).
-    set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_STORAGE_LIMIT, &kImagesMax);
+    set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_STORAGE_LIMIT, &m_imagesShare);
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_TEMP_FILE, nullptr);
     const bool no = false;
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_SHARED_MEM, &no);
@@ -706,7 +733,10 @@ QString Session::title() const
 
 QString Session::currentDirectory() const
 {
-    if (!m_directory.isEmpty() && QFileInfo(m_directory).isDir())
+    // No look at the disk here (ST-A04): this is asked of every pane each time the windows are written down, on the interface's
+    // thread, and a folder on a server that no longer answers would hold every window. Whoever opens a pane there checks that it
+    // is a folder, with a limit on the wait (TerminalApp::newSession).
+    if (!m_directory.isEmpty())
         return m_directory;
     const pid_t group = foregroundGroup(m_process.master);
     const QString there = processDirectory(group > 0 ? group : m_process.pid);
@@ -858,9 +888,34 @@ void Session::setColors(const SessionColors &c)
 void Session::setHistory(int lines)
 {
     Hold hold(this);
-    const size_t bytes = lines <= 0 ? 0 : kHistoryBytesMax, kept = size_t(qMax(0, lines));
+    m_historyLines = lines;
+    const size_t bytes = lines <= 0 ? 0 : size_t(m_historyShare), kept = size_t(qMax(0, lines));
     ghostty_terminal_set(m_engine, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES, &bytes);
     ghostty_terminal_set(m_engine, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES, &kept);
+}
+
+quint64 Session::historyShare(int panes)
+{
+    return qBound(kHistoryShareMin, kHistoryBudget / quint64(qMax(1, panes)), quint64(kHistoryBytesMax));
+}
+
+quint64 Session::imagesShare(int panes)
+{
+    return qBound(kImagesShareMin, kImagesBudget / quint64(qMax(1, panes)), kImagesMax);
+}
+
+void Session::setMemoryShare(int panes)
+{
+    const quint64 history = historyShare(panes), images = imagesShare(panes);
+    if (history == m_historyShare && images == m_imagesShare)
+        return;
+    Hold hold(this);
+    m_historyShare = history;
+    m_imagesShare = images;
+    // The engine drops the oldest pages of a history that holds more than its new limit, and the images that no longer fit.
+    ghostty_terminal_set(m_engine, GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_STORAGE_LIMIT, &m_imagesShare);
+    const size_t bytes = m_historyLines <= 0 ? 0 : size_t(m_historyShare);
+    ghostty_terminal_set(m_engine, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES, &bytes);
 }
 
 void Session::setCursor(int style, bool blinks)
@@ -949,10 +1004,23 @@ QByteArray Session::format(GhosttyFormatterFormat format, const GhosttySelection
     return out;
 }
 
-QByteArray Session::styledText(qsizetype limit) const
+bool Session::lastRows(qint64 rows, GhosttySelection *out) const
+{
+    size_t total = 0;
+    if (rows <= 0 || ghostty_terminal_get(m_engine, GHOSTTY_TERMINAL_DATA_TOTAL_ROWS, &total) != GHOSTTY_SUCCESS || qint64(total) <= rows)
+        return false;
+    GhosttyPoint from{}, to{};
+    from.tag = to.tag = GHOSTTY_POINT_TAG_SCREEN;
+    from.value.coordinate = {0, uint32_t(qint64(total) - rows)};
+    to.value.coordinate = {uint16_t(m_size.columns - 1), uint32_t(total - 1)};
+    return ghostty_terminal_grid_ref(m_engine, from, &out->start) == GHOSTTY_SUCCESS && ghostty_terminal_grid_ref(m_engine, to, &out->end) == GHOSTTY_SUCCESS;
+}
+
+QByteArray Session::styledText(qsizetype limit, qint64 rows) const
 {
     Hold hold(this);
-    QByteArray all = format(GHOSTTY_FORMATTER_FORMAT_VT, nullptr, true);
+    GhosttySelection last{};
+    QByteArray all = format(GHOSTTY_FORMATTER_FORMAT_VT, lastRows(rows, &last) ? &last : nullptr, true);
     if (all.size() > limit) { // the end is what a person comes back for; cut where a line starts
         const qsizetype line = all.indexOf('\n', all.size() - limit);
         all = line < 0 ? QByteArray() : all.mid(line + 1);
@@ -960,10 +1028,14 @@ QByteArray Session::styledText(qsizetype limit) const
     return all;
 }
 
-QString Session::plainText() const
+QString Session::plainText(qint64 rows, bool *more) const
 {
     Hold hold(this);
-    return QString::fromUtf8(format(GHOSTTY_FORMATTER_FORMAT_PLAIN, nullptr, true));
+    GhosttySelection last{};
+    const bool bounded = lastRows(rows, &last);
+    if (more)
+        *more = bounded;
+    return QString::fromUtf8(format(GHOSTTY_FORMATTER_FORMAT_PLAIN, bounded ? &last : nullptr, true));
 }
 
 QString Session::screenText(int *caret) const

@@ -46,6 +46,7 @@
 #include <QPainter>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QDeadlineTimer>
 #include <QSaveFile>
 #include <QTextDocument>
 #include <QTransform>
@@ -326,6 +327,12 @@ PreviewApp::~PreviewApp()
     m_itemsPool.clear();
     m_itemsPool.waitForDone();
     cancelBrowse();
+    if (m_worker) {
+        // Not ended within cancelBrowse's wait: it uses this object, which stays until it has (main() leaves before, drain()).
+        m_worker->wait();
+        delete m_worker;
+        m_worker = nullptr;
+    }
     // No recognition answers once the backend goes: the tools are killed, the decoders joined (each finishes its one image).
     m_decoding.clear();
     for (QProcess *process : std::as_const(m_tools)) {
@@ -369,12 +376,35 @@ QString PreviewApp::pathForToken(int token) const
 void PreviewApp::cancelBrowse()
 {
     m_cancel = true;
-    if (m_worker) {
-        // The listing checks the flag per directory entry: this returns within moments.
-        m_worker->wait();
+    // The listing checks the flag per directory entry: this returns within moments, unless the folder's disk does not answer
+    // (ST-A09: the quit waited for it without end, on the window's thread).
+    if (m_worker && m_worker->wait(QDeadlineTimer(kBrowseWaitMs))) {
         delete m_worker;
         m_worker = nullptr;
     }
+}
+
+bool PreviewApp::drain(int ms, int editMs)
+{
+    // As the destructor: what is queued starts nothing, what runs is told to stop where it can be.
+    m_inspectPool.clear();
+    m_snippetPool.clear();
+    ++m_lastWeigh;
+    m_weighPool.clear();
+    ++m_lastItems;
+    m_itemsPool.clear();
+    m_cancel = true;
+    bool done = m_editPool.waitForDone(editMs);
+    const QDeadlineTimer deadline(ms);
+    const auto left = [&deadline] { return int(qMax<qint64>(0, deadline.remainingTime())); };
+    done = m_inspectPool.waitForDone(left()) && done;
+    done = m_snippetPool.waitForDone(left()) && done;
+    done = m_weighPool.waitForDone(left()) && done;
+    done = m_itemsPool.waitForDone(left()) && done;
+    done = (!m_worker || m_worker->wait(deadline)) && done;
+    for (QThread *decoder : std::as_const(m_decoders))
+        done = decoder->wait(deadline) && done;
+    return done;
 }
 
 void PreviewApp::startBrowse(preview::BrowseKinds kinds)

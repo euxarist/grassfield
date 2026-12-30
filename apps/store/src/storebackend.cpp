@@ -1991,8 +1991,9 @@ QVariantMap StoreBackend::results() const
 
 void StoreBackend::checkStaleLock()
 {
-    // db.lck there and no pacman running (its process name, /proc/<pid>/comm): pacman stopped mid-way (S6). The walk of
-    // /proc runs on a worker (SU-12); a lock that is not there is answered at once.
+    // db.lck there and no program that takes it running (mayHoldPacmanLock, plancheck.h: the lock names nobody, ST-A12): a
+    // package manager stopped mid-way (S6). The walk of /proc runs on a worker (SU-12); a lock that is not there is answered at
+    // once.
     const QString lock = env::dbLock();
     if (!QFileInfo::exists(lock)) {
         if (m_staleLock) {
@@ -2006,15 +2007,7 @@ void StoreBackend::checkStaleLock()
     m_staleChecking = true;
     const bool walk = env::fixture().isEmpty();
     m_pool.start([this, lock, walk] {
-        bool stale = QFileInfo::exists(lock);
-        if (stale && walk) {
-            QDirIterator it(QStringLiteral("/proc"), QDir::Dirs | QDir::NoDotAndDotDot);
-            while (stale && it.hasNext()) {
-                const QString dir = it.next();
-                if (QFileInfo(dir).fileName().toLongLong() > 0 && readSmall(dir + QStringLiteral("/comm"), 64).trimmed() == "pacman")
-                    stale = false;
-            }
-        }
+        const bool stale = QFileInfo::exists(lock) && !(walk && packageManagerRuns());
         QMetaObject::invokeMethod(&m_context, [this, stale] {
             m_staleChecking = false;
             if (stale != m_staleLock) {

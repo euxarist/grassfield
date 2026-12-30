@@ -27,6 +27,9 @@ done
 
 case ${1:-} in
   --tests)
+    # The one-instance header has an object of its own (tst_memosinstance.cpp).
+    "$moc" "$here/src/memosinstance.h" -o "$out/moc_memos_memosinstance$suffix.cpp"
+    generated+=("$out/moc_memos_memosinstance$suffix.cpp")
     # shellcheck disable=SC2046
     g++ "${cxxflags[@]}" -I"$here/src" -I"$here/.." $(pkg-config --cflags Qt6Core Qt6Gui Qt6Quick Qt6DBus) \
       "${core[@]}" "${generated[@]}" "$root"/tests/unit/memos/tst_*.cpp \

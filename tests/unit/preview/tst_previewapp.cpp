@@ -23,6 +23,10 @@
 
 #include <gtest/gtest.h>
 
+#include <csignal>
+
+#include <sys/resource.h>
+
 namespace {
 
 void ensureApp()
@@ -488,6 +492,83 @@ TEST(PreviewApp, ACopyIsSavedBesideThePicture)
     }
     QFile::setPermissions(dir.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     EXPECT_EQ(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), held);
+}
+
+// Stability audit ST-A09: the end of the app is bounded. drain() tells the workers to stop and waits for them the time it is
+// given, no longer, and says whether one is still at work (main() then leaves without the destructor, which waits for them
+// all); a copy the person asked for has its own, longer wait and is written.
+TEST(PreviewApp, TheEndWaitsForItsWorkersForABoundedTime)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    const QString path = picture(dir, QStringLiteral("large.png"), QSize(4000, 3000));
+    PreviewApp app({path}, {}, false);
+    app.startBrowse(preview::BrowseKinds::ImagesOnly);
+    app.requestInspect(0);
+    app.saveCopy(0, {{QStringLiteral("format"), QStringLiteral("png")}});
+    QElapsedTimer took;
+    took.start();
+    EXPECT_FALSE(app.drain(100, 0)) << "the copy is being written: it is not waited for beyond the time given";
+    EXPECT_LT(took.elapsed(), 3000);
+    EXPECT_TRUE(app.drain()) << "the copy is written within its own wait, the listing and the inspection have ended";
+    EXPECT_TRUE(QFileInfo::exists(dir.filePath(QStringLiteral("large 2.png"))));
+    EXPECT_TRUE(app.drain(0, 0)) << "nothing is at work any more";
+}
+
+namespace {
+// No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full.
+struct SmallFiles {
+    explicit SmallFiles(rlim_t bytes)
+    {
+        ::getrlimit(RLIMIT_FSIZE, &was);
+        handler = ::signal(SIGXFSZ, SIG_IGN);
+        const rlimit small{bytes, was.rlim_max};
+        ::setrlimit(RLIMIT_FSIZE, &small);
+    }
+    ~SmallFiles()
+    {
+        ::setrlimit(RLIMIT_FSIZE, &was);
+        ::signal(SIGXFSZ, handler);
+    }
+    rlimit was{};
+    void (*handler)(int) = SIG_DFL;
+};
+} // namespace
+
+// Stability audit ST-F10, checked for the copy of a picture: the encoder writes into the file that is renamed at the end, and a
+// part that a full disk took must not become the copy. Qt's PNG, JPEG and WebP writers each say that a write came short (seen
+// with Qt 6.12.1), so the copy is refused and nothing is left; this case keeps it so.
+TEST(PreviewApp, ACopyTheDiskTakesOnlyAPartOfIsNotLeft)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    // A picture that does not compress to nothing.
+    QImage noise(600, 400, QImage::Format_RGB32);
+    for (int y = 0; y < noise.height(); ++y)
+        for (int x = 0; x < noise.width(); ++x)
+            noise.setPixel(x, y, qRgb((x * 7 + y * 13) & 255, (x * y) & 255, (x ^ y) & 255));
+    const QString path = dir.filePath(QStringLiteral("noise.png"));
+    ASSERT_TRUE(noise.save(path));
+    ASSERT_GT(QFileInfo(path).size(), 40000);
+    PreviewApp app({path}, {}, false);
+    int failures = 0, saves = 0;
+    QObject::connect(&app, &PreviewApp::actionFailed, [&failures](const QString &what, const QString &) { failures += what == QLatin1String("save"); });
+    QObject::connect(&app, &PreviewApp::saved, [&saves] { ++saves; });
+    const QStringList held = QDir(dir.path()).entryList(QDir::Files | QDir::Hidden);
+    int asked = 0;
+    for (const QString &format : app.imageFormats()) {
+        for (const rlim_t limit : {rlim_t(4096), rlim_t(20000)}) {
+            ++asked;
+            const SmallFiles small(limit);
+            app.saveCopy(0, {{QStringLiteral("format"), format}});
+            EXPECT_TRUE(waitFor([&] { return failures + saves == asked; })) << format.toStdString();
+        }
+    }
+    EXPECT_EQ(failures, asked);
+    EXPECT_EQ(saves, 0) << "a part of a picture was kept as its copy";
+    EXPECT_EQ(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), held) << "no part of it is left in the folder";
+    app.saveCopy(0, {{QStringLiteral("format"), QStringLiteral("png")}});
+    EXPECT_TRUE(waitFor([&] { return saves == 1; })) << "with room again the copy is written";
 }
 
 TEST(PreviewApp, CopyHasThePictureAndTheFile)
