@@ -50,13 +50,16 @@ Singleton {
     readonly property bool keptUntilQuit: root.lasting && Logic.untilItQuits(root.asks)
     // The process of ours that asks the portal for the screen while it runs (WirelessDisplay's program), 0 for none.
     property int program: 0
+    // It is connecting a display: from the click to the picture, a code asked meanwhile too (WirelessDisplay's phase).
+    property bool connecting: false
     // The share the person has already chosen elsewhere (SP11), {output, pid, until}, or null: a display they connect without wires. Given at
     // their click, for the one program that does it (allowOnce). Its request, and no other, is answered without the panel, once.
     property var leave: null
     // Whose the current request is, while that is asked; then "ours", "other" (another program) or "" (not known, or nothing of ours runs).
     property bool judging: false
     property string asker: ""
-    // A display was being connected without wires as the panel opened for a request that is not known to be its own: the panel says it.
+    // A display was being connected without wires as the panel opened for a request that is not known to be its own: the panel says it. Longer than
+    // the leave, which is for the answer alone.
     property bool beside: false
     // The answer may let the app share again without asking (Remember this choice, or until it quits). Never our own program: the next time is
     // another click, whoever answers.
@@ -193,6 +196,7 @@ Singleton {
 
     function show(): void {
         root.judging = false;
+        root.beside = root.connecting && root.asker !== "ours";
         root.shown = true;
         root.askBlocked();
         Popups.openCentered("sharePicker", {}, "");
@@ -228,7 +232,6 @@ Singleton {
             return;
         const state = Date.now() > root.judgeBy || !portalWatch.running ? "no" : Logic.whose(root.asks);
         if (state === "no") {
-            root.beside = root.leaveStands();
             root.show();
         } else if (state === "ask" && !callerQuery.running) {
             callerQuery.forId = root.current.id;
@@ -247,7 +250,7 @@ Singleton {
         const alone = root.asks.length === 1 && root.asks[0].cookie === ask.cookie && root.asks[0].from === ask.from;
         root.asker = alone ? Logic.caller(root.leave !== null ? root.leave.pid : root.program, ask, said) : "";
         root.lasting = root.asker === "other";
-        const stands = root.leaveStands(), output = stands ? root.leave.output : "";
+        const output = root.leaveStands() ? root.leave.output : "";
         // The leave ends with the request it was given for; one that nothing is known of may be that one.
         if (root.asker === "ours" || (alone && root.asker === ""))
             root.leave = null;
@@ -257,7 +260,6 @@ Singleton {
             root.answer("screen", output, line);
             return;
         }
-        root.beside = stands && root.asker !== "ours";
         root.show();
     }
 

@@ -44,8 +44,10 @@ const REASONS = {
     receiverStopped: "ended"
 };
 
+// A name that comes from the network, as it is shown: without the characters nobody sees, which could make two names look like one or turn a line round.
+const UNSEEN = /[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
 function text(value, max) {
-    return Bridge.plainText(value, max);
+    return typeof value === "string" ? Bridge.plainText(value.replace(UNSEEN, ""), max) : "";
 }
 
 function idOf(value) {
@@ -73,8 +75,8 @@ function take(heard, chunk, now) {
 }
 
 // The receivers that can show a display, [{id, name, model, cast, airplay, mark}], by name: Google Cast or AirPlay. The engine also finds loudspeakers
-// and players of files (DLNA, Sonos): they are left out, those of Google Cast as far as their model says it. `mark` tells two that say the same of themselves apart, the end of the id the engine gives
-// each, "" for the others.
+// and players of files (DLNA, Sonos): they are left out, those of Google Cast as far as their model says it. `mark` tells two that say the same of
+// themselves apart: the end of the id each announces, which it chooses as it chooses its name; "" for the others.
 function receivers(devices) {
     const out = [];
     for (const d of Array.isArray(devices) ? devices.slice(0, 256) : []) {

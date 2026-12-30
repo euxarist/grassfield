@@ -523,7 +523,8 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   - the display is there and the session is not locked.
 - SP11a The answer is the display, without the `r` flag, and the leave ends with it. The menu bar shows the share as every other (SP8).
 - SP11b Every other call opens the picker as for any app, with nothing chosen beforehand: a call of another program, several calls that wait, a caller that is not known within 2.5 s. The leave stays for the request it was
-  given for, until its 10 s are over; it ends with a call that waits alone and whose caller is not known. While it stands, one sentence of the picker says that the wireless display being connected asks, that this is not its
+  given for, until its 10 s are over; it ends with a call that waits alone and whose caller is not known. While the display is being connected, from the click to the picture and as long as
+  a code is typed (`SharePicker.connecting`), one sentence of the picker says that the wireless display being connected asks, that this is not its
   request, or that it may not be. The picker does not name the program: a program of this computer can give itself any app id.
 - SP11c Our program never gets a lasting answer, whoever gives it: while it runs, "Remember this choice" is there, and the `r` flag given, only for a request known to be another program's (`SharePicker.program`).
 - **Tests:** `tst_sharepicker.qml` (`test_theShareAlreadyChosen`, `test_whatWaitsAtXdph`); `share_picker_leave.sh` (a private bus with a pretend portal and a pretend xdph: another program before, with and after ours, a call

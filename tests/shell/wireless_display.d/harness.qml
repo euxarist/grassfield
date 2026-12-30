@@ -77,7 +77,7 @@ ShellRoot {
     }
     // Disconnected, the panel closed: nothing runs.
     function quiet(): bool {
-        return root.off() && Popups.kind === "" && !WirelessDisplay.up && root.alive === 0 && TestDesk.program === 0;
+        return root.off() && Popups.kind === "" && !WirelessDisplay.up && root.alive === 0 && TestDesk.program === 0 && !TestDesk.connecting;
     }
     function open(): void {
         WirelessDisplay.open();
@@ -119,7 +119,7 @@ ShellRoot {
         ["Extend: the rule, then the output; the share is given at the click for that output and that program", () => {},
             () => TestDesk.asked[0].indexOf("/eval hl.monitor({ output = \"GF-WIRELESS\"") === 0 && TestDesk.asked[1] === "/output create headless GF-WIRELESS" && TestDesk.asked.length === 2
                 && TestDesk.leaves.length === 1 && /^GF-WIRELESS [1-9][0-9]*$/.test(TestDesk.leaves[0]) && pids.text().indexOf("run " + TestDesk.leaves[0].split(" ")[1] + "\n") >= 0
-                && String(TestDesk.program) === TestDesk.leaves[0].split(" ")[1]],
+                && String(TestDesk.program) === TestDesk.leaves[0].split(" ")[1] && !TestDesk.connecting],
         ["Extend: the panel says so, with Disconnect", () => {}, () => root.panel.view === "on" && root.panel.message.indexOf("“Living Room”") === 0 && root.panel.message.indexOf("All the sound of this computer goes there, calls included.") > 0 && root.button("Disconnect") !== null && root.button("Connect") === null],
         ["Extend: its word whole, in place of the shorter one before", () => {}, () => root.button("Disconnect").width >= root.button("Disconnect").implicitWidth],
         ["Extend: the panel closed, the connection stays, in the menu bar", () => Popups.close(), () => Popups.kind === "" && WirelessDisplay.on && root.alive === 1 && root.entries.length === 1 && root.entries[0].stays && root.entries[0].actions[0].id === "disconnect"],
@@ -134,8 +134,8 @@ ShellRoot {
         ["closed", () => Popups.close(), () => root.quiet()],
 
         ["a code: asked by the receiver", () => root.open(), () => root.listed],
-        ["a code: its field", () => root.connectTo("asks", "extend"), () => WirelessDisplay.phase === "pairing" && root.panel.view === "code" && root.panel.message === "Type the code shown on “Bedroom <b>TV</b>”."],
-        ["a code: the wrong one, and it says so", () => root.code("0000"), () => WirelessDisplay.phase === "pairing" && WirelessDisplay.codeRefused],
+        ["a code: its field", () => root.connectTo("asks", "extend"), () => WirelessDisplay.phase === "pairing" && root.panel.view === "code" && root.panel.message === "Type the code shown on “Bedroom <b>TV</b>”." && TestDesk.connecting],
+        ["a code: the wrong one, and it says so", () => root.code("0000"), () => WirelessDisplay.phase === "pairing" && WirelessDisplay.codeRefused && TestDesk.connecting],
         ["a code: the right one; the share is given again at that click; the sound stays here", () => {
                 TestDesk.leaves = [];
                 root.code("1234");

@@ -51,8 +51,8 @@ programme qui y répond ne tient aucun journal.
 - **Écran sans fil** : l'image de l'écran que vous avez choisi, au téléviseur que vous avez choisi, par votre réseau local et nulle part
   ailleurs, jusqu'à ce que vous le déconnectiez. Avec Google Cast, tout le son de votre ordinateur y va aussi, quelle que soit l'app qui le
   joue, appels compris ; avec AirPlay, le son reste sur votre ordinateur. Tant que son panneau est ouvert, votre réseau est interrogé pour
-  trouver les téléviseurs. Un téléviseur que vous appairez par AirPlay reçoit le nom de votre ordinateur, et le programme qui lui parle garde
-  l'appairage sur votre ordinateur.
+  trouver les téléviseurs. Avec AirPlay, le téléviseur reçoit le nom de votre ordinateur, qu'il demande un code ou non ; s'il en demande un,
+  le programme qui lui parle garde l'appairage sur votre ordinateur.
 - **Répondre dans WhatsApp Web ou Messenger** : ouvre ce site ; l'adresse de WhatsApp contient le numéro de téléphone de votre contact.
 - **Micrologiciels et vérification du réseau** : les services que votre système utilise pour cela (les serveurs de fwupd,
   ping.archlinux.org).

@@ -51,6 +51,10 @@ check test "$(parts)" == "cast-helper none,doubletake present,"
 touch "$tmp/has/cast-helper"
 rm "$tmp/doubletake"
 check test "$(parts)" == "cast-helper offered,doubletake none,"
+desc="the notices say what an AirPlay television is told, with a code or without"
+says() { tr -s ' \n' ' ' <"$root/$1" | grep -qF "$2"; }
+check says PRIVACY.md "With AirPlay, the television is told the name of your computer, whether or not it asks for a code;"
+check says PRIVACY.fr.md "Avec AirPlay, le téléviseur reçoit le nom de votre ordinateur, qu'il demande un code ou non ;"
 desc="one name for the output, in the shell and in grassfield-display-use"
 check bash -c 'grep -q "NAME = \"GF-WIRELESS\"" "$1/shell/lib/WirelessOutput.js" && grep -q "WIRELESS = \"GF-WIRELESS\"" "$1/packaging/bin/grassfield-display-use"' _ "$root"
 exit $fail

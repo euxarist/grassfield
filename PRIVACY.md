@@ -47,8 +47,9 @@ there keeps no log of its own.
   calendars is changed.
 - **Wireless Display**: the picture of the display you chose, to the television you chose, over your local network and nowhere else, until
   you disconnect. With Google Cast, all the sound of your computer goes there too, whatever app plays it, calls included; with AirPlay the
-  sound stays on your computer. While its panel is open, your network is asked which televisions are there. A television that you pair with
-  AirPlay is told the name of your computer, and the program that speaks to it keeps the pairing on your computer.
+  sound stays on your computer. While its panel is open, your network is asked which televisions are there. With AirPlay, the television is
+  told the name of your computer, whether or not it asks for a code; when it does, the program that speaks to it keeps the pairing on your
+  computer.
 - **Reply in WhatsApp Web or Messenger**: opens that site; the address for WhatsApp holds your contact's phone number.
 - **Firmware updates and network checks**: the services your system uses for them (fwupd's servers, ping.archlinux.org).
 - **The install script**: packages.grassfield.site and keys.openpgp.org, for the signing key.

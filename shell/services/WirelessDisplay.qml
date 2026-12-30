@@ -36,6 +36,7 @@ Singleton {
     readonly property bool panelOpen: Popups.kind === "wirelessDisplay"
     // "" nothing connected; "starting"; "pairing" the receiver asks for its code (`credential`: "pin" or "password"); "on"; "ending".
     property string phase: ""
+    onPhaseChanged: SharePicker.connecting = root.phase === "starting" || root.phase === "pairing"
     readonly property bool busy: root.phase !== ""
     readonly property bool on: root.phase === "on"
     // A receiver can be chosen: the program runs, and what the last connection made is gone.
