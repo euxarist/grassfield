@@ -945,6 +945,7 @@
  {"path": "tests/integration/backup.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/backup_safety.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/backup_places.sh", "layer": "headless", "runner": "test.sh"},
+ {"path": "tests/integration/agenda.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/portal_settings.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/portal_filechooser.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/bundled_apps.sh", "layer": "data"},
