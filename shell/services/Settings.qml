@@ -190,6 +190,9 @@ Singleton {
     readonly property string lockMessage: store.lockMessage
     readonly property bool energyPreventSleep: store.energyPreventSleep
     readonly property int energyBatterySleepMinutes: store.energyBatterySleepMinutes
+    // Closing the lid, by power source: "sleep" or "stay" (LidChoice).
+    readonly property string energyLidOnBattery: store.energyLidOnBattery
+    readonly property string energyLidOnPower: store.energyLidOnPower
     readonly property bool searchShowApps: store.searchShowApps
     readonly property bool searchShowDocuments: store.searchShowDocuments
     readonly property bool searchShowRecents: store.searchShowRecents

@@ -22,8 +22,51 @@ printf '#!/bin/sh\necho "hyprctl $*" >>"$FAKE_DIR/calls.log"\n[ -n "${FAKE_HYPR_
 # The shell's answer to `lock lid` (FAKE_LOCK: ok by default, "fail" = no instance, any other text is printed).
 printf '#!/bin/sh\necho "lock" >>"$FAKE_DIR/calls.log"\n[ "${FAKE_LOCK:-ok}" = fail ] && exit 1\n[ "${FAKE_LOCK:-ok}" = hang ] && exec sleep 60\necho "${FAKE_LOCK:-ok}"\n' >"$tmp/bin/lock"
 # The omarchy-shell stand-in (restart + lock) that grassfield-lid falls back to when the shell does not answer.
-printf '#!/bin/sh\necho "fallback $*" >>"$FAKE_DIR/calls.log"\n' >"$tmp/bin/fallback"
-chmod +x "$tmp/bin/hyprctl" "$tmp/bin/lock" "$tmp/bin/fallback"
+# Its `lock status` says whether the lock is on every display (FAKE_SECURE: yes by default; a number: from that question on).
+cat >"$tmp/bin/fallback" <<'EOF'
+#!/bin/bash
+if [[ $* == "lock status" ]]; then
+  echo x >>"$FAKE_DIR/status.log"
+  secure=false
+  [[ ${FAKE_SECURE:-1} != no && $(wc -l <"$FAKE_DIR/status.log") -ge ${FAKE_SECURE:-1} ]] && secure=true
+  printf '{"secure": %s, "requested": true}\n' "$secure"
+  exit 0
+fi
+echo "fallback $*" >>"$FAKE_DIR/calls.log"
+EOF
+# The shell's answer to `lid choice` (Settings > Battery), logind's properties (FAKE_PLUGGED, FAKE_LID, FAKE_LID_POWER, FAKE_BLOCKED) and systemctl.
+# FAKE_OPENS: the lid opens while the choice is asked for. FAKE_STARTS: the shell answers from that question on. FAKE_REFUSED: logind refuses so
+# many times.
+cat >"$tmp/bin/choice" <<'EOF'
+#!/bin/bash
+echo x >>"$FAKE_DIR/choice.log"
+[[ -n ${FAKE_OPENS:-} ]] && printf 'state:      open\n' >"$FAKE_DIR/proc/LID0/state"
+[[ ${FAKE_CHOICE:-auto} == hang ]] && exec sleep 60
+(($(wc -l <"$FAKE_DIR/choice.log") >= ${FAKE_STARTS:-1})) || { echo "Not ready to accept queries yet"; exit 255; }
+echo "${FAKE_CHOICE:-auto}"
+EOF
+cat >"$tmp/bin/busctl" <<'EOF'
+#!/bin/sh
+for last; do :; done
+# FAKE_MUTE: this property's question fails, as many times as FAKE_MUTED says.
+if [ "$last" = "${FAKE_MUTE:-}" ] && [ "$(cat "$FAKE_DIR/muted" 2>/dev/null | wc -l)" -lt "${FAKE_MUTED:-1}" ]; then
+  echo x >>"$FAKE_DIR/muted"
+  exit 1
+fi
+case $last in
+  OnExternalPower) echo "b ${FAKE_PLUGGED:-false}" ;;
+  HandleLidSwitch) echo "s \"${FAKE_LID-suspend}\"" ;;
+  HandleLidSwitchExternalPower) echo "s \"${FAKE_LID_POWER-ignore}\"" ;;
+  BlockInhibited) echo "s \"${FAKE_BLOCKED:-}\"" ;;
+  *) exit 1 ;;
+esac
+EOF
+cat >"$tmp/bin/systemctl" <<'EOF'
+#!/bin/bash
+echo "systemctl $*" >>"$FAKE_DIR/calls.log"
+(($(grep -c "^systemctl" "$FAKE_DIR/calls.log") > ${FAKE_REFUSED:-0}))
+EOF
+chmod +x "$tmp"/bin/*
 
 setup() { # setup <lid open|closed> <DP-3 connected|disconnected>
   printf 'state:      %s\n' "$1" >"$tmp/proc/LID0/state"
@@ -34,15 +77,15 @@ setup() { # setup <lid open|closed> <DP-3 connected|disconnected>
 # A dev session: grassfield-lid honours its test hooks only there (ADR-0019 dev plumbing; the real-session case is
 # tests/security/lock_request_env.sh).
 lid() {
-  env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 GRASSFIELD_LID_SETTLE="${SETTLE:-0}" \
+  env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 GRASSFIELD_LID_SETTLE="${SETTLE:-0}" GRASSFIELD_LID_WAITS="${WAITS:-2 2 1}" \
   FAKE_DIR=$tmp PATH="$tmp/bin:$PATH" XDG_RUNTIME_DIR=$tmp/run GRASSFIELD_LID_PROC=$tmp/proc GRASSFIELD_DRM=$tmp/drm \
-    GRASSFIELD_LID_USE="${USE:-/nonexistent}" GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
+    GRASSFIELD_LID_USE="${USE:-/nonexistent}" GRASSFIELD_LID_CHOICE="$tmp/bin/choice" GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" timeout "${LIMIT:-60}" bash "$root/packaging/bin/grassfield-lid" "$@"
 }
 off_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = true })'
 on_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = false }); local d = package.loaded["grassfield.displays"]; if type(d) == "table" and type(d.apply) == "function" then d.apply(grassfield_dev == true, os.time()) end'
 # The fallback runs detached: give it a moment to record its call.
 settle() { for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q fallback "$tmp/calls.log" && return; sleep 0.1; done; }
-reset() { : >"$tmp/calls.log"; }
+reset() { : >"$tmp/calls.log"; : >"$tmp/choice.log"; : >"$tmp/status.log"; }
 calls() { cat "$tmp/calls.log"; }
 
 desc="lid closed, no external display: the shell is asked to lock and the laptop panel is not touched"
@@ -169,6 +212,71 @@ for _ in {1..100}; do grep -q "disabled = true" "$tmp/calls.log" && break; sleep
 setup open connected; lid opened; wait
 check bash -c 'grep -q "disabled = true" "$1/calls.log" && [[ $(tail -n 1 "$1/calls.log") == "$2" ]] && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp" "$on_line"
 reset; setup open disconnected; lid reconcile
+
+# Q-170: "Sleep" chosen where logind leaves the computer on (Omarchy, on the power adapter).
+asks_sleep() { [[ $(grep -cx "systemctl --no-ask-password suspend" "$tmp/calls.log") == "$1" && $(grep -c "^systemctl" "$tmp/calls.log") == "$1" ]]; }
+desc="Sleep chosen, plugged in, logind leaves the computer on: it is asked to sleep once, after the lock"
+reset; setup closed disconnected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check bash -c '[[ $(head -n 1 "$1/calls.log") == lock && $(tail -n 1 "$1/calls.log") == "systemctl --no-ask-password suspend" ]]' _ "$tmp"
+check asks_sleep 1
+desc="Sleep chosen where logind sleeps by itself (on battery; plugged in without a rule of its own; another rule that sleeps): never asked twice"
+reset; FAKE_CHOICE=sleep lid closed; FAKE_CHOICE=sleep FAKE_PLUGGED=true FAKE_LID_POWER= lid closed; FAKE_CHOICE=sleep FAKE_PLUGGED=true FAKE_LID_POWER=suspend-then-hibernate lid closed
+check asks_sleep 0
+desc="Sleep chosen on battery, and an administrator's rule leaves the computer on there: the choice made in Settings is followed"
+reset; FAKE_CHOICE=sleep FAKE_LID=ignore lid closed; FAKE_CHOICE=sleep FAKE_LID=lock lid closed
+check asks_sleep 2
+desc="no choice, Stay on, or a shell that does not answer: never asked"
+reset; for choice in auto stay; do FAKE_CHOICE="$choice" FAKE_PLUGGED=true lid closed; done
+LIMIT=6 FAKE_CHOICE="Not ready to accept queries yet" FAKE_PLUGGED=true lid closed || true
+check asks_sleep 0
+desc="with an external display, with the lid opened while the shell was asked, or held by a program: never asked"
+reset; setup closed connected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+setup closed disconnected; FAKE_OPENS=1 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+setup closed disconnected; LIMIT=4 FAKE_CHOICE=sleep FAKE_PLUGGED=true FAKE_BLOCKED=sleep:handle-lid-switch lid closed || true
+check asks_sleep 0
+# The independent reviews of 2026-12-30.
+desc="a shell that starts again, then answers: asked once it has, even a minute later; one that hangs is never taken for Sleep"
+reset; setup closed disconnected; WAITS="10 2 1" FAKE_STARTS=4 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check asks_sleep 1
+reset; WAITS="1 2 1" FAKE_STARTS=5 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check asks_sleep 1
+reset; LIMIT=8 FAKE_CHOICE=hang FAKE_PLUGGED=true lid closed || true
+check asks_sleep 0
+desc="logind does not say what it does: not asked"
+reset; LIMIT=4 FAKE_LID="" FAKE_LID_POWER="" FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed || true
+check asks_sleep 0
+desc="one question that logind does not answer is not an answer: asked again, then asked to sleep once"
+for silent in OnExternalPower HandleLidSwitchExternalPower BlockInhibited; do
+  reset; rm -f "$tmp/muted"; FAKE_MUTE=$silent FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+  check bash -c '[[ $(wc -l <"$1/muted") == 1 && $(grep -c "^systemctl" "$1/calls.log") == 1 ]]' _ "$tmp"
+done
+desc="whether a program holds the lid is not known: never asked"
+reset; rm -f "$tmp/muted"; LIMIT=4 FAKE_MUTE=BlockInhibited FAKE_MUTED=99 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed || true
+check asks_sleep 0
+rm -f "$tmp/muted"
+desc="the security process does not answer: no sleep before the lock its stand-in puts up is seen"
+reset; WAITS="2 10 1" FAKE_LOCK=fail FAKE_SECURE=4 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check bash -c '[[ $(wc -l <"$1/status.log") == 4 && $(tail -n 1 "$1/calls.log") == "systemctl --no-ask-password suspend" ]] && grep -qx "fallback lock lock" "$1/calls.log"' _ "$tmp"
+desc="a session that is not locked is asked to lock again (told \"docked\" while the display was leaving), then put to sleep"
+reset; WAITS="2 1 1" FAKE_LOCK=docked FAKE_SECURE=6 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check bash -c '(($(grep -cx lock "$1/calls.log") >= 2)) && [[ $(tail -n 1 "$1/calls.log") == "systemctl --no-ask-password suspend" ]]' _ "$tmp"
+desc="a session that never locks is never put to sleep"
+reset; LIMIT=8 FAKE_LOCK=fail FAKE_SECURE=no FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed || true
+check asks_sleep 0
+desc="refused (an installation holds the sleep): asked again while the lid is closed, and no more once the computer slept"
+reset; FAKE_REFUSED=2 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check asks_sleep 3
+desc="a late word of an earlier opening, the lid closed again meanwhile: still asked"
+reset; WAITS="2 2 2" FAKE_REFUSED=1 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed & asking=$!
+sleep 1.5; lid opened; wait "$asking"
+check asks_sleep 2
+desc="refused, then the lid is opened, or closed anew: that call asks no more"
+reset; WAITS="2 2 2" FAKE_REFUSED=9 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed & asking=$!
+sleep 1.5; setup open disconnected; lid opened; setup closed disconnected; wait "$asking"
+check asks_sleep 1
+desc="the lid opened, or a monitor event with the lid closed (a resume): never asked"
+reset; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid reconcile; setup open disconnected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid opened
+check asks_sleep 0
 
 desc="an unknown argument is refused"
 status=0; lid frobnicate 2>/dev/null || status=$?

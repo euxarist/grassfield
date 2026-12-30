@@ -138,6 +138,8 @@ ShellRoot {
         ["lock.message", "two\nlines", () => Settings.lockMessage === ""],
         ["energy.preventSleep", false, () => Settings.energyPreventSleep === false],
         ["energy.batterySleepMinutes", 30, () => Settings.energyBatterySleepMinutes === 30],
+        ["energy.lidOnBattery", "stay", () => Settings.energyLidOnBattery === "stay"],
+        ["energy.lidOnPower", "stay", () => Settings.energyLidOnPower === "stay" && Settings.energyLidOnBattery === "stay"],
         ["privacy.onlineArtwork", false, () => Settings.privacyOnlineArtwork === false],
         ["search.showApps", false, () => Settings.searchShowApps === false],
         ["search.showDocuments", false, () => Settings.searchShowDocuments === false],

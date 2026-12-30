@@ -49,7 +49,10 @@
     <!-- JSON: [{"name", "number"}], the phone's contacts that can be written to. -->
     <method name="People"><arg name="device" type="s" direction="in"/><arg name="people" type="s" direction="out"/></method>
     <method name="Answer"><arg name="device" type="s" direction="in"/><arg name="thread" type="x" direction="in"/><arg name="text" type="s" direction="in"/></method>
-    <!-- The phone whose Bluetooth address this is (a device's "caller" in State) calls the number, and its sound comes here. -->
+    <!-- JSON: [{"name", "number", "phone": the Bluetooth address of the one that has the number}], five people at most: those in the contacts of
+         the phones that can call now, by the beginnings of their names or by the digits of their numbers. None while the session is locked. -->
+    <method name="Callees"><arg name="words" type="s" direction="in"/><arg name="people" type="s" direction="out"/></method>
+    <!-- The phone whose Bluetooth address this is (a device's "caller" in State, one of its "phones") calls the number, and its sound comes here. -->
     <method name="Call"><arg name="phone" type="s" direction="in"/><arg name="number" type="s" direction="in"/></method>
     <method name="WriteTo"><arg name="device" type="s" direction="in"/><arg name="numbers" type="as" direction="in"/><arg name="text" type="s" direction="in"/></method>
     <!-- A picture, a film or a sound of a message, by "part" and "file": where it is until the session ends. -->

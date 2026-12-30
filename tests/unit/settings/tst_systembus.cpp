@@ -1938,12 +1938,18 @@ namespace
 struct PowerFixture {
     FakeBus bus;
     bool historyKept = true;
+    // logind's, as Omarchy sets them.
+    QString lid = QStringLiteral("suspend"), lidOnPower = QStringLiteral("ignore");
     PowerFixture()
     {
         bus.handler = [this](const Call &c) -> BusReply {
             const QString m = c.member, target = c.args.value(0).toString();
             if (m == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("OnBattery"))
                 return ok({variant(true)});
+            if (m == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("HandleLidSwitch"))
+                return ok({variant(lid)});
+            if (m == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("HandleLidSwitchExternalPower"))
+                return ok({variant(lidOnPower)});
             if (m == QLatin1String("EnumerateDevices"))
                 return ok({paths({QStringLiteral("/upower/mouse"), QStringLiteral("/upower/bat0")})});
             if (m == QLatin1String("GetAll") && target == QLatin1String("org.freedesktop.UPower.Device")) {
@@ -1953,7 +1959,7 @@ struct PowerFixture {
                     return ok({QVariant::fromValue(QVariantMap{{"Type", u32(2)}, {"PowerSupply", true}, {"IsPresent", true}, {"Capacity", 91.5},
                                                                {"ChargeCycles", 212}, {"ChargeThresholdSupported", true}, {"ChargeThresholdEnabled", false},
                                                                {"ChargeEndThreshold", u32(80)}, {"HasHistory", historyKept}, {"Percentage", 70.0}})});
-                return ok({QVariant::fromValue(QVariantMap{{"Percentage", 71.0}, {"State", u32(2)}, {"TimeToEmpty", qlonglong(7200)}, {"TimeToFull", qlonglong(0)}})});
+                return ok({QVariant::fromValue(QVariantMap{{"Percentage", 71.0}, {"State", u32(2)}, {"TimeToEmpty", qlonglong(7200)}, {"TimeToFull", qlonglong(0)}, {"EnergyRate", 11.4}})});
             }
             if (m == QLatin1String("GetHistory"))
                 return ok({QVariant::fromValue(QVariantList{QVariantList{1792800000u, 80.0, 2u}, QVariantList{1792803600u, 75.5, 2u}})});
@@ -1975,6 +1981,7 @@ TEST(SystemBusPower, StateIsTheLaptopBatteryWithItsHistory)
     EXPECT_DOUBLE_EQ(r.json["percent"].toDouble(), 71.0); // the display device's
     EXPECT_EQ(r.json["state"].toInt(), 2);
     EXPECT_EQ(r.json["timeToEmpty"].toInt(), 7200);
+    EXPECT_DOUBLE_EQ(r.json["rate"].toDouble(), 11.4);
     EXPECT_DOUBLE_EQ(r.json["capacity"].toDouble(), 91.5);
     EXPECT_EQ(r.json["cycles"].toInt(), 212);
     EXPECT_TRUE(r.json["limitSupported"].toBool());
@@ -1998,6 +2005,19 @@ TEST(SystemBusPower, StateIsTheLaptopBatteryWithItsHistory)
     EXPECT_FALSE(powerState(g.bus).json.contains(QStringLiteral("history24")));
     for (const Call &c : g.bus.calls)
         EXPECT_NE(c.member, QStringLiteral("GetHistory"));
+}
+
+TEST(SystemBusPower, TheLidWithoutAChoiceDoesWhatLogindDoes)
+{
+    PowerFixture f;
+    const auto lid = [&f] { return powerState(f.bus).json["lid"].toObject(); };
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "sleep"}, {"power", "stay"}}));
+    f.lidOnPower.clear(); // not set: the other one's
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "sleep"}, {"power", "sleep"}}));
+    f.lid = QStringLiteral("lock");
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "stay"}, {"power", "stay"}}));
+    f.lidOnPower = QStringLiteral("suspend-then-hibernate");
+    EXPECT_EQ(lid(), (QJsonObject{{"battery", "stay"}, {"power", "sleep"}}));
 }
 
 TEST(SystemBusPower, NoBatteryAndNoUPowerAreTold)

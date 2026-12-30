@@ -99,15 +99,9 @@ namespace gf::connect {
                     answered(error);
                 });
                 break;
-            case Kind::People: {
-                QJsonArray people;
-                if (m_engine.unlocked()) {
-                    for (const Calls::Callee& callee : m_calls.callees(request.words))
-                        people.append(QJsonObject{{QStringLiteral("name"), callee.name}, {QStringLiteral("number"), callee.number}, {QStringLiteral("phone"), callee.address}});
-                }
-                m_link.send({{QStringLiteral("type"), QStringLiteral("people")}, {QStringLiteral("seq"), request.seq}, {QStringLiteral("people"), people}});
+            case Kind::People:
+                m_link.send({{QStringLiteral("type"), QStringLiteral("people")}, {QStringLiteral("seq"), request.seq}, {QStringLiteral("people"), m_engine.unlocked() ? m_calls.calleesFor(request.words) : QJsonArray()}});
                 break;
-            }
             case Kind::Call:
                 if (m_engine.unlocked())
                     m_calls.place(request.phone, request.words, answer(request.seq));

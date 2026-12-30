@@ -71,6 +71,24 @@ TestCase {
         compare(Logic.percentText(NaN), "0%");
     }
 
+    // The power that goes into the battery (Q-173): whole watts, only while it charges and only when UPower says it.
+    function test_chargePower() {
+        compare(Logic.chargePower(1, 45.2), "45 W");
+        compare(Logic.chargePower(1, 7.5), "8 W");
+        compare(Logic.chargePower(1, -45.2), "45 W", "the state tells the way, not the sign");
+        compare(Logic.chargePower(1, 0), "", "UPower does not know");
+        compare(Logic.chargePower(1, 0.3), "", "never 0 W");
+        compare(Logic.chargePower(1, NaN), "");
+        compare(Logic.chargePower(1, undefined), "");
+        for (const state of [0, 2, 3, 4, 5, 6])
+            compare(Logic.chargePower(state, 45), "", "not charging: " + state);
+        // The menu's lines: the time and the power; the power alone without an estimate; the state alone when there is no power to say.
+        compare(Logic.stateLines("0:40 until full", "0:40", "45 W"), ["0:40 until full", "Charging: 45 W"]);
+        compare(Logic.stateLines("Charging", "", "45 W"), ["Charging: 45 W"]);
+        compare(Logic.stateLines("Charging", "", ""), ["Charging"]);
+        compare(Logic.stateLines("2:30 remaining", "2:30", ""), ["2:30 remaining"]);
+    }
+
     // Low and critical: the shared thresholds (tokens battery.lowPercent and battery.criticalPercent), never while charging.
     function test_levels() {
         compare(Logic.level(low + 1, 2, low, critical), "normal");

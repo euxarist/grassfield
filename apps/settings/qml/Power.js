@@ -6,7 +6,7 @@
 
 var PROFILES = ["power-saver", "balanced", "performance"];
 
-// The `power.state` JSON, checked: {present, onBattery, percent (0-100), state, timeToEmpty, timeToFull, capacity, cycles,
+// The `power.state` JSON, checked: {present, onBattery, percent (0-100), state, timeToEmpty, timeToFull, rate (watts), capacity, cycles,
 // limitSupported, limitEnabled, limitEnd, history24, history10 ([[time, percent, state]])}; null when the text is not that.
 function parseState(text) {
     let j;
@@ -22,9 +22,14 @@ function parseState(text) {
                                               .map(p => [p[0], num(p[1], 0, 100, 0), p[2] | 0]) : []);
     return {
         present: j.present, onBattery: j.onBattery === true, percent: Math.round(num(j.percent, 0, 100, 0)), state: num(j.state, 0, 6, 0) | 0,
-        timeToEmpty: num(j.timeToEmpty, 0, 1e7, 0), timeToFull: num(j.timeToFull, 0, 1e7, 0), capacity: num(j.capacity, 0, 200, 0),
+        timeToEmpty: num(j.timeToEmpty, 0, 1e7, 0), timeToFull: num(j.timeToFull, 0, 1e7, 0),
+        // The power in or out of the battery, in watts; 0 when it does not say.
+        rate: num(j.rate, -1e4, 1e4, 0), capacity: num(j.capacity, 0, 200, 0),
         cycles: num(j.cycles, -1, 1e6, -1) | 0, limitSupported: j.limitSupported === true, limitEnabled: j.limitEnabled === true,
-        limitEnd: num(j.limitEnd, 0, 100, 0) | 0, history24: history(j.history24), history10: history(j.history10)
+        limitEnd: num(j.limitEnd, 0, 100, 0) | 0,
+        // What a closed lid does without a choice in Settings (logind).
+        lid: {battery: j.lid && j.lid.battery === "stay" ? "stay" : "sleep", power: j.lid && j.lid.power === "stay" ? "stay" : "sleep"},
+        history24: history(j.history24), history10: history(j.history10)
     };
 }
 

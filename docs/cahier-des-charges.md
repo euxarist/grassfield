@@ -38,6 +38,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-166)** : les seuils du démarrage, d'un clic et de la batterie (§ 10).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-167)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
+- **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -442,6 +443,8 @@ Fichiers est le gestionnaire de fichiers de la session. Regard montre un éléme
 - **R-6.14.10** **Présentation** : retrouver le pointeur, montrer les clics, annoter l'écran.
 - **R-6.14.11** **Clavier** : raccourcis modifiables, touches de modification permutables, aide-mémoire des raccourcis (revue R12). Verrouiller, Arrêter une app et l'arrêt d'un enregistrement gardent toujours leur touche.
 - **R-6.14.12** **Aucun outil ne lit toutes les frappes.** Pas de remappage libre des touches, pas de menu d'accents sur une touche tenue : la touche Compose est là pour les accents.
+- **R-6.14.13** **Capot fermé** (Réglages › Batterie) : mettre en veille ou rester allumé, un choix sur batterie et un sur secteur. Tant que rien n'est choisi, le système décide comme avant et Réglages montre ce qu'il fait : la veille sur batterie, rester allumé sur secteur (Omarchy). La session se verrouille dans les deux cas. Sur batterie, un ordinateur resté allumé dort quand même après le délai d'inactivité choisi ; sur secteur, il reste allumé, sauf si la veille automatique y est permise. Débranché capot fermé, il dort, sauf si « Sur batterie » dit de rester allumé. Le choix ne vaut que pour la session affichée, pas pour l'écran de connexion. Avec un écran externe, rien ne change : l'ordinateur reste allumé et utilisable (Q-170).
+- **R-6.14.14** **Vitesse de charge** : pendant la charge, la puissance qui entre dans la batterie, en watts entiers, dans le menu de la batterie (« En charge : 45 W ») et sur la ligne « Charge » de Réglages › Batterie. C'est la puissance reçue par la batterie, pas celle du chargeur. Une batterie qui ne la donne pas ne montre rien : jamais « 0 W » (Q-173).
 
 ### 6.15 Demander, Dire et Agir (ADR-0094)
 Grassfield utilise les modèles et les agents que la personne a déjà : Ollama, Claude Code, Codex. Il n'en installe aucun et ne garde aucune clé. **Le modèle propose, seule la personne lance** (Q-81).
@@ -473,6 +476,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
 - **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-167, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page que le navigateur dit privée reste où elle est, et la personne le sait.
 - **R-6.16.10** **On appelle depuis l'ordinateur, avec son téléphone** : un nom ou un numéro dans la recherche, ou la personne d'une conversation de Messages (Q-168, ADR-0111). Rien n'appelle par surprise : Entrée ne lance un appel que si la personne l'a demandé par un mot (« appeler Ewa ») ou l'a choisi. Seul un numéro part, jamais un code. L'appel se voit dans la barre de menus dès que le téléphone l'annonce, et son son vient ici.
+- **R-6.16.11** **Une app Téléphone** compose un numéro, avec ses touches ou le clavier, ou trouve un contact par son nom, et le téléphone relié appelle. L'appel lui-même est dans la barre de menus, comme tous les autres. Elle ne garde aucune liste d'appels. Les codes en `*` et `#`, qui changent les réglages d'une ligne, se tapent sur le téléphone (Q-171, ADR-0112).
 
 ### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
 
@@ -807,6 +811,10 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-167 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page que le navigateur dit privée ne part pas (R-6.16.9, ADR-0110). |
 | Q-168 | 29 déc. | Appeler depuis l'ordinateur | **Un appel se lance depuis l'ordinateur**, avec le téléphone relié : dans la recherche, par un nom ou un numéro, et dans Messages. Demande du propriétaire, troisième exception à Q-163. Les appels du téléphone lui-même ; ceux de WhatsApp ou de Telegram se prennent ici, et se lancent dans leur app (R-6.16.10, ADR-0111). |
 | Q-169 | 29 déc. | La barre de menus en apparence sombre | **La bande est sombre sur tout fond d'écran** quand l'apparence est sombre ; en apparence claire, son ton suit toujours le fond d'écran sous la barre. Un diaporama ne fait plus passer la barre du sombre au clair. La barre reste transparente par défaut (Q-19), et la bande apparaît dans les mêmes cas (§ 6.1, n° 285). |
+| Q-170 | 30 déc. | Le capot fermé | **Un réglage dans Réglages › Batterie** : « Mettre en veille » ou « Rester allumé », sur batterie et sur secteur. Demande du propriétaire, quatrième exception à Q-163. Le verrouillage n'est pas un choix : un capot fermé verrouille toujours (R-6.14.13, ADR-0010, modification du 30 décembre). |
+| Q-171 | 30 déc. | Composer un numéro | **Une app Téléphone**, avec un clavier, à côté de la recherche et de Messages (Q-168). Demande du propriétaire, cinquième exception à Q-163. Elle n'apparaît que si Connect est activé (R-6.16.11, ADR-0112). |
+| Q-172 | 30 déc. | Neuf idées de plus | Notées pour après la 1.0, avec ce qui existe déjà : `docs/release/1.0-plan.md`, § 5 (Q-163). Le propriétaire choisira lesquelles, et l'ordre. |
+| Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
 
 Toutes les questions de direction sont tranchées.
 

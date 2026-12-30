@@ -242,6 +242,7 @@ function gives that answer in a real session.
 | agent | answer | dev | answers the request in the person's place, or presses Stop: **refused in a real session**, where only the person answers (ADR-0094 D-5) |
 | picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time, and none while a sheet that asks for a password has the keyboard), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists). The answer gives the app a token for its choice when Remember this choice is ticked, or when the app asked to keep it only while it runs (read from the portal's own call on the session bus; the token then goes with the app and is never written: system-dialogs.md SP10) |
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
+| lid | choice | action | `packaging/bin/grassfield-lid closed`, once the lock was asked for: what Settings > Battery says the lid does on the power source in use, `sleep`, `stay` or `auto` (Q-170; "Lid" below). Read-only |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
 | launcher | open | action | `packaging/bin/grassfield-launch-key` (the keyboard's launch keys: Calculator, Mail, Web, Files, Settings, Music, Activity): an installed desktop entry's id, which `Apps.open` brings forward when it is open and starts otherwise (audit of 2026-12-24, T7); answers `activated`, `launched` or `unknown`; it takes no command and no argument for the app |
@@ -1358,6 +1359,32 @@ screen): NOT VERIFIED.
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
   `VGA-n`, `TV-n`, `USB-n`; the built-in panel, headless and nested outputs do not count), as macOS and Omarchy's
   `omarchy-system-lid-close` do. When logind suspends, the lock is already on its way before `PrepareForSleep`.
+- The lid's choice (Settings > Battery, Q-170, cahier R-6.14.13; `energy.lidOnBattery`, `energy.lidOnPower`: `auto`, the default, `sleep` or
+  `stay`). The lock does not depend on it: the lid's binding asks for it first, on every close, in the security process, which does not read
+  this setting.
+  - `auto`: logind alone, as before the setting: sleep on battery, and on the power adapter what `HandleLidSwitchExternalPower` says (Omarchy:
+    `ignore`, so the computer stays on, locked). Settings shows it as Sleep or Stay on.
+  - `stay`: while it is the choice of the power source in use, `shell/services/LidChoice.qml`, in the shell, holds logind's block on
+    `handle-lid-switch` (`systemd-inhibit`, no password for a session at the computer: `org.freedesktop.login1.inhibit-handle-lid-switch`), and
+    nothing otherwise. The displays go off 30 s after the lock, and the computer sleeps by itself when it would with its lid open
+    (`IdleModel.sleepPrevented`): on battery after `energy.batterySleepMinutes`, on the power adapter only when `energy.preventSleep` is off.
+    Held only while this person's session is the one on the screen (logind's `ActiveSession` of the seat): at the login screen and in another
+    person's session it is given back, because logind would keep the block of a session nobody sees and the computer would stay on in a bag. When "On battery" alone
+    says Stay on and logind leaves the computer on on the adapter, it is held on the adapter already: unplugged under a closed lid, logind looks at
+    the lid at once. It fails towards logind's own rule: the block ends with the shell (`setpriv --pdeathsig`, and the end of its
+    input), and logind looks at the lid again as long as it is closed, so unplugging the power adapter under a closed lid puts the computer to
+    sleep when "On battery" does not say Stay on.
+  - `sleep`: logind's own doing. Where its rule leaves the computer on (`ignore`, `lock`), `grassfield-lid closed` asks for sleep
+    (`systemctl --no-ask-password suspend`: refused, no authorization sheet waits behind the lock), and only once the compositor says that the
+    lock is on every display (the stand-in's `lock status`, waited for for 15 s): a security process that did not answer is being replaced
+    then, and a computer that slept unlocked would show its session when the lid opens. The shell has 20 s to say the choice, asked again while
+    it starts. Refused (a Store installation or Software Update holds the sleep), not locked yet (the lock is asked for again), or without an answer
+    of the shell or to any one of logind's questions, all of it is done again every minute, until the lid opens or closes anew.
+    Never when logind sleeps by itself, with an external display, with the lid open again, while a program holds `handle-lid-switch`, nor
+    on a monitor event (a resume under a closed lid does not put the computer back to sleep). So an external display unplugged under a closed
+    lid, on the power adapter, locks the session and leaves the computer on.
+  Never in a dev session. `tests/unit/tst_lidlogic.qml`, `tests/shell/lid_choice.sh` (what is held, when, whose session is on the
+  screen, and that it dies with the shell), `tests/shell/lid.sh` (when sleep is asked for).
   Hardware lid NOT VERIFIED (L2†; nested: `qs ipc call lock lid` locks, outputs WAYLAND-1 and GF-REF are not external).
 - Display power-off: `Idle.qml` watches input while the lock is secured (`Lock.holding`: confirmed by the compositor,
   never while it is still being acquired; `IdleMonitor`, `respectInhibitors: false`) and after

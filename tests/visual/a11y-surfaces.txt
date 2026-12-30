@@ -96,6 +96,7 @@ app | Viewer | grassfield-preview {files}/readme.txt | tool bar
 app | Glance | grassfield-preview --glance {files}/readme.txt | button "Close
 app | Memos | grassfield-memos | button "Close
 app | Messages | grassfield-messages | button "Close
+app | Phone | grassfield-phone | button "Close
 app | Activity | grassfield-activity | button "Close
 app | Store | grassfield-store | button "Close
 app | Terminal | grassfield-terminal | button "Close

@@ -37,7 +37,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
 | CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step, with What It May Do… once it is paired (its sheet, where its messages are allowed). When none has come after 30 s, the guide says what may keep it away. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
 | CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+B. The browser gives the address by its own keys, on the command only; a page that the browser says is private stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
-| CN-26 | **A call is placed from here** (R-6.16.10, ADR-0111), with a phone whose calls come here: a name or a number in Search, or the Call button of a conversation in Messages. The call shows in the menu bar as soon as the phone says it has begun, and its sound comes here. Return calls nobody unless it was asked for by its word ("call ewa") or chosen. Digits only, never a code; never while locked; one call at a time | C3 built |
+| CN-26 | **A call is placed from here** (R-6.16.10, ADR-0111), with a phone whose calls come here: a name or a number in Search, the Call button of a conversation in Messages, or the keypad of Phone (R-6.16.11, ADR-0112, `docs/specs/phone.md`). The call shows in the menu bar as soon as the phone says it has begun, and its sound comes here. Return calls nobody unless it was asked for by its word ("call ewa") or chosen. Digits only, never a code; never while locked; one call at a time | C3 built |
 
 ## Parts
 
@@ -59,6 +59,7 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | `engine-types.so`, `packaging/connect/sshfs`, `packaging/connect/fusermount` | Beside the engine, for it alone: a type it forgets to declare on the bus, and the two commands with which it shows a phone's files |
 | `packaging/xdg/xdg-desktop-portal/portals/grassfield-connect.portal` | The RemoteDesktop portal of the Grassfield session, answered by `grassfield-connect-input` for the engine and refused to anyone else |
 | `apps/messages/` | Grassfield Messages (`docs/specs/messages.md`) |
+| `apps/phone/` | Grassfield Phone (`docs/specs/phone.md`) |
 | `shell/services/SessionResume.qml`, `ResumeLogic.js`, `shell/overlay/ResumePanel.qml` | The shell's part of Continue on and Resume Its Session: what is open here, the list of what is open there, opening each thing on its desktop |
 | `apps/shownwindows.h` | In Files and Preview: what each window shows, on `org.grassfield.Shown1` |
 | `apps/files/src/connectdevices.cpp` | Files' end, over `org.grassfield.Connect1`; it never starts the service |
@@ -83,7 +84,7 @@ that have the service or were added: `address`, `name`, `on` (kept as `alerts` i
 `live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most. Each also has `connected`, `messages`
 (kept as `texts` in `connect.json`, changed by `SetTexts`) and `messagesState` (`away`, `waiting`, `refused`: not allowed on the phone, or no longer; `ready`). Its address stands for a
 device in `Conversations`, `Conversation`, `People`, `Answer` and `WriteTo`. A device and a phone of `alerts` have `caller`, the Bluetooth address of the phone that places
-their calls: itself, or the one of the same name, or the only one this computer knows; empty for none now, for two of the same name and for one whose calls stay on it. `Call(phone, number)` places one with it (CN-26). A conversation says `answers`: whether it can be answered from here.
+their calls: itself, or the one of the same name, or the only one this computer knows; empty for none now, for two of the same name and for one whose calls stay on it. `Call(phone, number)` places one with it (CN-26). `Callees(words)` gives the five people at most whom Search would offer for these words, and none while the session is locked. A conversation says `answers`: whether it can be answered from here.
 
 A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
 (`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
