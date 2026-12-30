@@ -121,34 +121,49 @@ TEST(Camera, WhatThePersonDoesOnce)
     EXPECT_EQ(setupCommand(""), setupCommand("linux"));
 }
 
-TEST(Certificate, MadeOnceAndKeptForThePerson)
+TEST(Certificate, OneForEachAddress)
 {
     QTemporaryDir state;
     const QString folder = state.filePath("phone-camera");
-    const auto one = identity(folder, {"192.168.1.20", "10.0.0.4"});
+    const QHostAddress home(QStringLiteral("192.168.1.20")), work(QStringLiteral("10.0.0.4"));
+    const auto one = identity(folder, home);
     ASSERT_TRUE(one);
     EXPECT_FALSE(one->key.isNull());
     EXPECT_EQ(one->key.algorithm(), QSsl::Ec);
     EXPECT_EQ(QFileInfo(folder).permissions() & QFileDevice::Permissions(0x0077), QFileDevice::Permissions());
-    for (const char *file : {"certificate.pem", "key.pem"})
-        EXPECT_EQ(QFileInfo(folder + '/' + QLatin1String(file)).permissions() & QFileDevice::Permissions(0x0077), QFileDevice::Permissions()) << file;
-    EXPECT_EQ(one->certificate.subjectInfo(QSslCertificate::CommonName), QStringList({"Grassfield Phone Camera"}));
-    const auto names = one->certificate.subjectAlternativeNames();
-    EXPECT_TRUE(names.contains(QSsl::IpAddressEntry, QStringLiteral("192.168.1.20")));
-    EXPECT_TRUE(names.contains(QSsl::IpAddressEntry, QStringLiteral("10.0.0.4")));
+    EXPECT_EQ(QFileInfo(folder + "/192.168.1.20.pem").permissions() & QFileDevice::Permissions(0x0077), QFileDevice::Permissions());
     EXPECT_LE(QDateTime::currentDateTimeUtc().daysTo(one->certificate.expiryDate()), 398);
     EXPECT_TRUE(QRegularExpression("^([0-9A-F]{2}:){3,}[0-9A-F]{2}$").match(shortFingerprint(one->certificate)).hasMatch());
 
-    // The same one again, on another network too: the phone's warning came once.
-    const auto two = identity(folder, {"172.16.0.9"});
+    // The address that the phone speaks with, and no word of this computer or of its other networks.
+    const auto two = identity(folder, work);
     ASSERT_TRUE(two);
-    EXPECT_EQ(two->certificate, one->certificate);
-    // Spoiled: another one.
-    put(folder + "/key.pem", "nothing");
-    const auto three = identity(folder, {"192.168.1.20"});
-    ASSERT_TRUE(three);
-    EXPECT_NE(three->certificate, one->certificate);
-    EXPECT_FALSE(identity("/proc/nothing", {"192.168.1.20"}));
+    EXPECT_NE(two->certificate.publicKey(), one->certificate.publicKey());
+    for (const auto &[own, address] : {std::pair(*one, home), std::pair(*two, work)}) {
+        EXPECT_EQ(own.certificate.subjectInfo(QSslCertificate::CommonName), QStringList({address.toString()}));
+        EXPECT_EQ(own.certificate.subjectInfoAttributes().size(), 1);
+        EXPECT_EQ(own.certificate.subjectAlternativeNames().size(), 1);
+        EXPECT_TRUE(own.certificate.subjectAlternativeNames().contains(QSsl::IpAddressEntry, address.toString()));
+    }
+
+    // The same one again on the same network: the phone's warning came once.
+    const auto again = identity(folder, home);
+    ASSERT_TRUE(again);
+    EXPECT_EQ(again->certificate, one->certificate);
+    // Spoiled, or with the key of another: a new one.
+    for (const QByteArray &spoiled : {QByteArray("nothing"), one->certificate.toPem() + two->key.toPem()}) {
+        put(folder + "/192.168.1.20.pem", spoiled);
+        QFile::setPermissions(folder + "/192.168.1.20.pem", QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        const auto three = identity(folder, home);
+        ASSERT_TRUE(three);
+        EXPECT_NE(three->certificate, one->certificate);
+        EXPECT_NE(three->certificate.publicKey(), two->certificate.publicKey());
+    }
+    EXPECT_FALSE(identity("/proc/nothing", home));
+
+    for (int i = 0; i < 20; ++i)
+        ASSERT_TRUE(identity(folder, QHostAddress(QStringLiteral("10.0.1.%1").arg(i))));
+    EXPECT_EQ(QDir(folder).entryList(QDir::Files).size(), 12);
 }
 
 TEST(Code, OfQrencode)

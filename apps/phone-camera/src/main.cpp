@@ -123,18 +123,15 @@ int main(int argc, char **argv)
         here = places();
     if (here.isEmpty())
         return cannot("network");
-    QStringList names;
-    for (const Place &place : std::as_const(here)) {
-        names.append(place.address.toString());
-    }
     const QString state = apps::runmode::stateDir();
     ::mkdir(QFile::encodeName(state).constData(), 0700);
-    const std::optional<Identity> own = identity(state + QStringLiteral("/phone-camera"), names);
-    if (!own)
-        return cannot("certificate");
     QList<Server::Door> doors;
-    for (const Place &place : std::as_const(here))
+    for (const Place &place : std::as_const(here)) {
+        const std::optional<Identity> own = identity(state + QStringLiteral("/phone-camera"), place.address);
+        if (!own)
+            return cannot("certificate");
         doors.append({place.address, *own});
+    }
 
     const QString devices = apps::runmode::devValue("PHONE_CAMERA_DEVICES");
     const QList<Loopback> loops = loopbacks(devices.isEmpty() ? QStringLiteral("/sys/class/video4linux") : devices);
@@ -176,10 +173,11 @@ int main(int argc, char **argv)
         return cannot("port");
 
     QJsonArray codes;
-    for (const Place &place : std::as_const(here)) {
-        const QByteArray address = "https://" + place.address.toString().toLatin1() + ':' + QByteArray::number(port) + '/' + token;
+    for (qsizetype i = 0; i < here.size(); ++i) {
+        const QByteArray address = "https://" + here.at(i).address.toString().toLatin1() + ':' + QByteArray::number(port) + '/' + token;
         codes.append(QJsonObject{{QStringLiteral("address"), QString::fromLatin1(address)},
-                                 {QStringLiteral("wireless"), place.wireless},
+                                 {QStringLiteral("wireless"), here.at(i).wireless},
+                                 {QStringLiteral("fingerprint"), shortFingerprint(doors.at(i).identity.certificate)},
                                  {QStringLiteral("rows"), QJsonArray::fromStringList(codeOf(address))}});
     }
 
@@ -189,7 +187,6 @@ int main(int argc, char **argv)
     say({{QStringLiteral("state"), QStringLiteral("waiting")},
          {QStringLiteral("codes"), codes},
          {QStringLiteral("port"), port},
-         {QStringLiteral("fingerprint"), shortFingerprint(own->certificate)},
          {QStringLiteral("camera"), loops.isEmpty() ? QString() : loops.first().name},
          {QStringLiteral("setup"), loops.isEmpty() ? setupCommand(kernelPackage()) : QString()},
          {QStringLiteral("seconds"), limits::kInviteMs / 1000}});

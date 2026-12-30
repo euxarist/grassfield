@@ -11,17 +11,18 @@ TestCase {
     readonly property string token: "Abc-_012".repeat(4)
 
     function code(host: string, size: int): var {
-        return {address: "https://" + host + ":1764/" + token, wireless: true, rows: Array(size).fill("01".repeat(size).slice(0, size))};
+        return {address: "https://" + host + ":1764/" + token, wireless: true, fingerprint: "3F:A2:00:" + host.slice(0, 2), rows: Array(size).fill("01".repeat(size).slice(0, size))};
     }
     // The state after these lines, from the start of `use`.
     function told(use: string, lines: var): var {
         return lines.reduce((state, line) => Logic.after(state, typeof line === "string" ? line : JSON.stringify(line)), Logic.begun(use));
     }
-    readonly property var waiting: ({state: "waiting", codes: [code("192.168.1.20", 37), code("10.0.0.4", 37)], port: 1764, fingerprint: "3F:A2:00:11", camera: "Phone Camera", setup: ""})
+    readonly property var waiting: ({state: "waiting", codes: [code("192.168.1.20", 37), code("10.0.0.4", 37)], port: 1764, camera: "Phone Camera", setup: ""})
 
     function test_theCode() {
         const s = told("camera", [waiting]);
-        compare([s.phase, s.use, s.codes.length, s.port, s.camera, s.fingerprint], ["waiting", "camera", 2, 1764, "Phone Camera", "3F:A2:00:11"]);
+        compare([s.phase, s.use, s.codes.length, s.port, s.camera], ["waiting", "camera", 2, 1764, "Phone Camera"]);
+        compare(s.codes.map(c => c.fingerprint), ["3F:A2:00:19", "3F:A2:00:10"], "each address has its certificate");
         compare(s.codes[0].code.size, 37);
         compare(Logic.hostOf(s.codes[1].address), "10.0.0.4");
         compare(told("documents", [waiting]).use, "documents");

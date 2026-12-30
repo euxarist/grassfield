@@ -12,7 +12,7 @@ const FILES = 60;
 
 // `phase`: "" (off), "starting", "closed" (the firewall), "waiting", "joined", "ended".
 function off() {
-    return {phase: "", use: "", codes: [], at: 0, port: 0, fingerprint: "", camera: "", setup: "", phone: "", live: "", shown: "", everywhere: false, pages: 0, files: [], why: ""};
+    return {phase: "", use: "", codes: [], at: 0, port: 0, camera: "", setup: "", phone: "", live: "", shown: "", everywhere: false, pages: 0, files: [], why: ""};
 }
 
 function begun(use) {
@@ -23,14 +23,14 @@ function text(value, most) {
     return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").slice(0, most) : "";
 }
 
-// A code of the program: {address, wireless, code ({size, rows} for QrCode, null without qrencode)}; null for what is not one.
+// A code of the program: {address, wireless, fingerprint (of the certificate shown at that address), code ({size, rows} for QrCode, null without qrencode)}; null for what is not one.
 function codeOf(o) {
     if (o === null || typeof o !== "object" || !/^https:\/\/[0-9.]{7,15}:[0-9]{4,5}\/[A-Za-z0-9_-]{32}$/.test(o.address))
         return null;
     const rows = Array.isArray(o.rows) ? o.rows : [];
     const size = rows.length;
     const whole = size >= 29 && size <= 185 && rows.every(r => typeof r === "string" && r.length === size && /^[01]+$/.test(r));
-    return {address: o.address, wireless: o.wireless === true, code: whole ? {size: size, rows: rows} : null};
+    return {address: o.address, wireless: o.wireless === true, fingerprint: text(o.fingerprint, 32), code: whole ? {size: size, rows: rows} : null};
 }
 
 // The state after `line`; the same one for a line that is none of ours.
@@ -47,7 +47,7 @@ function after(state, line) {
     switch (o.state) {
     case "waiting": {
         const codes = (Array.isArray(o.codes) ? o.codes : []).slice(0, 4).map(codeOf).filter(c => c !== null);
-        return codes.length === 0 ? state : set({phase: "waiting", codes: codes, at: 0, port: Number.isInteger(o.port) ? o.port : 0, fingerprint: text(o.fingerprint, 32),
+        return codes.length === 0 ? state : set({phase: "waiting", codes: codes, at: 0, port: Number.isInteger(o.port) ? o.port : 0,
             camera: text(o.camera, 64), setup: text(o.setup, 200)});
     }
     case "joined":

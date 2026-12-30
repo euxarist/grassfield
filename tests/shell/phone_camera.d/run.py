@@ -98,8 +98,8 @@ def main():
                 time.sleep(0.5)
 
         def waiting(**more):
-            say(**{"state": "waiting", "port": 1764, "fingerprint": "3F:A2:5C:01", "camera": "Phone Camera", "setup": "", "seconds": 300,
-                   "codes": [{"address": f"https://192.168.1.20:1764/{TOKEN}", "wireless": True, "rows": rows()}]} | more)
+            say(**{"state": "waiting", "port": 1764, "camera": "Phone Camera", "setup": "", "seconds": 300,
+                   "codes": [{"address": f"https://192.168.1.20:1764/{TOKEN}", "wireless": True, "fingerprint": "3F:A2:5C:01", "rows": rows()}]} | more)
 
         english = env["GRASSFIELD_LANG"] == "en"
         disconnect, done = ("Disconnect", "Done") if english else ("Déconnecter", "Terminé")
@@ -142,8 +142,9 @@ def main():
         do("open", "camera")
         seen("again", lambda s: s["phase"] == "starting" and s["running"])
         waiting(camera="", setup="sudo pacman -S --needed linux-omarchy-v4l2loopback && sudo modprobe v4l2loopback",
-                codes=[{"address": f"https://{host}:1764/{TOKEN}", "wireless": wifi, "rows": rows()} for host, wifi in (("192.168.1.20", True), ("10.0.0.4", False))])
+                codes=[{"address": f"https://{host}:1764/{TOKEN}", "wireless": wifi, "fingerprint": mark, "rows": rows()} for host, wifi, mark in (("192.168.1.20", True, "3F:A2:5C:01"), ("10.0.0.4", False, "77:00:10:0F"))])
         now = seen("without the module: the command", lambda s: any("linux-omarchy-v4l2loopback" in w for w in s["words"]))
+        check("the certificate of this address", any("3F:A2:5C:01" in w for w in now["words"]) and not any("77:00:10:0F" in w for w in now["words"]), now["words"])
         check("it still fits", now["height"] <= 700, now["height"])
         shot("camera-setup")
         do("click", next((b for b in now["buttons"] if "Pixel 9" in b), ""))

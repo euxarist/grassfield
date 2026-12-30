@@ -450,10 +450,10 @@ def main():
         documents(program, phone, tmp)
         check("the end, from the phone", phone.ask("leave")[0] == 204 and program.wait(lambda o: o["state"] == "ended").get("why") == "left" and program.process.wait(5) == 0, program.said[-1:])
 
-        key = tmp / "state/phone-camera/key.pem"
+        key = tmp / "state/phone-camera/127.0.0.1.pem"
         check("the key is the person's alone", oct(key.stat().st_mode & 0o777) == "0o600" and oct(key.parent.stat().st_mode & 0o777) == "0o700")
         again = start("documents")
-        check("the same certificate, another code", again.said[0]["fingerprint"] == program.said[0]["fingerprint"] and again.token != program.token)
+        check("the same certificate, another code", again.codes[0]["fingerprint"] == program.codes[0]["fingerprint"] and again.token != program.token)
         late = Phone(again)
         late.join()
         began = time.monotonic()

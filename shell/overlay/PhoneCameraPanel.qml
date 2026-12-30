@@ -254,7 +254,7 @@ Dialog {
         Note {
             visible: root.waiting
             width: parent.width
-            text: (PhoneCamera.wallSays === "other" ? qsTr("This computer has a firewall of its own: it must let your network reach TCP port %1.").arg(root.now.port) + " " : "") + qsTr("Do this on a network you trust: on another one, somebody could pass for this computer. Its certificate begins with %1.").arg(root.now.fingerprint)
+            text: (PhoneCamera.wallSays === "other" ? qsTr("This computer has a firewall of its own: it must let your network reach TCP port %1.").arg(root.now.port) + " " : "") + qsTr("Do this on a network you trust: on another one, somebody could pass for this computer. Its certificate begins with %1.").arg(PhoneCamera.code ? PhoneCamera.code.fingerprint : "")
         },
         Column {
             visible: root.joined
