@@ -6,10 +6,13 @@
 #include <gtest/gtest.h>
 
 #include <QBuffer>
+#include <QColorSpace>
 #include <QDir>
 #include <QFile>
 #include <QPainter>
 #include <QTemporaryDir>
+
+#include <sys/statvfs.h>
 
 using namespace grassfield::phonecamera;
 
@@ -84,12 +87,12 @@ TEST(Pages, AsOnePdf)
     ASSERT_EQ(documents.add("%PDF-1.7 of the phone", true), Documents::Taken::Yes);
     EXPECT_EQ(documents.pages(), 3);
     const QStringList files = documents.finish(false, kNow);
-    ASSERT_EQ(files, QStringList({folder.filePath("Scan 2026-12-30 09.05.07.pdf"), folder.filePath("Scan 2026-12-30 09.05.07 (2).pdf")}));
+    ASSERT_EQ(files, QStringList({"Scan 2026-12-30 09.05.07.pdf", "Scan 2026-12-30 09.05.07 (2).pdf"}));
     EXPECT_EQ(documents.pages(), 0);
-    const QByteArray pdf = read(files.first());
+    const QByteArray pdf = read(folder.filePath(files.first()));
     EXPECT_TRUE(pdf.startsWith("%PDF-"));
     EXPECT_TRUE(pdf.contains("/Count 2"));
-    EXPECT_EQ(read(files.last()), "%PDF-1.7 of the phone");
+    EXPECT_EQ(read(folder.filePath(files.last())), "%PDF-1.7 of the phone");
 }
 
 TEST(Pages, AsPictures)
@@ -98,26 +101,41 @@ TEST(Pages, AsPictures)
     Documents documents(folder.path(), "Scan");
     documents.add(photo(60, 80), false);
     documents.add(photo(80, 60), false);
-    EXPECT_EQ(documents.finish(true, kNow), QStringList({folder.filePath("Scan 2026-12-30 09.05.07 01.jpg"), folder.filePath("Scan 2026-12-30 09.05.07 02.jpg")}));
+    EXPECT_EQ(documents.finish(true, kNow), QStringList({"Scan 2026-12-30 09.05.07 01.jpg", "Scan 2026-12-30 09.05.07 02.jpg"}));
     documents.add(photo(60, 80), false);
-    EXPECT_EQ(documents.finish(true, kNow), QStringList({folder.filePath("Scan 2026-12-30 09.05.07.jpg")}));
+    EXPECT_EQ(documents.finish(true, kNow), QStringList({"Scan 2026-12-30 09.05.07.jpg"}));
     EXPECT_EQ(readPicture(read(folder.filePath("Scan 2026-12-30 09.05.07 02.jpg")), 100).size(), QSize(80, 60));
 }
 
-// Where a photo was taken is written in it (EXIF): it does not reach the file.
+// Where a photo was taken is written in it (EXIF), or a word about it, or the name of the phone in its colour profile: none reaches the file.
 TEST(Pages, WithoutWhatIsWrittenInThePhoto)
 {
-    QByteArray exif = photo(60, 80);
+    QImage image(60, 80, QImage::Format_RGB32);
+    image.fill(Qt::darkGreen);
+    image.setText("Comment", "taken at home");
+    QColorSpace space(QColorSpace::DisplayP3);
+    space.setDescription("Profile of a phone");
+    image.setColorSpace(space);
+    QBuffer out;
+    out.open(QIODevice::WriteOnly);
+    image.save(&out, "jpeg");
+    QByteArray sent = out.data();
     const QByteArray note = "Exif GPS 48.8566";
     QByteArray segment("\xff\xe1", 2);
     segment += char((note.size() + 2) >> 8);
     segment += char((note.size() + 2) & 0xff);
-    exif.insert(2, segment + note);
-    ASSERT_TRUE(exif.contains("GPS"));
+    sent.insert(2, segment + note);
+    for (const char *word : {"GPS", "taken at home", "ICC_PROFILE"})
+        ASSERT_TRUE(sent.contains(word)) << word;
     QTemporaryDir folder;
     Documents documents(folder.path(), "Scan");
-    ASSERT_EQ(documents.add(exif, false), Documents::Taken::Yes);
-    EXPECT_FALSE(read(documents.finish(true, kNow).value(0)).contains("GPS"));
+    ASSERT_EQ(documents.add(sent, false), Documents::Taken::Yes);
+    const QByteArray kept = read(folder.filePath(documents.finish(true, kNow).value(0)));
+    ASSERT_FALSE(kept.isEmpty());
+    for (const char *word : {"GPS", "taken at home", "ICC_PROFILE", "Exif"})
+        EXPECT_FALSE(kept.contains(word)) << word;
+    const QRgb point = readPicture(kept, 80).pixel(30, 40);
+    EXPECT_NEAR(qGreen(point), 128, 3);
 }
 
 TEST(Pages, Bounds)
@@ -142,4 +160,30 @@ TEST(Pages, StayWhenTheyCannotBeWritten)
     documents.add(photo(60, 80), false);
     EXPECT_TRUE(documents.finish(false, kNow).isEmpty());
     EXPECT_EQ(documents.pages(), 1);
+}
+
+// Whatever a phone asks, one start of the program writes so much and no more.
+TEST(Pages, SoManyFilesOfOneStart)
+{
+    QTemporaryDir folder;
+    Documents documents(folder.path(), "Scan");
+    int written = 0;
+    for (int n = 0; n <= limits::kWrittenFiles / limits::kPages; ++n) {
+        for (int i = documents.pages(); i < limits::kPages; ++i)
+            ASSERT_EQ(documents.add("%PDF-", true), Documents::Taken::Yes);
+        written += int(documents.finish(false, kNow.addSecs(n)).size());
+    }
+    EXPECT_EQ(written, limits::kWrittenFiles);
+    EXPECT_EQ(QDir(folder.path()).entryList(QDir::Files).size(), limits::kWrittenFiles);
+    EXPECT_EQ(documents.pages(), limits::kPages);
+}
+
+TEST(Files, LeaveRoomOnTheDisk)
+{
+    struct statvfs disk {};
+    QTemporaryDir folder("/dev/shm/grassfield-XXXXXX");
+    if (!folder.isValid() || ::statvfs("/dev/shm", &disk) != 0 || qint64(disk.f_bavail * disk.f_frsize) >= limits::kFreeBytes)
+        GTEST_SKIP() << "no small file system here";
+    EXPECT_EQ(writeNew(folder.path(), "Scan", ".pdf", "x"), "");
+    EXPECT_TRUE(QDir(folder.path()).isEmpty());
 }

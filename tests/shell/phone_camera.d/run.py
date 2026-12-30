@@ -56,7 +56,7 @@ def main():
                "XDG_DATA_HOME": str(tmp / "home/.local/share"), "XDG_DATA_DIRS": "/usr/share", "QS_NO_RELOAD_POPUP": "1",
                "GRASSFIELD_STATE_HOME": str(tmp / "state"), "GRASSFIELD_CONFIG_HOME": str(tmp / "config"),
                "GRASSFIELD_CONNECT_SOCKET": str(folder / "connect.sock"), "PHONE_FAKE": str(fake), "GRASSFIELD_PHONE_CAMERA": str(HERE / "program.py"),
-               "GRASSFIELD_PHONE_CAMERA_WALL": wall,
+               "GRASSFIELD_PHONE_CAMERA_WALL": wall, "GRASSFIELD_OPEN_POLICY": str(HERE / "opens.py"),
                "QT_QPA_PLATFORM": f"offscreen:configfile={tmp}/screens.json", "QML_IMPORT_PATH": f"{ROOT}/ui:{ROOT}/.dev/build/qml",
                "GRASSFIELD_TRANSLATIONS_DIR": os.environ.get("GRASSFIELD_TRANSLATIONS_DIR", f"{ROOT}/.dev/translations"), "GRASSFIELD_LANG": os.environ.get("GRASSFIELD_LANG", "en")}
         qs = subprocess.Popen(["qs", "-p", str(tmp / "cfg"), "--no-color"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -98,8 +98,8 @@ def main():
                 time.sleep(0.5)
 
         def waiting(**more):
-            say(**{"state": "waiting", "port": 1764, "fingerprint": "3F:A2:5C:01", "camera": "Phone Camera", "setup": "", "seconds": 300,
-                   "codes": [{"address": f"https://192.168.1.20:1764/{TOKEN}", "wireless": True, "rows": rows()}]} | more)
+            say(**{"state": "waiting", "port": 1764, "camera": "Phone Camera", "seconds": 300,
+                   "codes": [{"address": f"https://192.168.1.20:1764/{TOKEN}", "wireless": True, "fingerprint": "3F:A2:5C:01", "rows": rows()}]} | more)
 
         english = env["GRASSFIELD_LANG"] == "en"
         disconnect, done = ("Disconnect", "Done") if english else ("Déconnecter", "Terminé")
@@ -141,9 +141,11 @@ def main():
 
         do("open", "camera")
         seen("again", lambda s: s["phase"] == "starting" and s["running"])
-        waiting(camera="", setup="sudo pacman -S --needed linux-omarchy-v4l2loopback && sudo modprobe v4l2loopback",
-                codes=[{"address": f"https://{host}:1764/{TOKEN}", "wireless": wifi, "rows": rows()} for host, wifi in (("192.168.1.20", True), ("10.0.0.4", False))])
-        now = seen("without the module: the command", lambda s: any("linux-omarchy-v4l2loopback" in w for w in s["words"]))
+        waiting(camera="", setup="another command",
+                codes=[{"address": f"https://{host}:1764/{TOKEN}", "wireless": wifi, "fingerprint": mark, "rows": rows()} for host, wifi, mark in (("192.168.1.20", True, "3F:A2:5C:01"), ("10.0.0.4", False, "77:00:10:0F"))])
+        now = seen("without the module: the command, the shell's own", lambda s: any(re.fullmatch(r"sudo pacman -S --needed [a-z0-9 -]+ && sudo cp -r /usr/share/grassfield/phone-camera/etc / && sudo modprobe v4l2loopback", w) for w in s["words"]))
+        check("nothing of what the program says is a command", not any("another command" in w for w in now["words"]), now["words"])
+        check("the certificate of this address", any("3F:A2:5C:01" in w for w in now["words"]) and not any("77:00:10:0F" in w for w in now["words"]), now["words"])
         check("it still fits", now["height"] <= 700, now["height"])
         shot("camera-setup")
         do("click", next((b for b in now["buttons"] if "Pixel 9" in b), ""))
@@ -165,17 +167,32 @@ def main():
 
         do("open", "documents")
         seen("documents", lambda s: s["phase"] == "starting" and s["running"])
-        check("the program knows it", program()[-1].startswith("start documents "), program())
+        check("the program knows it, and the folder", program()[-1].startswith("start documents ") and program()[-1].endswith(f" {tmp}/home/Downloads"), program())
         waiting()
         seen("its code", lambda s: s["phase"] == "waiting")
         shot("documents")
         say(state="joined", phone="iphone")
         say(state="pages", pages=2)
         seen("the pages", lambda s: any(re.search(r"^2 ", w) for w in s["words"]))
-        say(state="written", files=[str(tmp / "home/Downloads/Scan 2026-12-30 09.05.07.pdf")])
+        say(state="written", files=["/etc/passwd", "../Scan 2026-12-30 09.05.07.pdf"])
+        say(state="written", files=["Scan 2026-12-30 09.05.07.pdf"])
         say(state="pages", pages=0)
         seen("the file, told once", lambda s: [t[1:] for t in s["told"]] == [["Scan 2026-12-30 09.05.07.pdf", 1]] and any("Scan 2026-12-30 09.05.07.pdf" in w for w in s["words"]))
         shot("saved")
+        # "Open" on its notice: the document, and not where a link by its name leads.
+        document, opened = tmp / "home/Downloads/Scan 2026-12-30 09.05.07.pdf", fake / "opened"
+        document.parent.mkdir(parents=True, exist_ok=True)
+        document.symlink_to("/etc/passwd")
+        do("notice", states[-1]["told"][0][0])
+        time.sleep(1)
+        check("not through a link", not opened.exists(), opened.read_text() if opened.exists() else "")
+        document.unlink()
+        document.write_bytes(b"%PDF-")
+        do("notice", states[-1]["told"][0][0])
+        end = time.monotonic() + 5
+        while not opened.exists() and time.monotonic() < end:
+            time.sleep(0.02)
+        check("the document is opened", opened.exists() and opened.read_text() == f"{document}\n", opened.read_text() if opened.exists() else "")
         say(state="ended", why="left")
         seen("the phone left; the panel still says where the file is", lambda s: s["phase"] == "ended" and any(".pdf" in w for w in s["words"]) and not s["running"])
 
@@ -203,6 +220,10 @@ def main():
         time.sleep(1)
         check("and nothing starts while it is locked", len(program()) == count and not states[-1]["panel"], (program(), states[-1]))
         do("lock", False)
+        do("open", "camera")
+        seen("one that says it ends, and stays", lambda s: s["phase"] == "starting" and s["running"])
+        say(state="ended", why="broken", stays=True)
+        seen("is made to go", lambda s: s["phase"] == "ended" and not s["running"], 6)
         do("quit")
         warnings = [line for line in log if re.search(r"PhoneCamera\w*\.(qml|js)", line) and "SEEN" not in line]
         check("no warning of its files", warnings == [], warnings[:5])

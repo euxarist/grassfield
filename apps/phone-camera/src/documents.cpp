@@ -14,6 +14,7 @@
 
 #include <cerrno>
 #include <fcntl.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 
 namespace grassfield::phonecamera {
@@ -27,8 +28,16 @@ QByteArray jpegOf(const QImage &picture)
 {
     QBuffer out;
     out.open(QIODevice::WriteOnly);
-    // A picture without what the phone wrote in it beside the points.
-    return QImage(picture.convertToFormat(QImage::Format_RGB32).copy()).save(&out, "jpeg", kKeptQuality) ? out.data() : QByteArray();
+    // The points alone, in a picture of ours: a copy would keep the words and the colour profile that came with them.
+    QImage own(picture.size(), QImage::Format_RGB32);
+    if (own.isNull())
+        return {};
+    own.fill(Qt::white);
+    {
+        QPainter painter(&own);
+        painter.drawImage(0, 0, picture);
+    }
+    return own.save(&out, "jpeg", kKeptQuality) ? out.data() : QByteArray();
 }
 
 bool all(int fd, const QByteArray &bytes)
@@ -42,6 +51,13 @@ bool all(int fd, const QByteArray &bytes)
         done += n;
     }
     return ::fdatasync(fd) == 0;
+}
+
+// Whether `bytes` more leave the disk of `folder` some room. A file system that does not say has it.
+bool hasRoom(int folder, qint64 bytes)
+{
+    struct statvfs disk {};
+    return ::fstatvfs(folder, &disk) != 0 || disk.f_blocks == 0 || double(disk.f_bavail) * double(disk.f_frsize) >= double(bytes) + double(limits::kFreeBytes);
 }
 
 } // namespace
@@ -93,6 +109,10 @@ QString writeNew(const QString &folder, const QString &name, const QString &suff
     const int dir = ::open(QFile::encodeName(folder).constData(), O_PATH | O_DIRECTORY | O_CLOEXEC);
     if (dir < 0)
         return {};
+    if (!hasRoom(dir, bytes.size())) {
+        ::close(dir);
+        return {};
+    }
     // Written without a name, which it gets once it is whole. A file system that cannot (a share, a USB key): under its name from the start.
     const int fd = ::openat(dir, ".", O_TMPFILE | O_WRONLY | O_CLOEXEC, 0666);
     const bool whole = fd >= 0 && all(fd, bytes);
@@ -113,9 +133,8 @@ QString writeNew(const QString &folder, const QString &name, const QString &suff
             break;
         if (named < 0)
             continue;
+        // The program may add a file to Downloads and take none away (sandbox.h): when the disk fails here, what was written of it stays.
         const bool written = all(named, bytes);
-        // The program may add a file to Downloads and take none away (sandbox.h): an empty one is what is left.
-        if (!written && ::ftruncate(named, 0) != 0) {}
         ::close(named);
         if (!written)
             break;
@@ -187,13 +206,17 @@ QStringList Documents::finish(bool asPictures, const QDateTime &now)
                 sheets.append(m_pages.at(page).bytes);
             bytes = pdfOf(sheets, QLocale::system().measurementSystem() == QLocale::ImperialUSSystem);
         }
-        const QString made = bytes.isEmpty() ? QString() : writeNew(m_folder, file.name, file.suffix, bytes);
+        if (bytes.isEmpty() || m_writtenFiles >= limits::kWrittenFiles || bytes.size() > limits::kWrittenBytes - m_writtenBytes)
+            continue;
+        const QString made = writeNew(m_folder, file.name, file.suffix, bytes);
         if (made.isEmpty())
             continue;
-        out.append(m_folder + QLatin1Char('/') + made);
+        ++m_writtenFiles;
+        m_writtenBytes += bytes.size();
+        out.append(made);
         written += file.pages;
     }
-    // Those that could not be written (the disk is full) stay, to be asked for again.
+    // Those that could not be written (the disk is full, or this start has written enough) stay, to be asked for again.
     std::sort(written.begin(), written.end(), std::greater<>());
     for (const int page : std::as_const(written))
         m_bytes -= m_pages.takeAt(page).bytes.size();

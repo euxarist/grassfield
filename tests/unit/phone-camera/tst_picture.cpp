@@ -5,6 +5,10 @@
 #include <gtest/gtest.h>
 
 #include <QBuffer>
+#include <QImageWriter>
+
+#include <csignal>
+#include <sys/time.h>
 
 using namespace grassfield::phonecamera;
 
@@ -74,4 +78,41 @@ TEST(Picture, WhatIsNotOne)
         spoiled[i] = char(spoiled.at(i) ^ 0x5a);
         readPicture(spoiled, 64);
     }
+}
+
+// A small file can hold thousands of scans, each of which goes over the whole picture again.
+TEST(Picture, SoManyScans)
+{
+    QImage image(QSize(64, 48), QImage::Format_RGB32);
+    image.fill(Qt::green);
+    QBuffer out;
+    QImageWriter writer(&out, "jpeg");
+    writer.setProgressiveScanWrite(true);
+    ASSERT_TRUE(writer.write(image));
+    QByteArray scans = out.data();
+    ASSERT_GT(scans.count("\xff\xda"), 1);
+    EXPECT_FALSE(readPicture(scans, 64).isNull());
+    // Its last scan, again and again.
+    const QByteArray last = scans.mid(scans.lastIndexOf("\xff\xda")).chopped(2);
+    while (scans.count("\xff\xda") < limits::kScans)
+        scans.insert(scans.size() - 2, last);
+    EXPECT_FALSE(readPicture(scans, 64).isNull());
+    scans.insert(scans.size() - 2, last);
+    EXPECT_TRUE(readPicture(scans, 64).isNull());
+}
+
+TEST(PictureDeathTest, TheProcessorsTimeIsBounded)
+{
+    EXPECT_EXIT(
+        {
+            const ProcessorBound bound(1);
+            for (volatile unsigned n = 0;; n = n + 1) {}
+        },
+        testing::KilledBySignal(SIGPROF), "");
+    {
+        const ProcessorBound bound(1);
+    }
+    itimerval left{};
+    ::getitimer(ITIMER_PROF, &left);
+    EXPECT_EQ(left.it_value.tv_sec + left.it_value.tv_usec, 0);
 }

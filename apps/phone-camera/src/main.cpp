@@ -1,7 +1,7 @@
 // grassfield-phone-camera (ADR-0119; docs/specs/phone-camera.md): a phone's browser as the camera of this computer, or its scanner. The shell
 // starts it when the person asks, reads one JSON object a line, and ends it by closing its standard input: it never outlives the shell, and nothing
-// listens while it does not run. The order of main() is what the security of it rests on: everything that needs the person's files or another
-// program comes first, then the program gives them up (sandbox.h), and only then is a phone listened to.
+// listens while it does not run. The order of main() is what the security of it rests on: everything that needs the person's files, another
+// program or a connection comes first, then the program gives them up (sandbox.h), and only then is a phone listened to.
 #include "camera.h"
 #include "certificate.h"
 #include "code.h"
@@ -24,7 +24,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSocketNotifier>
-#include <QStandardPaths>
 #include <QSysInfo>
 #include <QTimer>
 
@@ -85,11 +84,17 @@ bool readsPictures()
 
 int main(int argc, char **argv)
 {
+    // It dies with the shell, whatever it is doing. The shell that ended before this line left an input that is over: the program ends on that.
+    ::prctl(PR_SET_PDEATHSIG, SIGKILL, 0, 0, 0);
+    // What the shell had open is not this program's: its input, its output and its errors are.
+    ::close_range(STDERR_FILENO + 1, ~0U, 0);
     // The camera's pictures and the key of the certificate pass through this process: no core file, and no reading of its memory by the
     // session's other programs.
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
     bound(RLIMIT_CORE, 0);
+#ifndef __SANITIZE_ADDRESS__ // whose own memory is more than that
     bound(RLIMIT_DATA, rlim_t(1024) * 1024 * 1024);
+#endif
     bound(RLIMIT_NOFILE, 128);
     // Qt's own messages about a connection may hold its address, which has the code in it.
     qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &) {});
@@ -98,16 +103,15 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("grassfield-phone-camera"));
 
     const QStringList args = QCoreApplication::arguments().mid(1);
-    if (args.size() != 2 || (args.at(0) != QLatin1String("camera") && args.at(0) != QLatin1String("documents"))) {
-        std::fputs("usage: grassfield-phone-camera camera|documents NAME\nNAME begins the names of the documents\n", stderr);
+    if (args.size() != 3 || (args.at(0) != QLatin1String("camera") && args.at(0) != QLatin1String("documents"))) {
+        std::fputs("usage: grassfield-phone-camera camera|documents NAME FOLDER\nNAME begins the names of the documents, which go to FOLDER\n", stderr);
         return 2;
     }
     const QByteArray page = pageText();
-    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     if (page.isEmpty() || !readsPictures())
         return cannot("broken");
     // Named as the home folder, or above it, it stands for "none", and the program would keep the right to write there.
-    const QString folder = QFileInfo(downloads).canonicalFilePath();
+    const QString folder = QFileInfo(args.at(2)).canonicalFilePath();
     if (folder.isEmpty() || !QFileInfo(folder).isDir() || (QFileInfo(QDir::homePath()).canonicalFilePath() + QLatin1Char('/')).startsWith(folder + QLatin1Char('/')))
         return cannot("downloads");
 
@@ -119,23 +123,23 @@ int main(int argc, char **argv)
         here = places();
     if (here.isEmpty())
         return cannot("network");
-    QList<QHostAddress> addresses;
-    QStringList names;
-    for (const Place &place : std::as_const(here)) {
-        addresses.append(place.address);
-        names.append(place.address.toString());
-    }
     const QString state = apps::runmode::stateDir();
     ::mkdir(QFile::encodeName(state).constData(), 0700);
-    const std::optional<Identity> own = identity(state + QStringLiteral("/phone-camera"), names);
-    if (!own)
-        return cannot("certificate");
+    QList<Server::Door> doors;
+    for (const Place &place : std::as_const(here)) {
+        const std::optional<Identity> own = identity(state + QStringLiteral("/phone-camera"), place.address);
+        if (!own)
+            return cannot("certificate");
+        doors.append({place.address, *own});
+    }
 
     const QString devices = apps::runmode::devValue("PHONE_CAMERA_DEVICES");
     const QList<Loopback> loops = loopbacks(devices.isEmpty() ? QStringLiteral("/sys/class/video4linux") : devices);
     QStringList paths;
     for (const Loopback &one : loops)
         paths.append(one.path);
+    // PipeWire is spoken with only where there is no such device.
+    const auto camera = loops.isEmpty() ? pipeWire() : [&loops] { return openLoopback(loops); };
 
     QElapsedTimer since;
     since.start();
@@ -149,13 +153,9 @@ int main(int argc, char **argv)
         QCoreApplication::quit();
     };
     Show show(
-        [&loops] {
-            std::unique_ptr<Camera> camera = openLoopback(loops);
-            return camera ? std::move(camera) : openPipeWire();
-        },
-        [&loops](const QString &what, const QString &camera) {
-            const bool everywhere = std::any_of(loops.cbegin(), loops.cend(), [&camera](const Loopback &one) { return one.name == camera; });
-            say({{QStringLiteral("state"), QStringLiteral("camera")}, {QStringLiteral("camera"), what}, {QStringLiteral("name"), camera}, {QStringLiteral("everywhere"), everywhere}});
+        [&camera] { return camera ? camera() : nullptr; },
+        [&loops](const QString &what, const QString &name) {
+            say({{QStringLiteral("state"), QStringLiteral("camera")}, {QStringLiteral("camera"), what}, {QStringLiteral("name"), name}, {QStringLiteral("everywhere"), !loops.isEmpty()}});
         });
     shown = &show;
     PhoneDesk desk(token, page, args.at(0).toLatin1(), QSysInfo::machineHostName(), Documents(folder, args.at(1)),
@@ -167,16 +167,17 @@ int main(int argc, char **argv)
                     // Its own answer leaves first.
                     [&app, end] { QTimer::singleShot(200, &app, [end] { end("left"); }); }},
                    clock);
-    Server server(desk, *own);
-    const quint16 port = server.listen(addresses, kFirstPort, kLastPort);
+    Server server(desk);
+    const quint16 port = server.listen(doors, kFirstPort, kLastPort);
     if (port == 0)
         return cannot("port");
 
     QJsonArray codes;
-    for (const Place &place : std::as_const(here)) {
-        const QByteArray address = "https://" + place.address.toString().toLatin1() + ':' + QByteArray::number(port) + '/' + token;
+    for (qsizetype i = 0; i < here.size(); ++i) {
+        const QByteArray address = "https://" + here.at(i).address.toString().toLatin1() + ':' + QByteArray::number(port) + '/' + token;
         codes.append(QJsonObject{{QStringLiteral("address"), QString::fromLatin1(address)},
-                                 {QStringLiteral("wireless"), place.wireless},
+                                 {QStringLiteral("wireless"), here.at(i).wireless},
+                                 {QStringLiteral("fingerprint"), shortFingerprint(doors.at(i).identity.certificate)},
                                  {QStringLiteral("rows"), QJsonArray::fromStringList(codeOf(address))}});
     }
 
@@ -186,9 +187,7 @@ int main(int argc, char **argv)
     say({{QStringLiteral("state"), QStringLiteral("waiting")},
          {QStringLiteral("codes"), codes},
          {QStringLiteral("port"), port},
-         {QStringLiteral("fingerprint"), shortFingerprint(own->certificate)},
          {QStringLiteral("camera"), loops.isEmpty() ? QString() : loops.first().name},
-         {QStringLiteral("setup"), loops.isEmpty() ? setupCommand(kernelPackage()) : QString()},
          {QStringLiteral("seconds"), limits::kInviteMs / 1000}});
 
     QTimer watch;

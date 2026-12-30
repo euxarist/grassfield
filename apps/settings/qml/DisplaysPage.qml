@@ -503,11 +503,11 @@ SettingsPage {
         root.readOffers();
     }
 
-    // What pacman -S would take for the name, taking nothing (-p): a package that provides it counts.
+    // What pacman -S would take for the name, taking nothing (-p). Grassfield's own package for Google Cast, by its name.
     function readOffers(): void {
         const asks = ["pacman", "-Spdd", "--noconfirm", "--print-format", "%n"];
         if (!root.castInstalled)
-            root.system.query(asks.concat(["cast-helper"]), "display.offered.cast");
+            root.system.query(asks.concat(["grassfield-cast-helper"]), "display.offered.cast");
         if (!root.airplayInstalled)
             root.system.query(asks.concat(["doubletake"]), "display.offered.airplay");
     }

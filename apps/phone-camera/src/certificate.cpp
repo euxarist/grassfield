@@ -1,7 +1,9 @@
 #include "certificate.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 
 #include <memory>
 
@@ -22,6 +24,7 @@ namespace {
 constexpr long kDay = 24 * 60 * 60;
 constexpr long kLasts = 397 * kDay;
 constexpr int kRenewDays = 30;
+constexpr int kKept = 12;
 constexpr qint64 kFileBytes = 16 * 1024;
 
 template <auto Free> struct Freed {
@@ -45,8 +48,8 @@ bool extend(X509 *x, X509V3_CTX *context, int what, const QByteArray &value)
     return e && X509_add_ext(x, e.get(), -1) == 1;
 }
 
-// {certificate, key} in PEM; empty when OpenSSL refused.
-std::pair<QByteArray, QByteArray> made(const QStringList &addresses)
+// The certificate and its key in PEM; empty when OpenSSL refused.
+QByteArray made(const QByteArray &address)
 {
     const Key key(EVP_EC_gen("P-256"));
     const Certificate x(X509_new());
@@ -63,28 +66,25 @@ std::pair<QByteArray, QByteArray> made(const QStringList &addresses)
     X509_gmtime_adj(X509_getm_notBefore(x.get()), -kDay);
     X509_gmtime_adj(X509_getm_notAfter(x.get()), kLasts - kDay);
     X509_set_pubkey(x.get(), key.get());
-    // No name of the computer: anyone on the network may read it while the program runs.
+    // Anyone on the network may read it while the program runs: it says the address that they already speak with, and nothing else.
     X509_NAME *name = X509_NAME_new();
-    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char *>("Grassfield Phone Camera"), -1, -1, 0);
+    X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char *>(address.constData()), int(address.size()), -1, 0);
     X509_set_subject_name(x.get(), name);
     X509_set_issuer_name(x.get(), name);
     X509_NAME_free(name);
 
-    QByteArray names;
-    for (const QString &address : addresses)
-        names += (names.isEmpty() ? "IP:" : ",IP:") + address.toLatin1();
     X509V3_CTX context;
     X509V3_set_ctx_nodb(&context);
     X509V3_set_ctx(&context, x.get(), x.get(), nullptr, nullptr, 0);
     if (!extend(x.get(), &context, NID_basic_constraints, "critical,CA:FALSE") || !extend(x.get(), &context, NID_key_usage, "critical,digitalSignature")
-        || !extend(x.get(), &context, NID_ext_key_usage, "serverAuth") || (!names.isEmpty() && !extend(x.get(), &context, NID_subject_alt_name, names))
+        || !extend(x.get(), &context, NID_ext_key_usage, "serverAuth") || !extend(x.get(), &context, NID_subject_alt_name, "IP:" + address)
         || X509_sign(x.get(), key.get(), EVP_sha256()) == 0)
         return {};
 
-    const Memory c(BIO_new(BIO_s_mem())), k(BIO_new(BIO_s_mem()));
-    if (!c || !k || PEM_write_bio_X509(c.get(), x.get()) != 1 || PEM_write_bio_PrivateKey(k.get(), key.get(), nullptr, nullptr, 0, nullptr, nullptr) != 1)
+    const Memory out(BIO_new(BIO_s_mem()));
+    if (!out || PEM_write_bio_X509(out.get(), x.get()) != 1 || PEM_write_bio_PrivateKey(out.get(), key.get(), nullptr, nullptr, 0, nullptr, nullptr) != 1)
         return {};
-    return {textOf(c.get()), textOf(k.get())};
+    return textOf(out.get());
 }
 
 // A file of the person's alone, or nothing: one that others may read, a link or another person's is not ours.
@@ -114,15 +114,14 @@ bool keep(int folder, const char *name, const QByteArray &bytes)
     return ::close(fd) == 0 && whole && ::renameat(folder, fresh.constData(), folder, name) == 0;
 }
 
-std::optional<Identity> read(const QByteArray &certificate, const QByteArray &key)
+std::optional<Identity> read(const QByteArray &bytes)
 {
-    if (certificate.isEmpty() || key.isEmpty())
+    if (bytes.isEmpty())
         return std::nullopt;
-    Identity out{QSslCertificate(certificate, QSsl::Pem), QSslKey(key, QSsl::Ec, QSsl::Pem)};
+    Identity out{QSslCertificate(bytes, QSsl::Pem), QSslKey(bytes, QSsl::Ec, QSsl::Pem)};
     if (out.certificate.isNull() || out.key.isNull())
         return std::nullopt;
-    // The two belong together: one written without the other (a full disk) is not used.
-    const Memory c(BIO_new_mem_buf(certificate.constData(), int(certificate.size()))), k(BIO_new_mem_buf(key.constData(), int(key.size())));
+    const Memory c(BIO_new_mem_buf(bytes.constData(), int(bytes.size()))), k(BIO_new_mem_buf(bytes.constData(), int(bytes.size())));
     const Certificate x(PEM_read_bio_X509(c.get(), nullptr, nullptr, nullptr));
     const Key p(PEM_read_bio_PrivateKey(k.get(), nullptr, nullptr, nullptr));
     if (!x || !p || X509_check_private_key(x.get(), p.get()) != 1)
@@ -130,12 +129,20 @@ std::optional<Identity> read(const QByteArray &certificate, const QByteArray &ke
     return out;
 }
 
+// Those of the addresses that this computer had last stay: the others go.
+void forget(const QString &path)
+{
+    const QFileInfoList all = QDir(path).entryInfoList({QStringLiteral("*.pem")}, QDir::Files | QDir::System | QDir::Hidden, QDir::Time);
+    for (const QFileInfo &one : all.mid(kKept))
+        QFile::remove(one.filePath());
+}
+
 } // namespace
 
-std::optional<Identity> identity(const QString &path, const QStringList &addresses)
+std::optional<Identity> identity(const QString &path, const QHostAddress &address)
 {
     const QByteArray name = QFile::encodeName(path);
-    if (::mkdir(name.constData(), 0700) != 0 && errno != EEXIST)
+    if (address.protocol() != QAbstractSocket::IPv4Protocol || (::mkdir(name.constData(), 0700) != 0 && errno != EEXIST))
         return std::nullopt;
     const int folder = ::open(name.constData(), O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | O_RDONLY);
     struct stat s {};
@@ -143,11 +150,13 @@ std::optional<Identity> identity(const QString &path, const QStringList &address
         return std::nullopt;
     std::optional<Identity> out;
     if (::fstat(folder, &s) == 0 && s.st_uid == ::geteuid() && ::fchmod(folder, 0700) == 0) {
-        out = read(kept(folder, "certificate.pem"), kept(folder, "key.pem"));
+        const QByteArray text = address.toString().toLatin1(), file = text + ".pem";
+        out = read(kept(folder, file.constData()));
         const QDateTime now = QDateTime::currentDateTimeUtc();
         if (!out || out->certificate.effectiveDate() > now || out->certificate.expiryDate() < now.addDays(kRenewDays)) {
-            const auto [certificate, key] = made(addresses);
-            out = !key.isEmpty() && keep(folder, "key.pem", key) && keep(folder, "certificate.pem", certificate) ? read(certificate, key) : std::nullopt;
+            const QByteArray bytes = made(text);
+            out = !bytes.isEmpty() && keep(folder, file.constData(), bytes) ? read(bytes) : std::nullopt;
+            forget(path);
         }
     }
     ::close(folder);

@@ -30,4 +30,6 @@ while True:
         sys.stdout.flush()
         if '"ended"' in more:
             note("over")
+            if '"stays"' in more:  # one that says it and goes on, whatever becomes of its input
+                time.sleep(60)
             sys.exit(0)

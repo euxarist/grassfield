@@ -84,7 +84,7 @@ class Program:
             env |= {"LD_PRELOAD": loopback, "GRASSFIELD_TEST_LOOPBACK": shown}
         (tmp / "home/Downloads").mkdir(parents=True, exist_ok=True)
         self.errors = open(tmp / "errors", "ab")
-        self.process = subprocess.Popen([binary, use, "Scan"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors, env=env)
+        self.process = subprocess.Popen([binary, use, "Scan", str(tmp / "home/Downloads")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.errors, env=env)
         self.said = []
         threading.Thread(target=self.read, daemon=True).start()
         first = self.wait(lambda o: o["state"] in ("waiting", "ended"), 20)
@@ -251,6 +251,82 @@ def strangers(program, tmp):
     check("the program still answers", Phone(program).ask("", get=True)[0] == 200)
 
 
+def crowds(program):
+    """Somebody without the code does not keep the phone out, whatever they open and never use."""
+
+    def silent(source):
+        return socket.create_connection((program.host, program.port), 5, (source, 0))
+
+    def greeted(source):
+        one = Phone(program, source)
+        one.connect()
+        return one.link
+
+    def let_in(name):
+        began = time.monotonic()
+        status = Phone(program).ask("", get=True)[0]
+        check(f"the phone gets its page: {name}", status == 200 and time.monotonic() - began < 3, (status, time.monotonic() - began))
+
+    # One that says an empty line now and then, and one that says nothing: how long each is kept.
+    kept = {}
+
+    def linger(name, link, says):
+        began = time.monotonic()
+        try:
+            link.settimeout(5)
+            while time.monotonic() - began < 30:
+                if says:
+                    link.sendall(says)
+                try:
+                    if not link.recv(100):
+                        break
+                except TimeoutError:
+                    pass
+        except OSError:
+            pass
+        kept[name] = time.monotonic() - began
+
+    lingering = [threading.Thread(target=linger, args=args) for args in (("silent", silent("127.0.0.9"), b""), ("empty lines", greeted("127.0.0.10"), b"\r\n"))]
+    for t in lingering:
+        t.start()
+    for name, opens, sources in (("ten silent connections of another address", silent, ["127.0.0.2"] * 10), ("ten greeted ones", greeted, ["127.0.0.2"] * 10),
+                                 ("ten silent ones of its own address", silent, ["127.0.0.1"] * 10), ("forty of five addresses", silent, [f"127.0.0.{2 + i % 5}" for i in range(40)])):
+        held = []
+        for source in sources:
+            try:
+                held.append(opens(source))
+            except OSError:
+                pass
+        time.sleep(0.2)
+        let_in(name)
+        for link in held:
+            link.close()
+        time.sleep(0.2)
+    stop = threading.Event()
+
+    def more():
+        held = []
+        while not stop.wait(0.02):
+            try:
+                held.append(silent("127.0.0.2"))
+            except OSError:
+                pass
+        for link in held:
+            link.close()
+
+    flood = threading.Thread(target=more)
+    flood.start()
+    time.sleep(1)
+    for _ in range(3):
+        let_in("while another address opens fifty a second")
+    stop.set()
+    flood.join()
+    for t in lingering:
+        t.join()
+    check("a connection that says nothing is not kept", kept["silent"] < 9, kept)
+    check("nor one that says empty lines", kept["empty lines"] < 14, kept)
+
+
 def page(program):
     status, headers, body = Phone(program).ask("", get=True)
     policy = headers.get("content-security-policy", "")
@@ -295,12 +371,39 @@ def documents(program, phone, tmp):
     check("a program is no page", phone.ask("page", b"#!/bin/sh\n", "application/pdf")[0] == 422)
     check("one PDF", phone.ask("finish", b"pdf")[0] == 200, program.said[-2:])
     files = program.wait(lambda o: o["state"] == "written").get("files", [])
-    check("in Downloads, under a name of ours", len(files) == 1 and re.fullmatch(re.escape(str(downloads)) + r"/Scan \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.pdf", files[0]) is not None, files)
-    data = Path(files[0]).read_bytes() if files else b""
+    check("in Downloads, under a name of ours, which is all it says", len(files) == 1 and re.fullmatch(r"Scan \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d\.pdf", files[0]) is not None, files)
+    data = (downloads / files[0]).read_bytes() if files else b""
     check("with its three pages", data.startswith(b"%PDF-") and b"/Count 3" in data, data[:40])
     phone.ask("page", jpeg(5, 800, 1200), "image/jpeg")
     phone.ask("page", b"%PDF-1.7 of the phone's scanner", "application/pdf")
     check("as pictures, and the scanner's file as it is", phone.ask("finish", b"pictures")[0] == 200 and sorted(p.suffix for p in downloads.iterdir()) in ([".jpg", ".pdf"], [".jpg", ".pdf", ".pdf"]), list(downloads.iterdir()))
+
+
+def orphan(tmp, binary):
+    """The shell dies without a word, and something else still holds the program's input: the program goes with the shell."""
+    read, write = os.pipe()
+    out = tmp / "orphan"
+    shell = subprocess.Popen([sys.executable, "-I", "-c", "import subprocess, sys, time\np = subprocess.Popen(sys.argv[1:], stdin=0)\nprint(p.pid, file=sys.stderr, flush=True)\ntime.sleep(60)",
+                              binary, "camera", "Scan", str(tmp / "home/Downloads")], stdin=read, stdout=open(out, "wb"), stderr=subprocess.PIPE,
+                             env={"PATH": "/usr/bin:/bin", "HOME": str(tmp / "home"), "GRASSFIELD_DEV": "1", "GRASSFIELD_STATE_HOME": str(tmp / "state"), "LANG": "C.UTF-8", "XDG_RUNTIME_DIR": str(tmp),
+                                  "GRASSFIELD_PHONE_CAMERA_PAGE": str(ROOT / "apps/phone-camera/page/index.html"), "GRASSFIELD_PHONE_CAMERA_DEVICES": str(tmp / "sys")}
+                             | ({"ASAN_OPTIONS": os.environ["ASAN_OPTIONS"]} if "ASAN_OPTIONS" in os.environ else {}))
+    pid = int(shell.stderr.readline())
+    end = time.monotonic() + 20
+    while b"waiting" not in out.read_bytes() and time.monotonic() < end:
+        time.sleep(0.02)
+    began = b"waiting" in out.read_bytes()
+    shell.kill()
+    shell.wait()
+    end = time.monotonic() + 3
+    while Path(f"/proc/{pid}/exe").parent.exists() and Path(f"/proc/{pid}/stat").read_text().split(") ")[1][0] != "Z" and time.monotonic() < end:
+        time.sleep(0.02)
+    gone = not Path(f"/proc/{pid}").exists() or Path(f"/proc/{pid}/stat").read_text().split(") ")[1][0] == "Z"
+    check("it goes with the shell", began and gone, (began, gone))
+    if not gone:
+        os.kill(pid, 9)
+    os.close(read)
+    os.close(write)
 
 
 def measure(program, shown, seconds, folder):
@@ -368,20 +471,22 @@ def main():
         check("the shell hears the code and the camera's name", program.codes != [] and program.said[0].get("camera") == "Phone Camera" and 1740 <= program.port <= 1764, program.said)
         check("a program of the same person cannot read its memory", not os.access(f"/proc/{program.process.pid}/mem", os.R_OK) or os.geteuid() == 0)
         strangers(program, tmp)
+        crowds(program)
         page(program)
         phone = camera(program, shown, loopback)
         documents(program, phone, tmp)
         check("the end, from the phone", phone.ask("leave")[0] == 204 and program.wait(lambda o: o["state"] == "ended").get("why") == "left" and program.process.wait(5) == 0, program.said[-1:])
 
-        key = tmp / "state/phone-camera/key.pem"
+        key = tmp / "state/phone-camera/127.0.0.1.pem"
         check("the key is the person's alone", oct(key.stat().st_mode & 0o777) == "0o600" and oct(key.parent.stat().st_mode & 0o777) == "0o700")
         again = start("documents")
-        check("the same certificate, another code", again.said[0]["fingerprint"] == program.said[0]["fingerprint"] and again.token != program.token)
+        check("the same certificate, another code", again.codes[0]["fingerprint"] == program.codes[0]["fingerprint"] and again.token != program.token)
         late = Phone(again)
         late.join()
         began = time.monotonic()
         check("the shell closes its input: it ends at once", again.end() == 0 and time.monotonic() - began < 2 and again.wait(lambda o: o["state"] == "ended").get("why") == "stopped", again.said)
         check("and nothing listens any more", Phone(again).ask("", get=True)[0] == 0)
+        orphan(tmp, binary)
 
         fast = start()
         pace, middle = measure(fast, shown, 4, "")

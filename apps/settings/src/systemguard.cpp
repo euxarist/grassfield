@@ -188,7 +188,7 @@ bool isReadOnlyQuery(const QStringList &argv)
     // nothing (pacman's own lists; no network, no root); the whole line, for each of the two names.
     if (program == QLatin1String("pacman"))
         return args == QStringList{QStringLiteral("-Qi")}
-            || (args.size() == 5 && (args.at(4) == QLatin1String("cast-helper") || args.at(4) == QLatin1String("doubletake"))
+            || (args.size() == 5 && (args.at(4) == QLatin1String("grassfield-cast-helper") || args.at(4) == QLatin1String("doubletake"))
                 && args.first(4) == QStringList{QStringLiteral("-Spdd"), QStringLiteral("--noconfirm"), QStringLiteral("--print-format"), QStringLiteral("%n")})
             || (args.size() == 2 && args.at(0) == QLatin1String("-Q")
                 && (args.at(1) == QLatin1String("hyprland") || args.at(1) == QLatin1String("quickshell") || args.at(1) == QLatin1String("quickshell-git")));
@@ -823,8 +823,8 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add rclone"), // i18n-ignore: a command
                                         // Displays > Turn the picture with the computer: what reads the sensor.
                                         QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
-                                        // Displays > Wireless display: Google Cast, and AirPlay (ADR-0118).
-                                        QStringLiteral("omarchy-pkg-add cast-helper"), // i18n-ignore: a command
+                                        // Displays > Wireless display: Google Cast (Grassfield's own package, by its name), and AirPlay (ADR-0118).
+                                        QStringLiteral("omarchy-pkg-add grassfield-cast-helper"), // i18n-ignore: a command
                                         QStringLiteral("omarchy-pkg-add doubletake"), // i18n-ignore: a command
                                         // Sharing > Share the Connection: what gives the devices their addresses and names.
                                         QStringLiteral("omarchy-pkg-add dnsmasq"), // i18n-ignore: a command

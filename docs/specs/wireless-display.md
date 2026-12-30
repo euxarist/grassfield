@@ -44,7 +44,8 @@ Cahier des charges § 6.23; decision: ADR-0118. Service: `shell/services/Wireles
 
 - **WD10** `cast-helper` 0.5.0, protocol 9, at `/usr/bin/cast-helper` and nowhere else. In a dev session, only the program `GRASSFIELD_CAST_HELPER` names. It is run with no argument, in a scope of its own, and speaks one JSON
   object a line. It ends when the shell ends (its input closes; the kernel tells it).
-- **WD10a** `services/wireless-parts.sh` says of `cast-helper` and `doubletake`, when the panel or Quick Settings opens, whether each is there (`/usr/bin`), offered by a package repository, or neither. A receiver that speaks AirPlay
+- **WD10a** `services/wireless-parts.sh` says of `cast-helper` and `doubletake`, when the panel or Quick Settings opens, whether each is there (`/usr/bin`, whoever brought it), offered by a package repository, or neither. The package of the first is
+  Grassfield's own, `grassfield-cast-helper`, asked for by that name; Grassfield does not provide the second. A receiver that speaks AirPlay
   alone is asked for only if `/usr/bin/doubletake` is there at that moment; otherwise the panel says what is missing and the engine is asked nothing.
 - **WD11** It runs while the panel is open or a display is connected, and is told to stop otherwise. `discover` is on only while the panel shows the list.
 - **WD12** What it is asked: `discover`, `start` (the receiver, 1920 × 1080, 30 pictures a second, the sound to the receiver), `pair`, `stop`. Never a token of the portal. For a receiver that speaks both, Google Cast by name. What it says is read field by field; its own sentences are

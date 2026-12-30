@@ -492,10 +492,10 @@ Singleton {
 
     Process {
         id: look
-        command: ["sh", Quickshell.shellPath("services/wireless-parts.sh"), "cast-helper=" + root.program, "doubletake=" + root.airplayProgram]
+        command: ["sh", Quickshell.shellPath("services/wireless-parts.sh"), "grassfield-cast-helper=" + root.program, "doubletake=" + root.airplayProgram]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.castPart = Logic.partOf(text, "cast-helper");
+                root.castPart = Logic.partOf(text, "grassfield-cast-helper");
                 root.airplayPart = Logic.partOf(text, "doubletake");
                 root.looked = true;
             }

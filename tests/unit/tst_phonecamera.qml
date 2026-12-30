@@ -11,17 +11,19 @@ TestCase {
     readonly property string token: "Abc-_012".repeat(4)
 
     function code(host: string, size: int): var {
-        return {address: "https://" + host + ":1764/" + token, wireless: true, rows: Array(size).fill("01".repeat(size).slice(0, size))};
+        return {address: "https://" + host + ":1764/" + token, wireless: true, fingerprint: "3F:A2:00:" + host.slice(0, 2), rows: Array(size).fill("01".repeat(size).slice(0, size))};
     }
     // The state after these lines, from the start of `use`.
     function told(use: string, lines: var): var {
-        return lines.reduce((state, line) => Logic.after(state, typeof line === "string" ? line : JSON.stringify(line)), Logic.begun(use));
+        return lines.reduce((state, line) => Logic.after(state, typeof line === "string" ? line : JSON.stringify(line)), Logic.begun(use, "/home/me/Downloads"));
     }
-    readonly property var waiting: ({state: "waiting", codes: [code("192.168.1.20", 37), code("10.0.0.4", 37)], port: 1764, fingerprint: "3F:A2:00:11", camera: "Phone Camera", setup: ""})
+    readonly property var waiting: ({state: "waiting", codes: [code("192.168.1.20", 37), code("10.0.0.4", 37)], port: 1764, camera: "Phone Camera"})
+    readonly property var joined: ({state: "joined", phone: "android"})
 
     function test_theCode() {
         const s = told("camera", [waiting]);
-        compare([s.phase, s.use, s.codes.length, s.port, s.camera, s.fingerprint], ["waiting", "camera", 2, 1764, "Phone Camera", "3F:A2:00:11"]);
+        compare([s.phase, s.use, s.codes.length, s.port, s.camera], ["waiting", "camera", 2, 1764, "Phone Camera"]);
+        compare(s.codes.map(c => c.fingerprint), ["3F:A2:00:19", "3F:A2:00:10"], "each address has its certificate");
         compare(s.codes[0].code.size, 37);
         compare(Logic.hostOf(s.codes[1].address), "10.0.0.4");
         compare(told("documents", [waiting]).use, "documents");
@@ -37,6 +39,45 @@ TestCase {
         compare(Logic.codeOf(Object.assign(plain, {rows: Array(37).fill("012")})).code, null, "not square");
         compare(told("camera", [Object.assign({}, waiting, {codes: [{address: "x"}]})]).phase, "starting");
         compare(told("camera", ["", "nonsense", "null", "[]", "{\"state\":\"nothing\"}", "{}"]).phase, "starting");
+    }
+
+    // The program speaks with a phone: what it says counts only where it is expected, and never becomes a command or a place.
+    function test_whatItMayNotSay() {
+        const elsewhere = Object.assign({}, waiting, {codes: [code("6.6.6.6", 37)], camera: "", setup: "rm -rf ~"});
+        const before = told("camera", [waiting]), after = told("camera", [waiting, joined]);
+        compare(told("camera", [waiting, elsewhere]), before, "the code is said once");
+        compare(told("camera", [waiting, joined, elsewhere]), after, "nor after a phone came");
+        verify(JSON.stringify(told("camera", [elsewhere])).indexOf("rm -rf") < 0, "a command of its own goes nowhere");
+        compare(told("camera", [waiting, joined, {state: "joined", phone: "iphone"}]), after);
+        for (const early of [joined, {state: "camera", camera: "live", name: "x"}, {state: "pages", pages: 2}, {state: "written", files: ["Scan 2026-12-30 09.05.07.pdf"]}])
+            compare(told("camera", [early]).phase, "starting", early.state);
+        for (const early of [{state: "camera", camera: "live", name: "x"}, {state: "pages", pages: 2}, {state: "written", files: ["Scan 2026-12-30 09.05.07.pdf"]}])
+            compare(told("camera", [waiting, early]), before, early.state);
+    }
+
+    function test_itsDocuments_data() {
+        return ["Scan 2026-12-30 09.05.07.pdf", "Document numérisé 2026-12-30 09.05.07.pdf", "Scan 2026-12-30 09.05.07 02.jpg", "Scan 2026-12-30 09.05.07 (2).pdf", "Scan 2026-12-30 09.05.07 02 (13).jpg"].map(name => ({tag: name, name: name, taken: true}))
+            .concat(["/etc/passwd", "/home/me/Downloads/Scan 2026-12-30 09.05.07.pdf", "../Scan 2026-12-30 09.05.07.pdf", "a/Scan 2026-12-30 09.05.07.pdf", ".Scan 2026-12-30 09.05.07.pdf", "Scan 2026-12-30 09.05.07.desktop",
+                    "Scan 2026-12-30 09.05.07.pdf.sh", "Scan 2026-12-30 09.05.07.pdf\n", "Bank.pdf", "Scan\n 2026-12-30 09.05.07.pdf", "", 4, null].map(name => ({tag: "not " + JSON.stringify(name), name: name, taken: false})));
+    }
+    function test_itsDocuments(data) {
+        compare(told("documents", [waiting, joined, {state: "written", files: [data.name]}]).files, data.taken ? ["/home/me/Downloads/" + data.name] : []);
+    }
+
+    function test_theCommandIsOurs_data() {
+        const line = packages => "sudo pacman -S --needed " + packages + " && sudo cp -r /usr/share/grassfield/phone-camera/etc / && sudo modprobe v4l2loopback";
+        return [
+            {tag: "linux-omarchy", want: line("linux-omarchy-v4l2loopback")},
+            {tag: "linux-omarchy-eevdf", want: line("linux-omarchy-eevdf-v4l2loopback")},
+            {tag: "linux-lts", want: line("v4l2loopback-dkms linux-lts-headers")},
+            {tag: "", want: line("v4l2loopback-dkms linux-headers")},
+            // Nothing of a file reaches a command as it is.
+            {tag: "linux; rm -rf ~", want: line("v4l2loopback-dkms linux-headers")},
+            {tag: "linux\nlinux-lts", want: line("v4l2loopback-dkms linux-headers")}
+        ];
+    }
+    function test_theCommandIsOurs(data) {
+        compare(Logic.setup(data.tag), data.want);
     }
 
     function test_theCamera() {
@@ -58,13 +99,13 @@ TestCase {
     function test_theDocuments() {
         let s = told("camera", [waiting, {state: "joined", phone: "android"}, {state: "pages", pages: 2}]);
         compare([s.use, s.pages], ["documents", 2], "chosen on the phone");
-        s = Logic.after(s, JSON.stringify({state: "written", files: ["/home/me/Downloads/Scan 1.pdf", "relative", 4]}));
-        compare(s.files, ["/home/me/Downloads/Scan 1.pdf"]);
+        s = Logic.after(s, JSON.stringify({state: "written", files: ["Scan 2026-12-30 09.05.07.pdf", "else", 4]}));
+        compare(s.files, ["/home/me/Downloads/Scan 2026-12-30 09.05.07.pdf"]);
         compare(Logic.after(s, "{\"state\":\"pages\",\"pages\":0}").pages, 0);
         compare(Logic.after(s, "{\"state\":\"pages\",\"pages\":-3}").pages, 2);
         const over = Logic.after(s, "{\"state\":\"ended\",\"why\":\"left\"}");
         compare([over.phase, over.why, over.files.length, over.use], ["ended", "left", 1, "documents"], "the panel still says where they are");
-        compare(Logic.nameOf(over.files[0]), "Scan 1.pdf");
+        compare(Logic.nameOf(over.files[0]), "Scan 2026-12-30 09.05.07.pdf");
     }
 
     function test_itsEnd() {

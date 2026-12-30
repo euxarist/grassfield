@@ -38,6 +38,12 @@ QString defaultInterface(const QByteArray &routes)
     return QString::fromLatin1(best);
 }
 
+bool isMobile(const QString &about)
+{
+    QFile file(about + QStringLiteral("/uevent"));
+    return file.open(QIODevice::ReadOnly) && file.read(4096).split('\n').contains("DEVTYPE=wwan");
+}
+
 QList<Place> places()
 {
     QFile routes(QStringLiteral("/proc/net/route"));
@@ -50,6 +56,8 @@ QList<Place> places()
             || flags.testFlag(QNetworkInterface::IsPointToPoint))
             continue;
         const QString about = QStringLiteral("/sys/class/net/") + card.name();
+        if (isMobile(about))
+            continue;
         const bool wireless = QFile::exists(about + QStringLiteral("/phy80211"));
         if (card.name() != first && !wireless && !QFile::exists(about + QStringLiteral("/device")))
             continue;

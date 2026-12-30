@@ -38888,8 +38888,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Montrer l’image sur un téléviseur</translation>
     </message>
     <message>
-        <source>One more piece of software, cast-helper, sends this computer’s picture to the televisions that speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there. Then connect a wireless display here.</source>
-        <translation>Un logiciel de plus, cast-helper, envoie l’image de cet ordinateur aux téléviseurs qui parlent Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé. Connectez ensuite un écran sans fil ici.</translation>
+        <source>One more piece of software, grassfield-cast-helper, sends this computer’s picture to the televisions that speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there. Then connect a wireless display here.</source>
+        <translation>Un logiciel de plus, grassfield-cast-helper, envoie l’image de cet ordinateur aux téléviseurs qui parlent Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé. Connectez ensuite un écran sans fil ici.</translation>
     </message>
     <message>
         <source>Televisions without Google Cast</source>
