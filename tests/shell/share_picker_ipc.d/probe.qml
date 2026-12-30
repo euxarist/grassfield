@@ -100,6 +100,11 @@ ShellRoot {
             SharePicker.allowOnce(output, pid);
             return "ok";
         }
+        // The same, for a minute: a case of several steps does not depend on how fast the machine is.
+        function hold(output: string, pid: int): void {
+            SharePicker.allowOnce(output, pid);
+            SharePicker.leave = Object.assign({}, SharePicker.leave, {until: Date.now() + 60000});
+        }
 
         // A program of ours runs that may ask for the screen, as WirelessDisplay says it (0: none).
         function runs(pid: int): string {

@@ -64,7 +64,7 @@ cat >"$tmp/screens.json" <<'JSON'
 {"screens": [{"name": "DP-1", "x": 0, "y": 0, "width": 800, "height": 600, "logicalDpi": 96, "dpr": 1}, {"name": "GF-WIRELESS", "x": 800, "y": 0, "width": 640, "height": 480, "logicalDpi": 96, "dpr": 1}]}
 JSON
 env "${env[@]}" QT_QPA_PLATFORM="offscreen:configfile=$tmp/screens.json" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" \
-  timeout 200 qs -p "$tmp/cfg" --no-color >"$tmp/shell.log" 2>&1 &
+  timeout 400 qs -p "$tmp/cfg" --no-color >"$tmp/shell.log" 2>&1 &
 shell=$!
 pids+=("$shell")
 for _ in $(seq 150); do grep -q 'picker-probe: ready' "$tmp/shell.log" && break; sleep 0.1; done
@@ -167,7 +167,7 @@ wait "$other" 2>/dev/null || true
 # 4b: the picker that opens first is the other program's.
 for delay in 0 0.05 0.2; do
   app direct
-  ipc probe allow GF-WIRELESS "$app" >/dev/null
+  ipc probe hold GF-WIRELESS "$app" >/dev/null
   rm -f "$tmp/other"
   "${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >"$tmp/other" 2>&1 &
   other=$!
@@ -187,7 +187,7 @@ done
 # 5: the session names a connection of the process the leave is for (here the pretend portal's own), and the request comes from another one.
 rm -f "$tmp/answer"
 name=$(busctl --address="unix:path=$tmp/run/bus" call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.freedesktop.portal.Desktop | sed -n 's/^s "\(.*\)"$/\1/p')
-ipc probe allow GF-WIRELESS "$portal" >/dev/null
+ipc probe hold GF-WIRELESS "$portal" >/dev/null
 "${call[@]}" site.grassfield.Test Forge s "$name" >"$tmp/answer" 2>&1 &
 desc="5 a request that did not come from the portal: the picker, nothing chosen, nothing answered"
 check shown
@@ -204,7 +204,7 @@ go
 waits 2 || true
 "${call[@]}" org.freedesktop.portal.ScreenCast SelectSources s x >/dev/null 2>&1 &
 waits 3 || true
-ipc probe allow GF-WIRELESS "$app" >/dev/null
+ipc probe hold GF-WIRELESS "$app" >/dev/null
 press
 desc="6 two requests wait: which one the picker is for is not known, the picker opens"
 check shown
@@ -247,7 +247,7 @@ sleep 0.3
 desc="8 a call sent to something else than xdph is not one that waits"
 check test "$(count)" == 0
 app direct
-ipc probe allow GF-WIRELESS "$app" >/dev/null
+ipc probe hold GF-WIRELESS "$app" >/dev/null
 go
 desc="8 ... and ours is answered"
 check test "$(answered)" == "$ours"
@@ -264,7 +264,7 @@ for ((i = 0; i < 40; i++)); do [[ $(state '%(backend)s') != "$before" && $(count
 desc="8 xdph that ended: what waited there waits no more"
 check test "$(count)" == 0
 app direct
-ipc probe allow GF-WIRELESS "$app" >/dev/null
+ipc probe hold GF-WIRELESS "$app" >/dev/null
 go
 desc="8 ... and ours is answered by the new one"
 check test "$(answered)" == "$ours"
