@@ -8,6 +8,7 @@
 #include "ctaphid.h"
 #include "passkey.h"
 
+#include <deque>
 #include <functional>
 #include <map>
 #include <optional>
@@ -77,7 +78,7 @@ public:
         std::function<void(std::function<void(bool proved)>)> prove;
         // The window and the proof go: nobody waits for them any more.
         std::function<void()> dismiss;
-        // This session is the one on the screen, and is not locked.
+        // This session is the one on the screen, and is not locked: asked before the Vault, for whatever comes from a browser.
         std::function<void(std::function<void(bool open)>)> sessionOpen;
 
         std::function<std::uint64_t()> now; // ms, from any start
@@ -139,6 +140,7 @@ private:
     void ask(Question question, std::function<void(std::optional<std::size_t>)> decided);
     void show();
     void prove(std::function<void()> then);
+    void alreadyHere(const Bytes &credential);
     void create(Account account, bool replaces);
     void sign(const Account &account);
 
@@ -161,12 +163,12 @@ private:
     Host m_host;
     std::optional<Current> m_current;
     std::uint64_t m_serial = 0;
-    std::uint64_t m_opening = 0; // one more at each reset(): an answer for a browser that left goes nowhere
+    std::map<std::uint32_t, std::uint64_t> m_probes; // "is this one here?", a channel's own: gone once answered or given up
     Bytes m_refused; // the digest of the last request refused
     std::uint64_t m_refusedAt = 0;
     int m_failures = 0;
     std::uint64_t m_failedAt = 0;
-    std::map<std::uint32_t, bool> m_unknown; // channels whose last question was for passkeys that are not here
+    std::deque<std::uint32_t> m_unknown; // channels whose last question was for passkeys that are not here; no more than there are channels
 };
 
 } // namespace grassfield::passkeys

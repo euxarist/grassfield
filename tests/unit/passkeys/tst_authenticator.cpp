@@ -42,6 +42,9 @@ struct World {
     bool vaultOpens = true;
     bool saves = true;
     int vaultOpened = 0;
+    int searches = 0;
+    bool holdSearch = false;
+    std::vector<std::function<void()>> held; // the searches that the Vault has not answered yet
     int keysRead = 0;
     std::uint64_t now = 1000000;
     std::vector<Question> questions;
@@ -73,9 +76,14 @@ struct World {
                 },
             .exists =
                 [this](const Authenticator::Query &q, std::function<void(bool)> done) {
-                    done(std::any_of(vault.begin(), vault.end(), [&](const Stored &s) {
+                    ++searches;
+                    const bool found = std::any_of(vault.begin(), vault.end(), [&](const Stored &s) {
                         return s.site == q.site && (!q.credential || *q.credential == s.account.credential) && (!q.user || *q.user == s.account.user);
-                    }));
+                    });
+                    if (holdSearch)
+                        held.push_back([done, found] { done(found); });
+                    else
+                        done(found);
                 },
             .accounts =
                 [this](const std::string &site, std::function<void(std::optional<std::vector<Account>>)> done) {
@@ -506,6 +514,90 @@ TEST(Authenticator, SaysThatAPasskeyExistsOnlyOnceItWasRead)
     EXPECT_EQ(w.questions.back().kind, Kind::Create) << "a passkey of another key";
 }
 
+// The one that is here, not the one the site makes now.
+TEST(Authenticator, SaysWhoseIsThePasskeyThatExists)
+{
+    World w;
+    make(w, {.user = {1}, .name = "jan@example.org"});
+    const Registered r = make(w);
+    w.key.request(1, Create{.user = {4}, .name = "new@example.org", .excluded = {r.credential}}.wire());
+    ASSERT_EQ(w.questions.back().kind, Kind::Exists);
+    ASSERT_EQ(w.questions.back().accounts.size(), 1u);
+    EXPECT_EQ(w.questions.back().accounts[0].name, "ewa@example.org");
+    EXPECT_EQ(w.questions.back().accounts[0].credential, r.credential);
+    w.click();
+    EXPECT_EQ(w.last().status, Ctap::CredentialExcluded);
+    const std::size_t asked = w.questions.size();
+    w.vaultOpens = false;
+    w.key.request(1, Create{.user = {5}, .excluded = {r.credential}}.wire());
+    EXPECT_EQ(w.last().status, Ctap::OperationDenied) << "nobody could read whose it is";
+    EXPECT_EQ(w.questions.size(), asked);
+}
+
+// Locked, a site gets one answer, and nobody looks whether something is here.
+TEST(Authenticator, ALockedSessionAnswersTheSameWhateverIsHere)
+{
+    World w;
+    const Registered r = make(w);
+    w.open = false;
+    w.searches = w.vaultOpened = 0;
+    w.questions.clear();
+    std::uint8_t n = 0;
+    const std::vector<std::vector<Bytes>> lists{{}, {r.credential}, {Bytes(32, 5)}};
+    for (const std::string site : {"example.org", "nothing.example"})
+        for (const std::vector<Bytes> &allowed : lists) {
+            w.key.request(1, Sign{.site = site, .allowed = allowed, .hash = Bytes(32, ++n)}.wire());
+            EXPECT_FALSE(w.key.busy()) << site << " waits";
+            EXPECT_EQ(w.last().status, Ctap::OperationDenied) << site;
+            w.key.request(1, Create{.site = site, .excluded = allowed, .hash = Bytes(32, ++n)}.wire());
+            EXPECT_EQ(w.last().status, Ctap::OperationDenied) << site;
+            w.key.request(1, Sign{.site = site, .allowed = allowed, .up = false}.wire());
+            const Answer probe = w.last();
+            EXPECT_EQ(probe.status, Ctap::NoCredentials) << site;
+            EXPECT_TRUE(probe.body.empty());
+        }
+    EXPECT_EQ(w.searches, 0);
+    EXPECT_EQ(w.vaultOpened, 0);
+    EXPECT_TRUE(w.questions.empty());
+}
+
+TEST(Authenticator, AProbeGivenUpAnswersNothingElse)
+{
+    World w;
+    const Registered r = make(w);
+    w.holdSearch = true;
+    const Bytes probe = Sign{.allowed = {r.credential}, .up = false}.wire();
+    w.key.request(1, probe);
+    ASSERT_EQ(w.held.size(), 1u);
+    EXPECT_TRUE(w.answers.empty());
+    w.key.cancel(1);
+    EXPECT_EQ(w.last().status, Ctap::Cancelled) << "the browser that stops it hears so";
+    // The channel goes on: the answer of the first probe comes while another request waits.
+    w.key.request(1, Sign{.allowed = {Bytes(32, 5)}, .up = false}.wire());
+    ASSERT_EQ(w.held.size(), 2u);
+    w.held[0]();
+    EXPECT_TRUE(w.answers.empty()) << "that was for the request before";
+    w.held[1]();
+    ASSERT_EQ(w.answers.size(), 1u);
+    EXPECT_EQ(w.last().status, Ctap::NoCredentials);
+    // Two channels: each has its own.
+    w.held.clear();
+    w.key.request(1, probe);
+    w.key.request(2, probe);
+    w.key.cancel(1);
+    EXPECT_EQ(w.last().channel, 1u);
+    w.held[1]();
+    ASSERT_EQ(w.answers.size(), 1u);
+    EXPECT_EQ(w.answers[0].channel, 2u);
+    EXPECT_EQ(w.last().status, Ctap::Ok);
+    // Nobody is there any more.
+    w.held.clear();
+    w.key.request(1, probe);
+    w.key.reset();
+    w.held[0]();
+    EXPECT_TRUE(w.answers.empty());
+}
+
 TEST(Authenticator, ASecondPasskeyForAnAccountTakesTheFirstOnesPlace)
 {
     World w;
@@ -632,19 +724,70 @@ TEST(Authenticator, AProgramThatAsksAgainAndAgainWaitsLongerAndLonger)
     EXPECT_EQ(refuseOnce(), 0u) << "a real sign-in clears it";
 }
 
+TEST(Authenticator, AWindowThatHadToWaitNeedsAnOpenSessionToo)
+{
+    World w;
+    make(w);
+    std::uint8_t n = 0;
+    const auto refuseAll = [&] {
+        for (int i = 0; i < Authenticator::kFreeFailures; ++i) {
+            w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+            w.click(std::nullopt);
+        }
+        w.answers.clear();
+        w.questions.clear();
+    };
+    refuseAll();
+    w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+    ASSERT_TRUE(w.questions.empty()) << "it waits";
+    w.open = false;
+    w.wait(Authenticator::kFirstDelayMs);
+    EXPECT_TRUE(w.questions.empty()) << "locked meanwhile: no window";
+    EXPECT_EQ(w.last().status, Ctap::OperationDenied);
+    EXPECT_FALSE(w.key.busy());
+    w.open = true;
+    w.now += Authenticator::kForgetFailuresMs;
+    refuseAll();
+    w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+    w.open = false;
+    w.wait(Authenticator::kFirstDelayMs / 2);
+    w.open = true;
+    w.wait(Authenticator::kFirstDelayMs / 2);
+    EXPECT_EQ(w.questions.size(), 1u) << "open again when its turn comes";
+}
+
+// Firefox, several keys: "which one?". The word of Firefox's empty PIN proof.
+static Bytes blink(bool pin)
+{
+    cbor::Writer w;
+    w.map(pin ? 5 : 4).number(1).bytes(kHash).number(2).map(1).text("id").text("make.me.blink");
+    w.number(3).map(1).text("id").bytes(Bytes{0}).number(4).array(1).map(2).text("alg").number(-7).text("type").text("public-key");
+    if (pin)
+        w.number(8).bytes({});
+    Bytes m{0x01};
+    m.insert(m.end(), w.data().begin(), w.data().end());
+    return m;
+}
+
+// It remembers "nothing here" for as many channels as there can be, and no more.
+TEST(Authenticator, RemembersABoundedNumberOfChannels)
+{
+    World w;
+    const std::uint32_t last = std::uint32_t(CtapHid::kMaxChannels) + 1;
+    for (std::uint32_t channel = 1; channel <= last; ++channel)
+        w.key.request(channel, Sign{.allowed = {Bytes(32, 5)}, .up = false}.wire());
+    EXPECT_EQ(w.answers.size(), last);
+    for (const std::uint32_t known : {last, 2u}) {
+        w.key.request(known, blink(true));
+        EXPECT_TRUE(w.questions.empty()) << "nothing was here for channel " << known;
+        w.key.cancel(known);
+    }
+    w.key.request(1, blink(true));
+    EXPECT_EQ(w.questions.size(), 1u) << "the oldest one is forgotten";
+}
+
 TEST(Authenticator, KnowsTheRequestsThatOnlyWantATouch)
 {
-    // Firefox, several keys: "which one?". The word of Firefox's empty PIN proof.
-    const auto blink = [](bool pin) {
-        cbor::Writer w;
-        w.map(pin ? 5 : 4).number(1).bytes(kHash).number(2).map(1).text("id").text("make.me.blink");
-        w.number(3).map(1).text("id").bytes(Bytes{0}).number(4).array(1).map(2).text("alg").number(-7).text("type").text("public-key");
-        if (pin)
-            w.number(8).bytes({});
-        Bytes m{0x01};
-        m.insert(m.end(), w.data().begin(), w.data().end());
-        return m;
-    };
     World w;
     w.key.request(1, {0x04});
     w.key.request(1, blink(true));
