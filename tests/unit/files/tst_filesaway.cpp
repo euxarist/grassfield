@@ -9,6 +9,7 @@
 #include "workmarker.h"
 
 #include <QCoreApplication>
+#include <QDBusError>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusUnixFileDescriptor>
@@ -55,11 +56,12 @@ class Service : public QDBusVirtualObject
 public:
     std::function<QVariant(const QDBusMessage &)> answer;
     QList<QDBusMessage> calls;
+    bool refuses = false; // an error instead of the answer
     QString introspect(const QString &) const override { return QString(); }
     bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override
     {
         calls << message;
-        connection.send(message.createReply(answer(message)));
+        connection.send(refuses ? message.createErrorReply(QDBusError::AccessDenied, QStringLiteral("no")) : message.createReply(answer(message)));
         return true;
     }
 };
@@ -111,6 +113,35 @@ TEST(FilesAway, TheSleepLockIsHeldWhileAnOperationRunsAndNoLonger)
         ASSERT_TRUE(waitFor([&] { return logind.calls.size() == 2; }));
         waitFor([] { return false; }, 100);
         EXPECT_FALSE(block.held());
+    }
+    ::close(ends[0]);
+    ::close(ends[1]);
+}
+
+// Seen on the bench: a logind that refuses (no active session) was asked again at every publication of the rows, twice a second.
+TEST(FilesAway, ALogindThatRefusesIsNotAskedAtEveryStep)
+{
+    int ends[2];
+    ASSERT_EQ(::pipe(ends), 0);
+    Service logind;
+    logind.answer = [&](const QDBusMessage &) { return QVariant::fromValue(QDBusUnixFileDescriptor(ends[1])); };
+    logind.refuses = true;
+    OnTheBus there(&logind, QStringLiteral("org.grassfield.Test.login1"));
+    if (!there.ok)
+        GTEST_SKIP() << "no session bus";
+    {
+        SleepBlock block(QDBusConnection::sessionBus(), QStringLiteral("org.grassfield.Test.login1"));
+        for (int step = 0; step < 10; ++step) {
+            block.hold(true);
+            waitFor([] { return false; }, 30);
+        }
+        EXPECT_EQ(logind.calls.size(), 1) << "refused: not asked again at once";
+        EXPECT_FALSE(block.held());
+        block.hold(false); // the next operation starts afresh
+        logind.refuses = false;
+        block.hold(true);
+        EXPECT_TRUE(waitFor([&] { return block.held(); }));
+        EXPECT_EQ(logind.calls.size(), 2);
     }
     ::close(ends[0]);
     ::close(ends[1]);

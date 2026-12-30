@@ -2,6 +2,7 @@
 
 #include <QDBusConnection>
 #include <QDBusUnixFileDescriptor>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QString>
 
@@ -42,4 +43,5 @@ private:
     QDBusUnixFileDescriptor m_lock;
     bool m_wanted = false;
     bool m_asking = false;
+    QElapsedTimer m_refused; // since logind's last refusal in this operation
 };
