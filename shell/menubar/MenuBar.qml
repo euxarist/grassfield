@@ -2298,6 +2298,7 @@ Scope {
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
                                 font.weight: Tokens.typographyMenuWeight
+                                font.features: {"tnum": 1}
                             }
                         }
 
