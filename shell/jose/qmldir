@@ -1,5 +1,6 @@
 module qs.jose
 singleton Jose 1.0 Jose.qml
+Affairs 1.0 Affairs.qml
 Aloud 1.0 Aloud.qml
 JosePanel 1.0 JosePanel.qml
 Selected 1.0 Selected.qml

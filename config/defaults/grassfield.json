@@ -235,7 +235,12 @@
     }
   },
   "jose": {
-    "readAloud": false
+    "readAloud": false,
+    "looksIn": {
+      "memos": false,
+      "messages": false,
+      "notifications": false
+    }
   },
   "agents": {
     "enabled": false

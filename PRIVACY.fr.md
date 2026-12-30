@@ -66,6 +66,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Un mémo que vous demandez à José d'écrire** : va de lui aux Mémos sur cet ordinateur, et y est gardé comme les autres.
 - **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
   n'est interrogé quand elle se lance.
+- **Vos mémos, messages et notifications** : José n'y cherche que si vous le permettez, un interrupteur pour chacun, éteint au départ, et seulement quand vous appuyez sur Chercher dans mes affaires. Ils sont lus sur cet ordinateur, à ce
+  moment-là. Les passages qui ont les mots de votre question sont montrés, et partent avec elle vers le modèle de cet ordinateur, jamais vers un service sur internet. Rien n'en est gardé.
 - **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.
 - **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit.
   Où cet outil envoie ce qu'il entend est écrit dans ses propres règles.

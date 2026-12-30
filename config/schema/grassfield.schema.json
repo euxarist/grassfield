@@ -1911,6 +1911,28 @@
           "type": "boolean",
           "default": false,
           "description": "José's answers are read aloud once they are whole, by the voices of this computer (speech-dispatcher; Settings > Search > José)."
+        },
+        "looksIn": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What José may look through when the person asks him to, for a model of this computer only (ADR-0113 D-11, docs/specs/jose.md section 9).",
+          "properties": {
+            "memos": {
+              "type": "boolean",
+              "default": false,
+              "description": "The memos of Grassfield Memos."
+            },
+            "messages": {
+              "type": "boolean",
+              "default": false,
+              "description": "The messages of the phones that Connect gives."
+            },
+            "notifications": {
+              "type": "boolean",
+              "default": false,
+              "description": "The notifications that are in the Feed."
+            }
+          }
         }
       }
     },

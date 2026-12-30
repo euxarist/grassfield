@@ -134,6 +134,13 @@ ShellRoot {
             root.check("what the file says about the question is shown: " + Jose.chosenTitle, root.named("josePassages", null).visible && Jose.chosenQuotes.length > 0 && Jose.chosenQuotes[0].text.indexOf("deposit") >= 0);
             root.check("and the panel stays on the display", panel.height + Tokens.menubarHeight <= 768);
         }},
+        {name: "affairs", set: () => {
+            Jose.last = null;
+            Jose.given = {kind: "own", name: "My things", path: "", file: root.things(), text: "", words: 1240, start: "Memos, Messages, Notifications"};
+            Jose.draft = "when does the plumber come";
+        }, look: () => {
+            root.check("what they say about the question is shown, for this computer alone: " + JSON.stringify(Jose.chosenQuotes), root.named("josePassages", null).visible && Jose.chosenQuotes.map(q => q.head).join() === "1 · Messages,2 · Memo" && Jose.to === "");
+        }},
         {name: "cited", set: () => {
             Jose.draft = "";
             Jose.last = root.exchange({asked: "When is the deposit paid?", given: {name: "Lease of the house.pdf", words: 4210, text: "", passages: {passages: []}}, text: "On the first day of the lease [1].", quotesTitle: "What the answer cites:",
@@ -163,6 +170,13 @@ ShellRoot {
             pages.push(Array.from({length: 8}, (x, i) => "Clause " + n + "." + (i + 1) + " says that the party of the first part keeps the lawn, the hedge and the shed of the house in good order.").join("\n"));
         pages[6] += "\n\nThe deposit\nA deposit of 1 280 € is paid on the first day, and given back within a month of the last one.";
         const file = Passages.open({kind: "pdf", pages: pages, whole: true});
+        while (!Passages.read(file, 100)) {}
+        return file;
+    }
+
+    function things(): var {
+        const file = Passages.openOwn([{from: "Messages", head: "With Ana, Sunday, December 27, 2026", text: "Ana, 14:05: The plumber comes on Tuesday at five\nMe, 14:06: I will be there"},
+            {from: "Memo", head: "Saturday, December 19, 2026", text: "Plumber: 01 55 50 10 00, ask for the bill"}, {from: "Notification", head: "Bank, Friday, December 18, 2026, 09:12", text: "Your card was paid\n12 €"}]);
         while (!Passages.read(file, 100)) {}
         return file;
     }

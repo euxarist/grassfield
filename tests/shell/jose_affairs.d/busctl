@@ -1,0 +1,44 @@
+#!/usr/bin/python3 -I
+"""Stands in for busctl, and for grassfield-connect behind it, in jose_affairs.sh. Each phone is a case: "pixel" gives its messages little by little, "iphone" (an address) has one conversation,
+"slow" never answers, "off" is not allowed here. What was asked goes to $GF_BUS_SEEN."""
+import json
+import os
+import sys
+
+args = sys.argv[1:]
+with open(os.environ["GF_BUS_SEEN"], "a", encoding="utf-8") as seen:
+    seen.write(json.dumps(args) + "\n")
+flags = [a for a in args if a.startswith("--")]
+words = [a for a in args if not a.startswith("--")]
+if "--auto-start=no" not in flags or words[:4] != ["call", "org.grassfield.Connect1", "/org/grassfield/Connect1", "org.grassfield.Connect1"]:
+    sys.exit(1)
+method, phone = words[4], words[6]
+DAY = 86400000
+SUNDAY = 1798371900000
+ANA = [{"name": "Ana", "number": "+15550100"}]
+
+
+def line(number, when, text, state="received", **more):
+    return dict({"number": number, "date": when, "text": text, "state": state, "parts": [{"thumbnail": "QUJD"}]}, **more)
+
+
+if method == "Conversations":
+    said = {"pixel": {"state": "ready", "threads": [dict(line(9, SUNDAY + DAY, "See you then"), thread=7, people=ANA), dict(line(3, SUNDAY, "Only this one"), thread=8, people=[{"name": "", "number": "+15550111"}])]},
+            "slow": {"state": "waiting", "threads": []}, "off": {"state": "off", "threads": []},
+            "AA:BB:CC:00:11:22": {"state": "ready", "threads": [dict(line(1, SUNDAY - DAY, "The violin is mended"), thread=4611686018427387904, people=[{"name": "Zoé", "number": "z@example.org"}])]}}.get(phone)
+elif method == "Conversation" and phone == "pixel" and words[5] == "sxi" and words[7] == "7":
+    # Two of its messages come at the second time it is asked.
+    count = os.environ["GF_BUS_SEEN"] + ".asked"
+    again = os.path.exists(count)
+    open(count, "w").close()
+    there = [line(1, SUNDAY, "The plumber comes on Tuesday at five"), line(2, SUNDAY + 60000, "I will be there", "sent")] if again else []
+    said = {"thread": 7, "people": ANA, "messages": there + [line(9, SUNDAY + DAY, "See you then")], "more": not again}
+elif method == "Conversation" and words[7] == "8":
+    said = {}
+elif method == "Conversation":
+    said = {"thread": int(words[7]), "messages": [line(1, SUNDAY - DAY, "The violin is mended")], "more": False}
+else:
+    sys.exit(1)
+if said is None:
+    sys.exit(1)
+print(json.dumps({"type": "s", "data": [json.dumps(said)]}))

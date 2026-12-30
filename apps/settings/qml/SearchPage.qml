@@ -242,6 +242,21 @@ SettingsPage {
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
     headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a model that is not on it.")
 
+    // One of the person's own affairs that José may look through.
+    component ThingsRow: SettingsRow {
+        id: things
+
+        property string key: ""
+
+        visible: root.askOn
+
+        Toggle {
+            accessibleName: things.title
+            checked: root.store.value(things.key) === true
+            onToggled: c => root.store.set(things.key, c)
+        }
+    }
+
     // One kind of result: its symbol, its name and its switch (a row of the one anatomy, SettingsRow).
     component ResultRow: SettingsRow {
         id: result
@@ -377,6 +392,26 @@ SettingsPage {
                 checked: root.aloudOn
                 onToggled: c => root.store.set("jose.readAloud", c)
             }
+        }
+
+        // His search through the person's own affairs (ADR-0113 D-11; docs/specs/jose.md section 9): a model of this computer alone.
+        ThingsRow {
+            place: "affairs"
+            key: "jose.looksIn.memos"
+            title: qsTr("Look Through My Memos")
+            subtitle: qsTr("José reads them when you press Look Through My Things in his panel, and only then. What he finds goes to a model of this computer, never to a service on the internet.")
+        }
+
+        ThingsRow {
+            key: "jose.looksIn.messages"
+            title: qsTr("Look Through My Messages")
+            subtitle: qsTr("Those of a phone whose messages you allowed in Connect: the end of the latest conversations.")
+        }
+
+        ThingsRow {
+            key: "jose.looksIn.notifications"
+            title: qsTr("Look Through My Notifications")
+            subtitle: qsTr("Those that are still in the Feed. An app that never shows its text there is left out.")
         }
 
         SettingsRow {

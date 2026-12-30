@@ -597,6 +597,10 @@ Scope {
     readonly property bool searchAskServicesCodex: read("search.askServices.codex")
     // José (ADR-0113): what is read aloud.
     readonly property bool joseReadAloud: read("jose.readAloud")
+    // What he may look through when he is asked to (docs/specs/jose.md section 9).
+    readonly property bool joseLooksInMemos: read("jose.looksIn.memos")
+    readonly property bool joseLooksInMessages: read("jose.looksIn.messages")
+    readonly property bool joseLooksInNotifications: read("jose.looksIn.notifications")
     // Act (ADR-0094 D-4): the session answers the person's own agent.
     readonly property bool agentsEnabled: read("agents.enabled")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the

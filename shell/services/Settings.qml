@@ -208,6 +208,9 @@ Singleton {
     readonly property bool searchAskServicesClaude: store.searchAskServicesClaude
     readonly property bool searchAskServicesCodex: store.searchAskServicesCodex
     readonly property bool joseReadAloud: store.joseReadAloud
+    readonly property bool joseLooksInMemos: store.joseLooksInMemos
+    readonly property bool joseLooksInMessages: store.joseLooksInMessages
+    readonly property bool joseLooksInNotifications: store.joseLooksInNotifications
     readonly property bool agentsEnabled: store.agentsEnabled
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind

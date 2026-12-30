@@ -35,18 +35,22 @@ Singleton {
     property var past: []
     property var last: null
     // A text that goes with the next question, null for none: {kind (Models.js), text, name, words, start}, and for a file {path, file (its passages, Passages.js; null while it is read)}.
+    // The person's own affairs (Affairs.qml) are such a file, with no path.
     property var given: null
     onGivenChanged: {
         if (root.given === null || root.given.path === undefined)
             fileText.stop();
+        if (!root.ofAffairs)
+            affairs.stop();
     }
+    readonly property bool ofAffairs: root.given !== null && root.given.path === ""
     readonly property bool ofFile: root.given !== null && root.given.path !== undefined
     readonly property bool reading: root.ofFile && root.given.file === null
     // The passages of the file that go with what is typed (Passages.choose), null without a file that is read.
     readonly property var chosen: {
         const file = root.ofFile ? root.given.file : null;
         const typed = Details.cleanText(root.draft).trim();
-        return file === null ? null : typed === "" && file.length > Texts.MAX_TEXT ? {passages: [], how: "someFirst", more: false} : Passages.choose(file, typed, root.turn);
+        return file === null ? null : typed === "" && (root.ofAffairs || file.length > Texts.MAX_TEXT) ? {passages: [], how: root.ofAffairs ? "ownFirst" : "someFirst", more: false} : Passages.choose(file, typed, root.turn);
     }
     // How many times the person asked for the passages that come after the first ones.
     property int turn: 0
@@ -122,7 +126,13 @@ Singleton {
             pasteCommand: qsTr("Paste the Command", "a button: writes the command in the terminal, without running it"),
             copyCommand: qsTr("Copy the Command"),
             all: qsTr("The whole file goes with your question."),
-            someFirst: qsTr("Type a question: what the file says about it shows here, and goes with it.")
+            someFirst: qsTr("Type a question: what the file says about it shows here, and goes with it."),
+            ownFirst: qsTr("Type a question: what they say about it shows here, and only that goes with it."),
+            none: qsTr("None of them has these words."),
+            affairs: qsTr("My things"),
+            looking: qsTr("Looking through them…"),
+            empty: qsTr("There is nothing there yet."),
+            late: qsTr("A phone did not say everything in time: some messages may be missing.")
         })
 
     // ---- opening and folding -----------------------------------------------------------------------------------------------------------
@@ -145,6 +155,9 @@ Singleton {
     onOpenChanged: {
         if (!root.open) {
             root.offered = null;
+            // What was read of their affairs goes with the panel.
+            if (root.ofAffairs)
+                root.given = null;
             root.note = "";
             root.frontAppId = "";
             selected.drop();
@@ -219,11 +232,42 @@ Singleton {
         id: fileText
         onOpened: file => {
             if (root.reading)
-                root.given = Object.assign({}, root.given, {file: file, words: file.words, start: Logic.start(file.passages[0]?.text ?? "")});
+                root.given = Object.assign({}, root.given, {file: file, words: file.words, start: root.ofAffairs ? affairs.places : Logic.start(file.passages[0]?.text ?? "")});
         }
         onRefused: why => {
             root.given = null;
             root.note = fileText.words[why];
+        }
+    }
+
+    // ---- the person's own affairs (ADR-0113 D-11): their memos, messages and notifications, those they let him look through. A model of this computer only, and only the passages
+    // that hold the words of the question, which the panel shows before anything is asked --------------------------------------------------------------------------------------
+
+    readonly property alias places: affairs.places
+    readonly property bool looksThrough: affairs.on && !root.ofAffairs && Models.takes("own", "")
+
+    function lookThrough(): void {
+        if (!root.looksThrough || !root.open || SessionState.refuses(root.kind))
+            return;
+        root.offered = null;
+        root.note = "";
+        root.given = {kind: "own", name: root.words.affairs, path: "", file: null, text: "", words: 0, start: root.words.looking};
+        affairs.look();
+    }
+
+    Affairs {
+        id: affairs
+        // One of them turned off, or a phone gone: what was read before that is dropped.
+        onPlacesChanged: if (root.ofAffairs)
+            root.given = null
+        onCame: (items, late) => {
+            if (!root.ofAffairs || !root.reading)
+                return;
+            root.note = items.length === 0 && !late ? root.words.empty : late ? root.words.late : "";
+            if (items.length === 0)
+                root.given = null;
+            else
+                fileText.open(Passages.openOwn(items));
         }
     }
 
@@ -339,7 +383,7 @@ Singleton {
     }
 
     function refused(): bool {
-        return !root.able || root.waiting || root.reading || root.tooSoon(root.placeSince) || SessionState.refuses(root.kind);
+        return !root.able || root.waiting || root.reading || root.chosen?.how === "none" || root.tooSoon(root.placeSince) || SessionState.refuses(root.kind);
     }
 
     function ask(): void {
@@ -351,7 +395,8 @@ Singleton {
         e.kind = root.subject;
         if (chosen !== null) {
             // The request as it was measured (docs/specs/text-commands.md section 7), without the fixed instruction. A later question chooses its own passages.
-            e.body = Passages.request(asked, chosen.passages, Texts.own(Qt.locale().name));
+            const mine = Texts.own(Qt.locale().name);
+            e.body = root.ofAffairs ? Passages.requestOwn(asked, chosen.passages, mine, affairs.day(Date.now()), affairs.words.me) : Passages.request(asked, chosen.passages, mine);
             e.given = {name: given.name, words: given.words, text: fileText.quotes(chosen, null).map(q => q.head + "\n" + q.text).join("\n\n"), passages: chosen};
             e.brief = false;
         } else if (given !== null) {

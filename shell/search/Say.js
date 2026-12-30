@@ -120,12 +120,15 @@ note: the paint is called Oat Milk -> {"possible": true, "actions": [{"action": 
 écris quelque part que le chat a mangé -> {"possible": true, "actions": [{"action": "memo", "value": "le chat a mangé"}]}
 remember: blue key, second shelf -> {"possible": true, "actions": [{"action": "memo", "value": "blue key, second shelf"}]}
 memo: mute the phone before the film -> {"possible": true, "actions": [{"action": "memo", "value": "mute the phone before the film"}]}
+write this down, close the gate at six -> {"possible": true, "actions": [{"action": "memo", "value": "close the gate at six"}]}
 montre-moi mes musiques et coupe le son -> {"possible": true, "actions": [{"action": "folder", "value": "music"}, {"action": "mute", "value": "on"}]}
+my videos in front and Calendar on the left half -> {"possible": true, "actions": [{"action": "folder", "value": "videos"}, {"action": "place", "value": "left", "app": "Calendar"}]}
 snap just this corner -> {"possible": true, "actions": [{"action": "capture", "value": "area"}]}
 quelle est la couleur de ce bouton, à la pipette -> {"possible": true, "actions": [{"action": "capture", "value": "color"}]}
 combien de pixels entre ces deux lignes -> {"possible": true, "actions": [{"action": "capture", "value": "ruler"}]}
 let me scribble over the screen -> {"possible": true, "actions": [{"action": "capture", "value": "draw"}]}
 open the Recipes folder -> {"possible": false, "actions": []}
+find the contract in my downloads -> {"possible": false, "actions": []}
 wake me at 7 -> {"possible": false, "actions": []}
 throw away my old videos -> {"possible": false, "actions": []}
 take a picture of the screen and send it to Ana -> {"possible": false, "actions": []}`;
@@ -229,6 +232,35 @@ function _valid(a, text) {
     return VALUES[a.action].indexOf(a.value) >= 0 || a.action === "volume" && Number.isInteger(a.value) && a.value >= 0 && a.value <= 100;
 }
 
+// The words that name each folder, without their accents. A model shows the nearest of the eight for a folder of another name ("the Work folder"): one that the request does not
+// name is not shown.
+const FOLDER_WORDS = {
+    home: /\b(home|personal|personnel|perso|maison|accueil)\b/,
+    desktop: /\b(desktop|bureau)\b/,
+    documents: /\b(documents?|docs?)\b/,
+    downloads: /\b(download|telecharge)/,
+    pictures: /\b(pictures?|pics?|photos?|images?)\b/,
+    music: /\b(music|musiques?|songs?|chansons?|mp3s?|morceaux)\b/,
+    videos: /\b(videos?|films?|movies?|clips?)\b/,
+    trash: /\b(trash|bin|garbage|rubbish|corbeille|poubelle)\b/
+};
+
+function _names(folder, text) {
+    return FOLDER_WORDS[folder].test(text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+}
+
+// The folder that `word` is, as a person says it ("my pictures", "le dossier images"): "" for a word that says more, or another thing.
+function _folderOf(word) {
+    const bare = word.toLowerCase().replace(/^(?:the|my|le|la|les|mon|ma|mes)\s+/, "").replace(/^dossier\s+|\s+folder$/, "");
+    return /^\S+$/.test(bare) ? APP_VALUES.folder.find(f => _names(f, bare)) ?? "" : "";
+}
+
+// A request that begins with "note:" is a memo of what follows, whatever a model makes of these words: they can name something to do. "" when it does not begin so.
+function noted(text) {
+    const m = /^(?:notes?|note to self|memo|m\u00e9mo|remember|retiens|rappelle-toi|\u00e0 noter|\u00e0 retenir)(?: this| that| \u00e7a| ceci)?\s*:\s*(\S.*)$/i.exec(text);
+    return m === null ? "" : m[1].trim();
+}
+
 function _meant(a) {
     return Object.prototype.hasOwnProperty.call(MEANS, a.value) && a.action !== "open" && a.action !== "memo" ? Object.assign({}, a, {value: MEANS[a.value]}) : a;
 }
@@ -249,6 +281,11 @@ function read(answer, text) {
         return {bad: "too many actions"};
     if (!msg.actions.every(a => _valid(a, text)))
         return {bad: "an unknown action or value"};
+    const kept = text === undefined ? "" : noted(text);
+    if (kept !== "" && !(msg.possible && msg.actions.some(a => a.action === "memo")))
+        return {actions: [{action: "memo", value: kept}]};
+    if (text !== undefined && msg.actions.some(a => a.action === "folder" && !_names(a.value, text)))
+        return {no: true};
     return msg.possible && msg.actions.length > 0 ? {actions: msg.actions.map(_meant)} : {no: true};
 }
 
@@ -281,8 +318,9 @@ function steps(actions, ctx) {
             if (page !== undefined)
                 return {step: {action: "settings", value: page}};
             // "Open my pictures" can come back as an app too, where the request knows the folders.
-            if (ctx.inApps === true && Steps.ACTIONS.folder.values.indexOf(asked) >= 0)
-                return {step: {action: "folder", value: asked}};
+            const folder = ctx.inApps === true ? _folderOf(word) : "";
+            if (folder !== "")
+                return {step: {action: "folder", value: folder}};
         }
         if (found.app === undefined)
             return {word: word, several: found.several ?? []};

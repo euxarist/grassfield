@@ -155,6 +155,25 @@ TestCase {
         verify(aloud().visible, "a service does");
     }
 
+    // What José may look through (ADR-0113 D-11): nothing as shipped, one switch each, and no row without a model of this computer.
+    function test_looksIn_data() {
+        return [{tag: "memos", title: "Look Through My Memos"}, {tag: "messages", title: "Look Through My Messages"}, {tag: "notifications", title: "Look Through My Notifications"}];
+    }
+
+    function test_looksIn(data) {
+        const t = make([twoModels]);
+        verify(row(t, data.title).visible);
+        const toggle = named(t.page.contentItem, data.title);
+        verify(!toggle.checked, "off as shipped");
+        toggle.toggled(true);
+        const e = {};
+        e["jose.looksIn." + data.tag] = true;
+        compare(last(t.store), e);
+        t.store.set("search.localModel.enabled", false);
+        t.store.set("search.askServices.claude", true);
+        verify(!row(t, data.title).visible, "a service never gets them");
+    }
+
     function test_askSwitch() {
         const t = make([twoModels]);
         tryVerify(() => row(t, "Model").visible);

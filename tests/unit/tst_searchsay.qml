@@ -179,7 +179,7 @@ TestCase {
             {tag: "an empty memo", actions: [{action: "memo", value: " "}], text: text, steps: null},
             {tag: "a memo that is no text", actions: [{action: "memo", value: 4512}], text: text, steps: null},
             {tag: "a folder it has not", actions: [{action: "folder", value: "taxes"}], text: text, steps: null},
-            {tag: "a tool", actions: [{action: "capture", value: "window"}], text: text, steps: ["capture window"]},
+            {tag: "a tool", actions: [{action: "capture", value: "window"}], text: "a picture of this window", steps: ["capture window"]},
             {tag: "the word start in a memo stays", actions: [{action: "memo", value: "start"}], text: "note start", steps: ["memo start"]},
             {tag: "not in the request, not in the answer", actions: [{action: "folder", value: "downloads"}], text: undefined, steps: null}
         ];
@@ -195,10 +195,42 @@ TestCase {
         }
     }
 
+    // The nearest of the eight folders is not the one the person named.
+    function test_aFolderIsNamed_data() {
+        const d = (text, folder, shown) => ({tag: text, text: text, folder: folder, shown: shown});
+        return [d("open the Recipes folder", "documents", false), d("le dossier Impôts", "home", false), d("affiche mes téléchargements", "downloads", true), d("open the bin", "trash", true),
+            d("le BUREAU stp", "desktop", true), d("mon dossier perso", "home", true), d("robin's folder", "trash", false), d("mes vidéos", "videos", true)];
+    }
+
+    function test_aFolderIsNamed(data) {
+        const said = Say.read(answer([{action: "folder", value: data.folder}, {action: "mute", value: "on"}]), data.text);
+        compare(said.bad, undefined);
+        compare(said.actions !== undefined, data.shown, "all of it, or nothing");
+    }
+
+    // What begins with "note:" is kept, whatever the model makes of the words after it.
+    function test_noted_data() {
+        const d = (text, words) => ({tag: text, text: text, words: words});
+        return [d("Note: open the shutters", "open the shutters"), d("note : fermer le volet", "fermer le volet"), d("retiens ça : casier 4", "casier 4"), d("Mémo : 12 œufs", "12 œufs"),
+            d("note the volume", ""), d("open a note: dark mode", ""), d("note:", ""), d("notebook: dark", "")];
+    }
+
+    function test_noted(data) {
+        compare(Say.noted(data.text), data.words);
+        const other = [{action: "appearance", value: "dark"}];
+        const kept = [{action: "memo", value: data.words}];
+        compare(Say.read(answer(other), data.text).actions, data.words === "" ? other : kept);
+        compare(Say.read("{\"possible\": false, \"actions\": []}", data.text), data.words === "" ? {no: true} : {actions: kept});
+        compare(Say.read(answer(other), undefined).actions, other, "only where memos are offered");
+    }
+
     // "Open my pictures" that comes back as an app no one has: the folder, where the request was the longer one.
     function test_aFolderReadAsAnApp() {
         const open = word => [{action: "open", value: word, app: ""}];
         compare(Say.steps(open("pictures"), Object.assign(ctx(), {inApps: true}))[0].step, {action: "folder", value: "pictures"});
+        for (const [word, folder] of [["mes images", "pictures"], ["Téléchargements", "downloads"], ["le dossier vidéos", "videos"], ["my Documents folder", "documents"]])
+            compare(Say.steps(open(word), Object.assign(ctx(), {inApps: true}))[0].step, {action: "folder", value: folder});
+        verify(Say.steps(open("photos of Ana"), Object.assign(ctx(), {inApps: true}))[0].step === undefined);
         verify(Say.steps(open("pictures"), ctx())[0].step === undefined);
         verify(Say.steps(open("taxes"), Object.assign(ctx(), {inApps: true}))[0].step === undefined);
     }

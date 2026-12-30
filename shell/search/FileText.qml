@@ -56,6 +56,13 @@ Scope {
         deadline.restart();
     }
 
+    // A file that is not read from the disk (Passages.openOwn): cut and counted as the others, then `opened`.
+    function open(file: var): void {
+        root.stop();
+        cutter.file = file;
+        cutter.start();
+    }
+
     // What is still being read is given up.
     function stop(): void {
         deadline.stop();
@@ -69,7 +76,7 @@ Scope {
     // The passages `numbers` of `from` (Passages.choose; all of them for null), each under its number and its place.
     function quotes(from: var, numbers: var): var {
         return from.passages.map((p, i) => ({
-                    head: p.page > 0 ? root.words.page.arg(i + 1).arg(p.page) : p.line > 0 ? root.words.line.arg(i + 1).arg(p.line) : String(i + 1),
+                    head: p.own ? (i + 1) + " · " + p.own.from : p.page > 0 ? root.words.page.arg(i + 1).arg(p.page) : p.line > 0 ? root.words.line.arg(i + 1).arg(p.line) : String(i + 1),
                     text: p.text
                 })).filter((q, i) => numbers === null || numbers.indexOf(i + 1) >= 0);
     }

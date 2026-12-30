@@ -145,6 +145,30 @@ Off as shipped: Settings > Search > José, **Read Answers Aloud** (`jose.readAlo
 Verified on 2026-12-30 with speech-dispatcher 0.12.1 and espeak-ng 1.52 over a silent PipeWire output: a French and an English voice, one sentence after the other, silence 40 ms after it is asked. **Not verified**: how it sounds, on a real
 computer.
 
+## 9. The person's own affairs: Look Through My Things (ADR-0113 D-11; `shell/jose/Affairs.qml`, `Affairs.js`, `affairs.py`)
+Off as shipped, one switch each in Settings > Search > José: memos (`jose.looksIn.memos`), messages (`jose.looksIn.messages`), notifications (`jose.looksIn.notifications`). With one of them on and a model of this computer, the panel has the
+button **Look Through My Things**. There is no calendar: Grassfield has no app for one.
+
+- **Only when the button is pressed.** They are read once. Nothing is indexed ahead, nothing is written, and what was read goes when the panel folds, when it is taken away, or when a switch is turned off.
+- **By words.** The passages that hold the words of the question, or words close to them, show while the person types, newest first between two that are worth the same. Only these go with the question. When none has them, the panel says so and nothing
+  can be asked: neither the whole nor the newest is ever sent in their place.
+- **To a model of this computer alone** (kind `own`, Q-180): with a service chosen, the panel changes to the model of this computer and says it; with none, there is no button. The answer stands over the passages it cites.
+
+| What | Read from | How much |
+|---|---|---|
+| Memos | `memos.json`, only read; a file that is a link, a pipe or no memo file gives nothing | the 300 changed last |
+| Messages | `grassfield-connect`, for each phone whose messages are allowed (`docs/specs/messages.md`); it is not started for this | the end (40 messages) of the 12 latest conversations of a phone, by days |
+| Notifications | the Feed | those that are there; not those of an app that never shows its text |
+
+- `affairs.py` reads the first two in a process of its own, for six seconds at most and 400,000 characters of each. A phone sends its messages little by little: when it did not say everything in time, the panel says that some may be missing.
+  Its arguments name phones, never a word of the question.
+- A passage says who wrote it and when, for the model as for the person, and the model is told what day it is. What a message asks of its reader is not an order: the request says so, as for a file (`docs/specs/text-commands.md` section 7), and an
+  answer runs nothing.
+- Limits: it is a search by words, so "what did I plan for the weekend" finds nothing without a word that is there. An older message, one the phone has not given, a picture and a voice message are not looked through. `grassfield-connect` keeps in memory the
+  conversations that were asked, as when Messages opens them, until the phone leaves.
+
+**Not measured yet**: how well a model answers over a person's own affairs. The request is that of a file (`docs/specs/text-commands.md` section 7), with another first sentence.
+
 ## 10. Tests
 - `tests/unit/tst_jose.qml` (what goes with a question), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).
 - `tests/shell/search_ask.sh`, `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
@@ -154,8 +178,10 @@ computer.
   `tests/shell/bindings_inprocess.sh`: what the binds send, with the shipped keys and with the person's own.
 - `tests/unit/tst_josealoud.qml` (what is said of an answer), `tests/shell/jose_aloud.sh`: an answer read aloud against a stand-in for `spd-say`: off as shipped, whole, stopped in every way, in two languages, not beside the screen
   reader, a voice that fails; what the voice was asked, word for word.
+- `tests/unit/tst_joseaffairs.qml` (what a memo, a day of messages and a notification become), `tst_searchpassages.qml` (only what holds a word goes), `tests/shell/jose_affairs.sh`: Look Through My Things against stand-ins for busctl and
+  Ollama: nothing as shipped, what goes and what does not, word for word, nothing in the log or on the disk, a phone that does not answer.
 - `tests/shell/jose_apps.sh`: a file, the passages that go with a question and those an answer cites, a text command, what cannot be read, a command over a terminal, a memo; whole request bodies.
   The menus: `tests/unit/tst_filesbrowser.qml`, `tst_previewedit.qml`, `tst_terminalwindow.qml`, `tst_memos.qml`.
 - `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_overlayblur.qml`, `tst_popupkinds.qml`: the popup's own rules.
 
-**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
+**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the messages of a real phone, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.

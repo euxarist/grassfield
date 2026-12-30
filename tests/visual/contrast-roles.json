@@ -144,7 +144,7 @@
     {"file": "shell/overlay/NowPlayingPopover.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "shell/overlay/AgentUsagePopover.qml", "class": "opacity-dynamic", "count": 15},
     {"file": "shell/overlay/WorldClockPopover.qml", "class": "opacity-dynamic", "count": 13},
-    {"file": "shell/jose/JosePanel.qml", "class": "opacity-dynamic", "count": 13},
+    {"file": "shell/jose/JosePanel.qml", "class": "opacity-dynamic", "count": 14},
     {"file": "shell/overlay/SystemStatsPopover.qml", "class": "opacity-dynamic", "count": 10},
     {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/menubar/OngoingCapsule.qml", "class": "opacity-dynamic", "count": 3},

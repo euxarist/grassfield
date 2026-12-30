@@ -89,7 +89,7 @@ their calls: itself, or the one of the same name, or the only one this computer 
 A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
 (`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
 
-`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo`, `Call` and `MessageFile` are what Messages asks; `MessagesChanged(device, thread)` says to ask again. Their
+`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo`, `Call` and `MessageFile` are what Messages asks (José asks the first two when the person lets him look through their messages, `docs/specs/jose.md` section 9); `MessagesChanged(device, thread)` says to ask again. Their
 JSON is in the XML file. They answer `off` or `.Unknown` for a device that is not paired or not allowed.
 
 `SendFiles(id, paths)` takes absolute paths of files and folders that can be read, 500 at most, or refuses them all.

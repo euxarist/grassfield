@@ -58,6 +58,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   on this computer; its name and its place are given to no model. A text taken from Memos or Messages goes only to a model of this computer.
 - **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
 - **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
+- **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you press Look Through My Things. They are read on this computer, at that moment. The passages that
+  hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is kept.
 - **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
 - **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
   what it hears is written in its own rules.

@@ -2059,6 +2059,39 @@
     </message>
 </context>
 <context>
+    <name>Affairs</name>
+    <message>
+        <source>Memos</source>
+        <translation>Mémos</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>Memo</source>
+        <translation>Mémo</translation>
+    </message>
+    <message>
+        <source>Notification</source>
+        <translation>Notification</translation>
+    </message>
+    <message>
+        <source>With %1, %2</source>
+        <comment>over messages; %1: who with, %2: the day</comment>
+        <translation>Avec %1, %2</translation>
+    </message>
+    <message>
+        <source>Me</source>
+        <comment>who wrote a message: the person who reads this</comment>
+        <translation>Moi</translation>
+    </message>
+</context>
+<context>
     <name>AgentRequestPanel</name>
     <message>
         <source>%1 asks for this list: the app and the display of each window, never its title.</source>
@@ -20680,6 +20713,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Type a question: what the file says about it shows here, and goes with it.</source>
         <translation>Tapez une question&#xa0;: ce que le fichier en dit s’affiche ici, et part avec elle.</translation>
     </message>
+    <message>
+        <source>Type a question: what they say about it shows here, and only that goes with it.</source>
+        <translation>Écrivez une question&#xa0;: ce qu’elles en disent s’affiche ici, et cela seul part avec elle.</translation>
+    </message>
+    <message>
+        <source>None of them has these words.</source>
+        <translation>Aucune ne contient ces mots.</translation>
+    </message>
+    <message>
+        <source>My things</source>
+        <translation>Mes affaires</translation>
+    </message>
+    <message>
+        <source>Looking through them…</source>
+        <translation>Recherche en cours…</translation>
+    </message>
+    <message>
+        <source>There is nothing there yet.</source>
+        <translation>Il n’y a encore rien ici.</translation>
+    </message>
+    <message>
+        <source>A phone did not say everything in time: some messages may be missing.</source>
+        <translation>Un téléphone n’a pas tout donné à temps&#xa0;: des messages peuvent manquer.</translation>
+    </message>
 </context>
 <context>
     <name>JosePanel</name>
@@ -20746,6 +20803,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Use the Selected Text (%1)</source>
         <comment>%1: how long, for example 52 words</comment>
         <translation>Utiliser le texte sélectionné (%1)</translation>
+    </message>
+    <message>
+        <source>Look Through My Things</source>
+        <translation>Chercher dans mes affaires</translation>
     </message>
     <message>
         <source>Ask José, or say what to do</source>
@@ -23039,6 +23100,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>josé voice speech read out loud listen</source>
         <translation>josé voix parole lire tout haut écouter</translation>
+    </message>
+    <message>
+        <source>What José May Look Through</source>
+        <translation>Ce que José peut consulter</translation>
+    </message>
+    <message>
+        <source>josé my memos messages notifications look through private</source>
+        <translation>josé mes mémos messages notifications chercher privé</translation>
     </message>
     <message>
         <source>Change My Password</source>
@@ -30653,6 +30722,30 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>José reads each answer once it is whole, with a voice of this computer. Escape stops him.</source>
         <translation>José lit chaque réponse une fois qu’elle est entière, avec une voix de cet ordinateur. Échap l’arrête.</translation>
+    </message>
+    <message>
+        <source>Look Through My Memos</source>
+        <translation>Chercher dans mes mémos</translation>
+    </message>
+    <message>
+        <source>José reads them when you press Look Through My Things in his panel, and only then. What he finds goes to a model of this computer, never to a service on the internet.</source>
+        <translation>José les lit quand vous appuyez sur Chercher dans mes affaires dans son panneau, et seulement alors. Ce qu’il trouve va à un modèle de cet ordinateur, jamais à un service sur internet.</translation>
+    </message>
+    <message>
+        <source>Look Through My Messages</source>
+        <translation>Chercher dans mes messages</translation>
+    </message>
+    <message>
+        <source>Those of a phone whose messages you allowed in Connect: the end of the latest conversations.</source>
+        <translation>Ceux d’un téléphone dont vous avez autorisé les messages dans Connect&#xa0;: la fin des dernières conversations.</translation>
+    </message>
+    <message>
+        <source>Look Through My Notifications</source>
+        <translation>Chercher dans mes notifications</translation>
+    </message>
+    <message>
+        <source>Those that are still in the Feed. An app that never shows its text there is left out.</source>
+        <translation>Celles qui sont encore dans Le Fil. Une app qui n’y montre jamais son texte est laissée de côté.</translation>
     </message>
     <message>
         <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>

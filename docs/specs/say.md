@@ -154,6 +154,8 @@ Three more actions of the closed list. **None deletes, sends or changes anything
   longer request receives it; for every other one the request and the form stay, byte for byte, those of section 1.
 - **A memo holds the person's words.** What the model gives must stand in the sentence, in that order, whatever the case and the spaces; else the whole answer is refused. A model writes nothing of its own on the person's behalf.
 - "Open my pictures" can come back as an app nobody has: it is then the folder of that name.
+- **A folder is shown only when the sentence names it** (`Say.js` FOLDER_WORDS): for "the Work folder" a model answers with the nearest of the eight. Nothing is offered then.
+- **What begins with "note:", "remember:" or "retiens :" is a memo of the words that follow**, whatever the model makes of them (`Say.noted`): they can name something to do.
 - **The words of a memo leave by the standard input** of `grassfield-memos --new`, never in its arguments, which every program of the session can read. When Memos fails, a notice gives the words back.
 - **Kept or by itself**: a list with a memo is not kept (the same words every time are no note), and neither a memo nor a capture runs by itself (`docs/specs/keep.md` section 4).
 - An agent (`docs/specs/act.md`) is offered none of the three.

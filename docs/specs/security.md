@@ -329,6 +329,10 @@ The one path by which a text typed in the shell reaches another program's model.
   (`confineRenderer`: Landlock with reading under /usr only, the same seccomp list, no socket, no program) **before it reads a byte**, and stops when it cannot have it. No descriptor but its
   three, no terminal, no core file, the locale's variables only, 512 MiB, 10 s of CPU, ended with the shell. A hostile document that takes this process can write text to the shell, which cuts and
   cleans it as any other, and nothing else. The name and the folder of the file are never in the request; nothing of it is written or logged.
+- **The person's memos, messages and notifications are read when they press Look Through My Things** (ADR-0113 D-11, `docs/specs/jose.md` section 9), each behind a switch that is off as shipped, never while locked, and no IPC function does it.
+  `shell/jose/affairs.py`, one process, reads `memos.json` (no link, no pipe, 16 MiB at most) and asks `grassfield-connect`, which it does not start, for the phones the person allowed; it writes nothing and its arguments name phones only. The
+  shell keeps what it read in memory until the panel folds. Only the passages that hold a word of the question go, after they were on the screen, and only to a model of this computer that no other program passes on (kind `own`,
+  `shell/search/Models.js`). A message is written by anybody: an order in it can change the answer, and only that. Residual: any program of the session can read the same file and ask the same service.
 - **An order hidden in a file** can change the answer, and only that (the next point but one). What does not show on a page but is in its text, white on white for
   example, is among the passages on the screen before Return (residual: the person may not notice it).
 - **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
@@ -343,7 +347,8 @@ The one path by which a text typed in the shell reaches another program's model.
   `tests/shell/search_explain.sh` and `tests/shell/search_text.sh` (the same for Explain and the text commands),
   `tests/shell/search_screen.sh` (a text on the screen: when it is read, what was sent, what is forgotten),
   `tests/shell/search_file.sh` and `tests/unit/portal/tst_documenttext.cpp` (a found file: the same, and its reader's confinement),
-  `tests/shell/search_say.sh` (what is refused, what was sent, what ran).
+  `tests/shell/search_say.sh` (what is refused, what was sent, what ran),
+  `tests/shell/jose_affairs.sh` (the person's own affairs: when they are read, what was sent, what never is).
 
 ### Ask: a question sent to a service on the internet (ADR-0094 D-2 and D-3; **dedicated review R12 required**)
 The one path by which a text of the person leaves the computer from the shell. `packaging/bin/grassfield-ask`, `shell/search/AskService.js`,

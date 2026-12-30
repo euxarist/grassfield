@@ -385,6 +385,17 @@ FocusScope {
             }
         }
 
+        Button {
+            objectName: "joseLookThrough"
+            visible: Jose.looksThrough
+            text: qsTr("Look Through My Things")
+            Accessible.description: Jose.places
+            onClicked: {
+                Jose.lookThrough();
+                field.focusField(Qt.OtherFocusReason);
+            }
+        }
+
         TextArea {
             id: field
             objectName: "joseField"
@@ -466,7 +477,7 @@ FocusScope {
                 Button {
                     objectName: "joseAsk"
                     visible: Jose.able
-                    enabled: field.text.trim() !== "" && !Jose.waiting && !Jose.reading
+                    enabled: field.text.trim() !== "" && !Jose.waiting && !Jose.reading && Jose.chosen?.how !== "none"
                     primary: enabled && (!Jose.acts || Jose.given !== null)
                     text: qsTr("Ask", "a button: puts the sentence to the model as a question")
                     onClicked: Jose.ask()
