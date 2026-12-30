@@ -32,8 +32,8 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
 4. **Where a password goes.** `https` only, with a certificate the system trusts, and no exception to accept one: an address in clear is refused. The password goes to the
    server the person typed (scheme, name and port) and to no other: a redirection to another server is not followed. One exception, written in the code: iCloud, whose
    `caldav.icloud.com` sends to `pNN-caldav.icloud.com`. A calendar's address carries nothing of the person in its headers, so its server may send to another one, still in `https`, on
-   port 443, if that one is of the internet: the name is looked up once, the address is checked, and the request goes to that address, under the name for the certificate. A proxy looks the names up
-   itself: behind one, only the port is checked. No cookie, no cache, no other way to sign in than Basic.
+   port 443, if that one is of the internet and not in a network this computer is on: the name is looked up once, the address is checked, and the request goes to that address, under the name for the
+   certificate. A proxy looks the names up itself: behind one, an address that is written is checked, and where a name leads is the proxy's to say. No cookie, no cache, no other way to sign in than Basic.
 5. **Secrets are in the Vault**, schema `org.grassfield.Agenda`: the password, or the whole address of a calendar, since whoever has it reads the calendar. Of such an
    address the state keeps the server's name only. A request reaches the program by its standard input. A refresh nobody asked for never has the Vault ask to be unlocked: the
    account says "locked". A password that was refused is not tried again by itself for six hours: servers lock an account for less.
@@ -41,7 +41,7 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
    never calls libical. libical runs only for `events`, which reads neither the Vault nor the network. Texts, answers, times and repetitions are bounded. Each account is
    read by a process of its own, the same program run by itself with the account's id, with its own bounds of time and memory: a calendar that takes them all costs its own account, not the next. One process
    that counts what each account takes is not enough: a single call of libical or of the XML reader cannot be stopped from inside. No secret goes between the two: the one that needs it asks the Vault.
-   An answer that is not whole says so (`partial`).
+   An answer that is not whole says so (`partial`). Within an account, the events share the time and the places in the same way: an event that repeats all the time does not hide the others.
 7. **Little is kept.** Of an event: its title, place, times, repetitions, the person's own answer and the meeting's address. Never its description, the addresses of the
    others, an attachment or an alarm. Seven days back, sixty ahead, and only the calendars that are shown.
 8. **A meeting's address is offered only for known services** (a closed list, `ical.cpp`): anyone can send an invitation, and a button that joins is no place for

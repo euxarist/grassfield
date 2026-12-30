@@ -23,31 +23,35 @@ struct Occurrence {
 constexpr int kMostDays = 62;          // of one answer
 constexpr int kMostOfOneEvent = 2000;  // occurrences of one event in one answer
 constexpr int kMostOccurrences = 2000; // in one answer
-constexpr int kMostFound = 20000;      // occurrences of one account, before the first of them are taken
 
 // What the events of one account may cost, whatever they say: a rule can ask for a repetition each second for ever. The time is the
 // processor's, and four times as much on the clock: on a busy computer too, what was found is given while somebody still waits for it.
 class Budget
 {
 public:
-    explicit Budget(int milliseconds = 2000, int steps = 3000000);
-    bool spend(); // before anything that takes time; false once there is nothing left
-    bool isSpent() const { return m_steps <= 0; }
-    bool place(); // one more occurrence; false when there are too many
-    void cut() { m_whole = false; }                       // something was left out
-    bool isWhole() const { return m_whole && !isSpent(); } // nothing was
+    explicit Budget(int milliseconds = 2000); // from the first share on
+    bool share(qsizetype waiting); // what comes now may take its part of what is left, when `waiting` have to: false when nothing is left
+    bool spend(); // before anything that takes time; false once the share is spent
+    bool isLate() const { return m_late; } // since the last share()
+    void cut() { m_whole = false; } // something was left out
+    bool isWhole() const { return m_whole; } // nothing was
 
 private:
-    double m_until, m_clockUntil; // ms
-    int m_steps;
-    int m_places = kMostFound;
-    bool m_whole = true;
+    int m_milliseconds;
+    double m_until = 0, m_clockUntil = 0, m_shareUntil = 0; // ms
+    bool m_late = false, m_whole = true;
 };
 
-// Whether the text repeats an event by a rule that may take long to follow. Everyone else's events are read first.
-bool isCostly(const QByteArray &kept);
+// How many each may have of `room`, by how many they want: who wants few has them all, the others have as many as each other. The odd ones are
+// for the first of those.
+QList<qsizetype> fairShares(const QList<qsizetype> &wanted, qsizetype room);
 
-// The occurrences that touch the `days` days from `from`, in the zone `here`, not sorted. `source`: what makes the ids of two calendars differ.
-QList<Occurrence> occurrences(const QByteArray &kept, const QString &source, const QTimeZone &here, const QDate &from, int days, Budget *budget);
+struct Source {
+    QByteArray text; // what reduce() keeps
+    QString id;      // what makes the occurrences of two calendars differ
+    QString calendar; // its name
+};
+// The occurrences that touch the `days` days from `from`, in the zone `here`, in their order. The events share the time and the places alike.
+QList<Occurrence> occurrences(const QList<Source> &sources, const QTimeZone &here, const QDate &from, int days, Budget *budget);
 
 } // namespace grassfield::agenda

@@ -11,7 +11,8 @@ DIR/calendars/NAME/*.ics       the calendars of the one account, "ewa@example.te
 DIR/feeds/NAME.ics             subscribed addresses, at /feeds/NAME.ics, with an ETag
 DIR/mode                       one word, read at each request: "down" (closes the connection), "error" (500), "refuse" (401 for everyone),
                                "slow" (one byte a second), "html" (a page, 200), "doctype" (an answer with entities), "names" (an answer of
-                               a few megabytes that takes minutes to read), "hold", "hold2" (as usual, once DIR/release, DIR/release2 is there), "" (as usual)
+                               a few megabytes that takes minutes to read), "long" (names and addresses of a megabyte in what it
+                               says of the account), "hold", "hold2" (as usual, once DIR/release, DIR/release2 is there), "" (as usual)
 DIR/redirect                   "PATH TARGET" lines: 302 to TARGET, a whole address or a path
 """
 import base64
@@ -114,7 +115,7 @@ class Server(BaseHTTPRequestHandler):
         if self.command == "PROPFIND" and self.path == "/dav/people/ewa/":
             home = read(BASE / "home").strip() or "/dav/calendars/ewa/"
             return self.multistatus([response(self.path, f"<cal:calendar-home-set><d:href>{home}</d:href></cal:calendar-home-set><cal:calendar-user-address-set>"
-                                              "<d:href>mailto:Ewa@Example.test</d:href></cal:calendar-user-address-set>")])
+                                              f"<d:href>mailto:Ewa@Example.test</d:href>{'<d:href>mailto:' + 'e' * 1100000 + '</d:href>' if mode == 'long' else ''}</cal:calendar-user-address-set>")])
         if self.command == "PROPFIND" and self.path == "/dav/calendars/ewa/" and self.headers.get("Depth") == "1":
             parts = [response(self.path, "<d:resourcetype><d:collection/></d:resourcetype>")]
             for folder in sorted((BASE / "calendars").iterdir()):
@@ -122,6 +123,8 @@ class Server(BaseHTTPRequestHandler):
                 parts.append(response(f"{self.path}{folder.name}/", f"<d:displayname>{html.escape(read(folder / 'name') or folder.name)}</d:displayname>"
                                       "<d:resourcetype><d:collection/><cal:calendar/></d:resourcetype><cal:supported-calendar-component-set>"
                                       f'<cal:comp name="{kind}"/></cal:supported-calendar-component-set><cs:getctag>{read(folder / "ctag").strip()}</cs:getctag>'))
+            if mode == "long":
+                parts += [response(f"{self.path}{'x' * 100000}{i}/", "<d:resourcetype><cal:calendar/></d:resourcetype>") for i in range(20)]
             parts.append(response(f"{self.path}inbox/", "<d:resourcetype><d:collection/><cal:schedule-inbox/></d:resourcetype>"))
             return self.multistatus(parts)
         found = re.fullmatch(r"/dav/calendars/ewa/([a-z]+)/", self.path)

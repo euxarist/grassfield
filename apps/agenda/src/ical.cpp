@@ -18,6 +18,7 @@ constexpr char kLinkLine[] = "X-GRASSFIELD-LINK";
 constexpr char kAnswerLine[] = "X-GRASSFIELD-ANSWER";
 constexpr qsizetype kMostName = 100; // characters of a calendar's name
 constexpr qsizetype kMostEventText = 256 * 1024; // bytes of the lines of one event
+constexpr qsizetype kMostZoneName = 200; // bytes: as many as knownZone() looks at
 // What the zones of a text may be: real ones have a few parts, and a text a few zones.
 constexpr qsizetype kMostZone = 16 * 1024; // bytes
 constexpr int kMostZoneParts = 50;
@@ -67,15 +68,17 @@ struct Event {
     bool cut = false;
 };
 
-// A line as it was, with the only two parameters that say how to read a time.
-void put(QByteArray *to, const Line &line)
+// A line as it was, with the only two parameters that say how to read a time. False when its zone's name is too long to be one, and is left out.
+bool put(QByteArray *to, const Line &line)
 {
     *to += line.name;
-    if (const QByteArray tzid = line.param("TZID"); !tzid.isEmpty())
+    const QByteArray tzid = line.param("TZID");
+    if (!tzid.isEmpty() && tzid.size() <= kMostZoneName)
         *to += ";TZID=\"" + tzid + '"';
     if (line.param("VALUE").compare("DATE", Qt::CaseInsensitive) == 0)
         *to += ";VALUE=DATE";
     *to += ':' + line.value + "\r\n";
+    return tzid.size() <= kMostZoneName;
 }
 
 int linkRank(const QByteArray &name)
@@ -91,7 +94,7 @@ void take(Event *event, const Line &line, const QStringList &me)
     if (kept.contains(line.name)) {
         event->cut = event->cut || event->lines.size() > kMostEventText;
         if (!event->cut)
-            put(&event->lines, line);
+            event->cut = !put(&event->lines, line);
     }
     if (const int rank = linkRank(line.name); rank >= 0 && rank < event->linkRank) {
         if (const QString link = meetingLink(plainText(line.value, int(kMostLine)), &event->linksLeft); !link.isEmpty()) {

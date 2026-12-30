@@ -22,7 +22,7 @@ namespace grassfield::agenda {
 
 namespace {
 
-constexpr qint64 kMostState = 1024 * 1024;       // bytes of accounts.json
+constexpr qint64 kMostState = 8 * 1024 * 1024;   // bytes of accounts.json: more than twenty accounts can fill, each with all it may have
 constexpr qint64 kMostEventsFile = 64 * 1024 * 1024; // bytes of one calendar's file
 
 QString folder()

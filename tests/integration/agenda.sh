@@ -234,7 +234,17 @@ times = "BYHOUR=" + ",".join(map(str, range(24))) + ";BYMINUTE=" + ",".join(map(
 write("costly", event(1, ":20200101T090000Z", f"RRULE:FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;{times};BYSETPOS=-1\r\n"))
 write("full", "".join(event(i, f":{today}T{i // 3600 % 24:02d}{i // 60 % 60:02d}{i % 60:02d}Z") for i in range(5000)))
 write("healthy", event(1, f":{tomorrow}T120000Z", title="Mine"))
+# Beside its other events: one each minute, and many exceptions, on clocks with a long name and with a very long one.
+beside = event("own", f":{tomorrow}T110000Z", title="Still")
+exceptions = lambda size, count: f"EXDATE;TZID={'A' * size}:" + ",".join(["20260101T000000"] * count) + "\r\n"
+write("minutes", event("m", f":{today}T000000Z", "RRULE:FREQ=MINUTELY\r\n") + beside)
+write("names", "".join(event(i, f":{today}T000000Z", exceptions(190, 4000)) for i in range(140)) + "".join(event("n", f":{today}T000000Z", f"RECURRENCE-ID:20200101T00000{n}Z\r\n" + exceptions(32000, 2040) * 5) for n in (1, 2)) + beside)
 PY
+for name in minutes names; do
+  add file "$t/$name.ics" >/dev/null
+  is "one event does not take the place of the others: $name" "$(agenda events --from "$(date +%F)" --days 7 | jq -c '[[.events[].title | select(. == "Still")], (.partial | length)]')" '[["Still"],1]'
+  agenda remove "$(state id)" >/dev/null
+done
 for name in zone never costly full healthy; do add file "$t/$name.ics" >/dev/null; done
 since=$SECONDS
 agenda events --from "$(date +%F)" --days 7 >"$t/answer"
@@ -300,6 +310,14 @@ wait "$new"
 touch "$t/one/release2"
 wait "$refreshing"
 is "the answer to it does not count once there is a new one" "$(jq -r .account.state "$t/new") $(jq -r '.accounts[1].state' "$t/held") $(state state 1)" "ok ok ok"
+
+echo "saving"
+event "$t/last.ics" z "Last, not saved" "$(day tomorrow)T130000Z"
+is "when nothing can be written, that is said" "$(trap '' XFSZ; ulimit -f 0; agenda refresh | jq -c '[.ok, .why, .changed]')" '[false,"disk",false]'
+is "the events stay, and are read the next time" "$(titles 2 | grep -c "Last moved") $(agenda refresh | jq -c '[.ok, .changed]') $(titles 2 | grep -c "not saved")" '1 [null,true] 1'
+echo long >"$t/one/mode"
+is "a server that says too much of itself" "$(agenda add <<<"{\"id\":\"$id\",\"password\":\"right\"}" | jq -r .account.state) $(($(stat -c %s "$home/agenda/accounts.json") < 20000))" "ok 1"
+: >"$t/one/mode"
 
 echo "an account has its size"
 for n in 1 2 3 4; do

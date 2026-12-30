@@ -6,6 +6,8 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <gtest/gtest.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <ctime>
@@ -22,14 +24,32 @@ namespace {
 
 const QTimeZone kParis("Europe/Paris"), kNewYork("America/New_York");
 const QDate kToday(2026, 12, 30);
+double busy = 0; // not 0: the clock on the wall goes that many times as fast as the processor works for this test
 
 QList<Occurrence> read(const QByteArray &text, const QDate &from, int days, const QTimeZone &here = kParis, const QDate &today = {})
 {
     Budget budget;
-    QList<Occurrence> all = occurrences(reduce(text, {QStringLiteral("ewa@example.test")}, today.isValid() ? today : from).text, QStringLiteral("a/b"), here, from, days, &budget);
-    std::sort(all.begin(), all.end(), [](const Occurrence &x, const Occurrence &y) { return x.start < y.start; });
+    QList<Occurrence> all = occurrences({{reduce(text, {QStringLiteral("ewa@example.test")}, today.isValid() ? today : from).text, QStringLiteral("a/b"), QStringLiteral("Work")}}, here, from, days, &budget);
+    EXPECT_TRUE(std::is_sorted(all.begin(), all.end(), [](const Occurrence &x, const Occurrence &y) { return x.start < y.start; }));
     return all;
 }
+
+} // namespace
+
+// In the place of the system's.
+extern "C" int clock_gettime(clockid_t clock, timespec *now)
+{
+    const bool wall = clock == CLOCK_MONOTONIC && busy != 0;
+    const int result = int(::syscall(SYS_clock_gettime, wall ? CLOCK_THREAD_CPUTIME_ID : clock, now));
+    if (wall) {
+        const double all = (double(now->tv_sec) + double(now->tv_nsec) / 1e9) * busy;
+        now->tv_sec = time_t(all);
+        now->tv_nsec = long((all - double(now->tv_sec)) * 1e9);
+    }
+    return result;
+}
+
+namespace {
 
 // "30/12 09:00-10:00 Title", or "30/12+2 Title" for whole days, in the zone `here`.
 QStringList said(const QList<Occurrence> &all, const QTimeZone &here = kParis)
@@ -222,7 +242,7 @@ TEST(Hostile, RulesWithoutEnd)
     clock.start();
     const auto count = [](const QByteArray &rule) {
         Budget budget(700);
-        return occurrences(calendar(event("DTSTART:19000101T000000Z\r\nDURATION:PT1S\r\nRRULE:" + rule + "\r\n")), QStringLiteral("x"), kParis, kToday, 62, &budget).size();
+        return occurrences({{calendar(event("DTSTART:19000101T000000Z\r\nDURATION:PT1S\r\nRRULE:" + rule + "\r\n")), QStringLiteral("x"), {}}}, kParis, kToday, 62, &budget).size();
     };
     EXPECT_LE(count("FREQ=SECONDLY"), kMostOfOneEvent);
     EXPECT_LE(count("FREQ=SECONDLY;COUNT=1000000"), 1);
@@ -249,8 +269,8 @@ TEST(Hostile, ManyRulesTogether)
     QElapsedTimer clock;
     clock.start();
     Budget budget(1000);
-    const QList<Occurrence> all = occurrences(reduce(calendar(text), {}, kToday).text, QStringLiteral("x"), kParis, kToday, 62, &budget);
-    EXPECT_LE(all.size(), kMostFound);
+    const QList<Occurrence> all = occurrences({{reduce(calendar(text), {}, kToday).text, QStringLiteral("x"), {}}}, kParis, kToday, 62, &budget);
+    EXPECT_LE(all.size(), kMostOccurrences);
     EXPECT_LT(clock.elapsed(), 15000);
 }
 
@@ -274,18 +294,77 @@ TEST(Hostile, TheTimeIsBounded)
         text += event("DTSTART:20261231T090000Z\r\nSUMMARY:Once\r\n", "a") + event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=WEEKLY;BYDAY=TH\r\nSUMMARY:Weekly\r\n", "b");
         Budget budget(500);
         const std::clock_t before = std::clock();
-        QList<Occurrence> found = occurrences(reduce(calendar(text), {}, kToday).text, QStringLiteral("x"), kParis, kToday, 2, &budget);
+        QList<Occurrence> found = occurrences({{reduce(calendar(text), {}, kToday).text, QStringLiteral("x"), {}}}, kParis, kToday, 2, &budget);
         EXPECT_LT(double(std::clock() - before) / CLOCKS_PER_SEC, 3.0) << rules.left(80).constData();
         EXPECT_FALSE(budget.isWhole());
         EXPECT_EQ(said(found), (L{"31/12 10:00-10:00 Once", "31/12 11:00-11:00 Weekly"})) << rules.left(80).constData();
     }
 }
 
+TEST(Hostile, OneEventDoesNotTakeThePlaceOfTheOthers)
+{
+    // Twenty events, a weekly one and one on the first Friday of the month, after others that repeat all the time or are long to work out.
+    QByteArray own;
+    for (int i = 0; i < 20; ++i)
+        own += event("DTSTART:" + kToday.addDays(i % 7).toString(QStringLiteral("yyyyMMdd")).toLatin1() + "T1" + QByteArray::number(i % 10) + "0000Z\r\nSUMMARY:Mine\r\n", "m" + QByteArray::number(i));
+    own += event("DTSTART:20261203T090000Z\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:Mine\r\n", "w") + event("DTSTART:20261127T090000Z\r\nRRULE:FREQ=MONTHLY;BYDAY=1FR\r\nSUMMARY:Mine\r\n", "f");
+    QByteArray times = "RDATE:20261230T000000Z", hours = "BYHOUR=0", daily, costly;
+    for (int i = 1; i < 5000; ++i)
+        times += QDateTime(kToday, QTime(0, 0), QTimeZone::UTC).addSecs(20 * i).toString(QStringLiteral(",yyyyMMdd'T'hhmmss'Z'")).toLatin1();
+    for (int i = 1; i < 24; ++i)
+        hours += ',' + QByteArray::number(i);
+    for (int i = 0; i < 40; ++i)
+        daily += event("DTSTART:19000101T000000Z\r\nRRULE:FREQ=DAILY;COUNT=2000000000\r\n", "d" + QByteArray::number(i));
+    for (int i = 0; i < 3; ++i)
+        costly += event("DTSTART:19000101T000000Z\r\n" + ("RRULE:FREQ=MONTHLY;BYMONTHDAY=1;" + hours + ";BYMINUTE=0,5,10,15,20,25,30,35,40,45,50,55;BYSETPOS=300\r\n").repeated(4), "c" + QByteArray::number(i));
+    const QByteArray minutely = event("DTSTART:20261230T000000Z\r\nRRULE:FREQ=MINUTELY\r\n", "x");
+    QByteArray minutelies;
+    for (int i = 0; i < 30; ++i)
+        minutelies += event("DTSTART:20261230T000000Z\r\nRRULE:FREQ=MINUTELY\r\n", "x" + QByteArray::number(i));
+    for (const QByteArray &others : {minutely, minutelies, event("DTSTART:20261230T000000Z\r\n" + times + "\r\n", "x"), daily, costly}) {
+        for (const bool together : {true, false}) { // in one text, and each in its own
+            Budget budget(others == costly ? 2000 : 400);
+            QList<Source> sources{{calendar(others + own), QStringLiteral("x"), {}}};
+            if (!together)
+                sources = {{calendar(others), QStringLiteral("x"), {}}, {calendar(own), QStringLiteral("x"), {}}};
+            const QList<Occurrence> all = occurrences(sources, kParis, kToday, 7, &budget);
+            EXPECT_LE(all.size(), kMostOccurrences);
+            EXPECT_EQ(std::count_if(all.begin(), all.end(), [](const Occurrence &o) { return o.title == QLatin1String("Mine"); }), 22) << others.left(120).constData();
+        }
+    }
+}
+
+TEST(Hostile, WhatIsQuickComesFirst)
+{
+    // On a busy computer, where the time on the clock is over long before that of the processor.
+    QByteArray text;
+    for (int i = 0; i < 400; ++i)
+        text += event("DTSTART:20261230T000000Z\r\nEXDATE;TZID=Europe/Paris:20260101T000000" + QByteArray(",20260101T000000").repeated(4000) + "\r\n", "e" + QByteArray::number(i));
+    text += event("DTSTART:20261231T090000Z\r\nSUMMARY:Mine\r\n", "m") + event("DTSTART:20261203T090000Z\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:Mine\r\n", "w");
+    Budget budget(400);
+    busy = 20;
+    const QList<Occurrence> all = occurrences({{calendar(text), QStringLiteral("x"), {}}}, kParis, kToday, 7, &budget);
+    busy = 0;
+    EXPECT_FALSE(budget.isWhole());
+    EXPECT_EQ(std::count_if(all.begin(), all.end(), [](const Occurrence &o) { return o.title == QLatin1String("Mine"); }), 2);
+}
+
+TEST(FairShares, WhoWantsFewHasThemAll)
+{
+    using N = QList<qsizetype>;
+    EXPECT_EQ(fairShares({}, 10), N{});
+    EXPECT_EQ(fairShares({3, 0, 7}, 10), (N{3, 0, 7}));
+    EXPECT_EQ(fairShares({2000, 3, 1}, 100), (N{96, 3, 1}));
+    EXPECT_EQ(fairShares({50, 3, 50, 50}, 100), (N{33, 3, 32, 32}));
+    EXPECT_EQ(fairShares({1, 1, 1, 1, 1}, 3), (N{1, 1, 1, 0, 0})); // the first of them
+    EXPECT_EQ(fairShares({9, 9}, 0), (N{0, 0}));
+}
+
 TEST(Hostile, WhatIsLeftOutIsSaid)
 {
     const auto whole = [](const QByteArray &lines, int days = 62) {
         Budget budget;
-        occurrences(calendar(lines), QStringLiteral("x"), kParis, kToday, days, &budget);
+        occurrences({{calendar(lines), QStringLiteral("x"), {}}}, kParis, kToday, days, &budget);
         return budget.isWhole();
     };
     EXPECT_TRUE(whole(event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=HOURLY\r\n")));
@@ -298,7 +377,7 @@ TEST(Hostile, WhatIsLeftOutIsSaid)
     EXPECT_FALSE(whole(many)); // more than an account gives
     // Events without a name do not stand for each other.
     QByteArray nameless;
-    for (int i = 0; i < 3000; ++i)
+    for (int i = 0; i < 900; ++i)
         nameless += "BEGIN:VEVENT\r\nDTSTART:20270101T090000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20270101T090000Z\r\nRECURRENCE-ID;TZID=Europe/Paris:202612" + QByteArray::number(10 + i % 20) + "T000000\r\nEND:VEVENT\r\n";
     EXPECT_TRUE(whole(nameless));
 }
@@ -335,9 +414,9 @@ TEST(Hostile, AnythingAtAll)
             if (text.isEmpty())
                 text = "x";
         }
-        Budget budget(200, 100000);
-        const QList<Occurrence> all = occurrences(reduce(text, {}, kToday).text, QStringLiteral("x"), i % 3 ? kParis : kNewYork, kToday, 62, &budget);
-        ASSERT_LE(all.size(), kMostFound);
+        Budget budget(100);
+        const QList<Occurrence> all = occurrences({{reduce(text, {}, kToday).text, QStringLiteral("x"), {}}}, i % 3 ? kParis : kNewYork, kToday, 62, &budget);
+        ASSERT_LE(all.size(), kMostOccurrences);
         for (const Occurrence &o : all) {
             ASSERT_GE(o.end, o.start);
             ASSERT_LE(o.firstDay, o.lastDay);
