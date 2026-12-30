@@ -329,9 +329,13 @@ Singleton {
     readonly property bool sweeping: root.stray && root.sweeps < root.maxSweeps
 
     function ask(request: string, then: var): void {
-        if (Compositor.requestPath === "")
+        if (Compositor.requestPath === "") {
+            if (then !== null)
+                then();
             return;
-        const query = hyprQuery.createObject(root, {path: Compositor.requestPath, line: request}) as HyprQuery;
+        }
+        // Hyprland forgets a request whose asker left before it was read: a busy computer has the time that the output has.
+        const query = hyprQuery.createObject(root, {path: Compositor.requestPath, line: request, answerMs: root.outputMs}) as HyprQuery;
         query.answered.connect((reply, ok) => {
             if (!ok || reply.trim() !== "ok")
                 console.warn("grassfield: wireless display: Hyprland answered " + JSON.stringify(reply.slice(0, 200)) + " to " + request.split(" ")[0]);
@@ -345,15 +349,19 @@ Singleton {
         HyprQuery {}
     }
 
-    // Its windows go back to the other displays as it goes (Hyprland).
+    // Its windows go back to the other displays as it goes (Hyprland). One request at a time.
+    property bool removing: false
     Timer {
         interval: 500
         repeat: true
         triggeredOnStart: true
         running: root.sweeping
         onTriggered: {
+            if (root.removing)
+                return;
+            root.removing = true;
             root.sweeps++;
-            root.ask(Logic.removeRequest(), null);
+            root.ask(Logic.removeRequest(), () => root.removing = false);
         }
     }
 

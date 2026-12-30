@@ -43,6 +43,8 @@ check grep -qx "ExecStopPost=-/bin/sh -c 'exec timeout 2 hyprctl output remove G
 desc="in the session the program is the package's, by its whole path"
 check grep -q 'program: Mode.dev ? Mode.devValue("CAST_HELPER") : "/usr/bin/cast-helper"' "$root/shell/services/WirelessDisplay.qml"
 check grep -q 'airplayProgram: Mode.dev ? Mode.devValue("DOUBLETAKE") : "/usr/bin/doubletake"' "$root/shell/services/WirelessDisplay.qml"
+desc="Hyprland has the output's whole time to read a request: one whose asker left before is forgotten (seen on Hyprland 0.57)"
+check grep -q 'line: request, answerMs: root.outputMs}' "$root/shell/services/WirelessDisplay.qml"
 desc="what can be installed is what pacman knows"
 parts() { PATH="$tmp/bin:$PATH" sh "$root/shell/services/wireless-parts.sh" "grassfield-cast-helper=${1:-$tmp/none}" "doubletake=$tmp/doubletake" | tr '\n' ,; }
 touch "$tmp/doubletake" && chmod +x "$tmp/doubletake"
