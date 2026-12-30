@@ -1056,8 +1056,10 @@ namespace {
                     if (n == 1)
                         cancel();
                 };
-            if (when == QLatin1String("silent"))
-                engine->silent = QStringLiteral("requestPairing");
+            if (when == QLatin1String("silent")) {
+                engine->silent       = QStringLiteral("requestPairing");
+                engine->beforeCancel = [this] { engine->move(kPhone, 3); }; // it was taken all the same, and the device said yes
+            }
             client->requestPairing(kPhone, [&answer](const QString& error) { answer = error; });
             if (when != QLatin1String("closing"))
                 cancel();
@@ -1066,6 +1068,7 @@ namespace {
             const auto called = [this](const char* method) { return engine->acts().join(QLatin1Char('\n')).contains(QLatin1String(method)); };
             EXPECT_EQ(waitFor([&called] { return called("cancelPairing"); }, 300), when != QLatin1String("closing")) << qPrintable(when);
             EXPECT_EQ(called("requestPairing"), when != QLatin1String("closing")) << qPrintable(when);
+            EXPECT_EQ(waitFor([&called] { return called("unpair"); }, 300), when == QLatin1String("silent")) << qPrintable(when);
             EXPECT_TRUE(pairing(QStringLiteral("none"))) << qPrintable(when);
             engine->onSet = {};
         }

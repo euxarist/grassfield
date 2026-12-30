@@ -122,6 +122,7 @@ ShellRoot {
         when("the answer", () => search.detail.state !== "waiting", () => {
             check("an answer that cites nothing says so, over what it was given", search.detail.state === "done" && search.detail.text === "Un lac est une étendue d’eau." && ids() === "copy"
                 && search.detail.quotesTitle === "The answer cites nothing. What the model was given:" && search.detail.quotes.length === 1);
+            search.detailSince = 0; // as after a long answer
             search.leaveDetail();
             check("Escape: back to the file", search.detail.id === "file" && search.query === "how much is the rent");
             search.leaveDetail();
