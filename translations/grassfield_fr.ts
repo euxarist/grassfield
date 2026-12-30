@@ -4383,16 +4383,16 @@
         <translation>Fiche de récupération</translation>
     </message>
     <message>
+        <source>Saved before one of the places, or this computer, was set up. It may not open all the backups: save it again.</source>
+        <translation>Enregistrée avant la configuration d’un des emplacements, ou de cet ordinateur. Elle n’ouvre peut-être pas toutes les sauvegardes&#xa0;: enregistrez-la de nouveau.</translation>
+    </message>
+    <message>
         <source>Saved elsewhere. Another sheet is on this computer, in “%1”: whoever reads your files would have its key. It may open other backups: copy it elsewhere before you delete it here.</source>
         <translation>Enregistrée ailleurs. Une autre fiche est sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: quelqu’un qui lirait vos fichiers aurait sa clé. Elle ouvre peut-être d’autres sauvegardes&#xa0;: copiez-la ailleurs avant de la supprimer ici.</translation>
     </message>
     <message>
         <source>Saved on this computer, in “%1”: it would be lost with your files. Copy it elsewhere, then delete it here.</source>
         <translation>Enregistrée sur cet ordinateur, dans «&#xa0;%1&#xa0;»&#xa0;: elle serait perdue avec vos fichiers. Copiez-la ailleurs, puis supprimez-la ici.</translation>
-    </message>
-    <message>
-        <source>Saved before one of the places, or this computer, was set up. It still opens the backups: save it again to have all that it says up to date.</source>
-        <translation>Enregistrée avant la configuration d’un des emplacements ou de cet ordinateur. Elle ouvre toujours les sauvegardes&#xa0;: enregistrez-la de nouveau pour que tout ce qu’elle dit soit à jour.</translation>
     </message>
     <message>
         <source>Saved. Without it and without this computer, nobody can open the backups.</source>
@@ -28712,6 +28712,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Stop using “%1”?</source>
         <translation>Ne plus utiliser «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The backups that are there stay, but your recovery sheet was saved before this place was set up: it may not open them. Save it again first.</source>
+        <translation>Les sauvegardes qui s’y trouvent restent, mais votre fiche de récupération a été enregistrée avant la configuration de cet emplacement&#xa0;: elle ne les ouvre peut-être pas. Enregistrez-la d’abord de nouveau.</translation>
     </message>
     <message>
         <source>The backups that are there stay, and your recovery sheet still opens them.</source>

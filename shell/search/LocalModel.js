@@ -115,6 +115,9 @@ function passedBy(held, own) {
         names.push(m[1].replace(/[^A-Za-z0-9._+-]/g, ""));
     if (names.some(n => n !== "ollama"))
         return names.find(n => n !== "ollama" && n !== "") ?? "?";
+    // A name with a quotation mark in it is not read: it is one that has no name here.
+    if ((text.match(/",pid=/g) ?? []).length > names.length)
+        return "?";
     return text.split("\n").filter(line => line.indexOf('",pid=') >= 0).length < own ? "?" : "";
 }
 

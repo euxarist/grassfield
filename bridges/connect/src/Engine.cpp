@@ -34,6 +34,7 @@ namespace gf::connect {
         // The protocol gives a pairing 30 s: one that ends about then was not answered, one that ends before was refused.
         constexpr qint64 kUnansweredMs = 28000;
         constexpr int    kNameLength   = 64;
+        constexpr qint64 kCrossingMs   = 10000; // after a no, a yes of the device that crossed it on the network
 
         qint64 monotonicMs() { return QDeadlineTimer::current().deadline(); }
 
@@ -107,6 +108,8 @@ namespace gf::connect {
         m_running = false;
         m_reading.clear();
         m_readAgain.clear();
+        m_accepted.clear();
+        m_refusedAt.clear();
         const QStringList ids = m_devices.keys();
         for (const QString& id : ids) {
             Device& device = m_devices[id];
@@ -299,6 +302,8 @@ namespace gf::connect {
     }
 
     void Engine::drop(const QString& id) {
+        m_accepted.remove(id);
+        m_refusedAt.remove(id);
         const Device gone = m_devices.take(id);
         m_askedAt.remove(id);
         if (gone.pairing == Pairing::AskedByPeer)
@@ -345,7 +350,23 @@ namespace gf::connect {
         }
     }
 
-    void Engine::onDeviceSignal(const QDBusMessage& message) { read(idOf(message.path())); }
+    void Engine::onDeviceSignal(const QDBusMessage& message) {
+        const QString id = idOf(message.path());
+        if (message.member() == QLatin1String("pairStateChanged")) {
+            const int now = message.arguments().value(0).toInt();
+            if (now != int(Pairing::Paired)) {
+                m_accepted.remove(id);
+                if (now != int(Pairing::None))
+                    m_refusedAt.remove(id); // another question
+            } else if (m_refusedAt.contains(id) && monotonicMs() - m_refusedAt.take(id) < kCrossingMs) {
+                log(QStringLiteral("a device accepted what had just been called off here: it is unpaired"));
+                act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, [](const QString&) {});
+            } else {
+                m_accepted.insert(id);
+            }
+        }
+        read(id);
+    }
 
     void Engine::onBattery(const QDBusMessage& message) {
         const QString id = idOf(message.path());
@@ -458,6 +479,8 @@ namespace gf::connect {
         if (!m_grants.expect(id))
             return done(QStringLiteral("failed"));
         m_devices[id].granted.clear();
+        m_accepted.remove(id);
+        m_refusedAt.remove(id);
         m_asking.insert(id);
         const auto sent = std::make_shared<bool>(false);
         const Done asking = [this, id, done, sent](const QString& error) {
@@ -466,7 +489,7 @@ namespace gf::connect {
             m_asking.remove(id);
             const bool off = m_calledOff.remove(id);
             if (off && *sent)
-                act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+                callOff(id, [](const QString&) {});
             // Nothing was asked: nobody has a code to confirm.
             const Device* known = device(id);
             if (!*sent && (!known || known->pairing == Pairing::None))
@@ -501,12 +524,22 @@ namespace gf::connect {
             // Called off while it went: taken back, whatever came of it.
             const Pairing pairing = m_devices.value(id).pairing;
             if (m_calledOff.remove(id)) {
-                if (failed(reply) || pairing != Pairing::None)
-                    act(kDevices + id, kDevice, pairing == Pairing::Confirming ? QStringLiteral("unpair") : QStringLiteral("cancelPairing"), {}, [](const QString&) {});
+                if (pairing == Pairing::Confirming)
+                    act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, [](const QString&) {});
+                else if (failed(reply) || pairing != Pairing::None)
+                    callOff(id, [](const QString&) {});
             } else if (pairing == Pairing::AskedByPeer)
                 announce(id);
             done({});
         });
+    }
+
+    // No to a question of this computer's. The device's yes may be here, not read yet, or on its way (onDeviceSignal): it does not stay paired.
+    void Engine::callOff(const QString& id, const Done& done) {
+        if (m_accepted.contains(id))
+            return act(kDevices + id, kDevice, QStringLiteral("unpair"), {}, done);
+        m_refusedAt.insert(id, monotonicMs());
+        act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, done);
     }
 
     void Engine::answerPairing(const QString& id, bool accept, const QString& code, Done done) {
@@ -526,6 +559,8 @@ namespace gf::connect {
             return done(QStringLiteral("unknown"));
         if (!accept) {
             m_askedAt.remove(id);
+            if (asked->pairing == Pairing::Asked)
+                return callOff(id, done);
             return act(kDevices + id, kDevice, QStringLiteral("cancelPairing"), {}, done);
         }
         // One that is still unconfirmed has its code compared now, and starts from the values at pairing.

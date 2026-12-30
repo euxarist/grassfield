@@ -140,6 +140,7 @@ namespace gf::connect {
 
       private:
         void call(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Answer& answer);
+        void callOff(const QString& id, const Done& done);
         void act(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Done& done);
 
         void connected();
@@ -176,6 +177,8 @@ namespace gf::connect {
         QHash<QString, qint64> m_askedAt;  // when this computer asked (monotonic ms); no entry once cancelled here
         QSet<QString>          m_asking;    // our question to it is on its way to the engine
         QSet<QString>          m_calledOff; // and the person called it off meanwhile
+        QSet<QString>          m_accepted;  // the engine said that they are paired, last
+        QHash<QString, qint64> m_refusedAt; // when the person said no to a question of this computer's (monotonic ms)
         QSet<QString>          m_reading;
         QSet<QString>          m_readAgain;
         QStringList            m_addresses;

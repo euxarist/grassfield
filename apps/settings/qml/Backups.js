@@ -48,6 +48,7 @@ function parseState(answer) {
                 presence: text(d.presence),
                 sameDisk: d.sameDisk === true,
                 sheet: d.sheet === true,
+                sheetOlder: d.sheetOlder === true,
                 free: count(d.free),
                 total: count(d.total),
                 bytes: count(d.bytes),

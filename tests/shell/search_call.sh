@@ -58,5 +58,6 @@ PY
 desc="3 no QML error"
 check bash -c '! grep -E "TypeError|ReferenceError|Binding loop|Unable to assign|is not a function" "$1"' - "$tmp/out"
 desc="4 no name and no number is in the shell's log or in what it keeps"
-check bash -c '! grep -rniE "ewa|mensah|699" "$@"' - <(grep -v "search-call: FAIL" "$tmp/out") "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"
+# The numbers however they are written, not a time of the log that ends in .699.
+check bash -c '! grep -rniE "ewa|mensah|699[^0-9]{0,2}(12|00)" "$@"' - <(grep -v "search-call: FAIL" "$tmp/out") "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"
 exit $fail
