@@ -1208,6 +1208,7 @@
  {"path": "tests/shell/modifier_keys.sh", "layer": "logic"},
  {"path": "tests/shell/layout_editor_service.sh", "layer": "headless"},
  {"path": "tests/shell/profiles.sh", "layer": "headless"},
+ {"path": "tests/shell/share_picker_leave.sh", "layer": "headless"},
  {"path": "tests/shell/day_shown.sh", "layer": "headless"},
  {"path": "tests/shell/layout_strip_service.sh", "layer": "headless"},
  {"path": "tests/shell/miniature_service.sh", "layer": "headless"},

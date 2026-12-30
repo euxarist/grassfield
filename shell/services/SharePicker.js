@@ -80,7 +80,8 @@ function parseOptions(line, id) {
 }
 
 // What xdph is asked to choose, from the session bus (`busctl monitor`, one JSON message a line): the portal's SelectSources calls to
-// xdph that it has not answered yet, [{cookie, from, persist}], the oldest first. persist is what the app asks to keep of the
+// xdph that it has not answered yet, [{cookie, from, app, persist}], the oldest first. `app` is the bus name of the app that asks, "" when it
+// does not read: the portal makes the session's path from it, never from what the app says. persist is what the app asks to keep of the
 // choice (the portal's persist_mode): 0 nothing, 1 until the app quits, 2 until the user removes it. Any other message, or one that
 // does not read, changes nothing.
 const MAX_ASKS = 16;
@@ -101,10 +102,12 @@ function portalAsks(asks, line) {
         return asks;
     const data = m.payload && Array.isArray(m.payload.data) ? m.payload.data : [];
     const mode = data[3] && data[3].persist_mode ? data[3].persist_mode.data : 0;
+    const session = /^\/org\/freedesktop\/portal\/desktop\/session\/([0-9]{1,10})_([0-9]{1,10})\/[A-Za-z0-9_]{1,255}$/.exec(String(data[1]));
     return asks.concat([
         {
             cookie: m.cookie,
             from: m.sender,
+            app: session ? ":" + session[1] + "." + session[2] : "",
             persist: mode === 1 || mode === 2 ? mode : 0
         }
     ]).slice(-MAX_ASKS);
@@ -118,6 +121,26 @@ function portalAsks(asks, line) {
 // only from the box: nothing lasts that the user did not ask for (owner decision Q14).
 function untilItQuits(asks) {
     return asks.length === 1 && asks[0].persist === 1;
+}
+
+// ---- The one share the person has already chosen (SP11): the display they connect without wires (WirelessDisplay.qml) ----
+// `leave`: {output, pid (the program of ours that shares it), until (ms)}, given at their click.
+
+// Whether the request to answer now may be the one of `leave`: "ask" (whose it is can be asked: `app` is the one that waits), "wait" (nothing
+// was read of it yet), "no" (several wait, so it is not known which one the picker is for).
+function whose(asks) {
+    if (asks.length === 0)
+        return "wait";
+    return asks.length === 1 && asks[0].app !== "" ? "ask" : "no";
+}
+
+// What portal-caller.sh said of the app of `ask`, held to `leave`: "ours" (the portal itself asked, for the program of ours or for one it
+// started), "other" (another program: not the share the person chose), "" (not known).
+function caller(leave, ask, said) {
+    const m = /^(:[0-9.]{1,32}) ([0-9]{1,10}) ([0-9]{1,10})$/.exec(String(said).trim());
+    if (leave === null || !ask || m === null || !(leave.pid > 1) || ask.from !== m[1])
+        return "";
+    return Number(m[2]) === leave.pid || Number(m[3]) === leave.pid ? "ours" : "other";
 }
 
 // The windows in the order the Window tab shows them: grouped by app (its name), then by title.
