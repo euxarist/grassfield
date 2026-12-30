@@ -10,8 +10,6 @@
 
 #include <cstdio>
 #include <sys/prctl.h>
-#include <sys/resource.h>
-#include <sys/stat.h>
 
 #include "globalmenu.h"
 #include "inputcolors.h"
@@ -37,12 +35,9 @@ namespace runmode = grassfield::apps::runmode;
 
 int main(int argc, char *argv[])
 {
-    // Passwords pass through this process: no core file, no message of the bus written out, and files of ours for their owner alone.
-    const rlimit none{0, 0};
-    ::setrlimit(RLIMIT_CORE, &none);
+    // Passwords pass through this process: no message of the bus is written out. (No limit or umask of ours: the browser that Open starts would have them too.)
     for (const char *name : {"QDBUS_DEBUG", "G_DBUS_DEBUG", "G_MESSAGES_DEBUG"})
         qunsetenv(name);
-    ::umask(0077);
     // libsecret answers on GLib's main loop, which Qt runs unless it is told not to.
     qunsetenv("QT_NO_GLIB");
     // A development run never opens the person's own Vault.
@@ -66,7 +61,7 @@ int main(int argc, char *argv[])
     }
 
     QGuiApplication app(argc, argv);
-    // Out of reach of the other programs of the account (ptrace, /proc/<pid>/mem). Not before this line: the desktop portal looks at
+    // Out of reach of the other programs of the account (ptrace, /proc/<pid>/mem), and without a core file. Not before this line: the desktop portal looks at
     // /proc/<pid>/root when a program first calls it, and refuses one it cannot look at; Qt's theme just made that call, and the portal keeps its
     // answer for this connection, which the Open and Save panels need. Nothing was read from the Vault yet.
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);

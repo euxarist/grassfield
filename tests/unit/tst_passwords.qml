@@ -107,6 +107,7 @@ TestCase {
     }
 
     function init(): void {
+        failOnWarning(/TypeError|ReferenceError/);
         testCase.backend = createTemporaryObject(fakeBackend, testCase);
         testCase.backend.entries = createTemporaryObject(rowsModel, testCase);
         testCase.backend.plan = createTemporaryObject(rowsModel, testCase);

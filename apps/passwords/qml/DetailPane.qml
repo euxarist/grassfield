@@ -32,6 +32,10 @@ Flickable {
             text: root.entry.title ?? ""
             textFormat: Text.PlainText
             wrapMode: Text.WrapAnywhere
+            maximumLineCount: 3
+            elide: Text.ElideRight
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyTitleLineHeight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyTitleSize
@@ -69,6 +73,8 @@ Flickable {
                         text: warning.modelData
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize

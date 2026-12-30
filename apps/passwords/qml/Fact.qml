@@ -25,6 +25,8 @@ Item {
         text: root.label
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyBodySize
@@ -39,6 +41,9 @@ Item {
         text: root.value
         textFormat: Text.PlainText
         wrapMode: Text.WrapAnywhere
+        // More than the longest password this app keeps (1024 characters): what the Vault gives has no bound of its own.
+        maximumLineCount: 60
+        elide: Text.ElideRight
         lineHeightMode: Text.FixedHeight
         lineHeight: Tokens.typographyBodyLineHeight
         color: Appearance.colors.text

@@ -22,7 +22,7 @@ checked, brought in and taken out. The Vault is the Secret Service (gnome-keyrin
 - **PW-3. The confirmation.** Before a password is shown, copied, edited, checked, compared (an import) or exported: see "The confirmation". Adding, deleting (which asks first), copying a user name and
   opening the site need none.
 - **PW-4. Shown.** 30 s at most, and hidden at once when the window loses the keyboard, is minimized or closed, when another password is chosen and when the session locks. It is a text that cannot
-  be selected.
+  be selected; a screen reader says it while it shows.
 - **PW-5. Copied.** With the hint `x-kde-passwordManagerHint=secret` (no clipboard history keeps it, ADR-0034 and ADR-0101), taken back after 60 s if the clipboard still holds it, and when
   the app quits.
 - **PW-6. The generator.** 8 to 64 characters (20), with or without symbols. Each character is drawn from the kernel's random source (`getrandom`); a byte that would favour some characters is
@@ -93,7 +93,7 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 
 ## The process
 
-`RLIMIT_CORE` 0 and not dumpable (once the desktop portal has seen it: `main.cpp` says why), the debug output of the two D-Bus libraries off, umask 077. The class is in the list of windows that captures and screen sharing leave black
+Not dumpable, so without a core file (once the desktop portal has seen it, before anything is read from the Vault: `main.cpp` says why); the debug output of the two D-Bus libraries off. The class is in the list of windows that captures and screen sharing leave black
 (`shell/services/protected-classes.txt`). A password is asked for one at a time, only when it serves, and what the app holds of it is overwritten after. What Qt and QML copy on the way to the screen or the clipboard is freed, not overwritten.
 
 ## Non-goals

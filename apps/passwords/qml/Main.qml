@@ -452,7 +452,7 @@ Window {
         id: deleteSheet
         objectName: "deleteSheet"
         focusBack: list
-        title: qsTr("Delete the password of “%1”?").arg(root.backend.entry.title ?? "")
+        title: qsTr("Delete the password of “%1”?").arg((root.backend.entry.title ?? "").slice(0, 100))
         message: root.backend.entry.kind === "network" ? qsTr("Files will ask for it the next time. This can’t be undone.") : qsTr("Sanaga will no longer fill it. This can’t be undone.")
         destructive: true
         confirmText: qsTr("Delete")

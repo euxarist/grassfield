@@ -4733,11 +4733,11 @@ QtObject {
     // the widest a password's facts get, px: the buttons stay near what they act on [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
     readonly property int passwordsDetailMaxWidth: 560
     // the names of the facts, px: the longest, in French, on one line [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
-    readonly property int passwordsLabelWidth: 116
+    readonly property int passwordsLabelWidth: Math.round(116 * Appearance.textScale)
     // a fact's row, px: a push button with 8 px above and under it [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
     readonly property int passwordsFactHeight: 40
     // under this width a fact has its value on a line of its own, px: beside its name and two buttons, twenty characters no longer fit in French [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
-    readonly property int passwordsFactNarrowWidth: 500
+    readonly property int passwordsFactNarrowWidth: Math.round(500 * Appearance.textScale)
     // the sheet that says what an import will do, px: a site and a user name beside what happens to them [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
     readonly property int passwordsPlanWidth: 520
     // the list in that sheet, px: five lines of it, then it scrolls [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
