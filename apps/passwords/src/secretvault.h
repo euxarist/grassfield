@@ -14,7 +14,7 @@ public:
     SecretVault();
     ~SecretVault() override;
 
-    void list(std::function<void(Result, const Contents &)> done) override;
+    void list(const QList<Attributes> &searches, std::function<void(Result, const Contents &)> done) override;
     void unlock(Done done) override;
     void secret(const QString &id, std::function<void(Result, QByteArray)> done) override;
     void add(const QString &label, const Attributes &attributes, const QByteArray &secret, Done done) override;

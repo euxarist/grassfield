@@ -47,11 +47,14 @@ TestCase {
             property string shown: ""
             property bool waiting: false
             property bool working: false
+            property bool importing: false
             property bool checked: false
             property int flagged: 0
             property bool onlyFlagged: false
             property var plan: null
             property bool front: false
+            property var passkeys: null
+            property var devices: null
             property var asked: []
             property string siteProblem: ""
             property string appearanceMode: "light"
@@ -63,7 +66,7 @@ TestCase {
             signal editable
             signal kept
             signal planned(int added, int changed, int skipped)
-            signal imported(int added, int changed)
+            signal imported(int added, int changed, int left)
             signal lockedAway
             function note(what: string): void {
                 fake.asked.push(what);
@@ -77,6 +80,7 @@ TestCase {
             function copyPassword(): void { note("copyPassword"); }
             function check(): void { note("check"); }
             function edit(): void { note("edit"); }
+            function leaveEdit(): void { note("leaveEdit"); }
             function save(user: string, password: string): void { note("save " + user + " " + password); }
             function remove(): void { note("remove"); }
             function problem(site: string, user: string): string { return fake.siteProblem; }
@@ -90,6 +94,60 @@ TestCase {
         }
     }
     Component {
+        id: fakePasskeys
+        QtObject {
+            id: keys
+            // As apps/passwords/src/passkeys.h.
+            property string state: "ready"
+            property var entries: null
+            property int total: 1
+            property string query: ""
+            property string current: ""
+            property var entry: ({})
+            property bool on: false
+            property bool known: true
+            property bool broken: false
+            property bool busy: false
+            property var asked: []
+            function refresh(): void { keys.asked.push("refresh"); }
+            function turn(on: bool): void { keys.asked.push("turn " + on); }
+            function forget(): void { keys.asked.push("forget"); }
+        }
+    }
+    Component {
+        id: fakeDevices
+        QtObject {
+            id: devices
+            // As apps/passwords/src/devices.h.
+            property bool on: false
+            property string file: "Passwords.kdbx"
+            property string folder: "~/Nextcloud"
+            property string last: ""
+            property bool running: false
+            property bool busy: false
+            property string trouble: ""
+            property bool otherPassword: false
+            property url url: "file:///home/ana/Nextcloud/Passwords.kdbx"
+            property string goneFrom: ""
+            property int gone: 0
+            property string shown: ""
+            property var asked: []
+            signal turnedOn
+            signal turnedOff
+            signal refused(string message)
+            function strength(password: string): string { return password === "" ? "" : password.length < 8 ? "easy" : "strong"; }
+            function propose(): string { return "aaaaa-bbbbb-ccccc-ddddd"; }
+            function create(file: url, password: string): void { devices.asked.push("create " + file + " " + password); }
+            function join(file: url, password: string): void { devices.asked.push("join " + file + " " + password); }
+            function leave(): void { devices.asked.push("leave"); }
+            function reveal(): void { devices.asked.push("reveal"); }
+            function conceal(): void { devices.asked.push("conceal"); devices.shown = ""; }
+            function copy(): void { devices.asked.push("copy"); }
+            function now(): void { devices.asked.push("now"); }
+            function answer(remove: bool): void { devices.asked.push("answer " + remove); }
+        }
+    }
+    Component {
         id: mainWindow
         Passwords.Main {
             globalMenu: false
@@ -99,6 +157,8 @@ TestCase {
     readonly property var ana: ({key: "1", kind: "login", title: "example.com", user: "ana <b>x</b>", first: false, easy: false, uses: 0})
     readonly property var alone: ({key: "2", kind: "login", title: "router.example", user: "", first: false, easy: true, uses: 3})
     readonly property var place: ({key: "3", kind: "network", title: "smb://nas/photos", user: "guest", first: true, easy: false, uses: 0})
+
+    readonly property var key: ({key: "k1", kind: "passkey", title: "bank.example", user: "", first: false, easy: false, uses: 1})
 
     function put(model: var, rows: var): void {
         model.clear();
@@ -111,6 +171,10 @@ TestCase {
         testCase.backend = createTemporaryObject(fakeBackend, testCase);
         testCase.backend.entries = createTemporaryObject(rowsModel, testCase);
         testCase.backend.plan = createTemporaryObject(rowsModel, testCase);
+        testCase.backend.passkeys = createTemporaryObject(fakePasskeys, testCase);
+        testCase.backend.passkeys.entries = createTemporaryObject(rowsModel, testCase);
+        put(testCase.backend.passkeys.entries, [testCase.key]);
+        testCase.backend.devices = createTemporaryObject(fakeDevices, testCase);
         put(testCase.backend.entries, [testCase.ana, testCase.alone, testCase.place]);
         testCase.backend.total = 3;
         testCase.win = createTemporaryObject(mainWindow, testCase, {backend: testCase.backend});
@@ -321,7 +385,14 @@ TestCase {
         type("half");
         testCase.backend.lockedAway();
         tryCompare(sheet, "shown", false);
-        compare(testCase.backend.asked.length, 2);
+        compare(testCase.backend.asked, ["edit", "save ana <b>x</b> ", "leaveEdit"]);
+        // Cancelled by the person: the confirmation goes with it.
+        testCase.backend.editable();
+        testCase.opened("editSheet");
+        verify(findChild(sheet, "length").from >= 12, "no shorter password is proposed");
+        testCase.press(sheet, "Cancel");
+        compare(testCase.backend.asked.length, 4);
+        compare(testCase.backend.asked[3], "leaveEdit");
     }
 
     function test_import_says_first(): void {
@@ -341,18 +412,58 @@ TestCase {
         testCase.opened("importSheet");
         testCase.press(sheet, "Import");
         compare(testCase.backend.asked, ["dropPlan", "applyPlan"]);
-        testCase.backend.imported(1, 1);
+        testCase.backend.imported(1, 1, 0);
         const done = testCase.opened("doneSheet");
         verify(done.message.includes("in clear"));
+        verify(!done.message.includes("meanwhile"));
+        // It waits behind the lock: the file is still there, and no password is in it.
+        testCase.backend.lockedAway();
+        wait(50);
+        verify(done.shown);
         testCase.press(done, "Move to Trash");
         compare(testCase.backend.asked, ["dropPlan", "applyPlan", "trashFile"]);
+    }
+
+    function test_what_an_import_left_alone(): void {
+        testCase.backend.imported(1, 0, 1);
+        const done = testCase.opened("doneSheet");
+        verify(done.message.includes("1 password was changed in the Vault meanwhile"), done.message);
+        testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+        testCase.backend.imported(1, 0, 3);
+        testCase.opened("doneSheet");
+        verify(done.message.includes("3 passwords were changed in the Vault meanwhile"), done.message);
+        testCase.press(done, "Keep the File");
+    }
+
+    // Closing the window in the middle of an import is asked for twice.
+    function test_an_import_is_not_left_without_a_word(): void {
+        const win = testCase.win;
+        testCase.backend.working = true;
+        testCase.backend.importing = true;
+        compare(testCase.find("notice").text, "Writing to the Vault…");
+        win.close();
+        verify(win.visible);
+        verify(testCase.find("notice").text.includes("in clear"));
+        // Said again for another import.
+        testCase.backend.importing = false;
+        testCase.backend.importing = true;
+        win.close();
+        verify(win.visible);
+        win.close();
+        verify(!win.visible);
+        testCase.backend.importing = false;
+        testCase.backend.working = false;
+        win.show();
+        win.close();
+        verify(!win.visible, "at once when nothing is being written");
     }
 
     function test_export_warns_first(): void {
         mouseClick(testCase.find("more"));
         const menu = testCase.find("moreMenu");
         tryCompare(menu, "visible", true);
-        compare(menu.items.map(i => i.id), ["import", "export"]);
+        compare(menu.items.map(i => i.id), ["devices", "import", "export"]);
         menu.chosen("export");
         const sheet = testCase.opened("exportSheet");
         verify(sheet.message.includes("in clear"));
@@ -411,5 +522,236 @@ TestCase {
         verify(said.visible);
         mouseClick(findChild(said, "stateAction"));
         compare(testCase.backend.asked, ["unlock"]);
+    }
+
+    // The passkeys are another part of the same window: nothing is asked of their program before it shows.
+    function test_the_passkeys_part(): void {
+        const keys = testCase.backend.passkeys;
+        const list = testCase.find("passwords");
+        compare(keys.asked, []);
+        compare(testCase.find("passkeys").visible, false);
+        choose(testCase.ana);
+        testCase.backend.shown = "secret";
+
+        testCase.find("part").picked("passkeys");
+        compare(testCase.win.keys, true);
+        compare(keys.asked, ["refresh"]);
+        compare(testCase.backend.shown, "", "a password does not stay shown behind the other part");
+        compare(list.count, 1);
+        compare(testCase.find("search").accessibleName, "Search passkeys");
+        verify(testCase.find("passkeys").visible);
+        verify(!testCase.find("detail").visible);
+        compare(testCase.win.chosen, false, "no command of the passwords acts here");
+        verify(!testCase.find("add").visible && !testCase.find("check").visible);
+
+        // The search is one, for both parts.
+        testCase.find("search").forceActiveFocus();
+        type("ba");
+        compare(keys.query, "ba");
+        keyClick(Qt.Key_Return);
+        compare(keys.current, "k1");
+        keys.entry = {key: "k1", site: "bank.example <b>x</b>", account: "", added: "30 December 2026"};
+        waitForRendering(testCase.win.contentItem);
+        compare(testCase.find("passkeyTitle").textFormat, Text.PlainText);
+        compare(testCase.find("passkeyTitle").text, "bank.example <b>x</b>");
+        compare(testCase.find("passkeyAdded").value, "30 December 2026");
+
+        // Remove asks, and Return does not say yes.
+        mouseClick(testCase.find("removePasskey"));
+        const sheet = opened("forgetSheet");
+        verify(sheet.message.includes("another way in"));
+        compare(keys.asked.includes("forget"), false);
+        press(sheet, "Remove");
+        tryVerify(() => keys.asked.includes("forget"));
+        compare(testCase.backend.asked.includes("remove"), false, "a password was not deleted in its place");
+
+        testCase.find("part").picked("passwords");
+        compare(testCase.win.keys, false);
+        verify(testCase.find("detail").visible);
+    }
+
+    function test_the_passkeys_switch(): void {
+        const keys = testCase.backend.passkeys;
+        testCase.win.showPart(true);
+        const use = testCase.find("usePasskeys");
+        compare(use.checked, false);
+        // What it does, for whom, and what is not there.
+        for (const word of ["Chromium", "Firefox", "Sanaga", "synced", "another way"])
+            verify(testCase.find("aboutPasskeys").text.includes(word), word);
+        use.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        verify(keys.asked.includes("turn true"));
+        compare(use.checked, false, "the switch shows what is, not what was asked");
+        keys.busy = true;
+        compare(use.enabled, false);
+        keys.on = true;
+        keys.busy = false;
+        compare(use.checked, true);
+        compare(testCase.find("broken").visible, false);
+        keys.broken = true;
+        compare(testCase.find("broken").visible, true);
+        keys.known = false;
+        compare(use.enabled, false, "not read yet: nothing to turn");
+        compare(testCase.find("broken").visible, false);
+    }
+
+    function test_the_passkeys_states(): void {
+        const keys = testCase.backend.passkeys;
+        testCase.win.showPart(true);
+        const state = testCase.find("passkeyState");
+        compare(state.text, "Choose a passkey");
+        keys.entries.clear();
+        keys.total = 0;
+        compare(state.text, "No passkeys yet");
+        verify(testCase.find("search").enabled);
+        keys.state = "opening";
+        compare(state.busy, true);
+        keys.state = "failed";
+        compare(state.text, "The passkeys could not be read");
+        keys.asked = [];
+        state.actionTriggered();
+        compare(keys.asked, ["refresh"]);
+        keys.state = "locked";
+        compare(state.text, "The Vault is locked");
+        verify(!testCase.find("search").enabled);
+        state.actionTriggered();
+        verify(testCase.backend.asked.includes("unlock"));
+        // The commands of the passwords bring their part back.
+        testCase.win.compose();
+        opened("editSheet");
+        compare(testCase.win.keys, false);
+    }
+
+    function test_between_devices_off_then_on(): void {
+        const devices = testCase.backend.devices;
+        testCase.win.showDevices();
+        const sheet = opened("devicesSheet");
+        // What it is, who carries the file, and what does not go.
+        for (const word of ["KeePass", "Nextcloud", "Syncthing", "phone"])
+            verify(sheet.message.includes(word), word);
+        verify(testCase.find("devicesLimits").text.includes("passkeys stay here"));
+        verify(testCase.find("createFile").enabled && testCase.find("useFile").enabled);
+        press(sheet, "Done");
+        tryCompare(sheet, "shown", false);
+        compare(devices.asked, ["conceal"], "the file's password does not stay behind a closed sheet");
+        devices.asked = [];
+
+        // A new file: its password twice, and how strong it is.
+        testCase.find("deviceFileSheet").openFor("file:///home/ana/Nextcloud/My%20passwords.kdbx", true);
+        const form = opened("deviceFileSheet");
+        compare(form.title, "Create “My passwords.kdbx”");
+        type("short");
+        keyClick(Qt.Key_Tab);
+        tryCompare(testCase.find("strength"), "text", "Easy to guess: make it longer.");
+        compare(testCase.find("filePassword").length, 5, "what was typed is still there");
+        type("other");
+        press(form, "Turn On");
+        compare(form.errorText, "The two passwords are not the same.");
+        compare(devices.asked, []);
+        mouseClick(testCase.find("proposeFilePassword"));
+        compare(testCase.find("strength").text, "Strong password.");
+        press(form, "Turn On");
+        compare(devices.asked, ["create file:///home/ana/Nextcloud/My%20passwords.kdbx aaaaa-bbbbb-ccccc-ddddd"]);
+        compare(form.confirmEnabled, false, "one question at a time");
+        // Refused: why, and nothing to type again.
+        devices.refused("There is already a file with this name.");
+        compare(form.errorText, "There is already a file with this name.");
+        compare(form.confirmEnabled, true);
+        compare(testCase.find("filePasswordAgain").empty, false);
+        press(form, "Turn On");
+        // The confirmation was closed.
+        testCase.backend.failed("You closed the confirmation. Nothing was changed.");
+        compare(form.confirmEnabled, true);
+        verify(form.shown);
+        press(form, "Turn On");
+        devices.on = true;
+        devices.turnedOn();
+        tryCompare(form, "shown", false);
+        press(opened("devicesSheet"), "Done");
+
+        // One of another device: typed once.
+        testCase.find("deviceFileSheet").openFor("file:///home/ana/x.kdbx", false);
+        opened("deviceFileSheet");
+        compare(testCase.find("filePassword").empty, true, "nothing is left of the last one");
+        compare(testCase.find("filePasswordAgain").visible, false);
+        compare(testCase.find("proposeFilePassword").visible, false);
+        press(form, "Turn On");
+        compare(form.errorText, "Type the password of the file.");
+        devices.asked = [];
+        testCase.find("filePassword").forceActiveFocus();
+        type("theirs");
+        keyClick(Qt.Key_Return);
+        compare(devices.asked, ["join file:///home/ana/x.kdbx theirs"]);
+        // The session locks: the sheet goes, and what it held.
+        testCase.backend.lockedAway();
+        tryCompare(form, "shown", false);
+        compare(testCase.find("filePassword").empty, true);
+    }
+
+    function test_between_devices_on(): void {
+        const devices = testCase.backend.devices;
+        devices.on = true;
+        devices.last = "12/30/26 10:20 AM";
+        compare(testCase.find("partly").visible, false);
+        testCase.win.showDevices();
+        const sheet = opened("devicesSheet");
+        compare(testCase.find("devicesFile").value, "Passwords.kdbx, in ~/Nextcloud");
+        compare(testCase.find("devicesLast").value, "12/30/26 10:20 AM");
+        compare(testCase.find("devicesTrouble").visible, false);
+        mouseClick(testCase.find("devicesNow"));
+        mouseClick(testCase.find("devicesShow"));
+        compare(devices.asked, ["now", "reveal"]);
+        verify(!testCase.find("devicesPassword").value.includes("s3cret"));
+        devices.shown = "s3cret";
+        compare(testCase.find("devicesPassword").value, "s3cret");
+        mouseClick(testCase.find("devicesShow"));
+        compare(devices.shown, "");
+        devices.running = true;
+        compare(testCase.find("devicesNow").enabled, false);
+        devices.running = false;
+
+        // A trouble is said here, and in the window once the sheet is closed.
+        devices.trouble = "The file is not where it was.";
+        compare(testCase.find("devicesTrouble").visible, true);
+        compare(testCase.find("devicesAgain").visible, false);
+        devices.otherPassword = true;
+        compare(testCase.find("devicesAgain").visible, true);
+        press(sheet, "Done");
+        const line = testCase.find("partly");
+        compare(line.visible, true);
+        line.actionTriggered();
+        opened("devicesSheet");
+        press(sheet, "Type Its New Password…");
+        opened("deviceFileSheet");
+        verify(testCase.find("deviceFileSheet").file.toString().endsWith("/Nextcloud/Passwords.kdbx"));
+        testCase.find("deviceFileSheet").cancel();
+
+        // Most of them are gone at once: nothing is done before an answer.
+        devices.trouble = "";
+        devices.otherPassword = false;
+        devices.goneFrom = "vault";
+        devices.gone = 9;
+        testCase.win.showDevices();
+        opened("devicesSheet");
+        verify(testCase.find("devicesTrouble").visible);
+        devices.asked = [];
+        mouseClick(testCase.find("devicesRestore"));
+        mouseClick(testCase.find("devicesDelete"));
+        compare(devices.asked, ["answer false", "answer true"]);
+        devices.goneFrom = "";
+        devices.asked = [];
+
+        // Off asks, and says that the file stays.
+        press(sheet, "Turn Off…");
+        const off = opened("devicesOffSheet");
+        verify(off.message.includes("file stays"));
+        compare(devices.asked.includes("leave"), false);
+        press(off, "Turn Off");
+        verify(devices.asked.includes("leave"));
+
+        // A deletion says how far it goes.
+        choose(testCase.ana);
+        testCase.win.askDelete();
+        verify(opened("deleteSheet").message.includes("other devices"));
     }
 }

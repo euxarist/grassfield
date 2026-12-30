@@ -1,6 +1,8 @@
 // The CSV files of browsers and password managers (docs/specs/passwords.md section "Import and export"), the hostile ones too.
 #include "csv.h"
 
+#include <QElapsedTimer>
+
 #include <gtest/gtest.h>
 
 using namespace passwords;
@@ -67,15 +69,36 @@ TEST(Csv, HostileFiles)
         rows += "https://a.example,u" + QByteArray::number(i) + ",p\n";
     EXPECT_EQ(readCsv(rows).logins.size(), kMaxRows);
     EXPECT_EQ(read(rows + "https://b.example,u,p\n"), QStringList{s("error big")});
-    // Few rows that would make very many logins.
-    QByteArray many("login_uri,login_username,login_password\n");
-    for (int i = 0; i < 40; ++i) {
-        many += '"';
-        for (int j = 0; j < 2000; ++j)
-            many += QByteArray::number(j, 36) + ".a,";
-        many += "\",u" + QByteArray::number(i) + ",p\n";
+    // A row with more addresses than a login has is left out.
+    const auto addresses = [](int count) {
+        QByteArrayList out;
+        for (int i = 0; i < count; ++i)
+            out.append(QByteArray::number(i) + ".a");
+        return '"' + out.join(',') + '"';
+    };
+    const QByteArray columns("type,login_uri,login_username,login_password\n");
+    EXPECT_EQ(readCsv(columns + "login," + addresses(kMaxAddresses) + ",ana,p\n").logins.size(), kMaxAddresses);
+    const CsvLogins over = readCsv(columns + "login," + addresses(kMaxAddresses + 1) + ",ana,p\nlogin,https://a.example,ana,p\n");
+    EXPECT_EQ(over.logins.size(), 1);
+    ASSERT_EQ(over.skipped.size(), 1);
+    EXPECT_EQ(over.skipped.constFirst().why, s("many"));
+    // Few rows that would make very many logins, and rows whose addresses are all the same, which make one each.
+    QByteArray many = columns, same = columns;
+    for (int i = 0; i < 2 * kMaxRows / kMaxAddresses + 1; ++i) {
+        many += "login," + addresses(kMaxAddresses) + ",u" + QByteArray::number(i) + ",p\n";
+        same += "login,\"" + QByteArray("a.a,").repeated(kMaxAddresses - 1) + "a.a\",u" + QByteArray::number(i) + ",p\n";
     }
     EXPECT_EQ(read(many), QStringList{s("error big")});
+    EXPECT_EQ(read(same), QStringList{s("error big")});
+    // The notes of Bitwarden are no logins: their addresses are not read, however many there are (a file of 4 MiB took 15 seconds).
+    QByteArray notes = columns;
+    const QByteArray note = "note,\"" + QByteArray("a.a,").repeated(2700) + "\",ana,p\n";
+    while (notes.size() + note.size() < kMaxFile)
+        notes += note;
+    QElapsedTimer clock;
+    clock.start();
+    EXPECT_GT(readCsv(notes).skipped.size(), 300);
+    EXPECT_LT(clock.elapsed(), 5000);
 
     // What is shown of a line is bounded and on one line.
     const CsvLogins file = readCsv("url,username,password\n\"x\n" + QByteArray(5000, 'y') + "\"," + QByteArray(5000, 'z') + ",p\n");
@@ -83,6 +106,12 @@ TEST(Csv, HostileFiles)
     EXPECT_LE(file.skipped.constFirst().site.size(), 200);
     EXPECT_LE(file.skipped.constFirst().user.size(), 200);
     EXPECT_FALSE(file.skipped.constFirst().site.contains(QLatin1Char('\n')));
+}
+
+TEST(Csv, ANameThatReadsAsAnotherIsLeftOut)
+{
+    EXPECT_EQ(read("url,username,password\nhttps://a.example,ana\u202emoc.elpmaxe,p\nhttps://a.example\u202e/,bob,p\nhttps://a.example,zoe,p\u202e\n"),
+              (QStringList{s("https://a.example|zoe|p\u202e"), s("-user|https://a.example|anamoc.elpmaxe"), s("-site|https://a.example/|bob")}));
 }
 
 TEST(Csv, WhatIsExportedComesBack)

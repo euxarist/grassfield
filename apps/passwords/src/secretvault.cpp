@@ -101,7 +101,7 @@ void withService(const std::shared_ptr<SecretVault::Private> &owner, std::functi
 
 struct Listing
 {
-    QList<Attributes> left = searches();
+    QList<Attributes> left;
     Vault::Contents contents;
     QStringList locked;
     std::function<void(Result, const Vault::Contents &)> done;
@@ -158,15 +158,16 @@ SecretVault::SecretVault()
 
 SecretVault::~SecretVault() = default;
 
-void SecretVault::list(std::function<void(Result, const Contents &)> done)
+void SecretVault::list(const QList<Attributes> &searches, std::function<void(Result, const Contents &)> done)
 {
     const std::weak_ptr<Private> weak = d;
-    withService(d, [weak, done = std::move(done)](SecretService *service) {
+    withService(d, [weak, searches, done = std::move(done)](SecretService *service) {
         if (!service) {
             done(Result::Absent, {});
             return;
         }
         auto listing = std::make_shared<Listing>();
+        listing->left = searches;
         listing->done = done;
         listNext(weak.lock(), service, listing);
     });

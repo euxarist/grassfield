@@ -105,7 +105,16 @@ TestCase {
                 return true;
             }
             property var queries: []
+            // What it asks pacman, apart: whether a wireless display's programs can be installed.
+            property var offers: []
+            function programExists(path: string): bool {
+                return commands.some(c => path === "/usr/bin/" + c);
+            }
             function query(argv: var, tag: string, timeoutMs: var): void {
+                if (argv[0] === "pacman") {
+                    offers.push(argv.join(" "));
+                    return;
+                }
                 queries.push({argv: argv, tag: tag, timeoutMs: timeoutMs});
             }
         }
@@ -500,6 +509,13 @@ TestCase {
         t.page.setupRequested.connect(id => asked.push(id));
         const act = () => find(t.page.contentItem, i => i.objectName === "wirelessAct");
         const airplay = () => find(t.page.contentItem, i => i.objectName === "airplayInstall" && i.visible);
+        // Install… only for what a package repository of this computer has.
+        compare(t.backend.offers, ["pacman -Spdd --noconfirm --print-format %n cast-helper", "pacman -Spdd --noconfirm --print-format %n doubletake"]);
+        verify(!act().visible, "nothing to press that would fail");
+        verify(find(t.page.contentItem, i => i.subtitle !== undefined && i.visible && String(i.subtitle).indexOf("cannot be installed from here yet") > 0) !== null);
+        t.backend.finished("display.offered.airplay", true, "Repository : x\n");
+        t.backend.finished("display.offered.cast", true, "Repository : x\n");
+        verify(act().visible);
         compare(act().text, "Install…");
         verify(airplay() === null, "one thing at a time");
         act().clicked();
@@ -509,6 +525,9 @@ TestCase {
         t.page.refresh();
         compare(act().text, "Connect…");
         act().clicked();
+        t.backend.finished("display.offered.airplay", false, "");
+        verify(airplay() === null, "not offered");
+        t.backend.finished("display.offered.airplay", true, "Repository : x\n");
         airplay().clicked();
         compare(asked, ["wireless-setup", "airplay-setup"]);
         t.backend.finished("display.wireless", true, "locked\n");

@@ -46,9 +46,11 @@ there keeps no log of its own.
   address you gave to the site that has it, every half hour while there is an account, and when you ask. The site of an address may send to
   another one: it is followed on the internet, never to an address of a network your computer is on. If your computer uses a proxy, the
   proxy is what finds where a site's name leads. Nothing in your calendars is changed.
-- **Wireless Display**: the picture, and with Google Cast the sound, of the display you chose, to the television you chose, over your local
-  network and nowhere else, until you disconnect. While its panel is open, your network is asked which televisions are there. The program
-  that speaks AirPlay keeps the pairing with each receiver on your computer.
+- **Wireless Display**: the picture of the display you chose, to the television you chose, over your local network and nowhere else, until
+  you disconnect. With Google Cast, all the sound of your computer goes there too, whatever app plays it, calls included; with AirPlay the
+  sound stays on your computer. While its panel is open, your network is asked which televisions are there. With AirPlay, the television is
+  told the name of your computer, whether or not it asks for a code; when it does, the program that speaks to it keeps the pairing on your
+  computer.
 - **Reply in WhatsApp Web or Messenger**: opens that site; the address for WhatsApp holds your contact's phone number.
 - **Firmware updates and network checks**: the services your system uses for them (fwupd's servers, ping.archlinux.org).
 - **The install script**: packages.grassfield.site and keys.openpgp.org, for the signing key.
@@ -64,7 +66,10 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Memos**: their text, until you delete them.
 - **Passwords**: the app shows and changes those your browser Sanaga and your network places keep in the Vault, which your session's password encrypts. It keeps
   no copy, and sends nothing: it asks nobody whether one has leaked. A file you export holds your passwords in clear, until you delete it; so does the file you
-  import, which the app offers to move to Trash.
+  import, which the app offers to move to Trash. If you turn on "Between Devices" (off at first), a KeePass file in the folder you choose holds the passwords of
+  your websites too, encrypted with a password you choose. Grassfield sends it nowhere: the program that carries that folder does, and whoever gets the file can
+  open it with its password only. Its password stays in the Vault. The app remembers where the file is and when things changed, without a name or a password, and
+  keeps the encrypted file as it was before its last change. Turned off, those go, and the file stays until you delete it.
 - **Terminal**: the folders and the tab names of its open windows, to bring them back; a window you close leaves nothing. The text of the
   panes, only once you turn on "Bring back the text too" in Terminal's settings (off at first).
 - **Profiles and work groups**: what each profile changes, and the name of the Wi-Fi network that starts one when you chose it; the kind of work you gave

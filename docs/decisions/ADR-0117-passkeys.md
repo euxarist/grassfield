@@ -54,6 +54,8 @@ screen, with no rule of ours.
    - Nothing is signed when the session is locked (before the window, and again after the proof), when the window is closed, the proof refused, the time over, or when no agent can ask.
      Locked, nothing is looked for either: a site gets the same answer whether it has a passkey here or not.
    - One request at a time. After three questions in ten minutes that were not answered yes, the next one waits 10 s, then twice as long each time, two minutes at most.
+     The Vault's unlocking prompt is one of these questions: it waits its turn as the window does, there is one at a time, and one refused or left counts. A sign-in whose Vault stays closed gets the
+     silence of point 7: the person has read no site's name yet, so the site learns nothing from the no.
    - What a site says is text: plain, on one line, without invisible or turning characters, 64 characters. The domain is whole, in its ASCII form (punycode), so that a letter of another alphabet shows.
 7. **What the browsers expect, found in their code.** A site that has no passkey here gets the silence of a key that nobody touches, so that the browser can offer the person's phone or another key ("no passkey" ends
    the whole request in Chromium). A refused request that comes back the same within two minutes gets "timed out" at once: Firefox would send it for ever. "Is this passkey here?", asked without the person, is answered from

@@ -11,10 +11,12 @@ import time
 LOG = os.environ["CAST_LOG"]
 DEVICES = [
     {"id": "good", "name": "Living Room", "model": "Chromecast", "protocol": "chromecast", "protocols": ["chromecast"]},
+    {"id": "twin-0a1b", "name": "Twin", "model": "TV", "protocol": "chromecast"},
+    {"id": "twin-9c8d", "name": "Twin", "model": "TV", "protocol": "chromecast"},
     {"id": "sonos", "name": "Kitchen", "model": "One", "protocol": "sonos", "protocols": ["sonos"]},
 ] + [{"id": i, "name": n, "model": "TV", "protocol": "chromecast"} for i, n in (
     ("refuses", "Refuses"), ("unshared", "Unshared"), ("vanishes", "Vanishes"), ("ends", "Ends"), ("crashes", "Crashes"), ("silent", "Silent"),
-    ("stuck", "Stuck"), ("needs", "Needs"))] + [
+    ("stuck", "Stuck"), ("needs", "Needs"), ("floods", "Floods"), ("endless", "Endless"))] + [
     {"id": "far", "name": "Far", "model": "Apple TV", "protocol": "airplay"},
     {"id": "asks", "name": "Bedroom <b>TV</b>", "model": "Apple TV", "protocol": "airplay", "protocols": ["airplay"]},
 ]
@@ -86,6 +88,19 @@ def run(device):
             os._exit(1)
         elif device == "stuck":
             ignoring = True
+        elif device == "floods":
+            ignoring = True
+            with lock:
+                while True:
+                    sys.stdout.write('{"event": "state", "devices": []}\n' * 500)
+                    sys.stdout.flush()
+        elif device == "endless":
+            ignoring = True
+            with lock:
+                while True:
+                    sys.stdout.write("x" * 1000)
+                    sys.stdout.flush()
+                    time.sleep(0.001)
 
 
 signal.signal(signal.SIGTERM, end)

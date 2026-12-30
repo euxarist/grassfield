@@ -382,6 +382,33 @@ def main():
     check("a Vault that stays closed keeps no passkey", CtapError.ERR.OPERATION_DENIED, error_of(lambda: Site("example.edu", key).register(b"\x08", "x@example.edu")))
     service.terminate()
     service.wait()
+    # A sign-in whose Vault is closed. The prompt refused, the site hears no more than when nothing is here.
+    prompts = lambda: sum('"Prompt"' in l for l in lines("secrets.log"))
+    waited = lambda number: soon(threading.Event(), lambda: prompts() == number and time.sleep(1) is None)
+    closed = Site("example.edu", key)
+
+    def kept_and_locked(*options):
+        child = secret_service(*options)
+        closed.register(b"\x09", "ewa@example.edu")
+        lock_keyring()
+        return child, len(questions())
+
+    service, before = kept_and_locked("--answer", "dismiss")
+    check("a sign-in whose Vault stays closed", CtapError.ERR.KEEPALIVE_CANCEL, error_of(lambda: closed.sign_in(event=waited(1))))
+    service.terminate()
+    service.wait()
+    # Nobody answers the prompt: it stays after the browser gave up, and the next sign-in brings no other.
+    service, before = kept_and_locked("--delay", "60")
+    for which in ("a prompt that nobody answers", "and the next sign-in, which waits for it"):
+        check(which, (CtapError.ERR.KEEPALIVE_CANCEL, 1, before), (error_of(lambda: closed.sign_in(event=waited(1))), prompts(), len(questions())))
+    service.terminate()
+    service.wait()
+    # The prompt went with its service.
+    service, before = kept_and_locked()
+    closed.sign_in()
+    check("opened, the sign-in goes on", (1, before + 1), (prompts(), len(questions())))
+    service.terminate()
+    service.wait()
     # A refusal in words that libsecret cannot read: its call never ends (0.21.8), and the browser's own delay does.
     service = secret_service("--locked", "--answer", "nonsense")
     prompted = threading.Event()

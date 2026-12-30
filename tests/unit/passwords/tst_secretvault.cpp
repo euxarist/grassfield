@@ -37,7 +37,7 @@ protected:
     {
         QList<Entry> out;
         bool done = false;
-        vault.list([&](Result result, const Vault::Contents &contents) {
+        vault.list(searches(), [&](Result result, const Vault::Contents &contents) {
             EXPECT_EQ(result, Result::Ok);
             for (const Item &item : contents.items) {
                 Entry entry;
@@ -139,6 +139,6 @@ TEST_F(RealVault, ALockedVaultGivesNothing)
 
 TEST_F(RealVault, NoServiceIsAnAnswer)
 {
-    EXPECT_EQ(run([&](auto done) { vault.list([done](Result result, const Vault::Contents &) { done(result); }); }), Result::Absent);
+    EXPECT_EQ(run([&](auto done) { vault.list(searches(), [done](Result result, const Vault::Contents &) { done(result); }); }), Result::Absent);
     EXPECT_EQ(run([&](auto done) { vault.unlock(done); }), Result::Absent);
 }

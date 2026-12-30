@@ -88,6 +88,7 @@ int main(int argc, char **argv)
     grassfield::i18n::installForApplication();
     QCoreApplication::setApplicationName(QStringLiteral("grassfield-passkeys-window"));
     QCoreApplication::setOrganizationName(QStringLiteral("Grassfield"));
+    // An id of its own: the shell shows it as Passwords and gives it no tile (PK14, WindowTiling.js `questionOf`).
     QGuiApplication::setDesktopFileName(QStringLiteral("org.grassfield.Passkeys"));
 
     Asker asker;

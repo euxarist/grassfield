@@ -1281,8 +1281,14 @@
  {"path": "tests/unit/passwords/tst_csv.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_passwordsapp.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_confirmation.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_passkeys.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_kdbx.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_syncplan.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_sync.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_devices.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_secretvault.cpp", "layer": "logic"},
  {"path": "tests/integration/passwords_vault.sh", "layer": "logic", "runner": "test.sh"},
+ {"path": "tests/integration/passwords_kdbx.sh", "layer": "logic", "runner": "test.sh"},
  {"path": "tests/visual/connect-pane.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/shell/notif_reply/shell.qml", "layer": "headless"},
  {"path": "tests/shell/connect_link.sh", "layer": "headless"},
@@ -1391,6 +1397,7 @@
  {"path": "tests/unit/passkeys/tst_session.cpp", "layer": "logic"},
  {"path": "tests/unit/tst_passkeyalert.qml", "layer": "headless"},
  {"path": "tests/integration/passkeys.sh", "layer": "logic", "runner": "test.sh"},
- {"path": "tests/ci/passkeys_off.py", "layer": "data"}
+ {"path": "tests/ci/passkeys_off.py", "layer": "data"},
+ {"path": "tests/ci/passwords_sync_off.py", "layer": "data"}
 ]
 }

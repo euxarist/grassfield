@@ -516,13 +516,19 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
 - SP11 The person chooses a television and what it shows in Grassfield's own panel (`docs/specs/wireless-display.md`). The program that sends the picture then asks the portal for the screen as any app does, and the picker
   answers for them, without opening, when all of this holds:
   - the panel gave leave at that click, for one display and one process (`SharePicker.allowOnce`), 10 s ago at most;
-  - one call only waits at xdph, read from the bus as for SP10;
+  - one call only waits at xdph, read from the bus as for SP10. What waits: a call of the ScreenCast portal to xdph (its name, or the connection that owns it) that has no answer yet. xdph gone or started again, nothing
+    waits; a call that is 20 s old with no picker open does not count any more;
   - the owner of `org.freedesktop.portal.Desktop` sent it, and its session's path, which the portal makes from the bus name of the program that asks, names a connection of our process or of one that our process started
     (`shell/services/portal-caller.sh`: the bus says the process, the kernel its parent);
   - the display is there and the session is not locked.
 - SP11a The answer is the display, without the `r` flag, and the leave ends with it. The menu bar shows the share as every other (SP8).
-- SP11b Another program's call opens the picker as ever, and leaves the leave as it was. Anything that is not known for certain within 2.5 s opens the picker with the display chosen beforehand, Share still to press, and ends the leave.
-- **Tests:** `tst_sharepicker.qml` (`test_theShareAlreadyChosen`); `share_picker_leave.sh` (a private bus with a pretend portal and a pretend xdph).
+- SP11b Every other call opens the picker as for any app, with nothing chosen beforehand: a call of another program, several calls that wait, a caller that is not known within 2.5 s. The leave stays for the request it was
+  given for, until its 10 s are over; it ends with a call that waits alone and whose caller is not known. While the display is being connected, from the click to the picture and as long as
+  a code is typed (`SharePicker.connecting`), one sentence of the picker says that the wireless display being connected asks, that this is not its
+  request, or that it may not be. The picker does not name the program: a program of this computer can give itself any app id.
+- SP11c Our program never gets a lasting answer, whoever gives it: while it runs, "Remember this choice" is there, and the `r` flag given, only for a request known to be another program's (`SharePicker.program`).
+- **Tests:** `tst_sharepicker.qml` (`test_theShareAlreadyChosen`, `test_whatWaitsAtXdph`); `share_picker_leave.sh` (a private bus with a pretend portal and a pretend xdph: another program before, with and after ours, a call
+  that goes elsewhere, xdph started again, a lasting choice asked for).
 
 ### After rc6: a browser asked several times for one share (the box ticked beforehand: declined by the owner on 2026-11-08)
 

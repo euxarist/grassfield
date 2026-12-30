@@ -153,6 +153,17 @@ bool keepable(const QString &text, int most)
     return true;
 }
 
+bool turnsText(QChar c)
+{
+    const char16_t u = c.unicode();
+    return u == 0x061c || u == 0x200e || u == 0x200f || (u >= 0x202a && u <= 0x202e) || (u >= 0x2066 && u <= 0x2069);
+}
+
+bool keepableUser(const QString &user)
+{
+    return keepable(user, kMaxUser) && std::none_of(user.cbegin(), user.cend(), &turnsText);
+}
+
 double guessBits(const QString &password, const QString &user, const QString &site)
 {
     QString text = password, folded = foldWord(password);
@@ -195,6 +206,37 @@ bool systemRandom(void *to, size_t size)
     return true;
 }
 
+namespace {
+// One character of `all`, each as likely; 0 when there is no random source.
+QChar drawn(const QString &all, const Random &random)
+{
+    // The bytes from `fair` up would favour the first characters: they are drawn again.
+    const int fair = 256 - 256 % int(all.size());
+    for (;;) {
+        quint8 byte = 0;
+        if (!random(&byte, 1))
+            return {};
+        if (byte < fair)
+            return all.at(byte % all.size());
+    }
+}
+} // namespace
+
+QString typable(const Random &random)
+{
+    const QString all = QStringLiteral("abcdefghjkmnpqrstuvwxyz23456789");
+    QString out;
+    for (int i = 0; i < 20; ++i) {
+        if (i > 0 && i % 5 == 0)
+            out.append(QLatin1Char('-'));
+        const QChar c = drawn(all, random);
+        if (c.isNull())
+            return {};
+        out.append(c);
+    }
+    return out;
+}
+
 QString generate(int length, bool symbols, const Random &random)
 {
     QStringList kinds{QStringLiteral("abcdefghijkmnopqrstuvwxyz"), QStringLiteral("ABCDEFGHJKLMNPQRSTUVWXYZ"), QStringLiteral("23456789")};
@@ -202,21 +244,18 @@ QString generate(int length, bool symbols, const Random &random)
         kinds.append(QStringLiteral("!#$%&*+-=?@_"));
     const QString all = kinds.join(QString());
     const int size = std::clamp(length, kMinLength, kMaxLength);
-    // The bytes from `fair` up would favour the first characters: they are drawn again.
-    const int fair = 256 - 256 % int(all.size());
     for (;;) {
         QString out;
         while (out.size() < size) {
-            quint8 byte = 0;
-            if (!random(&byte, 1))
+            const QChar c = drawn(all, random);
+            if (c.isNull())
                 return {};
-            if (byte < fair)
-                out.append(all.at(byte % all.size()));
+            out.append(c);
         }
         const bool complete = std::all_of(kinds.cbegin(), kinds.cend(), [&](const QString &kind) {
             return std::any_of(out.cbegin(), out.cend(), [&](QChar c) { return kind.contains(c); });
         });
-        if (complete)
+        if (complete && guessBits(out, {}, {}) >= kEasyBits)
             return out;
         wipe(out);
     }

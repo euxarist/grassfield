@@ -11063,6 +11063,196 @@
     </message>
 </context>
 <context>
+    <name>DeviceFileSheet</name>
+    <message>
+        <source>Create “%1”</source>
+        <translation>Créer «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Use “%1”</source>
+        <translation>Utiliser «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Choose the password of the file. You type it once on each device. Without it nobody can open the file, not you either. The Vault keeps it on this computer.</source>
+        <translation>Choisissez le mot de passe du fichier. Vous le tapez une fois sur chaque appareil. Sans lui, personne ne peut ouvrir le fichier, vous non plus. Le Coffre le garde sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Type the password of the file. The passwords of its websites come here, and yours go to it.</source>
+        <translation>Tapez le mot de passe du fichier. Les mots de passe de ses sites arrivent ici, et les vôtres y vont.</translation>
+    </message>
+    <message>
+        <source>Turning On…</source>
+        <translation>Activation…</translation>
+    </message>
+    <message>
+        <source>Turn On</source>
+        <translation>Activer</translation>
+    </message>
+    <message>
+        <source>Type the password of the file.</source>
+        <translation>Tapez le mot de passe du fichier.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>Les deux mots de passe ne sont pas les mêmes.</translation>
+    </message>
+    <message>
+        <source>Password of the file</source>
+        <translation>Mot de passe du fichier</translation>
+    </message>
+    <message>
+        <source>The same password again</source>
+        <translation>Le même mot de passe, encore une fois</translation>
+    </message>
+    <message>
+        <source>Easy to guess: make it longer.</source>
+        <translation>Facile à deviner&#xa0;: allongez-le.</translation>
+    </message>
+    <message>
+        <source>Good password.</source>
+        <translation>Bon mot de passe.</translation>
+    </message>
+    <message>
+        <source>Strong password.</source>
+        <translation>Mot de passe solide.</translation>
+    </message>
+    <message>
+        <source>Show the password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Suggest One</source>
+        <translation>En proposer un</translation>
+    </message>
+    <message>
+        <source>Suggest a password for the file</source>
+        <translation>Proposer un mot de passe pour le fichier</translation>
+    </message>
+</context>
+<context>
+    <name>DevicesSheet</name>
+    <message>
+        <source>Passwords Between Devices</source>
+        <translation>Mots de passe entre appareils</translation>
+    </message>
+    <message>
+        <source>Grassfield keeps the passwords of your websites in a KeePass file too, encrypted with a password of its own. Put it in a folder that Nextcloud, Syncthing or a drive already carries between your devices. Another computer with Grassfield reads it, and so do KeePassXC, KeePassDX, KeePassium and Strongbox, on a phone too.</source>
+        <translation>Grassfield garde aussi les mots de passe de vos sites dans un fichier KeePass, chiffré avec son propre mot de passe. Placez-le dans un dossier que Nextcloud, Syncthing ou un disque transporte déjà entre vos appareils. Un autre ordinateur avec Grassfield le lit, tout comme KeePassXC, KeePassDX, KeePassium et Strongbox, y compris sur un téléphone.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Your network places and your passkeys stay here. Grassfield has no server and sends nothing itself.</source>
+        <translation>Vos emplacements réseau et vos clés d’accès restent ici. Grassfield n’a pas de serveur et n’envoie rien lui-même.</translation>
+    </message>
+    <message>
+        <source>Create a File…</source>
+        <translation>Créer un fichier…</translation>
+    </message>
+    <message>
+        <source>Use a File From Another Device…</source>
+        <translation>Utiliser le fichier d’un autre appareil…</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <source>%1, in %2</source>
+        <comment>the name of a file, and its folder</comment>
+        <translation>%1, dans %2</translation>
+    </message>
+    <message>
+        <source>Last synced</source>
+        <extracomment>When the passwords here and in the file were last the same.</extracomment>
+        <translation>Dernière synchro</translation>
+    </message>
+    <message>
+        <source>Not yet</source>
+        <translation>Pas encore</translation>
+    </message>
+    <message>
+        <source>Syncing…</source>
+        <translation>Synchronisation…</translation>
+    </message>
+    <message>
+        <source>Sync Now</source>
+        <translation>Synchroniser</translation>
+    </message>
+    <message>
+        <source>Its password</source>
+        <translation>Son mot de passe</translation>
+    </message>
+    <message>
+        <source>hidden</source>
+        <translation>masqué</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Masquer</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Hide the password of the file</source>
+        <translation>Masquer le mot de passe du fichier</translation>
+    </message>
+    <message>
+        <source>Show the password of the file</source>
+        <translation>Afficher le mot de passe du fichier</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the password of the file</source>
+        <translation>Copier le mot de passe du fichier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords are no longer in the file. Nothing was deleted here: was it you, on another device?</source>
+        <translation>
+            <numerusform>%n mot de passe n’est plus dans le fichier. Rien n’a été supprimé ici&#xa0;: était-ce vous, sur un autre appareil&#xa0;?</numerusform>
+            <numerusform>%n mots de passe ne sont plus dans le fichier. Rien n’a été supprimé ici&#xa0;: était-ce vous, sur un autre appareil&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords of the file are no longer in the Vault of this computer. Nothing was deleted in the file: was it you?</source>
+        <translation>
+            <numerusform>%n mot de passe du fichier n’est plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</numerusform>
+            <numerusform>%n mots de passe du fichier ne sont plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put Them Back in the File</source>
+        <translation>Les remettre dans le fichier</translation>
+    </message>
+    <message>
+        <source>Bring Them Back Here</source>
+        <translation>Les faire revenir ici</translation>
+    </message>
+    <message>
+        <source>Delete Them Here Too</source>
+        <translation>Les supprimer ici aussi</translation>
+    </message>
+    <message>
+        <source>Delete Them in the File Too</source>
+        <translation>Les supprimer aussi du fichier</translation>
+    </message>
+    <message>
+        <source>Type Its New Password…</source>
+        <translation>Taper son nouveau mot de passe…</translation>
+    </message>
+    <message>
+        <source>Turn Off…</source>
+        <translation>Désactiver…</translation>
+    </message>
+</context>
+<context>
     <name>DiskPasswordSheet</name>
     <message>
         <source>This password unlocks the start-up disk when the computer starts. Other passwords of the disk keep working.</source>
@@ -11314,10 +11504,6 @@
         <translation>Profils de couleur (*.icc *.icm)</translation>
     </message>
     <message>
-        <source>The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose.</source>
-        <translation>L’image arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu. Elle passe par votre réseau jusqu’au téléviseur que vous choisissez.</translation>
-    </message>
-    <message>
         <source>Wireless display</source>
         <translation>Écran sans fil</translation>
     </message>
@@ -11364,18 +11550,6 @@
     <message>
         <source>Install what a wireless display needs</source>
         <translation>Installer ce qu’il faut pour un écran sans fil</translation>
-    </message>
-    <message>
-        <source>Televisions with AirPlay</source>
-        <translation>Téléviseurs avec AirPlay</translation>
-    </message>
-    <message>
-        <source>They need one more piece of software. Google Cast works without it.</source>
-        <translation>Il leur faut un logiciel de plus. Google Cast fonctionne sans lui.</translation>
-    </message>
-    <message>
-        <source>Install what AirPlay needs</source>
-        <translation>Installer ce qu’il faut pour AirPlay</translation>
     </message>
     <message>
         <source>The brightness could not be changed</source>
@@ -11433,6 +11607,26 @@
     <message>
         <source>270°</source>
         <translation>270°</translation>
+    </message>
+    <message>
+        <source>The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose, with all the sound of this computer, calls included, when it speaks Google Cast.</source>
+        <translation>L’image arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu. Elle passe par votre réseau jusqu’au téléviseur que vous choisissez, avec tout le son de cet ordinateur, appels compris, quand il parle Google Cast.</translation>
+    </message>
+    <message>
+        <source>Shows this computer’s picture on a television. It needs one more piece of software, cast-helper, which cannot be installed from here yet.</source>
+        <translation>Montre l’image de cet ordinateur sur un téléviseur. Il faut un logiciel de plus, cast-helper, qui ne peut pas encore être installé d’ici.</translation>
+    </message>
+    <message>
+        <source>Televisions without Google Cast</source>
+        <translation>Téléviseurs sans Google Cast</translation>
+    </message>
+    <message>
+        <source>Some of them can show this computer’s picture too, with one more piece of software.</source>
+        <translation>Certains peuvent aussi montrer l’image de cet ordinateur, avec un logiciel de plus.</translation>
+    </message>
+    <message>
+        <source>Install what televisions without Google Cast need</source>
+        <translation>Installer ce qu’il faut aux téléviseurs sans Google Cast</translation>
     </message>
     <message>
         <source>Night Light</source>
@@ -17301,8 +17495,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Exporter…</translation>
     </message>
     <message>
+        <source>Between Devices…</source>
+        <translation>Entre vos appareils…</translation>
+    </message>
+    <message>
         <source>Find a Password</source>
         <translation>Rechercher un mot de passe</translation>
+    </message>
+    <message>
+        <source>Find a Passkey</source>
+        <translation>Rechercher une clé d’accès</translation>
     </message>
     <message>
         <source>Password</source>
@@ -21137,8 +21339,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>En double dans le fichier</translation>
     </message>
     <message>
-        <source>User name too long</source>
-        <translation>Nom d’utilisateur trop long</translation>
+        <source>User name cannot be kept</source>
+        <translation>Nom d’utilisateur impossible à garder</translation>
+    </message>
+    <message>
+        <source>Too many addresses</source>
+        <translation>Trop d’adresses</translation>
     </message>
     <message>
         <source>No password to keep</source>
@@ -24353,8 +24559,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Mots de passe</translation>
     </message>
     <message>
+        <source>What the window shows</source>
+        <translation>Ce que montre la fenêtre</translation>
+    </message>
+    <message>
+        <source>Passkeys</source>
+        <translation>Clés d’accès</translation>
+    </message>
+    <message>
         <source>Search passwords</source>
         <translation>Rechercher dans les mots de passe</translation>
+    </message>
+    <message>
+        <source>Search passkeys</source>
+        <translation>Rechercher une clé d’accès</translation>
     </message>
     <message>
         <source>Passwords shown</source>
@@ -24374,12 +24592,24 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucun mot de passe trouvé</translation>
     </message>
     <message>
+        <source>No passkey found</source>
+        <translation>Aucune clé d’accès trouvée</translation>
+    </message>
+    <message>
         <source>Part of the Vault is locked.</source>
         <translation>Une partie du Coffre est verrouillée.</translation>
     </message>
     <message>
+        <source>Your other devices may not have the same passwords.</source>
+        <translation>Vos autres appareils n’ont peut-être pas les mêmes mots de passe.</translation>
+    </message>
+    <message>
         <source>Unlock…</source>
         <translation>Déverrouiller…</translation>
+    </message>
+    <message>
+        <source>See Why…</source>
+        <translation>Voir pourquoi…</translation>
     </message>
     <message>
         <source>Check for easy and reused passwords</source>
@@ -24388,10 +24618,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>New Password</source>
         <translation>Nouveau mot de passe</translation>
-    </message>
-    <message>
-        <source>Import and export</source>
-        <translation>Importer et exporter</translation>
     </message>
     <message>
         <source>Choose a password</source>
@@ -24434,8 +24660,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Vos mots de passe y sont en sécurité. S’il ne revient pas, fermez la session, puis rouvrez-la.</translation>
     </message>
     <message>
+        <source>The import is not finished. Close the window again to stop it there: the file keeps your passwords in clear.</source>
+        <translation>L’import n’est pas terminé. Fermez encore la fenêtre pour l’arrêter là&#xa0;: le fichier garde vos mots de passe en clair.</translation>
+    </message>
+    <message>
         <source>Waiting for you to confirm…</source>
         <translation>En attente de votre confirmation…</translation>
+    </message>
+    <message>
+        <source>Writing to the Vault…</source>
+        <translation>Écriture dans le Coffre…</translation>
     </message>
     <message>
         <source>Reading the Vault…</source>
@@ -24444,6 +24678,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Export…</source>
         <translation>Exporter…</translation>
+    </message>
+    <message>
+        <source>Between Devices…</source>
+        <translation>Entre vos appareils…</translation>
     </message>
     <message>
         <source>Delete the password of “%1”?</source>
@@ -24458,8 +24696,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Sanaga ne le remplira plus. Cette action est irréversible.</translation>
     </message>
     <message>
+        <source>Sanaga will no longer fill it, and it goes from your other devices too. This can’t be undone.</source>
+        <translation>Sanaga ne le remplira plus, et il disparaît aussi de vos autres appareils. Cette action est irréversible.</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Remove the passkey of “%1”?</source>
+        <translation>Supprimer la clé d’accès de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>You can no longer sign in with it. Check first that you have another way in, then remove this passkey on the site too. This can’t be undone.</source>
+        <translation>Vous ne pourrez plus vous connecter avec elle. Vérifiez d’abord que vous avez un autre moyen d’entrer, puis supprimez aussi cette clé d’accès sur le site. Cette action est irréversible.</translation>
     </message>
     <message>
         <source>Move the File to Trash?</source>
@@ -24468,6 +24718,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Passwords added: %1. Changed: %2.</source>
         <translation>Mots de passe ajoutés&#xa0;: %1. Modifiés&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>1 password was changed in the Vault meanwhile and stays as it is there.</source>
+        <translation>1 mot de passe a changé entre-temps dans le Coffre et y reste tel quel.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords were changed in the Vault meanwhile and stay as they are there.</source>
+        <translation>
+            <numerusform>%n mot de passe a changé entre-temps dans le Coffre et y reste tel quel.</numerusform>
+            <numerusform>%n mots de passe ont changé entre-temps dans le Coffre et y restent tels quels.</numerusform>
+        </translation>
     </message>
     <message>
         <source>The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.</source>
@@ -24490,6 +24751,34 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le fichier les contient tous en clair&#xa0;: toute personne et toute app qui l’ouvre peut les lire. Supprimez-le dès qu’il a servi.</translation>
     </message>
     <message>
+        <source>Your passwords are no longer shared between devices.</source>
+        <translation>Vos mots de passe ne sont plus partagés entre appareils.</translation>
+    </message>
+    <message>
+        <source>Stop sharing your passwords between devices?</source>
+        <translation>Ne plus partager vos mots de passe entre appareils&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The passwords of this computer stay in the Vault. The file stays where it is, with the passwords in it, for your other devices.</source>
+        <translation>Les mots de passe de cet ordinateur restent dans le Coffre. Le fichier reste où il est, avec les mots de passe qu’il contient, pour vos autres appareils.</translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Désactiver</translation>
+    </message>
+    <message>
+        <source>Where to keep the file: a folder that travels between your devices</source>
+        <translation>Où garder le fichier&#xa0;: un dossier qui voyage entre vos appareils</translation>
+    </message>
+    <message>
+        <source>KeePass files (%1)</source>
+        <translation>Fichiers KeePass (%1)</translation>
+    </message>
+    <message>
+        <source>Choose the file of your other device</source>
+        <translation>Choisir le fichier de votre autre appareil</translation>
+    </message>
+    <message>
         <source>Choose the file of passwords</source>
         <translation>Choisir le fichier de mots de passe</translation>
     </message>
@@ -24500,6 +24789,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>All files (*)</source>
         <translation>Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Plus</translation>
     </message>
     <message>
         <source>Export Your Passwords</source>
@@ -27657,6 +27950,82 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PasskeyPane</name>
+    <message>
+        <source>Use Grassfield for passkeys in the browsers</source>
+        <translation>Utiliser Grassfield pour les clés d’accès dans les navigateurs</translation>
+    </message>
+    <message>
+        <source>Chromium, Firefox and the browsers made from them can then make and use passkeys that the Vault of this computer keeps, each time after your password or your fingerprint. Sanaga can’t yet. Passkeys aren’t synced to your other devices: keep another way to sign in to each site.</source>
+        <translation>Chromium, Firefox et les navigateurs qui en sont issus peuvent alors créer et utiliser des clés d’accès que garde le Coffre de cet ordinateur, chaque fois après votre mot de passe ou votre empreinte. Sanaga ne le peut pas encore. Les clés d’accès ne vont pas sur vos autres appareils&#xa0;: gardez un autre moyen de vous connecter à chaque site.</translation>
+    </message>
+    <message>
+        <source>Passkeys are on, but nothing answers the browsers. Turn them off, then on again.</source>
+        <translation>Les clés d’accès sont activées, mais rien ne répond aux navigateurs. Désactivez-les, puis activez-les de nouveau.</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+    <message>
+        <source>An account without a name</source>
+        <translation>Un compte sans nom</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <extracomment>The date a passkey was made.</extracomment>
+        <translation>Ajouté</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>Reading the passkeys…</source>
+        <translation>Lecture des clés d’accès…</translation>
+    </message>
+    <message>
+        <source>The Vault is locked</source>
+        <translation>Le Coffre est verrouillé</translation>
+    </message>
+    <message>
+        <source>The passkeys could not be read</source>
+        <translation>Les clés d’accès n’ont pas pu être lues</translation>
+    </message>
+    <message>
+        <source>No passkeys yet</source>
+        <translation>Pas encore de clé d’accès</translation>
+    </message>
+    <message>
+        <source>Choose a passkey</source>
+        <translation>Choisissez une clé d’accès</translation>
+    </message>
+    <message>
+        <source>Your passkeys are in it. It usually opens with your session.</source>
+        <translation>Vos clés d’accès s’y trouvent. Il s’ouvre d’habitude avec votre session.</translation>
+    </message>
+    <message>
+        <source>The Vault keeps its key. This window never shows it.</source>
+        <translation>Le Coffre garde sa clé. Cette fenêtre ne la montre jamais.</translation>
+    </message>
+    <message>
+        <source>Sites that offer them say so in the settings of your account, often next to the password.</source>
+        <translation>Les sites qui en proposent le disent dans les réglages de votre compte, souvent à côté du mot de passe.</translation>
+    </message>
+    <message>
+        <source>Once this is on, sites that offer them say so in the settings of your account.</source>
+        <translation>Une fois ceci activé, les sites qui en proposent le disent dans les réglages de votre compte.</translation>
+    </message>
+    <message>
+        <source>Unlock…</source>
+        <translation>Déverrouiller…</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
     <name>PasswordField</name>
     <message>
         <source>Enter Password</source>
@@ -27699,6 +28068,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>No user name</source>
         <translation>Aucun nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>An account without a name</source>
+        <translation>Un compte sans nom</translation>
     </message>
 </context>
 <context>
@@ -30495,6 +30868,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>See and change the passwords kept in the Vault.</source>
         <translation>Voir et modifier les mots de passe gardés dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>Bring the passwords in step with the file shared between your devices, without a window.</source>
+        <translation>Mettre les mots de passe en accord avec le fichier partagé entre vos appareils, sans fenêtre.</translation>
     </message>
 </context>
 <context>
@@ -34058,8 +34435,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Partager votre écran</translation>
     </message>
     <message>
+        <source>The wireless display you are connecting asks for your screen. Choose what it can see.</source>
+        <translation>L’écran sans fil que vous connectez demande votre écran. Choisissez ce qu’il peut voir.</translation>
+    </message>
+    <message>
         <source>An app wants to share your screen. Choose what it can see.</source>
         <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir.</translation>
+    </message>
+    <message>
+        <source>An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting.</source>
+        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est pas l’écran sans fil que vous connectez.</translation>
+    </message>
+    <message>
+        <source>An app wants to share your screen. Choose what it can see. It may not be the wireless display you are connecting.</source>
+        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est peut-être pas l’écran sans fil que vous connectez.</translation>
     </message>
     <message>
         <source>What to share</source>
@@ -38503,12 +38892,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un logiciel de plus, cast-helper, envoie l’image de cet ordinateur aux téléviseurs qui parlent Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé. Connectez ensuite un écran sans fil ici.</translation>
     </message>
     <message>
-        <source>Televisions with AirPlay</source>
-        <translation>Téléviseurs avec AirPlay</translation>
+        <source>Televisions without Google Cast</source>
+        <translation>Téléviseurs sans Google Cast</translation>
     </message>
     <message>
-        <source>One more piece of software, doubletake, is needed for the televisions and boxes that speak AirPlay. Omarchy installs it in a Terminal window and asks for your password there.</source>
-        <translation>Un logiciel de plus, doubletake, est nécessaire pour les téléviseurs et les boîtiers qui parlent AirPlay. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé.</translation>
+        <source>One more piece of software, doubletake, is needed for some of the televisions and boxes that do not speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there.</source>
+        <translation>Un logiciel de plus, doubletake, est nécessaire pour certains des téléviseurs et des boîtiers qui ne parlent pas Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé.</translation>
     </message>
     <message>
         <source>Install the On-Screen Keyboard</source>
@@ -41918,6 +42307,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus. Réglages l’installe.</translation>
     </message>
     <message>
+        <source>Showing this computer’s picture on a television needs one more piece of software, cast-helper. It cannot be installed from here yet.</source>
+        <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus, cast-helper. Il ne peut pas encore être installé d’ici.</translation>
+    </message>
+    <message>
         <source>Choose where to show this computer’s picture. It arrives a moment late: right for a film or slides, not for a game.</source>
         <translation>Choisissez où montrer l’image de cet ordinateur. Elle arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu.</translation>
     </message>
@@ -41942,12 +42335,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le son reste sur cet ordinateur.</translation>
     </message>
     <message>
-        <source>This computer cannot prepare the picture for “%1”.</source>
-        <translation>Cet ordinateur ne peut pas préparer l’image pour «&#xa0;%1&#xa0;».</translation>
+        <source>All the sound of this computer is heard there too, calls included.</source>
+        <translation>Tout le son de cet ordinateur s’y entend aussi, appels compris.</translation>
     </message>
     <message>
-        <source>“%1” needs one more piece of software, for AirPlay. Settings installs it.</source>
-        <translation>Il faut un logiciel de plus pour «&#xa0;%1&#xa0;», à cause d’AirPlay. Réglages l’installe.</translation>
+        <source>All the sound of this computer goes there, calls included.</source>
+        <translation>Tout le son de cet ordinateur y va, appels compris.</translation>
+    </message>
+    <message>
+        <source>This computer cannot prepare the picture for “%1”.</source>
+        <translation>Cet ordinateur ne peut pas préparer l’image pour «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>“%1” needs software that is not on this computer: %2.</source>
@@ -41988,11 +42385,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>“%1” could not be connected.</source>
         <translation>«&#xa0;%1&#xa0;» n’a pas pu être connecté.</translation>
-    </message>
-    <message>
-        <source>%1 · %2</source>
-        <comment>a television&apos;s model, then what it speaks</comment>
-        <translation>%1 · %2</translation>
     </message>
     <message>
         <source>The network cannot be searched: the service that finds its devices (Avahi) does not answer.</source>
@@ -42066,6 +42458,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Stop</source>
         <comment>ends a connection being made</comment>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>“%1” needs one more piece of software. Settings installs it.</source>
+        <translation>Il faut un logiciel de plus pour «&#xa0;%1&#xa0;». Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>ends in %1</source>
+        <comment>the end of a television&apos;s own number</comment>
+        <translation>se termine par %1</translation>
     </message>
     <message>
         <source>Open Settings…</source>
@@ -43658,6 +44059,112 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>passwords::Devices</name>
+    <message>
+        <source>The file has another password now: it was changed on another device, or another file took its place.</source>
+        <translation>Le fichier a maintenant un autre mot de passe&#xa0;: il a été changé sur un autre appareil, ou un autre fichier a pris sa place.</translation>
+    </message>
+    <message>
+        <source>The file is not where it was. Its folder may not be there yet; nothing was deleted here.</source>
+        <translation>Le fichier n’est plus où il était. Son dossier n’est peut-être pas encore là&#xa0;; rien n’a été supprimé ici.</translation>
+    </message>
+    <message>
+        <source>The file cannot be read.</source>
+        <translation>Le fichier ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>This is not a KeePass file.</source>
+        <translation>Ce n’est pas un fichier KeePass.</translation>
+    </message>
+    <message>
+        <source>This file has an older form of KeePass. Save it as KDBX 4 in the app that made it.</source>
+        <translation>Ce fichier a une forme plus ancienne de KeePass. Enregistrez-le en KDBX 4 dans l’app qui l’a créé.</translation>
+    </message>
+    <message>
+        <source>This file is encrypted in a way that Grassfield cannot read. In the app that made it, choose AES or ChaCha20, with Argon2.</source>
+        <translation>Ce fichier est chiffré d’une façon que Grassfield ne sait pas lire. Dans l’app qui l’a créé, choisissez AES ou ChaCha20, avec Argon2.</translation>
+    </message>
+    <message>
+        <source>Opening this file would take more memory or time than Grassfield allows. In the app that made it, lower the settings of its key.</source>
+        <translation>Ouvrir ce fichier demanderait plus de mémoire ou de temps que Grassfield n’en accorde. Dans l’app qui l’a créé, baissez les réglages de sa clé.</translation>
+    </message>
+    <message>
+        <source>This file is too large.</source>
+        <translation>Ce fichier est trop gros.</translation>
+    </message>
+    <message>
+        <source>The file is damaged, or not whole yet. Nothing was changed in it.</source>
+        <translation>Le fichier est abîmé, ou pas encore entier. Rien n’y a été changé.</translation>
+    </message>
+    <message>
+        <source>This is not the password of the file. A file that also asks for a key file cannot be used here.</source>
+        <translation>Ce n’est pas le mot de passe du fichier. Un fichier qui demande aussi un fichier-clé ne peut pas servir ici.</translation>
+    </message>
+    <message>
+        <source>The file cannot be written. What changed here goes to it as soon as it can.</source>
+        <translation>Le fichier ne peut pas être écrit. Ce qui a changé ici y va dès que possible.</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk. The file is as it was.</source>
+        <translation>Il n’y a plus de place sur le disque. Le fichier est tel qu’il était.</translation>
+    </message>
+    <message>
+        <source>Something in this file is not known to Grassfield, which only reads it: new passwords come from it, and nothing is written to it.</source>
+        <translation>Grassfield ne connaît pas une partie de ce fichier et ne fait que le lire&#xa0;: les nouveaux mots de passe en viennent, et rien n’y est écrit.</translation>
+    </message>
+    <message>
+        <source>Another program keeps writing the file. Grassfield tries again later.</source>
+        <translation>Un autre programme n’arrête pas d’écrire ce fichier. Grassfield réessaie plus tard.</translation>
+    </message>
+    <message>
+        <source>There is already a file with this name. Use it, or choose another name.</source>
+        <translation>Il y a déjà un fichier de ce nom. Utilisez-le, ou choisissez un autre nom.</translation>
+    </message>
+    <message>
+        <source>The Vault is locked.</source>
+        <translation>Le Coffre est verrouillé.</translation>
+    </message>
+    <message>
+        <source>The Vault could not do that.</source>
+        <translation>Le Coffre n’a pas pu le faire.</translation>
+    </message>
+    <message>
+        <source>Beside the file is a copy that another device left, which has another password: it was not brought in.</source>
+        <translation>À côté du fichier se trouve une copie laissée par un autre appareil, qui a un autre mot de passe&#xa0;: elle n’a pas été reprise.</translation>
+    </message>
+    <message>
+        <source>This password is easy to guess, and the file goes to other places: choose a longer one.</source>
+        <translation>Ce mot de passe est facile à deviner, et le fichier va ailleurs&#xa0;: choisissez-en un plus long.</translation>
+    </message>
+    <message>
+        <source>The session could not be told to do this by itself: the file is only looked at while this window is open.</source>
+        <translation>La session n’a pas pu être chargée de le faire seule&#xa0;: le fichier n’est regardé que lorsque cette fenêtre est ouverte.</translation>
+    </message>
+</context>
+<context>
+    <name>passwords::Passkeys</name>
+    <message>
+        <source>Passkeys could not be turned on.</source>
+        <translation>Les clés d’accès n’ont pas pu être activées.</translation>
+    </message>
+    <message>
+        <source>Passkeys could not be turned off.</source>
+        <translation>Les clés d’accès n’ont pas pu être désactivées.</translation>
+    </message>
+    <message>
+        <source>Passkey removed.</source>
+        <translation>Clé d’accès supprimée.</translation>
+    </message>
+    <message>
+        <source>The Vault is locked.</source>
+        <translation>Le Coffre est verrouillé.</translation>
+    </message>
+    <message>
+        <source>The passkey could not be removed.</source>
+        <translation>La clé d’accès n’a pas pu être supprimée.</translation>
+    </message>
+</context>
+<context>
     <name>passwords::PasswordsApp</name>
     <message>
         <source>The Vault does not answer.</source>
@@ -43676,6 +44183,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le navigateur n’a pas pu être ouvert.</translation>
     </message>
     <message>
+        <source>You closed the confirmation. Nothing was changed.</source>
+        <translation>Vous avez fermé la confirmation. Rien n’a été changé.</translation>
+    </message>
+    <message>
+        <source>Grassfield could not confirm that it is you. Nothing was changed.</source>
+        <translation>Grassfield n’a pas pu confirmer que c’est vous. Rien n’a été changé.</translation>
+    </message>
+    <message>
         <source>You closed the confirmation. The passwords stay hidden.</source>
         <translation>Vous avez fermé la confirmation. Les mots de passe restent masqués.</translation>
     </message>
@@ -43692,6 +44207,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>La confirmation a été refusée. Les mots de passe restent masqués.</translation>
     </message>
     <message>
+        <source>The lock stopped the import after %1 added and %2 changed. The file is where it was, and still holds your passwords in clear.</source>
+        <translation>Le verrouillage a arrêté l’import après %1 ajoutés et %2 modifiés. Le fichier est où il était, et contient toujours vos mots de passe en clair.</translation>
+    </message>
+    <message>
         <source>Password copied. It leaves the clipboard in one minute.</source>
         <translation>Mot de passe copié. Il quitte le presse-papiers dans une minute.</translation>
     </message>
@@ -43704,8 +44223,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce mot de passe n’est plus dans le Coffre.</translation>
     </message>
     <message>
-        <source>The user name or the password is too long, or holds a line break.</source>
-        <translation>Le nom d’utilisateur ou le mot de passe est trop long, ou contient un saut de ligne.</translation>
+        <source>The user name is too long, or holds a character that cannot be kept.</source>
+        <translation>Le nom d’utilisateur est trop long, ou contient un caractère qui ne peut pas être gardé.</translation>
     </message>
     <message>
         <source>There is already a password for this site and this user name.</source>
@@ -43714,10 +44233,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Type the address of a website, such as example.com.</source>
         <translation>Saisissez l’adresse d’un site web, par exemple example.com.</translation>
-    </message>
-    <message>
-        <source>The user name is too long, or holds a line break.</source>
-        <translation>Le nom d’utilisateur est trop long, ou contient un saut de ligne.</translation>
     </message>
     <message>
         <source>The password is too long, or holds a line break.</source>

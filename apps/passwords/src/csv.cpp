@@ -57,6 +57,12 @@ QString parse(const QString &text, QList<QStringList> *rows)
     return rows->size() > kMaxRows + 1 ? QStringLiteral("big") : QString();
 }
 
+// What the plan says of a line that is not kept: on one line, bounded, in the order it is written.
+QString shown(const QString &text)
+{
+    return text.left(kMaxShown).removeIf(&turnsText).simplified();
+}
+
 int column(const QStringList &header, const QStringList &names)
 {
     for (int i = 0; i < header.size(); ++i) {
@@ -108,22 +114,34 @@ CsvLogins readCsv(const QByteArray &bytes)
     const bool bitwarden = header.at(site).trimmed().toLower() == QLatin1String("login_uri");
     const int type = bitwarden ? column(header, {QStringLiteral("type")}) : -1, title = bitwarden ? column(header, {QStringLiteral("name")}) : -1;
     QSet<QPair<QString, QString>> seen;
+    // Each address takes a while to read: all those of the file are counted, the ones that make no login too.
+    int addresses = 0;
     for (int i = 1; i < rows.size(); ++i) {
         const QStringList &row = rows.at(i);
         const QString address = row.value(site), name = row.value(user), secret = row.value(password);
         const auto skip = [&](const QString &where, const char *why) {
-            out.skipped.append({where.left(kMaxShown).simplified(), name.left(kMaxShown).simplified(), QLatin1String(why)});
+            out.skipped.append({shown(where), shown(name), QLatin1String(why)});
         };
+        if (type >= 0 && row.value(type) != QLatin1String("login")) {
+            skip(address.isEmpty() ? row.value(title) : address, "site");
+            continue;
+        }
+        const QStringList each = bitwarden ? address.split(QLatin1Char(',')) : QStringList{address};
+        if (each.size() > kMaxAddresses) {
+            skip(address, "many");
+            continue;
+        }
+        addresses += int(each.size());
         QStringList sites;
-        for (const QString &one : bitwarden ? address.split(QLatin1Char(',')) : QStringList{address}) {
+        for (const QString &one : each) {
             const QString origin = siteOf(one);
             Entry entry;
             if (entryOf({{}, loginAttributes(origin, name), {}, 0, false}, &entry) && !sites.contains(origin))
                 sites.append(origin);
         }
-        if (sites.isEmpty() || (type >= 0 && row.value(type) != QLatin1String("login"))) {
+        if (sites.isEmpty()) {
             skip(address.isEmpty() ? row.value(title) : address, "site");
-        } else if (!keepable(name, kMaxUser)) {
+        } else if (!keepableUser(name)) {
             skip(address, "user");
         } else if (secret.isEmpty() || !keepable(secret, kMaxPassword)) {
             skip(address, "password");
@@ -137,7 +155,7 @@ CsvLogins readCsv(const QByteArray &bytes)
                 out.logins.append({one, name, secret});
             }
         }
-        if (out.logins.size() + out.skipped.size() > 2 * kMaxRows) {
+        if (addresses > 2 * kMaxRows || out.logins.size() + out.skipped.size() > 2 * kMaxRows) {
             wipe(out.logins);
             out.skipped.clear();
             out.error = QStringLiteral("big");

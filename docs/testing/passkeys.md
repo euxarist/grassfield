@@ -89,7 +89,7 @@ waits (Ctrl+C ends it).
 | E3 | Change User (another account logs in), then `ls -l /dev/hidraw*` and `loginctl` there | the first person's device is gone; back in the first session, it comes within a few seconds |
 | E4 | in the second person's session: `grassfield-passkeys --on` | a device of their own; `--list` is empty |
 | E5 | suspend and resume; button 3 | works |
-| E6 | `systemctl --user stop gnome-keyring-daemon.socket gnome-keyring-daemon.service` or a locked Vault, button 3 | the Vault asks to be unlocked, or the page gets `NotAllowedError`; no crash |
+| E6 | `systemctl --user stop gnome-keyring-daemon.socket gnome-keyring-daemon.service` or a locked Vault, button 3 | the Vault asks to be unlocked; refused, the page waits as when nothing is here, until its own time is over; no crash |
 | E7 | log out and in | on again, by itself |
 | E8 | the Omarchy session | no process, no device |
 | E9 | the alert open, then `sudo systemctl stop 'grassfield-passkeys-broker@*.service'` (what an upgrade of the package does) | the alert goes; the device is back within a few seconds, from a broker of a new number; button 3 works |
@@ -106,6 +106,7 @@ waits (Ctrl+C ends it).
 | F6 | passkeys off, a file `f6.py` with the lines under this table, then `python3 f6.py` | `b'\x01'`, then `refused: Operation not permitted`, then the device is there until Enter |
 | F7 | F6 again without Enter; Change User, and log in as a **second account**; there: `ls /sys/bus/hid/devices; systemctl list-units 'grassfield-passkeys-broker@*'` | no device `0006:*` and no broker of the first person any more, at once |
 | F8 | still there: `grassfield-passkeys --on`, then C1 and C2; then back to the first account | a device within a few seconds, and passkeys of their own; back in the first session, `--on` gives it its device again |
+| F9 | in the first account, on a keyring that has a password: `secret-tool lock`, button 3, Cancel in the Vault's prompt, reload the page; four times without a pause | the page waits each time, with no refusal of ours; the fourth prompt comes 10 s after the page was reloaded; never two prompts |
 
 ```
 import socket
