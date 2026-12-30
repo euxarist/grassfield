@@ -129,7 +129,7 @@ Singleton {
 
     // The day whole, as Search shows it and as a model of this computer would read it.
     function text(): string {
-        const parts = [Qt.locale().toString(new Date(), Locale.LongFormat), root.summary];
+        const parts = [new Date().toLocaleDateString(Qt.locale(), Locale.LongFormat), root.summary];
         if (root.weather !== "")
             parts.push(qsTr("Weather") + "\n" + root.weather);
         const events = Agenda.on(Agenda.today);

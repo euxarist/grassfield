@@ -354,6 +354,7 @@ ShellRoot {
                 return;
             root.check("the agenda first (" + Day.summary + ")", Day.summary.indexOf("Stand-up is on until ") === 0 && Day.summary.indexOf("All day: Holiday.") > 0);
             root.check("the text has it all", ["Stand-up", "Holiday", "Over", "Pay the rent", "Someday"].every(w => Day.text().indexOf(w) > 0) && Day.text().indexOf("Refused") < 0);
+            root.check("its first line is the day, without the hour", Day.text().split("\n")[0] === Qt.locale().toString(new Date(), Qt.locale().dateFormat(Locale.LongFormat)));
             // The hour of the notice is now; the event is told only when its own time comes.
             root.wantSettings({card: true, notice: true, at: Math.max(0, Day.minutes - 5), meetings: 10});
             root.turn++;
