@@ -26728,6 +26728,21 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Session de développement&#xa0;: la mise en veille est désactivée ici pour ne pas toucher à votre vrai ordinateur.</translation>
     </message>
     <message>
+        <source>Quit “%1”?</source>
+        <translation>Quitter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Its %n windows will close.</source>
+        <translation>
+            <numerusform>Sa fenêtre va se fermer.</numerusform>
+            <numerusform>Ses %n fenêtres vont se fermer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Quitter</translation>
+    </message>
+    <message>
         <source>Restart</source>
         <translation>Redémarrer</translation>
     </message>

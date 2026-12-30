@@ -355,6 +355,7 @@ PopupMenu {
             Popups.confirm(qsTranslate("DockMenu", "Stop “%1”?").arg(Apps.nameFor(appId)), qsTranslate("DockMenu", "Unsaved changes in this app will be lost."), qsTranslate("DockMenu", "Stop"), "forcequit", {pid: pids[0], pids: pids, cls: root.appClasses}, true);
             return;
         }
+        const screen = Popups.screenName;
         Popups.close();
         switch (item.id) {
         case "stackOption":
@@ -444,7 +445,7 @@ PopupMenu {
                 Compositor.hideOthers(appId);
             break;
         case "quit":
-            data.windows.forEach(t => Compositor.close(t));
+            Power.quitApp(data.windows, screen);
             break;
         }
     }

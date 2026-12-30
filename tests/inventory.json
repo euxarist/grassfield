@@ -274,6 +274,7 @@
  {"path": "tests/unit/tst_dockdesktopfinish.qml", "layer": "logic"},
  {"path": "tests/unit/tst_knobshadow.qml", "layer": "headless"},
  {"path": "tests/unit/tst_popupkinds.qml", "layer": "logic"},
+ {"path": "tests/unit/tst_quitting.qml", "layer": "logic"},
  {"path": "tests/unit/tst_terminaljobs.qml", "layer": "logic"},
  {"path": "tests/unit/tst_help.qml", "layer": "logic"},
  {"path": "tests/unit/tst_forcequitrows.qml", "layer": "logic"},
