@@ -156,7 +156,8 @@ top-level menus (Left/Right).
     person is told once each time it gives up, as soon as a notification server is there (never started for it): "App menus
     are not shown in the menu bar", with **Try Again**, which forgets the crashes at once (the refusals of applications are
     kept); the notice is closed when the bridge serves again by itself. Only the owner of `org.freedesktop.Notifications`
-    can send that button's signal, and only for the notice's own number.
+    can send that button's signal, and only for the notice's own number, which the bridge waits a minute for: a busy shell shows the
+    notice first and answers later, and with the 2 s of the other calls its button did nothing (bench, 2026-12-30).
     systemd's `RestartSteps`/`RestartMaxDelaySec` (1 s growing to 30 s) pace the restarts meanwhile.
   - **Every call is answered** (MB14, ADR-0041 I-4). A method call that gets no reply makes its caller wait out D-Bus's 25 s
     method timeout; xdg-desktop-portal-gtk's ScreenSaver proxy (`Properties.GetAll`, sent while it starts) did, and

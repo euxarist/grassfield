@@ -958,6 +958,7 @@
  {"path": "tests/integration/portal_screensaver.sh", "layer": "headless", "runner": "bare"},
  {"path": "tests/integration/settings_dbus.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/menu_bridge_memory.sh", "layer": "headless", "runner": "bare"},
+ {"path": "tests/integration/menu_bridge_try_again.sh", "layer": "headless", "runner": "bare"},
  {"path": "tests/integration/secrets_handover.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/backup.sh", "layer": "headless", "runner": "test.sh"},
  {"path": "tests/integration/backup_safety.sh", "layer": "headless", "runner": "test.sh"},

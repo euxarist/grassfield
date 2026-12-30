@@ -13,8 +13,9 @@ ConditionEnvironment=GRASSFIELD_SESSION=1
 Type=dbus
 BusName=org.freedesktop.impl.portal.desktop.grassfield
 # It owns its name before it loads any panel (the QML waits for the first request): the frontend, which starts it when it
-# starts itself, never waits long.
-TimeoutStartSec=10
+# starts itself, never waits long. 30 s, as grassfield-portal-settings has (stability audit of 2026-11-30, G5): on a busy machine
+# 10 s ended a portal that was only slow, and the application that asked got no panel (on the bench, 2026-12-30).
+TimeoutStartSec=30
 ExecStart=/usr/lib/grassfield/grassfield-portal
 Slice=app.slice
 # No Restart=: it quits when idle, and D-Bus activation starts it again at the next call, after a crash too (the request in

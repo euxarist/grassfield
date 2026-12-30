@@ -24,6 +24,7 @@ namespace gf::menubridge {
         constexpr int       kDBusTimeoutMs   = 2000;
         constexpr qsizetype kMaxPendingWrite = 16 * 1024 * 1024; // a shell that stops reading is dropped
         constexpr int       kCallTimeoutMs   = 3000;             // MenuClient::kCallTimeoutMs (+ slack below)
+        constexpr int       kNoticeTimeoutMs = 60 * 1000;        // the notice's number: without it its button does nothing
         constexpr char      kNotifications[] = "org.freedesktop.Notifications";
         constexpr char      kNotificationsPath[] = "/org/freedesktop/Notifications";
         constexpr char      kTryAgain[]          = "try-again"; // the notice's one button
@@ -616,7 +617,7 @@ namespace gf::menubridge {
         message.setArguments({QStringLiteral("Grassfield"), 0u, QString(), tr("App menus are not shown in the menu bar"), body,
                               QStringList{QLatin1String(kTryAgain), tr("Try Again")}, QVariantMap(), -1});
         message.setAutoStartService(false);
-        auto* w = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kDBusTimeoutMs), this);
+        auto* w = new QDBusPendingCallWatcher(m_bus.asyncCall(message, kNoticeTimeoutMs), this);
         connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* reply) {
             reply->deleteLater();
             const QDBusMessage m = reply->reply();
