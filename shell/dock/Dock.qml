@@ -1698,7 +1698,9 @@ Scope {
             color: "transparent"
             focusable: true
             WlrLayershell.layer: DockModel.overlayLayer(win.fullscreen) ? WlrLayer.Overlay : WlrLayer.Top
-            WlrLayershell.keyboardFocus: root.keyboardMode && win.screen && win.screen.name === root.keyboardScreen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // OnDemand with the focus grab below, not Exclusive: Hyprland drops every grab as a layer turns Exclusive, so the two
+            // together ended keyboard mode as it began (seen on the bench of 2026-12-30).
+            WlrLayershell.keyboardFocus: root.keyboardMode && win.screen && win.screen.name === root.keyboardScreen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             WlrLayershell.namespace: "grassfield-dock"
             // Only the dock itself (or the reveal strip while hidden) takes input.
             // qmllint disable missing-type
@@ -1900,11 +1902,16 @@ Scope {
                         if (hovered && Settings.dockAllDisplays)
                             root.moveDockTo(win.screenName);
                     }
-                    // Using the pointer leaves keyboard mode (focus returns to the app).
+                    // Using the pointer on the Dock leaves keyboard mode (focus returns to the app). Under the focus grab the compositor
+                    // sends the Dock the pointer wherever it is, and once as the grab starts: only a pointer that moved, on the Dock's
+                    // own area, counts (`hovered` alone ended the mode as it began).
+                    property var restedAt: null
                     onPointChanged: {
                         if (hovered)
                             PointerTracker.report(win.screen.name, win.origin.x + point.position.x, win.origin.y + point.position.y);
-                        if (hovered && root.keyboardMode)
+                        const from = restedAt;
+                        restedAt = hovered && root.keyboardMode ? point.position : null;
+                        if (from !== null && restedAt !== null && from !== restedAt && hitItem.contains(Qt.point(restedAt.x - hitItem.x, restedAt.y - hitItem.y)))
                             root.keyboardMode = false;
                     }
                 }
