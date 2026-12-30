@@ -7250,6 +7250,30 @@
         <translation>réduire</translation>
     </message>
     <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>webcam</source>
+        <translation>webcam</translation>
+    </message>
+    <message>
+        <source>phone camera</source>
+        <translation>caméra du téléphone</translation>
+    </message>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
+        <source>scanner</source>
+        <translation>scanner</translation>
+    </message>
+    <message>
+        <source>scan a document</source>
+        <translation>numériser un document</translation>
+    </message>
+    <message>
         <source>hide</source>
         <translation>masquer</translation>
     </message>
@@ -9669,6 +9693,39 @@
     <message>
         <source>Add Phone…</source>
         <translation>Ajouter un téléphone…</translation>
+    </message>
+    <message>
+        <source>Your Phone’s Camera</source>
+        <translation>La caméra de votre téléphone</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, iPhone included, on the same network and with nothing to install.</source>
+        <translation>Tout téléphone qui a un navigateur convient, iPhone compris, sur le même réseau et sans rien installer.</translation>
+    </message>
+    <message>
+        <source>Webcam or second camera</source>
+        <translation>Webcam ou seconde caméra</translation>
+    </message>
+    <message>
+        <source>Use…</source>
+        <comment>the phone as a camera</comment>
+        <translation>Utiliser…</translation>
+    </message>
+    <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>Scanner</source>
+        <translation>Scanner</translation>
+    </message>
+    <message>
+        <source>Scan…</source>
+        <translation>Numériser…</translation>
+    </message>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
     </message>
     <message>
         <source>Calls</source>
@@ -27762,6 +27819,297 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCamera</name>
+    <message>
+        <source>Scan</source>
+        <comment>the beginning of a file’s name</comment>
+        <translation>Document</translation>
+    </message>
+    <message>
+        <source>Waiting for the phone</source>
+        <translation>En attente du téléphone</translation>
+    </message>
+    <message>
+        <source>The phone’s camera is on</source>
+        <translation>La caméra du téléphone est en marche</translation>
+    </message>
+    <message>
+        <source>A phone is connected</source>
+        <translation>Un téléphone est relié</translation>
+    </message>
+    <message>
+        <source>No picture comes from it</source>
+        <translation>Aucune image n’en arrive</translation>
+    </message>
+    <message>
+        <source>To scan documents</source>
+        <translation>Pour numériser des documents</translation>
+    </message>
+    <message>
+        <source>As a camera</source>
+        <translation>Comme caméra</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCameraNotices</name>
+    <message>
+        <source>The document is in Downloads</source>
+        <translation>Le document est dans Téléchargements</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s) in Downloads</source>
+        <translation>
+            <numerusform>%n document dans Téléchargements</numerusform>
+            <numerusform>%n documents dans Téléchargements</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>The phone’s camera is off</source>
+        <translation>La caméra du téléphone est éteinte</translation>
+    </message>
+    <message>
+        <source>It was on for twelve hours.</source>
+        <translation>Elle était en marche depuis douze heures.</translation>
+    </message>
+    <message>
+        <source>The phone no longer answers. Click for a new code.</source>
+        <translation>Le téléphone ne répond plus. Cliquez pour un nouveau code.</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCameraPanel</name>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, on the same network as this computer. Its photos and files come straight here.</source>
+        <translation>Tout téléphone qui a un navigateur convient, sur le même réseau que cet ordinateur. Ses photos et ses fichiers arrivent directement ici.</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, on the same network as this computer. Its pictures come straight here.</source>
+        <translation>Tout téléphone qui a un navigateur convient, sur le même réseau que cet ordinateur. Ses images arrivent directement ici.</translation>
+    </message>
+    <message>
+        <source>Your iPhone is connected.</source>
+        <translation>Votre iPhone est relié.</translation>
+    </message>
+    <message>
+        <source>Your iPad is connected.</source>
+        <translation>Votre iPad est relié.</translation>
+    </message>
+    <message>
+        <source>Your phone is connected.</source>
+        <translation>Votre téléphone est relié.</translation>
+    </message>
+    <message>
+        <source>Its camera is on. In an app, choose “%1” among the cameras.</source>
+        <translation>Sa caméra est en marche. Dans une app, choisissez «&#xa0;%1&#xa0;» parmi les caméras.</translation>
+    </message>
+    <message>
+        <source>Its camera is on, as “%1”, for the apps that ask the system for a camera.</source>
+        <translation>Sa caméra est en marche, sous le nom «&#xa0;%1&#xa0;», pour les apps qui demandent une caméra au système.</translation>
+    </message>
+    <message>
+        <source>No picture comes from it. Keep its page open and its screen on.</source>
+        <translation>Aucune image n’en arrive. Gardez sa page ouverte et son écran allumé.</translation>
+    </message>
+    <message>
+        <source>This computer has nowhere to show its camera now: another app may use “%1”. Close that app, then start the camera again on the phone.</source>
+        <translation>Cet ordinateur ne peut montrer sa caméra nulle part pour le moment&#xa0;: une autre app utilise peut-être «&#xa0;%1&#xa0;». Fermez cette app, puis relancez la caméra sur le téléphone.</translation>
+    </message>
+    <message>
+        <source>Phone Camera</source>
+        <translation>Phone Camera</translation>
+    </message>
+    <message>
+        <source>Choose Start Camera on the phone.</source>
+        <translation>Choisissez «&#xa0;Démarrer la caméra&#xa0;» sur le téléphone.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n page(s) received</source>
+        <translation>
+            <numerusform>%n page reçue</numerusform>
+            <numerusform>%n pages reçues</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Take photos of the pages on the phone, or choose files, then send them.</source>
+        <translation>Photographiez les pages avec le téléphone, ou choisissez des fichiers, puis envoyez-les.</translation>
+    </message>
+    <message>
+        <source>“%1” is in Downloads.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans Téléchargements.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are in Downloads.</source>
+        <translation>
+            <numerusform>%n fichier est dans Téléchargements.</numerusform>
+            <numerusform>%n fichiers sont dans Téléchargements.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The firewall of this computer keeps the phone out. Turning on Connect opens it to the devices of your network: do it in Settings › Connect, then come back here.</source>
+        <translation>Le pare-feu de cet ordinateur ne laisse pas entrer le téléphone. Activer Connect l’ouvre aux appareils de votre réseau&#xa0;: faites-le dans Réglages › Connect, puis revenez ici.</translation>
+    </message>
+    <message>
+        <source>No phone came, so the code no longer works.</source>
+        <translation>Aucun téléphone n’est venu&#xa0;: le code ne sert plus.</translation>
+    </message>
+    <message>
+        <source>The phone went silent, so it was disconnected.</source>
+        <translation>Le téléphone ne répondait plus&#xa0;: il a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>The phone was connected for twelve hours, so it was disconnected.</source>
+        <translation>Le téléphone était relié depuis douze heures&#xa0;: il a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>The phone was disconnected.</source>
+        <translation>Le téléphone a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>This computer is not on a home or office network. Connect it to the same network as your phone.</source>
+        <translation>Cet ordinateur n’est pas sur un réseau de maison ou de bureau. Connectez-le au même réseau que votre téléphone.</translation>
+    </message>
+    <message>
+        <source>The ports that a phone can reach are all in use.</source>
+        <translation>Les ports qu’un téléphone peut atteindre sont tous pris.</translation>
+    </message>
+    <message>
+        <source>There is no Downloads folder on this computer to receive the pages.</source>
+        <translation>Cet ordinateur n’a pas de dossier Téléchargements pour recevoir les pages.</translation>
+    </message>
+    <message>
+        <source>The kernel that runs is too old to do this safely.</source>
+        <translation>Le noyau en marche est trop ancien pour le faire en sûreté.</translation>
+    </message>
+    <message>
+        <source>It could not start: a part of Grassfield is missing or does not answer.</source>
+        <translation>Impossible de démarrer&#xa0;: une partie de Grassfield manque ou ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Preparing the code…</source>
+        <translation>Préparation du code…</translation>
+    </message>
+    <message>
+        <source>A code that opens the page on your phone</source>
+        <translation>Un code qui ouvre la page sur votre téléphone</translation>
+    </message>
+    <message>
+        <source>Another Network</source>
+        <translation>Autre réseau</translation>
+    </message>
+    <message>
+        <source>Wi-Fi, %1</source>
+        <translation>Wi-Fi, %1</translation>
+    </message>
+    <message>
+        <source>Cable, %1</source>
+        <translation>Câble, %1</translation>
+    </message>
+    <message>
+        <source>1. Read the code with the phone’s camera, and open its page.</source>
+        <translation>1. Lisez le code avec l’appareil photo du téléphone, et ouvrez sa page.</translation>
+    </message>
+    <message>
+        <source>1. Open this address in the phone’s browser:</source>
+        <translation>1. Ouvrez cette adresse dans le navigateur du téléphone&#xa0;:</translation>
+    </message>
+    <message>
+        <source>2. Your phone will say that it does not know this computer. That is expected: the page comes from here, not from the internet. On an iPhone, tap Show Details, then the link that visits the website. On Android, tap Advanced, then the link that continues.</source>
+        <translation>2. Votre téléphone dira qu’il ne connaît pas cet ordinateur. C’est normal&#xa0;: la page vient d’ici, pas d’internet. Sur un iPhone, touchez «&#xa0;Afficher les détails&#xa0;», puis le lien qui visite le site web. Sur Android, touchez «&#xa0;Paramètres avancés&#xa0;», puis le lien qui continue.</translation>
+    </message>
+    <message>
+        <source>3. Take photos of the pages, or choose files, then send them.</source>
+        <translation>3. Photographiez les pages, ou choisissez des fichiers, puis envoyez-les.</translation>
+    </message>
+    <message>
+        <source>3. Tap Start Camera, and allow the camera.</source>
+        <translation>3. Touchez «&#xa0;Démarrer la caméra&#xa0;», et autorisez la caméra.</translation>
+    </message>
+    <message>
+        <source>The address of the page</source>
+        <translation>L’adresse de la page</translation>
+    </message>
+    <message>
+        <source>Sent to “%1”</source>
+        <translation>Envoyée à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Open on “%1”</source>
+        <translation>Ouvrir sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The page was not sent. Read the code instead.</source>
+        <translation>La page n’a pas été envoyée. Lisez plutôt le code.</translation>
+    </message>
+    <message>
+        <source>Your apps will see it as “%1”, beside the camera of this computer.</source>
+        <translation>Vos apps la verront sous le nom «&#xa0;%1&#xa0;», à côté de la caméra de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>On this computer, only the apps that ask the system for a camera will see it, and most browsers do not. For all apps, run this once in a terminal, then ask for a new code:</source>
+        <translation>Sur cet ordinateur, seules les apps qui demandent une caméra au système la verront, et la plupart des navigateurs ne le font pas. Pour toutes les apps, lancez ceci une fois dans un terminal, puis demandez un nouveau code&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the Command</source>
+        <translation>Copier la commande</translation>
+    </message>
+    <message>
+        <source>With Android 14 or later, a cable also works without this page: in the phone’s USB options, choose Webcam.</source>
+        <translation>Avec Android 14 ou plus récent, un câble suffit aussi, sans cette page&#xa0;: dans les options USB du téléphone, choisissez Webcam.</translation>
+    </message>
+    <message>
+        <source>This computer has a firewall of its own: it must let your network reach TCP port %1.</source>
+        <translation>Cet ordinateur a son propre pare-feu&#xa0;: il doit laisser votre réseau atteindre le port TCP %1.</translation>
+    </message>
+    <message>
+        <source>Do this on a network you trust: on another one, somebody could pass for this computer. Its certificate begins with %1.</source>
+        <translation>Faites-le sur un réseau de confiance&#xa0;: sur un autre, quelqu’un pourrait se faire passer pour cet ordinateur. Son certificat commence par %1.</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Nouveau code</translation>
+    </message>
+    <message>
+        <source>Open Connect Settings</source>
+        <translation>Ouvrir les réglages de Connect</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
 </context>
 <context>
