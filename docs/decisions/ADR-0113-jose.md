@@ -1,0 +1,95 @@
+# ADR-0113: José, one place and one path
+
+Status: Accepted (Q-174 to Q-182) · Date: 2026-12-30 · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
+Amends: ADR-0094 (D-1, D-3, D-9, D-13, "Out of the 1.0") · Related: ADR-0067, ADR-0045 (OC-5), ADR-0052, ADR-0097 ·
+**Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6 and D-9 before it is merged
+
+## Context
+
+Ask and Say live in the detail view of Search. Closing Search ends the answer, no question can follow another, and a spoken request has nowhere to show what was
+understood. Three parts of Search ask a model each in its own way, and nothing outside Search can ask at all. The owner wants the system's AI, José, present in every part of
+Grassfield before the 1.0 (Q-176), in the menu bar (Q-177).
+
+## Decision
+
+### D-1. A panel under his name in the menu bar
+José is a popup of the menu bar (`Popups`, kind `jose`), not an application and not a window: one popup at a time, closed by a click outside, never over the lock. That gives the cases
+of `docs/release/jose-plan.md` section 2 by themselves: another menu opens, and the panel folds.
+
+- **What José knows lives outside the panel** (`shell/jose/Jose.qml`): the question, the answer, the wait. The panel only draws it, so folding it stops nothing.
+- Folded, his name in the bar says the state: the horizon line under it while an answer is awaited, "José: answer ready" once it is there. No banner, no sound.
+- Search keeps its two rows. They open the panel with the sentence.
+- Rejected: a layer of its own that leaves the pointer to the windows. It would need its own focus, blur, lock and full-screen rules, for a scroll under the panel.
+
+### D-2. One path to a model
+`shell/search/Models.qml` is the only place that knows the models and the services. Search, José and the apps ask it which destinations a text may take, and put the question
+through it. A service that is turned off there is gone everywhere, and nothing else depends on it (Q-174).
+
+What may go where is one table in `Models.js`, read by that one place and tested:
+
+| What the text is | This computer | Claude, Codex |
+|---|---|---|
+| Typed or dictated | yes | when turned on |
+| Selected, or read in a file the person named | yes | when turned on, after it was shown whole (Q-179) |
+| A picture, the labels of menus, the measures of the diagnosis | yes | never |
+| Messages, notifications, memos | yes, **and only through Ollama itself** | never (Q-180) |
+
+"Only through Ollama itself": when another program holds Ollama's port (`LocalModel.by`: ssh, a container), the text may leave this computer. The person's own affairs then go nowhere.
+
+No API key is kept by Grassfield (Q-182).
+
+### D-3. A question that follows another
+- The turns are kept **in memory**, never on the disk. New Conversation erases them, and so does the end of the session. The lock folds the panel and stops the answer that is being written; what was
+  answered stays, behind the lock.
+- The earlier turns go with the new question, and the panel says how many. **Only those that went to the same destination go**: a conversation held on this computer does not leave it because the next
+  question is for Claude.
+- At most 6 turns and 24,000 characters, the oldest left out first, never half of one.
+- A service receives them in the one text of its question, each under a line that says whose it is. `grassfield-ask` does not change its rules: one process, one question, nothing kept.
+- Acting never looks back: a sentence that asks for actions is read alone (ADR-0094 D-10), as it was measured.
+
+### D-4. Ask or do
+The panel has one field. A sentence that asks for actions (`Say.asked`) shows two buttons, **Show Actions** first and **Ask**; any other shows Ask alone. José never chooses in silence, and
+nothing runs before the list is shown (Q-81).
+
+### D-5. The key, and the voice
+- **Super+Shift+Space** (Q-178), beside the one of Search. A tap opens the panel, or folds it. Held for `jose.holdMs`, it starts the dictation tool chosen in Omarchy; let go, it stops it. The words land in the
+  field, and **nothing is sent before Return**.
+- Grassfield starts and stops a tool the person installed and hears nothing itself. Without a tool, holding does nothing more than a tap. No wake word: it would need a microphone always open.
+- `omarchy-dictation start|stop` when Omarchy names a tool, else `voxtype record start|stop`. Never in a dev session.
+
+### D-6. The selected text
+- Read when José opens by the key, once, never while the panel is closed. A text that a password manager marks is not read.
+- It is attached only if it is **new since the last time José opened**: an old selection must not follow a question it has nothing to do with. Otherwise it is offered.
+- Its start is shown with the number of its words, and one key takes it off. Before a service gets it, it is shown whole, with Send.
+
+### D-7. From an app
+Files, Preview, Terminal and Memos have **Ask José…** in their menus. The app gives the shell the path of a file, or nothing: the selection is read as in D-6. It gets no answer back and cannot ask by itself: the
+IPC function opens the panel and sends nothing. The passages of a file are chosen on the computer and shown (ADR-0094 D-13).
+
+José never runs a command in a terminal. A command he wrote is pasted without its last line break, so that Return stays the person's.
+
+### D-8. Acting in the apps
+New actions join the closed list with a measure of their own: 95 sentences in 100, for each model, in `tests/fixtures/say/`. Until a model passes, they are not offered (`Say.js`, as for the menus).
+The same measure opens "Tell José" to Claude and to Codex: `scripts/dev/say-score.sh` scores them on the owner's machine.
+
+### D-9. What starts by itself
+A kept command (ADR-0094 D-13) can carry **one** trigger: a time with its days, or a display that is connected or taken away. It runs without a model, only what the closed list allows, and never what
+cannot be undone except opening an app. It does not run while the session is locked, and a time that passed meanwhile is not made up for. A notice says what ran, with Undo.
+At rest there is one timer, for the next time due.
+
+### D-10. An answer read aloud
+Off as shipped. `spd-say`, of speech-dispatcher, the voice system the screen reader uses: the person's voices, on this computer. It is an optional package, not a dependency. The answer is read once it is whole; Esc, a new question
+and the lock stop it. It never reads a text that José did not write.
+
+### D-11. The person's own affairs
+Notifications, messages and memos are looked through **on demand**, by words, on this computer. The passages found are shown, and only they go to the model. Nothing is indexed ahead and nothing is kept.
+Off as shipped, one switch for each. The calendar waits for an app that Grassfield does not have.
+
+### D-12. A short answer (Q-181)
+The model of this computer now receives a fixed instruction to answer briefly, as the services already do. The promise of ADR-0067 D-4 becomes: the typed text and a fixed instruction.
+
+## Consequences
+- `shell/jose/` is new. No service, no daemon, no new dependency; speech-dispatcher is optional.
+- ADR-0094's "Out of the 1.0" loses messages, conversations and AI in Files and Memos. It keeps the permanent listening and the continuous reading of the screen.
+- A slice that misses its measure or R12 is left out, and the 1.0 does not wait for it (Q-82).
+- `PRIVACY.md` changes with D-3, D-6, D-9 and D-11.

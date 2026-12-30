@@ -2,7 +2,7 @@
 
 **Le plan en vigueur du lot 14.** José est l'IA du système (Q-175), et le propriétaire veut tout ce plan **avant la 1.0** (Q-176, 30 décembre 2026). Ce document dit ce que
 José fait déjà, ce que José devient, et dans quel ordre. Les règles restent celles du cahier § 6.15 et de l'ADR-0094. Chaque étape qui envoie ou lit quelque chose
-de nouveau commence par un ADR et finit par une relecture de sécurité (R12). Les points du § 5 restent à confirmer.
+de nouveau commence par un ADR et finit par une relecture de sécurité (R12). Les points du § 5 sont décidés.
 
 ## 1. Ce qui est décidé
 
@@ -30,7 +30,7 @@ José reçoit donc un endroit à lui (Q-177), dessiné dans le canevas « José,
   l'état, sans première personne : « Écoute », « En attente d'une réponse… », « Rien n'a encore changé ».
 - **Ce qu'il montre** : la question, la réponse ou la liste d'actions, qui répond et où part le texte, puis les boutons (Copier, Coller, Exécuter, Tout annuler).
 - **On peut travailler pendant qu'il répond.** Le panneau se réduit dans la barre : la ligne avance sous le nom, puis on lit « José : réponse prête ».
-- **Une touche.** Un appui ouvre le panneau pour écrire ; la maintenir ouvre le micro, la relâcher le ferme. Rien ne part avant Entrée. La touche est à choisir (§ 5).
+- **Une touche.** Un appui ouvre le panneau pour écrire ; la maintenir ouvre le micro, la relâcher le ferme. Rien ne part avant Entrée. C'est Super+Maj+Espace (Q-178).
 - **La Recherche reste.** Ses lignes « Demander à José » et « Dire à José » ouvrent ce panneau au lieu de la vue de détail.
 
 | Cas | Ce qui se passe |
@@ -46,8 +46,7 @@ panneau réduit aurait gardé une place à l'écran.
 
 Ni visage, ni orbe, ni dégradé, ni étincelle. Mouvement réduit, contraste renforcé, clavier seul et lecteur d'écran sont dessinés en même temps.
 
-**Ce que cela modifie** : l'ADR-0094 D-1 (« no chat application »), D-9 (une ligne dans la Recherche) et A4 (la question de suite). Un ADR le dit avant le code
-(étape 7). Le cahier § 6.15 dit déjà où vit José.
+**Ce que cela modifie** : l'ADR-0094 D-1 (« no chat application »), D-9 (une ligne dans la Recherche) et A4 (la question de suite). L'ADR-0113 le dit. Le cahier § 6.15 dit déjà où vit José.
 
 ## 3. Ce que José sait faire, et jusqu'où aller
 
@@ -81,7 +80,7 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | 2 | José a son nom (Q-175) | la Recherche, Réglages et la page de confidentialité le disent | fait ; restent les captures |
 | 3 | La dictée d'Omarchy 4.6 (IA-02) | une phrase dictée arrive dans la Recherche sur un Omarchy neuf | corrigé ; reste l'essai avec un micro, sur la machine du propriétaire |
 | 4 | Claude et Codex mesurés pour « Dire à José » | 100 phrases par service, avec le temps de réponse, sur la machine du propriétaire | à faire |
-| 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | à faire ; IA-07 attend le propriétaire |
+| 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | à faire, IA-07 compris (Q-181) |
 | 6 | La maquette du panneau : écrire, parler, attendre, répondre, proposer des actions, échouer | le propriétaire l'accepte, en clair et en sombre, à 1366 × 768 | place choisie (Q-177), et les huit états dessinés sous la barre ; restent le contraste renforcé et le mouvement réduit |
 
 **Ensuite**, construire :
@@ -103,13 +102,17 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 **Ce que cela coûte.** La 1.0 sort plus tard : la journée de preuve, les mesures de vitesse et les essais sur du matériel viennent après l'étape 14, ou après la dernière
 étape gardée. L'agenda demande une app et un compte que Grassfield n'a pas : c'est la partie la plus longue, et la première à laisser de côté si le temps manque.
 
-## 5. Ce qui attend le propriétaire
+## 5. Ce que le propriétaire a décidé (30 décembre)
 
-1. **La touche de José.** Conseil : Super+Maj+Espace, à côté de celle de la Recherche (Super+Espace). Aucun raccourci de Grassfield ne la prend.
-2. **Textes et documents** ouverts à Claude et à Codex, après avoir été montrés. Conseil : oui.
-3. **Messages, notifications et mémos** gardés à un modèle de l'ordinateur. Conseil : oui.
-4. **La consigne « réponds brièvement »** pour le modèle de l'ordinateur (IA-07). Conseil : oui.
-5. **Une clé d'API dans Grassfield**. Conseil : non, tant qu'Anthropic n'a pas répondu.
+| N° | Décision |
+|---|---|
+| Q-178 | La touche de José est Super+Maj+Espace. |
+| Q-179 | Textes et documents peuvent aller à Claude et à Codex, après avoir été montrés en entier. |
+| Q-180 | Messages, notifications et mémos ne vont qu'à un modèle de l'ordinateur. |
+| Q-181 | Le modèle de l'ordinateur reçoit la consigne « réponds brièvement » (IA-07). |
+| Q-182 | Aucune clé d'API dans Grassfield tant qu'Anthropic n'a pas répondu. |
+
+Le détail technique est dans l'ADR-0113.
 
 ## 6. Ce qui n'est pas vérifié
 

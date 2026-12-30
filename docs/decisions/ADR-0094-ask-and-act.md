@@ -8,7 +8,8 @@ Related: cahier des charges § 6.15, § 12 (lot 13), § 13; ADR-0067
 (D-net and D-4, amended here), ADR-0045 (OC-0: reuse Omarchy, do not fork it), ADR-0035 (the picker's one-time socket),
 ADR-0052 and ADR-0074 (In Progress), ADR-0019 (run mode), R12 (security review), `docs/specs/command-palette.md`,
 `docs/specs/security.md`, `docs/testing/ai-system-audit-2026-12-26.md` (the measurements) · Number: 0094 (0078
-to 0093 are taken in open pull requests; first pushed as 0078 on 2026-12-26, renumbered the same day)
+to 0093 are taken in open pull requests; first pushed as 0078 on 2026-12-26, renumbered the same day) · **Amended by ADR-0113 (José)**: D-1, D-3, D-9, D-13
+and "Out of the 1.0"
 
 **Security-sensitive (R12).** This ADR lets text leave the machine and lets a program outside the shell change the session.
 Every slice marked R12 in the table below needs the dedicated security review before it merges.
