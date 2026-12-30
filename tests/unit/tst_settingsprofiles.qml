@@ -17,7 +17,10 @@ TestCase {
     Component {
         id: storeComponent
         QtObject {
-            property var values: Object.assign({}, SettingsContract.ALL_DEFAULTS)
+            // The keys Settings knows, as ConfigStore has them; the shell's own ones are in `config` alone.
+            property var values: Object.assign({}, SettingsContract.DEFAULTS)
+            property var config: ({})
+            property int revision: 0
             function value(key: string): var {
                 return values[key];
             }
@@ -149,6 +152,21 @@ TestCase {
         named(page, "profileNetwork")[0].picked("Office");
         page.networkNow = "Home";
         compare(page.networks.map(n => n.id), ["", "Home", "Office"]);
+    }
+
+    // The sets of Mise en Place are the shell's: Settings reads them in the file, and a file without one says so.
+    function test_theSetsComeFromTheFile() {
+        const store = createTemporaryObject(storeComponent, testCase);
+        const backend = createTemporaryObject(backendComponent, testCase);
+        const page = createTemporaryObject(oneComponent, testCase, {store: store, backend: backend, profile: "work"});
+        const box = named(page, "profileSet")[0];
+        compare([page.sets.length, box.enabled], [0, false]);
+        store.config = {windows: {sets: [{id: "set-1", name: "Morning", apps: []}, null, {id: 3}]}};
+        compare([box.enabled, box.model.map(m => m.id)], [true, ["", "set-1"]]);
+        box.picked("set-1");
+        compare(profileOf(store, "work").set, "set-1");
+        store.config = {windows: {sets: "broken"}};
+        compare([page.sets.length, box.enabled], [0, false]);
     }
 
     function test_aProfileIsRenamedAndRemoved() {

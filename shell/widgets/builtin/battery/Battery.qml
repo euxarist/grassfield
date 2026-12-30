@@ -171,6 +171,8 @@ WidgetBase {
                 // French "Mode économie d’énergie" takes two lines.
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCalloutLineHeight
                 Accessible.ignored: true
             }
 

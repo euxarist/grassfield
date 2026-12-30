@@ -22,6 +22,8 @@ ShellRoot {
     function same(name: string, was: var, wanted: var): void {
         root.check(name + (JSON.stringify(was) === JSON.stringify(wanted) ? "" : " (" + JSON.stringify(was) + ", not " + JSON.stringify(wanted) + ")"), JSON.stringify(was) === JSON.stringify(wanted));
     }
+    // The loaded Search, as it is written.
+    readonly property var panel: search.item
     function named(item: var, name: string): var {
         if (item === null || item === undefined)
             return null;
@@ -41,7 +43,9 @@ ShellRoot {
         return out;
     }
     function host(id: string, size: string): var {
-        const tile = tileComponent.createObject(stage, {entry: {uid: "t", id: id, size: size}});
+        return root.followed(tileComponent.createObject(stage, {entry: {uid: "t", id: id, size: size}}));
+    }
+    function followed(tile: var): var {
         tile.editorRequested.connect((kind, subject) => root.asked = {kind: kind, subject: subject});
         return tile;
     }
@@ -363,16 +367,16 @@ ShellRoot {
             root.turn++;
             return;
         case 4:
-            search.item.show("");
-            search.item.setQuery("point du jour");
-            root.check("Search finds it", search.item.items.some(i => i.command === "sys.day"));
-            search.item.hide();
-            search.item.openDay();
+            root.panel.show("");
+            root.panel.setQuery("point du jour");
+            root.check("Search finds it", root.panel.items.some(i => i.command === "sys.day"));
+            root.panel.hide();
+            root.panel.openDay();
             root.turn++;
             return;
         case 6: {
-            const d = search.item.detail;
-            root.check("Search shows the day, and nothing that could send it", search.item.open && d !== null && d.id === "day" && d.text.indexOf("Stand-up") > 0 && d.actions.map(a => a.id).join() === "copy");
+            const d = root.panel.detail;
+            root.check("Search shows the day, and nothing that could send it", root.panel.open && d !== null && d.id === "day" && d.text.indexOf("Stand-up") > 0 && d.actions.map(a => a.id).join() === "copy");
             root.wantSettings({card: false, notice: false, at: 480, meetings: 0});
             root.turn++;
             return;

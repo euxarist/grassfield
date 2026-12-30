@@ -60,6 +60,8 @@ WidgetBase {
         color: Appearance.colors.textSecondary
         wrapMode: Text.WordWrap
         maximumLineCount: 2
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
     }
 
     Item {
