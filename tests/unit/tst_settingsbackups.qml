@@ -297,6 +297,7 @@ TestCase {
         verify(named(t.item, "backupsSheet").subtitle.indexOf("in “Documents/sheet.txt”: it would be lost with your files") > 0);
         t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetOlder: true}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("save it again") > 0, "before it is copied elsewhere");
+        verify(named(t.item, "backupsSheet").subtitle.indexOf("may not open all the backups") > 0, "another program's password is not on it");
         t.backend.finished("backup.state", true, stateJson({sheetHere: "/home/ada/Documents/sheet.txt", sheetAway: true}));
         verify(named(t.item, "backupsSheet").subtitle.indexOf("on this computer, in “Documents/sheet.txt”") > 0);
         // It may hold the only key of a place that was removed: never "delete it" alone.
@@ -643,6 +644,10 @@ TestCase {
         r.item.openFor(state.places[0]);
         verify(r.item.message.indexOf("never saved") >= 0, "without a sheet, its backups cannot be opened again");
         verify(r.item.returnCancels);
+        const older = Backups.parseState(Backups.parseAnswer(true, stateJson({destinations: [place({sheetOlder: true})]}))).places[0];
+        r.item.openFor(older);
+        verify(r.item.message.indexOf("may not open them") >= 0, "the sheet was saved before: another program's password is not on it");
+        r.item.openFor(state.places[0]);
         r.item.confirm();
         compare(r.backend.calls[0], {verb: "remove", args: ["0a1b2c3d"], request: {}, tag: "backup.act"});
     }

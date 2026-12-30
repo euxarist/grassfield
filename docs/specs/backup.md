@@ -59,14 +59,14 @@ Setting up
   `docs/design-system.md` section 13): it must work without Grassfield. Settings names S3, SSH, WebDAV and rclone where the fields need
   them: a provider's page uses these words, and there are no others.
   The sheet is refused in a place, and on a disk that is one (`onplace`): another folder is asked for. It never takes the place of a file that
-  holds a key it does not write, that names a place it does not name, or that was changed by hand and no longer starts as a sheet does (`othersheet`): Settings proposes a name with this computer's name and the date, then the same with a number.
+  holds a key it does not write, that names a place it does not name, or that was changed by hand and no longer reads as a sheet does (`othersheet`): Settings proposes a name with this computer's name and the date, then the same with a number.
   Its restic command names this account of this computer (`--tag`), and a line says how to list the others. Under the keys it says what each
   server or cloud asks for as well (its password, its keys, the sign-in), which is not on it. While it is on the disk of the home, Settings says
   where, and that it would be lost with the files; once another is saved elsewhere, that this one still gives the key to whoever reads the files.
   Settings never says to delete a sheet without copying it elsewhere first: it may hold the only key of a place that was removed, and the program does not try to tell.
-  A sheet that was saved before one of the places, or before this computer had its present identifier (it was set up again), still opens the
-  backups but does not name that place, or gives the command for the older ones: Settings asks to save it again (`sheetOlder`), before all that is said of where it is, and no
-  backup waits for it. It is written whole or not at all, on a USB key too: the one it takes the place of may be the only one. A place whose sheet is not saved has the reason `nosheet`; the others go on, and "Back Up Now"
+  A sheet that was saved before one of the places, or before this computer had its present identifier (it was set up again), does not name that
+  place, nor hold its password when another program made its backups, or gives the command for the older ones: Settings asks to save it again (`sheetOlder`), before all that is said of
+  where it is and before that place is removed, and no backup waits for it. It is written whole or not at all, on a USB key too: the one it takes the place of may be the only one. A place whose sheet is not saved has the reason `nosheet`; the others go on, and "Back Up Now"
   asks for the sheet when no place has it.
 - BK5. "Use Existing Backups…" takes the key typed (case, spaces and dashes do not matter; O reads as 0, I and L as 1) or the sheet
   itself. It also opens what restic or Déjà Dup made there, with the password given to them: listed, read and restored, never removed. And
@@ -220,7 +220,6 @@ session, In Progress, sleep during a backup, and everything of the system snapsh
   name (ADR-0104 section 8).
 - An SFTP server needs an SSH key and must already be known to SSH: Settings says so, and does not add it.
 - A verification that never ends, on a computer without the memory for it, is said in the journal only, not in Settings.
-- A sheet saved before another program's backups were added does not hold their password: Settings asks to save it again (`sheetOlder`), but the words on removing that place
-  still say that the sheet opens it. A sheet changed by hand is told apart by its first line, or by a key of ours: one that has neither is taken for a file of the person's.
+- A sheet changed by hand is told apart by its first line, a key of ours or its restic commands: one that has none of them is taken for a file of the person's.
 - One home folder per account; each account sets up its own.
 - The rescue key and a restore during an installation belong to the Grassfield image (ADR-0045 OC-15), not to this repository.

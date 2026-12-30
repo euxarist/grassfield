@@ -9,7 +9,9 @@ Sheet {
     property var place: null
 
     title: root.place !== null ? qsTr("Stop using “%1”?").arg(root.place.name) : ""
-    message: root.place === null ? "" : root.place.sheet ? qsTr("The backups that are there stay, and your recovery sheet still opens them.")
+    message: root.place === null ? ""
+        : root.place.sheet && root.place.sheetOlder ? qsTr("The backups that are there stay, but your recovery sheet was saved before this place was set up: it may not open them. Save it again first.")
+        : root.place.sheet ? qsTr("The backups that are there stay, and your recovery sheet still opens them.")
         : qsTr("The backups that are there stay, but nobody will be able to open them again: their recovery sheet was never saved.")
     confirmText: qsTr("Remove")
     destructive: true

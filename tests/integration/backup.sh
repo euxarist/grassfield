@@ -278,6 +278,11 @@ part_three() {
   is "a file that is not a sheet is the person's to replace" "$(gb sheet "$t/stick/letter.txt" | jq -r .ok)" true
   { echo "of the kitchen"; cat "$t/stick/letter.txt"; } >"$t/stick/changed.txt"
   is "a sheet that was changed by hand is not written over" "$(gb sheet "$t/stick/changed.txt" | jq -r .reason) $(head -1 "$t/stick/changed.txt")" "othersheet of the kitchen"
+  # Another program's password in it alone, which only its own form tells; then the spaces that set its lines in, lost in a mail.
+  sed -i "s/$(key "$id")/their own words/" "$t/stick/changed.txt"
+  is "nor one with a password of another program alone" "$(gb sheet "$t/stick/changed.txt" | jq -r .reason) $(grep -c "their own words" "$t/stick/changed.txt")" "othersheet 1"
+  sed 's/^ *//' "$t/stick/letter.txt" >"$t/stick/changed.txt"
+  is "nor one whose lines lost their spaces" "$(gb sheet "$t/stick/changed.txt" | jq -r .reason)" othersheet
   rm "$t/stick/changed.txt"
   chmod 000 "$t/stick/letter.txt"
   is "one that cannot be read stays" "$(gb sheet "$t/stick/letter.txt" | jq -r .reason)" readonly
