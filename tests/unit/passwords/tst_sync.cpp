@@ -18,6 +18,7 @@
 #include <optional>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
 
 using namespace passwords;
 using Problem = Sync::Problem;
@@ -979,6 +980,77 @@ TEST_F(SyncTest, TheBrowserSavesWhileTheVaultIsWritten)
     one->go();
     EXPECT_EQ(one->logins(), two->logins());
     EXPECT_EQ(one->logins().value(s("https://d.example ana")), s("saved at last"));
+}
+
+// What is asked for during a run is for that time alone: the answer that a run was given is not the answer to the next question.
+TEST_F(SyncTest, AnAnswerIsForOneRun)
+{
+    const auto one = device("one");
+    for (int i = 0; i < 8; ++i)
+        one->login(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x");
+    ASSERT_EQ(one->create(file), Problem::None);
+    for (const bool stopped : {false, true}) {
+        one->tick();
+        elsewhere(file, [&](kdbx::File &in) { add(in, stopped ? "https://b.example" : "https://a.example", "p"); });
+        int ends = 0;
+        const auto connection = QObject::connect(&one->sync, &Sync::finished, [&](const Sync::Report &) { ++ends; });
+        one->sync.beforeWriting = nullptr;
+        // The keyring is made again during the run, and somebody saves a login: one more run is asked for.
+        bool during = false;
+        const auto again = [&] {
+            for (auto it = one->vault.kept.begin(); it != one->vault.kept.end();)
+                it = it->item.attributes.value(s("site")).startsWith(s("https://s")) ? one->vault.kept.erase(it) : std::next(it);
+            during = one->sync.running() && ends == 0;
+            one->sync.run();
+        };
+        one->vault.meanwhile = [&] {
+            if (!stopped && !during)
+                again();
+        };
+        one->sync.run(SyncPlan::Gone::Delete);
+        if (stopped) {
+            // (answered once more, then the session locks, and it is open again before the run has ended)
+            one->sync.run(SyncPlan::Gone::Delete);
+            one->sync.stop();
+            again();
+        }
+        ASSERT_TRUE(until([&] { return ends == 2; }));
+        one->vault.meanwhile = nullptr;
+        QObject::disconnect(connection);
+        EXPECT_TRUE(during) << stopped;
+        EXPECT_EQ(one->sync.problem(), Problem::GoneFromVault) << stopped;
+        elsewhere(file, [&](kdbx::File &in) { EXPECT_GE(passwordsOf(in).size(), 9); });
+        EXPECT_EQ(one->go(SyncPlan::Gone::Restore).problem, Problem::None);
+        EXPECT_GE(one->logins().size(), 9);
+    }
+}
+
+// Whatever the session gives to the files it makes, the folder and what is in it are the person's alone.
+TEST_F(SyncTest, WhatItKeepsIsNobodyElses)
+{
+    const mode_t before = ::umask(0);
+    const auto one = device("one");
+    one->login("https://a.example", "ana", "a1");
+    QStringList open;
+    one->sync.beforeWriting = [&] {
+        const QString folder = dir.filePath(s("state-one"));
+        struct stat info;
+        if (::stat(qPrintable(folder), &info) != 0 || (info.st_mode & 0777) != 0700)
+            open.append(folder);
+        for (const QString &name : QDir(folder).entryList(QDir::Files | QDir::Hidden)) {
+            if (::stat(qPrintable(folder + QLatin1Char('/') + name), &info) != 0 || (info.st_mode & 0777) != 0600)
+                open.append(name);
+        }
+        EXPECT_TRUE(QFile::exists(folder + s("/lock")));
+    };
+    EXPECT_EQ(one->create(file), Problem::None);
+    one->login("https://b.example", "ana", "b1");
+    EXPECT_EQ(one->go().sent, 1);
+    ::umask(before);
+    EXPECT_TRUE(open.isEmpty()) << qPrintable(open.join(QLatin1Char(' ')));
+    struct stat info;
+    ASSERT_EQ(::stat(qPrintable(file), &info), 0);
+    EXPECT_EQ(info.st_mode & 0777, 0600u);
 }
 
 // The short run has no more time: it says so to the next one, and to the window.

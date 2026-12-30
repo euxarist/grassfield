@@ -493,10 +493,16 @@ void Sync::keep(const QString &path, const QByteArray &password, Done done)
 
 std::shared_ptr<QLockFile> Sync::takeLock() const
 {
+    // (nobody else's, whatever the session gives to new files)
     QDir().mkpath(m_folder);
-    auto lock = std::make_shared<QLockFile>(m_folder + QStringLiteral("/lock"));
+    QFile::setPermissions(m_folder, kPrivate | QFile::ExeOwner);
+    const QString path = m_folder + QStringLiteral("/lock");
+    auto lock = std::make_shared<QLockFile>(path);
     lock->setStaleLockTime(10 * 60 * 1000);
-    return lock->tryLock(0) ? lock : nullptr;
+    if (!lock->tryLock(0))
+        return nullptr;
+    QFile::setPermissions(path, kPrivate);
+    return lock;
 }
 
 void Sync::turnOff(Done done)
@@ -578,6 +584,7 @@ void Sync::stop()
 {
     ++m_turn;
     m_again = false;
+    m_gone = SyncPlan::Gone::Ask;
 }
 
 void Sync::giveUp()
@@ -603,7 +610,8 @@ void Sync::begin()
 {
     const auto run = std::make_shared<Run>();
     run->turn = m_turn;
-    run->gone = m_gone;
+    // (the answer to a question is for this run alone)
+    run->gone = std::exchange(m_gone, SyncPlan::Gone::Ask);
     run->path = m_state.file;
     run->settled = QSet<QString>(m_state.merged.cbegin(), m_state.merged.cend());
     for (auto it = m_state.tried.cbegin(); it != m_state.tried.cend(); ++it) {
