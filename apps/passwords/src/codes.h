@@ -4,6 +4,7 @@
 
 #include "confirmation.h"
 #include "otp.h"
+#include "otpmigration.h"
 #include "otppicture.h"
 #include "vault.h"
 
@@ -13,6 +14,7 @@
 #include <QVariantMap>
 
 #include <functional>
+#include <memory>
 
 namespace passwords {
 
@@ -61,7 +63,7 @@ public:
     Q_INVOKABLE void hideSetup();
     Q_INVOKABLE void copySetup();
     // One to add, for the chosen login or for an account whose password is not here (`alone`). Then its key: typed (what is wrong with it is the answer, "" when
-    // nothing is), or in a picture (drafted() or refused() follows).
+    // nothing is), or in a picture (drafted() or refused() follows). The export code of another app that has several accounts is for several().
     Q_INVOKABLE void begin(bool alone);
     Q_INVOKABLE QString consider(const QString &text);
     Q_INVOKABLE void considerFile(const QUrl &file);
@@ -96,12 +98,15 @@ signals:
     void digitsChanged();
     void ticked();
     void drafted();
+    // An export code with more than one account, or with one that cannot be kept: nothing of it is a draft. `file`: the picture that it was in.
+    void several(const std::shared_ptr<passwords::Migration> &accounts, const QString &file);
     void refused(const QString &message);
     void failed(const QString &message);
     // It is in the Vault with these attributes; `file`: the picture that it came from, which still holds its key.
     void added(const QMap<QString, QString> &attributes, const QString &file);
 
 private:
+    QString consider(const QString &text, const QString &file);
     void run(const Otp &otp, bool adding);
     void tick();
     void read(std::function<QByteArray()> picture, const QString &file);

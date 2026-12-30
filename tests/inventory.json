@@ -1281,6 +1281,7 @@
  {"path": "tests/unit/passwords/tst_passwordlogic.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_csv.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_otp.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_otpmigration.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_codes.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_passwordsapp.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_confirmation.cpp", "layer": "logic"},

@@ -24,6 +24,7 @@ Sheet {
     message: root.read ? qsTr("Type this code on the site if it asks for one, then add it here. Keep the recovery codes of the site in another place: the key stays on this computer only.")
         : qsTr("When you turn on sign-in with a code, the site shows a QR code and a key. Type the key, or choose a picture of the code.")
             + (root.alone ? " " + qsTr("If the password of the site is here, choose it in the list first, and add the code there.") : "")
+            + " " + qsTr("The export code of Google Authenticator works too.")
     confirmText: root.read ? qsTr("Add") : qsTr("Continue")
     confirmEnabled: !root.saving && !root.codes.reading
     extraButtons: root.read ? [{id: "back", text: qsTr("Back")}] : []
@@ -87,6 +88,11 @@ Sheet {
             root.saving = false;
             root.errorText = message;
         }
+        // (the window shows them all, as an import)
+        function onSeveral(): void {
+            root.drop();
+            root.close();
+        }
         function onAdded(): void {
             root.drop();
             root.close();
@@ -130,7 +136,8 @@ Sheet {
             onSubmitted: secret => {
                 const problem = root.codes.consider(secret);
                 if (problem === "") {
-                    root.show();
+                    if (root.read)
+                        root.show();
                 } else {
                     key.type(secret);
                     root.errorText = problem;

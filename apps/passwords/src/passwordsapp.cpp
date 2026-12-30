@@ -106,6 +106,24 @@ PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const Place
             emit told(tr("One-time code added."));
         emit codeKept(!file.isEmpty());
     });
+    connect(&m_codes, &Codes::several, this, [this](const std::shared_ptr<Migration> &from, const QString &file) {
+        m_codes.drop();
+        if (m_working)
+            return;
+        dropPlan();
+        m_file = file;
+        m_planOfCodes = true;
+        if (from->parts > 1)
+            m_planNote = tr("This is code %1 of %2: give the others the same way afterwards.").arg(from->part).arg(from->parts);
+        // (once the sheet that it was given to is closed: the next one takes the keyboard)
+        QMetaObject::invokeMethod(
+            this,
+            [this, from, turn = m_turn] {
+                if (turn == m_turn)
+                    compare(std::shared_ptr<CsvLogins>(from, &from->found));
+            },
+            Qt::QueuedConnection);
+    });
     m_passkeys.dateText = [this](qint64 seconds) { return dateText(seconds); };
     connect(&m_passkeys, &Passkeys::failed, this, &PasswordsApp::failed);
     connect(&m_passkeys, &Passkeys::told, this, &PasswordsApp::told);
@@ -481,7 +499,8 @@ void PasswordsApp::onSessionChanged(const QString &interface, const QVariantMap 
         return;
     if (!values.value(QStringLiteral("LockedHint")).toBool()) {
         if (std::exchange(m_stopped, false))
-            emit failed(tr("The lock stopped the import after %1 added and %2 changed. The file is where it was, and still holds your passwords in clear.").arg(m_added).arg(m_altered));
+            emit failed(m_planOfCodes ? tr("The lock stopped the import. One-time codes added: %1.").arg(m_coded)
+                                      : tr("The lock stopped the import after %1 added and %2 changed. The file is where it was, and still holds your passwords in clear.").arg(m_added).arg(m_altered));
         return;
     }
     ++m_turn;
@@ -1085,8 +1104,15 @@ void PasswordsApp::applied(Result result)
     m_working = false;
     refresh();
     // The file is offered to the Trash only when the Vault took everything it was given.
-    if (result == Result::Ok)
+    if (result == Result::Ok && m_planOfCodes) {
+        // (the picture still holds the keys of all of them)
+        if (m_file.isEmpty())
+            emit told(tr("One-time codes added: %1.").arg(m_coded));
+        emit codesKept(m_coded, !m_file.isEmpty());
+    } else if (result == Result::Ok)
         emit imported(m_added, m_altered, m_left, m_coded);
+    else if (m_planOfCodes)
+        emit failed(tr("The Vault refused a code: the import stopped. One-time codes added: %1.").arg(m_coded));
     else
         emit failed(tr("The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.").arg(m_added).arg(m_altered));
 }
@@ -1099,11 +1125,13 @@ void PasswordsApp::wipePlan()
     }
     m_changes.clear();
     m_planRows.setRows({});
+    m_planNote.clear();
 }
 
 void PasswordsApp::dropPlan()
 {
     wipePlan();
+    m_planOfCodes = false;
     m_file.clear();
 }
 

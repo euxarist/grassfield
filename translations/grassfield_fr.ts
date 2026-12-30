@@ -8441,11 +8441,11 @@
     </message>
     <message>
         <source>One-Time Code of “%1”</source>
-        <translation>Code à usage unique de « %1 »</translation>
+        <translation>Code à usage unique de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Type this code on the site if it asks for one, then add it here. Keep the recovery codes of the site in another place: the key stays on this computer only.</source>
-        <translation>Tapez ce code sur le site s’il en demande un, puis ajoutez-le ici. Gardez ailleurs les codes de secours du site : la clé reste sur cet ordinateur seulement.</translation>
+        <translation>Tapez ce code sur le site s’il en demande un, puis ajoutez-le ici. Gardez ailleurs les codes de secours du site&#xa0;: la clé reste sur cet ordinateur seulement.</translation>
     </message>
     <message>
         <source>When you turn on sign-in with a code, the site shows a QR code and a key. Type the key, or choose a picture of the code.</source>
@@ -8454,6 +8454,10 @@
     <message>
         <source>If the password of the site is here, choose it in the list first, and add the code there.</source>
         <translation>Si le mot de passe du site est ici, choisissez-le d’abord dans la liste et ajoutez-y le code.</translation>
+    </message>
+    <message>
+        <source>The export code of Google Authenticator works too.</source>
+        <translation>Le code d’export de Google Authenticator convient aussi.</translation>
     </message>
     <message>
         <source>Add</source>
@@ -8501,7 +8505,7 @@
     </message>
     <message>
         <source>Current code: %1</source>
-        <translation>Code actuel : %1</translation>
+        <translation>Code actuel&#xa0;: %1</translation>
     </message>
     <message>
         <source>hidden</source>
@@ -8517,7 +8521,7 @@
     </message>
     <message>
         <source>If the site refuses the code, look at the date and the time of this computer: the code is made with them.</source>
-        <translation>Si le site refuse le code, vérifiez la date et l’heure de cet ordinateur : le code en dépend.</translation>
+        <translation>Si le site refuse le code, vérifiez la date et l’heure de cet ordinateur&#xa0;: le code en dépend.</translation>
     </message>
 </context>
 <context>
@@ -11344,7 +11348,7 @@
     </message>
     <message>
         <source>Your one-time codes are not in the file: they stay on this computer.</source>
-        <translation>Vos codes à usage unique ne sont pas dans le fichier : ils restent sur cet ordinateur.</translation>
+        <translation>Vos codes à usage unique ne sont pas dans le fichier&#xa0;: ils restent sur cet ordinateur.</translation>
     </message>
     <message>
         <source>1 password is no longer in the file. Nothing was deleted here: was it you, on another device?</source>
@@ -21468,13 +21472,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Import 1 One-Time Code?</source>
-        <translation>Importer 1 code à usage unique ?</translation>
+        <translation>Importer 1 code à usage unique&#xa0;?</translation>
     </message>
     <message numerus="yes">
         <source>Import %n One-Time Codes?</source>
         <translation>
-            <numerusform>Importer %n code à usage unique ?</numerusform>
-            <numerusform>Importer %n codes à usage unique ?</numerusform>
+            <numerusform>Importer %n code à usage unique&#xa0;?</numerusform>
+            <numerusform>Importer %n codes à usage unique&#xa0;?</numerusform>
         </translation>
     </message>
     <message>
@@ -24912,11 +24916,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Delete the one-time code of “%1”?</source>
-        <translation>Supprimer le code à usage unique de « %1 » ?</translation>
+        <translation>Supprimer le code à usage unique de «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>Delete the password and the one-time code of “%1”?</source>
-        <translation>Supprimer le mot de passe et le code à usage unique de « %1 » ?</translation>
+        <translation>Supprimer le mot de passe et le code à usage unique de «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>Delete the password of “%1”?</source>
@@ -24944,11 +24948,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The site will still ask for a code: turn that off there first, or check that you have another way in.</source>
-        <translation>Le site demandera toujours un code : désactivez-le d’abord sur le site, ou vérifiez que vous avez un autre moyen d’entrer.</translation>
+        <translation>Le site demandera toujours un code&#xa0;: désactivez-le d’abord sur le site, ou vérifiez que vous avez un autre moyen d’entrer.</translation>
     </message>
     <message>
         <source>Remove the one-time code of “%1”?</source>
-        <translation>Supprimer le code à usage unique de « %1 » ?</translation>
+        <translation>Supprimer le code à usage unique de «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>The password stays. This can’t be undone.</source>
@@ -24956,11 +24960,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Move the Picture to Trash?</source>
-        <translation>Mettre l’image à la corbeille ?</translation>
+        <translation>Mettre l’image à la corbeille&#xa0;?</translation>
     </message>
     <message>
         <source>The one-time code is added. The picture still holds its key: anyone who has it can make your codes. Empty the Trash afterwards.</source>
-        <translation>Le code à usage unique est ajouté. L’image contient encore sa clé : quiconque l’obtient peut produire vos codes. Videz ensuite la corbeille.</translation>
+        <translation>Le code à usage unique est ajouté. L’image contient encore sa clé&#xa0;: quiconque l’obtient peut produire vos codes. Videz ensuite la corbeille.</translation>
+    </message>
+    <message>
+        <source>The picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards.</source>
+        <translation>L’image contient encore les clés : quiconque l’obtient peut produire vos codes. Videz ensuite la corbeille.</translation>
     </message>
     <message>
         <source>Keep the Picture</source>
@@ -24984,7 +24992,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>One-time codes added: %1.</source>
-        <translation>Codes à usage unique ajoutés : %1.</translation>
+        <translation>Codes à usage unique ajoutés&#xa0;: %1.</translation>
     </message>
     <message>
         <source>1 password was changed in the Vault meanwhile and stays as it is there.</source>
@@ -34692,11 +34700,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <name>SetupSheet</name>
     <message>
         <source>Setup Key of “%1”</source>
-        <translation>Clé de configuration de « %1 »</translation>
+        <translation>Clé de configuration de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Scan it with the app that will make the codes too, or type the key there. Whoever has it can make them for ever: show it to nobody, and to no site.</source>
-        <translation>Scannez ce QR code avec l’app qui donnera aussi les codes, ou tapez la clé dans cette app. Quiconque a cette clé peut produire ces codes pour toujours : ne la montrez à personne, ni à aucun site.</translation>
+        <translation>Scannez ce QR code avec l’app qui donnera aussi les codes, ou tapez la clé dans cette app. Quiconque a cette clé peut produire ces codes pour toujours&#xa0;: ne la montrez à personne, ni à aucun site.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -34708,7 +34716,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Key: %1</source>
-        <translation>Clé : %1</translation>
+        <translation>Clé&#xa0;: %1</translation>
     </message>
     <message>
         <source>QR code of the setup key</source>
@@ -39762,7 +39770,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1 s</source>
         <extracomment>How many seconds are left: &quot;s&quot; is the unit.</extracomment>
-        <translation>%1 s</translation>
+        <translation>%1&#xa0;s</translation>
     </message>
 </context>
 <context>
@@ -44419,6 +44427,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Clé copiée. Elle quitte le presse-papiers dans une minute.</translation>
     </message>
     <message>
+        <source>This export code could not be read. Show it again in the other app, and take a picture where the whole code is.</source>
+        <translation>Ce code d’export n’a pas pu être lu. Affichez-le de nouveau dans l’autre app, et prenez une image où il est entier.</translation>
+    </message>
+    <message>
         <source>There is no picture in the clipboard. Take one of the part of the screen where the code is, then paste it here.</source>
         <translation>Il n’y a pas d’image dans le presse-papiers. Capturez la partie de l’écran où est le QR code, puis collez-la ici.</translation>
     </message>
@@ -44444,7 +44456,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>This is not a key: a key has letters from A to Z and digits from 2 to 7 only.</source>
-        <translation>Ce n’est pas une clé : une clé n’a que des lettres de A à Z et des chiffres de 2 à 7.</translation>
+        <translation>Ce n’est pas une clé&#xa0;: une clé n’a que des lettres de A à Z et des chiffres de 2 à 7.</translation>
     </message>
     <message>
         <source>This key is too short. Look whether all of it is there.</source>
@@ -44488,7 +44500,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The program that reads QR codes (zbar) is not installed. Type the key instead: the site shows it beside its code.</source>
-        <translation>Le programme qui lit les QR codes (zbar) n’est pas installé. Tapez plutôt la clé : le site l’affiche à côté du QR code.</translation>
+        <translation>Le programme qui lit les QR codes (zbar) n’est pas installé. Tapez plutôt la clé&#xa0;: le site l’affiche à côté du QR code.</translation>
     </message>
 </context>
 <context>
@@ -44676,6 +44688,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Code à usage unique ajouté.</translation>
     </message>
     <message>
+        <source>This is code %1 of %2: give the others the same way afterwards.</source>
+        <translation>C’est le code %1 sur %2 : donnez ensuite les autres de la même façon.</translation>
+    </message>
+    <message>
         <source>You closed the confirmation. The key stays hidden.</source>
         <translation>Vous avez fermé la confirmation. La clé reste masquée.</translation>
     </message>
@@ -44692,6 +44708,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Grassfield n’a pas pu confirmer que c’est vous. Rien n’a été affiché ni changé.</translation>
     </message>
     <message>
+        <source>The lock stopped the import. One-time codes added: %1.</source>
+        <translation>Le verrouillage a arrêté l’import. Codes à usage unique ajoutés : %1.</translation>
+    </message>
+    <message>
         <source>Account copied.</source>
         <translation>Compte copié.</translation>
     </message>
@@ -44701,7 +44721,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The password is deleted, but not its one-time code: it is in the list by itself.</source>
-        <translation>Le mot de passe est supprimé, mais pas son code à usage unique : il est seul dans la liste.</translation>
+        <translation>Le mot de passe est supprimé, mais pas son code à usage unique&#xa0;: il est seul dans la liste.</translation>
     </message>
     <message>
         <source>No password is easy to guess or used for several sites.</source>
@@ -44726,6 +44746,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>There is no password in this file.</source>
         <translation>Il n’y a aucun mot de passe dans ce fichier.</translation>
+    </message>
+    <message>
+        <source>One-time codes added: %1.</source>
+        <translation>Codes à usage unique ajoutés : %1.</translation>
+    </message>
+    <message>
+        <source>The Vault refused a code: the import stopped. One-time codes added: %1.</source>
+        <translation>Le Coffre a refusé un code : l’import s’est arrêté. Codes à usage unique ajoutés : %1.</translation>
     </message>
     <message>
         <source>The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.</source>

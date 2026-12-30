@@ -33,7 +33,7 @@ A person who takes it up wants to stop using the other app. So it must take the 
    with a sentence that says why: a counter that is not the same in two places locks the person out.
 3. **Three ways in**: the key, with spaces, small letters or without its padding; the address; a picture of the QR code, chosen or pasted. The picture is decoded in the app, within Preview's bounds, and zbarimg gets grey points on its standard input. The key is
    never in an argument, in the environment, in the journal or in a file. **The export code of Google Authenticator** (`otpauth-migration://`) is read too, by a small parser with its own bounds, because it is what people have when they come from it.
-   The current code is shown before anything is kept, to be compared with the other app's or typed on the site.
+   The current code is shown before anything is kept, to be compared with the other app's or typed on the site. The several accounts of an export code are shown by their names, as an import is.
 4. **A code is seen like a password** (R-6.20.2): the same confirmation, 30 s at most, only while the window has the keyboard and the session is open, black in the captures, copied for a minute outside the clipboard's history. While it shows it changes by itself; how
    long it lasts is a ring and a number of seconds, and a screen reader is told once how often it changes.
 5. **A way out.** "Show the Setup Key" gives the key of one account, as a QR code (qrencode, on its standard input, as for the phone as a camera) and as text. It asks each time, with a polkit action of its own, `org.grassfield.passwords.setup-key` (`auth_self`):

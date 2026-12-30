@@ -219,10 +219,28 @@ QVariantMap Codes::draft() const
 
 QString Codes::consider(const QString &text)
 {
+    return consider(text, QString());
+}
+
+QString Codes::consider(const QString &text, const QString &file)
+{
+    if (isMigration(text)) {
+        const std::shared_ptr<Migration> from(new Migration(readMigration(text)), [](Migration *held) {
+            wipe(held->found.logins);
+            delete held;
+        });
+        if (!from->found.error.isEmpty())
+            return tr("This export code could not be read. Show it again in the other app, and take a picture where the whole code is.");
+        // One account alone is as any other code: compared first, and for the login that was chosen.
+        if (from->found.logins.size() == 1 && from->found.skipped.isEmpty() && from->parts == 1)
+            return consider(from->found.logins.constFirst().code, file);
+        emit several(from, file);
+        return {};
+    }
     Otp otp;
     const OtpError error = readOtp(text, &otp);
     if (error == OtpError::None) {
-        m_file.clear();
+        m_file = file;
         run(otp, true);
         wipe(otp);
         emit changed();
@@ -264,13 +282,11 @@ void Codes::read(std::function<QByteArray()> picture, const QString &file)
             if (at == m_picture) {
                 m_reading = false;
                 emit changed();
-                const QString why = error == PictureError::None ? consider(text) : said(error);
-                if (why.isEmpty()) {
-                    m_file = file;
-                    emit drafted();
-                } else {
+                const QString why = error == PictureError::None ? consider(text, file) : said(error);
+                if (!why.isEmpty())
                     emit refused(why);
-                }
+                else if (m_adding)
+                    emit drafted();
             }
             wipe(text);
         },

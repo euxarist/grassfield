@@ -18,7 +18,7 @@ Sheet {
         : qsTr("Nothing to Import")
     message: [root.added > 0 ? qsTr("%n added.", "", root.added) : "", root.changed > 0 ? qsTr("%n changed: the file’s password takes the place of the Vault’s.", "", root.changed) : "",
         root.codes === 0 ? "" : root.codes === 1 ? qsTr("1 one-time code added.") : qsTr("%n one-time codes added.", "", root.codes),
-        root.skipped > 0 ? qsTr("%n left out.", "", root.skipped) : ""].filter(text => text !== "").join(" ")
+        root.skipped > 0 ? qsTr("%n left out.", "", root.skipped) : "", root.backend.planNote].filter(text => text !== "").join(" ")
     panelWidth: Tokens.passwordsPlanWidth
     confirmText: root.count + root.codes > 0 ? qsTr("Import") : qsTr("Continue")
     confirmEnabled: !root.backend.working

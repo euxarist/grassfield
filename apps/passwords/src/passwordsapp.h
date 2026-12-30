@@ -53,6 +53,8 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(bool checked READ checked NOTIFY changed)
     Q_PROPERTY(int flagged READ flagged NOTIFY changed)
     Q_PROPERTY(bool onlyFlagged READ onlyFlagged WRITE setOnlyFlagged NOTIFY changed)
+    // What the person is to know of a plan: the export code of another app is one of several.
+    Q_PROPERTY(QString planNote READ planNote NOTIFY changed)
     // What an import would do: rows {key, site, user, what, code}. `what`: "added", "changed", "none" (the line only has a code), or why it is skipped (csv.h, or
     // "same"). `code`: "added", "there" (the account has one, which stays), "other" (one that cannot be kept), or "".
     Q_PROPERTY(messages::RowModel *plan READ plan CONSTANT)
@@ -102,6 +104,7 @@ public:
     bool onlyFlagged() const { return m_onlyFlagged; }
     void setOnlyFlagged(bool only);
     RowModel *plan() { return &m_planRows; }
+    QString planNote() const { return m_planNote; }
     bool front() const { return m_front; }
     void setFront(bool front);
     Passkeys *passkeys() { return &m_passkeys; }
@@ -163,6 +166,8 @@ signals:
     void planned(int added, int changed, int skipped, int codes);
     // `left`: what the Vault holds of these changed after the plan was made, and stays as it is.
     void imported(int added, int changed, int left, int codes);
+    // The accounts of an export code were, `codes` of them. `fromFile`: as with codeKept().
+    void codesKept(int codes, bool fromFile);
     // The session locks: the window closes its sheets.
     void lockedAway();
 
@@ -227,6 +232,8 @@ private:
     QHash<QString, Check> m_checks;
     RowModel m_rows;
     RowModel m_planRows;
+    QString m_planNote;
+    bool m_planOfCodes = false;
     Passkeys m_passkeys;
     Devices m_devices;
     Codes m_codes;

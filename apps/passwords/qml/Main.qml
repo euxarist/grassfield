@@ -187,7 +187,11 @@ Window {
         }
         function onCodeKept(fromFile: bool): void {
             if (fromFile)
-                pictureSheet.open();
+                pictureSheet.openFor(1);
+        }
+        function onCodesKept(codes: int, fromFile: bool): void {
+            if (fromFile)
+                pictureSheet.openFor(codes);
         }
         function onPlanned(added: int, changed: int, skipped: int, codes: int): void {
             importSheet.openFor(added, changed, skipped, codes);
@@ -602,12 +606,19 @@ Window {
         id: pictureSheet
         objectName: "pictureSheet"
         focusBack: list
+        property int codes: 1
         title: qsTr("Move the Picture to Trash?")
-        message: qsTr("The one-time code is added. The picture still holds its key: anyone who has it can make your codes. Empty the Trash afterwards.")
+        message: pictureSheet.codes === 1 ? qsTr("The one-time code is added. The picture still holds its key: anyone who has it can make your codes. Empty the Trash afterwards.")
+            : qsTr("One-time codes added: %1.").arg(pictureSheet.codes) + " " + qsTr("The picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards.")
         confirmText: qsTr("Move to Trash")
         cancelText: qsTr("Keep the Picture")
         onAccepted: root.backend.trashFile()
         onCanceled: root.backend.dropPlan()
+
+        function openFor(codes: int): void {
+            pictureSheet.codes = codes;
+            pictureSheet.open();
+        }
     }
 
     Sheet {

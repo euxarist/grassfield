@@ -69,6 +69,8 @@ TestCase {
             signal codeKept(bool fromFile)
             signal planned(int added, int changed, int skipped, int codes)
             signal imported(int added, int changed, int left, int codes)
+            signal codesKept(int codes, bool fromFile)
+            property string planNote: ""
             signal lockedAway
             function note(what: string): void {
                 fake.asked.push(what);
@@ -136,6 +138,7 @@ TestCase {
             signal refused(string message)
             signal failed(string message)
             signal added(var attributes, string file)
+            signal several(var accounts, string file)
             function note(what: string): void { codes.asked.push(what); }
             function reveal(): void { note("reveal"); }
             function conceal(): void { note("conceal"); codes.shown = ""; }
@@ -705,6 +708,32 @@ TestCase {
         const picture = testCase.opened("pictureSheet");
         testCase.press(picture, "Move to Trash");
         compare(testCase.backend.asked, ["trashFile"]);
+    }
+
+    // The export code of another app: several accounts, shown as an import is.
+    function test_an_export_code(): void {
+        const codes = testCase.backend.codes;
+        testCase.win.composeCode(true);
+        const sheet = testCase.opened("codeSheet");
+        verify(sheet.message.includes("Google Authenticator"));
+        codes.several(null, "");
+        tryCompare(sheet, "shown", false);
+        testCase.backend.planNote = "This is code 1 of 2.";
+        testCase.backend.planned(0, 0, 1, 3);
+        const plan = testCase.opened("importSheet");
+        compare(plan.title, "Import 3 One-Time Codes?");
+        compare(plan.message, "3 one-time codes added. 1 left out. This is code 1 of 2.");
+        testCase.press(plan, "Import");
+        compare(testCase.backend.asked, ["applyPlan"]);
+        // Typed or pasted, it left nothing behind; a picture still has the keys of all of them.
+        testCase.backend.codesKept(3, false);
+        const picture = findChild(testCase.win.contentItem, "pictureSheet");
+        verify(!picture.shown);
+        testCase.backend.codesKept(3, true);
+        testCase.opened("pictureSheet");
+        verify(picture.message.startsWith("One-time codes added: 3. The picture still holds the keys"), picture.message);
+        testCase.press(picture, "Keep the Picture");
+        compare(testCase.backend.asked, ["applyPlan", "dropPlan"]);
     }
 
     function test_another_key_and_no_key(): void {

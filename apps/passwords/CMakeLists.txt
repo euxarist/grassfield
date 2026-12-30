@@ -24,6 +24,7 @@ find_package(ZLIB REQUIRED)
 add_library(grassfield-passwords-core STATIC
     src/passwordlogic.cpp src/passwordlogic.h
     src/otp.cpp src/otp.h
+    src/otpmigration.cpp src/otpmigration.h
     src/otppicture.cpp src/otppicture.h
     src/csv.cpp src/csv.h
     src/vault.h src/secretvault.cpp src/secretvault.h
@@ -66,6 +67,7 @@ if(GTest_FOUND)
     add_executable(passwords-unit-tests
         ../../tests/unit/passwords/tst_passwordlogic.cpp
         ../../tests/unit/passwords/tst_otp.cpp
+        ../../tests/unit/passwords/tst_otpmigration.cpp
         ../../tests/unit/passwords/tst_codes.cpp
         ../../tests/unit/passwords/tst_csv.cpp
         ../../tests/unit/passwords/tst_passwordsapp.cpp

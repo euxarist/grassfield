@@ -575,6 +575,91 @@ TEST_F(CodesTest, APicture)
     EXPECT_TRUE(codes->draft().isEmpty());
 }
 
+// The export code of another app: its accounts are an import of codes alone.
+TEST_F(CodesTest, AnExportCode)
+{
+    // Three accounts, "Bank ana", "Forge ana@example.org" (there already) and one that is counted; the first of two codes.
+    const auto field = [](int at, const QByteArray &bytes) { return QByteArray(1, char(at << 3 | 2)) + char(bytes.size()) + bytes; };
+    const auto number = [](int at, char value) { return QByteArray(1, char(at << 3)) + value; };
+    const auto account = [&](const char *name, const char *issuer, char type) {
+        return field(1, field(1, "12345678901234567890") + field(2, name) + field(3, issuer) + number(4, 1) + number(5, 1) + number(6, type));
+    };
+    const auto link = [](const QByteArray &all) { return s("otpauth-migration://offline?data=") + QString::fromLatin1(QUrl::toPercentEncoding(QString::fromLatin1(all.toBase64()))); };
+    const QByteArray three = account("ana", "Bank", 2) + account("ana@example.org", "Forge", 2) + account("ana", "Counted", 1) + number(3, 2);
+    QList<QList<int>> planned;
+    QStringList done;
+    QObject::connect(app.get(), &PasswordsApp::planned, [&](int added, int changed, int skipped, int codes) { planned.append({added, changed, skipped, codes}); });
+    QObject::connect(app.get(), &PasswordsApp::imported, [&] { done.append(s("imported")); });
+    QObject::connect(app.get(), &PasswordsApp::codesKept, [&](int codes, bool file) { done.append(s("%1 %2").arg(codes).arg(file)); });
+
+    codes->begin(true);
+    EXPECT_EQ(codes->consider(link(three)), QString());
+    EXPECT_TRUE(codes->draft().isEmpty());
+    settle();
+    EXPECT_EQ(planned, (QList<QList<int>>{{0, 0, 2, 1}}));
+    EXPECT_TRUE(app->planNote().contains(s("1 of 2"))) << qPrintable(app->planNote());
+    QStringList rows;
+    for (int i = 0; i < app->plan()->count(); ++i) {
+        const QVariantMap row = app->plan()->at(i);
+        rows.append(QStringList{row.value(s("site")).toString(), row.value(s("user")).toString(), row.value(s("what")).toString(), row.value(s("code")).toString()}.join(QLatin1Char('|')));
+        for (const QVariant &value : row)
+            EXPECT_FALSE(value.toString().contains(s("GEZD")) || value.toString().contains(s("secret=")));
+    }
+    EXPECT_EQ(rows, (QStringList{s("Bank|ana|none|added"), s("Forge|ana@example.org|none|there"), s("Counted|ana|code|")}));
+    // Nothing of the Vault was read for it, and nothing is written before the person says so.
+    EXPECT_EQ(confirmation.asked, 0);
+    EXPECT_TRUE(vault.log.filter(s("secret ")).isEmpty() && vault.log.filter(s("add ")).isEmpty());
+    app->applyPlan();
+    settle();
+    settle();
+    EXPECT_EQ(done, QStringList{s("1 0")});
+    EXPECT_TRUE(said.last().contains(s("added: 1"))) << qPrintable(said.last());
+    EXPECT_EQ(at(codeAttributes(s("Bank"), s("ana"))), "otpauth://totp/Bank:ana?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Bank");
+    EXPECT_TRUE(at(codeAttributes(s("Forge"), s("ana@example.org"))).contains("JBSWY3DP"));
+    EXPECT_TRUE(app->planNote().isEmpty());
+
+    // In a picture, that the window can offer the Trash for.
+    const QTemporaryDir dir;
+    QFile program(dir.filePath(s("zbarimg")));
+    ASSERT_TRUE(program.open(QIODevice::WriteOnly));
+    program.write("#!/bin/sh\ncat >/dev/null\necho 'QR-Code:" + link(account("maria", "Bank", 2) + account("zoe", "Bank", 2)).toLatin1() + "'\n");
+    program.close();
+    program.setPermissions(QFile::ReadOwner | QFile::ExeOwner);
+    codes->pictureProgram = program.fileName();
+    QImage image(40, 40, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    const QString picture = dir.filePath(s("code.png"));
+    ASSERT_TRUE(image.save(picture));
+    codes->begin(true);
+    codes->considerFile(QUrl::fromLocalFile(picture));
+    ASSERT_TRUE(until([&] { return planned.size() == 2; }));
+    EXPECT_EQ(planned.last(), (QList<int>{0, 0, 0, 2}));
+    EXPECT_TRUE(app->planNote().isEmpty());
+    EXPECT_EQ(drafted, 0);
+    app->applyPlan();
+    settle();
+    settle();
+    EXPECT_EQ(done.last(), s("2 1"));
+
+    // One account alone is as a code of a site: it shows before it is kept, for the login that is chosen.
+    app->setCurrent(shop);
+    codes->begin(false);
+    EXPECT_EQ(codes->consider(link(account("ana", "Shop", 2))), QString());
+    EXPECT_EQ(codes->draftDigits(), s("287082"));
+    codes->add({}, {});
+    settle();
+    EXPECT_TRUE(at(codeAttributes({}, s("https://shop.example"), s("ana"))).contains("GEZD"));
+
+    // What is none; and a lock before the plan.
+    codes->begin(true);
+    EXPECT_TRUE(codes->consider(link(three.chopped(3))).contains(s("could not be read")));
+    EXPECT_EQ(codes->consider(link(account("later", "Bank", 2) + account("later", "Other", 2))), QString());
+    sessionLock(true);
+    settle();
+    EXPECT_EQ(planned.size(), 2);
+    EXPECT_EQ(app->plan()->count(), 0);
+}
+
 // What happens to its login ----------------------------------------------------------------------------
 
 TEST_F(CodesTest, DeletedWithItsLogin)

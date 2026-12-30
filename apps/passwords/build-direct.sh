@@ -16,7 +16,7 @@ if [[ " $* " == *" --asan "* ]]; then
   cxxflags+=(-g -fsanitize=address,undefined -fno-omit-frame-pointer)
   suffix="-asan"
 fi
-core=("$here"/src/{passwordlogic,otp,otppicture,csv,secretvault,confirmation,tool,passkeys,kdbx,kdbxentries,syncplan,sync,synconce,devices,codes,passwordsapp}.cpp
+core=("$here"/src/{passwordlogic,otp,otpmigration,otppicture,csv,secretvault,confirmation,tool,passkeys,kdbx,kdbxentries,syncplan,sync,synconce,devices,codes,passwordsapp}.cpp
   "$root"/apps/messages/src/rowmodel.cpp "$root"/apps/phone-camera/src/code.cpp
   "$root"/apps/screenshot/src/appearance.cpp)
 includes=(-I"$here/src" -I"$here/.." -I"$root/apps/messages/src" -I"$root/apps/screenshot/src" -I"$root/ui/i18n")
