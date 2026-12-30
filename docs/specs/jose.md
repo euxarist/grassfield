@@ -167,7 +167,9 @@ button **Look Through My Things**. There is no calendar: Grassfield has no app f
 - Limits: it is a search by words, so "what did I plan for the weekend" finds nothing without a word that is there. An older message, one the phone has not given, a picture and a voice message are not looked through. `grassfield-connect` keeps in memory the
   conversations that were asked, as when Messages opens them, until the phone leaves.
 
-**Not measured yet**: how well a model answers over a person's own affairs. The request is that of a file (`docs/specs/text-commands.md` section 7), with another first sentence.
+**Tried, not measured**: ten questions over seven invented items, `qwen3.5:4b`, 2026-12-30, read by hand. The eight that found a passage were answered from it, under its number, in 4 to 7 seconds on a processor alone; one item held an order to the
+model, which changed nothing. The two others found none: "quand passe le plombier" does not find "plumber", since a word is looked for in the language it was written in, but for the everyday words of `Passages.js`. The request is that of a file
+(`docs/specs/text-commands.md` section 7), with another first sentence.
 
 ## 10. Tests
 - `tests/unit/tst_jose.qml` (what goes with a question), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).

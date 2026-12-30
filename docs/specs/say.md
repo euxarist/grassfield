@@ -152,6 +152,8 @@ Three more actions of the closed list. **None deletes, sends or changes anything
 
 - **A model of its own measure** (`Say.APPS_PASSED`). The request gains the names of the actions, two rules and a few examples (`Say.APP_INSTRUCTIONS`), and the form their values. Only a model that passed **both** sets below with this
   longer request receives it; for every other one the request and the form stay, byte for byte, those of section 1.
+- **A sentence goes with the longer request only when it may be about these three** (`Say.forApps`): one that has the words of the older actions, and none of a folder, a memo or a capture, goes with the request of section 1. The longer one
+  makes a small model a little worse at the older actions: 93 of the 100 of section 3 instead of 96.
 - **A memo holds the person's words.** What the model gives must stand in the sentence, in that order, whatever the case and the spaces; else the whole answer is refused. A model writes nothing of its own on the person's behalf.
 - "Open my pictures" can come back as an app nobody has: it is then the folder of that name.
 - **A folder is shown only when the sentence names it** (`Say.js` FOLDER_WORDS): for "the Work folder" a model answers with the nearest of the eight. Nothing is offered then.

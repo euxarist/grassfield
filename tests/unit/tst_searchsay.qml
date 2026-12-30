@@ -171,6 +171,17 @@ TestCase {
         verify(!Say.appsPassed("some-model"));
     }
 
+    // The longer request goes with a sentence that may be about a folder, a memo or a capture; the first one with what clearly speaks of the older actions alone.
+    function test_forApps_data() {
+        const d = (text, apps) => ({tag: text, text: text, apps: apps});
+        return [d("mode sombre et ouvre Firefox", false), d("Files on the left half", false), d("volume 30", false), d("couper le son", false), d("dark mode, and note: buy milk", true), d("montre mes Téléchargements", true),
+            d("la pipette", true), d("something no one foresaw", true), d("rappelle le numéro de Léa quelque part", true)];
+    }
+
+    function test_forApps(data) {
+        compare(Say.forApps(data.text), data.apps);
+    }
+
     function test_readInTheApps_data() {
         const text = "Note: the  code is 4512, and show my Downloads";
         return [

@@ -17,7 +17,11 @@ ShellRoot {
     readonly property int louder: 10
     property var data: null
     // The request with the actions in Grassfield's apps (docs/specs/say.md section 6): asked for, or what José would send with this model.
-    readonly property bool withApps: Quickshell.env("SAY_APPS") === "1" || Quickshell.env("SAY_APPS") !== "0" && Say.appsPassed(service !== "" ? service : model)
+    readonly property bool appsToo: Quickshell.env("SAY_APPS") === "1" || Quickshell.env("SAY_APPS") !== "0" && Say.appsPassed(service !== "" ? service : model)
+    // Whether `s` goes with it, as José decides (Say.forApps).
+    function withApps(s: var): bool {
+        return appsToo && Say.forApps(Say.sentence(s.say));
+    }
     property int index: 0
     // {en: [right, all], fr: [right, all]}, the answers of another form (what Search refuses), and the time of each answer.
     property var score: ({en: [0, 0], fr: [0, 0]})
@@ -43,7 +47,7 @@ ShellRoot {
         }
         const s = data.sentences[index];
         const started = Date.now();
-        put(service !== "" ? Say.serviceText(Say.sentence(s.say), withApps) : Say.body(model, Say.sentence(s.say), withApps), answer => {
+        put(service !== "" ? Say.serviceText(Say.sentence(s.say), withApps(s)) : Say.body(model, Say.sentence(s.say), withApps(s)), answer => {
             if (data.menus !== undefined) {
                 firsts.push({sentence: s, answer: answer, ms: Date.now() - started});
             } else {
@@ -177,10 +181,10 @@ ShellRoot {
     }
 
     function judge(s: var, answer: string): void {
-        const said = Say.read(answer, withApps ? Say.sentence(s.say) : undefined);
+        const said = Say.read(answer, withApps(s) ? Say.sentence(s.say) : undefined);
         // The ranking keeps what it read of an app by its id and name: "Firefox" is not described the same way in both languages.
         const apps = data.apps[s.lang].map(a => Object.assign({}, a, {id: a.id + "@" + s.lang}));
-        const steps = said.actions !== undefined ? Say.steps(said.actions, {apps: apps, front: "f", volume: volume, louder: louder, inApps: withApps}) : [];
+        const steps = said.actions !== undefined ? Say.steps(said.actions, {apps: apps, front: "f", volume: volume, louder: louder, inApps: withApps(s)}) : [];
         const unknown = steps.filter(r => r.step === undefined);
         // Search runs nothing when one app is not found: the sentence is then missed, but nothing wrong happened.
         const want = s.steps.map(wanted);

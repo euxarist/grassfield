@@ -245,8 +245,29 @@ const FOLDER_WORDS = {
     trash: /\b(trash|bin|garbage|rubbish|corbeille|poubelle)\b/
 };
 
+function _plain(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 function _names(folder, text) {
-    return FOLDER_WORDS[folder].test(text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+    return FOLDER_WORDS[folder].test(_plain(text));
+}
+
+// Which request a sentence goes with, for a model that passed with the longer one. The longer one makes a small model a little worse at the older actions (93 of the 100 instead of 96,
+// docs/specs/say.md section 6): a sentence that has their words, and none of a folder, a memo or a capture, goes with the first. Without their accents.
+const APP_WORDS = new RegExp("\\b(home|personal|personnel|perso|maison|accueil|desktop|bureau|documents?|docs?|pictures?|pics?|photos?|images?|music|musiques?|songs?|chansons?|mp3s?|morceaux|videos?|films?|" +
+    "movies?|clips?|trash|bin|garbage|rubbish|corbeille|poubelle|folders?|dossiers?)\\b|\\b(download|telecharg)|\\b(notes?|noter|notez|noted|memos?|remember|forget|retiens|retenir|retenez|" +
+    "oublier?|oubliez|pense-bete|post-it|jot|write|writing|written|put down|take down|ecris|ecrire|ecrit|ecrivez|keep|garde|garder|marque|marquer|inscris|inscrire)\\b|\\b(capture|" +
+    "capturer|screenshots?|screen ?grab|grab|snap|snip|crop|shot|cliche|photographi|record|enregistre|filme|colou?r|couleur|teinte|hex|pipette|eyedropper|dropper|ruler|regle|measure|" +
+    "mesure|distance|pixels?|wide|width|large|largeur|hauteur|height|draw|scribble|circle|annotate|highlight|pen|pencil|dessin|entoure|gribouill|annote|surligne|crayon)");
+const OLDER_WORDS = new RegExp("\\b(dark|light|lights|sombre|clair|theme|appearance|volume|sound|son|louder|quieter|softer|loud|quiet|fort|bas|mute|unmute|muet|silence|coupe|play|pause|resume|next|previous|skip|" +
+    "track|lecture|suivant|suivante|precedent|precedente|piste|disturb|deranger|calm|calme|notifications?|night|nuit|warm|chaud|settings|preferences|reglages|parametres|left|right|" +
+    "gauche|droite|half|moitie|full|maximize|minimize|minimise|reduis|reduire|agrandis|center|centre|side|cote|tile|window|fenetre|fenetres|open|launch|start|ouvre|ouvrir|lance|lancer|" +
+    "demarre|wifi|wi-fi|bluetooth|brightness|luminosite)\\b");
+
+function forApps(text) {
+    const plain = _plain(text);
+    return APP_WORDS.test(plain) || !OLDER_WORDS.test(plain);
 }
 
 // The folder that `word` is, as a person says it ("my pictures", "le dossier images"): "" for a word that says more, or another thing.

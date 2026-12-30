@@ -97,8 +97,8 @@ Scope {
             several: qsTr("“%1” can be several apps: %2")
         })
 
-    // Whether the one that answers passed with the actions in Grassfield's apps too (Say.js APPS_PASSED).
-    readonly property bool inApps: Logic.appsPassed(root.service !== "" ? root.service : root.model)
+    // Whether the one that answers passed with the actions in Grassfield's apps too (Say.js APPS_PASSED), and the sentence may be about them.
+    readonly property bool inApps: Logic.appsPassed(root.service !== "" ? root.service : root.model) && Logic.forApps(root.sentence)
 
     // Whether `text` is a request that can become a list.
     function wants(text: string): bool {
