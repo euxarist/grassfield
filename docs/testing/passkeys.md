@@ -106,7 +106,7 @@ waits (Ctrl+C ends it).
 | F6 | passkeys off, a file `f6.py` with the lines under this table, then `python3 f6.py` | `b'\x01'`, then `refused: Operation not permitted`, then the device is there until Enter |
 | F7 | F6 again without Enter; Change User, and log in as a **second account**; there: `ls /sys/bus/hid/devices; systemctl list-units 'grassfield-passkeys-broker@*'` | no device `0006:*` and no broker of the first person any more, at once |
 | F8 | still there: `grassfield-passkeys --on`, then C1 and C2; then back to the first account | a device within a few seconds, and passkeys of their own; back in the first session, `--on` gives it its device again |
-| F9 | in the first account, on a keyring that has a password: `secret-tool lock`, button 3, Cancel in the Vault's prompt, reload the page; four times without a pause | the page waits each time, with no refusal of ours; the fourth prompt comes 10 s after the third Cancel; never two prompts |
+| F9 | in the first account, on a keyring that has a password: `secret-tool lock`, button 3, Cancel in the Vault's prompt, reload the page; four times without a pause | the page waits each time, with no refusal of ours; the fourth prompt comes 10 s after the page was reloaded; never two prompts |
 
 ```
 import socket

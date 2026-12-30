@@ -63,7 +63,7 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
   Locked, every request gets the same answer whether something is here for the site or not: `OPERATION_DENIED` when it comes; when it was locked while a question waited, keepalives until the browser
   gives up, as when nothing is here.
 - PK17. After three questions within ten minutes that did not end in a yes, the next one waits 10 s, then 20, 40, 80 and 120. A yes, or ten minutes, clears it. A question is a window or the Vault's
-  prompt; refused, closed or given up by the browser, it counts, once for each request.
+  prompt; refused, closed or given up by the browser, it counts, once for each request and when that request ends.
 - PK18. Text of a site is shown as plain text, on one line, 64 characters, without control, invisible or direction characters; the letters and signs that are drawn as nothing (the fillers of
   Hangul, the empty Braille pattern) count as spaces (`shown.cpp`).
 

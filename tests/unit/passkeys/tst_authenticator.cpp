@@ -780,7 +780,7 @@ TEST(Authenticator, OnePromptOfTheVaultAtATime)
     // The Vault's service went, and its prompt with it; an answer of it says nothing of the next one.
     w.key.vaultGone();
     w.wait(100);
-    EXPECT_EQ(w.unlocks, 2);
+    ASSERT_EQ(w.prompts.size(), 2u);
     std::exchange(w.prompts, {w.prompts[1]})[0](false);
     w.key.cancel(1);
     w.answers.clear();

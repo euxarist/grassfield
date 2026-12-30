@@ -123,7 +123,7 @@ private:
         Bytes digest;
         Phase phase = Phase::Working;
         bool shown = false; // there is a window or a proof to take back
-        bool asked = false; // the person was asked something: a failure if nothing comes of it
+        bool asked = false; // the person was asked something: a failure when the request ends without a yes
         std::string site;
         Bytes clientDataHash;
         bool listed = false; // the browser named the passkeys it takes

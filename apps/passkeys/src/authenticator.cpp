@@ -3,7 +3,6 @@
 #include "keys.h"
 
 #include <algorithm>
-#include <utility>
 
 namespace grassfield::passkeys {
 
@@ -374,9 +373,7 @@ void Authenticator::withAccounts(std::function<void(std::vector<Account>)> then)
         // Closed: the Vault's own prompt comes, a question like the window.
         inTurn(true, [this, then] {
             m_current->asked = true;
-            m_host.accounts(m_current->site, true, unlocking(during([this, then](std::optional<std::vector<Account>> opened) {
-                if (opened)
-                    m_current->asked = false; // it was answered
+            m_host.accounts(m_current->site, true, unlocking(during([then](std::optional<std::vector<Account>> opened) {
                 then(opened ? std::move(*opened) : std::vector<Account>());
             })));
         });
@@ -635,13 +632,12 @@ void Authenticator::sign(const Account &account)
 
 void Authenticator::silence()
 {
-    failed();
     m_current->phase = Phase::Silent;
 }
 
 void Authenticator::failed()
 {
-    if (!std::exchange(m_current->asked, false))
+    if (!m_current->asked)
         return;
     const std::uint64_t now = m_host.now();
     if (now - m_failedAt >= kForgetFailuresMs)
