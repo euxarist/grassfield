@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import qs.search
 import qs.services
 
@@ -98,6 +99,8 @@ ShellRoot {
     function small(): void {
         check("a short file: all of it, and nothing sent", search.detail.quotes.length === 1 && search.detail.quotes[0].text === rent && search.detail.quotes[0].head === "1 · Line 1"
             && search.detail.quotesTitle === "The whole file goes with your question. Nothing is sent before you ask." && ids() === "summarize explain" && search.question === null);
+        search.chooseDetailAction("summarize");
+        check("a Return that was on its way sends nothing: the text has just come", search.question === null && search.details.length === 1);
         check("one row, not chosen", search.items.length === 1 && search.items[0].title === "Type a question about this file" && search.items[0].subtitle === place && search.selected === -1);
         search.setQuery("how much is the rent");
         check("the question is the row, and what Return does", search.items.length === 1 && search.items[0].title === "how much is the rent" && search.selected === 0 && ids() === "ask"
@@ -112,13 +115,16 @@ ShellRoot {
             check("Escape: back to the file", search.detail.id === "file" && search.query === "how much is the rent");
             search.leaveDetail();
             check("Escape: the question goes", search.query === "" && search.askingFile && ids() === "summarize explain");
-            search.runDetailAction("summarize");
-            check("a text command on the whole of it", search.details.length === 2 && search.detail.id === "answer" && search.detail.title === "Summarize");
-            when("the summary", () => search.detail.state === "done", () => {
-                search.leaveDetail();
-                search.leaveDetail();
-                check("Escape: back to what was found, and the file is forgotten", search.open && search.query === "lease note.txt" && search.detail === null && !search.asking && file.path === "" && file.file === null && file.chosen === null);
-                when("the files again", () => at("lease note.txt") >= 0, () => choose("lease.pdf", long));
+            const from = Date.now();
+            when("the time to read", () => Date.now() - from > Tokens.panelAlertArmMs + 50, () => {
+                search.chooseDetailAction("summarize");
+                check("a text command on the whole of it", search.details.length === 2 && search.detail.id === "answer" && search.detail.title === "Summarize");
+                when("the summary", () => search.detail.state === "done", () => {
+                    search.leaveDetail();
+                    search.leaveDetail();
+                    check("Escape: back to what was found, and the file is forgotten", search.open && search.query === "lease note.txt" && search.detail === null && !search.asking && file.path === "" && file.file === null && file.chosen === null);
+                    when("the files again", () => at("lease note.txt") >= 0, () => choose("lease.pdf", long));
+                });
             });
         });
     }

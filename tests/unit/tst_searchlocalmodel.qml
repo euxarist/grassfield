@@ -426,6 +426,8 @@ TestCase {
             {tag: "a container's", held: line("rootlessport"), by: "rootlessport"},
             {tag: "one of two", held: line("ollama") + line("ssh"), by: "ssh"},
             {tag: "a name that would not read as one", held: line("On this\u202e computer"), by: "Onthiscomputer"},
+            {tag: "a quotation mark in its name", held: line('o"llama'), by: "?"},
+            {tag: "beside Ollama", held: line("ollama") + line('"'), by: "?"},
             {tag: "nothing left of its name", held: line("\u202e\u200b"), by: "?"}
         ];
     }

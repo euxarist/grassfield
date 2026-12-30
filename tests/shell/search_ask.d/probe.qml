@@ -92,6 +92,7 @@ ShellRoot {
             ask("a text that fits in a panel, but not in one so narrow");
             check("the width is the panel's", search.detail.state === "done" && ids() === "send");
             search.panelWidth = Tokens.searchWidth;
+            check("a long question about a picture is shown first, with the model that reads pictures", search.readFirst(root.long, () => {}, true) && search.detail.message.startsWith("Through ssh, with vision:1b."));
             search.setQuery("summarize " + root.long);
             search.activate(search.items.find(i => i.kind === "text"), false);
             check("a text command on a long text shows it whole first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(ids()));
@@ -116,6 +117,8 @@ ShellRoot {
     function wentElsewhere(): void {
         check("nothing went another way than it was said: " + JSON.stringify(search.detail), search.detail.state === "failed" && ids() === "again"
             && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through socat, with test:1b");
+        search.chooseDetailAction("again");
+        check("the second of two quick Returns does not send it the new way", search.question === null && search.detail.state === "failed");
         search.runDetailAction("again");
         when("the same question", ended, () => {
             check("then it goes, and says where", search.detail.state === "done" && search.detail.subtitle === "Through socat, with test:1b");
