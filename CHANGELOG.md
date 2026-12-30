@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
-Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171 and Q-173.
+Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171 and Q-173, and the last corrections of the usage audit and of its security review.
 
 - **Closing the lid is yours to choose.** Settings › Battery › When the lid is closed: sleep, or stay on, on battery and on the power adapter apart. The screen locks in every case, unless an external
   display is connected. Until you choose, the computer does what it did, and the page says what that is (Q-170, R-6.14.13).
@@ -14,6 +14,12 @@ Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163)
   while Connect is on, and keeps no list of calls. Codes with `*` and `#` are typed on the phone (Q-171, ADR-0112).
 - **How fast the battery charges**, in watts: "Charging: 45 W" in the battery's menu, and on the Charging row of Settings › Battery. It is the power that goes into the battery, not the charger's; a battery
   that does not say it shows nothing (Q-173, R-6.14.14).
+- **Terminal, by the keyboard**: open or copy a link that is on the screen, and move or close a tab, from the File menu or
+  the command palette. Find takes accented words in capitals and small letters alike (UT-08, UT-09).
+- **Connect** tells two devices of the same name apart, everywhere they are named (UC-10). A no to a pairing asked from the computer stands, in whatever order the phone's answer comes.
+- **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
+- **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
+  over them.
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 
