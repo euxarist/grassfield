@@ -27,6 +27,9 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
   morning, and one comes ten minutes before an event; Settings › Notifications changes both. With a model on this computer, Search sums it up when you ask (Q-174, R-6.19.10 to R-6.19.13, ADR-0116).
 - **Passwords**, an app for the passwords that Sanaga keeps in the Vault, and those of the network places: search, add, change, delete, a generator, which ones are easy to guess or used for several sites, and CSV files of
   Chrome, Firefox or Bitwarden in and out. Before a password shows, is copied, changed or exported, you confirm that it is you. No network, and no synchronisation (Q-174, R-6.20.1 to R-6.20.9, ADR-0114).
+- **Your phone as a camera, and as a scanner.** Search "Use My Phone as a Camera" or "Scan with My Phone", or Settings › Connect: scan the code with any phone, iPhone included, and its browser becomes this computer's camera, or sends the pages of a
+  document, which arrive in Downloads as one PDF or as pictures. Nothing to install on the phone, nothing leaves your network, and nothing listens the rest of the time; Connect is turned on for the firewall to let the phone in. For browsers and
+  video calls to see the camera, one module is installed once: the panel gives the command (Q-174, R-6.24.1 to R-6.24.9, ADR-0119).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 

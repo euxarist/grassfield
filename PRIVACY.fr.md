@@ -92,6 +92,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   l'envoie à l'appareil choisi ; elle n'est notée nulle part ici. Un navigateur qui répond trop tard la laisse dans le presse-papiers, comme
   ce que vous copiez. La page d'une fenêtre privée ne part pas quand le navigateur la dit privée : Chromium, Firefox et Sanaga le font,
   d'autres non.
+- **Votre téléphone comme caméra ou comme scanner** : pendant que vous l'utilisez, et seulement alors, cet ordinateur montre une page au seul
+  téléphone de votre réseau qui a son code, et reçoit ses images, chiffrées, sans passer par internet. Celles de la caméra vont à vos apps et
+  ne sont écrites nulle part. Les documents que vous envoyez sont écrits dans Téléchargements, les photos sans le lieu ni la date que votre
+  téléphone y ajoute. Un certificat fait sur cet ordinateur y reste un an, et ne nomme ni vous ni lui.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 - **Ce que vous avez fait pour la Recherche** : vos propres commandes, liens et remplacements de texte, avec les noms que vous leur avez

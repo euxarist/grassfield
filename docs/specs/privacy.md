@@ -30,6 +30,8 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
   and to no other.
 - PV7. **Tasks and the day in short** (`docs/specs/tasks.md`, `docs/specs/day.md`): files of the person's alone. `day.json` holds no title. The text of the day goes to the model of this computer only at the
   press of Sum Up, in the view that shows it whole (ADR-0116).
+- PV8. **The phone as a camera** (`docs/specs/phone-camera.md`, ADR-0119): the pictures of the camera go to the apps of this computer and are written nowhere. A document goes to Downloads because the person sends it, and a photo without what the phone wrote beside
+  the picture. The address and its code are in no log. Nothing listens while it is not used.
 
 ## Known limits
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
