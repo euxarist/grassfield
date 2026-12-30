@@ -21,11 +21,12 @@ The call itself is where every call is: in the menu bar (`docs/specs/connect.md`
 - **PH-5.** A number that is a contact's shows whose it is under the field, before the call.
 - **PH-6.** With several phones that can call, a menu says which one will, and a contact is called by the phone that has their number.
 - **PH-7.** One window and one instance. Nothing is kept: no list of calls, no number, no name, once the window is closed.
-- **PH-8.** The app is in Apps, Search and the Dock while Connect is on, and nowhere otherwise (R-6.16.3), as Messages.
+- **PH-8.** The app is in Apps, Search and the Dock while Connect is on, and nowhere otherwise (R-6.16.3), as Messages. Its badge in the Dock counts the
+  notifications of an app of its name, as every badge there: the phone's own missed calls among them.
 
 ## The window
 
-300 × 488 px at least (`phone.*` tokens). From the top: the phones when there are several, the field, whose number it is, the keys or the people, Call, and one
+304 × 488 px at least (`phone.*` tokens). From the top: the phones when there are several, the field, what to type or whose number it is, the keys or the people, Call, and one
 sentence when there is something to say. A window made larger keeps this column in its middle.
 
 | State (`stateOf`, `phonelogic.h`) | What it says | What it offers |

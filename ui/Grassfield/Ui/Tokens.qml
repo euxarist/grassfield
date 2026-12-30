@@ -4688,8 +4688,8 @@ QtObject {
     // Terminal: the sixteen colours programs name, dark appearance, in the same order: 4.5:1 on the window's ground, veil included, except black, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0102]
     readonly property var terminalDarkAnsi: ["#3A4640", "#DD8A72", "#52AE71", "#E7C87A", "#7FAECB", "#C795B8", "#79BDB4", "#DFDDD7", "#8FA096", "#EDA793", "#8FCB9B", "#F2DDA4", "#A6C9DF", "#DDB6D1", "#A2D6CF", "#F8F5F0"]
 
-    // Phone's width, px: three keys of a thumb's size beside each other, and a number with its country's code on one line [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]
-    readonly property int phoneWindowWidth: 300
+    // Phone's width, px: three keys of 80 beside each other, a thumb's size, and a number with its country's code on one line [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]
+    readonly property int phoneWindowWidth: 304
     // Phone's height, px: the number, its keys, Call and two lines under it; it stands between the menu bar and the Dock of 1366 x 768 [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]
     readonly property int phoneWindowHeight: 488
     // a key of the keypad, the field above it and Call under it, px: tall enough for a finger on a touch screen [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/phone.md § The window]

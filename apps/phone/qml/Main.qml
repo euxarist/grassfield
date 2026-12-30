@@ -168,7 +168,6 @@ Window {
                 font.pixelSize: Tokens.phoneNumberSize
                 font.family: Appearance.fontFamilyFor(Tokens.phoneNumberSize)
                 accessibleName: qsTr("Name or number")
-                placeholderText: qsTr("Name or number")
                 onTextEdited: root.typed()
                 Keys.onDownPressed: people.currentIndex = Math.min(people.count - 1, people.currentIndex + 1)
                 Keys.onUpPressed: people.currentIndex = Math.max(0, people.currentIndex - 1)
@@ -182,19 +181,20 @@ Window {
                 }
             }
 
-            // Whose the number is, or the number of the one chosen. A place for it from the start: the keys do not move.
+            // What to type, whose the number is, or the number of the one chosen. A place for it from the start: the keys do not move. (A centred
+            // field shows no hint of its own while it has the keyboard.)
             ElidedText {
                 objectName: "whose"
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: root.to !== null ? root.to.number : root.known !== null ? root.known.name : " "
+                text: number.length === 0 ? qsTr("Name or number") : root.to !== null ? root.to.number : root.known !== null ? root.known.name : " "
                 textFormat: Text.PlainText
                 maximumLineCount: 1
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographyMenuWeight
-                Accessible.ignored: text === " "
+                Accessible.ignored: number.length === 0 || text === " "
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -226,11 +226,21 @@ Window {
                         // The field keeps the keyboard, whatever is clicked, and Call too.
                         focusPolicy: Qt.TabFocus
                         autoRepeat: key.erases
-                        text: key.erases ? "" : key.modelData
+                        capsule: true
                         enabled: !key.erases || number.length > 0
                         Accessible.name: key.erases ? qsTr("Delete") : key.modelData === "+" ? qsTr("Plus") : key.modelData
                         onClicked: key.erases ? root.erase() : root.press(key.modelData)
 
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !key.erases
+                            text: key.modelData
+                            textFormat: Text.PlainText
+                            color: key.labelColor
+                            font.family: Appearance.fontFamilyFor(Tokens.phoneNumberSize)
+                            font.pixelSize: Tokens.phoneNumberSize
+                            Accessible.ignored: true
+                        }
                         Icon {
                             anchors.centerIn: parent
                             visible: key.erases
@@ -279,6 +289,7 @@ Window {
             width: parent.width
             height: PixelGrid.snap(Tokens.phoneKeyHeight, root.pixelRatio)
             primary: true
+            capsule: true
             focusPolicy: Qt.TabFocus
             enabled: root.callee !== "" && !root.backend.placing
             text: root.backend.placing ? qsTr("Calling…") : qsTr("Call", "a verb: calls the number typed")

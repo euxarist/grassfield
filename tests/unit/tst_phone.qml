@@ -127,6 +127,7 @@ TestCase {
     }
 
     function test_whose_number(): void {
+        compare(testCase.find("whose").text, "Name or number");
         testCase.type("699123456");
         compare(testCase.find("whose").text, " ");
         testCase.backend.people = [testCase.ama];
