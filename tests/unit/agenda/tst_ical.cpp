@@ -227,6 +227,8 @@ TEST(Reduce, WhatIsOverGoes)
     EXPECT_EQ(count("SUMMARY:No time\n"), -1);
     EXPECT_EQ(count("DTSTART:tomorrow\n"), -1);
     EXPECT_EQ(count("DTSTART:tomorrow\nRECURRENCE-ID:20270101T100000Z\n"), -2); // the same
+    EXPECT_EQ(count("DTSTART:tomorrow\nRECURRENCE-ID: \n"), -1); // of none
+    EXPECT_EQ(count("DTSTART:20150101T100000Z\nDURATION:\nDTEND:\nRDATE:\nEXDATE: \n"), 0); // lines that say nothing
 }
 
 TEST(Reduce, OnlyTheZonesNobodyKnows)
@@ -317,17 +319,32 @@ TEST(Reduce, WhatIsDamagedCostsOnlyItself)
     const auto read = [](const QByteArray &lines) { return reduce("BEGIN:VCALENDAR\r\n" + lines + "END:VCALENDAR\r\n", {}, kToday); };
     EXPECT_FALSE(read(good + zone + end + good).cut);
     const QByteArray changed = "BEGIN:VEVENT\r\nUID:bad\r\nRECURRENCE-ID:20270101T080000Z\r\n";
-    for (const QByteArray &bad : {QByteArray(start + "BEGIN:VALARM\r\nEND:VEVENT\r\n"), start, changed, QByteArray(changed + "END:VALARM\r\nEND:VEVENT\r\n"), QByteArray(start + "BEGIN:VALARM\r\n"), QByteArray(start + "END:VALARM\r\nEND:VEVENT\r\n"), QByteArray(start + end),
-                                  QByteArray("DTSTART:20270101T080000Z\r\nEND:VEVENT\r\n"), zone, QByteArray(zone + "BEGIN:DAYLIGHT\r\n"), end}) {
+    const auto look = [&](const QByteArray &bad, int isKept, bool isCut, int isKeptOld, bool isCutOld) {
         const Kept k = read(good + bad + good + bad + good + "BEGIN:VTIMEZONE\r\nTZID:Other\r\n" + QByteArray(zone).remove(0, 28) + end + bad);
         EXPECT_EQ(k.text.count("UID:good\r\nDTSTART:20270101T100000Z\r\nEND:VEVENT"), 3) << bad.constData();
-        // One of them is only kept for the time that it takes the place of.
-        EXPECT_EQ(k.text.count("UID:bad"), bad.startsWith(changed) ? 3 : 0) << bad.constData();
-        EXPECT_EQ(k.text.count("X-GRASSFIELD-DAMAGED"), k.text.count("UID:bad")) << bad.constData();
+        EXPECT_EQ(k.text.count("UID:bad"), 3 * isKept) << bad.constData();
+        EXPECT_EQ(k.text.count("X-GRASSFIELD-DAMAGED"), 3 * isKept) << bad.constData();
         EXPECT_EQ(k.text.count("BEGIN:VTIMEZONE"), 1) << bad.constData();
         EXPECT_TRUE(k.text.contains("TZID:Other\r\nBEGIN:STANDARD")) << bad.constData();
-        EXPECT_TRUE(k.cut) << bad.constData();
+        EXPECT_EQ(k.cut, isCut) << bad.constData();
+        // The same years ago.
+        const Kept old = read(good + QByteArray(bad).replace("2027", "2015") + good);
+        EXPECT_EQ(old.text.count("UID:bad"), isKeptOld) << bad.constData();
+        EXPECT_EQ(old.cut, isCutOld) << bad.constData();
+    };
+    // An event is kept to say near its day that something is missing; when it is over, nothing is.
+    for (const char *more : {"BEGIN:VALARM\r\nEND:VEVENT\r\n", "", "BEGIN:VALARM\r\n"}) {
+        look(start + more, 1, false, 0, false);
+        look(changed + start.mid(start.indexOf("DTSTART")) + more, 1, false, 0, false);
+        look(changed + more, 1, true, 0, false); // for the time that it takes the place of
     }
+    // With lines of something else in it, nobody knows its day.
+    for (const QByteArray &more : {QByteArray("END:VALARM\r\nEND:VEVENT\r\n"), end, QByteArray("DTSTART:19700101T000000\r\n")}) {
+        look(start + more, 0, true, 0, true);
+        look(changed + start.mid(start.indexOf("DTSTART")) + more, 1, true, 1, true);
+    }
+    for (const QByteArray &bad : {QByteArray("DTSTART:20270101T080000Z\r\nEND:VEVENT\r\n"), zone, QByteArray(zone + "BEGIN:DAYLIGHT\r\n"), end})
+        look(bad, 0, true, 0, true);
     // Only reduce() says that one is.
     EXPECT_FALSE(read(QByteArray(good).replace("UID", "X-GRASSFIELD-DAMAGED:1\r\nUID")).text.contains("DAMAGED"));
     // What is not a calendar is not a damaged one.

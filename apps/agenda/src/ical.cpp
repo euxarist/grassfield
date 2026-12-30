@@ -65,7 +65,7 @@ struct Event {
     QByteArray answer;
     QDate last; // the last day the text names, so that what is over can be told from what is not
     bool endless = false;
-    bool start = false;
+    bool start = false, twice = false; // it says when it begins; more than once
     bool change = false; // it takes the place of one time of another
     bool damaged = false; // an end is there that is not of anything: whose lines these are is not known
     bool cut = false;
@@ -107,6 +107,10 @@ int linkRank(const QByteArray &name)
 void take(Event *event, const Line &line, const QStringList &me)
 {
     static const QList<QByteArray> kept{"UID", "SUMMARY", "LOCATION", "DTSTART", "DTEND", "DURATION", "RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "STATUS", "SEQUENCE"};
+    static const QList<QByteArray> optional{"DTEND", "DURATION", "RDATE", "EXDATE"};
+    const bool isEmpty = line.value.trimmed().isEmpty();
+    if (isEmpty && optional.contains(line.name))
+        return; // some programs write them for nothing: it is as if they were not there
     if (kept.contains(line.name)) {
         event->cut = event->cut || event->lines.size() > kMostEventText;
         if (!event->cut)
@@ -122,8 +126,9 @@ void take(Event *event, const Line &line, const QStringList &me)
     }
     if (line.name == "DTSTART" || line.name == "DTEND" || line.name == "RECURRENCE-ID") {
         const QDate day = dayOf(line.value);
+        event->twice = event->twice || (line.name == "DTSTART" && event->start);
         event->start = event->start || (line.name == "DTSTART" && day.isValid());
-        event->change = event->change || line.name == "RECURRENCE-ID";
+        event->change = event->change || (line.name == "RECURRENCE-ID" && !isEmpty);
         event->last = std::max(event->last, day);
         event->endless = event->endless || isForTheNextOnes(line);
     } else if (line.name == "RRULE" || line.name == "RDATE" || line.name == "DURATION") {
@@ -440,17 +445,20 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             zonesSize += text.size() + 300;
         }
     };
-    // False when there is no room for another. One that is damaged, or that does not say when it is, is only kept for the time that it takes the
-    // place of.
+    // False when there is no room for another. One that is damaged is kept to say that something is missing near its day, and one that takes the place
+    // of a time for that time: neither is shown.
     const auto endEvent = [&](bool isWhole) {
-        const bool isRead = isWhole && !event.damaged && event.start;
-        kept.cut = kept.cut || event.cut || !isRead;
-        if (isRead ? !event.endless && event.last < since : !event.change)
+        const bool isMixed = event.damaged || (!isWhole && event.twice); // with lines of something else: its day may be of that
+        if (!isMixed && !event.endless && event.last.isValid() && event.last < since)
+            return true; // it is over, whatever is missing of it
+        const bool isDated = event.start && !isMixed;
+        kept.cut = kept.cut || event.cut || !isDated;
+        if (!isDated && !event.change)
             return true;
         if (event.link.isEmpty())
             event.link = meetingLink(plainText(event.description, int(kMostLine)), &event.linksLeft);
         events += "BEGIN:VEVENT\r\n" + event.lines;
-        if (!isRead)
+        if (!isDated || !isWhole)
             events += QByteArray(kDamagedLine) + ":1\r\n";
         if (!event.link.isEmpty())
             events += QByteArray(kLinkLine) + ':' + event.link.toUtf8() + "\r\n";
@@ -479,7 +487,7 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             // None of them is inside an event or a zone: the one that is open has lost its end, which costs that one and not what follows.
             const bool ends = line.name == "END", isItsEnd = where != Outside && ends && value == (where == InZone ? "VTIMEZONE" : "VEVENT");
             if (where != Outside && (!ends || isItsEnd || value == "VCALENDAR")) {
-                kept.cut = kept.cut || !isItsEnd;
+                kept.cut = kept.cut || (where == InZone && !isItsEnd); // an event says it near its day
                 if (!close(isItsEnd))
                     return false;
             } else if (ends && value != "VCALENDAR") { // of one that has lost its beginning
