@@ -42,6 +42,8 @@ there keeps no log of its own.
 - **Flathub**: the names of the apps you look at or have installed from there. **The AUR**: the words you search for, and the names of the
   packages you installed from outside the repositories.
 - **Backups**: your files, encrypted, to the place you chose.
+- **Agenda**: your user name and password to the calendar server you added, or the address you gave to the site that has it, every half hour
+  while there is an account. Nothing in your calendars is changed.
 - **Reply in WhatsApp Web or Messenger**: opens that site; the address for WhatsApp holds your contact's phone number.
 - **Firmware updates and network checks**: the services your system uses for them (fwupd's servers, ping.archlinux.org).
 - **The install script**: packages.grassfield.site and keys.openpgp.org, for the signing key.
@@ -62,6 +64,12 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Backups**: the places you chose, the folders left out, how the last backups went, the names of the files that could not be read or did not
   come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.
+- **Agenda**: the accounts you added, and for the calendars you show, each event's title, place, times, your own answer and the meeting's address,
+  from a week ago to two months ahead. Not its description, nor the other people's addresses. The passwords and the secret addresses are in the
+  Vault only. Removing the account deletes them all; Settings says so if the Vault stays closed and still holds one.
+- **Tasks**: their words, their day and when you added or ticked them, until you delete them; a ticked task goes the next day.
+- **Your Day**: when you were last told, whether you folded it, and which events you were reminded of, by a number and an hour, without their title. When
+  you press Sum Up in Search, the text of your day goes to the model of this computer, by the way the button names; it is not kept.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, and to find whom to call
   when you type in Search, they are also read over Bluetooth if you allow it on the phone; those stay in memory and go when the phone does.
   A call you place from here is placed by your phone; whom you call is written nowhere here. Connect opens ports to the private networks you

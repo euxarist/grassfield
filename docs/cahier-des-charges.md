@@ -507,6 +507,24 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.18.7** **La règle se lit et se corrige.** Le groupe vient de ce que l'app dit d'elle-même ; le choix de la personne passe devant (Réglages › Fenêtres). Une app sans groupe reste où elle s'ouvre. Aucun titre ni contenu n'est lu.
 - **R-6.18.8** **Une fois pour toutes les fenêtres** : la recherche a « Trier les fenêtres par groupe de travail », et l'annule.
 
+### 6.19 Agenda, tâches et point du jour (ADR-0113, ADR-0116)
+
+*Ajouté* (Q-174) : les événements de la personne, là où elle les a déjà. Le détail est dans `docs/specs/agenda.md`, `docs/specs/tasks.md` et `docs/specs/day.md`.
+
+- **R-6.19.1** **Grassfield lit, il n'écrit pas.** Un événement se crée et se change dans l'app de son calendrier.
+- **R-6.19.2** **Éteint d'origine.** Sans compte, rien ne tourne et aucun serveur n'est interrogé. Il n'y a jamais de service en attente : un programme lit, répond et se termine.
+- **R-6.19.3** **Chacun garde son calendrier** : Google, iCloud, Nextcloud, Outlook, un autre serveur, une adresse ou un fichier. L'interface dit, pour chacun, quoi saisir et où le trouver.
+- **R-6.19.4** **Un mot de passe ne va qu'au serveur que la personne a nommé**, toujours chiffré. Lui et l'adresse secrète d'un calendrier sont dans le Coffre, et nulle part ailleurs.
+- **R-6.19.5** **On garde le moins possible** : le titre, le lieu, l'heure, la réponse de la personne et l'adresse de la réunion, pour les calendriers cochés. Jamais la description, ni les adresses des autres.
+- **R-6.19.6** **Une panne ne vide rien.** Les derniers événements restent, avec l'heure de leur lecture, et la page dit ce qui ne va pas et quoi faire.
+- **R-6.19.7** **Rien ne surprend** : une lecture que personne n'a demandée ne fait jamais demander le Coffre, et n'insiste pas avec un mot de passe refusé.
+- **R-6.19.8** On ne propose de rejoindre une réunion que par un service connu : n'importe qui peut envoyer une invitation.
+- **R-6.19.9** **Les tâches sont à la personne**, sur cet ordinateur seulement : dans la recherche (« tâche appeler Awa demain »), sur le bureau, dans le Fil. On les coche, on les ajoute et on les change là où on les voit. Un jour peut leur être donné ; aucune n'expire. Un widget agit par ses propres commandes et ouvre le reste dans une petite fenêtre au même endroit ; le calendrier montre les jours occupés et ouvre un jour.
+- **R-6.19.10** **Le point du jour** (ADR-0116) dit l'essentiel en quelques phrases : la réunion en cours, ce qui vient, les tâches qui pressent, la météo si la personne l'affiche déjà ; le soir, ce qui est fait et comment commence demain. Une carte en haut du Fil, qu'on replie jusqu'au lendemain. Sans rien à dire, elle n'est pas là.
+- **R-6.19.11** **Des règles l'écrivent**, sur cet ordinateur. Il ne demande rien de plus que ce que la personne a déjà donné, et n'invente rien.
+- **R-6.19.12** **Un modèle de cet ordinateur peut le dire en peu de mots**, seulement quand la personne le demande, depuis la vue qui montre le texte entier. Jamais de lui-même, jamais par un service d'Internet.
+- **R-6.19.13** **Les avis sont peu nombreux** : un par matin si la personne le veut (éteint d'origine), un avant chaque événement (dix minutes, réglable, ou jamais), avec « Rejoindre » pour une réunion. Calme les retient comme les autres.
+
 ---
 
 ## 7. Comportements et interactions

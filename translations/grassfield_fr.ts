@@ -1829,6 +1829,113 @@
     </message>
 </context>
 <context>
+    <name>AddAgendaAccountSheet</name>
+    <message>
+        <source>Add an account</source>
+        <translation>Ajouter un compte</translation>
+    </message>
+    <message>
+        <source>Address of “%1”</source>
+        <translation>Adresse de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Password of “%1”</source>
+        <translation>Mot de passe de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Grassfield reads its events and changes nothing there.</source>
+        <translation>Grassfield lit ses événements et n’y change rien.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>Choose a calendar</source>
+        <translation>Choisir un calendrier</translation>
+    </message>
+    <message>
+        <source>Calendars (%1)</source>
+        <translation>Calendriers (%1)</translation>
+    </message>
+    <message>
+        <source>All files (%1)</source>
+        <translation>Tous les fichiers (%1)</translation>
+    </message>
+    <message>
+        <source>Where the calendar is</source>
+        <translation>Où se trouve le calendrier</translation>
+    </message>
+    <message>
+        <source>Another Server</source>
+        <translation>Autre serveur</translation>
+    </message>
+    <message>
+        <source>Calendar Address</source>
+        <translation>Adresse d’un calendrier</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <source>Address (https://…)</source>
+        <translation>Adresse (https://…)</translation>
+    </message>
+    <message>
+        <source>Secret address</source>
+        <translation>Adresse secrète</translation>
+    </message>
+    <message>
+        <source>Address of the calendar</source>
+        <translation>Adresse du calendrier</translation>
+    </message>
+    <message>
+        <source>E-mail address</source>
+        <translation>Adresse e-mail</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>App password</source>
+        <translation>Mot de passe d’app</translation>
+    </message>
+    <message>
+        <source>No file chosen</source>
+        <translation>Aucun fichier choisi</translation>
+    </message>
+    <message>
+        <source>Choose File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>Whoever has this address can read the calendar: it is kept in the Vault.</source>
+        <translation>Qui possède cette adresse peut lire le calendrier&#xa0;: elle est gardée dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>The password is kept in the Vault.</source>
+        <translation>Le mot de passe est gardé dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>Name in the list (optional)</source>
+        <translation>Nom dans la liste (facultatif)</translation>
+    </message>
+</context>
+<context>
     <name>AddBackupPlaceSheet</name>
     <message>
         <source>Use existing backups</source>
@@ -2056,6 +2163,229 @@
     <message>
         <source>Looking for printers…</source>
         <translation>Recherche d’imprimantes…</translation>
+    </message>
+</context>
+<context>
+    <name>Agenda</name>
+    <message>
+        <source>Join</source>
+        <comment>a meeting</comment>
+        <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>All day</source>
+        <translation>Toute la journée</translation>
+    </message>
+    <message>
+        <source>%1 – %2</source>
+        <comment>the hours of an event</comment>
+        <translation>%1 – %2</translation>
+    </message>
+    <message>
+        <source>Untitled event</source>
+        <translation>Événement sans titre</translation>
+    </message>
+    <message>
+        <source>over</source>
+        <translation>terminé</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>the hours of an event; its place</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <comment>a meeting</comment>
+        <translation>Rejoindre «&#xa0;%1&#xa0;»</translation>
+    </message>
+</context>
+<context>
+    <name>AgendaPage</name>
+    <message>
+        <source>Agenda</source>
+        <translation>Agenda</translation>
+    </message>
+    <message>
+        <source>The events of your calendars, read every half hour while there is an account here. Grassfield changes nothing in them.</source>
+        <translation>Les événements de vos calendriers, lus toutes les demi-heures tant qu’il y a un compte ici. Grassfield n’y change rien.</translation>
+    </message>
+    <message>
+        <source>Your calendars cannot be read</source>
+        <translation>Vos calendriers ne peuvent pas être lus</translation>
+    </message>
+    <message>
+        <source>No calendar yet</source>
+        <translation>Aucun calendrier</translation>
+    </message>
+    <message>
+        <source>Add an account, the address of a calendar or a file to see your events in Grassfield. Until then, nothing is read.</source>
+        <translation>Ajoutez un compte, l’adresse d’un calendrier ou un fichier pour voir vos événements dans Grassfield. D’ici là, rien n’est lu.</translation>
+    </message>
+    <message>
+        <source>Add an Account…</source>
+        <translation>Ajouter un compte…</translation>
+    </message>
+    <message>
+        <source>Enter the Address…</source>
+        <translation>Saisir l’adresse…</translation>
+    </message>
+    <message>
+        <source>Enter the Password…</source>
+        <translation>Saisir le mot de passe…</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a button, the account it is for</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>The Vault still holds the password or the address of the account that was removed: it could not be opened.</source>
+        <translation>Le Coffre contient encore le mot de passe ou l’adresse du compte supprimé&#xa0;: il n’a pas pu être ouvert.</translation>
+    </message>
+    <message>
+        <source>Only the calendars that are checked are read and kept on this computer.</source>
+        <translation>Seuls les calendriers cochés sont lus et gardés sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Refreshing…</source>
+        <translation>Actualisation…</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+</context>
+<context>
+    <name>AgendaWords</name>
+    <message>
+        <source>File on this computer</source>
+        <translation>Fichier de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>%1 on %2</source>
+        <comment>a user name, a server</comment>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Last read: %1</source>
+        <translation>Dernière lecture&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Never read</source>
+        <translation>Jamais lu</translation>
+    </message>
+    <message>
+        <source>This address does not open the calendar any more. %1</source>
+        <translation>Cette adresse n’ouvre plus le calendrier. %1</translation>
+    </message>
+    <message>
+        <source>The password is refused. %1</source>
+        <translation>Le mot de passe est refusé. %1</translation>
+    </message>
+    <message>
+        <source>The file cannot be read. %1</source>
+        <translation>Le fichier ne peut pas être lu. %1</translation>
+    </message>
+    <message>
+        <source>Cannot be reached. %1</source>
+        <translation>Injoignable. %1</translation>
+    </message>
+    <message>
+        <source>The Vault is locked: refresh to unlock it. %1</source>
+        <translation>Le Coffre est verrouillé&#xa0;: actualisez pour le déverrouiller. %1</translation>
+    </message>
+    <message>
+        <source>On %1, open the settings of one of your calendars and copy its “Secret address in iCal format”. Do the same for each calendar.</source>
+        <translation>Sur %1, ouvrez les paramètres d’un de vos agendas et copiez son «&#xa0;Adresse secrète au format iCal&#xa0;». Faites de même pour chaque agenda.</translation>
+    </message>
+    <message>
+        <source>The e-mail address of your account, and an app password made for Grassfield on %1. Your usual password does not work here.</source>
+        <translation>L’adresse e-mail de votre compte, et un mot de passe réservé à Grassfield, créé sur %1. Votre mot de passe habituel ne marche pas ici.</translation>
+    </message>
+    <message>
+        <source>The address you open in your browser, and an app password: in Nextcloud, open the settings, then Security.</source>
+        <translation>L’adresse que vous ouvrez dans votre navigateur, et un mot de passe réservé à Grassfield&#xa0;: dans Nextcloud, ouvrez les paramètres, puis Sécurité.</translation>
+    </message>
+    <message>
+        <source>In Outlook on the web, open the settings, then Calendar, then Shared calendars. Publish your calendar and copy its ICS link. A work account may not allow it.</source>
+        <translation>Dans Outlook sur le web, ouvrez les paramètres, puis Calendrier, puis Calendriers partagés. Publiez votre calendrier et copiez son lien ICS. Un compte professionnel peut l’interdire.</translation>
+    </message>
+    <message>
+        <source>Any server that speaks CalDAV, such as Fastmail. If your account asks for a code too, make an app password there.</source>
+        <translation>Tout serveur compatible CalDAV, comme Fastmail. Si votre compte demande aussi un code, créez-y un mot de passe réservé à Grassfield.</translation>
+    </message>
+    <message>
+        <source>A calendar that a site or a person gives you, as an address that starts with https:// or webcal://.</source>
+        <translation>Un calendrier qu’un site ou une personne vous donne, sous la forme d’une adresse qui commence par https:// ou webcal://.</translation>
+    </message>
+    <message>
+        <source>A calendar saved as an .ics file. It is read again with the others: keep it where it is.</source>
+        <translation>Un calendrier enregistré dans un fichier .ics. Il est relu avec les autres&#xa0;: laissez-le à sa place.</translation>
+    </message>
+    <message>
+        <source>This file cannot be read.</source>
+        <translation>Ce fichier ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>There is no calendar at this address. Check it and try again.</source>
+        <translation>Il n’y a pas de calendrier à cette adresse. Vérifiez-la et réessayez.</translation>
+    </message>
+    <message>
+        <source>The server refuses this address. Copy it again from your calendar’s settings.</source>
+        <translation>Le serveur refuse cette adresse. Copiez-la de nouveau depuis les paramètres de votre calendrier.</translation>
+    </message>
+    <message>
+        <source>The server refuses this user name or this password. Many accounts need an app password here.</source>
+        <translation>Le serveur refuse ce nom d’utilisateur ou ce mot de passe. Beaucoup de comptes demandent ici un mot de passe réservé à cette app.</translation>
+    </message>
+    <message>
+        <source>The server cannot be reached. Check the address and the connection, then try again.</source>
+        <translation>Le serveur est injoignable. Vérifiez l’adresse et la connexion, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The server does not prove who it is, so nothing was sent to it. Its certificate has to be put right there.</source>
+        <translation>Le serveur ne prouve pas son identité&#xa0;: rien ne lui a été envoyé. C’est son certificat qui doit être corrigé.</translation>
+    </message>
+    <message>
+        <source>This address is not encrypted: anyone on the network could read your password and your events. Use one that starts with https://.</source>
+        <translation>Cette adresse n’est pas chiffrée&#xa0;: n’importe qui sur le réseau pourrait lire votre mot de passe et vos événements. Utilisez une adresse qui commence par https://.</translation>
+    </message>
+    <message>
+        <source>This account has no calendar.</source>
+        <translation>Ce compte n’a aucun calendrier.</translation>
+    </message>
+    <message>
+        <source>This is not a calendar.</source>
+        <translation>Ce n’est pas un calendrier.</translation>
+    </message>
+    <message>
+        <source>This one is already in the list.</source>
+        <translation>Celui-ci est déjà dans la liste.</translation>
+    </message>
+    <message>
+        <source>The list is full. Remove an account first.</source>
+        <translation>La liste est pleine. Supprimez d’abord un compte.</translation>
+    </message>
+    <message>
+        <source>The Vault did not take it. Unlock the Vault and try again.</source>
+        <translation>Le Coffre ne l’a pas enregistré. Déverrouillez le Coffre et réessayez.</translation>
+    </message>
+    <message>
+        <source>Nothing could be saved. Check the free space of this computer.</source>
+        <translation>Rien n’a pu être enregistré. Vérifiez l’espace libre de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The program that reads calendars isn’t installed.</source>
+        <translation>Le programme qui lit les calendriers n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>It did not work. Try again in a moment.</source>
+        <translation>Cela n’a pas marché. Réessayez dans un instant.</translation>
     </message>
 </context>
 <context>
@@ -5735,6 +6065,72 @@
     </message>
 </context>
 <context>
+    <name>Brief</name>
+    <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>Agenda, tasks and weather</source>
+        <translation>Agenda, tâches et météo</translation>
+    </message>
+    <message>
+        <source>briefing</source>
+        <translation>briefing</translation>
+    </message>
+    <message>
+        <source>day</source>
+        <translation>journée</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>aujourd’hui</translation>
+    </message>
+    <message>
+        <source>summary</source>
+        <translation>résumé</translation>
+    </message>
+    <message>
+        <source>agenda</source>
+        <translation>agenda</translation>
+    </message>
+    <message>
+        <source>Made on this computer</source>
+        <translation>Écrit sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Sum Up: %1</source>
+        <comment>the button Sum Up, then where the text goes, for example On this computer, with llama3.2</comment>
+        <translation>Résumer&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Sum Up</source>
+        <translation>Résumer</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>%1 is reading your day…</source>
+        <comment>a model’s name</comment>
+        <translation>%1 lit votre journée…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>In a few words, by %1 (a model can be wrong)</source>
+        <comment>a model’s name</comment>
+        <translation>En peu de mots, par %1 (un modèle peut se tromper)</translation>
+    </message>
+</context>
+<context>
     <name>BrowserTab</name>
     <message>
         <source>“%1” will be deleted immediately. You can’t undo this action.</source>
@@ -7371,6 +7767,22 @@
     <message>
         <source>Calendar, %1</source>
         <translation>Calendrier, %1</translation>
+    </message>
+    <message>
+        <source>1 thing</source>
+        <translation>1 élément</translation>
+    </message>
+    <message>
+        <source>%1 things</source>
+        <translation>%1 éléments</translation>
+    </message>
+    <message>
+        <source>Previous month</source>
+        <translation>Mois précédent</translation>
+    </message>
+    <message>
+        <source>Next month</source>
+        <translation>Mois suivant</translation>
     </message>
 </context>
 <context>
@@ -9870,6 +10282,134 @@
     </message>
 </context>
 <context>
+    <name>Day</name>
+    <message>
+        <source>%1 is on until %2.</source>
+        <comment>a meeting; an hour</comment>
+        <translation>«&#xa0;%1&#xa0;» dure jusqu’à %2.</translation>
+    </message>
+    <message>
+        <source>At %1: %2.</source>
+        <comment>an hour; an event</comment>
+        <translation>À %1&#xa0;: %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n events to come, the first at %1: %2.</source>
+        <comment>an hour; an event</comment>
+        <translation>
+            <numerusform>%n événement à venir, le premier à %1&#xa0;: %2.</numerusform>
+            <numerusform>%n événements à venir, le premier à %1&#xa0;: %2.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>All day: %1.</source>
+        <comment>one or more events</comment>
+        <translation>Toute la journée&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Nothing more in the agenda today.</source>
+        <translation>Plus rien dans l’agenda aujourd’hui.</translation>
+    </message>
+    <message>
+        <source>One task is late: %1.</source>
+        <translation>Une tâche est en retard&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>One task for today: %1.</source>
+        <translation>Une tâche pour aujourd’hui&#xa0;: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks are late, the first: %1.</source>
+        <translation>
+            <numerusform>%n tâche est en retard, la première&#xa0;: %1.</numerusform>
+            <numerusform>%n tâches sont en retard, la première&#xa0;: %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks for today, one of them late.</source>
+        <translation>
+            <numerusform>%n tâche pour aujourd’hui, dont une en retard.</numerusform>
+            <numerusform>%n tâches pour aujourd’hui, dont une en retard.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks for today, %1 of them late.</source>
+        <translation>
+            <numerusform>%n tâche pour aujourd’hui, dont %1 en retard.</numerusform>
+            <numerusform>%n tâches pour aujourd’hui, dont %1 en retard.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks for today, the first: %1.</source>
+        <translation>
+            <numerusform>%n tâche pour aujourd’hui, la première&#xa0;: %1.</numerusform>
+            <numerusform>%n tâches pour aujourd’hui, la première&#xa0;: %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One task done today.</source>
+        <translation>Une tâche faite aujourd’hui.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks done today.</source>
+        <translation>
+            <numerusform>%n tâche faite aujourd’hui.</numerusform>
+            <numerusform>%n tâches faites aujourd’hui.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Tomorrow starts at %1: %2.</source>
+        <comment>an hour; an event</comment>
+        <translation>Demain commence à %1&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>Nothing in the agenda tomorrow.</source>
+        <translation>Rien dans l’agenda demain.</translation>
+    </message>
+    <message>
+        <source>Nothing is planned today.</source>
+        <translation>Rien n’est prévu aujourd’hui.</translation>
+    </message>
+    <message>
+        <source>Weather</source>
+        <translation>Météo</translation>
+    </message>
+    <message>
+        <source>Agenda</source>
+        <translation>Agenda</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>the hours of an event; its title</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Tasks</source>
+        <translation>Tâches</translation>
+    </message>
+    <message>
+        <source>Opened Last</source>
+        <translation>Ouverts récemment</translation>
+    </message>
+    <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>%1 in one minute</source>
+        <comment>an event</comment>
+        <translation>%1 dans une minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 in %n minutes</source>
+        <comment>an event</comment>
+        <translation>
+            <numerusform>%1 dans %n minute</numerusform>
+            <numerusform>%1 dans %n minutes</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppsPage</name>
     <message>
         <source>Default Apps</source>
@@ -11879,6 +12419,35 @@
     <message>
         <source>For example: 10 min pasta, or 3 pm call Awa</source>
         <translation>Par exemple&#xa0;: 10&#xa0;min pâtes, ou 15&#xa0;h appeler Awa</translation>
+    </message>
+</context>
+<context>
+    <name>FeedDay</name>
+    <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <comment>a document</comment>
+        <translation>Ouvrir %1</translation>
+    </message>
+    <message>
+        <source>Fold Your Day until tomorrow</source>
+        <translation>Replier Le point du jour jusqu’à demain</translation>
+    </message>
+    <message>
+        <source>Unfold Your Day</source>
+        <translation>Déplier Le point du jour</translation>
+    </message>
+    <message>
+        <source>Open the Day</source>
+        <translation>Ouvrir la journée</translation>
+    </message>
+    <message>
+        <source>Sum Up…</source>
+        <comment>a model of this computer says the day in a few words</comment>
+        <translation>Résumer…</translation>
     </message>
 </context>
 <context>
@@ -22630,6 +23199,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>profils profil travail développement réunion personnel mode automatique heures réseau caméra</translation>
     </message>
     <message>
+        <source>Agenda</source>
+        <translation>Agenda</translation>
+    </message>
+    <message>
+        <source>agenda calendar events meetings appointments accounts google outlook nextcloud caldav ics subscribe</source>
+        <translation>agenda calendrier événements réunions rendez-vous comptes google outlook nextcloud caldav ics abonnement</translation>
+    </message>
+    <message>
         <source>Privacy &amp; Security</source>
         <translation>Confidentialité et sécurité</translation>
     </message>
@@ -22834,6 +23411,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>avion mode vol couper radios</translation>
     </message>
     <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>your day briefing agenda tasks weather morning notification remind event meeting</source>
+        <translation>point du jour journée agenda tâches météo matin notification rappel événement réunion</translation>
+    </message>
+    <message>
         <source>Work Groups</source>
         <translation>Groupes de travail</translation>
     </message>
@@ -22882,12 +23467,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>numériser scanner document papier pdf</translation>
     </message>
     <message>
-        <source>Mail and Calendars</source>
-        <translation>Courrier et calendriers</translation>
+        <source>Mail Accounts</source>
+        <translation>Comptes de courrier</translation>
     </message>
     <message>
-        <source>internet accounts google microsoft nextcloud mail calendar</source>
-        <translation>comptes internet google microsoft nextcloud courrier calendrier</translation>
+        <source>internet accounts google microsoft mail</source>
+        <translation>comptes internet google microsoft courrier</translation>
     </message>
     <message>
         <source>Remote Screen</source>
@@ -25120,6 +25705,58 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>1 Day</source>
         <translation>1 jour</translation>
+    </message>
+    <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>Your agenda, the tasks that come first and the weather, in a few sentences made on this computer.</source>
+        <translation>Votre agenda, les tâches qui pressent et la météo, en quelques phrases écrites sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Show it at the top of the Feed</source>
+        <translation>L’afficher en haut du Fil</translation>
+    </message>
+    <message>
+        <source>Show Your Day at the top of the Feed</source>
+        <translation>Afficher Le point du jour en haut du Fil</translation>
+    </message>
+    <message>
+        <source>Tell me in the morning</source>
+        <translation>Me le dire le matin</translation>
+    </message>
+    <message>
+        <source>One notification a day, at this hour or when you open your session a little later.</source>
+        <translation>Une notification par jour, à cette heure ou quand vous ouvrez votre session un peu plus tard.</translation>
+    </message>
+    <message>
+        <source>Tell me Your Day in the morning</source>
+        <translation>Me dire Le point du jour le matin</translation>
+    </message>
+    <message>
+        <source>At</source>
+        <comment>the hour of the morning’s notification</comment>
+        <translation>À</translation>
+    </message>
+    <message>
+        <source>Your Day comes at</source>
+        <translation>Heure du point du jour</translation>
+    </message>
+    <message>
+        <source>Remind me of an event</source>
+        <translation>Me rappeler un événement</translation>
+    </message>
+    <message>
+        <source>For the calendars of Settings › Agenda.</source>
+        <translation>Pour les calendriers de Réglages › Agenda.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minutes before</source>
+        <translation>
+            <numerusform>%n minute avant</numerusform>
+            <numerusform>%n minutes avant</numerusform>
+        </translation>
     </message>
     <message>
         <source>App Notifications</source>
@@ -29062,6 +29699,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Météo</translation>
     </message>
     <message>
+        <source>Tasks</source>
+        <translation>Tâches</translation>
+    </message>
+    <message>
         <source>Weather from wttr.in, for the place saved in Omarchy, or else the place wttr.in finds from your IP address.</source>
         <translation>Météo de wttr.in, pour le lieu enregistré dans Omarchy, ou sinon le lieu que wttr.in déduit de votre adresse IP.</translation>
     </message>
@@ -29107,6 +29748,25 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Every file of this account is erased. This cannot be undone.</source>
         <translation>Tous les fichiers de ce compte sont effacés. Cette action est irréversible.</translation>
+    </message>
+</context>
+<context>
+    <name>RemoveAgendaAccountSheet</name>
+    <message>
+        <source>Remove “%1”?</source>
+        <translation>Supprimer «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Its events are no longer shown. The file stays where it is.</source>
+        <translation>Ses événements ne sont plus affichés. Le fichier reste à sa place.</translation>
+    </message>
+    <message>
+        <source>Its events are no longer shown, and the Vault forgets it. Nothing changes in the account itself.</source>
+        <translation>Ses événements ne sont plus affichés, et le Coffre l’oublie. Rien ne change dans le compte lui-même.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Supprimer</translation>
     </message>
 </context>
 <context>
@@ -30334,6 +30994,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Through a program that can’t be named, with %1</source>
         <comment>where a question goes; %1 is a model&apos;s name</comment>
         <translation>Par un programme impossible à nommer, avec %1</translation>
+    </message>
+    <message>
+        <source>The list is full: finish one first.</source>
+        <translation>La liste est pleine&#xa0;: terminez d’abord une tâche.</translation>
+    </message>
+    <message>
+        <source>(%1 adds it)</source>
+        <comment>a key: Return</comment>
+        <translation>(%1 l’ajoute)</translation>
     </message>
     <message>
         <source>Say</source>
@@ -36427,6 +37096,142 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>Tasks</name>
+    <message>
+        <source>Late, %1</source>
+        <comment>a task; its day</comment>
+        <translation>En retard, %1</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <translation>Aujourd’hui</translation>
+    </message>
+    <message>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>first</source>
+        <comment>a task that comes before the others</comment>
+        <translation>en premier</translation>
+    </message>
+    <message>
+        <source>Nothing to do</source>
+        <translation>Rien à faire</translation>
+    </message>
+    <message>
+        <source>1 task to do</source>
+        <translation>1 tâche à faire</translation>
+    </message>
+    <message>
+        <source>%1 tasks to do</source>
+        <translation>%1 tâches à faire</translation>
+    </message>
+    <message>
+        <source>To do</source>
+        <translation>À faire</translation>
+    </message>
+    <message>
+        <source>Tasks</source>
+        <translation>Tâches</translation>
+    </message>
+    <message>
+        <source>Add a task</source>
+        <translation>Ajouter une tâche</translation>
+    </message>
+    <message>
+        <source>%1 more…</source>
+        <comment>tasks that do not fit</comment>
+        <translation>%1 de plus…</translation>
+    </message>
+    <message>
+        <source>Show every task</source>
+        <translation>Afficher toutes les tâches</translation>
+    </message>
+    <message>
+        <source>Task</source>
+        <translation>Tâche</translation>
+    </message>
+    <message>
+        <source>New Task</source>
+        <translation>Nouvelle tâche</translation>
+    </message>
+    <message>
+        <source>Call Ewa tomorrow</source>
+        <translation>Appeler Awa demain</translation>
+    </message>
+    <message>
+        <source>What to do</source>
+        <translation>À faire</translation>
+    </message>
+    <message>
+        <source>Day</source>
+        <translation>Jour</translation>
+    </message>
+    <message>
+        <source>No day</source>
+        <translation>Aucun jour</translation>
+    </message>
+    <message>
+        <source>Comes first</source>
+        <translation>En premier</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Delete this task</source>
+        <translation>Supprimer cette tâche</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>comes first</source>
+        <translation>en premier</translation>
+    </message>
+    <message>
+        <source>done</source>
+        <translation>faite</translation>
+    </message>
+    <message>
+        <source>Done: %1</source>
+        <comment>a check box; a task</comment>
+        <translation>Faite&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <comment>a task</comment>
+        <translation>Modifier «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Nothing on that day</source>
+        <translation>Rien ce jour-là</translation>
+    </message>
+    <message>
+        <source>The list is full: finish one first</source>
+        <translation>La liste est pleine&#xa0;: terminez d’abord une tâche</translation>
+    </message>
+    <message>
+        <source>Add a task for that day</source>
+        <translation>Ajouter une tâche pour ce jour</translation>
+    </message>
+</context>
+<context>
     <name>TerminalSetupSheet</name>
     <message>
         <source>Set Up Fingerprint</source>
@@ -37649,16 +38454,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Comptes Internet</translation>
     </message>
     <message>
-        <source>Mail and calendars</source>
-        <translation>Courrier et calendriers</translation>
+        <source>Mail</source>
+        <translation>Courrier</translation>
     </message>
     <message>
-        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Add it in Thunderbird for its mail and its calendars.</source>
-        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Ajoutez-le dans Thunderbird pour son courrier et ses calendriers.</translation>
+        <source>Grassfield does not read your mail: add your account in Thunderbird. Your calendars are in Agenda.</source>
+        <translation>Grassfield ne lit pas votre courrier&#xa0;: ajoutez votre compte dans Thunderbird. Vos calendriers sont dans Agenda.</translation>
     </message>
     <message>
-        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Thunderbird, a free app, has their mail and their calendars.</source>
-        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Thunderbird, une app gratuite, a leur courrier et leurs calendriers.</translation>
+        <source>Grassfield does not read your mail: Thunderbird, a free app, does. Your calendars are in Agenda.</source>
+        <translation>Grassfield ne lit pas votre courrier&#xa0;: Thunderbird, une app gratuite, le fait. Vos calendriers sont dans Agenda.</translation>
     </message>
 </context>
 <context>

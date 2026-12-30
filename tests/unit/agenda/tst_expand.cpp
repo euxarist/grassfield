@@ -1,0 +1,297 @@
+// The occurrences of what was kept (apps/agenda/src/expand.cpp, ADR-0113): exports in the shapes of Google, Outlook, iCloud and Nextcloud
+// (written for this test), the changes of hour in Paris and New York, exceptions, and rules made to never end.
+#include "expand.h"
+#include "ical.h"
+
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <random>
+
+static void PrintTo(const QString &s, std::ostream *out)
+{
+    *out << '"' << s.toStdString() << '"';
+}
+
+using namespace grassfield::agenda;
+
+namespace {
+
+const QTimeZone kParis("Europe/Paris"), kNewYork("America/New_York");
+const QDate kToday(2026, 12, 30);
+
+QList<Occurrence> read(const QByteArray &text, const QDate &from, int days, const QTimeZone &here = kParis, const QDate &today = {})
+{
+    Budget budget;
+    QList<Occurrence> all = occurrences(reduce(text, {QStringLiteral("ewa@example.test")}, today.isValid() ? today : from).text, QStringLiteral("a/b"), here, from, days, &budget);
+    std::sort(all.begin(), all.end(), [](const Occurrence &x, const Occurrence &y) { return x.start < y.start; });
+    return all;
+}
+
+// "30/12 09:00-10:00 Title", or "30/12+2 Title" for whole days, in the zone `here`.
+QStringList said(const QList<Occurrence> &all, const QTimeZone &here = kParis)
+{
+    QStringList out;
+    for (const Occurrence &o : all) {
+        const QDateTime a = QDateTime::fromMSecsSinceEpoch(o.start, here), b = QDateTime::fromMSecsSinceEpoch(o.end, here);
+        QString when = o.allDay ? o.firstDay.toString(QStringLiteral("dd/MM")) + QLatin1Char('+') + QString::number(o.firstDay.daysTo(o.lastDay))
+                                : a.toString(QStringLiteral("dd/MM HH:mm")) + QLatin1Char('-') + b.toString(QStringLiteral("HH:mm"));
+        out << when + (o.title.isEmpty() ? QString() : QLatin1Char(' ') + o.title) + (o.cancelled ? QStringLiteral(" (cancelled)") : QString());
+    }
+    return out;
+}
+
+QByteArray calendar(const QByteArray &lines)
+{
+    return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + lines + "END:VCALENDAR\r\n";
+}
+QByteArray event(const QByteArray &lines, const QByteArray &uid = "1")
+{
+    return "BEGIN:VEVENT\r\nUID:" + uid + "\r\n" + lines + "END:VEVENT\r\n";
+}
+QStringList of(const QByteArray &lines, const QDate &from, int days, const QTimeZone &here = kParis)
+{
+    return said(read(calendar(event(lines)), from, days, here), here);
+}
+using L = QStringList;
+
+const QByteArray kGoogle =
+    "BEGIN:VCALENDAR\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:ewa@example.test\r\n"
+    "X-WR-TIMEZONE:Europe/Paris\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Paris\r\nX-LIC-LOCATION:Europe/Paris\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nTZNAME:GMT+2\r\n"
+    "DTSTART:19700329T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nTZNAME:GMT+1\r\n"
+    "DTSTART:19701025T030000\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n"
+    // Moved: one time of the series, on another day.
+    "BEGIN:VEVENT\r\nDTSTART;TZID=Europe/Paris:20270113T140000\r\nDTEND;TZID=Europe/Paris:20270113T150000\r\nDTSTAMP:20261229T080000Z\r\nUID:4k2@google.com\r\n"
+    "RECURRENCE-ID;TZID=Europe/Paris:20270112T100000\r\nSEQUENCE:1\r\nSTATUS:CONFIRMED\r\nSUMMARY:Point d\xE2\x80\x99\xC3\xA9quipe (d\xC3\xA9plac\xC3\xA9)\r\nEND:VEVENT\r\n"
+    "BEGIN:VEVENT\r\nDTSTART;TZID=Europe/Paris:20260908T100000\r\nDTEND;TZID=Europe/Paris:20260908T110000\r\nRRULE:FREQ=WEEKLY;WKST=MO;UNTIL=20270126T225959Z;BYDAY=TU\r\n"
+    "EXDATE;TZID=Europe/Paris:20270105T100000\r\nDTSTAMP:20261229T080000Z\r\nORGANIZER;CN=Bob:mailto:bob@example.test\r\nUID:4k2@google.com\r\n"
+    "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=ewa@example.test;X-NUM-GUESTS=0:mailto:ewa@example.test\r\n"
+    "X-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\nDESCRIPTION:<p>Ordre du jour</p>\\n-::~:~::~:~\\nParticiper avec Google Meet : https://meet.goo\r\n gle.com/abc-defg-hij\r\n"
+    "LOCATION:12 rue des Lilas\\, Paris\r\nSEQUENCE:1\r\nSTATUS:CONFIRMED\r\nSUMMARY:Point d\xE2\x80\x99\xC3\r\n \xA9quipe\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
+const QByteArray kOutlook =
+    "BEGIN:VCALENDAR\r\nMETHOD:PUBLISH\r\nPRODID:Microsoft Exchange Server 2010\r\nVERSION:2.0\r\nX-WR-CALNAME:Calendar\r\nBEGIN:VTIMEZONE\r\nTZID:Romance Standard Time\r\n"
+    "BEGIN:STANDARD\r\nDTSTART:16010101T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=10\r\nEND:STANDARD\r\n"
+    "BEGIN:DAYLIGHT\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=3\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n"
+    "BEGIN:VTIMEZONE\r\nTZID:Customized Time Zone\r\nBEGIN:STANDARD\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=1SU;BYMONTH=11\r\nEND:STANDARD\r\n"
+    "BEGIN:DAYLIGHT\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=2SU;BYMONTH=3\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n"
+    "BEGIN:VEVENT\r\nDESCRIPTION:\\n________________\\nMicrosoft Teams meeting\\nJoin: https://teams.microsoft.com/l/meetup-join/19%3ameeting_Zm9v%40thread.v2/0?context=\r\n %7b%22Tid%22%3a%221%22%7d\\n\r\n"
+    "RRULE:FREQ=MONTHLY;UNTIL=20270701T070000Z;INTERVAL=1;BYDAY=1MO\r\nEXDATE;TZID=Romance Standard Time:20270201T090000\r\nUID:040000008200E00074C5B7101A82E008\r\nSUMMARY;LANGUAGE=fr-FR:Revue\r\n"
+    "DTSTART;TZID=Romance Standard Time:20261207T090000\r\nDTEND;TZID=Romance Standard Time:20261207T093000\r\nCLASS:PUBLIC\r\nPRIORITY:5\r\nSTATUS:CONFIRMED\r\nSEQUENCE:0\r\n"
+    "LOCATION:Microsoft Teams Meeting\r\nX-MICROSOFT-CDO-BUSYSTATUS:BUSY\r\nX-MICROSOFT-CDO-ALLDAYEVENT:FALSE\r\nEND:VEVENT\r\n"
+    "BEGIN:VEVENT\r\nUID:far\r\nSUMMARY:Boston\r\nDTSTART;TZID=\"Customized Time Zone\":20270315T090000\r\nDTEND;TZID=\"Customized Time Zone\":20270315T100000\r\nEND:VEVENT\r\n"
+    "BEGIN:VEVENT\r\nUID:off\r\nSUMMARY:Cong\xC3\xA9\r\nDTSTART;VALUE=DATE:20261230\r\nDTEND;VALUE=DATE:20270102\r\nX-MICROSOFT-CDO-ALLDAYEVENT:TRUE\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
+} // namespace
+
+TEST(Exports, Google)
+{
+    const QList<Occurrence> all = read(kGoogle, QDate(2026, 12, 29), 60);
+    EXPECT_EQ(said(all), (L{"29/12 10:00-11:00 Point d’équipe", "13/01 14:00-15:00 Point d’équipe (déplacé)", "19/01 10:00-11:00 Point d’équipe", "26/01 10:00-11:00 Point d’équipe"}));
+    EXPECT_EQ(all.at(0).place, QStringLiteral("12 rue des Lilas, Paris"));
+    EXPECT_EQ(all.at(0).link, QStringLiteral("https://meet.google.com/abc-defg-hij"));
+    EXPECT_EQ(all.at(0).answer, QStringLiteral("accepted"));
+    // The identifier of a time that was moved is the one it had: what was told of it stays told.
+    EXPECT_EQ(all.at(1).id, read(QByteArray(kGoogle).replace("20270113T140000", "20270114T160000"), QDate(2026, 12, 29), 60).at(1).id);
+    EXPECT_NE(all.at(0).id, all.at(2).id);
+}
+
+TEST(Exports, Outlook)
+{
+    const QList<Occurrence> all = read(kOutlook, kToday, 60);
+    EXPECT_EQ(said(all), (L{"30/12+2 Congé", "04/01 09:00-09:30 Revue"}));
+    EXPECT_EQ(all.at(1).link, QStringLiteral("https://teams.microsoft.com/l/meetup-join/19%3ameeting_Zm9v%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d"));
+    // A zone of its own that nobody knows: New York's hours, a fortnight after its change and before the one of Paris.
+    EXPECT_EQ(said(read(kOutlook, QDate(2027, 3, 1), 31)), (L{"01/03 09:00-09:30 Revue", "15/03 14:00-15:00 Boston"}));
+    EXPECT_EQ(said(read(kOutlook, QDate(2027, 6, 1), 60)), (L{"07/06 09:00-09:30 Revue"}));
+}
+
+TEST(Exports, ICloud)
+{
+    const QByteArray text = calendar(
+        "PRODID:-//Apple Inc.//iOS 26.1//EN\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Paris\r\nBEGIN:DAYLIGHT\r\nDTSTART:19810329T020000\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH=3\r\nTZNAME:UTC+2\r\n"
+        "TZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n"
+        "BEGIN:VEVENT\r\nCREATED:20261201T000000Z\r\nDTEND;TZID=Europe/Paris:20261230T203000\r\nDTSTART;TZID=Europe/Paris:20261230T190000\r\nRRULE:FREQ=DAILY;INTERVAL=2;COUNT=4\r\nSUMMARY:Sport\r\nUID:A1\r\n"
+        "X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=\"1 rue A: Paris\";X-TITLE=Gym:geo:48.8,2.3\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT15M\r\nDTSTART:20200101\r\nEND:VALARM\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nRECURRENCE-ID;TZID=Europe/Paris:20270101T190000\r\nDTSTART;TZID=Europe/Paris:20270101T190000\r\nDTEND;TZID=Europe/Paris:20270101T203000\r\nSTATUS:CANCELLED\r\nSUMMARY:Sport\r\nUID:A1\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\nRRULE:FREQ=YEARLY\r\nSUMMARY:Anniversaire\r\nUID:B\r\nATTENDEE;EMAIL=EWA@example.test;PARTSTAT=TENTATIVE:/aMTIz/principal/\r\nEND:VEVENT\r\n");
+    const QList<Occurrence> all = read(text, kToday, 30);
+    EXPECT_EQ(said(all), (L{"30/12 19:00-20:30 Sport", "31/12+0 Anniversaire", "01/01 19:00-20:30 Sport (cancelled)", "03/01 19:00-20:30 Sport", "05/01 19:00-20:30 Sport"}));
+    EXPECT_EQ(all.at(1).answer, QStringLiteral("tentative"));
+}
+
+TEST(Exports, Nextcloud)
+{
+    const QByteArray text = calendar(
+        "PRODID:-//IDN nextcloud.com//Calendar app 5.0//EN\r\n"
+        "BEGIN:VEVENT\r\nUID:n1\r\nDTSTART;TZID=Europe/Berlin:20261230T080000\r\nDURATION:PT1H30M\r\nRDATE;TZID=Europe/Berlin:20270102T080000,20270103T093000\r\nRDATE;VALUE=PERIOD:20270104T100000Z/PT1H\r\nSUMMARY:Atelier\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:n2\r\nDTSTART:20261231T220000\r\nDTEND:20270101T020000\r\nSUMMARY:R\xC3\xA9veillon\r\nEND:VEVENT\r\n" // no zone: the clock of wherever one is
+        "BEGIN:VEVENT\r\nUID:n3\r\nDTSTART;VALUE=DATE:20270106\r\nDURATION:P2D\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:n4\r\nDTSTART;VALUE=DATE:20270108\r\nEND:VEVENT\r\n"
+        "BEGIN:VEVENT\r\nUID:n5\r\nDTSTART:20270109T090000Z\r\nEND:VEVENT\r\n");
+    EXPECT_EQ(said(read(text, kToday, 30)), (L{"30/12 08:00-09:30 Atelier", "31/12 22:00-02:00 Réveillon", "02/01 08:00-09:30 Atelier", "03/01 09:30-11:00 Atelier", "04/01 11:00-12:30 Atelier",
+                                               "06/01+1", "08/01+0", "09/01 10:00-10:00"}));
+    EXPECT_EQ(said(read(text, kToday, 3, kNewYork), kNewYork), (L{"30/12 02:00-03:30 Atelier", "31/12 22:00-02:00 Réveillon"}));
+}
+
+TEST(Hours, OnTheClockOfTheEvent)
+{
+    // Nine o'clock in Paris stays nine o'clock on both sides of 28 March 2027.
+    EXPECT_EQ(of("DTSTART;TZID=Europe/Paris:20270101T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=DAILY\r\n", QDate(2027, 3, 27), 3), (L{"27/03 09:00-10:00", "28/03 09:00-10:00", "29/03 09:00-10:00"}));
+    // Nine o'clock in New York is 15:00 in Paris, 14:00 between the two changes, then 15:00 again.
+    EXPECT_EQ(of("DTSTART;TZID=America/New_York:20270105T090000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY\r\n", QDate(2027, 3, 8), 28), (L{"09/03 15:00-16:00", "16/03 14:00-15:00", "23/03 14:00-15:00", "30/03 15:00-16:00"}));
+    // In UTC it moves with the seasons.
+    EXPECT_EQ(of("DTSTART:20270101T080000Z\r\nDURATION:PT1H\r\nRRULE:FREQ=DAILY\r\n", QDate(2027, 3, 27), 2), (L{"27/03 09:00-10:00", "28/03 10:00-11:00"}));
+}
+
+TEST(Hours, ThatDoNotExistOrComeTwice)
+{
+    // 02:30 does not exist on 28 March 2027 in Paris, nor on 14 March in New York: an hour later that day.
+    EXPECT_EQ(of("DTSTART;TZID=Europe/Paris:20270101T023000\r\nDURATION:PT30M\r\nRRULE:FREQ=DAILY\r\n", QDate(2027, 3, 27), 3), (L{"27/03 02:30-03:00", "28/03 03:30-04:00", "29/03 02:30-03:00"}));
+    EXPECT_EQ(of("DTSTART;TZID=America/New_York:20270101T023000\r\nRRULE:FREQ=DAILY\r\n", QDate(2027, 3, 14), 1, kNewYork), (L{"14/03 03:30-03:30"}));
+    // It comes twice on 31 October 2027: the first one, in summer time.
+    const QList<Occurrence> all = read(calendar(event("DTSTART;TZID=Europe/Paris:20271030T023000\r\nRRULE:FREQ=DAILY\r\n")), QDate(2027, 10, 31), 1);
+    ASSERT_EQ(all.size(), 1);
+    EXPECT_EQ(all.at(0).start, QDateTime(QDate(2027, 10, 31), QTime(0, 30), QTimeZone::UTC).toMSecsSinceEpoch());
+    // A whole day of 23 hours, and its bounds.
+    const QList<Occurrence> day = read(calendar(event("DTSTART;VALUE=DATE:20270328\r\n")), QDate(2027, 3, 28), 1);
+    ASSERT_EQ(day.size(), 1);
+    EXPECT_EQ(day.at(0).end - day.at(0).start, 23 * 3600000);
+    // And no end that comes before its beginning.
+    EXPECT_EQ(of("DTSTART:20270101T100000Z\r\nDTEND:20270101T090000Z\r\n", QDate(2027, 1, 1), 1), (L{"01/01 11:00-11:00"}));
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270101\r\n", QDate(2027, 1, 1), 1), (L{"01/01+0"}));
+}
+
+TEST(Rules, TheirEnd)
+{
+    // Said in UTC, on the last time itself: it is the last one, not the one after nor the one before.
+    EXPECT_EQ(of("DTSTART;TZID=Europe/Paris:20270101T233000\r\nRRULE:FREQ=DAILY;UNTIL=20270103T223000Z\r\n", QDate(2027, 1, 1), 10).size(), 3);
+    EXPECT_EQ(of("DTSTART;TZID=America/New_York:20270101T200000\r\nRRULE:FREQ=DAILY;UNTIL=20270104T010000Z\r\n", QDate(2027, 1, 1), 10).size(), 3);
+    // Said as a day: that day too.
+    EXPECT_EQ(of("DTSTART;TZID=Europe/Paris:20270101T233000\r\nRRULE:FREQ=DAILY;UNTIL=20270103\r\n", QDate(2027, 1, 1), 10).size(), 3);
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20270101\r\nRRULE:FREQ=DAILY;UNTIL=20270103\r\n", QDate(2027, 1, 1), 10).size(), 3);
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20270101\r\nRRULE:FREQ=DAILY;UNTIL=20270103T225959Z\r\n", QDate(2027, 1, 1), 10).size(), 3);
+    // Counted from the first time, those before the days asked and those that were removed too.
+    EXPECT_EQ(of("DTSTART:20261225T100000Z\r\nRRULE:FREQ=DAILY;COUNT=10\r\nEXDATE:20270102T100000Z\r\n", QDate(2027, 1, 1), 10), (L{"01/01 11:00-11:00", "03/01 11:00-11:00"}));
+}
+
+TEST(Rules, DaysOfTheMonthAndOfTheYear)
+{
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20260131\r\nRRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1\r\n", kToday, 62), (L{"31/12+0", "29/01+0", "26/02+0"}));
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20260131\r\nRRULE:FREQ=MONTHLY\r\n", kToday, 62), (L{"31/12+0", "31/01+0"})); // no 31 February
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20240229\r\nRRULE:FREQ=YEARLY\r\n", QDate(2027, 2, 1), 62), L{});
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20240229\r\nRRULE:FREQ=YEARLY\r\n", QDate(2028, 2, 1), 60), (L{"29/02+0"}));
+    EXPECT_EQ(of("DTSTART;VALUE=DATE:20261228\r\nRRULE:FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=SU,MO\r\n", kToday, 20), (L{"10/01+0", "11/01+0"}));
+}
+
+TEST(Rules, Exceptions)
+{
+    // A day removed as a day, a time removed in another zone, a time replaced as a day.
+    EXPECT_EQ(of("DTSTART;TZID=Europe/Paris:20270101T090000\r\nRRULE:FREQ=DAILY;COUNT=4\r\nEXDATE;VALUE=DATE:20270102\r\nEXDATE:20270103T080000Z\r\n", QDate(2027, 1, 1), 9), (L{"01/01 09:00-09:00", "04/01 09:00-09:00"}));
+    const QByteArray moved = event("DTSTART:20270101T090000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nSUMMARY:a\r\n") + event("DTSTART:20270102T120000Z\r\nRECURRENCE-ID;VALUE=DATE:20270102\r\nSUMMARY:b\r\n");
+    EXPECT_EQ(said(read(calendar(moved), QDate(2027, 1, 1), 9)), (L{"01/01 10:00-10:00 a", "02/01 13:00-13:00 b", "03/01 10:00-10:00 a"}));
+    // Moved out of the days asked, and into them; one whose series is not there.
+    const QByteArray away = event("DTSTART:20270101T090000Z\r\nRRULE:FREQ=DAILY;COUNT=2\r\nSUMMARY:a\r\n") + event("DTSTART:20270301T090000Z\r\nRECURRENCE-ID:20270102T090000Z\r\nSUMMARY:b\r\n")
+        + event("DTSTART:20270103T090000Z\r\nRECURRENCE-ID:20261001T090000Z\r\nSUMMARY:c\r\n", "other");
+    EXPECT_EQ(said(read(calendar(away), QDate(2027, 1, 1), 9)), (L{"01/01 10:00-10:00 a", "03/01 10:00-10:00 c"}));
+    // The same event twice: its last revision.
+    EXPECT_EQ(said(read(calendar(event("DTSTART:20270101T090000Z\r\nSEQUENCE:2\r\nSUMMARY:new\r\n") + event("DTSTART:20270101T080000Z\r\nSEQUENCE:1\r\nSUMMARY:old\r\n")), QDate(2027, 1, 1), 1)), (L{"01/01 10:00-10:00 new"}));
+}
+
+TEST(Days, WhatTouchesThem)
+{
+    const auto count = [](const QByteArray &lines) { return of(lines, QDate(2027, 1, 10), 1).size(); };
+    EXPECT_EQ(count("DTSTART;TZID=Europe/Paris:20270109T230000\r\nDTEND;TZID=Europe/Paris:20270110T000000\r\n"), 0); // ends as the day begins
+    EXPECT_EQ(count("DTSTART;TZID=Europe/Paris:20270109T230000\r\nDTEND;TZID=Europe/Paris:20270110T000100\r\n"), 1);
+    EXPECT_EQ(count("DTSTART;TZID=Europe/Paris:20270110T000000\r\n"), 1);
+    EXPECT_EQ(count("DTSTART;TZID=Europe/Paris:20270111T000000\r\n"), 0);
+    EXPECT_EQ(count("DTSTART;VALUE=DATE:20270108\r\nDTEND;VALUE=DATE:20270110\r\n"), 0);
+    EXPECT_EQ(count("DTSTART;VALUE=DATE:20270108\r\nDTEND;VALUE=DATE:20270111\r\n"), 1);
+    EXPECT_EQ(count("DTSTART;VALUE=DATE:20260620\r\nDURATION:P300D\r\n"), 1); // long, and begun long ago
+    EXPECT_EQ(count("DTSTART;VALUE=DATE:20260101\r\nDURATION:P20D\r\nRRULE:FREQ=MONTHLY\r\n"), 1);
+    const QList<Occurrence> night = read(calendar(event("DTSTART;TZID=Europe/Paris:20270110T220000\r\nDTEND;TZID=Europe/Paris:20270111T000000\r\n")), QDate(2027, 1, 10), 1);
+    EXPECT_EQ(night.at(0).lastDay, QDate(2027, 1, 10)); // until midnight is not the next day
+}
+
+TEST(Hostile, RulesWithoutEnd)
+{
+    QElapsedTimer clock;
+    clock.start();
+    const auto count = [](const QByteArray &rule) {
+        Budget budget(700);
+        return occurrences(calendar(event("DTSTART:19000101T000000Z\r\nDURATION:PT1S\r\nRRULE:" + rule + "\r\n")), QStringLiteral("x"), kParis, kToday, 62, &budget).size();
+    };
+    EXPECT_LE(count("FREQ=SECONDLY"), kMostOfOneEvent);
+    EXPECT_LE(count("FREQ=SECONDLY;COUNT=1000000"), 1);
+    EXPECT_LE(count("FREQ=SECONDLY;COUNT=2147483647"), kMostOfOneEvent);
+    EXPECT_LE(count("FREQ=MINUTELY;INTERVAL=1"), kMostOfOneEvent);
+    EXPECT_EQ(count("FREQ=HOURLY"), 62 * 24);
+    EXPECT_EQ(count("FREQ=DAILY"), 62);
+    EXPECT_EQ(count("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30"), 0); // no such day, ever
+    EXPECT_EQ(count("FREQ=SECONDLY;BYMONTH=2;BYMONTHDAY=30"), 0);
+    EXPECT_EQ(count("FREQ=DAILY;INTERVAL=32767"), 0);
+    EXPECT_LE(count("FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;BYHOUR=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23;BYMINUTE=0,1,2,3,4,5,6,7,8,9;BYSECOND=0,1,2,3,4,5,6,7,8,9"), kMostOfOneEvent);
+    for (const char *no : {"", "FREQ=", "FREQ=NEVER", "FREQ=DAILY;INTERVAL=0", "FREQ=DAILY;INTERVAL=-5", "FREQ=DAILY;COUNT=-1", "FREQ=DAILY;UNTIL=x", "INTERVAL=2", "FREQ=DAILY;BYDAY=", "FREQ=DAILY;FREQ=DAILY",
+                           "FREQ=MONTHLY;BYSETPOS=400;BYDAY=MO", "FREQ=YEARLY;BYWEEKNO=99", "FREQ=DAILY;UNTIL=99999999T999999Z", "RSCALE=CHINESE;FREQ=YEARLY"})
+        EXPECT_LE(count(no), 62) << no;
+    EXPECT_LT(clock.elapsed(), 25000);
+}
+
+TEST(Hostile, ManyRulesTogether)
+{
+    // Each of them costs all it can: the answer still comes, in the time and the number that are allowed.
+    QByteArray text;
+    for (int i = 0; i < 3000; ++i)
+        text += event("DTSTART:19000101T000000Z\r\nRRULE:FREQ=SECONDLY;COUNT=2147483647\r\nRRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30\r\nRRULE:FREQ=HOURLY\r\n", QByteArray::number(i));
+    QElapsedTimer clock;
+    clock.start();
+    Budget budget(1000);
+    const QList<Occurrence> all = occurrences(reduce(calendar(text), {}, kToday).text, QStringLiteral("x"), kParis, kToday, 62, &budget);
+    EXPECT_LE(all.size(), kMostOccurrences);
+    EXPECT_LT(clock.elapsed(), 15000);
+}
+
+TEST(Hostile, Zones)
+{
+    const auto zone = [](const QByteArray &lines) {
+        return calendar("BEGIN:VTIMEZONE\r\nTZID:Mine\r\n" + lines + "END:VTIMEZONE\r\n" + event("DTSTART;TZID=Mine:20270101T100000\r\nRRULE:FREQ=DAILY\r\n"));
+    };
+    EXPECT_EQ(read(zone("BEGIN:STANDARD\r\nDTSTART:16010101T000000\r\nTZOFFSETFROM:+0530\r\nTZOFFSETTO:+0530\r\nEND:STANDARD\r\n"), QDate(2027, 1, 1), 2).at(0).start,
+              QDateTime(QDate(2027, 1, 1), QTime(4, 30), QTimeZone::UTC).toMSecsSinceEpoch());
+    for (const char *odd : {"", "BEGIN:STANDARD\r\nEND:STANDARD\r\n", "BEGIN:STANDARD\r\nDTSTART:16010101T000000\r\nTZOFFSETFROM:+9999\r\nTZOFFSETTO:-9999\r\nRRULE:FREQ=SECONDLY\r\nEND:STANDARD\r\n",
+                            "BEGIN:STANDARD\r\nDTSTART:00000000T000000\r\nTZOFFSETTO:x\r\nRRULE:FREQ=YEARLY;UNTIL=1\r\nRDATE:99991231T000000\r\nEND:STANDARD\r\n"})
+        EXPECT_LE(read(zone(odd), QDate(2027, 1, 1), 3).size(), 4) << odd;
+    // A zone that nobody describes: the clock of wherever one is.
+    EXPECT_EQ(of("DTSTART;TZID=Somewhere:20270101T100000\r\n", QDate(2027, 1, 1), 1), (L{"01/01 10:00-10:00"}));
+}
+
+TEST(Hostile, AnythingAtAll)
+{
+    // Real exports with bytes changed, cut and doubled: no crash, no sanitizer's word, no endless answer.
+    std::mt19937 random(20261230);
+    const QByteArray odd = "\r\n:;=,\"\\0129TZ-+/ \xFF\x00";
+    for (int i = 0; i < 2000; ++i) {
+        QByteArray text = i % 2 ? kGoogle : kOutlook;
+        for (int j = int(random() % 12); j >= 0; --j) {
+            const qsizetype at = random() % text.size();
+            switch (random() % 4) {
+            case 0: text[at] = odd.at(random() % odd.size()); break;
+            case 1: text.remove(at, random() % 40); break;
+            case 2: text.insert(at, text.mid(random() % text.size(), random() % 200)); break;
+            default: text[at] = char('0' + random() % 10);
+            }
+            if (text.isEmpty())
+                text = "x";
+        }
+        Budget budget(200, 100000);
+        const QList<Occurrence> all = occurrences(reduce(text, {}, kToday).text, QStringLiteral("x"), i % 3 ? kParis : kNewYork, kToday, 62, &budget);
+        ASSERT_LE(all.size(), kMostOccurrences);
+        for (const Occurrence &o : all) {
+            ASSERT_GE(o.end, o.start);
+            ASSERT_LE(o.firstDay, o.lastDay);
+            ASSERT_LE(o.title.size(), 300);
+        }
+    }
+}

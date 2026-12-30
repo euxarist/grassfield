@@ -18,6 +18,13 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
   Settings, Search or Settings › Profiles; or by itself, at hours, on a network, with the camera or during a meeting, once you ask for it (R-6.18.1, ADR-0115).
 - **Windows by work group.** Development, administration, communication, research, creation and leisure have each their desktop: a new window goes to its own, or Search sorts them all, once, and undoes it.
   Off at first; Settings › Windows says and changes the group of an app (R-6.18.6, ADR-0115).
+- **Agenda**, the events of your calendars: add Google, iCloud, Nextcloud, Outlook, another server, an address or a file in Settings › Agenda, and choose the calendars to show. They are read every half hour and never
+  changed; the passwords are in the Vault. Nothing runs until you add one (Q-174, R-6.19.1 to R-6.19.8, ADR-0113).
+- **Tasks.** A widget for the desktop and the Feed, to tick, add and change them; in Search, "task call Ewa tomorrow". They stay on this computer (Q-174, R-6.19.9).
+- **Widgets you can use.** The Calendar shows the busy days and opens one on a click, with its events and its tasks; its large size goes to the other months and lists what is left of today, with Join when a
+  meeting starts (Q-174, R-6.19.9).
+- **Your Day**, at the top of the Feed: what goes on, what comes next, the tasks that press and the weather if you show it, in a few sentences made on this computer. A notification can say it in the
+  morning, and one comes ten minutes before an event; Settings › Notifications changes both. With a model on this computer, Search sums it up when you ask (Q-174, R-6.19.10 to R-6.19.13, ADR-0116).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 

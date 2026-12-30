@@ -172,6 +172,10 @@ Window {
         if (addBackupPlace.shown)
             addBackupPlace.sheet.cancel();
         addBackupPlace.sheet?.clearSecrets();
+        // Agenda (ADR-0113): the password or the secret address of a calendar account.
+        if (addAgendaAccount.shown)
+            addAgendaAccount.sheet.cancel();
+        addAgendaAccount.sheet?.clearSecrets();
     }
 
     onClosing: root.endPrivateSheets()
@@ -363,6 +367,12 @@ Window {
             return {file: "FocusPage.qml", given: settings};
         case "profiles":
             return {file: "ProfilesPage.qml", given: {store: cfg}, on: {profileRequested: id => root.select(root.profilePrefix + id)}};
+        // The calendar accounts (cahier section 6.19, ADR-0113).
+        case "agenda":
+            return {file: "AgendaPage.qml", given: machine, on: {
+                secretRequested: account => addAgendaAccount.made().openFor(account),
+                removeRequested: account => removeAgendaAccount.made().openFor(account)
+            }};
         case "lock":
             return {file: "LockPage.qml", given: {store: cfg}, follow: {hasBattery: () => root.hasBattery},
                 on: {messageRequested: () => lockMessageSheet.made().open()}};
@@ -2117,6 +2127,18 @@ Window {
         given: ({store: cfg, backend: root.backend})
     }
 
+    LazySheet {
+        id: addAgendaAccount
+        file: "AddAgendaAccountSheet.qml"
+        given: ({system: sys})
+    }
+
+    LazySheet {
+        id: removeAgendaAccount
+        file: "RemoveAgendaAccountSheet.qml"
+        given: ({system: sys})
+    }
+
     // General > Backups (ADR-0104). What the pane last read goes to the sheets.
     function backupsState(): var {
         return root.pageMade("BackupsPage.qml")?.backups ?? null;
@@ -2237,5 +2259,6 @@ Window {
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet, installFont, allFonts, hotspotSheet,
-        addBackupPlace, recoverySheet, keepYear, backupPlace, removeBackupPlace, backupExclusions, backupRestore, snapshotsSheet, startSnapshot]
+        addBackupPlace, recoverySheet, keepYear, backupPlace, removeBackupPlace, backupExclusions, backupRestore, snapshotsSheet, startSnapshot,
+        addAgendaAccount, removeAgendaAccount]
 }

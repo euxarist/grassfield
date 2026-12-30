@@ -688,6 +688,38 @@ int backupTimeoutMs(const QString &verb)
     return 20000;
 }
 
+bool isAgendaCall(const QString &verb, const QStringList &args, bool withRequest)
+{
+    static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[a-z0-9]{1,32}")));
+    const auto ids = [&args](qsizetype from, qsizetype count) {
+        return std::all_of(args.begin() + from, args.begin() + from + count, [](const QString &a) { return id.match(a).hasMatch(); });
+    };
+    if (verb == QLatin1String("add"))
+        return args.isEmpty() && withRequest;
+    if (withRequest)
+        return false;
+    if (verb == QLatin1String("accounts"))
+        return args.isEmpty();
+    if (verb == QLatin1String("remove"))
+        return args.size() == 1 && ids(0, 1);
+    if (verb == QLatin1String("show"))
+        return args.size() == 3 && ids(0, 2) && (args.at(2) == QLatin1String("on") || args.at(2) == QLatin1String("off"));
+    return verb == QLatin1String("refresh") && !args.isEmpty() && args.size() <= 2 && args.first() == QLatin1String("--asked") && ids(1, args.size() - 1);
+}
+
+bool isAgendaQuery(const QString &verb)
+{
+    return verb == QLatin1String("accounts");
+}
+
+int agendaTimeoutMs(const QString &verb)
+{
+    constexpr int kPromptMs = 130000;
+    if (verb == QLatin1String("refresh"))
+        return 5 * kPromptMs; // the accounts one after the other, a minute each at most
+    return verb == QLatin1String("add") || verb == QLatin1String("remove") ? 2 * kPromptMs : 20000;
+}
+
 QStringList snapshotCommand(const QString &verb, int number)
 {
     const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper"), verb};
