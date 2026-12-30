@@ -197,7 +197,7 @@ namespace {
 class NoVault : public Vault
 {
 public:
-    void list(std::function<void(Result, const Contents &)>) override { }
+    void list(const QList<Attributes> &, std::function<void(Result, const Contents &)>) override { }
     void unlock(Done) override { }
     void secret(const QString &, std::function<void(Result, QByteArray)>) override { }
     void add(const QString &, const Attributes &, const QByteArray &, Done) override { }

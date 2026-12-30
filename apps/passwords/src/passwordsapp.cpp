@@ -91,7 +91,7 @@ PasswordsApp::~PasswordsApp()
 void PasswordsApp::refresh()
 {
     const int asked = ++m_list;
-    m_vault->list([this, asked](Result result, const Vault::Contents &contents) {
+    m_vault->list(searches(), [this, asked](Result result, const Vault::Contents &contents) {
         if (asked != m_list)
             return;
         if (result == Result::Ok) {
@@ -753,7 +753,7 @@ void PasswordsApp::applyPlan()
     m_added = m_altered = m_left = 0;
     setWorking(true);
     // The browser may have saved a password while the plan was on screen: what it kept stays, and the result says how many.
-    m_vault->list([this, turn = m_turn](Result result, const Vault::Contents &contents) {
+    m_vault->list(searches(), [this, turn = m_turn](Result result, const Vault::Contents &contents) {
         if (turn != m_turn)
             return;
         if (result != Result::Ok) {

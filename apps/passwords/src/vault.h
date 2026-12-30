@@ -20,8 +20,8 @@ public:
     using Done = std::function<void(Result)>;
 
     virtual ~Vault() = default;
-    // The items of searches(), without their passwords. Never asks to unlock.
-    virtual void list(std::function<void(Result, const Contents &)> done) = 0;
+    // The items that have the attributes of one of these, without their passwords. Never asks to unlock.
+    virtual void list(const QList<Attributes> &searches, std::function<void(Result, const Contents &)> done) = 0;
     // Asks for the Vault's password when it is locked (the session's own sheet does); Locked when the person said no.
     virtual void unlock(Done done) = 0;
     virtual void secret(const QString &id, std::function<void(Result, QByteArray)> done) = 0;

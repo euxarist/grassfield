@@ -1,5 +1,6 @@
 // Grassfield Passwords' backend against a pretend Vault and a pretend confirmation (docs/specs/passwords.md): nothing is read from the Vault without
 // the person's answer, a password shows only in a window that has the keyboard, an edit keeps the attributes, and what an import and an export do.
+#include "fakevault.h"
 #include "passwordsapp.h"
 
 #include <QClipboard>
@@ -14,119 +15,6 @@
 using namespace passwords;
 
 namespace {
-
-QString s(const char *text)
-{
-    return QString::fromUtf8(text);
-}
-
-// Answers later, as the real one; counts what is read.
-class FakeVault : public Vault
-{
-public:
-    struct Kept
-    {
-        Item item;
-        QByteArray secret;
-    };
-    QMap<QString, Kept> kept;
-    bool locked = false;
-    Result next = Result::Ok;
-    QStringList log;
-    int last = 0;
-    std::function<void()> held; // the answer of a slow secret(), or of the write that comes after `quick` ones
-    bool slow = false;
-    int quick = -1;
-    Result then = Result::Ok; // what that write answers
-
-    QString keep(const Attributes &attributes, const QByteArray &secret, const char *label = "")
-    {
-        for (auto it = kept.begin(); it != kept.end(); ++it) {
-            if (it->item.attributes == attributes) {
-                it->secret = secret;
-                it->item.changed = ++last;
-                return it.key();
-            }
-        }
-        const QString id = QStringLiteral("/item/%1").arg(++last);
-        kept.insert(id, {{id, attributes, s(label), last, false}, secret});
-        return id;
-    }
-    QString login(const char *site, const char *user, const char *secret, const char *profile = "")
-    {
-        Attributes a = loginAttributes(s(site), s(user));
-        a.insert(s("profile"), s(profile));
-        a.insert(s("xdg:schema"), s("org.freedesktop.Secret.Generic"));
-        return keep(a, secret);
-    }
-
-    void list(std::function<void(Result, const Contents &)> done) override
-    {
-        later([this, done] {
-            Contents contents;
-            contents.locked = locked;
-            for (const Kept &one : std::as_const(kept)) {
-                contents.items.append(one.item);
-                contents.items.last().locked = locked;
-            }
-            done(next == Result::Absent ? next : Result::Ok, contents);
-        });
-    }
-    void unlock(Done done) override
-    {
-        later([this, done] {
-            locked = locked && next != Result::Ok;
-            done(next);
-        });
-    }
-    void secret(const QString &id, std::function<void(Result, QByteArray)> done) override
-    {
-        log.append(s("read ") + id);
-        const auto answer = [this, id, done] { done(next, next == Result::Ok ? kept.value(id).secret : QByteArray()); };
-        if (slow)
-            held = answer;
-        else
-            later(answer);
-    }
-    void add(const QString &label, const Attributes &attributes, const QByteArray &secret, Done done) override
-    {
-        log.append(s("add"));
-        const auto write = [this, label, attributes, secret, done](Result result) {
-            if (result == Result::Ok)
-                keep(attributes, secret, label.toUtf8().constData());
-            done(result);
-        };
-        if (quick == 0)
-            held = [this, write] { write(then); };
-        else
-            later([this, write] { write(next); });
-        if (quick >= 0)
-            --quick;
-    }
-    void setSecret(const QString &id, const QByteArray &secret, Done done) override
-    {
-        log.append(s("set ") + id);
-        later([this, id, secret, done] {
-            if (next == Result::Ok) {
-                kept[id].secret = secret;
-                kept[id].item.changed = ++last;
-            }
-            done(next);
-        });
-    }
-    void remove(const QString &id, Done done) override
-    {
-        log.append(s("remove ") + id);
-        later([this, id, done] {
-            if (next == Result::Ok)
-                kept.remove(id);
-            done(next);
-        });
-    }
-
-private:
-    static void later(std::function<void()> what) { QMetaObject::invokeMethod(QCoreApplication::instance(), std::move(what), Qt::QueuedConnection); }
-};
 
 class FakeConfirmation : public Confirmation
 {
