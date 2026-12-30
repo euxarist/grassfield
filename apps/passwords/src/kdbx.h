@@ -89,8 +89,8 @@ struct Binary
 class File
 {
 public:
-    // Slow (the key's function): not on the thread of the window. nullptr with an error. `keys`: keys made before, by another file with the same
-    // function and the same salt.
+    // Slow (the key's function): not on the thread of the window. nullptr with an error. `keys`: a file that is open, for a copy of it. Its key serves
+    // when the copy has the same function and the same salt; a function that asks for more than the file's own is refused before it is computed.
     static std::unique_ptr<File> read(const QByteArray &bytes, const QByteArray &password, Error *error, const File *keys = nullptr);
     // A new one, with a group that has no entry.
     static std::unique_ptr<File> make(const QByteArray &password, const QString &name, const Kdf &kdf = {});

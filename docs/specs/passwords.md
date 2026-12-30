@@ -157,7 +157,7 @@ KDBX 4.0 and 4.1, read and written by `kdbx.cpp` (the format) and `kdbxentries.c
 - **Read**: AES-256-CBC and ChaCha20; Argon2d, Argon2id and AES-KDF; gzip or none; the ChaCha20 or Salsa20 inner stream. Not read: KDBX 3 and before, Twofish, a key file or a hardware key. **Written**: with the settings that the file has. A new file: AES-256-CBC, Argon2id
   (64 MiB, 10 passes, 2 lanes), gzip. Each writing draws a new seed, vector and inner key; the salt of the key's function stays, so that the password is worked on once.
 - **A hostile file** (`kdbx.h`): 64 MiB, 128 MiB unpacked, 64 MiB of XML, two million nodes, 64 levels; for the key 512 MiB, 32 GiB of memory times passes, 100 million rounds of AES, 64 lanes. The parameters of the key are checked before anything is computed; the
-  header's code (HMAC-SHA-256) before anything after the header is read, and each block's before it is decrypted. A document type or an entity ends the reading.
+  header's code (HMAC-SHA-256) before anything after the header is read, and each block's before it is decrypted. A document type or an entity ends the reading. A document without its first group is a damaged file. A copy of a conflict has the file's own cost for a bound.
 - **Nothing is lost**: every element, attribute, field, attachment, date and unknown header field that was read is written back in its place. What is made is read again and compared with what was meant before it takes the place of the file. When the structure holds something that
   could not be written back as it was, the file is **read only**: its passwords come, and nothing is written.
 
