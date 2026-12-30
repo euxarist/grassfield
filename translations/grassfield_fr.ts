@@ -23176,7 +23176,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The call is in the menu bar.</source>
-        <translation>L’appel est dans la barre de menus.</translation>
+        <translation>L’appel est dans la barre des menus.</translation>
     </message>
     <message>
         <source>The call could not be placed.</source>
@@ -23245,7 +23245,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Turn them on in Settings to call with it from here.</source>
-        <translation>Activez-les dans les Réglages pour appeler avec lui d’ici.</translation>
+        <translation>Activez-les dans Réglages pour appeler avec lui d’ici.</translation>
     </message>
     <message>
         <source>Bring it near this computer, with its Bluetooth on.</source>
@@ -23253,7 +23253,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>In Settings, turn its calls off and on again to ask for them.</source>
-        <translation>Dans les Réglages, désactivez puis réactivez ses appels pour les redemander.</translation>
+        <translation>Dans Réglages, désactivez puis réactivez ses appels pour les redemander.</translation>
     </message>
     <message>
         <source>Bluetooth Settings…</source>

@@ -18,6 +18,8 @@ SidebarRow {
     Accessible.role: Accessible.ListItem
     Accessible.name: qsTr("%1, %2").arg(root.modelData.name).arg(root.under)
     Accessible.selected: root.selected
+    // The field keeps the keyboard: the row that the arrows reach says so.
+    Accessible.focused: root.selected
     Accessible.onPressAction: root.chosen()
 
     ElidedText {
