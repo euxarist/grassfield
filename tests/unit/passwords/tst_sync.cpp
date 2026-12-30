@@ -367,6 +367,7 @@ TEST_F(SyncTest, WhatAnotherAppPutThereStays)
         kdbx::Node *entry = kdbx::places(in).at(0).entry;
         kdbx::setField(*entry, kdbx::kNotes, "a note of mine");
         kdbx::setField(*entry, L("TimeOtp-Secret-Base32"), "ABC", true);
+        kdbx::setField(*entry, L("otp"), "otpauth://totp/a:ana?secret=JBSWY3DPEHPK3PXP", true);
         kdbx::Node *binary = entry->add(s("Binary"));
         binary->add(s("Key"), s("scan.pdf"));
         binary->add(s("Value"))->attributes.append({s("Ref"), s("0")});
@@ -389,6 +390,7 @@ TEST_F(SyncTest, WhatAnotherAppPutThereStays)
             ++seen;
             EXPECT_EQ(kdbx::field(*place.entry, kdbx::kNotes), "a note of mine");
             EXPECT_EQ(kdbx::field(*place.entry, L("TimeOtp-Secret-Base32")), "ABC");
+            EXPECT_EQ(kdbx::field(*place.entry, L("otp")), "otpauth://totp/a:ana?secret=JBSWY3DPEHPK3PXP");
             EXPECT_NE(place.entry->child(L("CustomData")), nullptr);
             EXPECT_NE(place.entry->child(L("Binary")), nullptr);
         }
