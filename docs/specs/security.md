@@ -1369,15 +1369,17 @@ screen): NOT VERIFIED.
     nothing otherwise. The displays go off 30 s after the lock, and the computer sleeps by itself when it would with its lid open
     (`IdleModel.sleepPrevented`): on battery after `energy.batterySleepMinutes`, on the power adapter only when `energy.preventSleep` is off.
     Held only while this person's session is the one on the screen (logind's `ActiveSession` of the seat): at the login screen and in another
-    person's session it is given back, because logind would keep the block of a session nobody sees and the computer would stay on in a bag. It fails towards logind's own rule: the block ends with the shell (`setpriv --pdeathsig`, and the end of its
+    person's session it is given back, because logind would keep the block of a session nobody sees and the computer would stay on in a bag. When "On battery" alone
+    says Stay on and logind leaves the computer on on the adapter, it is held on the adapter already: unplugged under a closed lid, logind looks at
+    the lid at once. It fails towards logind's own rule: the block ends with the shell (`setpriv --pdeathsig`, and the end of its
     input), and logind looks at the lid again as long as it is closed, so unplugging the power adapter under a closed lid puts the computer to
     sleep when "On battery" does not say Stay on.
   - `sleep`: logind's own doing. Where its rule leaves the computer on (`ignore`, `lock`), `grassfield-lid closed` asks for sleep
     (`systemctl --no-ask-password suspend`: refused, no authorization sheet waits behind the lock), and only once the compositor says that the
     lock is on every display (the stand-in's `lock status`, waited for for 15 s): a security process that did not answer is being replaced
     then, and a computer that slept unlocked would show its session when the lid opens. The shell has 20 s to say the choice, asked again while
-    it starts. Refused (a Store installation or Software Update holds the sleep, another person is logged in), or not locked yet, it is asked again
-    every minute, everything looked at again, until the lid opens or closes anew.
+    it starts. Refused (a Store installation or Software Update holds the sleep), not locked yet (the lock is asked for again), or without an answer,
+    all of it is done again every minute, until the lid opens or closes anew.
     Never when logind sleeps by itself, with an external display, with the lid open again, while a program holds `handle-lid-switch`, nor
     on a monitor event (a resume under a closed lid does not put the computer back to sleep). So an external display unplugged under a closed
     lid, on the power adapter, locks the session and leaves the computer on.

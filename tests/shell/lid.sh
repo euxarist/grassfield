@@ -50,7 +50,7 @@ cat >"$tmp/bin/busctl" <<'EOF'
 for last; do :; done
 case $last in
   OnExternalPower) echo "b ${FAKE_PLUGGED:-false}" ;;
-  HandleLidSwitch) echo "s \"${FAKE_LID:-suspend}\"" ;;
+  HandleLidSwitch) echo "s \"${FAKE_LID-suspend}\"" ;;
   HandleLidSwitchExternalPower) echo "s \"${FAKE_LID_POWER-ignore}\"" ;;
   BlockInhibited) echo "s \"${FAKE_BLOCKED:-}\"" ;;
   *) exit 1 ;;
@@ -221,28 +221,41 @@ desc="Sleep chosen on battery, and an administrator's rule leaves the computer o
 reset; FAKE_CHOICE=sleep FAKE_LID=ignore lid closed; FAKE_CHOICE=sleep FAKE_LID=lock lid closed
 check asks_sleep 2
 desc="no choice, Stay on, or a shell that does not answer: never asked"
-reset; for choice in auto stay "" "Not ready to accept queries yet"; do FAKE_CHOICE="$choice" FAKE_PLUGGED=true lid closed; done
+reset; for choice in auto stay; do FAKE_CHOICE="$choice" FAKE_PLUGGED=true lid closed; done
+LIMIT=6 FAKE_CHOICE="Not ready to accept queries yet" FAKE_PLUGGED=true lid closed || true
 check asks_sleep 0
 desc="with an external display, with the lid opened while the shell was asked, or held by a program: never asked"
 reset; setup closed connected; FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
 setup closed disconnected; FAKE_OPENS=1 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
 setup closed disconnected; LIMIT=4 FAKE_CHOICE=sleep FAKE_PLUGGED=true FAKE_BLOCKED=sleep:handle-lid-switch lid closed || true
 check asks_sleep 0
-# The independent review of 2026-12-30.
-desc="a shell that starts again, then answers: asked once it has; one that hangs is given up"
+# The independent reviews of 2026-12-30.
+desc="a shell that starts again, then answers: asked once it has, even a minute later; one that hangs is never taken for Sleep"
 reset; setup closed disconnected; WAITS="10 2 1" FAKE_STARTS=4 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
 check asks_sleep 1
-reset; LIMIT=20 FAKE_CHOICE=hang FAKE_PLUGGED=true lid closed
+reset; WAITS="1 2 1" FAKE_STARTS=5 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check asks_sleep 1
+reset; LIMIT=8 FAKE_CHOICE=hang FAKE_PLUGGED=true lid closed || true
+check asks_sleep 0
+desc="logind does not say what it does: not asked"
+reset; LIMIT=4 FAKE_LID="" FAKE_LID_POWER="" FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed || true
 check asks_sleep 0
 desc="the security process does not answer: no sleep before the lock its stand-in puts up is seen"
 reset; WAITS="2 10 1" FAKE_LOCK=fail FAKE_SECURE=4 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
 check bash -c '[[ $(wc -l <"$1/status.log") == 4 && $(tail -n 1 "$1/calls.log") == "systemctl --no-ask-password suspend" ]] && grep -qx "fallback lock lock" "$1/calls.log"' _ "$tmp"
+desc="a session that is not locked is asked to lock again (told \"docked\" while the display was leaving), then put to sleep"
+reset; WAITS="2 1 1" FAKE_LOCK=docked FAKE_SECURE=6 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
+check bash -c '(($(grep -cx lock "$1/calls.log") >= 2)) && [[ $(tail -n 1 "$1/calls.log") == "systemctl --no-ask-password suspend" ]]' _ "$tmp"
 desc="a session that never locks is never put to sleep"
 reset; LIMIT=8 FAKE_LOCK=fail FAKE_SECURE=no FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed || true
 check asks_sleep 0
 desc="refused (an installation holds the sleep): asked again while the lid is closed, and no more once the computer slept"
 reset; FAKE_REFUSED=2 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed
 check asks_sleep 3
+desc="a late word of an earlier opening, the lid closed again meanwhile: still asked"
+reset; WAITS="2 2 2" FAKE_REFUSED=1 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed & asking=$!
+sleep 1.5; lid opened; wait "$asking"
+check asks_sleep 2
 desc="refused, then the lid is opened, or closed anew: that call asks no more"
 reset; WAITS="2 2 2" FAKE_REFUSED=9 FAKE_CHOICE=sleep FAKE_PLUGGED=true lid closed & asking=$!
 sleep 1.5; setup open disconnected; lid opened; setup closed disconnected; wait "$asking"

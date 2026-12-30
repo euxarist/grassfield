@@ -1207,7 +1207,7 @@ QString lidBySystem(BusCaller &bus, bool onPower)
         action = property(bus, service, path, manager, QStringLiteral("HandleLidSwitchExternalPower")).value.toString();
     if (action.isEmpty())
         action = property(bus, service, path, manager, QStringLiteral("HandleLidSwitch")).value.toString();
-    return action == QLatin1String("ignore") || action == QLatin1String("lock") ? QStringLiteral("stay") : QStringLiteral("sleep");
+    return action == QLatin1String("ignore") || action == QLatin1String("lock") ? QStringLiteral("stay") : QStringLiteral("sleep"); // i18n-ignore: the page's own keys
 }
 } // namespace
 

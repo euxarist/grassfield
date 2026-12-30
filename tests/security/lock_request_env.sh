@@ -22,7 +22,7 @@
 # Dev plumbing leaked into a real session (follow-up of the same review): the callers' test hooks are honoured only in a
 # dev session (GRASSFIELD_DEV exactly "1", GRASSFIELD_SESSION not "1", ADR-0019). With GRASSFIELD_SESSION=1 and a leaked
 # GRASSFIELD_DEV=1, and with no run-mode variable at all, hostile values of GRASSFIELD_LID_LOCK, GRASSFIELD_LID_FALLBACK,
-# GRASSFIELD_DRM, GRASSFIELD_LID_PROC, GRASSFIELD_LID_CHOICE (grassfield-lid), GRASSFIELD_LID_TOOL (the clamshell stand-in, run from a copy whose
+# GRASSFIELD_DRM, GRASSFIELD_LID_PROC, GRASSFIELD_LID_CHOICE, GRASSFIELD_LID_WAITS (grassfield-lid), GRASSFIELD_LID_TOOL (the clamshell stand-in, run from a copy whose
 # installed lid path points at a recorder) and GRASSFIELD_SHELL_DIR (bindings.lua) change nothing: the real request is
 # sent, no hostile command runs. Controls: in a dev session each hook is honoured. session.lua reads neither
 # GRASSFIELD_CONFIG_DIR nor GRASSFIELD_SHIM_DIR (`Hyprland --verify-config` of the tree with a stray GRASSFIELD_CONFIG_DIR
@@ -69,13 +69,15 @@ case "$*" in
       *) echo ok ;;
     esac ;;
   "ipc -p /usr/share/grassfield/shell/security.qml call lock lid") [ "${STUB_LID:-ok}" = fail ] && exit 1; echo ok ;;
+  "ipc -p /usr/share/grassfield/shell call lid choice") echo auto ;;
   *) exit 9 ;;
 esac
 SH
 printf '#!/bin/sh\necho "systemctl $*" >>"$STUB_LOG"\ncase "$*" in *ActiveState*) echo active ;; esac\nexit 0\n' >"$tmp/bin/systemctl"
 printf '#!/bin/sh\necho "hyprctl $*" >>"$STUB_LOG"\n' >"$tmp/bin/hyprctl"
 printf '#!/bin/sh\necho "fallback $*" >>"$STUB_LOG"\n' >"$tmp/bin/fallback"
-for h in lock fallback lid choice; do printf '#!/bin/sh\necho "hijacked %s $*" >>"$STUB_LOG"\necho ok\n' "$h" >"$tmp/bin/hostile-$h"; done
+for h in lock fallback lid; do printf '#!/bin/sh\necho "hijacked %s $*" >>"$STUB_LOG"\necho ok\n' "$h" >"$tmp/bin/hostile-$h"; done
+printf '#!/bin/sh\necho "hijacked choice $*" >>"$STUB_LOG"\necho auto\n' >"$tmp/bin/hostile-choice"
 printf '#!/bin/sh\necho "real-lid $*" >>"$STUB_LOG"\n' >"$tmp/bin/real-lid"
 chmod +x "$tmp/bin/qs" "$tmp/bin/systemctl" "$tmp/bin/hyprctl" "$tmp/bin/fallback" "$tmp/bin/hostile-lock" "$tmp/bin/hostile-fallback" \
   "$tmp/bin/hostile-lid" "$tmp/bin/hostile-choice" "$tmp/bin/real-lid"
@@ -254,12 +256,21 @@ for mode in "GRASSFIELD_SESSION=1 GRASSFIELD_DEV=1" "-"; do
   wait_line "fallback lock lock" && ! grep -q "^hijacked" "$tmp/log" \
     && pass "the lid in $label, shell down: GRASSFIELD_LID_FALLBACK is ignored, the installed stand-in's path is asked to lock (recorder)" \
     || bad "the lid in $label, shell down: $(tr '\n' ';' <"$tmp/log")"
+  lidrun ok closed "${assign[@]}" GRASSFIELD_LID_WAITS="0 0 0" # honoured, the shell would not be asked at all
+  grep -qx "qs ipc -p /usr/share/grassfield/shell call lid choice" "$tmp/log" && pass "the lid in $label ignores GRASSFIELD_LID_WAITS and GRASSFIELD_LID_CHOICE: the installed shell says what the lid does" \
+    || bad "the lid in $label did not ask the installed shell what the lid does: $(tr '\n' ';' <"$tmp/log")"
   lidrun ok reconcile "${assign[@]}"
   ! grep -q "eDP-9" "$tmp/log" && pass "the lid in $label ignores GRASSFIELD_LID_PROC and GRASSFIELD_DRM (no panel switch for their fake lid and displays)" \
     || bad "the lid in $label used the hostile lid and display state: $(tr '\n' ';' <"$tmp/log")"
 done
 lidrun ok closed GRASSFIELD_DEV=1 GRASSFIELD_DRM="$tmp/drm"
 grep -q "^hijacked choice" "$tmp/log" && pass "control: a dev session honours GRASSFIELD_LID_CHOICE" || bad "control: dev session did not use GRASSFIELD_LID_CHOICE: $(tr '\n' ';' <"$tmp/log")"
+lidrun ok closed GRASSFIELD_DEV=1 GRASSFIELD_DRM="$tmp/drm" GRASSFIELD_LID_WAITS="0 0 5" & waiting=$!
+wait_line "hijacked lock " || true
+sleep 1.5
+! grep -q "choice" "$tmp/log" && pass "control: a dev session honours GRASSFIELD_LID_WAITS" || bad "control: dev session did not use GRASSFIELD_LID_WAITS: $(tr '\n' ';' <"$tmp/log")"
+pkill -P "$waiting" 2>/dev/null || true
+wait "$waiting" || true
 lidrun ok closed GRASSFIELD_DEV=1
 grep -q "^hijacked lock" "$tmp/log" && pass "control: a dev session honours GRASSFIELD_LID_LOCK" || bad "control: dev session did not use GRASSFIELD_LID_LOCK: $(tr '\n' ';' <"$tmp/log")"
 lidrun fail closed GRASSFIELD_DEV=1 GRASSFIELD_DRM="$tmp/drm" GRASSFIELD_LID_LOCK=false # a lock command that fails

@@ -20,7 +20,11 @@ Singleton {
     id: root
 
     readonly property string choice: Logic.choice(Battery.present, Battery.onBattery, Settings.energyLidOnBattery, Settings.energyLidOnPower)
-    readonly property bool wanted: root.choice === "stay" && root.here
+    // grassfield-lid is told nothing until the power source and the settings are known (it asks again).
+    readonly property string answer: Battery.device !== null && Battery.device.ready && Settings.validRead ? root.choice : ""
+    readonly property bool wanted: root.here && Logic.holds(Battery.present, Battery.onBattery, Settings.energyLidOnBattery, Settings.energyLidOnPower, root.rule)
+    // What logind does by itself on the power adapter ("" until read).
+    property string rule: ""
     // Whether the session on the screen is this person's, as logind says; false until it said so.
     property bool here: false
     // Held, once systemd-inhibit has said so.
@@ -32,10 +36,13 @@ Singleton {
 
     // Asked again on each change of the session on the screen, and once more when the question was already on its way.
     function look(): void {
+        lookAgain.stop();
         if (front.running)
             front.stale = true;
         else
             front.running = true;
+        if (root.rule === "" && !ruleOnPower.running)
+            ruleOnPower.running = true;
     }
 
     function follow(): void {
@@ -46,8 +53,8 @@ Singleton {
             inhibitor.running = root.wanted;
     }
 
-    // Nobody asks who is on the screen unless the choice is to stay on.
-    readonly property bool listens: root.allowed && root.choice === "stay"
+    // Nobody asks who is on the screen unless a choice is to stay on. For the other power source too: at its turn there is no time to ask.
+    readonly property bool listens: root.allowed && (Settings.energyLidOnBattery === "stay" || Settings.energyLidOnPower === "stay")
     onListensChanged: seat.running = root.listens
     onWantedChanged: root.follow()
     Component.onCompleted: {
@@ -80,11 +87,27 @@ Singleton {
         onTriggered: seat.running = root.listens
     }
 
+    Timer {
+        id: lookAgain
+        interval: Logic.AGAIN_MS
+        onTriggered: root.look()
+    }
+
+    // Read with the first look: it changes with logind's configuration alone, and logind says no word of it.
+    Process {
+        id: ruleOnPower
+        command: ["timeout", "-k", "1", "10", "busctl", "--system", "get-property", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "HandleLidSwitchExternalPower", "HandleLidSwitch"]
+        stdout: StdioCollector {
+            onStreamFinished: root.rule = Logic.ruleOnPower(text)
+        }
+    }
+
     Process {
         id: front
         property bool stale: false
+        // 0: this person's session. 3: another person's, or none. Anything else: no answer.
         command: ["timeout", "-k", "1", "10", "sh", "-c",
-            "session=$(loginctl show-seat seat0 --property=ActiveSession --value) && [ -n \"$session\" ] && person=$(loginctl show-session \"$session\" --property=User --value) && [ \"$person\" = \"$(id -u)\" ]"]
+            "session=$(loginctl show-seat seat0 --property=ActiveSession --value) || exit 1; [ -n \"$session\" ] || exit 3; person=$(loginctl show-session \"$session\" --property=User --value) && [ -n \"$person\" ] || exit 1; [ \"$person\" = \"$(id -u)\" ] || exit 3"]
         onExited: code => {
             if (front.stale) {
                 front.stale = false;
@@ -92,6 +115,8 @@ Singleton {
                 return;
             }
             root.here = code === 0 && seat.running;
+            if (code !== 0 && code !== 3 && seat.running)
+                lookAgain.restart();
         }
     }
 

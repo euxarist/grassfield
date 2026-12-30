@@ -190,27 +190,36 @@ locked() {
 # (systemd-inhibit --what=handle-lid-switch) is respected as logind does. Never before the lock is seen on every display: when the security
 # process did not answer, its stand-in is still locking, and a session that slept unlocked would show itself when the lid opens. The lid is looked
 # at last.
-# --no-ask-password: refused (an installation holds the sleep, another person is logged in), no authorization sheet waits behind the lock. It is
-# asked again every SLEEP_AGAIN seconds, all of the above looked at again, until the computer slept, the lid opened (or closed anew: the later
-# call then asks, not this one), or the choice changed.
+# --no-ask-password: refused (an installation holds the sleep), no authorization sheet waits behind the lock. Refused, not locked yet (the lock is
+# asked for again: it may have been told that a display was still there), or without an answer of the shell or of logind, all of it is done again
+# every SLEEP_AGAIN seconds, until the computer slept, the lid opened (or closed anew: the later call then asks, not this one), the choice is
+# another one, or logind sleeps by itself.
 sleep_if_chosen() {
-  local mine="$$.$RANDOM" action
+  local mine="$$.$RANDOM" choice action
   printf '%s\n' "$mine" >"$ASKED" 2>/dev/null || return 0
   while :; do
-    [[ $(lid_choice) == sleep ]] || return 0
+    choice=$(lid_choice)
+    [[ $choice == stay || $choice == auto ]] && return 0
     action=""
     [[ $(logind OnExternalPower) == true ]] && action=$(logind HandleLidSwitchExternalPower)
     [[ -n $action ]] || action=$(logind HandleLidSwitch)
-    [[ $action == ignore || $action == lock ]] || return 0
-    if [[ $(logind BlockInhibited) != *handle-lid-switch* ]] && locked; then
-      asked_here "$mine" && lid_closed && ! external_connected || return 0
-      timeout -k 1 30 systemctl --no-ask-password suspend 2>/dev/null && return 0
+    [[ -z $action || $action == ignore || $action == lock ]] || return 0
+    if [[ $choice == sleep && -n $action && $(logind BlockInhibited) != *handle-lid-switch* ]]; then
+      if locked; then
+        still_closed "$mine" || return 0
+        timeout -k 1 30 systemctl --no-ask-password suspend 2>/dev/null && return 0
+      else
+        still_closed "$mine" || return 0
+        lock_on_close
+      fi
     fi
     sleep "$SLEEP_AGAIN"
-    asked_here "$mine" && lid_closed && ! external_connected || return 0
+    still_closed "$mine" || return 0
   done
 }
-asked_here() { [[ $(head -n 1 "$ASKED" 2>/dev/null) == "$1" ]]; }
+still_closed() { # <the call>: the lid is closed since its close, and no external display is there
+  [[ $(head -n 1 "$ASKED" 2>/dev/null) == "$1" ]] && lid_closed && ! external_connected
+}
 
 # The panel the marker names, when it names one (anything else in the file names nothing).
 marked_panel() {
@@ -291,7 +300,7 @@ case ${1:-} in
     ;;
   opened)
     event opened
-    rm -f "$ASKED"
+    lid_closed || rm -f "$ASKED"
     decide
     ;;
   reconcile)

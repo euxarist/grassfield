@@ -190,13 +190,13 @@ ShellRoot {
     }
 
     // What a closed lid does (Settings > Battery, Q-170): the service starts with the session. grassfield-lid asks for the choice of the power
-    // source in use, "sleep", "stay" or "auto".
+    // source in use, "sleep", "stay" or "auto" ("" until the power source and the settings are known).
     readonly property bool lidHeld: LidChoice.held
     IpcHandler {
         target: "lid"
 
         function choice(): string {
-            return LidChoice.choice;
+            return LidChoice.answer;
         }
     }
 

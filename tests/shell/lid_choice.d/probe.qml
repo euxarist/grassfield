@@ -15,6 +15,7 @@ ShellRoot {
 
     property var failures: []
     property int stepAt: 0
+    property string before: ""
 
     function check(name: string, ok: bool): void {
         if (!ok)
@@ -83,7 +84,22 @@ ShellRoot {
                 root.lid.tOnPower = "sleep";
                 root.lid.tChoice = "sleep";
             }, 700],
-        [() => root.check("Sleep again: nothing is held: " + root.said(), !LidChoice.held && root.said().endsWith(" end")), 0],
+        [() => {
+                root.check("Sleep again: nothing is held: " + root.said(), !LidChoice.held && root.said().endsWith(" end"));
+                root.lid.tOnPower = "auto";
+                root.lid.tChoice = "stay";
+            }, 1500],
+        [() => {
+                root.check("Stay on on battery alone: held on the adapter already, where logind leaves the computer on", LidChoice.held && LidChoice.choice === "auto");
+                root.before = root.said();
+                root.lid.tOnBattery = true;
+            }, 700],
+        [() => {
+                root.check("unplugged: it never left: " + root.said(), LidChoice.held && root.said() === root.before);
+                root.lid.tOnBattery = false;
+                root.lid.tOnPower = "sleep";
+            }, 700],
+        [() => root.check("Sleep on the adapter: not held there: " + root.said(), !LidChoice.held && root.said().endsWith(" end")), 0],
         [() => root.lid.tOnPower = "stay", 700]
     ]
 

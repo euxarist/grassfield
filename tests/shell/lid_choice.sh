@@ -2,6 +2,7 @@
 # What closing the lid does (Settings > Battery, Q-170; docs/specs/security.md "Lid"): the real LidChoice (shell/services) offscreen, with
 # stand-ins for systemd-inhibit and for logind's answers (tests/shell/lid_choice.d/probe.qml).
 #  - logind's lock on the lid is held for "Stay on" alone, for the power source in use, and given back at once when either changes;
+#  - "Stay on" on battery alone is held on the adapter already, where logind leaves the computer on: unplugged, there is no time to take it;
 #  - and only while this person's session is the one on the screen: at the login screen or in another person's session it is given back;
 #  - it is the lid's lock and no other: sleep, idle and the power key are never held;
 #  - the choice said to grassfield-lid (IPC "lid choice") is the one for the power source in use;
@@ -34,7 +35,11 @@ python3 -I - "$tmp/cfg/services" <<'PY'
 import sys
 base = sys.argv[1]
 for name, old, new in (
-    ("LidChoice.qml", "Battery.present, Battery.onBattery, Settings.energyLidOnBattery, Settings.energyLidOnPower", "true, root.tOnBattery, root.tChoice, root.tOnPower"),
+    ("LidChoice.qml", "Logic.choice(Battery.present, Battery.onBattery, Settings.energyLidOnBattery, Settings.energyLidOnPower)",
+     "Logic.choice(true, root.tOnBattery, root.tChoice, root.tOnPower)"),
+    ("LidChoice.qml", "Logic.holds(Battery.present, Battery.onBattery, Settings.energyLidOnBattery, Settings.energyLidOnPower, ",
+     "Logic.holds(true, root.tOnBattery, root.tChoice, root.tOnPower, "),
+    ("LidChoice.qml", 'Settings.energyLidOnBattery === "stay" || Settings.energyLidOnPower === "stay"', 'root.tChoice === "stay" || root.tOnPower === "stay"'),
     ("LidChoice.qml", "    property bool held: false\n",
      "    property bool held: false\n    property bool tOnBattery: false\n    property string tChoice: \"sleep\"\n    property string tOnPower: \"sleep\"\n"),
     ("LidLogic.js", "var AGAIN_MS = 5000;", "var AGAIN_MS = 300;"),
@@ -68,6 +73,11 @@ cat >"$tmp/bin/gdbus" <<EOF
 [[ \$* == *"/org/freedesktop/login1/seat/seat0" ]] || exit 1
 echo "The name org.freedesktop.login1 is owned by :1.5"
 exec tail -n 0 -F "$tmp/seat" 2>/dev/null
+EOF
+# logind's own rule on the power adapter, as Omarchy sets it.
+cat >"$tmp/bin/busctl" <<EOF
+#!/bin/bash
+[[ \$* == *"HandleLidSwitchExternalPower HandleLidSwitch" ]] && printf 's "ignore"\ns "suspend"\n'
 EOF
 chmod +x "$tmp"/bin/*
 id -u >"$tmp/front"

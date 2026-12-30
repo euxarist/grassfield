@@ -13,6 +13,26 @@ TestCase {
         compare(Logic.choice(true, true, "auto", "stay"), "auto", "unplugged, the adapter's choice says nothing");
     }
 
+    // Taken before the adapter is unplugged, when it changes nothing meanwhile.
+    function test_theBatterysStayIsHeldAhead() {
+        verify(Logic.holds(true, true, "stay", "sleep", ""), "the source in use");
+        verify(Logic.holds(true, false, "sleep", "stay", ""));
+        verify(!Logic.holds(true, true, "sleep", "stay", "ignore"));
+        verify(Logic.holds(true, false, "stay", "auto", "ignore"));
+        verify(Logic.holds(true, false, "stay", "auto", "lock"));
+        for (const rule of ["suspend", "hibernate", "", undefined])
+            verify(!Logic.holds(true, false, "stay", "auto", rule), "logind would sleep on the adapter, or nobody knows: " + rule);
+        verify(!Logic.holds(true, false, "stay", "sleep", "ignore"), "Sleep on the adapter");
+        verify(!Logic.holds(false, false, "stay", "stay", "ignore"), "no battery: no such setting");
+    }
+
+    function test_logindsRuleOnTheAdapter() {
+        compare(Logic.ruleOnPower('s "ignore"\ns "suspend"\n'), "ignore");
+        compare(Logic.ruleOnPower('s ""\ns "suspend-then-hibernate"\n'), "suspend-then-hibernate", "without its own rule, the one of the battery");
+        for (const odd of ["", "s \"ignore\"", "Call failed: no such thing\n", undefined])
+            compare(Logic.ruleOnPower(odd), "", String(odd));
+    }
+
     // When to ask again whose session is on the screen: as gdbus writes it.
     function test_theSeatSaysWhoIsThere() {
         verify(Logic.seatMoved("The name org.freedesktop.login1 is owned by :1.5"));
