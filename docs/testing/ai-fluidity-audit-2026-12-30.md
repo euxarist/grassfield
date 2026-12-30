@@ -8,6 +8,7 @@
 | **Périmètre** | Demander, Dire, Agir, Pourquoi, les commandes de texte, l'écran, les fichiers, Garder, la dictée, Agent Usage, les réglages |
 | **Référentiel** | Cahier § 6.15, ADR-0094, `docs/specs/command-palette.md` § 3.8, `say.md`, `ask-services.md`, `act.md`, `text-commands.md` ; Omarchy 4.6.3 |
 | **Statut** | Constat et recommandation. Aucun code n'est modifié. |
+| **Suites** | Corrigés le même jour, après l'audit : IA-01, IA-03 et IA-04 (`tests/shell/search_ask.sh`, `search_explain.sh`, `search_say.sh`). La décision Q-174 ouvre la suite, après la 1.0 (`docs/release/1.0-plan.md` § 5). Le reste est ouvert. |
 
 ## 1. Verdict
 

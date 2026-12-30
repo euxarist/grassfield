@@ -175,6 +175,11 @@ has an answer.** This section first said that the two rows would not ship before
 8.1 and 8.2 are merged without waiting for the answer. Both services stay off by default, and if the answer is no, a later change takes them
 out. The other conditions stand: the dedicated security review, and Q-82.
 
+**Amended on 2026-12-30 (Q-174).** The owner extends that choice to what comes after the 1.0, when more than the typed question may go to the person's
+own Claude Code or Codex (`docs/release/1.0-plan.md` section 5): the work does not wait for the two companies, and a refusal **turns that service off**. So
+one place must be enough to turn a service off everywhere, and nothing else may depend on it. Nothing changes in what is sent today: only the typed
+question goes to a service (`docs/specs/ask-services.md` section 1). Each new kind of text needs its own decision, written here before its code, and R12.
+
 Act does not depend on it: the person runs their own agent. "Claude Code" is never a feature name; the feature is Ask / « Demander ».
 
 ### D-9. Delegated choices (integrator, R-0.2)
