@@ -83,7 +83,7 @@ function systemCommands(t, st, act, refuses) {
         sys("sys.emoji", t.emoji, t.emojiWords, ["emoji", "emoji and characters", "smiley", "symbol", "special characters", "accents", "émoji", "symbole", "caractères spéciaux"],
             "face-smiling", () => act.emoji(), true),
         // The phone's browser gives its camera, or the pages of a document (docs/specs/phone-camera.md).
-        sys("sys.phone.camera", t.phoneCamera, t.phoneCameraWords, ["phone camera", "webcam", "second camera", "iphone camera", "caméra du téléphone", "webcam"], "camera",
+        sys("sys.phone.camera", t.phoneCamera, t.phoneCameraWords, ["phone camera", "webcam", "second camera", "iphone camera", "caméra du téléphone"], "camera",
             () => act.phone("camera"), true),
         sys("sys.phone.scan", t.phoneScan, t.phoneScanWords, ["scan", "scanner", "scan a document", "document camera", "numériser", "scanner un document"], "document",
             () => act.phone("documents"), true),
