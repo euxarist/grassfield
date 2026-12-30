@@ -56,6 +56,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   shows it before anything is asked. A text that a password manager marks as secret is not read.
 - **Ask José… in Files, Preview, Terminal and Memos**: gives him the file or the text you selected, and nothing leaves before you ask. A file is read
   on this computer; its name and its place are given to no model. A text taken from Memos or Messages goes only to a model of this computer.
+- **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
+- **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
+- **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
 - **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
   what it hears is written in its own rules.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never

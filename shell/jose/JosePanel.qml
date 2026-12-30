@@ -30,12 +30,14 @@ FocusScope {
     Accessible.role: Accessible.Window
     Accessible.name: qsTr("José", "the name of the system's AI")
 
-    // Esc closes the microphone or stops an answer first, then folds.
+    // Esc closes the microphone or stops an answer, written or read aloud, first, then folds.
     Keys.onEscapePressed: {
         if (Jose.voice.phase === "listening")
             Jose.voice.stop();
         else if (Jose.waiting)
             Jose.stop();
+        else if (Jose.speaking)
+            Jose.quiet();
         else
             Popups.close();
     }

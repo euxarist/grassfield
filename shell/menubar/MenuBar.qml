@@ -2526,7 +2526,7 @@ Scope {
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showJose
-                            accessibleName: Jose.phase === "waiting" ? qsTr("José, waiting for an answer") : ready ? qsTr("José, answer ready") : qsTr("José", "the name of the system's AI")
+                            accessibleName: Jose.phase === "waiting" ? qsTr("José, waiting for an answer") : Jose.speaking ? qsTr("José, reading the answer aloud") : ready ? qsTr("José, answer ready") : qsTr("José", "the name of the system's AI")
                             active: win.isOpen("jose")
                             onActivated: win.popup("jose")
                             opensMenu: true

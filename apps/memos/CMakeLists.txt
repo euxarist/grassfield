@@ -46,6 +46,7 @@ if(GTest_FOUND)
     add_executable(memos-unit-tests
         ../../tests/unit/memos/tst_hyprframes.cpp
         ../../tests/unit/memos/tst_memosapp.cpp
+        ../../tests/unit/memos/tst_memosinstance.cpp src/memosinstance.h
         ../../tests/unit/memos/tst_memostore.cpp
         ../../tests/unit/memos/tst_memotrash.cpp
         ../../tests/unit/memos/tst_printdocument.cpp

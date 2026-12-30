@@ -94,9 +94,9 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | 8d | **La question de suite**, en mémoire seulement | un bouton l'efface, et la fin de la session aussi ; les questions d'avant partent avec la nouvelle, et c'est écrit | construit et essayé |
 | 9 | **Le texte sélectionné et la touche pour parler** | la liste des apps essayées est écrite, avec celles où cela ne marche pas | construit et essayé contre des outils factices (`docs/specs/jose.md` § 6) ; la liste des apps reste à faire sur une vraie session, et la relecture R12 |
 | 10 | **Fichiers, la Visionneuse, le Terminal** : interroger, résumer, expliquer une erreur, écrire une commande sans la lancer | aucune commande n'est lancée sans la personne | construit et essayé contre des outils factices, Mémos compris (`docs/specs/jose.md` § 7) ; reste à le voir dans les vraies apps, et la relecture R12 |
-| 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle | |
-| 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête | |
-| 13 | **La réponse à voix haute** | une voix française et une anglaise, locales | |
+| 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle | construit et essayé (ouvrir un dossier, écrire un mémo, préparer une capture ; `docs/specs/say.md` § 6), éteint tant qu'aucun modèle n'a passé la mesure : Qwen 3.5 4B a eu 91 le 30 décembre, la demande est réécrite et mesurée de nouveau. Les menus des autres apps restent fermés (67 sur 100) |
+| 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête | construit et essayé avec des heures données (`docs/specs/keep.md` § 4) ; reste une vraie mise en veille et un vrai écran |
+| 13 | **La réponse à voix haute** | une voix française et une anglaise, locales | construit et essayé avec les vraies voix, sans haut-parleur (`docs/specs/jose.md` § 8) ; reste à l'écouter sur une vraie machine |
 | 14 | **Les affaires de la personne** : Messages, Mémos, Le Fil, puis l'agenda | rien ne quitte l'ordinateur ; relecture de sécurité dédiée | |
 
 **Ce que cela coûte.** La 1.0 sort plus tard : la journée de preuve, les mesures de vitesse et les essais sur du matériel viennent après l'étape 14, ou après la dernière

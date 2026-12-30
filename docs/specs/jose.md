@@ -130,13 +130,30 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 
 Measured with `qwen3.5:4b` on 2026-12-30, five questions, by hand: 4 of the 5 were commands; 3 of them stood apart, one came without its marks and can only be copied with its sentence.
 
-## 8. Tests
+## 8. An answer read aloud (ADR-0113 D-10; `shell/jose/Aloud.qml`, `Aloud.js`)
+Off as shipped: Settings > Search > José, **Read Answers Aloud** (`jose.readAloud`). It is offered once `spd-say` is there; without it the row gives the line that installs speech-dispatcher and a voice, two optional packages.
+
+- **The voices of this computer**, those the person set for speech-dispatcher, in the language of the answer: French or English when its words say so, that of a translation, else the session's. Nothing is sent anywhere.
+- **Once the answer is whole**, sentence by sentence. The marks that lay a text out are not said, an address is said by its site, and a block of code is left to the screen.
+- **Only what José wrote**: never the text he was given, the passages he cites, or a list of actions.
+- **It stops at once**, in the middle of a word: Escape in the panel (before it folds), **Stop Reading** (the first button of the answer while it is said), another question, New Conversation, the microphone that opens, the switch, and the
+  lock. Folded, the panel lets him finish, and the menu bar's name says it to assistive technology.
+- **Not while the screen reader is on**: it says the answer already.
+- The text goes on the standard input of `spd-say`, never in its arguments, and no line begins with a sign: `!-!` would be an order to the voice system. When the voice fails, a sentence of the panel says so and the answer stays.
+- Limit: silence is asked of the voice system for whatever it is saying at that moment (`spd-say -S`), another program's sentence too.
+
+Verified on 2026-12-30 with speech-dispatcher 0.12.1 and espeak-ng 1.52 over a silent PipeWire output: a French and an English voice, one sentence after the other, silence 40 ms after it is asked. **Not verified**: how it sounds, on a real
+computer.
+
+## 10. Tests
 - `tests/unit/tst_jose.qml` (what goes with a question), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).
 - `tests/shell/search_ask.sh`, `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768; `JOSE_SHOTS=DIR` writes a picture of each.
 - `tests/shell/jose_key.sh`: the key, against stand-ins for wl-paste, the dictation tool and Ollama: a tap, a long press, a text that is new, one that is not, a password, and that nothing of them is in the log.
   `tests/shell/bindings_inprocess.sh`: what the binds send, with the shipped keys and with the person's own.
+- `tests/unit/tst_josealoud.qml` (what is said of an answer), `tests/shell/jose_aloud.sh`: an answer read aloud against a stand-in for `spd-say`: off as shipped, whole, stopped in every way, in two languages, not beside the screen
+  reader, a voice that fails; what the voice was asked, word for word.
 - `tests/shell/jose_apps.sh`: a file, the passages that go with a question and those an answer cites, a text command, what cannot be read, a command over a terminal, a memo; whole request bodies.
   The menus: `tests/unit/tst_filesbrowser.qml`, `tst_previewedit.qml`, `tst_terminalwindow.qml`, `tst_memos.qml`.
 - `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_overlayblur.qml`, `tst_popupkinds.qml`: the popup's own rules.

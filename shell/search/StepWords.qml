@@ -58,6 +58,16 @@ Singleton {
             tileNamedFmt: qsTr("Move %1: %2", "an app's name, then a place on the screen"), minimizeNamedFmt: qsTr("Minimize %1", "an app's name"),
             minimize: qsTr("Minimize Window"),
             calmTurnOn: qsTr("Turn Calm On"), calmTurnOff: qsTr("Turn Calm Off"), calmHour: qsTr("Calm for 1 Hour"), calmTomorrow: qsTr("Calm Until Tomorrow"),
-            nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off")
+            nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off"),
+            folderFmt: qsTr("Show %1", "a folder, opened in the file manager"),
+            folders: {
+                home: qsTr("Your Home Folder"), desktop: qsTr("Desktop", "a folder"), documents: qsTr("Documents", "a folder"), downloads: qsTr("Downloads", "a folder"),
+                pictures: qsTr("Pictures", "a folder"), music: qsTr("Music", "a folder"), videos: qsTr("Videos", "a folder"), trash: qsTr("Trash", "a folder")
+            },
+            memoFmt: qsTr("New Memo: “%1”", "%1: its text"),
+            captures: {
+                screen: qsTr("Capture the Screen…"), window: qsTr("Capture a Window…"), area: qsTr("Capture an Area…"), record: qsTr("Record the Screen…"),
+                color: qsTr("Pick Colour"), ruler: qsTr("Ruler"), draw: qsTr("Draw on Screen")
+            }
         })
 }

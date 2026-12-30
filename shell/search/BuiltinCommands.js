@@ -144,6 +144,12 @@ function stepTitle(t, step, name) {
         return t.openFmt.arg(name);
     case "settings":
         return t.settingsFmt.arg(name);
+    case "folder":
+        return t.folderFmt.arg(t.folders[step.value]);
+    case "memo":
+        return t.memoFmt.arg(step.value);
+    case "capture":
+        return t.captures[step.value];
     case "arrange":
         return t.arrangeFmt.arg(t.layouts[step.value]);
     case "minimize":

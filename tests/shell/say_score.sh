@@ -27,7 +27,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-score() { # MODE [SENTENCES] -> $status, $tmp/out
+score() { # MODE [SENTENCES] (SAY_APPS=1: with the actions in the apps) -> $status, $tmp/out
   python3 -I tests/shell/say_score.d/ollama.py "tests/fixtures/say/${2:-sentences}.json" "$tmp/$1${2:-}.log" "$1" >"$tmp/ready" &
   server=$!
   for _ in {1..100}; do [[ -s $tmp/ready ]] && break; sleep 0.05; done
@@ -55,6 +55,10 @@ score broken
 check "an action outside the list is refused, never run" 1 '"right":0,"of":100,"en":0,"fr":0,"wrong":0,"refused":100'
 score missing
 check "a missing model is an error" 2 "model 'x' not found"
+SAY_APPS=1 score right apps
+check "with the actions in the apps, a model that is right passes" 0 '"right":100,"of":100,"en":50,"fr":50,"wrong":0,"refused":0.*"passes":true'
+SAY_APPS=0 score right apps
+check "without them in the request, an answer that has one is refused" 1 '"passes":false'
 score right menus
 check "over the menus, a model that is right passes" 0 '"right":100,"of":100,"en":50,"fr":50,"wrong":0,"refused":0.*"passes":true'
 score wrong menus

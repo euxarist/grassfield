@@ -105,6 +105,8 @@ Singleton {
     readonly property var words: ({
             waiting: qsTr("Waiting for an answer…"),
             stop: qsTr("Stop"),
+            quiet: qsTr("Stop Reading", "a button: the answer is being read aloud"),
+            noVoice: qsTr("The answer could not be read aloud: no voice answered."),
             again: qsTr("Try Again"),
             copy: qsTr("Copy"),
             paste: qsTr("Paste"),
@@ -237,7 +239,11 @@ Singleton {
     Timer {
         id: holding
         interval: Tokens.joseHoldMs
-        onTriggered: microphone.start()
+        onTriggered: {
+            // The microphone does not hear José.
+            aloud.stop();
+            microphone.start();
+        }
     }
 
     readonly property alias voice: microphone
@@ -367,6 +373,7 @@ Singleton {
         e.room = Texts.room(what, text);
         e.brief = false;
         e.alone = true;
+        e.tongue = what === "translate" || what === "explain" ? to : "";
         root.leave(e);
     }
 
@@ -395,10 +402,13 @@ Singleton {
 
     function exchange(asked: string, act: bool): var {
         return {asked: asked, given: null, act: act, to: root.to, at: root.at, by: Models.local.by, place: root.place, state: "waiting", text: "", message: root.words.waiting,
-            actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked, brief: true, alone: false, room: 0, terminal: root.terminal, quotesTitle: "", quotes: [], command: ""};
+            actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked, brief: true, alone: false, room: 0, terminal: root.terminal, quotesTitle: "", quotes: [], command: "",
+            // The language of the answer when it is known ("" otherwise): a translation.
+            tongue: ""};
     }
 
     function begin(e: var): void {
+        aloud.stop();
         asker.drop();
         acting.forget();
         root.past = Logic.shown(root.past, root.last);
@@ -421,6 +431,7 @@ Singleton {
 
     // Puts the last exchange where it said, with what was said before to that same place.
     function put(): void {
+        aloud.stop();
         const e = root.last;
         const service = Models.serviceOf(e.to);
         const turns = e.alone ? [] : Logic.carried(root.past, e.at);
@@ -454,6 +465,31 @@ Singleton {
         const told = service !== null ? Models.serviceEndText(why, text === "", service.service) : Models.endText(why, text === "", Models.localPlace);
         root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong.arg(root.last.place), actions: actions, command: command,
             quotesTitle: cited.title, quotes: cited.quotes});
+        // The screen reader says the answer already. As it came: with the marks of its code, which is not said.
+        if (whole && root.readsAloud)
+            aloud.read(answer, root.last.tongue || Texts.written(text) || Texts.own(Qt.locale().name));
+    }
+
+    // ---- an answer read aloud (Aloud.qml): his own words, once they are all there. Never what he was given, never a list of actions --------------------------------------
+
+    readonly property bool readsAloud: Settings.joseReadAloud && !Settings.screenReader
+    onReadsAloudChanged: if (!root.readsAloud)
+        aloud.stop()
+    readonly property alias speaking: aloud.speaking
+    // The first button of the answer while it is said.
+    onSpeakingChanged: {
+        const others = (root.last?.actions ?? []).filter(a => a.id !== "quiet");
+        root.patch({actions: root.speaking ? [{id: "quiet", text: root.words.quiet}].concat(others) : others});
+    }
+
+    function quiet(): void {
+        aloud.stop();
+    }
+
+    Aloud {
+        id: aloud
+        onFailedChanged: if (failed)
+            root.note = root.words.noVoice
     }
 
     Asking {
@@ -520,6 +556,10 @@ Singleton {
             asker.stop();
             return;
         }
+        if (id === "quiet") {
+            root.quiet();
+            return;
+        }
         if (id === "copy" || id === "paste") {
             root.copiedBy = "copy";
             root.copy(e.text, id === "paste");
@@ -577,6 +617,7 @@ Singleton {
 
     // New Conversation: nothing of the last one is left.
     function clear(): void {
+        aloud.stop();
         asker.drop();
         acting.forget();
         root.past = [];
@@ -643,6 +684,7 @@ Singleton {
     function lockChanged(locked: bool): void {
         if (!locked)
             return;
+        aloud.stop();
         if (root.waiting) {
             asker.stop();
             root.patch({message: root.words.locked});

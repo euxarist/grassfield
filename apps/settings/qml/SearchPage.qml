@@ -116,6 +116,7 @@ SettingsPage {
         root.shown = true;
         root.findModels();
         root.findServices();
+        root.findVoice();
     }
     onServicesOnChanged: {
         if (root.shown)
@@ -185,12 +186,33 @@ SettingsPage {
         Accessible.ignored: true
     }
 
-    function copyRemedy(): void {
-        carrier.text = root.remedy;
+    function copyLine(line: string): void {
+        carrier.text = line;
         carrier.selectAll();
         carrier.copy();
         carrier.text = "";
+    }
+
+    function copyRemedy(): void {
+        root.copyLine(root.remedy);
         root.copied = true;
+    }
+
+    // The answers read aloud (ADR-0113 D-10, docs/specs/jose.md section 8): `spd-say` of speech-dispatcher, and a voice for it.
+    readonly property bool aloudOn: root.store.value("jose.readAloud") === true
+    readonly property string voiceLine: "grassland install speech-dispatcher espeak-ng"
+    property bool voice: false
+    property bool voiceCopied: false
+
+    function findVoice(): void {
+        root.voice = typeof root.backend?.hasCommand === "function" && root.backend.hasCommand("spd-say");
+    }
+
+    Timer {
+        interval: root.watchMs
+        repeat: true
+        running: root.voiceCopied && !root.voice && root.visible && Application.state === Qt.ApplicationActive
+        onTriggered: root.findVoice()
     }
 
     Timer {
@@ -328,6 +350,33 @@ SettingsPage {
             title: qsTr("Say what you want done")
             subtitle: root.model?.say === true ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.")
                 : qsTr("Not with this model: it did not pass the test for this, or was not tested. %1 passed.", "%1: a model's name").arg(root.found.sayWith)
+        }
+
+        SettingsRow {
+            place: "aloud"
+            visible: root.askOn || root.servicesOn !== ""
+            title: qsTr("Read Answers Aloud")
+            subtitle: !root.voice ? qsTr("This needs a voice, and none is installed. To install one, paste this line in a terminal: %1").arg(root.voiceLine)
+                : root.store.value("accessibility.screenReader") === true ? qsTr("Not while the screen reader is on: it reads them already.")
+                : qsTr("José reads each answer once it is whole, with a voice of this computer. Escape stops him.")
+
+            Button {
+                visible: !root.voice
+                push: true
+                text: root.voiceCopied ? qsTr("Copied") : qsTr("Copy")
+                Accessible.name: root.voiceCopied ? qsTr("Copied the line for the terminal") : qsTr("Copy the line for the terminal")
+                onClicked: {
+                    root.copyLine(root.voiceLine);
+                    root.voiceCopied = true;
+                }
+            }
+
+            Toggle {
+                visible: root.voice || root.aloudOn
+                accessibleName: qsTr("Read Answers Aloud")
+                checked: root.aloudOn
+                onToggled: c => root.store.set("jose.readAloud", c)
+            }
         }
 
         SettingsRow {

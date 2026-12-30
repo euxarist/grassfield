@@ -196,7 +196,7 @@ Scope {
             mediaAvailable: Media.available,
             playing: Media.playing,
             undo: Steps.undoable.map(r => root.describe(r.step)),
-            last: Steps.last.length <= StepsJs.MAX_STEPS ? Steps.last.map(s => root.describe(s)) : []
+            last: StepsJs.keepable(Steps.last) ? Steps.last.map(s => root.describe(s)) : []
         };
         const actSystem = {
             set: root.set,

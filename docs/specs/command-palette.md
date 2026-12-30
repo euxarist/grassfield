@@ -430,7 +430,7 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
 
 ### 3.9 Commands that set a state (built; ADR-0094 D-10)
 `Steps.js` (pure) holds the closed list of what Search may set; `Steps.qml` reads and sets the states through the functions Control
-Center, the menu bar and the Window menu call. A step is `{action, value}`, with nothing more in it but the window for the last three:
+Center, the menu bar and the Window menu call. A step is `{action, value}`, with nothing more in it but the window for `place`, `arrange` and `minimize`:
 
 | Action | Values | Offered when |
 |---|---|---|
@@ -445,6 +445,9 @@ Center, the menu bar and the Window menu call. A step is `{action, value}`, with
 | `place` | a place of the Window menu (`Minimized.tilePlaces`) | the plugin tiles |
 | `arrange` | an arrangement of the Window menu (`Minimized.arrangeLayouts`) | the plugin arranges |
 | `minimize` | `on` | always |
+| `folder` | `home`, `desktop`, `documents`, `downloads`, `pictures`, `music`, `videos`, `trash` | always; José's only (`docs/specs/say.md` section 6), as the two below |
+| `memo` | its text, 1 to 300 characters | Memos is installed |
+| `capture` | `screen`, `window`, `area`, `record`, `color`, `ruler`, `draw` | no capture, countdown or recording is under way |
 
 A window is named in one way: `window`, its address, or `app`, the id of a desktop entry, which means the window of that app used last (a
 minimized one only when all are). It is looked up when the step runs: a window that closed is dropped, never replaced by another.
@@ -480,7 +483,7 @@ minimized one only when all are). It is looked up when the step runs: a window t
     do the other windows it took, as long as they are still in it. A window that was in an arrangement goes back to its zone, but its former
     neighbours no longer come forward with it. The places come from the plugin's reply (`TilingLink.places`), read just before each step and
     before the undo; when it does not answer, there is nothing to put back;
-  - an app or a page that opened and a track that was skipped have no undo. Neither do the commands outside the closed list (Wi-Fi, Trash,
+  - an app, a page or a folder that opened, a track that was skipped, a new memo and the toolbar of the capture have no undo. Neither do the commands outside the closed list (Wi-Fi, Trash,
     power).
 - **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/unit/tst_windowtiling.qml`, `tests/shell/search_steps.sh` (the real services),
   `tests/shell/audio_dev_guard.sh`.

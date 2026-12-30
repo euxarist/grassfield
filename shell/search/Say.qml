@@ -97,6 +97,9 @@ Scope {
             several: qsTr("“%1” can be several apps: %2")
         })
 
+    // Whether the one that answers passed with the actions in Grassfield's apps too (Say.js APPS_PASSED).
+    readonly property bool inApps: Logic.appsPassed(root.service !== "" ? root.service : root.model)
+
     // Whether `text` is a request that can become a list.
     function wants(text: string): bool {
         return root.offered && Logic.asked(text) !== "";
@@ -111,7 +114,7 @@ Scope {
         root.forget();
         root.shown({id: root.levelId, title: text, subtitle: root.place, state: "waiting", message: root.words.choosing, actions: [{id: "stop", text: root.words.stop}]});
         root.sentence = text;
-        root.asked(root.service !== "" ? {kind: "typed", text: Logic.serviceText(text)} : {kind: "typed", text: text, body: Logic.body(root.model, text)});
+        root.asked(root.service !== "" ? {kind: "typed", text: Logic.serviceText(text, root.inApps)} : {kind: "typed", text: text, body: Logic.body(root.model, text, root.inApps)});
     }
 
     // The model's answer ended: `how` as LocalModel.js says it, `told` in a sentence.
@@ -123,7 +126,7 @@ Scope {
             root.changed({state: how === "stopped" ? "done" : "failed", message: told, actions: [{id: "again", text: root.words.again}]});
             return;
         }
-        let r = how !== "done" ? {bad: "too long"} : among.length > 0 ? Logic.readMenu(answer, among) : Logic.read(root.service !== "" ? Logic.unfenced(answer) : answer);
+        let r = how !== "done" ? {bad: "too long"} : among.length > 0 ? Logic.readMenu(answer, among) : Logic.read(root.service !== "" ? Logic.unfenced(answer) : answer, root.inApps ? root.sentence : undefined);
         if (r.command !== undefined) {
             root.offer(r.command);
             return;
@@ -143,7 +146,8 @@ Scope {
             pages: root.pages,
             front: root.front,
             volume: Steps.available("volume") ? Steps.state({action: "volume"}) : 0,
-            louder: root.louder
+            louder: root.louder,
+            inApps: root.inApps
         }));
     }
 
@@ -270,7 +274,7 @@ Scope {
                 text: root.lines(results.map(r => r.done ? root.describe(r.step) : root.words.failed.arg(root.describe(r.step)))),
                 message: all ? root.words.allDone : root.words.someDone,
                 // Done first: a second Return must not undo what the first one did.
-                actions: [{id: "done", text: root.words.done}].concat(back > 0 ? [{id: "undo", text: back > 1 ? root.words.undoAll : root.words.undo}] : [], all ? [{id: "keep", text: root.words.keep}] : [])
+                actions: [{id: "done", text: root.words.done}].concat(back > 0 ? [{id: "undo", text: back > 1 ? root.words.undoAll : root.words.undo}] : [], all && StepsJs.keepable(Steps.last) ? [{id: "keep", text: root.words.keep}] : [])
             });
         }
     }

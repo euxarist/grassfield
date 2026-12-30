@@ -27,7 +27,7 @@ them back their names:
 - **Grassfield finds the app itself** (`Steps.findApp`, Search's own ranking) from the person's word. No app, or two that match as well: the
   line says so, and nothing is run. A word to open that is no app's and is the name of a page of Settings shows that page ("open the display
   settings" often comes back as an app named "displays").
-- What comes out is a list of steps of section 3.9, each checked again by `Steps.valid` before it runs.
+- What comes out is a list of steps of section 3.9 of the palette, each checked again by `Steps.valid` before it runs.
 
 ## 3. How a model is measured
 `tests/fixtures/say/sentences.json` holds **100 sentences**, 50 in English and 50 in French, each with the steps it asks for; 16 of them ask
@@ -140,3 +140,35 @@ requests, as Search does. The threshold is the one of section 3: 95.
 
 Tests: `tests/unit/tst_searchsay.qml` (whole bodies, every refused answer); `tests/shell/search_say_menu.sh` (the real Search, curl and `MenuBridge` against stand-ins for
 Ollama and for the bridge: what each was told, what is refused, the lock, and the labels looked for in the log and in the shell's folders).
+
+## 6. In Grassfield's apps (ADR-0113 D-8)
+Three more actions of the closed list. **None deletes, sends or changes anything that is there, and none can be undone**: each line says so before Return.
+
+| Action | Value | What it does |
+|---|---|---|
+| `folder` | `home`, `desktop`, `documents`, `downloads`, `pictures`, `music`, `videos`, `trash` | shows that folder in the person's file manager (`gio open`); the folder is the one of the session, whatever its name |
+| `memo` | the text, 1 to 300 characters | opens a new memo that holds it (`docs/specs/memos.md`, MM22) |
+| `capture` | `screen`, `window`, `area`, `record`, `color`, `ruler`, `draw` | opens the toolbar of the capture in that mode, or that tool: **the person takes the picture**, José takes none (`docs/specs/capture-suite.md`) |
+
+- **A model of its own measure** (`Say.APPS_PASSED`). The request gains the names of the actions, two rules and a few examples (`Say.APP_INSTRUCTIONS`), and the form their values. Only a model that passed **both** sets below with this
+  longer request receives it; for every other one the request and the form stay, byte for byte, those of section 1.
+- **A memo holds the person's words.** What the model gives must stand in the sentence, in that order, whatever the case and the spaces; else the whole answer is refused. A model writes nothing of its own on the person's behalf.
+- "Open my pictures" can come back as an app nobody has: it is then the folder of that name.
+- **The words of a memo leave by the standard input** of `grassfield-memos --new`, never in its arguments, which every program of the session can read. When Memos fails, a notice gives the words back.
+- **Kept or by itself**: a list with a memo is not kept (the same words every time are no note), and neither a memo nor a capture runs by itself (`docs/specs/keep.md` section 4).
+- An agent (`docs/specs/act.md`) is offered none of the three.
+
+### Its measure
+`tests/fixtures/say/apps.json`: 100 sentences, 50 in English and 50 in French, 20 of them to refuse, written by an agent that had seen neither the request nor the code, and run **once**. The request was written with the 64 of
+`apps-practice.json`. A model passes with 95 on them, and with 95 again on the 100 of section 3, with the longer request.
+
+```
+SAY_APPS=1 SAY_SENTENCES=$PWD/tests/fixtures/say/apps.json scripts/dev/say-score.sh MODEL
+SAY_APPS=1 scripts/dev/say-score.sh MODEL
+```
+
+**No model has passed yet, so none is offered these three** (`Say.APPS_PASSED` is empty): Qwen 3.5 4B had 91 of 100 on 2026-12-30 with a first request (46 in English, 45 in French; 4 of the 9 would have run another action). What it missed: the
+French words of the tools (pipette, règle, entourer), a folder of another name shown as Documents, a note whose words name an action.
+
+Tests: `tests/unit/tst_searchsay.qml`, `tst_searchsteps.qml`; `tests/shell/jose_acts.sh` (the real actions and services against stand-ins for Memos and the file manager), `tests/shell/say_score.sh`;
+`tests/unit/tst_memos.qml`, `tests/unit/memos/tst_memosinstance.cpp`.

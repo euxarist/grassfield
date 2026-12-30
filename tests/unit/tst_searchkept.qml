@@ -75,6 +75,22 @@ TestCase {
     }
 
     // The Settings app cannot write one; a file the person imports can hold some, which wait like the others for the person to run them.
+    // When it runs by itself (When.js) stands beside the list, and only beside one that may; a file that is imported brings none.
+    function test_byItself() {
+        const dark = [{action: "appearance", value: "dark"}], when = {at: "08:30", days: [1, 2]};
+        const read = file(dark, {when: when});
+        verify(read.ok);
+        compare(read.data.kept[0].when, when);
+        compare(file(dark, {when: {display: "removed"}}).data.kept[0].when, {display: "removed"});
+        verify(file(dark).data.kept[0].when === undefined);
+        for (const bad of [null, {at: "8:30", days: [1]}, {at: "08:30", days: [1], run: "x"}, {display: "gone"}])
+            compare(file(dark, {when: bad}).reason, "when", JSON.stringify(bad));
+        compare(file(dark.concat([{action: "minimize", value: "on", front: true}]), {when: when}).reason, "when", "the window in front");
+        compare(file([{action: "media", value: "next"}], {when: when}).reason, "when");
+        const merged = CommandsFile.mergeImport(CommandsFile.empty(), read.data).data.kept[0];
+        compare(merged, {id: "kept.a", name: "Work mode", steps: dark}, "someone else's hour is not the person's");
+    }
+
     function test_ways() {
         const item = {id: "kept.a", name: "Work mode", steps: [{action: "mute", value: "on"}]};
         compare(CommandsFile.parseRequest(JSON.stringify({list: "kept", item: item})).reason, "list");

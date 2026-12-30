@@ -1529,6 +1529,12 @@ OPENS the Store's own confirmation, "Delete “App”?" with the app's Store nam
 default; no path of a hand-over calls `uninstall`, so any session-bus peer, a Flatpak included, can ask and nothing is removed
 until the user presses Delete in the Store (tst_storeoperations test_handOverOnlyOpensTheAlert).
 
+Grassfield Memos' session-bus name (ADR-0051 D-2; ADR-0113 D-8, **for the dedicated security review, R12**): `org.grassfield.Memos`, object /org/grassfield/Memos,
+two scriptable methods. `Activate(s token)` brings the memos forward. `NewMemo(s token, s text) → b` opens a memo that holds the text: at most 20000 characters, control characters
+dropped, inserted as plain text (never read as a form, so no remote image). It only adds: no memo is read, changed, deleted or answered with, and the reply is whether the memo is there.
+Any program of the session that reaches the bus can call it, as it could already open a window; a Flatpak app cannot, unless it was given that name. José writes there through
+`grassfield-memos --new`, which reads the text on its standard input: the arguments of a process are read by every other one (tst_memosinstance).
+
 Quickshell 0.3.1 `AuthFlow` (`/usr/lib/qt6/qml/Quickshell/Services/Polkit/quickshell-service-polkit.qmltypes`) exposes
 `message`, `iconName`, `actionId`, `cookie`, `identities`, `selectedIdentity`, `isResponseRequired`, `inputPrompt`,
 `responseVisible`, `supplementaryMessage`, `supplementaryIsError`, `isCompleted`, `isSuccessful`, `isCancelled`,

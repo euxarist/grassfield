@@ -234,6 +234,9 @@
       "codex": false
     }
   },
+  "jose": {
+    "readAloud": false
+  },
   "agents": {
     "enabled": false
   },

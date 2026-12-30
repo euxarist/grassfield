@@ -1311,6 +1311,8 @@ QtObject {
     readonly property int searchStepWindowWaitMs: 8000
     // estimate: how often that window is looked for, only during the wait [ref: docs/specs/command-palette.md; ADR-0094]
     readonly property int searchStepWindowPollMs: 100
+    // estimate: how long the displays stay as they are before a kept command that waits for one runs: a dock brings several, and after a sleep one can go and come back (keep.md section 4) [ref: docs/specs/keep.md; ADR-0113]
+    readonly property int searchDisplaySettleMs: 2000
     // estimate: the Actions list to the right edge of the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]

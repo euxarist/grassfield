@@ -17,6 +17,13 @@ TestCase {
             ok("calm", "on"), ok("calm", "off"), ok("calm", "hour"), ok("calm", "tomorrow"),
             ok("nightlight", "on"), ok("nightlight", "off"),
             ok("open", "org.test.Paper"), ok("settings", "wallpaper"),
+            ok("folder", "downloads"), ok("folder", "trash"), ok("memo", "milk, bread"), ok("capture", "window"), ok("capture", "draw"),
+            no("another folder", {action: "folder", value: "/etc"}),
+            no("a memo of nothing", {action: "memo", value: "  "}),
+            no("a memo of two lines", {action: "memo", value: "a\nb"}),
+            no("a book", {action: "memo", value: "x".repeat(301)}),
+            no("a memo that is no text", {action: "memo", value: 4}),
+            no("a capture that is sent", {action: "capture", value: "send"}),
             {tag: "place a window", step: {action: "place", value: "left", window: "55d0c0ffee"}, valid: true},
             {tag: "place an app's window", step: {action: "place", value: "top-right", app: "org.test.Paper"}, valid: true},
             {tag: "arrange", step: {action: "arrange", value: "left-right", window: "a1"}, valid: true},
@@ -51,6 +58,16 @@ TestCase {
 
     function test_valid(data) {
         compare(Steps.valid(data.step), data.valid);
+    }
+
+    // The words of a memo are for once: a list that writes one is not kept. What opens can be.
+    function test_keepable() {
+        const memo = {action: "memo", value: "milk"}, folder = {action: "folder", value: "downloads"};
+        verify(Steps.keepable([folder, {action: "mute", value: "on"}]));
+        verify(!Steps.keepable([folder, memo]));
+        verify(!Steps.keepable([]));
+        verify(!Steps.keepable(Array.from({length: Steps.MAX_STEPS + 1}, () => folder)));
+        verify(Steps.validKept(folder) && !Steps.validKept(memo));
     }
 
     function test_holds() {

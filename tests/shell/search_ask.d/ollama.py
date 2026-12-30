@@ -6,7 +6,7 @@ One line of JSON in LOG for each thing seen: {"at": "ollama" | "proxy" | "elsewh
 asker went away before the end of an answer. What the question holds chooses the answer: "turn into NAME" gives this program that name, "slow" says one word then waits, "redirect"
 answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle, "cite it" cites a passage that there is and one that there is not, "port 8080" says a command and what it does. A question that
 starts with "reason" is put to a model that reasons first, unless it is told not to, and has no room left for its answer; one that starts with "never stops" to a model that
-reasons whatever it is told; one that starts with "a tale" fills the room with its answer. The words of Explain (tests/shell/search_explain.sh) hold "slow" without starting with
+reasons whatever it is told; one that starts with "a tale" fills the room with its answer; one that starts with "aloud" gets three sentences and a block of code. The words of Explain (tests/shell/search_explain.sh) hold "slow" without starting with
 it: only "Snail" makes those wait, and "Sphinx" gives them no answer. `lo` brings the loopback up first (a new network namespace starts without it). Prints "ready" once the three listen.
 OLLAMA_STAND_IN_ALSO: more models that it has, their names with a comma between them.
 """
@@ -110,6 +110,12 @@ def handler(name):
                 for word in ("The person", " wants", " a lake."):
                     self.chunk("", thinking=word)
                 self.chunk("", True, done_reason="length")
+                self.wfile.write(b"0\r\n\r\n")
+                return
+            if prompt.startswith("aloud"):
+                for piece in ("Lakes are ", "**still**. The water", " is deep.\n\n```\nls\n```\nIt is cold in the winter."):
+                    self.chunk(piece)
+                self.chunk("", True)
                 self.wfile.write(b"0\r\n\r\n")
                 return
             self.chunk("Un **lac**")

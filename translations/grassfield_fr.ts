@@ -2494,6 +2494,13 @@
     </message>
 </context>
 <context>
+    <name>AppActions</name>
+    <message>
+        <source>The memo was not written</source>
+        <translation>Le mémo n’a pas été écrit</translation>
+    </message>
+</context>
+<context>
     <name>AppHistoryView</name>
     <message>
         <source>App History</source>
@@ -7163,6 +7170,32 @@
     <message>
         <source>new command</source>
         <translation>nouvelle commande</translation>
+    </message>
+</context>
+<context>
+    <name>ByItself</name>
+    <message>
+        <source>“%1” did not run</source>
+        <comment>%1: a command of the person&apos;s own</comment>
+        <translation>«&#xa0;%1&#xa0;» ne s’est pas lancée</translation>
+    </message>
+    <message>
+        <source>“%1” did not run</source>
+        <translation>«&#xa0;%1&#xa0;» ne s’est pas lancée</translation>
+    </message>
+    <message>
+        <source>“%1” ran by itself</source>
+        <comment>%1: a command of the person&apos;s own</comment>
+        <translation>«&#xa0;%1&#xa0;» s’est lancée toute seule</translation>
+    </message>
+    <message>
+        <source>%1. Click to undo.</source>
+        <comment>%1: what it did</comment>
+        <translation>%1. Cliquez pour annuler.</translation>
+    </message>
+    <message>
+        <source>“%1” ran by itself</source>
+        <translation>«&#xa0;%1&#xa0;» s’est lancée toute seule</translation>
     </message>
 </context>
 <context>
@@ -20572,6 +20605,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Arrêter</translation>
     </message>
     <message>
+        <source>Stop Reading</source>
+        <comment>a button: the answer is being read aloud</comment>
+        <translation>Arrêter la lecture</translation>
+    </message>
+    <message>
+        <source>The answer could not be read aloud: no voice answered.</source>
+        <translation>La réponse n’a pas pu être lue à voix haute&#xa0;: aucune voix n’a répondu.</translation>
+    </message>
+    <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
     </message>
@@ -20819,6 +20861,47 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>Kept</name>
     <message>
+        <source>Every day at %1</source>
+        <comment>%1: a time</comment>
+        <translation>Tous les jours à %1</translation>
+    </message>
+    <message>
+        <source>Monday to Friday at %1</source>
+        <comment>%1: a time</comment>
+        <translation>Du lundi au vendredi à %1</translation>
+    </message>
+    <message>
+        <source>Saturday and Sunday at %1</source>
+        <comment>%1: a time</comment>
+        <translation>Le samedi et le dimanche à %1</translation>
+    </message>
+    <message>
+        <source>%1 at %2</source>
+        <comment>%1: days of the week, %2: a time</comment>
+        <translation>%1 à %2</translation>
+    </message>
+    <message>
+        <source>When a display is connected</source>
+        <translation>Quand un écran est branché</translation>
+    </message>
+    <message>
+        <source>When a display is disconnected</source>
+        <translation>Quand un écran est débranché</translation>
+    </message>
+    <message>
+        <source>Run “%1”: %2</source>
+        <comment>%1: a command of the person&apos;s own, %2: when</comment>
+        <translation>Lancer «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Type a time and its days, or “display connected”</source>
+        <translation>Tapez une heure et ses jours, ou «&#xa0;écran branché&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Not understood. Try “Monday to Friday at 8:30”</source>
+        <translation>Pas compris. Essayez «&#xa0;du lundi au vendredi à 8:30&#xa0;»</translation>
+    </message>
+    <message>
         <source>Type a name for this command</source>
         <translation>Donnez un nom à cette commande</translation>
     </message>
@@ -20859,6 +20942,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
     </message>
     <message>
+        <source>runs by itself</source>
+        <translation>se lance toute seule</translation>
+    </message>
+    <message>
+        <source>automation</source>
+        <translation>automatisation</translation>
+    </message>
+    <message>
+        <source>schedule</source>
+        <translation>programmation</translation>
+    </message>
+    <message>
         <source>Bring Back “%1”</source>
         <comment>%1: the name of a command just deleted</comment>
         <translation>Rétablir «&#xa0;%1&#xa0;»</translation>
@@ -20870,6 +20965,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Rename…</source>
         <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Change When It Runs…</source>
+        <translation>Changer quand elle se lance…</translation>
+    </message>
+    <message>
+        <source>Run by Itself…</source>
+        <translation>Lancer toute seule…</translation>
+    </message>
+    <message>
+        <source>Stop Running by Itself</source>
+        <translation>Ne plus lancer toute seule</translation>
     </message>
     <message>
         <source>Delete Command</source>
@@ -22926,6 +23033,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José</translation>
     </message>
     <message>
+        <source>Read Answers Aloud</source>
+        <translation>Lire les réponses à voix haute</translation>
+    </message>
+    <message>
+        <source>josé voice speech read out loud listen</source>
+        <translation>josé voix parole lire tout haut écouter</translation>
+    </message>
+    <message>
         <source>Change My Password</source>
         <translation>Changer mon mot de passe</translation>
     </message>
@@ -24109,6 +24224,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>José</source>
         <comment>the name of the system&apos;s AI</comment>
         <translation>José</translation>
+    </message>
+    <message>
+        <source>José, reading the answer aloud</source>
+        <translation>José, lit la réponse à voix haute</translation>
     </message>
     <message>
         <source>: answer ready</source>
@@ -28616,6 +28735,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Garder de courtes notes sur le bureau.</translation>
     </message>
     <message>
+        <source>Open a memo that holds the text read on the standard input.</source>
+        <translation>Ouvre un mémo qui contient le texte lu sur l’entrée standard.</translation>
+    </message>
+    <message>
         <source>Edit and annotate a screenshot</source>
         <translation>Modifier et annoter une capture d’écran</translation>
     </message>
@@ -30183,6 +30306,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce fichier</translation>
     </message>
     <message>
+        <source>When It Runs</source>
+        <comment>a command that runs by itself</comment>
+        <translation>Quand elle se lance</translation>
+    </message>
+    <message>
         <source>Calls</source>
         <comment>the results&apos; group of the people and the numbers to call</comment>
         <translation>Appels</translation>
@@ -30333,6 +30461,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Search in Files</source>
         <translation>Rechercher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>It runs by itself from now on. Press Tab on it to change that or to stop it</source>
+        <translation>Elle se lance désormais toute seule. Appuyez sur Tab dessus pour changer cela ou pour l’arrêter</translation>
     </message>
     <message>
         <source>Kept. Type its name here to run it again, or press Tab to give it a keyboard shortcut</source>
@@ -30505,6 +30637,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Your questions go through a program that can’t be named, and that may send them to another computer.</source>
         <translation>Vos questions passent par un programme impossible à nommer, qui peut les envoyer à un autre ordinateur.</translation>
+    </message>
+    <message>
+        <source>Read Answers Aloud</source>
+        <translation>Lire les réponses à voix haute</translation>
+    </message>
+    <message>
+        <source>This needs a voice, and none is installed. To install one, paste this line in a terminal: %1</source>
+        <translation>Il faut une voix, et aucune n’est installée. Pour en installer une, collez cette ligne dans un terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Not while the screen reader is on: it reads them already.</source>
+        <translation>Pas tant que le lecteur d’écran est allumé&#xa0;: il les lit déjà.</translation>
+    </message>
+    <message>
+        <source>José reads each answer once it is whole, with a voice of this computer. Escape stops him.</source>
+        <translation>José lit chaque réponse une fois qu’elle est entière, avec une voix de cet ordinateur. Échap l’arrête.</translation>
     </message>
     <message>
         <source>Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1</source>
@@ -30837,8 +30985,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Presse-papiers</translation>
     </message>
     <message>
+        <source>When It Runs</source>
+        <comment>a command that runs by itself</comment>
+        <translation>Quand elle se lance</translation>
+    </message>
+    <message>
         <source>Type to search the clipboard history</source>
         <translation>Tapez pour rechercher dans l’historique du presse-papiers</translation>
+    </message>
+    <message>
+        <source>Return keeps this time, Escape does not</source>
+        <translation>Retour garde cette heure, Échap non</translation>
     </message>
     <message>
         <source>Type to search apps, files, calculations and commands</source>
@@ -34086,6 +34243,83 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Turn Night Light Off</source>
         <translation>Désactiver l’éclairage nocturne</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <comment>a folder, opened in the file manager</comment>
+        <translation>Afficher %1</translation>
+    </message>
+    <message>
+        <source>Your Home Folder</source>
+        <translation>Dossier personnel</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <comment>a folder</comment>
+        <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <comment>a folder</comment>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <comment>a folder</comment>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <comment>a folder</comment>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <comment>a folder</comment>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <comment>a folder</comment>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Trash</source>
+        <comment>a folder</comment>
+        <translation>Corbeille</translation>
+    </message>
+    <message>
+        <source>New Memo: “%1”</source>
+        <comment>%1: its text</comment>
+        <translation>Nouveau mémo&#xa0;: «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Capture the Screen…</source>
+        <translation>Capturer l’écran…</translation>
+    </message>
+    <message>
+        <source>Capture a Window…</source>
+        <translation>Capturer une fenêtre…</translation>
+    </message>
+    <message>
+        <source>Capture an Area…</source>
+        <translation>Capturer une zone…</translation>
+    </message>
+    <message>
+        <source>Record the Screen…</source>
+        <translation>Enregistrer l’écran…</translation>
+    </message>
+    <message>
+        <source>Pick Colour</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>Ruler</source>
+        <translation>Règle</translation>
+    </message>
+    <message>
+        <source>Draw on Screen</source>
+        <translation>Annoter l’écran</translation>
     </message>
 </context>
 <context>

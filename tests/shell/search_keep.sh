@@ -28,7 +28,7 @@ printf '[Desktop Entry]\nType=Application\nName=Paper\nExec=%s/bin/open-paper\n'
 printf '#!/bin/sh\necho "opened Paper" >>"$RAN"\n' >"$tmp/bin/open-paper"
 chmod +x "$tmp"/bin/*
 
-# The four parts share nothing, so they run at the same time. start PART, then ended PART LABEL.
+# The five parts share nothing, so they run at the same time. start PART, then ended PART LABEL.
 start() {
   mkdir -p "$tmp/$1/home" "$tmp/$1/config" "$tmp/$1/state"
   mkdir -pm 700 "$tmp/$1/cache" "$rt/$1"
@@ -48,7 +48,14 @@ ended() {
   fi
 }
 
-mkdir -p "$tmp/read/config" "$tmp/bad/config" "$tmp/keys/config"
+mkdir -p "$tmp/read/config" "$tmp/bad/config" "$tmp/keys/config" "$tmp/itself/config"
+cat >"$tmp/itself/config/commands.json" <<'J'
+{"v": 1, "kept": [
+  {"id": "kept.a", "name": "Evening", "steps": [{"action": "appearance", "value": "dark"}]},
+  {"id": "kept.b", "name": "Front", "steps": [{"action": "minimize", "value": "on", "front": true}]},
+  {"id": "kept.c", "name": "Desk", "when": {"display": "connected"}, "steps": [{"action": "appearance", "value": "dark"}, {"action": "settings", "value": "sound"}]},
+  {"id": "kept.d", "name": "Gone app", "when": {"display": "connected"}, "steps": [{"action": "appearance", "value": "light"}, {"action": "open", "value": "org.test.Gone"}]}]}
+J
 cat >"$tmp/keys/config/commands.json" <<'J'
 {"v": 1, "kept": [
   {"id": "kept.a", "name": "Work mode", "steps": [{"action": "appearance", "value": "dark"}]},
@@ -77,7 +84,7 @@ cat >"$tmp/read/config/commands.json" <<'J'
 J
 printf '{"v": 1, "kept": [{"id": "kept.a", "name": "Clean", "steps": [{"action": "run", "value": "rm"}]}]}\n' >"$tmp/bad/config/commands.json"
 before=$(sha256sum <"$tmp/bad/config/commands.json")
-for part in make read bad keys; do start "$part" & done
+for part in make read bad keys itself; do start "$part" & done
 wait
 
 ended make "a list that ran is kept, run again, renamed and deleted"
@@ -106,6 +113,7 @@ else
   echo "FAIL: search_keep: the shortcuts: $(cat "$tmp/keys/config/shortcuts.lua")"
   fail=1
 fi
+ended itself "a command runs by itself at its hour or with a display, says so with a way back, and never under the lock, late, or twice"
 ended bad "an action that is not in the list refuses the file, which stays as it is"
 [[ $(sha256sum <"$tmp/bad/config/commands.json") == "$before" ]] || { echo "FAIL: search_keep: the person's file changed"; fail=1; }
 exit $fail

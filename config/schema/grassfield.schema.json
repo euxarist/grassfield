@@ -1902,6 +1902,18 @@
         }
       }
     },
+    "jose": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "José, the system's AI (ADR-0113, docs/specs/jose.md).",
+      "properties": {
+        "readAloud": {
+          "type": "boolean",
+          "default": false,
+          "description": "José's answers are read aloud once they are whole, by the voices of this computer (speech-dispatcher; Settings > Search > José)."
+        }
+      }
+    },
     "agents": {
       "type": "object",
       "additionalProperties": false,

@@ -54,8 +54,9 @@ TestCase {
             property int asked: 0
             signal finished(string tag, bool ok, string output)
             property bool installed: false
+            property bool voice: false
             function hasCommand(name: string): bool {
-                return name === "ollama" && installed;
+                return name === "ollama" && installed || name === "spd-say" && voice;
             }
             function askShellForModels(tag: string): void {
                 const a = answers[Math.min(asked, answers.length - 1)];
@@ -124,6 +125,34 @@ TestCase {
         const old = make([twoModels]);
         tryVerify(() => row(old, "Model").visible);
         verify(!row(old, "Say what you want done").visible, "a shell that does not say it");
+    }
+
+    // The answers read aloud (ADR-0113 D-10): off as shipped, offered once there is a voice; without one, the line that installs it.
+    function test_readAloud() {
+        const t = make([twoModels]);
+        const aloud = () => row(t, "Read Answers Aloud");
+        verify(aloud().visible);
+        verify(aloud().subtitle.endsWith("grassland install speech-dispatcher espeak-ng"), aloud().subtitle);
+        const toggle = named(t.page.contentItem, "Read Answers Aloud");
+        verify(!toggle.visible && !toggle.checked, "no switch that would do nothing");
+        t.page.watchMs = 10;
+        const copy = find(aloud(), i => i.push === true && i.text !== undefined);
+        verify(copy.visible);
+        copy.clicked();
+        compare(t.page.voiceCopied, true);
+        t.backend.voice = true;
+        t.page.findVoice();
+        tryVerify(() => toggle.visible);
+        verify(!copy.visible);
+        verify(aloud().subtitle.indexOf("Escape stops him") > 0);
+        toggle.toggled(true);
+        compare(last(t.store), {"jose.readAloud": true});
+        t.store.set("accessibility.screenReader", true);
+        verify(aloud().subtitle.indexOf("screen reader is on") > 0);
+        t.store.set("search.localModel.enabled", false);
+        verify(!aloud().visible, "nobody answers");
+        t.store.set("search.askServices.claude", true);
+        verify(aloud().visible, "a service does");
     }
 
     function test_askSwitch() {

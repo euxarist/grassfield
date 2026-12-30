@@ -63,6 +63,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Interroger José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné, et rien ne part avant
   votre question. Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte pris dans les Mémos ou
   dans Messages ne va qu'à un modèle de cet ordinateur.
+- **Un mémo que vous demandez à José d'écrire** : va de lui aux Mémos sur cet ordinateur, et y est gardé comme les autres.
+- **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
+  n'est interrogé quand elle se lance.
+- **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.
 - **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit.
   Où cet outil envoie ce qu'il entend est écrit dans ses propres règles.
 - **Notifications** : les 200 dernières, sept jours au plus, avec leur texte. Le texte des notifications venues de votre téléphone n'est

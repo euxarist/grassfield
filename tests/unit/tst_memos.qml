@@ -797,6 +797,23 @@ TestCase {
         compare(m.backend.quits, 1);
     }
 
+    // A memo written by José (docs/specs/memos.md, New Memo from the shell): an empty one that is open takes the text, else a new one; as it is, and saved.
+    function test_aMemoWithItsText() {
+        const m = makeMain([{id: "a", color: "yellow", html: "<p>one</p>", width: 240, height: 200, collapsed: false, translucent: false}]);
+        verify(m.main.newMemoWith("Buy <b>milk</b>\nand bread"));
+        compare(m.main.windows.length, 2);
+        const inserted = () => m.backend.formatter.calls.filter(c => c.name === "insert").map(c => [c.args[0], c.args[3]]);
+        compare(inserted(), [[m.main.windows[1].editor.textDocument, "Buy <b>milk</b>\nand bread"]], "into the new memo, as plain text");
+        verify(m.main.newMemoWith("Second"));
+        compare(m.main.windows.length, 2, "an empty memo that is open takes it (the fake writes nothing into one)");
+        compare(inserted().length, 2);
+        compare(inserted()[1][0], m.main.windows[1].editor.textDocument);
+        m.backend.refusal = "newer";
+        verify(!m.main.newMemoWith("Third"), "a store that cannot be written takes none");
+        compare(m.main.windows.length, 2);
+        cleanupMain(m);
+    }
+
     // M3: New Memo near a memo waits for the frames (where the front memo is now); with none it opens at once.
     function test_newMemoWaitsForTheFrames() {
         const m = makeMain([{id: "a", color: "yellow", html: "", width: 240, height: 200, collapsed: false, translucent: false}]);

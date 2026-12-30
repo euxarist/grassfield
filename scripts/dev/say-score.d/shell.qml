@@ -16,6 +16,8 @@ ShellRoot {
     readonly property int volume: 50
     readonly property int louder: 10
     property var data: null
+    // The request with the actions in Grassfield's apps (docs/specs/say.md section 6): asked for, or what José would send with this model.
+    readonly property bool withApps: Quickshell.env("SAY_APPS") === "1" || Quickshell.env("SAY_APPS") !== "0" && Say.appsPassed(service !== "" ? service : model)
     property int index: 0
     // {en: [right, all], fr: [right, all]}, the answers of another form (what Search refuses), and the time of each answer.
     property var score: ({en: [0, 0], fr: [0, 0]})
@@ -41,7 +43,7 @@ ShellRoot {
         }
         const s = data.sentences[index];
         const started = Date.now();
-        put(service !== "" ? Say.serviceText(Say.sentence(s.say)) : Say.body(model, Say.sentence(s.say)), answer => {
+        put(service !== "" ? Say.serviceText(Say.sentence(s.say), withApps) : Say.body(model, Say.sentence(s.say), withApps), answer => {
             if (data.menus !== undefined) {
                 firsts.push({sentence: s, answer: answer, ms: Date.now() - started});
             } else {
@@ -166,15 +168,23 @@ ShellRoot {
         return name === "volume up" ? "volume " + (volume + louder) : name === "volume down" ? "volume " + (volume - louder) : name;
     }
 
+    // The words of a memo are right with a word or three more than what was asked ("that", "to"): the person reads them before they are written. Then they count as asked.
+    function memoed(got: string, want: var): string {
+        if (!got.startsWith("memo "))
+            return got;
+        const plain = t => t.toLowerCase().replace(/[\s.,;:!«»"“”]+/g, " ").trim();
+        return want.find(w => w.startsWith("memo ") && plain(got).indexOf(plain(w.slice(5))) >= 0 && plain(got).split(" ").length <= plain(w).split(" ").length + 3) ?? got;
+    }
+
     function judge(s: var, answer: string): void {
-        const said = Say.read(answer);
+        const said = Say.read(answer, withApps ? Say.sentence(s.say) : undefined);
         // The ranking keeps what it read of an app by its id and name: "Firefox" is not described the same way in both languages.
         const apps = data.apps[s.lang].map(a => Object.assign({}, a, {id: a.id + "@" + s.lang}));
-        const steps = said.actions !== undefined ? Say.steps(said.actions, {apps: apps, front: "f", volume: volume, louder: louder}) : [];
+        const steps = said.actions !== undefined ? Say.steps(said.actions, {apps: apps, front: "f", volume: volume, louder: louder, inApps: withApps}) : [];
         const unknown = steps.filter(r => r.step === undefined);
         // Search runs nothing when one app is not found: the sentence is then missed, but nothing wrong happened.
-        const got = unknown.length > 0 ? [] : steps.map(r => text(r.step));
         const want = s.steps.map(wanted);
+        const got = unknown.length > 0 ? [] : steps.map(r => memoed(text(r.step), want));
         const right = unknown.length === 0 && got.slice().sort().join("; ") === want.slice().sort().join("; ") && said.bad === undefined;
         count(s, right, said, got.length > 0, said.bad !== undefined ? "refused: " + said.bad : unknown.length > 0 ? "no app for: " + unknown.map(r => r.word).join(", ") : got.join("; ") || "nothing",
             want.join("; ") || "nothing");

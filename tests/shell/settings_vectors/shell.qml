@@ -137,6 +137,7 @@ ShellRoot {
             "search.localModel.model": "searchLocalModelModel",
             "search.askServices.claude": "searchAskServicesClaude",
             "search.askServices.codex": "searchAskServicesCodex",
+            "jose.readAloud": "joseReadAloud",
             "agents.enabled": "agentsEnabled",
             "screensaver.idleMinutes": "screenSaverIdleMinutes",
             "screensaver.kind": "screenSaverKind",

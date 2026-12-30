@@ -19,7 +19,11 @@ const ACTIONS = {
     settings: {values: Ui.SearchIndex.pages().concat(Ui.SearchIndex.places()).map(p => p.id)},
     place: {values: Minimized.tilePlaces, window: true},
     arrange: {values: Minimized.arrangeLayouts, window: true},
-    minimize: {values: ["on"], window: true}
+    minimize: {values: ["on"], window: true},
+    // In Grassfield's own apps (ADR-0113 D-8). None of them deletes or sends, and none can be put back: a window opened, a memo is there.
+    folder: {values: ["home", "desktop", "documents", "downloads", "pictures", "music", "videos", "trash"]},
+    memo: {text: 300}, // a new memo with these words, the person's own
+    capture: {values: ["screen", "window", "area", "record", "color", "ruler", "draw"]} // the tool opens: the person takes the picture
 };
 
 function isAppId(id) {
@@ -43,6 +47,8 @@ function valid(step) {
         return false;
     if (a.app)
         return isAppId(step.value);
+    if (a.text !== undefined)
+        return typeof step.value === "string" && step.value.trim() !== "" && step.value.length <= a.text && !/[\u0000-\u001f\u007f-\u009f]/.test(step.value);
     if (a.values !== undefined)
         return a.values.indexOf(step.value) >= 0;
     return Number.isInteger(step.value) && step.value >= a.min && step.value <= a.max;
@@ -53,12 +59,17 @@ function valid(step) {
 // More steps than this are not one command.
 const MAX_STEPS = 8;
 
+// Whether a list can be kept: not one that writes a memo, whose words are for once.
+function keepable(steps) {
+    return steps.length > 0 && steps.length <= MAX_STEPS && steps.every(s => ACTIONS[s.action].text === undefined);
+}
+
 // A step as commands.json holds it: a window has no address there, it is the app's, or the one in front when the command runs.
 function validKept(step) {
     if (step === null || typeof step !== "object" || Array.isArray(step))
         return false;
     if (step.front === undefined)
-        return step.window === undefined && valid(step);
+        return step.window === undefined && valid(step) && keepable([step]);
     return step.front === true && step.window === undefined && step.app === undefined && Object.keys(step).length === 3 && valid({action: step.action, value: step.value, window: "0"});
 }
 
@@ -170,9 +181,9 @@ function windowAsked(query, t, open) {
 // output its sound back)}. `before` and `after` are its state (Steps.qml `state`) read around it; for a window that is placed or arranged,
 // `before` is where every window was (WindowTiling.parsePlaces), null when it could not be read.
 
-// Whether a step can be put back at all: an app that opened, a page and another track cannot.
+// Whether a step can be put back at all: what opened, a memo and another track cannot.
 function undoable(step) {
-    return step.action !== "open" && step.action !== "settings" && !(step.action === "media" && (step.value === "next" || step.value === "previous"));
+    return ["open", "settings", "folder", "memo", "capture"].indexOf(step.action) < 0 && !(step.action === "media" && (step.value === "next" || step.value === "previous"));
 }
 
 // Whether the undo of `record` has something to put back: it can be, what was there is known, and it was another state.

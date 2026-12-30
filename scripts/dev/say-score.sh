@@ -3,12 +3,14 @@
 # and English, sent to the Ollama of this computer with the very request and the very checks of Search (shell/search/Say.js). It
 # prints each sentence the model missed and one RESULT line. Nothing is run and nothing is changed: the answers are only compared.
 # Usage: scripts/dev/say-score.sh MODEL        a name of `ollama list`; exits 0 when the model passes, 1 when it does not, 2 on an error
+#        SAY_APPS=1 scripts/dev/say-score.sh …  the request with the actions in Grassfield's apps (docs/specs/say.md section 6), whatever the model passed with; its
+#                                               100 sentences are SAY_SENTENCES=tests/fixtures/say/apps.json, and the first 100 count again with it
 #        scripts/dev/say-score.sh claude|codex  the same sentences to the service, through grassfield-ask: they leave this computer, and
 #                                               the hundred questions count on the account. It stops when the account is refused.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 if [[ $# != 1 ]]; then
-  sed -n '2,8p' "$0" | cut -c3-
+  sed -n '2,10p' "$0" | cut -c3-
   exit 2
 fi
 command -v qs >/dev/null || { echo "say-score: Quickshell (qs) is not installed" >&2; exit 2; }

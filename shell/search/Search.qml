@@ -432,7 +432,9 @@ Scope {
     }
 
     // While the person names the list of actions they keep, the field holds the name and the only row is what Return does.
-    readonly property bool naming: keeper.naming !== null
+    // The same field asks when a kept command runs by itself.
+    readonly property bool naming: keeper.asking
+    readonly property bool timing: keeper.timing !== null
 
     // While a part of the screen or a file is shown, the field asks about it, and the only row is that question.
     readonly property bool asking: about.holding || askingFile
@@ -675,7 +677,7 @@ Scope {
         if (naming) {
             typedCommand = null;
             chips = [];
-            groups = [{id: "keep", title: qsTr("New Command"), items: [keeper.row(query)]}];
+            groups = [{id: "keep", title: timing ? qsTr("When It Runs", "a command that runs by itself") : qsTr("New Command"), items: [keeper.row(query)]}];
             setResults(groups[0].items.map(it => Object.assign({groupId: "keep"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "keep"}]);
             selected = 0;
             return;
@@ -1245,6 +1247,14 @@ Scope {
                 Apps.searchWeb(query.trim());
             return;
         case "keep":
+            if (timing) {
+                const timed = keeper.timing.name;
+                if (keeper.saveTime(query)) {
+                    showQuery(timed);
+                    say(qsTr("It runs by itself from now on. Press Tab on it to change that or to stop it"), true);
+                }
+                return;
+            }
             const name = keeper.save(query);
             if (name !== "") {
                 showQuery(name);

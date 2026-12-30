@@ -138,7 +138,8 @@ TestCase {
     // Every name and value of the instructions and of the schema is one Steps.js takes, and none is missing.
     function test_theListIsTheClosedList() {
         const known = Object.keys(Say.VALUES).concat(["open"]).sort();
-        compare(known, Object.keys(Steps.ACTIONS).sort());
+        const inApps = Object.keys(Say.APP_VALUES).concat(["memo"]);
+        compare(known.concat(inApps).sort(), Object.keys(Steps.ACTIONS).sort());
         for (const action of Object.keys(Say.VALUES)) {
             verify(Say.INSTRUCTIONS.indexOf("\n- " + action) >= 0, action);
             for (const value of Say.VALUES[action]) {
@@ -150,6 +151,56 @@ TestCase {
         for (const never of ["shutdown", "restart", "lock", "trash", "wifi on", "delete", "send", "run"])
             verify(!new RegExp("\n- " + never).test(Say.INSTRUCTIONS), never);
         compare(Say.schema().properties.actions.items.anyOf.map(o => o.properties.action.const).sort(), known);
+    }
+
+    // The longer request (docs/specs/say.md section 6) is the first one with the actions in Grassfield's apps in their places, and only a model that passed with it gets it.
+    function test_theActionsInTheApps() {
+        const long = Say.APP_INSTRUCTIONS;
+        for (const part of [Say.APP_ACTIONS, Say.APP_RULES, Say.APP_EXAMPLES])
+            compare(long.split(part).length, 2);
+        compare(long.replace(Say.APP_ACTIONS, "").replace(Say.APP_RULES, "").replace(Say.APP_EXAMPLES, ""), Say.INSTRUCTIONS);
+        for (const action of Object.keys(Say.APP_VALUES)) {
+            compare(Say.APP_VALUES[action], Steps.ACTIONS[action].values);
+            verify(long.indexOf("\n- " + action + ", ") >= 0);
+            verify(Say.APP_VALUES[action].every(v => long.indexOf(v) >= 0));
+        }
+        const b = JSON.parse(Say.body("some-model", "note: milk", true));
+        compare(b.system, long);
+        compare(b.format.properties.actions.items.anyOf.map(o => o.properties.action.const).sort(), Object.keys(Steps.ACTIONS).sort());
+        verify(Say.serviceText("note: milk", true).startsWith(long));
+        verify(!Say.appsPassed("some-model"));
+    }
+
+    function test_readInTheApps_data() {
+        const text = "Note: the  code is 4512, and show my Downloads";
+        return [
+            {tag: "both", actions: [{action: "memo", value: "the code is 4512"}, {action: "folder", value: "downloads"}], text: text, steps: ["memo the code is 4512", "folder downloads"]},
+            {tag: "words the person did not say", actions: [{action: "memo", value: "the code is 4513"}], text: text, steps: null},
+            {tag: "an empty memo", actions: [{action: "memo", value: " "}], text: text, steps: null},
+            {tag: "a memo that is no text", actions: [{action: "memo", value: 4512}], text: text, steps: null},
+            {tag: "a folder it has not", actions: [{action: "folder", value: "taxes"}], text: text, steps: null},
+            {tag: "a tool", actions: [{action: "capture", value: "window"}], text: text, steps: ["capture window"]},
+            {tag: "the word start in a memo stays", actions: [{action: "memo", value: "start"}], text: "note start", steps: ["memo start"]},
+            {tag: "not in the request, not in the answer", actions: [{action: "folder", value: "downloads"}], text: undefined, steps: null}
+        ];
+    }
+
+    function test_readInTheApps(data) {
+        const said = Say.read(answer(data.actions), data.text);
+        compare(said.bad !== undefined, data.steps === null);
+        if (data.steps !== null) {
+            const steps = Say.steps(said.actions, ctx()).map(i => i.step);
+            compare(steps.map(s => s.action + " " + s.value), data.steps);
+            verify(steps.every(s => Steps.valid(s) && !Steps.undoable(s)));
+        }
+    }
+
+    // "Open my pictures" that comes back as an app no one has: the folder, where the request was the longer one.
+    function test_aFolderReadAsAnApp() {
+        const open = word => [{action: "open", value: word, app: ""}];
+        compare(Say.steps(open("pictures"), Object.assign(ctx(), {inApps: true}))[0].step, {action: "folder", value: "pictures"});
+        verify(Say.steps(open("pictures"), ctx())[0].step === undefined);
+        verify(Say.steps(open("taxes"), Object.assign(ctx(), {inApps: true}))[0].step === undefined);
     }
 
     function test_asked_data() {
@@ -262,6 +313,16 @@ TestCase {
         compare([fresh.sentences.length, fresh.sentences.filter(s => s.lang === "fr").length], [40, 20]);
         checkSentences(f);
         checkSentences(fresh);
+        const apps = load("apps"), practice = load("apps-practice");
+        compare([apps.sentences.length, apps.pass, apps.sentences.filter(s => s.lang === "fr").length], [100, 95, 50]);
+        verify(apps.sentences.filter(s => s.steps.length === 0).length >= 16, "enough to refuse");
+        checkSentences(apps);
+        checkSentences(practice);
+        for (const p of practice.sentences)
+            verify(!apps.sentences.some(s => s.say.toLowerCase() === p.say.toLowerCase()), p.say);
+        for (const s of apps.sentences.concat(practice.sentences))
+            for (const m of s.steps.filter(t => t.startsWith("memo ")))
+                verify(Say._said(m.slice(5), s.say), s.say);
     }
 
     // The sentences over menus: each command they accept is in the menus, in both languages, and one in ten or more asks for something no command does.
@@ -291,7 +352,7 @@ TestCase {
         for (const s of f.sentences) {
             compare(Say.sentence(s.say), s.say);
             for (const text of s.steps) {
-                const [action, value, app] = text.split(" ");
+                const [action, value, app] = text.startsWith("memo ") ? ["memo", text.slice(5)] : text.split(" ");
                 const step = {action: action, value: action === "volume" ? ({up: 60, down: 40}[value] ?? Number(value)) : value};
                 if (app !== undefined)
                     Object.assign(step, app === "-" ? {window: "a1"} : {app: app});
@@ -302,7 +363,7 @@ TestCase {
         }
         // No sentence is one of the examples the model is given.
         for (const s of f.sentences)
-            verify(Say.INSTRUCTIONS.toLowerCase().indexOf("\n" + s.say.toLowerCase() + " ->") < 0, s.say);
+            verify(Say.APP_INSTRUCTIONS.toLowerCase().indexOf("\n" + s.say.toLowerCase() + " ->") < 0, s.say);
     }
 
     // A service gets the same instructions as one text, and its answer is read as any other (ADR-0113 D-8).
