@@ -1164,7 +1164,7 @@ Tests: `tests/unit/passwords`, `tests/integration/passwords_vault.sh` (the real 
 
 Off by default, and off nothing runs: a socket of systemd's waits, `/run/grassfield-passkeys/broker.sock` (0666). On, `grassfield-passkeys` (a user unit) is a FIDO2 security key for the browsers. Three things for the review:
 the broker, a system service that has `/dev/uhid` from systemd and nothing else (`packaging/passkeys/grassfield-passkeys-broker@.service`), makes one device with a descriptor that is its own, passes reports of
-64 bytes and serves the person on the screen alone (`SO_PEERCRED`, logind); the polkit action `org.grassfield.passkeys.use` (`auth_self`, never kept), which the program asks about itself before each creation and each signature, and whose
+64 bytes, never a file descriptor (`AcceptFileDescriptors=no`), and serves the person on the screen alone (`SO_PEERCRED`, logind); the polkit action `org.grassfield.passkeys.use` (`auth_self`, never kept), which the program asks about itself before each creation and each signature, and whose
 answer without a question is refused; the private keys, in the Vault, read after the proof and never printed. A locked session signs nothing. The threat model, with what is not protected, is in ADR-0117; the
 rules and the tests, in `docs/specs/passkeys.md`.
 

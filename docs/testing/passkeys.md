@@ -53,6 +53,33 @@ Open `http://localhost:8000` (not 127.0.0.1). When the browser offers several wa
 
 Then, with both browsers open: a passkey made in one signs in from the other.
 
+**A sign-in asked while the session is locked (C15).** A browser behind the lock may refuse by itself, as its window has no focus, so a program asks the key directly (`sudo pacman -S --needed python-fido2`). Close the browsers, run this in a
+terminal with a passkey of C1 still there, lock the screen within ten seconds, wait ten more, unlock and read:
+
+```
+python3 - <<'E'
+import base64, json, os, subprocess, time
+from fido2.ctap import CtapError
+from fido2.ctap2 import Ctap2
+from fido2.hid import CtapHidDevice
+kept = json.loads(subprocess.check_output(["grassfield-passkeys", "--list"]))["passkeys"]
+here = base64.urlsafe_b64decode(next(p["id"] for p in kept if p["site"] == "localhost") + "=")
+key = Ctap2(next(d for d in CtapHidDevice.list_devices() if d.product_name == "Grassfield Passkeys"))
+time.sleep(10)
+for site, one in (("localhost", here), ("nothing.example", bytes(32))):
+    for asks in (True, False):
+        start = time.monotonic()
+        try:
+            answer = key.get_assertion(site, os.urandom(32), [{"type": "public-key", "id": one}], options={"up": asks})
+        except CtapError as error:
+            answer = error.code
+        print(site, asks, repr(answer), "%.1f s" % (time.monotonic() - start))
+E
+```
+
+Expect: no window and no sheet, neither then nor after the unlock; for both sites the same two answers, `OPERATION_DENIED` then `NO_CREDENTIALS`, each within a second. Run it again without locking: the alert comes for `localhost` (Cancel), then its probe says yes; `nothing.example`
+waits (Ctrl+C ends it).
+
 ## E. The session
 
 | | Do | Expect |
@@ -65,16 +92,33 @@ Then, with both browsers open: a passkey made in one signs in from the other.
 | E6 | `systemctl --user stop gnome-keyring-daemon.socket gnome-keyring-daemon.service` or a locked Vault, button 3 | the Vault asks to be unlocked, or the page gets `NotAllowedError`; no crash |
 | E7 | log out and in | on again, by itself |
 | E8 | the Omarchy session | no process, no device |
+| E9 | the alert open, then `sudo systemctl stop 'grassfield-passkeys-broker@*.service'` (what an upgrade of the package does) | the alert goes; the device is back within a few seconds, from a broker of a new number; button 3 works |
 
 ## F. What a program may try
 
 | | Do | Expect |
 |---|---|---|
-| F1 | `python3 -c "import socket; s=socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET); s.connect('/run/grassfield-passkeys/broker.sock'); s.settimeout(3); print(s.recv(64))"` while passkeys are on | the end of the connection: one at a time |
-| F2 | the same with passkeys off, then `s.send(bytes(65))` | `b'\x01'` (a device), then the end: 65 bytes are no report |
-| F3 | the same as another user (`sudo -u nobody`), and as root | the end at once, no device |
+| F1 | (each person has one connection) `python3 -c "import socket; s=socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET); s.connect('/run/grassfield-passkeys/broker.sock'); s.settimeout(3); print(s.recv(64))"` while passkeys are on | the end of the connection: one at a time |
+| F2 | F1 with passkeys off, then `s.send(bytes(65))` | `b'\x01'` (a device), then the end: 65 bytes are no report |
+| F3 | the same as another user (`sudo -u nobody`), and as root, while the person on the screen uses passkeys | the end at once, no device; the person's device stays, and button 3 works |
 | F4 | F3 in a loop for 10 s, then `grassfield-passkeys --off` and `--on` | the socket still listens; the device comes |
 | F5 | button 3 refused four times within a minute | the fourth alert comes after 10 s |
+| F6 | passkeys off, a file `f6.py` with the lines under this table, then `python3 f6.py` | `b'\x01'`, then `refused: Operation not permitted`, then the device is there until Enter |
+| F7 | F6 again without Enter; Change User, and log in as a **second account**; there: `ls /sys/bus/hid/devices; systemctl list-units 'grassfield-passkeys-broker@*'` | no device `0006:*` and no broker of the first person any more, at once |
+| F8 | still there: `grassfield-passkeys --on`, then C1 and C2; then back to the first account | a device within a few seconds, and passkeys of their own; back in the first session, `--on` gives it its device again |
+
+```
+import socket
+s = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+s.connect("/run/grassfield-passkeys/broker.sock")
+print(s.recv(64))
+try:
+    socket.send_fds(s, [bytes(64)], [0])
+    print("taken")
+except PermissionError as error:
+    print("refused:", error.strerror)
+input()
+```
 
 ## G. Off again
 

@@ -30,8 +30,11 @@ screen, with no rule of ours.
    - It runs as a user made for the occasion, without a capability, a network, a file it can write or a device it can open. systemd opens `/dev/uhid` and hands it over.
    - It makes one device, always the same: the FIDO descriptor (usage page 0xF1D0, reports of 64 bytes in and out), one name, no vendor. The client gives none of it.
    - It passes reports of exactly 64 bytes, both ways. A packet of another size ends the link. Requests for feature reports get "no" from the broker.
+   - A packet is bytes and nothing else. The kernel refuses one that carries a file descriptor (`AcceptFileDescriptors=no` on the socket, so before the broker runs; the broker asks it again for its connection): the
+     broker would have to close it, which is work that a client chooses. Linux 6.16 and systemd 258 at least.
    - It reads from the kernel who the client is (`SO_PEERCRED`) and asks logind whether that person has the session on the screen, before it makes the device and before each
      packet. When that ends, or the client goes, the device goes. Never root, never the login screen's user.
+   - One connection at a time for each person (`MaxConnectionsPerSource=1`, 16 in all): nobody takes the place of somebody else. There is still one device, as a broker ends at once for who is not on the screen.
    - The socket is systemd's and waits on every machine. Behind it nothing runs, and the `uhid` module is not loaded, until a client comes: the unit asks for the module (`modprobe@uhid.service`), where
      a file in `modules-load.d` would load it on every machine, passkeys off too.
 3. **The security key** (`grassfield-passkeys --daemon`, a user unit) speaks CTAPHID and CTAP 2.0: `authenticatorGetInfo`, `MakeCredential`, `GetAssertion`, `Selection`, cancel and keepalive. Its CBOR reader is
@@ -49,6 +52,7 @@ screen, with no rule of ours.
    (action `org.grassfield.passkeys.use`: `auth_self`, never kept, never for an inactive or remote session). "Verified" is said only after that. A machine whose rules let the action through without asking proves
    nothing, and is refused.
    - Nothing is signed when the session is locked (before the window, and again after the proof), when the window is closed, the proof refused, the time over, or when no agent can ask.
+     Locked, nothing is looked for either: a site gets the same answer whether it has a passkey here or not.
    - One request at a time. After three questions in ten minutes that were not answered yes, the next one waits 10 s, then twice as long each time, two minutes at most.
    - What a site says is text: plain, on one line, without invisible or turning characters, 64 characters. The domain is whole, in its ASCII form (punycode), so that a letter of another alphabet shows.
 7. **What the browsers expect, found in their code.** A site that has no passkey here gets the silence of a key that nobody touches, so that the browser can offer the person's phone or another key ("no passkey" ends
@@ -72,16 +76,24 @@ What it does not:
 
 - **A program that runs as the person, with an open Vault, can read the private keys**, as every other secret there: the Secret Service does not tell the programs of a session apart. A passkey here is worth what
   the session is worth. A hardware key is stronger, and stays usable beside this one.
+- **Every program of the person that has the hidraw node open reads all the answers**, as with any security key: which passkey a site uses, and the signature of a sign-in, which is good for one challenge of one site.
+- **Whoever has a copy of the keyring's file can test which sites have a passkey here.** gnome-keyring encrypts the names and the keys, and leaves each attribute (`rpId`, `credential`, `user`) as a plain MD5 digest, so that it can
+  search while it is locked. A name that one can guess, one can check. Backups that are not encrypted carry this file.
 - **Such a program can also ask for a signature** for any domain, through the hidraw node: HID does not say which program writes. The window and the proof are what stands there, and a person who says yes to a question they did not
   cause gives a signature. It can talk to the broker too, and pose as the security key; it then has no key of ours.
 - **The locked state is what the shell tells logind.** A program of the person could tell it something else; it still meets the proof, which the locked session cannot give.
-- **Another person of the computer can hold the only connection** for the instant the broker takes to turn them away. Attempts are slowed down by systemd, never stopped.
+- **Another person of the computer can delay a device that is not there yet.** Each person has a connection of their own, and is turned away at once when they are not on the screen; but systemd takes ten attempts in two seconds for
+  everybody together, so that knocking costs little, and somebody who knocks without end makes the others wait their turn. A device that is there is not touched.
 - **The window is no proof.** It informs, and runs as the person. What is proved is polkit's answer, asked from the system bus.
 
 ## Consequences
 
 - Exception to Q-163, asked by the owner (Q-174). New: a system service (socket-activated, off the processor and the memory until used), a polkit action, a user unit, a test page.
 - Sanaga has no passkeys yet: the engine must let an application answer WebAuthn. Then it can use the same keys and the same consent, without the device.
+- An upgrade of the package stops the broker that runs, so that the new one serves two seconds later; a request on the screen then ends without an answer. A setting of the socket itself counts from the next start of the computer, and a new
+  `grassfield-passkeys` from the next session, as every program of the session.
+- `grassfield-passkeys --rename` reads and writes the whole secret, the key with it, as a Secret Service has no way to change one part. It is protected as the service is (no core file, its memory closed to the person's other programs), but for the
+  swap, from which only systemd keeps the service.
 - A passkey made here works on this computer. Keep another way to sign in to a site: the Passwords app must say so.
 - **Not verified here**: the real chain (uhid, udev, Chromium, Firefox), which needs a machine with `/dev/uhid`: `docs/testing/passkeys.md`.
 - No code was copied. python-fido2 (BSD) is used by the tests only, where it is installed.
