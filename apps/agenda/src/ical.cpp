@@ -16,10 +16,11 @@ namespace {
 // Written by reduce() alone: a line of these names that comes from outside is dropped with every other unknown one.
 constexpr char kLinkLine[] = "X-GRASSFIELD-LINK";
 constexpr char kAnswerLine[] = "X-GRASSFIELD-ANSWER";
+constexpr char kDamagedLine[] = "X-GRASSFIELD-DAMAGED";
 constexpr qsizetype kMostName = 100; // characters of a calendar's name
 constexpr qsizetype kMostEventText = 256 * 1024; // bytes of the lines of one event
 constexpr qsizetype kMostZoneName = 200; // bytes: as many as knownZone() looks at
-constexpr char kNoZone[] = "?"; // the name of a zone whose name is too long: it is never described
+constexpr char kNoZone[] = "?"; // the name of a zone whose name is too long, or empty: it is never described
 // What the zones of a text may be: real ones have a few parts, and a text a few zones.
 constexpr qsizetype kMostZone = 16 * 1024; // bytes
 constexpr int kMostZoneParts = 50;
@@ -65,6 +66,8 @@ struct Event {
     QDate last; // the last day the text names, so that what is over can be told from what is not
     bool endless = false;
     bool start = false;
+    bool change = false; // it takes the place of one time of another
+    bool damaged = false; // an end is there that is not of anything: whose lines these are is not known
     bool cut = false;
 };
 
@@ -72,7 +75,7 @@ struct Event {
 QByteArray zoneName(const QByteArray &said)
 {
     const QByteArray name = QByteArray(said).replace('\\', "").replace('"', "").trimmed();
-    return name.size() > kMostZoneName ? QByteArray(kNoZone) : name;
+    return name.isEmpty() || name.size() > kMostZoneName ? QByteArray(kNoZone) : name;
 }
 
 // The occurrence that an event takes the place of, when it changes the next ones too.
@@ -85,8 +88,8 @@ bool isForTheNextOnes(const Line &line)
 void put(QByteArray *to, const Line &line)
 {
     *to += line.name;
-    if (const QByteArray zone = zoneName(line.param("TZID")); !zone.isEmpty())
-        *to += ";TZID=\"" + zone + '"';
+    if (const QByteArray zone = line.param("TZID"); !zone.isNull())
+        *to += ";TZID=\"" + zoneName(zone) + '"';
     if (line.param("VALUE").compare("DATE", Qt::CaseInsensitive) == 0)
         *to += ";VALUE=DATE";
     if (isForTheNextOnes(line))
@@ -118,8 +121,10 @@ void take(Event *event, const Line &line, const QStringList &me)
         event->description = line.value;
     }
     if (line.name == "DTSTART" || line.name == "DTEND" || line.name == "RECURRENCE-ID") {
-        event->start = event->start || line.name == "DTSTART";
-        event->last = std::max(event->last, dayOf(line.value));
+        const QDate day = dayOf(line.value);
+        event->start = event->start || (line.name == "DTSTART" && day.isValid());
+        event->change = event->change || line.name == "RECURRENCE-ID";
+        event->last = std::max(event->last, day);
         event->endless = event->endless || isForTheNextOnes(line);
     } else if (line.name == "RRULE" || line.name == "RDATE" || line.name == "DURATION") {
         // The end of a rule that says it (UNTIL); the others are kept, whatever they are.
@@ -247,7 +252,7 @@ QByteArray Line::param(const char *wanted) const
             QByteArray value = one.mid(equals + 1).trimmed();
             if (value.size() >= 2 && value.startsWith('"') && value.endsWith('"'))
                 value = value.mid(1, value.size() - 2);
-            return value;
+            return value.isNull() ? QByteArray("") : value;
         }
         from = end + 1;
     }
@@ -421,8 +426,70 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
     Event event;
     enum { Outside, InEvent, InZone } where = Outside;
     int depth = 0; // of the components in that one
+    const auto endZone = [&](bool isWhole) {
+        const bool isNew = !zonesSeen.contains(name), isShort = isShortName(name); // a few names: they are all looked at
+        if (name.isEmpty() || name == kNoZone || (isNew && !isShort && zonesSeen.size() >= kMostZonesSeen))
+            return;
+        zonesSeen << name;
+        const QByteArray text = zoneIsOne && isWhole ? zone : QByteArray();
+        if (const auto there = zones.find(name); there != zones.end()) {
+            if (*there != text)
+                there->clear();
+        } else if (isNew && (isShort || (zones.size() < kMostZonesKept && !knownZone(name).isValid()))) {
+            zones.insert(name, text);
+            zonesSize += text.size() + 300;
+        }
+    };
+    // False when there is no room for another. One that is damaged, or that does not say when it is, is only kept for the time that it takes the
+    // place of.
+    const auto endEvent = [&](bool isWhole) {
+        const bool isRead = isWhole && !event.damaged && event.start;
+        kept.cut = kept.cut || event.cut || !isRead;
+        if (isRead ? !event.endless && event.last < since : !event.change)
+            return true;
+        if (event.link.isEmpty())
+            event.link = meetingLink(plainText(event.description, int(kMostLine)), &event.linksLeft);
+        events += "BEGIN:VEVENT\r\n" + event.lines;
+        if (!isRead)
+            events += QByteArray(kDamagedLine) + ":1\r\n";
+        if (!event.link.isEmpty())
+            events += QByteArray(kLinkLine) + ':' + event.link.toUtf8() + "\r\n";
+        if (event.answer == "ACCEPTED" || event.answer == "DECLINED" || event.answer == "TENTATIVE")
+            events += QByteArray(kAnswerLine) + ':' + event.answer + "\r\n";
+        events += "END:VEVENT\r\n";
+        ++kept.events;
+        if (kept.events < kMostEvents && events.size() + zonesSize < kMostKept - 2 * kMostEventText)
+            return true;
+        kept.cut = true;
+        return false;
+    };
+    // What is open ends here, or was never ended.
+    const auto close = [&](bool isWhole) {
+        const bool inZone = where == InZone;
+        isWhole = isWhole && depth == 0;
+        where = Outside;
+        depth = 0;
+        if (inZone)
+            endZone(isWhole);
+        return inZone || endEvent(isWhole);
+    };
     forEachLine(text, [&](const Line &line) {
         const QByteArray value = line.value.trimmed().toUpper();
+        if ((line.name == "BEGIN" || line.name == "END") && (value == "VEVENT" || value == "VTIMEZONE" || value == "VCALENDAR")) {
+            // None of them is inside an event or a zone: the one that is open has lost its end, which costs that one and not what follows.
+            const bool ends = line.name == "END", isItsEnd = where != Outside && ends && value == (where == InZone ? "VTIMEZONE" : "VEVENT");
+            if (where != Outside && (!ends || isItsEnd || value == "VCALENDAR")) {
+                kept.cut = kept.cut || !isItsEnd;
+                if (!close(isItsEnd))
+                    return false;
+            } else if (ends && value != "VCALENDAR") { // of one that has lost its beginning
+                kept.cut = kept.cut || kept.calendar;
+                zoneIsOne = false;
+                event.damaged = true;
+            }
+            if (ends)
+                return true;
+        }
         if (line.name == "BEGIN" && where == Outside) {
             kept.calendar = kept.calendar || value == "VCALENDAR";
             if (kept.calendar && value == "VEVENT") {
@@ -444,49 +511,16 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
                 if (!part.isEmpty() && zoneIsOne)
                     zone += "BEGIN:" + part + "\r\n";
             }
-        } else if (line.name == "END" && where == InZone && value == "VTIMEZONE") {
-            // Whatever is missing before: the events that follow are not of it.
-            zoneIsOne = zoneIsOne && depth == 0;
-            where = Outside;
-            depth = 0;
-            const bool isNew = !zonesSeen.contains(name), isShort = isShortName(name); // a few names: they are all looked at
-            if (name.isEmpty() || name == kNoZone || (isNew && !isShort && zonesSeen.size() >= kMostZonesSeen))
-                return true;
-            zonesSeen << name;
-            const QByteArray text = zoneIsOne ? zone : QByteArray();
-            if (const auto there = zones.find(name); there != zones.end()) {
-                if (*there != text)
-                    there->clear();
-            } else if (isNew && (isShort || (zones.size() < kMostZonesKept && !knownZone(name).isValid()))) {
-                zones.insert(name, text);
-                zonesSize += text.size() + 300;
-            }
         } else if (line.name == "END" && depth > 0) {
             if (where == InZone && depth == 1 && !part.isEmpty()) {
                 zoneIsOne = zoneIsOne && value == part && said.value("DTSTART") == 1 && said.value("TZOFFSETFROM") == 1 && said.value("TZOFFSETTO") == 1;
                 zone += "END:" + part + "\r\n";
             }
             --depth;
-        } else if (line.name == "END" && where == InEvent) {
-            where = Outside;
-            if (!event.start || (!event.endless && event.last < since))
-                return true;
-            if (event.link.isEmpty())
-                event.link = meetingLink(plainText(event.description, int(kMostLine)), &event.linksLeft);
-            events += "BEGIN:VEVENT\r\n" + event.lines;
-            if (!event.link.isEmpty())
-                events += QByteArray(kLinkLine) + ':' + event.link.toUtf8() + "\r\n";
-            if (event.answer == "ACCEPTED" || event.answer == "DECLINED" || event.answer == "TENTATIVE")
-                events += QByteArray(kAnswerLine) + ':' + event.answer + "\r\n";
-            events += "END:VEVENT\r\n";
-            ++kept.events;
-            kept.cut = kept.cut || event.cut;
-            if (kept.events < kMostEvents && events.size() + zonesSize < kMostKept - 2 * kMostEventText)
-                return true;
-            kept.cut = true;
-            return false;
         } else if (line.name == "END" && where == InZone) {
             zoneIsOne = false; // the end of nothing
+        } else if (line.name == "END" && where == InEvent) {
+            event.damaged = true;
         } else if (where == InEvent && depth == 0) {
             take(&event, line, me);
         } else if (where == InZone && (depth == 0 || (depth == 1 && !part.isEmpty()))) {
@@ -505,12 +539,15 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
         }
         return true;
     });
-    kept.cut = kept.cut || where != Outside; // it ends before its end
+    if (where != Outside) { // it ends before its end
+        kept.cut = true;
+        close(false);
+    }
     if (kept.events == 0)
         return kept;
     kept.text = "BEGIN:VCALENDAR\r\n";
     for (auto one = zones.cbegin(); one != zones.cend(); ++one) {
-        if (!one->isEmpty())
+        if (!one->isEmpty() || isShortName(one.key())) // that one is said, even when nobody knows what it is: it is not this computer's
             kept.text += "BEGIN:VTIMEZONE\r\nTZID:" + one.key() + "\r\n" + *one + "END:VTIMEZONE\r\n";
     }
     kept.text += events + "END:VCALENDAR\r\n";

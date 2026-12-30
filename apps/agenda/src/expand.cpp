@@ -70,7 +70,9 @@ struct Event {
     QString title, place, link, answer = QStringLiteral("none");
     bool cancelled = false;
     Moment start, end, instance; // instance: RECURRENCE-ID, the occurrence this one takes the place of
+    bool isChange = false;       // it takes the place of one, even when nobody can read which
     bool forTheNextOnes = false; // it changes the ones after that too (RANGE=THISANDFUTURE)
+    bool damaged = false;        // nobody can read when it ends, or lines of it are missing: it is not shown
     qint64 lastsMs = -1;         // DURATION
     QList<QByteArray> rules;
     QList<Line> more, except; // RDATE, EXDATE: thousands of times each, that are read when their event is worked out
@@ -243,8 +245,8 @@ public:
     }
     // Whether this computer knows the clock of that name ("": its own, or UTC), whatever the text says.
     static bool isKnown(const QByteArray &tzid) { return tzid.isEmpty() || (!isShortName(tzid) && knownZone(tzid).isValid()); }
-    // This computer's zone of that name: one with a short name only when the text does not say what it is.
-    QTimeZone known(const QByteArray &tzid) const { return isShortName(tzid) && m_made->of(m_texts.value(tzid)) ? QTimeZone() : knownZone(tzid); }
+    // This computer's zone of that name: one with a short name only when the text says nothing of it.
+    QTimeZone known(const QByteArray &tzid) const { return isShortName(tzid) && m_texts.contains(tzid) ? QTimeZone() : knownZone(tzid); }
     // Whether nobody can say what hour it is there: the text does not describe the zone, or not as one. Its time is then only good to be compared
     // with another of the same clock, and is never shown. (True as well once there is no time left to look: the budget is late, then.)
     bool isLost(const Moment &m) const { return !isKnown(m.tzid) && !known(m.tzid).isValid() && !m_made->of(m_texts.value(m.tzid)); }
@@ -312,21 +314,26 @@ void readLine(Event *e, const Line &line)
         e->place = plainText(line.value, 300);
     else if (line.name == "DTSTART")
         e->start = momentOf(line);
-    else if (line.name == "DTEND")
+    else if (line.name == "DTEND") {
         e->end = momentOf(line);
-    else if (line.name == "DURATION")
+        e->damaged = e->damaged || !e->end.isValid();
+    } else if (line.name == "DURATION") {
         e->lastsMs = durationOf(line.value);
-    else if (line.name == "RECURRENCE-ID") {
+        e->damaged = e->damaged || e->lastsMs < 0;
+    } else if (line.name == "RECURRENCE-ID") {
+        e->isChange = true;
         e->instance = momentOf(line);
         e->forTheNextOnes = line.param("RANGE") == "THISANDFUTURE";
-    } else if (line.name == "RRULE" && e->rules.size() < 4)
-        e->rules << line.value.left(2048);
+    } else if (line.name == "RRULE" && e->rules.size() < 5) // the fifth, or a long one, is as one that cannot be read
+        e->rules << (e->rules.size() < 4 && line.value.size() <= 2048 ? line.value : QByteArray());
     else if (line.name == "RDATE")
         e->more << line;
     else if (line.name == "EXDATE")
         e->except << line;
     else if (line.name == "STATUS")
         e->cancelled = line.value.trimmed().compare("CANCELLED", Qt::CaseInsensitive) == 0;
+    else if (line.name == "X-GRASSFIELD-DAMAGED")
+        e->damaged = true;
     else if (line.name == "X-GRASSFIELD-ANSWER")
         e->answer = QString::fromLatin1(line.value).toLower();
     else if (line.name == "X-GRASSFIELD-LINK" && isMeetingLink(QString::fromUtf8(line.value)))
@@ -384,12 +391,12 @@ public:
         for (const QList<qsizetype> &events : namesOf(part)) {
             QList<const Event *> moved;
             for (const qsizetype i : events) {
-                if (const Event &e = m_events.at(i); e.instance.isValid() && !e.uid.isEmpty())
+                if (const Event &e = m_events.at(i); e.isChange && !e.uid.isEmpty())
                     moved << &e;
             }
             for (const bool one : {true, false}) { // the moved times, then the rest
                 for (const qsizetype i : events) {
-                    if (const Event &e = m_events.at(i); e.instance.isValid() == one && !m_budget->isLate())
+                    if (const Event &e = m_events.at(i); e.isChange == one && !m_budget->isLate())
                         expand(e, moved);
                 }
             }
@@ -420,14 +427,19 @@ private:
                 event = Event();
             } else if (line.name == "END" && line.value == "VEVENT") {
                 inEvent = false;
-                if (!event.start.isValid())
-                    return true;
+                if (!event.start.isValid() || event.damaged) {
+                    m_budget->cut();
+                    if (!event.isChange) // else the time that it takes the place of is no longer one
+                        return true;
+                }
                 const QByteArray name = event.uid + '\n' + nameOf(event.instance);
-                if (const auto there = places.constFind(name); there != places.constEnd() && !event.uid.isEmpty()) {
+                const bool isNamed = !event.uid.isEmpty() && event.isChange == event.instance.isValid();
+                if (const auto there = places.constFind(name); there != places.constEnd() && isNamed) {
                     if (event.sequence >= m_events.at(*there).sequence)
                         m_events[*there] = event;
                 } else {
-                    places.insert(name, m_events.size());
+                    if (isNamed)
+                        places.insert(name, m_events.size());
                     const qsizetype number = event.uid.isEmpty() ? m_names.size() : names.value(event.uid, m_names.size());
                     if (number == m_names.size()) {
                         m_names << QList<qsizetype>();
@@ -466,7 +478,7 @@ private:
         return !Zones::isKnown(m.tzid) ? m.tzid + '\n' + QByteArray::number(m.date.toJulianDay() * kDayMs + m.time.msecsSinceStartOfDay()) : QByteArray::number(key(m));
     }
 
-    // Each time of these lines; false once there is no time left.
+    // Each time of these lines, not valid when nobody can read it; false once there is no time left.
     template<typename Act> bool each(const QList<Line> &lines, const Act &act)
     {
         int left = kMostOfOneEvent * 5;
@@ -485,8 +497,8 @@ private:
                     to = line.value.size();
                 const QByteArray one = line.value.mid(from, to - from);
                 // A period, "start/end": its start.
-                if (const Moment m = momentOf(one.left(one.indexOf('/') < 0 ? one.size() : one.indexOf('/')), tzid, day); m.isValid())
-                    act(m);
+                if (!one.trimmed().isEmpty())
+                    act(momentOf(one.left(one.indexOf('/') < 0 ? one.size() : one.indexOf('/')), tzid, day));
             }
         }
         return true;
@@ -497,14 +509,18 @@ private:
     void expand(const Event &e, const QList<const Event *> &moved)
     {
         // Asked before its zone is worked out, not after: many events share one, and the first of them would be late for all.
-        if (!m_budget->spend())
+        if (!m_budget->spend() || !e.start.isValid())
             return;
         qint64 changed = std::numeric_limits<qint64>::max();
         m_away = 0;
-        const bool lost = !e.start.allDay && (m_zones.isLost(e.start) || m_zones.isLost(e.end));
+        const bool lost = e.damaged || (!e.start.allDay && (m_zones.isLost(e.start) || m_zones.isLost(e.end)));
         QSet<qint64> done, exceptDays;
         QList<qint64> unsure; // times that are left out, on a clock that is lost
         const auto leave = [&](const Moment &m) {
+            if (!m.isValid()) { // it may be any of them
+                changed = std::numeric_limits<qint64>::min();
+                return;
+            }
             if (!e.start.allDay && !lost && m_zones.isLost(m)) {
                 unsure << m_zones.msOf(m);
                 return;
@@ -513,7 +529,7 @@ private:
             if (m.allDay && !e.start.allDay)
                 exceptDays << m.date.toJulianDay();
         };
-        if (!e.instance.isValid()) {
+        if (!e.isChange) {
             for (const Event *one : moved) {
                 if (!m_budget->spend())
                     return;
@@ -521,9 +537,14 @@ private:
                 leave(m);
                 if (!one->forTheNextOnes)
                     continue;
-                const qint64 from = e.start.allDay ? m.date.toJulianDay() * kDayMs : m.allDay ? m_zones.msOf(e.start, m.date, QTime(0, 0)) : m_zones.msOf(m);
-                changed = std::min(changed, from);
-                m_away = std::max(m_away, std::min<qint64>(std::abs(m.date.daysTo(one->start.date)), 366) + lasts(*one) / kDayMs);
+                qint64 away = 366;
+                if (m.isValid()) {
+                    const qint64 from = e.start.allDay ? m.date.toJulianDay() * kDayMs : m.allDay ? m_zones.msOf(e.start, m.date, QTime(0, 0)) : m_zones.msOf(m);
+                    changed = std::min(changed, from);
+                    if (one->start.isValid())
+                        away = std::min<qint64>(std::abs(m.date.daysTo(one->start.date)), away);
+                }
+                m_away = std::max(m_away, away + lasts(*one) / kDayMs);
             }
             if (!each(e.except, leave))
                 return;
@@ -544,9 +565,14 @@ private:
                 ++count;
         };
         put(e.start, e.start.date, e.start.time, !lost);
-        if (e.instance.isValid())
+        if (e.isChange)
             return; // one occurrence, whatever it says of the others
-        if (!each(e.more, [&](const Moment &m) { put(m, m.date, m.time, !lost && (e.start.allDay || !m_zones.isLost(m))); }))
+        const auto another = [&](const Moment &m) {
+            if (!m.isValid())
+                return m_budget->cut();
+            put(m, m.date, m.time, !lost && (e.start.allDay || !m_zones.isLost(m)));
+        };
+        if (!each(e.more, another))
             return;
         for (const QByteArray &rule : e.rules)
             repeat(e, rule, [&](const QDate &date, const QTime &time) { put(e.start, date, time, !lost); });
@@ -554,18 +580,24 @@ private:
 
     template<typename Put> void repeat(const Event &e, const QByteArray &text, const Put &put)
     {
+        // Nobody can say when it comes back: only its first time is there.
+        const auto isUnread = [&] {
+            if (e.start.date <= m_window.to)
+                m_budget->cut();
+        };
         const std::unique_ptr<icalrecurrencetype, FreeRule> rule(icalrecurrencetype_new_from_string(text.constData()));
         if (!rule || rule->freq == ICAL_NO_RECURRENCE)
-            return;
+            return isUnread();
         // The rule turns on the clock of the event, where it is written: its end goes there too (it is most often written in UTC).
         if (!icaltime_is_null_time(rule->until)) {
             const icaltimetype u = rule->until;
             QDate date(u.year, u.month, u.day);
             QTime time = u.is_date ? QTime(23, 59, 59) : QTime(u.hour, u.minute, u.second);
             if (!date.isValid() || !time.isValid())
-                return;
+                return isUnread();
             if (!u.is_date && icaltime_is_utc(u)) {
-                const QDateTime clock = m_zones.clockOf(e.start, QDateTime(date, time, QTimeZone::UTC).toMSecsSinceEpoch());
+                // On a clock that is lost, as late as it may be there.
+                const QDateTime clock = m_zones.clockOf(e.start, QDateTime(date, time, QTimeZone::UTC).toMSecsSinceEpoch() + (m_zones.isLost(e.start) ? 14 * kHourMs : 0));
                 date = clock.date();
                 time = clock.time();
             }
@@ -591,7 +623,7 @@ private:
         }
         const std::unique_ptr<icalrecur_iterator, FreeIterator> each(icalrecur_iterator_new(rule.get(), icalOf(start, e.start.time, e.start.allDay)));
         if (!each)
-            return;
+            return isUnread();
         // Several times a day since years ago: straight to the window. A rule that counts must be followed from its first time.
         const bool fromStart = rule->count != 0 || rule->freq > ICAL_HOURLY_RECURRENCE || e.start.date >= first || e.start.allDay
             || !icalrecur_iterator_set_start(each.get(), icalOf(first, QTime(0, 0), false));
@@ -650,13 +682,14 @@ private:
             o.firstDay = QDateTime::fromMSecsSinceEpoch(o.start, m_here).date();
             o.lastDay = QDateTime::fromMSecsSinceEpoch(std::max(o.start, o.end - 1), m_here).date(); // until midnight is not the next day
         }
-        if (m_budget->isLate()) // a zone was not asked: the time is not the right one
+        const qint64 named = e.instance.isValid() ? key(e.instance) : at;
+        if (m_budget->isLate()) // a zone was not asked: the time is not the right one, nor its name
             return false;
         if (!isSure) {
             m_budget->cut();
             return true;
         }
-        const QByteArray name = m_source.toUtf8() + '\n' + e.uid + '\n' + QByteArray::number(e.instance.isValid() ? key(e.instance) : at) + (e.uid.isEmpty() ? '\n' + e.title.toUtf8() : QByteArray());
+        const QByteArray name = m_source.toUtf8() + '\n' + e.uid + '\n' + QByteArray::number(named) + (e.uid.isEmpty() ? '\n' + e.title.toUtf8() : QByteArray());
         o.id = QString::fromLatin1(QCryptographicHash::hash(name, QCryptographicHash::Sha256).toHex().left(16));
         o.title = e.title;
         o.place = e.place;

@@ -52,8 +52,14 @@ TEST(Lines, Parameters)
     EXPECT_EQ(line.name, "ATTENDEE");
     EXPECT_EQ(line.param("CN"), "Doe: Jane; Ms");
     EXPECT_EQ(line.param("PARTSTAT"), "ACCEPTED");
-    EXPECT_EQ(line.param("ROLE"), "");
+    EXPECT_TRUE(line.param("ROLE").isNull());
     EXPECT_EQ(line.value, "mailto:jane@example.test");
+    // One that is there and says nothing is not one that is not there.
+    forEachLine("A;B=;C=\"\";D= :1", [](const Line &l) {
+        for (const char *empty : {"B", "C", "D"})
+            EXPECT_TRUE(l.param(empty).isEmpty() && !l.param(empty).isNull()) << empty;
+        return true;
+    });
     // A quote that never closes, a line without a value, an empty one.
     int seen = 0;
     forEachLine("A;B=\"c:d\nnothing here\n\n:no name\nE:f\n", [&](const Line &l) {
@@ -207,7 +213,8 @@ TEST(Reduce, TheLineMadeForAMeetingComesFirst)
 TEST(Reduce, WhatIsOverGoes)
 {
     const auto count = [](const QByteArray &lines) {
-        return reduce("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\n" + lines + "END:VEVENT\nEND:VCALENDAR\n", {}, kToday).events;
+        const Kept kept = reduce("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\n" + lines + "END:VEVENT\nEND:VCALENDAR\n", {}, kToday);
+        return kept.cut ? -kept.events - 1 : kept.events; // below 0: something is missing
     };
     EXPECT_EQ(count("DTSTART:20261201T100000Z\n"), 0);
     EXPECT_EQ(count("DTSTART:20261223T100000Z\n"), 1);
@@ -217,8 +224,9 @@ TEST(Reduce, WhatIsOverGoes)
     EXPECT_EQ(count("DTSTART:20200101T100000Z\nRRULE:FREQ=WEEKLY;UNTIL=20210101T000000Z\n"), 0);
     EXPECT_EQ(count("DTSTART:20200101T100000Z\nRDATE:20270101T100000Z\n"), 1);
     EXPECT_EQ(count("DTSTART:20200101T100000Z\nRECURRENCE-ID:20270101T100000Z\n"), 1); // it still takes the place of that one
-    EXPECT_EQ(count("SUMMARY:No time\n"), 0);
-    EXPECT_EQ(count("DTSTART:tomorrow\n"), 0);
+    EXPECT_EQ(count("SUMMARY:No time\n"), -1);
+    EXPECT_EQ(count("DTSTART:tomorrow\n"), -1);
+    EXPECT_EQ(count("DTSTART:tomorrow\nRECURRENCE-ID:20270101T100000Z\n"), -2); // the same
 }
 
 TEST(Reduce, OnlyTheZonesNobodyKnows)
@@ -297,6 +305,40 @@ TEST(Reduce, WhatFollowsADamagedZone)
     EXPECT_FALSE(read("", "").cut);
     EXPECT_TRUE(read("", "", "BEGIN:VEVENT\r\nDTSTART:20270101T100000Z\r\n").cut);
     EXPECT_TRUE(read("END:VTIMEZONE\r\n", "", "").cut);
+}
+
+TEST(Reduce, WhatIsDamagedCostsOnlyItself)
+{
+    const QByteArray good = "BEGIN:VEVENT\r\nUID:good\r\nDTSTART:20270101T100000Z\r\nEND:VEVENT\r\n", start = "BEGIN:VEVENT\r\nUID:bad\r\nDTSTART:20270101T080000Z\r\n";
+    const QByteArray zone = "BEGIN:VTIMEZONE\r\nTZID:Mine\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\n", end = "END:VTIMEZONE\r\n";
+    const auto read = [](const QByteArray &lines) { return reduce("BEGIN:VCALENDAR\r\n" + lines + "END:VCALENDAR\r\n", {}, kToday); };
+    EXPECT_FALSE(read(good + zone + end + good).cut);
+    const QByteArray changed = "BEGIN:VEVENT\r\nUID:bad\r\nRECURRENCE-ID:20270101T080000Z\r\n";
+    for (const QByteArray &bad : {QByteArray(start + "BEGIN:VALARM\r\nEND:VEVENT\r\n"), start, changed, QByteArray(changed + "END:VALARM\r\nEND:VEVENT\r\n"), QByteArray(start + "BEGIN:VALARM\r\n"), QByteArray(start + "END:VALARM\r\nEND:VEVENT\r\n"), QByteArray(start + end),
+                                  QByteArray("DTSTART:20270101T080000Z\r\nEND:VEVENT\r\n"), zone, QByteArray(zone + "BEGIN:DAYLIGHT\r\n"), end}) {
+        const Kept k = read(good + bad + good + bad + good + "BEGIN:VTIMEZONE\r\nTZID:Other\r\n" + QByteArray(zone).remove(0, 28) + end + bad);
+        EXPECT_EQ(k.text.count("UID:good\r\nDTSTART:20270101T100000Z\r\nEND:VEVENT"), 3) << bad.constData();
+        // One of them is only kept for the time that it takes the place of.
+        EXPECT_EQ(k.text.count("UID:bad"), bad.startsWith(changed) ? 3 : 0) << bad.constData();
+        EXPECT_EQ(k.text.count("X-GRASSFIELD-DAMAGED"), k.text.count("UID:bad")) << bad.constData();
+        EXPECT_EQ(k.text.count("BEGIN:VTIMEZONE"), 1) << bad.constData();
+        EXPECT_TRUE(k.text.contains("TZID:Other\r\nBEGIN:STANDARD")) << bad.constData();
+        EXPECT_TRUE(k.cut) << bad.constData();
+    }
+    // Only reduce() says that one is.
+    EXPECT_FALSE(read(QByteArray(good).replace("UID", "X-GRASSFIELD-DAMAGED:1\r\nUID")).text.contains("DAMAGED"));
+    // What is not a calendar is not a damaged one.
+    EXPECT_FALSE(reduce("END:VEVENT\r\n", {}, kToday).cut);
+}
+
+TEST(Reduce, AShortNameThatIsDescribedIsSaid)
+{
+    // Even when the zone cannot be used: it is not the one that this computer knows by that name.
+    const auto read = [](const QByteArray &name) {
+        return reduce("BEGIN:VCALENDAR\r\nBEGIN:VTIMEZONE\r\nTZID:" + name + "\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nDTSTART;TZID=" + name + ":20270101T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n", {}, kToday).text;
+    };
+    EXPECT_TRUE(read("EST").contains("BEGIN:VTIMEZONE\r\nTZID:EST\r\nEND:VTIMEZONE"));
+    EXPECT_FALSE(read("Europe/Paris").contains("VTIMEZONE"));
 }
 
 TEST(Reduce, AZoneHasTheSameNameEverywhere)
