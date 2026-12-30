@@ -450,7 +450,7 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
     const auto endEvent = [&](bool isWhole) {
         const bool isMixed = event.damaged || (!isWhole && event.twice); // with lines of something else: its day may be of that
         if (!isMixed && !event.endless && event.last.isValid() && event.last < since)
-            return true; // it is over, whatever is missing of it
+            return true; // over, as far as its own lines say: a rule or a length that was lost is not known here (ADR-0113)
         const bool isDated = event.start && !isMixed;
         kept.cut = kept.cut || event.cut || !isDated;
         if (!isDated && !event.change)
