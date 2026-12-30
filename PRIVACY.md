@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 29 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 30 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -60,6 +60,10 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Backups**: the places you chose, the folders left out, how the last backups went, the names of the files that could not be read or did not
   come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.
+- **Passkeys** (off at first): for each one, its private key, the site, and the identifier and the names the site gave your account. They are in
+  the Vault only, never in a file of Grassfield's, and leave this computer only inside a backup you make. A site receives what your browser
+  asks for: the public half of the key, then a signature each time you say yes and prove that it is you. It also learns that Grassfield keeps
+  the passkey, by a number that is the same for everyone.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, and to find whom to call
   when you type in Search, they are also read over Bluetooth if you allow it on the phone; those stay in memory and go when the phone does.
   A call you place from here is placed by your phone; whom you call is written nowhere here. Connect opens ports to the private networks you

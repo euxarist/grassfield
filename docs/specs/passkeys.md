@@ -1,0 +1,103 @@
+# Passkeys (`apps/passkeys`)
+
+Cahier des charges § 6.21 (R-6.21.1 to R-6.21.10), ADR-0117 (the decision and the threat model). **SECURITY REVIEW (R12).** A person makes and uses passkeys in Chromium, Firefox and what derives from them, without an extension.
+Grassfield keeps them in the Vault.
+
+## The parts
+
+| Part | What it is | What it can do |
+|---|---|---|
+| `grassfield-passkeys-broker.socket` | a socket of systemd's, on every machine | nothing: it waits |
+| `grassfield-passkeys-broker@.service` (`apps/passkeys/broker`) | a system service, one for a connection | make one FIDO device through `/dev/uhid`, and pass its reports |
+| `grassfield-passkeys.service` (`grassfield-passkeys --daemon`) | a user unit, off at first | the security key: CTAP 2, the Vault, the questions |
+| `/usr/lib/grassfield/grassfield-passkeys-window` | the alert, one process for one question | show and answer: no key, no bus |
+| `org.grassfield.passkeys.use` | a polkit action | the proof that the person is there |
+
+A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield-passkeys` → the window → polkit's sheet (in the shell's security process) → the Vault → and back.
+
+## Rules
+
+### On and off
+- PK1. **Off at first.** Off: no process, no device, no client of the broker, no `uhid` module loaded for it. `tests/ci/passkeys_off.py` holds it.
+- PK2. On, the user unit starts with the Grassfield session and only there (`ConditionEnvironment=GRASSFIELD_SESSION=1`). It wakes for a request, for a change of the session on the screen, and for nothing else.
+- PK3. A development process never reaches the system's broker, the person's buses or systemd (ADR-0019): `--daemon` needs `GRASSFIELD_PASSKEYS_BROKER`, `GRASSFIELD_PASSKEYS_WINDOW` and private test buses (`GF_TEST_BUS=1`,
+  `GF_TEST_BUS_DIR`); `--on` and `--off` need `GRASSFIELD_PASSKEYS_SYSTEMCTL`.
+
+### The broker
+- PK4. One device for one connection, one connection at a time, for the person whose session is on `seat0`. Never root.
+- PK5. The device never changes: 34 bytes of descriptor (usage page 0xF1D0, one input and one output report of 64 bytes, no number), "Grassfield Passkeys", bus virtual, vendor and product 0.
+- PK6. From the client, a packet of 64 bytes is a report, and any other size ends the link. To the client, a packet of 64 bytes is a report, and one byte is a notice: 1 the device is there, 2 a program has opened it, 3 nobody has it open
+  any more (`apps/passkeys/src/wire.h`).
+- PK7. A request to get or set a report is answered "no" by the broker itself.
+- PK8. The device goes when the client goes, and when another session comes to the screen. The service then waits for logind to say that its session is back.
+
+### The security key
+- PK9. CTAPHID: `INIT`, `PING`, `CBOR`, `CANCEL`, `KEEPALIVE`; 64 channels, messages of 4096 bytes at most, half a second between the packets of one. No U2F (`MSG`), no `WINK`.
+- PK10. `getInfo`: `FIDO_2_0`; AAGUID `5fd49ce5-7179-4655-b655-069a52b43cf2`; `rk`, `up`, `uv`; 4096 bytes. Nothing about a code (`clientPin`) or a token: no browser shows a window for a code.
+- PK11. Every passkey is ES256, resident, and says: present, verified, may be backed up, is backed up. The counter is 0. The attestation is `none`. The identifier is 32 random bytes.
+- PK12. A site's domain is lower-case ASCII, 253 characters, as the browsers write it. Another one is refused.
+- PK13. A request is answered so:
+
+| What comes | What the person sees | What the browser gets |
+|---|---|---|
+| A creation | the window, then the proof | the passkey |
+| A creation, and the account has a passkey here | "Replace", then the proof | the new one; the older one goes |
+| A creation, and the site says it knows one that is here | "You already have a passkey", OK | `CREDENTIAL_EXCLUDED`, only after OK |
+| A sign-in | the window, with the choice of an account when there are several, then the proof | the signature |
+| A sign-in for which nothing is here | nothing | keepalives, until it gives up: it can offer another way meanwhile |
+| "Is this one here?" (`up` false) | nothing | yes, without a signature or a flag of the person; or `NO_CREDENTIALS` |
+| "Which key?", when a browser finds several | "Use a passkey of this computer?" | the browser goes on with this one |
+| No, a window closed, no proof, a locked session, a Vault that stays closed | | `OPERATION_DENIED` |
+| The same request again within two minutes of a no | nothing | `USER_ACTION_TIMEOUT`, at once |
+| Another request during one | nothing | busy |
+| Nobody answers for five minutes | the window goes | `USER_ACTION_TIMEOUT` |
+| The browser gives up | the window and the sheet go | `KEEPALIVE_CANCEL` |
+
+### The consent and the proof
+- PK14. The window is the permission alert (`docs/specs/system-dialogs.md`, section 2): its delay before an answer counts, no default button, Esc and the window closed say no. It names the site alone on its line, whole, in ASCII, and the account.
+- PK15. Then polkit, each time: the person's password or fingerprint, in the sheet of the session. A system that lets the action through without asking is refused, and the journal says so.
+- PK16. The session must be the active one and unlocked, before the window and after the proof (`Active` and `LockedHint` of logind). What cannot be read counts as locked.
+- PK17. After three questions within ten minutes that did not end in a yes, the next window waits 10 s, then 20, 40, 80 and 120. A yes, or ten minutes, clears it.
+- PK18. Text of a site is shown as plain text, on one line, 64 characters, without control, invisible or direction characters (`shown.cpp`).
+
+### The Vault
+- PK19. One item for each passkey: schema `org.grassfield.Passkey`; attributes `rpId`, `credential`, `user` (base64url); label "site (account)". The secret has two lines: the private key (PKCS#8, base64url), then JSON with the site, the
+  identifiers, the names, the person's own name for it and the date. A secret that does not read so is no passkey.
+- PK20. A sign-in may ask to unlock the Vault; a list never does. A call to the Vault is never cancelled: the answer that comes too late is dropped, and a passkey that was saved too late is removed.
+- PK21. Private keys are in memory for one signature, in a buffer that is wiped; the process has no core file, no swap, and no other program of the person can read its memory (`PR_SET_DUMPABLE`). None is ever printed, logged or shown.
+
+## The commands
+
+For the Passwords app and for a terminal. Each prints one line of JSON and never a key. `state` is always there, and the exit code goes with it: `done` 0, `failed` 1, `usage` 2, `refused` 3 (a development session, root), `not-found` 4, `locked` 5.
+
+| Command | Answer |
+|---|---|
+| `grassfield-passkeys --status` | `{"state":"done","on":true,"running":true,"device":true}` |
+| `grassfield-passkeys --on`, `--off` | the same, once systemd has done it (30 s at most) |
+| `grassfield-passkeys --list` | `{"state":"done","passkeys":[{"id":"…","site":"example.org","account":"ewa@example.org (Ewa)","name":"","created":1767090000}]}` |
+| `grassfield-passkeys --forget ID` | `{"state":"done"}` |
+| `grassfield-passkeys --rename ID`, the name on standard input | `{"state":"done"}` |
+
+- `on`: the person turned it on. `running`: the service runs. `device`: the browsers see it; false for a moment at the start, and while another session is on the screen. `on` without `running` is a failure to show.
+- `--list` has the newest first. `account` is ready to show: the person's own name for it, else what the site calls it, else empty ("An account without a name"). `name` is the person's own, or empty. `created` is in seconds since 1970.
+  With `locked`, the Vault is closed: `passkeys` holds what could be read, often nothing, and nothing asked to open it. Offer a button that unlocks the Vault.
+- `--rename` with an empty name gives back the site's. It may ask to unlock the Vault. Names are cut at 64 characters. The name is never an argument: arguments are seen by every program.
+- `--forget` removes the key for good. Ask first, and say that the site keeps its half: the person must have another way in, or remove the passkey on the site too.
+- `--on` and `--off` ask nothing: they change this account only.
+
+What a switch must say: the passkeys stay on this computer, in the Vault; to keep another way to sign in to each site; that a browser that is open sees the change at its next request.
+
+## Known limits
+- The threat model, with what is not protected, is in ADR-0117.
+- Sanaga: later (its engine has no WebAuthn for an application). `ssh` and `pam_u2f` do not see this key: they look on USB only.
+- A second person at once (two seats) has no passkeys: the broker knows `seat0`.
+- ES256 only. A site that takes nothing else than another algorithm (none known) cannot make a passkey here.
+- No extension of CTAP 2 (`hmac-secret`, `credProtect`, `largeBlob`): what a site asks through them is left aside.
+- **Not verified**: the real chain, `docs/testing/passkeys.md`.
+
+## Tests
+- `tests/unit/passkeys` (gtest, also with ASan and UBSan): CBOR (hostile input, canonical form), CTAPHID (fragments, busy, cancel, wrong channel, time), the rules of the security key with a pretend Vault, window and proof (each way to
+  say no; several accounts; the lists of a site; the signatures, checked against the public key; 60,000 broken requests), the broker over a pretend `/dev/uhid` (only FIDO reports pass).
+- `tests/integration/passkeys.sh`: python-fido2 speaks to the real program, makes passkeys and checks them as a site does; a pretend Secret Service, polkit and logind; the commands. Skipped where python-fido2 is not installed.
+- `tests/unit/tst_passkeyalert.qml` (the window), `tests/ci/passkeys_off.py` (off costs nothing; the broker's limits).
+- By hand, on a machine: `docs/testing/passkeys.md`.

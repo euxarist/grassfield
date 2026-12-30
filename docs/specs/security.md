@@ -1146,6 +1146,14 @@ answer here. The lock closes the clipboard, files and links, the session's list,
 pointer and the keyboard as well; without the shell the session counts as locked. The rules, the protocol of the shell's socket, the points for the review and the tests:
 `docs/specs/connect.md`, "Security (R12)".
 
+## Passkeys (ADR-0117)
+
+Off by default, and off nothing runs: a socket of systemd's waits, `/run/grassfield-passkeys/broker.sock` (0666). On, `grassfield-passkeys` (a user unit) is a FIDO2 security key for the browsers. Three things for the review:
+the broker, a system service that has `/dev/uhid` from systemd and nothing else (`packaging/passkeys/grassfield-passkeys-broker@.service`), makes one device with a descriptor that is its own, passes reports of
+64 bytes and serves the person on the screen alone (`SO_PEERCRED`, logind); the polkit action `org.grassfield.passkeys.use` (`auth_self`, never kept), which the program asks about itself before each creation and each signature, and whose
+answer without a question is refused; the private keys, in the Vault, read after the proof and never printed. A locked session signs nothing. The threat model, with what is not protected, is in ADR-0117; the
+rules and the tests, in `docs/specs/passkeys.md`.
+
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
 package since 2026-11-03 (4.0.6-1; previously 4.0.4 = `c668141e9c42b13c80c9ca4ea108e11708c5e8a5`), and against

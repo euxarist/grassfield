@@ -21,6 +21,8 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
   (`docs/specs/notifications.md`, `History.serialize`). The Feed shows its words until the session ends; at the next login it shows the app,
   the phone and a generic line. A file of an earlier version that holds such words gives none back and is rewritten without them at the
   next login.
+- PV6. **A passkey is in the Vault and nowhere else** (`docs/specs/passkeys.md`, PK19 to PK21). Its private key is never printed, logged, passed to another program or
+  shown. The journal has no site and no account: only that the Vault or the window failed, and why. What a site learns besides the public key and the signatures is the AAGUID, the same for everyone.
 
 ## Known limits
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
@@ -32,4 +34,4 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 ## Tests
 `tests/unit/tst_settingsprivacy.qml` (the switch, the row), `tests/unit/tst_settingsstorage.qml` (the notice in the session's language),
 `tests/unit/tst_notifhistory.qml` (a phone's text is never written), `tests/shell/settings_vectors`, `tests/shell/settings_apply.sh` (the key),
-`tests/security/theme_icon_files.sh` (part 6: no request while the switch is off).
+`tests/security/theme_icon_files.sh` (part 6: no request while the switch is off), `tests/integration/passkeys.sh` (no private key outside the Vault).

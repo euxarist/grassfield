@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -66,6 +66,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Sauvegardes** : les emplacements que vous avez choisis, les dossiers exclus, le résultat des dernières sauvegardes, les noms des
   fichiers qui n'ont pas pu être lus ou qui ne sont pas revenus (100 au plus), et où se trouve la fiche de récupération tant qu'elle est encore
   sur cet ordinateur. Les clés sont seulement dans le Coffre.
+- **Clés d'accès** (éteint d'origine) : pour chacune, sa clé privée, le site, et l'identifiant et les noms que le site a donnés à votre compte.
+  Elles sont seulement dans le Coffre, jamais dans un fichier de Grassfield, et ne quittent cet ordinateur que dans une sauvegarde que vous
+  faites. Un site reçoit ce que votre navigateur demande : la moitié publique de la clé, puis une signature chaque fois que vous dites oui et
+  prouvez que c'est vous. Il apprend aussi que Grassfield garde la clé, par un numéro qui est le même pour tout le monde.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
   et trouver qui appeler quand vous tapez dans la recherche, ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là
   restent en mémoire et partent avec le téléphone. Un appel lancé d'ici est passé par votre téléphone ; qui vous appelez n'est noté nulle
