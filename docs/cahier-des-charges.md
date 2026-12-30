@@ -40,6 +40,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : ses neuf idées entrent dans la même candidate que le capot, l'app Téléphone et la vitesse de charge. Chaque idée ajoute ses règles ici avec son code.
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-175)** : les codes à usage unique dans l'app Mots de passe, dans la rc22.
 - **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
 - **30 décembre 2026** : les mots de passe d'un appareil à l'autre, par un fichier KeePass que la personne choisit (§ 6.20, R-6.20.7, ADR-0120), demandés avec Q-174.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
@@ -908,6 +909,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-172 | 30 déc. | Neuf idées de plus | Notées le matin pour après la 1.0, puis décidées le jour même : **Q-174**. |
 | Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
 | Q-174 | 30 déc. | Les neuf idées, et quand | **Toutes, dans une seule candidate**, avec le capot (Q-170), l'app Téléphone (Q-171) et la vitesse de charge (Q-173) : profils ; fenêtres par groupes de travail ; widgets avec lesquels on agit ; clavier et souris partagés ; mots de passe ; fichiers entre appareils ; écran externe sans fil ; téléphone comme caméra et scanner ; point du jour. Décision du propriétaire, septième exception à Q-163. La rc21 n'est pas étiquetée avant qu'ils y soient. Une partie que le matériel ou un tiers empêche est dite dans les notes, jamais annoncée comme faite (`docs/release/1.0-plan.md`, § 5). |
+| Q-175 | 30 déc. | Les codes à usage unique | **Dans l'app Mots de passe, dans la rc22** : elle donne aussi les codes à six chiffres que les sites demandent après le mot de passe. Demande du propriétaire, huitième exception à Q-163. Les règles s'ajoutent au § 6.20 avec le code. |
 
 Toutes les questions de direction sont tranchées.
 
