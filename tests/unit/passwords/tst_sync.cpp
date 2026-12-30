@@ -747,6 +747,49 @@ TEST_F(SyncTest, AnAnswerIsForWhatTheFileLacksToo)
     EXPECT_EQ(one->logins().value(s("https://c.example ana")), s("saved last"));
 }
 
+// "Delete" is for the logins that the question counted, and not for those that the older file did not have either: the other device keeps them, and they are asked
+// about once the file has them again.
+TEST_F(SyncTest, DeleteIsForWhatWasAskedAbout)
+{
+    const auto one = device("one"), two = device("two");
+    const auto site = [](int i) { return QByteArray("https://s" + QByteArray::number(i) + ".example"); };
+    const auto name = [&](int i) { return QString::fromLatin1(site(i) + " ana"); };
+    const auto save = [&](int from, int to) {
+        for (int i = from; i < to; ++i)
+            one->login(site(i).constData(), "ana", "x");
+    };
+    save(0, 18);
+    ASSERT_EQ(one->create(file), Problem::None);
+    const QMap<QString, FakeVault::Kept> keyring = one->vault.kept;
+    save(18, 20);
+    ASSERT_EQ(one->go().sent, 2);
+    const QByteArray older = bytes(file);
+    save(20, 24);
+    ASSERT_EQ(one->go().sent, 4);
+    ASSERT_EQ(two->join(file), Problem::None);
+    ASSERT_EQ(two->logins().size(), 24);
+    one->vault.kept = keyring;
+    write(file, older);
+    const Sync::Report asked = one->go();
+    EXPECT_EQ(asked.problem, Problem::GoneFromVault);
+    EXPECT_EQ(asked.gone, 2);
+    EXPECT_EQ(one->go(SyncPlan::Gone::Delete).removed, 2);
+    // The other device drops those two, and gives the file the four that it lacks.
+    const Sync::Report there = two->go();
+    EXPECT_EQ(there.problem, Problem::None);
+    EXPECT_EQ(there.removed, 2);
+    EXPECT_EQ(two->logins().size(), 22);
+    for (int i = 18; i < 24; ++i)
+        EXPECT_EQ(two->logins().contains(name(i)), i >= 20) << i;
+    // Now the person is asked about them.
+    const Sync::Report again = one->go();
+    EXPECT_EQ(again.problem, Problem::GoneFromVault);
+    EXPECT_EQ(again.gone, 4);
+    EXPECT_EQ(two->go().removed, 0);
+    EXPECT_EQ(one->go(SyncPlan::Gone::Restore).received, 4);
+    EXPECT_EQ(one->logins(), two->logins());
+}
+
 // A run whose process ended had deleted a login here because it was deleted elsewhere. It is taken back there, and the next run is stopped before it comes: it
 // was not deleted by the person here, and the one after that brings it.
 TEST_F(SyncTest, ADeletionOfARunThatEndedThatIsTakenBack)
