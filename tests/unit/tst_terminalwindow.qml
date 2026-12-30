@@ -583,9 +583,72 @@ TestCase {
         compare(win.chip.text, "The link couldn’t be opened");
         // Its menu says where it goes before it offers to go there.
         win.paneMenu({session: win.session, tab: win.tab, view: {linkAt: () => "https://evil.example/"}, mapToItem: () => Qt.point(0, 0)}, 0, 0);
-        compare(win.menu.items.slice(0, 3).map(i => i.id).join(), "address,open-link,copy-link");
+        compare(win.menu.items.slice(0, 3).map(i => i.id).join(), "address,open,copy-address");
         verify(win.menu.items[0].text === "https://evil.example/" && !win.menu.items[0].enabled);
         win.menu.close();
+    }
+
+    // What the menus of the right button do, for the keyboard: a line in the palette, and keys if one gives them some (TM30, TM31).
+    function test_links_by_the_keyboard() {
+        const win = window(), m = manager, b = manager.backend, palette = win.commands, links = win.links;
+        const ids = () => palette.found.map(r => r.id);
+        m.act(win, "command-palette", false);
+        verify(ids().indexOf("open-link") < 0 && ids().indexOf("copy-link") < 0, "no address in the pane");
+        keyClick(Qt.Key_Escape);
+        const shown = ["https://second.example/", "https://evil.example/", "https://first.example/"];
+        win.tab.pane.view = {linksInView: () => shown, linkAt: () => ""};
+        m.act(win, "command-palette", false);
+        for (const c of "open link")
+            keyClick(c);
+        compare(ids().join(), "open-link");
+        keyClick(Qt.Key_Return);
+        verify(!palette.shown && links.shown && win.asking);
+        tryVerify(() => links.field.activeFocus);
+        compare(links.found.map(r => r.name).join(), shown.map(a => b.linkText(a)).join(), "each with the address it goes to");
+        const opened = b.log.length;
+        keyClick(Qt.Key_Down);
+        keyClick(Qt.Key_Return);
+        verify(!links.shown);
+        compare(b.log.slice(opened).join(), "open https://evil.example/");
+        tryVerify(() => win.tab.pane.activeFocus);
+        // Typing narrows, and Escape opens nothing.
+        win.run("copy-link");
+        for (const c of "first")
+            keyClick(c);
+        compare(links.found.length, 1);
+        keyClick(Qt.Key_Return);
+        compare(b.log.slice(opened + 1).join(), "copy https://first.example/");
+        win.run("open-link");
+        keyClick(Qt.Key_Escape);
+        verify(!links.shown);
+        compare(b.log.length, opened + 2);
+        // A question takes its place.
+        win.run("open-link");
+        win.run("rename-tab");
+        verify(win.sheet.shown && !links.shown);
+        answer(win, false);
+    }
+
+    function test_tabs_by_the_keyboard() {
+        const win = window(), m = manager;
+        const can = () => ["move-tab-to-window", "close-other-tabs", "close-tab"].filter(a => win.can(a)).join();
+        compare(can(), "close-tab", "there is one tab");
+        for (let i = 0; i < 3; ++i)
+            win.run("new-tab");
+        compare(can(), "move-tab-to-window,close-other-tabs,close-tab");
+        win.run("split-right");
+        const split = win.tab;
+        m.act(win, "close-tab", false);
+        verify(win.tabs.length === 3 && win.tabs.indexOf(split) < 0, "with all its panes");
+        const moved = win.tab;
+        m.act(win, "move-tab-to-window", false);
+        compare(win.tabs.length, 2);
+        verify(moved.win !== win && moved.win.tabs.length === 1);
+        const kept = win.tab;
+        win.tabs.find(t => t !== kept).session.program = "make";
+        m.act(win, "close-other-tabs", false);
+        answer(win, true);
+        verify(win.tabs.length === 1 && win.tabs[0] === kept);
     }
 
     function test_an_ended_program() {

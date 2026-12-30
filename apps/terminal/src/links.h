@@ -2,6 +2,7 @@
 // one. A line comes from anyone (a remote computer, a downloaded file): nothing here opens anything.
 #pragma once
 
+#include <QList>
 #include <QString>
 #include <QUrl>
 
@@ -16,6 +17,8 @@ struct FoundLink {
 // The address that covers the character `at` of a line: http, https, mailto, file, ftp, ssh, git, gemini. A bracket or a full stop
 // that belongs to the sentence round it is left out.
 FoundLink linkAt(const QString &line, qsizetype at);
+// Those that linkAt finds in a line, from its start.
+QList<FoundLink> linksIn(const QString &line);
 
 enum class LinkUse { Open, Show, Copy }; // in the browser or the mail app; in Files; nothing but copied
 LinkUse linkUse(const QString &address);

@@ -491,6 +491,67 @@ TEST(Session, WordsAreFoundInTheHistory)
     EXPECT_TRUE(s.visibleMatches().isEmpty());
 }
 
+TEST(Find, AWordIsLookedForInTheFormsPeopleWrite)
+{
+    EXPECT_EQ(caseForms(QStringLiteral("Needle 7")), QStringList{QStringLiteral("needle 7")}) << "A to Z: one search does it";
+    EXPECT_EQ(caseForms(QStringLiteral("日本 —")), QStringList{QStringLiteral("日本 —")}) << "nothing here has a case";
+    QStringList forms = caseForms(QStringLiteral("Été"));
+    forms.sort();
+    QStringList want{QStringLiteral("ÉtÉ"), QStringLiteral("Été"), QStringLiteral("étÉ"), QStringLiteral("été")};
+    want.sort();
+    EXPECT_EQ(forms, want);
+    EXPECT_EQ(caseForms(QStringLiteral("пример Слова")),
+              (QStringList{QStringLiteral("пример Слова"), QStringLiteral("пример слова"), QStringLiteral("ПРИМЕР СЛОВА"), QStringLiteral("Пример слова"), QStringLiteral("Пример Слова")}));
+}
+
+TEST(Session, CapitalsWithAccentsAreFoundToo)
+{
+    Session s(silent());
+    s.resize(40, 5, 8, 16);
+    s.feed("ETE \xC3\x89T\xC3\x89 \xC3\xA9t\xC3\xA9 ete\r\n"); // the oldest line: ÉTÉ at 4, été at 8
+    for (int i = 0; i < 300; ++i)
+        s.feed("line " + QByteArray::number(i) + (i == 100 ? " \xC3\x89t\xC3\xA9\r\n" : i == 200 ? " \xC3\xA9t\xC3\xA9\r\n" : "\r\n"));
+    const auto chosen = [&] {
+        const QList<RowSpan> seen = s.visibleMatches();
+        for (const RowSpan &one : seen) {
+            if (one.current)
+                return one.from;
+        }
+        return -1;
+    };
+    const auto stands = [&](int index, int column) { return waitFor([&] { return s.matchIndex() == index && chosen() == column; }); };
+    for (const char *typed : {"\xC3\xA9t\xC3\xA9", "\xC3\x89T\xC3\x89"}) {
+        s.find(QString::fromUtf8(typed));
+        EXPECT_TRUE(waitFor([&] { return s.matchCount() == 4 && s.matchIndex() == 0; })) << s.matchCount();
+        EXPECT_TRUE(s.plainText().contains(QStringLiteral("line 200 été")));
+        EXPECT_TRUE(stands(0, 9)) << "line 200, the most recent, and in the view: " << chosen();
+        // Up through the forms as one list, round to the most recent, and back the same way.
+        s.findNext(true);
+        EXPECT_TRUE(stands(1, 9)) << s.matchIndex() << " " << chosen();
+        s.findNext(true);
+        EXPECT_TRUE(stands(2, 8)) << s.matchIndex() << " " << chosen();
+        s.findNext(true);
+        EXPECT_TRUE(stands(3, 4)) << s.matchIndex() << " " << chosen();
+        s.findNext(true);
+        EXPECT_TRUE(stands(0, 9)) << s.matchIndex() << " " << chosen();
+        s.findNext(false);
+        EXPECT_TRUE(stands(3, 4)) << s.matchIndex() << " " << chosen();
+        s.findNext(false);
+        EXPECT_TRUE(stands(2, 8)) << s.matchIndex() << " " << chosen();
+        s.findNext(false);
+        EXPECT_TRUE(stands(1, 9)) << s.matchIndex() << " " << chosen();
+        s.findNext(false);
+        EXPECT_TRUE(stands(0, 9)) << s.matchIndex() << " " << chosen();
+    }
+    // One that is printed meanwhile, in a form that had none here last: the chosen one stays, and is the second.
+    s.feed("\xC3\x89T\xC3\x89\r\n");
+    s.findNext(true);
+    EXPECT_TRUE(waitFor([&] { return s.matchCount() == 5 && s.matchIndex() == 2; })) << s.matchIndex();
+    s.findNext(false);
+    s.findNext(false);
+    EXPECT_TRUE(stands(0, 0)) << s.matchIndex() << " " << chosen();
+}
+
 TEST(Session, ClearForgetsTheHistory)
 {
     Session s(silent());
