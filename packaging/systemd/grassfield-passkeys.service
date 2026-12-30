@@ -1,0 +1,48 @@
+[Unit]
+Description=Grassfield passkeys (the passkeys of the browsers of this session)
+Documentation=file:///usr/share/doc/grassfield/README.md
+# ADR-0117. Off until the person turns it on (grassfield-passkeys --on, which enables it for this account): nothing starts it otherwise. While it
+# is off there is no process, no device and no client of the broker.
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+# Only inside the Grassfield session: its window and its proof are this session's.
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Service]
+Type=notify
+NotifyAccess=main
+Slice=session.slice
+ExecStart=/usr/bin/grassfield-passkeys --daemon
+Restart=on-failure
+# Back-off between restarts (systemd >= 254), as grassfield-menu-bridge.
+RestartSec=1
+RestartSteps=5
+RestartMaxDelaySec=30
+TimeoutStartSec=20
+TimeoutStopSec=5
+UMask=0077
+# The first ones make libraries write what they handle to the journal; the others would change what its window loads (as grassfield-portal.service).
+UnsetEnvironment=G_DBUS_DEBUG G_MESSAGES_DEBUG QDBUS_DEBUG SECRET_DEBUG QT_LOGGING_RULES QML_IMPORT_PATH QML2_IMPORT_PATH QT_PLUGIN_PATH GTK_USE_PORTAL QT_QPA_PLATFORMTHEME
+
+# Hardening without a user namespace (as grassfield-menu-bridge.service): it needs the two buses, the broker's socket and its window, which is a
+# child of this unit. No network.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# Not MemoryDenyWriteExecute=: the window's graphics driver compiles its shaders (as grassfield-portal.service).
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# Private keys go through this process, one at a time: neither on the disk with a crash nor in the swap.
+LimitCORE=0
+MemorySwapMax=0
+MemoryHigh=384M
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=graphical-session.target

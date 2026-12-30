@@ -161,6 +161,7 @@ FocusScope {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
         OnScreenKeyboard.refresh();
+        WirelessDisplay.refresh();
         // Opened on one of its details (the menu bar's network menu: the Wi-Fi list).
         // A network chosen there keeps the keyboard for its password (WifiList.joinChosen); else the back button has it.
         if (root.wanted !== "" && Popups.data.network)
@@ -359,7 +360,8 @@ FocusScope {
                     spacing: root.gap
                     visible: root.expanded === ""
                     // The grid's cells the shown toggles before Stay Awake take (each tile's own condition, never its `visible`).
-                    readonly property int cells: 2 * [wifi, bluetooth, calm, appearance, profile, connectTile, airplane, plateaus, nightLight, onScreenKeyboard, rotationLock, lowPower].filter(t => t.available).length
+                    readonly property int others: 2 * [wifi, bluetooth, calm, appearance, profile, connectTile, airplane, plateaus, nightLight, onScreenKeyboard, rotationLock, lowPower].filter(t => t.available).length
+                    readonly property int cells: toggles.others + (wirelessDisplay.available ? wirelessDisplay.cols : 0)
 
                     ToggleTile {
                         id: wifi
@@ -501,6 +503,19 @@ FocusScope {
                         toggleOn: Settings.rotationLocked
                         available: PanelRotation.available
                         onToggled: Settings.setRotationLocked(!Settings.rotationLocked)
+                    }
+
+                    // A wireless display (docs/specs/wireless-display.md): not a switch, it opens the panel that lists the televisions. Once its
+                    // program is installed, where it has room (Model.spareTile); Search and Settings have it anyway.
+                    ToggleTile {
+                        id: wirelessDisplay
+                        iconName: "display"
+                        switches: false
+                        title: qsTr("Wireless Display")
+                        subtitle: WirelessDisplay.busy ? WirelessDisplay.name : qsTr("Not connected")
+                        toggleOn: WirelessDisplay.on
+                        available: WirelessDisplay.installed && Model.spareTile(toggles.others, root.Screen.height >= Tokens.quicksettingsRoomyHeight)
+                        onToggled: WirelessDisplay.open()
                     }
 
                     // Low Power Mode: the power-saver profile of power-profiles-daemon (off returns to Balanced). Only with a battery.

@@ -62,7 +62,12 @@ SettingsPage {
     }
 
     readonly property var leaveOnOff: [{id: "leave", text: qsTr("Leave as It Is")}, {id: "on", text: qsTr("On")}, {id: "off", text: qsTr("Off")}]
-    readonly property var sets: root.store.value("windows.sets").filter(s => s !== null && typeof s === "object" && typeof s.id === "string" && typeof s.name === "string")
+    // The sets of Mise en Place are the shell's (windows.sets, ADR-0079): no key of Settings', so read as the file has them.
+    readonly property var sets: {
+        void root.store.revision;
+        const list = root.store.config?.windows?.sets;
+        return Array.isArray(list) ? list.filter(s => s !== null && typeof s === "object" && typeof s.id === "string" && typeof s.name === "string") : [];
+    }
 
     // ---- the senders, as Settings > Calm lists them ----
 
@@ -224,6 +229,7 @@ SettingsPage {
             title: qsTr("Open a Mise en Place")
             subtitle: root.sets.length > 0 ? qsTr("When you choose the profile, never when it starts by itself") : qsTr("Save one first, with Search")
             ComboBox {
+                objectName: "profileSet"
                 inline: true
                 enabled: root.sets.length > 0
                 accessibleName: qsTr("Open a Mise en Place")

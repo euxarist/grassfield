@@ -185,6 +185,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.PlainText
                     text: row.modelData.name
+                    hostFocused: row.current // whole, when it is cut: the end of an address says whose it is
                     color: row.current ? Appearance.colors.selectionText : Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize

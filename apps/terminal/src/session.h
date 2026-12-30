@@ -8,6 +8,7 @@
 // output, so a program cannot flood the interface with events.
 #pragma once
 
+#include "find.h"
 #include "pty.h"
 #include "shellcommand.h"
 
@@ -178,7 +179,7 @@ public:
     Q_INVOKABLE void findNext(bool older);
     int matchCount() const { return m_matchCount; }
     int matchIndex() const { return m_matchIndex; }
-    bool searching() const { return m_searching; }
+    bool searching() const { return m_find.looking(); }
     QList<RowSpan> visibleMatches() const;
 
     // --- the engine, for the view
@@ -266,7 +267,6 @@ private:
 
     Request m_request;
     GhosttyTerminal m_engine = nullptr;
-    GhosttySearch m_search = nullptr;
     GhosttyRenderState m_frame = nullptr;
     PtyProcess m_process;
     PtySize m_size;
@@ -299,8 +299,7 @@ private:
     PtyEnd m_end;
     QElapsedTimer m_sinceStart;
     QTimer m_holdTimer, m_progressTimer, m_searchTimer, m_idleTimer;
-    bool m_searching = false;
-    int m_searchStep = 0; // 1 to the next older match, -1 to the next newer one, as soon as there is one
+    Find m_find{this};
     int m_matchCount = 0, m_matchIndex = -1;
 };
 

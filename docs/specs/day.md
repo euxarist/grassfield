@@ -5,7 +5,8 @@ Cahier des charges R-6.19.10 to R-6.19.13 · ADR-0116 · Code: `shell/notificati
 
 ## What it says
 Sentences made by rule (`Day.summary`), in this order:
-- the agenda, with an account: the meeting that goes on and its end; the next event, and how many follow; what lasts all day; "Nothing more in the agenda today." when nothing is left;
+- the agenda, with an account: the meeting that goes on and its end; the next event, and how many follow; what lasts all day; "Nothing more in the agenda today." when nothing is left, or "Some events could not be read." when the
+  program left some out (`docs/specs/agenda.md` AG14): the day is then never said to be empty, nor is tomorrow;
 - the tasks that press (`Tasks.pressing`: due, late, or marked to come first): how many, how many are late, and the first one's words when there is room for it;
 - from 18:00 (`DayLogic.EVENING`): what was done today, and how tomorrow starts.
 

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- A site with passkeys, for docs/testing/passkeys.md: it plays the browser's side and the site's in one page, and checks what a site must check (the
+     challenge, the domain, the flags, the signature). Served on this computer only:
+       python3 -m http.server --bind 127.0.0.1 --directory tests/fixtures/passkeys-page 8000
+     then http://localhost:8000. No library, no network. What it knows is in this tab until it is closed. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Passkeys: test page</title>
+<style>
+  body { font: 16px/1.5 sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  button { font: inherit; margin: 0 .25rem .5rem 0; padding: .25rem .75rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid; padding: .75rem; }
+</style>
+<h1>Passkeys: test page</h1>
+<p><label>Account <input id="name" value="ewa@example.org" autocomplete="off"></label></p>
+<p>
+  <button data-run="create">1. Create</button>
+  <button data-run="createKnown">2. Create, with those made here refused</button>
+  <button data-run="signIn">3. Sign in, without a list</button>
+  <button data-run="signInListed">4. Sign in, with the list</button>
+  <button data-run="signInUnknown">5. Sign in, with an unknown passkey</button>
+  <button data-run="signInAbort">6. Sign in, given up after 3 s</button>
+</p>
+<pre id="log" role="log"></pre>
+<script>
+"use strict";
+const made = []; // {id, user, key, flags}
+const log = line => { document.getElementById("log").textContent += line + "\n"; };
+const random = size => crypto.getRandomValues(new Uint8Array(size));
+const text = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+const same = (a, b) => text(a) === text(b);
+const need = (what, ok) => { log((ok ? "  ok    " : "  WRONG ") + what); if (!ok) throw new Error(what); };
+
+async function checkData(data, clientData, type, challenge) {
+  const client = JSON.parse(new TextDecoder().decode(clientData));
+  need("the browser signed for this page and this challenge", client.type === type && client.challenge === text(challenge) && client.origin === location.origin);
+  need("the domain", same(data.slice(0, 32), await crypto.subtle.digest("SHA-256", new TextEncoder().encode(location.hostname))));
+  const flags = data[32];
+  need("present and verified", (flags & 0x05) === 0x05);
+  need("may be backed up, is backed up", (flags & 0x18) === 0x18);
+  need("the counter is 0", data.slice(33, 37).every(b => b === 0));
+  return flags;
+}
+
+async function create(exclude = []) {
+  const name = document.getElementById("name").value;
+  const user = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(name)));
+  const challenge = random(32);
+  const credential = await navigator.credentials.create({publicKey: {
+    rp: {name: "Test page"}, user: {id: user, name, displayName: name.split("@")[0]}, challenge,
+    pubKeyCredParams: [{type: "public-key", alg: -7}, {type: "public-key", alg: -257}],
+    authenticatorSelection: {residentKey: "required", userVerification: "required"}, excludeCredentials: exclude, timeout: 120000}});
+  const response = credential.response;
+  await checkData(new Uint8Array(response.getAuthenticatorData()), response.clientDataJSON, "webauthn.create", challenge);
+  need("ES256", response.getPublicKeyAlgorithm() === -7);
+  const key = await crypto.subtle.importKey("spki", response.getPublicKey(), {name: "ECDSA", namedCurve: "P-256"}, false, ["verify"]);
+  for (let i = made.length - 1; i >= 0; i--)
+    if (same(made[i].user, user))
+      made.splice(i, 1);
+  made.push({id: credential.rawId, user, name, key});
+  log("  created for " + name + ", seen as " + credential.authenticatorAttachment);
+}
+
+// The signature is DER: two numbers. WebCrypto wants them at their full size, one after the other.
+function plain(der) {
+  const out = new Uint8Array(64);
+  let at = 2;
+  for (const end of [32, 64]) {
+    const size = der[at + 1];
+    const number = der.slice(at + 2, at + 2 + size);
+    const short = number[0] === 0 ? number.slice(1) : number;
+    out.set(short, end - short.length);
+    at += 2 + size;
+  }
+  return out;
+}
+
+async function get(allow, signal) {
+  const challenge = random(32);
+  const credential = await navigator.credentials.get({signal, publicKey: {challenge, allowCredentials: allow, userVerification: "required", timeout: 120000}});
+  const response = credential.response;
+  const data = new Uint8Array(response.authenticatorData);
+  await checkData(data, response.clientDataJSON, "webauthn.get", challenge);
+  const known = made.find(m => same(m.id, credential.rawId));
+  need("a passkey this page knows (made before this tab: it cannot be checked)", known !== undefined);
+  need("the account", response.userHandle === null || same(response.userHandle, known.user));
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", response.clientDataJSON));
+  need("the signature", await crypto.subtle.verify({name: "ECDSA", hash: "SHA-256"}, known.key, plain(new Uint8Array(response.signature)), new Uint8Array([...data, ...hash])));
+  log("  signed in as " + known.name);
+}
+
+const listed = ids => ids.map(id => ({type: "public-key", id}));
+const steps = {
+  create: () => create(),
+  createKnown: () => create(listed(made.map(m => m.id))),
+  signIn: () => get([]),
+  signInListed: () => get(listed(made.map(m => m.id))),
+  signInUnknown: () => get(listed([random(32)])),
+  signInAbort: () => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 3000);
+    return get([], stop.signal);
+  }
+};
+document.addEventListener("click", async event => {
+  const button = event.target.closest("button");
+  if (!button)
+    return;
+  log(button.textContent);
+  const from = performance.now();
+  try {
+    await steps[button.dataset.run]();
+  } catch (error) {
+    log("  ended: " + error.name + ": " + error.message);
+  }
+  log("  " + Math.round(performance.now() - from) + " ms");
+});
+if (!window.PublicKeyCredential)
+  log("This page needs http://localhost (not 127.0.0.1) and a browser with WebAuthn.");
+</script>
+</html>

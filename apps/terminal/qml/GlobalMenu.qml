@@ -29,10 +29,14 @@ Platform.MenuBar {
         Action { action: "new-tab" }
         Platform.MenuSeparator {}
         Action { action: "rename-tab" }
+        Action { action: "move-tab-to-window" }
+        Platform.MenuSeparator {}
         Action { action: "print" }
         Action { action: "settings" }
         Platform.MenuSeparator {}
         Action { action: "close-pane" }
+        Action { action: "close-tab" }
+        Action { action: "close-other-tabs" }
         Action { action: "quit" }
     }
 

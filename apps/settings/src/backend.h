@@ -253,6 +253,9 @@ public:
     // Windows › Edit Layouts… (docs/specs/tiling.md TL37): the shell opens the Layout Editor on the active display (`layouts edit`).
     // finished(tag, true, "ok") when it did; "locked" or "unavailable" when it did not, and finished(tag, false, ...) without a shell.
     Q_INVOKABLE void askShellForLayoutEditor(const QString &tag);
+    // Displays › Wireless display (docs/specs/wireless-display.md): the shell opens its panel (`wirelessDisplay open`), or ends the connection
+    // (`wirelessDisplay disconnect`). finished() answers as above.
+    Q_INVOKABLE void askShellForWirelessDisplay(bool on, const QString &tag);
     // The shell's panel of the phone's camera (docs/specs/phone-camera.md). `use`: "camera" or "documents".
     Q_INVOKABLE void askShellForPhoneCamera(const QString &use, const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from

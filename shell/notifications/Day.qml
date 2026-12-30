@@ -86,7 +86,9 @@ Singleton {
             out.push(qsTr("%n events to come, the first at %1: %2.", "an hour; an event", timed.length).arg(root.hour(timed[0].start)).arg(Agenda.titleOf(timed[0])));
         if (whole.length > 0)
             out.push(qsTr("All day: %1.", "one or more events").arg(whole.slice(0, 2).map(e => Agenda.titleOf(e)).join(", ")));
-        if (out.length === 0 && !root.evening)
+        if (Agenda.gapsOn(Agenda.today) || (root.evening && Agenda.gapsOn(Agenda.tomorrow)))
+            out.push(qsTr("Some events could not be read."));
+        else if (out.length === 0 && !root.evening)
             out.push(qsTr("Nothing more in the agenda today."));
         return out;
     }
@@ -113,7 +115,10 @@ Singleton {
             out.push(qsTr("%n tasks done today.", "", Tasks.doneToday));
         if (Agenda.present) {
             const first = Agenda.on(Agenda.tomorrow).find(e => !e.allDay);
-            out.push(first ? qsTr("Tomorrow starts at %1: %2.", "an hour; an event").arg(root.hour(first.start)).arg(Agenda.titleOf(first)) : qsTr("Nothing in the agenda tomorrow."));
+            if (first)
+                out.push(qsTr("Tomorrow starts at %1: %2.", "an hour; an event").arg(root.hour(first.start)).arg(Agenda.titleOf(first)));
+            else if (!Agenda.gapsOn(Agenda.tomorrow))
+                out.push(qsTr("Nothing in the agenda tomorrow."));
         }
         return out;
     }

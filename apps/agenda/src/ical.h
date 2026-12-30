@@ -14,6 +14,8 @@ namespace grassfield::agenda {
 
 constexpr qsizetype kMostLine = 64 * 1024; // bytes of one line once unfolded: the rest of it is dropped
 constexpr int kMostEvents = 20000;         // in one text
+constexpr qsizetype kMostKept = 16 * 1024 * 1024; // bytes kept of one account
+constexpr int kMostLinks = 20;             // addresses looked at in one event, for the one of its meeting
 constexpr int kKeptPastDays = 7;           // the days behind today that are read and kept
 constexpr int kKeptNextDays = 60;          // the days ahead
 
@@ -31,8 +33,9 @@ void forEachLine(const QByteArray &text, const std::function<bool(const Line &)>
 // A TEXT value as a person reads it: its escapes resolved, on one line, without control or direction characters, `most` characters at most.
 QString plainText(const QByteArray &value, int most);
 
-// The https address of a video meeting in the text, "" without one. Only the services of a closed list, and only their meetings' pages.
-QString meetingLink(const QString &text);
+// The https address of a video meeting in the text, "" without one. Only the services of a closed list, and only their meetings' pages: the
+// whole path is of the shape that a meeting has there. `left`: how many more addresses may be looked at.
+QString meetingLink(const QString &text, int *left);
 bool isMeetingLink(const QString &address);
 
 // The time zone a TZID names for this computer: "Europe/Paris", the same behind a prefix ("/mozilla.org/20050126_1/Europe/Paris"), or
@@ -44,6 +47,7 @@ struct Kept {
     QString name;          // the name it gives itself
     QByteArray text;       // iCalendar again, with the events' titles, places, times, rules, own answer and meeting link. "" without an event
     int events = 0;
+    bool cut = false;      // something is missing: more events than are kept, or a time zone that is not one (its events are on this computer's clock)
 };
 // What is kept of a text: no description, no other person's address, no attachment, no alarm, nothing over for more than kKeptPastDays.
 // `me`: the person's own addresses, in small letters.

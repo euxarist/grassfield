@@ -60,6 +60,16 @@ function parse(text) {
     return out;
 }
 
+// Whether an answer says that some events are missing from it (`partial`: the accounts they belong to).
+function gaps(text) {
+    try {
+        const read = JSON.parse(text);
+        return read !== null && typeof read === "object" && Array.isArray(read.partial) && read.partial.length > 0;
+    } catch (e) {
+        return false;
+    }
+}
+
 // What a day holds, as it goes: the whole days first, then by the hour.
 function on(months, day) {
     const events = months[String(day).slice(0, 7)] ?? [];

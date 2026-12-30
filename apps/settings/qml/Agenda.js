@@ -13,7 +13,7 @@ const PROVIDERS = {
     address: {kind: "address"},
     file: {kind: "file"}
 };
-const STATES = ["ok", "refused", "unreachable", "locked", "never"];
+const STATES = ["ok", "refused", "unreachable", "unreadable", "locked", "never"];
 // What the program gives: 20 accounts of 50 calendars at most, with names of 60 and 254 characters.
 const MOST_ACCOUNTS = 20;
 const MOST_CALENDARS = 50;

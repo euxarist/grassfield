@@ -27,10 +27,11 @@ Window {
     readonly property var view: root.tab?.pane?.view ?? null
     readonly property bool keyLook: Appearance.looksKey(root, root.active)
     // A sheet or the palette holds the keyboard.
-    readonly property bool asking: sheet.shown || commands.shown
+    readonly property bool asking: sheet.shown || commands.shown || links.shown
     readonly property alias tabHost: tabHost
     readonly property alias sheet: sheet
     readonly property alias commands: commands
+    readonly property alias links: links
     readonly property alias findField: findField
     readonly property alias menu: menu
     readonly property alias chip: chip
@@ -157,6 +158,7 @@ Window {
             return;
         }
         commands.close();
+        links.close();
         sheet.question = question;
         sheet.setField(question.field ?? "");
         sheet.open();
@@ -317,7 +319,12 @@ Window {
         case "last-tab":
         case "move-tab-left":
         case "move-tab-right":
+        case "move-tab-to-window":
+        case "close-other-tabs":
             return count > 1;
+        case "open-link":
+        case "copy-link":
+            return (root.view?.linksInView().length ?? 0) > 0;
         }
         if (/^(pane|resize)-|^(zoom|equalize)-/.test(action))
             return (tab?.sessions.length ?? 0) > 1;
@@ -435,6 +442,21 @@ Window {
         case "rename-tab":
             root.renameTab(tab);
             break;
+        case "move-tab-to-window":
+            root.manager.moveTabToNewWindow(tab);
+            break;
+        case "close-tab":
+            root.askToCloseTab(tab);
+            break;
+        case "close-other-tabs":
+            root.closeOtherTabs(tab);
+            break;
+        case "open-link":
+        case "copy-link":
+            links.use = action;
+            links.addresses = view.linksInView();
+            links.open();
+            break;
         case "command-palette":
             commands.open();
             break;
@@ -465,27 +487,32 @@ Window {
     function paneMenu(pane: var, x: real, y: real): void {
         const link = pane.view?.linkAt(x, y) ?? "", at = pane.mapToItem(null, x, y);
         // Where it really goes first: what the text says may be another address (ADR-0102 section 7).
-        const items = link === "" ? [] : [{id: "address", text: root.backend.linkText(link), enabled: false}, {id: "open-link", text: qsTr("Open Link")}, {id: "copy-link", text: qsTr("Copy Link")}, {separator: true}];
+        const items = link === "" ? [] : [{id: "address", text: root.backend.linkText(link), enabled: false}, {id: "open", text: qsTr("Open Link")}, {id: "copy-address", text: qsTr("Copy Link")}, {separator: true}];
         items.push(root.row("copy"), root.row("paste"), root.row("select-all"), {separator: true}, root.row("split-right"), root.row("split-down"));
         if (pane.tab.sessions.length > 1)
             items.push(Object.assign(root.row("zoom-pane"), {checked: pane.tab.zoomed}));
         items.push({separator: true}, root.row("close-pane"));
         root.openMenu(items, at.x, at.y, id => {
-            if (id === "open-link")
+            if (id === "open")
                 root.followLink(link);
             else
                 root.backend.copyText(link);
         });
     }
 
+    function closeOtherTabs(tab: var): void {
+        const others = root.tabs.filter(t => t !== tab);
+        root.askToEnd(TabsLogic.sessionsOf(others), qsTr("Close the other tabs?"), () => others.forEach(t => root.manager.closeTab(t)));
+    }
+
     function tabMenu(tab: var, x: real, y: real): void {
         const many = root.tabs.length > 1;
         root.openMenu([
             {id: "rename", text: root.manager.nameOf("rename-tab")},
-            {id: "window", text: qsTr("Move Tab to New Window"), enabled: many},
+            {id: "window", text: root.manager.nameOf("move-tab-to-window"), enabled: many},
             {separator: true},
-            {id: "others", text: qsTr("Close Other Tabs"), enabled: many},
-            {id: "close", text: qsTr("Close Tab")}
+            {id: "others", text: root.manager.nameOf("close-other-tabs"), enabled: many},
+            {id: "close", text: root.manager.nameOf("close-tab")}
         ], x, y, id => {
             if (id === "rename") {
                 root.renameTab(tab);
@@ -494,8 +521,7 @@ Window {
             } else if (id === "close") {
                 root.askToCloseTab(tab);
             } else {
-                const others = root.tabs.filter(t => t !== tab);
-                root.askToEnd(TabsLogic.sessionsOf(others), qsTr("Close the other tabs?"), () => others.forEach(t => root.manager.closeTab(t)));
+                root.closeOtherTabs(tab);
             }
         });
     }
@@ -722,6 +748,26 @@ Window {
         rows: commands.shown ? Commands.all.filter(c => c.id !== "command-palette" && root.can(c.id)).map(c => ({id: c.id, name: root.manager.nameOf(c.id), note: root.manager.keysOf(c.id)})) : []
         focusBack: root.tab?.pane ?? null
         onPicked: id => root.run(id)
+    }
+
+    // The addresses in the pane, for the keyboard (TM16): each with its real address, the most recent first.
+    Picker {
+        id: links
+        objectName: "links"
+
+        // "open-link" or "copy-link".
+        property string use: "open-link"
+        property var addresses: []
+
+        y: toolbar.height
+        height: parent.height - y
+        inset: strip.height
+        accessibleName: links.use === "open-link" ? qsTr("Open Link") : qsTr("Copy Link")
+        placeholder: qsTr("Type part of an address")
+        noneText: qsTr("No such address")
+        rows: links.addresses.map(a => ({id: a, name: root.backend.linkText(a)}))
+        focusBack: root.tab?.pane ?? null
+        onPicked: address => links.use === "open-link" ? root.followLink(address) : root.backend.copyText(address)
     }
 
     AnswerGuard {

@@ -11,7 +11,7 @@ PopupMenu {
     id: root
 
     function displayName(connector: string): string {
-        return DisplayLabel.of(connector, Screens.list, qsTranslate("AppMenuModel", "Built-in Display"));
+        return DisplayLabel.of(connector, Screens.list, qsTranslate("AppMenuModel", "Built-in Display"), qsTranslate("AppMenuModel", "Wireless Display"));
     }
 
     function describe(what: var): string {

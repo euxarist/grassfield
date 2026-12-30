@@ -32,6 +32,9 @@ var TERMINAL = {
     "hotspot-setup": "omarchy-pkg-add dnsmasq",
     // Displays > Turn the picture with the computer: what reads the sensor.
     "rotation-setup": "omarchy-pkg-add iio-sensor-proxy",
+    // Displays > Wireless display: the program that speaks to the televisions, and the one it needs for AirPlay (ADR-0118).
+    "wireless-setup": "omarchy-pkg-add cast-helper",
+    "airplay-setup": "omarchy-pkg-add doubletake",
     // Accessibility > Keyboard > On-screen keyboard.
     "osk-setup": "omarchy-pkg-add squeekboard",
     // Backups > Add a Place…: what reaches a shared folder, a WebDAV server or a cloud (ADR-0104 section 8).

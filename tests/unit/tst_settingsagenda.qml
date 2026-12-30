@@ -165,6 +165,7 @@ TestCase {
             {tag: "refused", with: {state: "refused"}, begins: "The password is refused. Last read: ", button: "Enter the Password…"},
             {tag: "withdrawn", with: {state: "refused", kind: "address"}, begins: "This address does not open the calendar any more. ", button: "Enter the Address…"},
             {tag: "unreachable", with: {state: "unreachable", read: 0}, begins: "Cannot be reached. Never read", button: ""},
+            {tag: "unreadable", with: {state: "unreadable"}, begins: "Too large or too damaged to be read. Last read", button: ""},
             {tag: "no file", with: {state: "unreachable", kind: "file", host: "", user: ""}, begins: "The file cannot be read. ", button: ""},
             {tag: "locked", with: {state: "locked"}, begins: "The Vault is locked: refresh to unlock it. ", button: ""}
         ];
@@ -324,7 +325,7 @@ TestCase {
         t.item.openFor(null);
         named(t.item, "agendaProvider").picked("server");
         const seen = [];
-        for (const why of ["address", "refused", "unreachable", "certificate", "nothing", "full", "vault", "plain", "known", "disk"]) {
+        for (const why of ["address", "refused", "unreachable", "unreadable", "certificate", "nothing", "full", "vault", "plain", "known", "disk"]) {
             t.item.form.addressField.text = "a";
             t.item.form.userField.text = "a";
             t.item.form.passwordField.text = "a";

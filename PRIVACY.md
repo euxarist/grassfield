@@ -43,7 +43,11 @@ there keeps no log of its own.
   packages you installed from outside the repositories.
 - **Backups**: your files, encrypted, to the place you chose.
 - **Agenda**: your user name and password to the calendar server you added, or the address you gave to the site that has it, every half hour
-  while there is an account. Nothing in your calendars is changed.
+  while there is an account. That site may send to another one of the internet, never to a device of your own network. Nothing in your
+  calendars is changed.
+- **Wireless Display**: the picture, and with Google Cast the sound, of the display you chose, to the television you chose, over your local
+  network and nowhere else, until you disconnect. While its panel is open, your network is asked which televisions are there. The program
+  that speaks AirPlay keeps the pairing with each receiver on your computer.
 - **Reply in WhatsApp Web or Messenger**: opens that site; the address for WhatsApp holds your contact's phone number.
 - **Firmware updates and network checks**: the services your system uses for them (fwupd's servers, ping.archlinux.org).
 - **The install script**: packages.grassfield.site and keys.openpgp.org, for the signing key.
@@ -73,6 +77,10 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Tasks**: their words, their day and when you added or ticked them, until you delete them; a ticked task goes the next day.
 - **Your Day**: when you were last told, whether you folded it, and which events you were reminded of, by a number and an hour, without their title. When
   you press Sum Up in Search, the text of your day goes to the model of this computer, by the way the button names; it is not kept.
+- **Passkeys** (off at first): for each one, its private key, the site, and the identifier and the names the site gave your account. They are in
+  the Vault only, never in a file of Grassfield's, and leave this computer only inside a backup you make. A site receives what your browser
+  asks for: the public half of the key, then a signature each time you say yes and prove that it is you. It also learns that Grassfield keeps
+  the passkey, by a number that is the same for everyone.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, and to find whom to call
   when you type in Search, they are also read over Bluetooth if you allow it on the phone; those stay in memory and go when the phone does.
   A call you place from here is placed by your phone; whom you call is written nowhere here. Connect opens ports to the private networks you

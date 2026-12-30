@@ -2296,6 +2296,10 @@
         <translation>Injoignable. %1</translation>
     </message>
     <message>
+        <source>Too large or too damaged to be read. %1</source>
+        <translation>Trop volumineux ou trop abîmé pour être lu. %1</translation>
+    </message>
+    <message>
         <source>The Vault is locked: refresh to unlock it. %1</source>
         <translation>Le Coffre est verrouillé&#xa0;: actualisez pour le déverrouiller. %1</translation>
     </message>
@@ -2346,6 +2350,10 @@
     <message>
         <source>The server cannot be reached. Check the address and the connection, then try again.</source>
         <translation>Le serveur est injoignable. Vérifiez l’adresse et la connexion, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>This calendar is too large or too damaged to be read.</source>
+        <translation>Ce calendrier est trop volumineux ou trop abîmé pour être lu.</translation>
     </message>
     <message>
         <source>The server does not prove who it is, so nothing was sent to it. Its certificate has to be put right there.</source>
@@ -2986,6 +2994,10 @@
     <message>
         <source>Centre</source>
         <translation>Centrer</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
     </message>
     <message>
         <source>Quarters</source>
@@ -7246,6 +7258,30 @@
         <translation>réduire</translation>
     </message>
     <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>webcam</source>
+        <translation>webcam</translation>
+    </message>
+    <message>
+        <source>phone camera</source>
+        <translation>caméra du téléphone</translation>
+    </message>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
+        <source>scanner</source>
+        <translation>scanner</translation>
+    </message>
+    <message>
+        <source>scan a document</source>
+        <translation>numériser un document</translation>
+    </message>
+    <message>
         <source>hide</source>
         <translation>masquer</translation>
     </message>
@@ -7413,6 +7449,26 @@
     <message>
         <source>Time and weather of your cities (weather from wttr.in)</source>
         <translation>Heure et météo de vos villes (météo demandée à wttr.in)</translation>
+    </message>
+    <message>
+        <source>Connect a Wireless Display</source>
+        <translation>Connecter un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Disconnect the Wireless Display</source>
+        <translation>Déconnecter l’écran sans fil</translation>
+    </message>
+    <message>
+        <source>television</source>
+        <translation>téléviseur</translation>
+    </message>
+    <message>
+        <source>cast</source>
+        <translation>diffuser</translation>
+    </message>
+    <message>
+        <source>Show this computer’s picture on a television</source>
+        <translation>Montrer l’image de cet ordinateur sur un téléviseur</translation>
     </message>
     <message>
         <source>Hibernate</source>
@@ -8487,6 +8543,14 @@
         <translation>Effacer</translation>
     </message>
     <message>
+        <source>Open Link…</source>
+        <translation>Ouvrir un lien…</translation>
+    </message>
+    <message>
+        <source>Copy Link…</source>
+        <translation>Copier un lien…</translation>
+    </message>
+    <message>
         <source>Previous Prompt</source>
         <translation>Invite précédente</translation>
     </message>
@@ -8621,6 +8685,18 @@
     <message>
         <source>Rename Tab…</source>
         <translation>Renommer l’onglet…</translation>
+    </message>
+    <message>
+        <source>Move Tab to New Window</source>
+        <translation>Placer l’onglet dans une nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>Close Tab</source>
+        <translation>Fermer l’onglet</translation>
+    </message>
+    <message>
+        <source>Close Other Tabs</source>
+        <translation>Fermer les autres onglets</translation>
     </message>
     <message>
         <source>Print…</source>
@@ -9627,6 +9703,39 @@
         <translation>Ajouter un téléphone…</translation>
     </message>
     <message>
+        <source>Your Phone’s Camera</source>
+        <translation>La caméra de votre téléphone</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, iPhone included, on the same network and with nothing to install.</source>
+        <translation>Tout téléphone qui a un navigateur convient, iPhone compris, sur le même réseau et sans rien installer.</translation>
+    </message>
+    <message>
+        <source>Webcam or second camera</source>
+        <translation>Webcam ou seconde caméra</translation>
+    </message>
+    <message>
+        <source>Use…</source>
+        <comment>the phone as a camera</comment>
+        <translation>Utiliser…</translation>
+    </message>
+    <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>Scanner</source>
+        <translation>Scanner</translation>
+    </message>
+    <message>
+        <source>Scan…</source>
+        <translation>Numériser…</translation>
+    </message>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
         <source>Calls</source>
         <translation>Appels</translation>
     </message>
@@ -9695,8 +9804,8 @@
         <translation>Sur un téléphone ou une tablette Android, installez KDE Connect et ouvrez-le sur le même réseau. Sur un autre ordinateur, activez Connect ou ouvrez KDE Connect.</translation>
     </message>
     <message>
-        <source>To exchange files with an iPhone, Windows or a Mac, with nothing to pair: open LocalSend on both. In Files, Share › Send with LocalSend… starts it here.</source>
-        <translation>Pour échanger des fichiers avec un iPhone, Windows ou un Mac, sans rien jumeler&#xa0;: ouvrez LocalSend des deux côtés. Dans Fichiers, Partager › Envoyer avec LocalSend… l’ouvre ici.</translation>
+        <source>To exchange files with an iPhone or another computer, whatever its system, with nothing to pair: open LocalSend on both. In Files, Share › Send with LocalSend… starts it here.</source>
+        <translation>Pour échanger des fichiers avec un iPhone ou un autre ordinateur, quel que soit son système, sans rien jumeler&#xa0;: ouvrez LocalSend des deux côtés. Dans Fichiers, Partager › Envoyer avec LocalSend… l’ouvre ici.</translation>
     </message>
     <message>
         <source>No devices found</source>
@@ -10313,6 +10422,10 @@
         <source>All day: %1.</source>
         <comment>one or more events</comment>
         <translation>Toute la journée&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Some events could not be read.</source>
+        <translation>Certains événements n’ont pas pu être lus.</translation>
     </message>
     <message>
         <source>Nothing more in the agenda today.</source>
@@ -11129,6 +11242,10 @@
         <translation>La modification n’a pas été appliquée&#xa0;: le bureau Grassfield n’a pas répondu.</translation>
     </message>
     <message>
+        <source>Grassfield did not answer. Try again in a moment.</source>
+        <translation>Grassfield n’a pas répondu. Réessayez dans un instant.</translation>
+    </message>
+    <message>
         <source>Display settings are not available: the Grassfield shell has not described the displays.</source>
         <translation>Les réglages des écrans ne sont pas disponibles&#xa0;: le shell Grassfield n’a pas décrit les écrans.</translation>
     </message>
@@ -11195,6 +11312,70 @@
     <message>
         <source>Colour profiles (*.icc *.icm)</source>
         <translation>Profils de couleur (*.icc *.icm)</translation>
+    </message>
+    <message>
+        <source>The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose.</source>
+        <translation>L’image arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu. Elle passe par votre réseau jusqu’au téléviseur que vous choisissez.</translation>
+    </message>
+    <message>
+        <source>Wireless display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Shows this computer’s picture on a television. It needs one more piece of software.</source>
+        <translation>Montre l’image de cet ordinateur sur un téléviseur. Il faut un logiciel de plus.</translation>
+    </message>
+    <message>
+        <source>Connected to “%1”</source>
+        <translation>Connecté à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Connect…</source>
+        <translation>Connecter…</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Disconnect the wireless display</source>
+        <translation>Déconnecter l’écran sans fil</translation>
+    </message>
+    <message>
+        <source>Connect a wireless display</source>
+        <translation>Connecter un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Install what a wireless display needs</source>
+        <translation>Installer ce qu’il faut pour un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Televisions with AirPlay</source>
+        <translation>Téléviseurs avec AirPlay</translation>
+    </message>
+    <message>
+        <source>They need one more piece of software. Google Cast works without it.</source>
+        <translation>Il leur faut un logiciel de plus. Google Cast fonctionne sans lui.</translation>
+    </message>
+    <message>
+        <source>Install what AirPlay needs</source>
+        <translation>Installer ce qu’il faut pour AirPlay</translation>
     </message>
     <message>
         <source>The brightness could not be changed</source>
@@ -23840,6 +24021,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>rotation écran tourner pivoter portrait paysage tablette</translation>
     </message>
     <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>wireless display television cast screen mirroring</source>
+        <translation>écran sans fil téléviseur télévision diffuser recopie d’écran</translation>
+    </message>
+    <message>
         <source>Share the Connection</source>
         <translation>Partage de connexion</translation>
     </message>
@@ -27389,6 +27578,85 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PasskeyAlert</name>
+    <message>
+        <source>An account without a name</source>
+        <translation>Un compte sans nom</translation>
+    </message>
+    <message>
+        <source>Create a Passkey for This Site?</source>
+        <translation>Créer une clé d’accès pour ce site&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer keeps the passkey in its Vault. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur garde la clé d’accès dans son Coffre. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <source>Replace Your Passkey for This Site?</source>
+        <translation>Remplacer votre clé d’accès pour ce site&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer already keeps a passkey for this account: the new one takes its place. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur garde déjà une clé d’accès pour ce compte&#xa0;: la nouvelle prend sa place. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <source>Sign In with Your Passkey?</source>
+        <translation>Se connecter avec votre clé d’accès&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Choose the account. You then prove that it’s you.</source>
+        <translation>Choisissez le compte. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Account: %1. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Sign In</source>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>You Already Have a Passkey for This Site</source>
+        <translation>Vous avez déjà une clé d’accès pour ce site</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer keeps it. No new passkey is created.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur la garde. Aucune nouvelle clé d’accès n’est créée.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Use a Passkey of This Computer?</source>
+        <translation>Utiliser une clé d’accès de cet ordinateur&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Your browser found several security keys and asks which one to use. Nothing is signed yet.</source>
+        <translation>Votre navigateur a trouvé plusieurs clés de sécurité et demande laquelle utiliser. Rien n’est encore signé.</translation>
+    </message>
+    <message>
+        <source>Use This Computer</source>
+        <translation>Utiliser cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+</context>
+<context>
     <name>PasswordField</name>
     <message>
         <source>Enter Password</source>
@@ -27563,6 +27831,297 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCamera</name>
+    <message>
+        <source>Scan</source>
+        <comment>the beginning of a file’s name</comment>
+        <translation>Document</translation>
+    </message>
+    <message>
+        <source>Waiting for the phone</source>
+        <translation>En attente du téléphone</translation>
+    </message>
+    <message>
+        <source>The phone’s camera is on</source>
+        <translation>La caméra du téléphone est en marche</translation>
+    </message>
+    <message>
+        <source>A phone is connected</source>
+        <translation>Un téléphone est relié</translation>
+    </message>
+    <message>
+        <source>No picture comes from it</source>
+        <translation>Aucune image n’en arrive</translation>
+    </message>
+    <message>
+        <source>To scan documents</source>
+        <translation>Pour numériser des documents</translation>
+    </message>
+    <message>
+        <source>As a camera</source>
+        <translation>Comme caméra</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCameraNotices</name>
+    <message>
+        <source>The document is in Downloads</source>
+        <translation>Le document est dans Téléchargements</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s) in Downloads</source>
+        <translation>
+            <numerusform>%n document dans Téléchargements</numerusform>
+            <numerusform>%n documents dans Téléchargements</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>The phone’s camera is off</source>
+        <translation>La caméra du téléphone est éteinte</translation>
+    </message>
+    <message>
+        <source>It was on for twelve hours.</source>
+        <translation>Elle était en marche depuis douze heures.</translation>
+    </message>
+    <message>
+        <source>The phone no longer answers. Click for a new code.</source>
+        <translation>Le téléphone ne répond plus. Cliquez pour un nouveau code.</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCameraPanel</name>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, on the same network as this computer. Its photos and files come straight here.</source>
+        <translation>Tout téléphone qui a un navigateur convient, sur le même réseau que cet ordinateur. Ses photos et ses fichiers arrivent directement ici.</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, on the same network as this computer. Its pictures come straight here.</source>
+        <translation>Tout téléphone qui a un navigateur convient, sur le même réseau que cet ordinateur. Ses images arrivent directement ici.</translation>
+    </message>
+    <message>
+        <source>Your iPhone is connected.</source>
+        <translation>Votre iPhone est relié.</translation>
+    </message>
+    <message>
+        <source>Your iPad is connected.</source>
+        <translation>Votre iPad est relié.</translation>
+    </message>
+    <message>
+        <source>Your phone is connected.</source>
+        <translation>Votre téléphone est relié.</translation>
+    </message>
+    <message>
+        <source>Its camera is on. In an app, choose “%1” among the cameras.</source>
+        <translation>Sa caméra est en marche. Dans une app, choisissez «&#xa0;%1&#xa0;» parmi les caméras.</translation>
+    </message>
+    <message>
+        <source>Its camera is on, as “%1”, for the apps that ask the system for a camera.</source>
+        <translation>Sa caméra est en marche, sous le nom «&#xa0;%1&#xa0;», pour les apps qui demandent une caméra au système.</translation>
+    </message>
+    <message>
+        <source>No picture comes from it. Keep its page open and its screen on.</source>
+        <translation>Aucune image n’en arrive. Gardez sa page ouverte et son écran allumé.</translation>
+    </message>
+    <message>
+        <source>This computer has nowhere to show its camera now: another app may use “%1”. Close that app, then start the camera again on the phone.</source>
+        <translation>Cet ordinateur ne peut montrer sa caméra nulle part pour le moment&#xa0;: une autre app utilise peut-être «&#xa0;%1&#xa0;». Fermez cette app, puis relancez la caméra sur le téléphone.</translation>
+    </message>
+    <message>
+        <source>Phone Camera</source>
+        <translation>Phone Camera</translation>
+    </message>
+    <message>
+        <source>Choose Start Camera on the phone.</source>
+        <translation>Choisissez «&#xa0;Démarrer la caméra&#xa0;» sur le téléphone.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n page(s) received</source>
+        <translation>
+            <numerusform>%n page reçue</numerusform>
+            <numerusform>%n pages reçues</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Take photos of the pages on the phone, or choose files, then send them.</source>
+        <translation>Photographiez les pages avec le téléphone, ou choisissez des fichiers, puis envoyez-les.</translation>
+    </message>
+    <message>
+        <source>“%1” is in Downloads.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans Téléchargements.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are in Downloads.</source>
+        <translation>
+            <numerusform>%n fichier est dans Téléchargements.</numerusform>
+            <numerusform>%n fichiers sont dans Téléchargements.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The firewall of this computer keeps the phone out. Turning on Connect opens it to the devices of your network: do it in Settings › Connect, then come back here.</source>
+        <translation>Le pare-feu de cet ordinateur ne laisse pas entrer le téléphone. Activer Connect l’ouvre aux appareils de votre réseau&#xa0;: faites-le dans Réglages › Connect, puis revenez ici.</translation>
+    </message>
+    <message>
+        <source>No phone came, so the code no longer works.</source>
+        <translation>Aucun téléphone n’est venu&#xa0;: le code ne sert plus.</translation>
+    </message>
+    <message>
+        <source>The phone went silent, so it was disconnected.</source>
+        <translation>Le téléphone ne répondait plus&#xa0;: il a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>The phone was connected for twelve hours, so it was disconnected.</source>
+        <translation>Le téléphone était relié depuis douze heures&#xa0;: il a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>The phone was disconnected.</source>
+        <translation>Le téléphone a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>This computer is not on a home or office network. Connect it to the same network as your phone.</source>
+        <translation>Cet ordinateur n’est pas sur un réseau de maison ou de bureau. Connectez-le au même réseau que votre téléphone.</translation>
+    </message>
+    <message>
+        <source>The ports that a phone can reach are all in use.</source>
+        <translation>Les ports qu’un téléphone peut atteindre sont tous pris.</translation>
+    </message>
+    <message>
+        <source>There is no Downloads folder on this computer to receive the pages.</source>
+        <translation>Cet ordinateur n’a pas de dossier Téléchargements pour recevoir les pages.</translation>
+    </message>
+    <message>
+        <source>The kernel that runs is too old to do this safely.</source>
+        <translation>Le noyau en marche est trop ancien pour le faire en sûreté.</translation>
+    </message>
+    <message>
+        <source>It could not start: a part of Grassfield is missing or does not answer.</source>
+        <translation>Impossible de démarrer&#xa0;: une partie de Grassfield manque ou ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Preparing the code…</source>
+        <translation>Préparation du code…</translation>
+    </message>
+    <message>
+        <source>A code that opens the page on your phone</source>
+        <translation>Un code qui ouvre la page sur votre téléphone</translation>
+    </message>
+    <message>
+        <source>Another Network</source>
+        <translation>Autre réseau</translation>
+    </message>
+    <message>
+        <source>Wi-Fi, %1</source>
+        <translation>Wi-Fi, %1</translation>
+    </message>
+    <message>
+        <source>Cable, %1</source>
+        <translation>Câble, %1</translation>
+    </message>
+    <message>
+        <source>1. Read the code with the phone’s camera, and open its page.</source>
+        <translation>1. Lisez le code avec l’appareil photo du téléphone, et ouvrez sa page.</translation>
+    </message>
+    <message>
+        <source>1. Open this address in the phone’s browser:</source>
+        <translation>1. Ouvrez cette adresse dans le navigateur du téléphone&#xa0;:</translation>
+    </message>
+    <message>
+        <source>2. Your phone will say that it does not know this computer. That is expected: the page comes from here, not from the internet. On an iPhone, tap Show Details, then the link that visits the website. On Android, tap Advanced, then the link that continues.</source>
+        <translation>2. Votre téléphone dira qu’il ne connaît pas cet ordinateur. C’est normal&#xa0;: la page vient d’ici, pas d’internet. Sur un iPhone, touchez «&#xa0;Afficher les détails&#xa0;», puis le lien qui visite le site web. Sur Android, touchez «&#xa0;Paramètres avancés&#xa0;», puis le lien qui continue.</translation>
+    </message>
+    <message>
+        <source>3. Take photos of the pages, or choose files, then send them.</source>
+        <translation>3. Photographiez les pages, ou choisissez des fichiers, puis envoyez-les.</translation>
+    </message>
+    <message>
+        <source>3. Tap Start Camera, and allow the camera.</source>
+        <translation>3. Touchez «&#xa0;Démarrer la caméra&#xa0;», et autorisez la caméra.</translation>
+    </message>
+    <message>
+        <source>The address of the page</source>
+        <translation>L’adresse de la page</translation>
+    </message>
+    <message>
+        <source>Sent to “%1”</source>
+        <translation>Envoyée à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Open on “%1”</source>
+        <translation>Ouvrir sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The page was not sent. Read the code instead.</source>
+        <translation>La page n’a pas été envoyée. Lisez plutôt le code.</translation>
+    </message>
+    <message>
+        <source>Your apps will see it as “%1”, beside the camera of this computer.</source>
+        <translation>Vos apps la verront sous le nom «&#xa0;%1&#xa0;», à côté de la caméra de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>On this computer, only the apps that ask the system for a camera will see it, and most browsers do not. For all apps, run this once in a terminal, then ask for a new code:</source>
+        <translation>Sur cet ordinateur, seules les apps qui demandent une caméra au système la verront, et la plupart des navigateurs ne le font pas. Pour toutes les apps, lancez ceci une fois dans un terminal, puis demandez un nouveau code&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the Command</source>
+        <translation>Copier la commande</translation>
+    </message>
+    <message>
+        <source>With Android 14 or later, a cable also works without this page: in the phone’s USB options, choose Webcam.</source>
+        <translation>Avec Android 14 ou plus récent, un câble suffit aussi, sans cette page&#xa0;: dans les options USB du téléphone, choisissez Webcam.</translation>
+    </message>
+    <message>
+        <source>This computer has a firewall of its own: it must let your network reach TCP port %1.</source>
+        <translation>Cet ordinateur a son propre pare-feu&#xa0;: il doit laisser votre réseau atteindre le port TCP %1.</translation>
+    </message>
+    <message>
+        <source>Do this on a network you trust: on another one, somebody could pass for this computer. Its certificate begins with %1.</source>
+        <translation>Faites-le sur un réseau de confiance&#xa0;: sur un autre, quelqu’un pourrait se faire passer pour cet ordinateur. Son certificat commence par %1.</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Nouveau code</translation>
+    </message>
+    <message>
+        <source>Open Connect Settings</source>
+        <translation>Ouvrir les réglages de Connect</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
 </context>
 <context>
@@ -30028,6 +30587,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Rotation Lock</source>
         <translation>Verrou de rotation</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
     </message>
     <message>
         <source>Low Power Mode</source>
@@ -37932,6 +38495,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un logiciel de plus lit le capteur qui sait comment l’ordinateur est tenu. Omarchy l’installe dans une fenêtre du Terminal où il demande votre mot de passe. Activez ensuite le réglage ici.</translation>
     </message>
     <message>
+        <source>Show the Picture on a Television</source>
+        <translation>Montrer l’image sur un téléviseur</translation>
+    </message>
+    <message>
+        <source>One more piece of software, cast-helper, sends this computer’s picture to the televisions that speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there. Then connect a wireless display here.</source>
+        <translation>Un logiciel de plus, cast-helper, envoie l’image de cet ordinateur aux téléviseurs qui parlent Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé. Connectez ensuite un écran sans fil ici.</translation>
+    </message>
+    <message>
+        <source>Televisions with AirPlay</source>
+        <translation>Téléviseurs avec AirPlay</translation>
+    </message>
+    <message>
+        <source>One more piece of software, doubletake, is needed for the televisions and boxes that speak AirPlay. Omarchy installs it in a Terminal window and asks for your password there.</source>
+        <translation>Un logiciel de plus, doubletake, est nécessaire pour les téléviseurs et les boîtiers qui parlent AirPlay. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé.</translation>
+    </message>
+    <message>
         <source>Install the On-Screen Keyboard</source>
         <translation>Installer le clavier à l’écran</translation>
     </message>
@@ -38093,16 +38672,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Copier le lien</translation>
     </message>
     <message>
-        <source>Move Tab to New Window</source>
-        <translation>Placer l’onglet dans une nouvelle fenêtre</translation>
+        <source>Type part of an address</source>
+        <translation>Saisissez une partie de l’adresse</translation>
     </message>
     <message>
-        <source>Close Other Tabs</source>
-        <translation>Fermer les autres onglets</translation>
-    </message>
-    <message>
-        <source>Close Tab</source>
-        <translation>Fermer l’onglet</translation>
+        <source>No such address</source>
+        <translation>Aucune adresse de ce type</translation>
     </message>
     <message>
         <source>Close the other tabs?</source>
@@ -41291,6 +41866,223 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Edit Layouts…</source>
         <translation>Modifier les dispositions…</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessDisplay</name>
+    <message>
+        <source>“%1” is disconnected</source>
+        <translation>«&#xa0;%1&#xa0;» est déconnecté</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>“%1” · one more display</source>
+        <translation>«&#xa0;%1&#xa0;» · un écran de plus</translation>
+    </message>
+    <message>
+        <source>“%1” · same picture</source>
+        <translation>«&#xa0;%1&#xa0;» · la même image</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>“%1” asks for a code</source>
+        <translation>«&#xa0;%1&#xa0;» demande un code</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessDisplayPanel</name>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>Showing this computer’s picture on a television needs one more piece of software. Settings installs it.</source>
+        <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus. Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>Choose where to show this computer’s picture. It arrives a moment late: right for a film or slides, not for a game.</source>
+        <translation>Choisissez où montrer l’image de cet ordinateur. Elle arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu.</translation>
+    </message>
+    <message>
+        <source>Type the password of “%1”.</source>
+        <translation>Saisissez le mot de passe de «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Type the code shown on “%1”.</source>
+        <translation>Saisissez le code affiché sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” is one more display, at the right of the others.</source>
+        <translation>«&#xa0;%1&#xa0;» est un écran de plus, à droite des autres.</translation>
+    </message>
+    <message>
+        <source>“%1” shows the same picture as this display.</source>
+        <translation>«&#xa0;%1&#xa0;» montre la même image que cet écran.</translation>
+    </message>
+    <message>
+        <source>The sound stays on this computer.</source>
+        <translation>Le son reste sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>This computer cannot prepare the picture for “%1”.</source>
+        <translation>Cet ordinateur ne peut pas préparer l’image pour «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” needs one more piece of software, for AirPlay. Settings installs it.</source>
+        <translation>Il faut un logiciel de plus pour «&#xa0;%1&#xa0;», à cause d’AirPlay. Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>“%1” needs software that is not on this computer: %2.</source>
+        <translation>Pour «&#xa0;%1&#xa0;», il manque des logiciels sur cet ordinateur&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>“%1” did not take the picture. Turn it off and on, then try again.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pris l’image. Éteignez-le, rallumez-le, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>If this computer’s firewall is on, open the UDP ports %1 to your local network.</source>
+        <translation>Si le pare-feu de cet ordinateur est activé, ouvrez les ports UDP %1 à votre réseau local.</translation>
+    </message>
+    <message>
+        <source>“%1” does not answer any more. Is it on, and on the same network?</source>
+        <translation>«&#xa0;%1&#xa0;» ne répond plus. Est-il allumé, et sur le même réseau&#xa0;?</translation>
+    </message>
+    <message>
+        <source>“%1” ended the connection.</source>
+        <translation>«&#xa0;%1&#xa0;» a mis fin à la connexion.</translation>
+    </message>
+    <message>
+        <source>Nothing is shown on “%1”: the screen was not shared.</source>
+        <translation>Rien n’est montré sur «&#xa0;%1&#xa0;»&#xa0;: l’écran n’a pas été partagé.</translation>
+    </message>
+    <message>
+        <source>One more display could not be made for “%1”. Mirror may still work.</source>
+        <translation>L’écran de plus n’a pas pu être créé pour «&#xa0;%1&#xa0;». Recopier peut encore fonctionner.</translation>
+    </message>
+    <message>
+        <source>“%1” took too long to answer. Try again.</source>
+        <translation>«&#xa0;%1&#xa0;» a mis trop de temps à répondre. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The program that speaks to the televisions stopped.</source>
+        <translation>Le programme qui parle aux téléviseurs s’est arrêté.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être connecté.</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>a television&apos;s model, then what it speaks</comment>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>The network cannot be searched: the service that finds its devices (Avahi) does not answer.</source>
+        <translation>La recherche sur le réseau est impossible&#xa0;: le service qui trouve ses appareils (Avahi) ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Looking for televisions. Turn yours on, on the same network as this computer.</source>
+        <translation>Recherche de téléviseurs. Allumez le vôtre, sur le même réseau que cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Televisions and receivers</source>
+        <translation>Téléviseurs et récepteurs</translation>
+    </message>
+    <message>
+        <source>What it shows</source>
+        <translation>Ce qu’il montre</translation>
+    </message>
+    <message>
+        <source>Extend</source>
+        <translation>Étendre</translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation>Recopier</translation>
+    </message>
+    <message>
+        <source>One more display, with its own desktops and windows.</source>
+        <translation>Un écran de plus, avec ses bureaux et ses fenêtres.</translation>
+    </message>
+    <message>
+        <source>The same picture as this display.</source>
+        <translation>La même image que cet écran.</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>That was not it. Try again.</source>
+        <translation>Ce n’est pas le bon. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Unnamed receiver</source>
+        <translation>Récepteur sans nom</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>ends a connection being made</comment>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Open Settings…</source>
+        <translation>Ouvrir Réglages…</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Connecter</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <comment>gives the code</comment>
+        <translation>Connecter</translation>
     </message>
 </context>
 <context>

@@ -83,9 +83,16 @@ ShellRoot {
                 {
                     cookie: 1,
                     from: ":1.24",
+                    app: "",
                     persist: persist
                 }
             ];
+            return "ok";
+        }
+
+        // The one share already chosen, as WirelessDisplay gives it at the click (tests/shell/share_picker_leave.sh).
+        function allow(output: string, pid: int): string {
+            SharePicker.allowOnce(output, pid);
             return "ok";
         }
 

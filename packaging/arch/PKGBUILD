@@ -259,6 +259,10 @@ build() {
   cmake -S "$(_root)/apps/passwords" -B "$srcdir/passwords-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/passwords-build"
+  # Passkeys (ADR-0117): the service that has the keys, its window and the broker that has the device; packaged in grassfield-desktop.
+  cmake -S "$(_root)/apps/passkeys" -B "$srcdir/passkeys-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/passkeys-build"
   # Grassfield Store (ADR-0037): the app, its QML, its root helper and polkit policy; packaged as grassfield-store.
   cmake -S "$(_root)/apps/store" -B "$srcdir/store-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -303,6 +307,8 @@ check() {
   "$srcdir/connect-build/connect-unit-tests"
   # The prompter's logic and its GcrPrompt object (no bus; the socket-pair case skips itself without a cgroup of its own).
   "$srcdir/prompter-build/prompter-unit-tests"
+  # The security key's rules, its signatures and what the broker lets through, over a pretend device.
+  "$srcdir/passkeys-build/passkeys-unit-tests"
 }
 
 package_grassfield-desktop() {
@@ -412,6 +418,8 @@ package_grassfield-desktop() {
     'squeekboard: the keyboard on the screen (Settings > Accessibility > Keyboard)'
     'dnsmasq: sharing the connection by Wi-Fi (Settings > Sharing)'
     'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
+    'cast-helper: a wireless display, with Google Cast (Settings > Displays, ADR-0118)'
+    'doubletake: a wireless display with AirPlay, with cast-helper (Settings > Displays)'
     'fwupd: firmware updates (Settings > Updates)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'qt6-shadertools: your own shaders in the Terminal (ADR-0102)'
@@ -701,6 +709,16 @@ package_grassfield-desktop() {
   # that it is them before a password shows.
   DESTDIR="$pkgdir" cmake --install "$srcdir/passwords-build"
   install -Dm644 "$root/packaging/passwords/org.grassfield.passwords.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.passwords.policy"
+  # Passkeys (ADR-0117; SECURITY REVIEW, R12): /usr/bin/grassfield-passkeys and its user unit, off until the person turns it on; its window; the
+  # broker, a system service without a right of its own that systemd starts for one connection (its socket is systemd's, and waits on every
+  # machine: nothing runs behind it before); the polkit action that proves the person is there.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/passkeys-build"
+  install -Dm644 "$root/packaging/systemd/grassfield-passkeys.service" "$pkgdir/usr/lib/systemd/user/grassfield-passkeys.service"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system/" "$root/packaging/passkeys/grassfield-passkeys-broker.socket" \
+    "$root/packaging/passkeys/grassfield-passkeys-broker@.service"
+  install -d "$pkgdir/usr/lib/systemd/system/sockets.target.wants"
+  ln -s ../grassfield-passkeys-broker.socket "$pkgdir/usr/lib/systemd/system/sockets.target.wants/grassfield-passkeys-broker.socket"
+  install -Dm644 "$root/packaging/passkeys/org.grassfield.passkeys.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.passkeys.policy"
   # The apps' trees compiled like the shell's (ADR-0056 amendment 4): the first opening of an app, or of a page, after an update compiled its
   # files and had the disk confirm each one before its window came. Every app installs its own above; the Store's is in its package.
   "$root/packaging/arch/compile-qml.sh" "$pkgdir"/usr/share/grassfield/*/qml || return 1

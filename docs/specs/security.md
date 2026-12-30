@@ -259,6 +259,8 @@ function gives that answer in a real session.
 | desktops | go, send | action | SUPER+CTRL+1..9 and SUPER+ALT+LEFT/RIGHT, with SHIFT for `send` (the window in front goes along): one argument, `previous`, `next` or a digit, resolved to a desktop of the display in use; refused while the session is locked |
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+Q (`quit`: every window of the app in front is asked to close, as a click on its x does; nothing is killed, and an app may ask first; refused while the session is locked), SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | screenreader | toggle | action | SUPER+F5 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.screenReader` only, which starts or stops Orca's own user service; without Orca it opens Settings on the page that installs it |
+| wirelessDisplay | open, disconnect | action | Grassfield Settings › Displays › Wireless display: `open` opens the panel, where the person chooses; `disconnect` ends a connection. Both answer `ok`, or `locked` while the session is locked. Neither connects anything, and no name is returned (docs/specs/wireless-display.md WD5) |
+| wirelessDisplay | status | dev | the phase, the receivers and what was asked, for the tests |
 | layouts | arrange, next, previous, edit | action | SUPER+CTRL+O (`arrange`: the windows of the desktop into its active layout), SUPER+CTRL+P and SUPER+CTRL+SHIFT+P (`next`, `previous`: which layout is active on the desktop shown), Grassfield Settings › Windows › Edit Layouts… (`edit` opens the Layout Editor; it answers `ok`, `locked` or `unavailable`); each refused while locked first; no layout, name or window is returned (docs/specs/tiling.md TL37, TL38) |
 
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
@@ -1159,6 +1161,14 @@ pointer and the keyboard as well; without the shell the session counts as locked
 - **What comes from outside** (a CSV file, the names of an item) is bounded and drawn as plain text; an address is opened only when it is `http` or `https`.
 
 Tests: `tests/unit/passwords`, `tests/integration/passwords_vault.sh` (the real gnome-keyring), `tests/unit/tst_passwords.qml`.
+
+## Passkeys (ADR-0117)
+
+Off by default, and off nothing runs: a socket of systemd's waits, `/run/grassfield-passkeys/broker.sock` (0666). On, `grassfield-passkeys` (a user unit) is a FIDO2 security key for the browsers. Three things for the review:
+the broker, a system service that has `/dev/uhid` from systemd and nothing else (`packaging/passkeys/grassfield-passkeys-broker@.service`), makes one device with a descriptor that is its own, passes reports of
+64 bytes, never a file descriptor (`AcceptFileDescriptors=no`), and serves the person on the screen alone (`SO_PEERCRED`, logind); the polkit action `org.grassfield.passkeys.use` (`auth_self`, never kept), which the program asks about itself before each creation and each signature, and whose
+answer without a question is refused; the private keys, in the Vault, read after the proof and never printed. A locked session signs nothing. The threat model, with what is not protected, is in ADR-0117; the
+rules and the tests, in `docs/specs/passkeys.md`.
 
 ## The phone as a camera (ADR-0119; R12 review required)
 

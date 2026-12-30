@@ -29,6 +29,7 @@ import time
 
 KEY = re.compile(r"desc:[^\x00-\x1f\x7f]{1,160}|output:[A-Za-z][A-Za-z-]{0,23}-[0-9]{1,4}")
 NAME = re.compile(r"[A-Za-z0-9._:-]{1,32}")
+WIRELESS = "GF-WIRELESS"  # shell/lib/WirelessOutput.js
 MAX_BYTES = 8192
 MAX_DISPLAYS = 16
 MAX_TRIAL_SECONDS = 60
@@ -146,7 +147,8 @@ def main(argv):
         return 0
     if not monitors:
         return 0
-    want = wanted({n: str(m.get("description", "")) for n, m in monitors.items()}, use, marked_panel(runtime))
+    # The output of a wireless display (ADR-0118) is on no desk: a display is never turned off because of it.
+    want = wanted({n: str(m.get("description", "")) for n, m in monitors.items() if n != WIRELESS}, use, marked_panel(runtime))
     back = [n for n in changed if n in monitors and n not in want]
     with open(state + ".new", "w", encoding="ascii") as f:
         f.write("".join(n + "\n" for n in want))

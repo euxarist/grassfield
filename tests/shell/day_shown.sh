@@ -22,10 +22,10 @@ cat >"$tmp/bin/grassfield-agenda" <<'P'
 #!/usr/bin/env bash
 echo "$*" >>"$SAID"
 [[ $1 == events ]] || exit 0
-now=$(date +%s); today=$(date +%F); [[ $3 == "$(date +%Y-%m)-01" ]] || { echo '{"events":[],"read":1}'; exit 0; }
+now=$(date +%s); today=$(date +%F); [[ $3 == "$(date +%Y-%m)-01" ]] || { echo '{"events":[],"read":1,"partial":[]}'; exit 0; }
 e() { printf '{"id":"%s","title":"%s","place":"","start":%s000,"end":%s000,"allDay":%s,"firstDay":"%s","lastDay":"%s","calendar":"Home","link":"%s","answer":"%s","cancelled":false}' "$1" "$2" "$3" "$4" "$5" "$today" "$today" "$6" "$7"; }
-printf '{"events":[%s,%s,%s,%s],"read":1}\n' "$(e a "$(<"$TITLE")" $((now - 600)) $((now + 3000)) false https://meet.example/a accepted)" "$(e b Over $((now - 1200)) $((now - 900)) false "" none)" \
-  "$(e c Holiday $((now - 40000)) $((now + 40000)) true "" none)" "$(e d Refused $((now + 60)) $((now + 120)) false "" declined)"
+printf '{"events":[%s,%s,%s,%s],"read":1,"partial":[%s]}\n' "$(e a "$(<"$TITLE")" $((now - 600)) $((now + 3000)) false https://meet.example/a accepted)" "$(e b Over $((now - 1200)) $((now - 900)) false "" none)" \
+  "$(e c Holiday $((now - 40000)) $((now + 40000)) true "" none)" "$(e d Refused $((now + 60)) $((now + 120)) false "" declined)" "$([[ -e $TITLE.partial ]] && echo '"x"')"
 P
 chmod 755 "$tmp/bin/grassfield-agenda"
 echo "Stand-up" >"$tmp/title"
@@ -48,6 +48,7 @@ run again
 run widgets
 run agenda
 [[ $(grep -c "^events --from $(date +%Y-%m)-01" "$tmp/said") == 2 ]]; check "this month is asked for once, and once more when the accounts were read again" $?
+rm "$tmp/title.partial"
 echo "Stand-up" >"$tmp/title"
 run day day
 [[ $(stat -c %a "$tmp/day/day.json") == 600 ]] && ! grep -q 'Stand-up\|rent' "$tmp/day/day.json"; check "the day's file is the person's alone and says nothing of the day" $?

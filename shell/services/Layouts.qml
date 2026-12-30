@@ -9,6 +9,7 @@ import Grassfield.Ui
 import "../lib/DesktopNames.js" as DesktopNames
 import "../lib/WindowLayouts.js" as WindowLayouts
 import "../lib/WindowSets.js" as WindowSets
+import "../lib/WirelessOutput.js" as WirelessOutput
 
 // The window layouts as the surfaces offer them (docs/specs/tiling.md TL36-TL38; ADR-0079 sections 2.1 to 2.3): the person's own
 // (Settings.windowLayouts) before the built-in ones of the output's class (LayoutCatalogue), and the active layout of each
@@ -60,8 +61,11 @@ Singleton {
         return root.own.concat((root.catalogue.classes[Compositor.outputClassOf(screenName)] || []).map(id => root.builtIn(id)));
     }
 
-    // The identity of the display an output is (MainDisplay's, ADR-0044), "" while Hyprland has not described it.
+    // The identity of the display an output is (MainDisplay's, ADR-0044), "" while Hyprland has not described it. The output of a wireless
+    // display has none but its name.
     function identityOf(screenName: string): string {
+        if (WirelessOutput.is(screenName))
+            return screenName;
         return MainDisplay.described ? DisplayRole.keyOf(MainDisplay.displays, screenName) : "";
     }
 

@@ -860,6 +860,8 @@ through a polkit action the service already has.
   is held, and the built-in panel, its touch screen and its pen turn, when it is the only display on. Quick Settings has Rotation Lock
   (`displays.rotationLocked`). Not under the lock (Hyprland gives a lock screen that is up no new size): it turns as it opens. The Rotation
   pop-up rests meanwhile. Off again, the panel is as Settings has it.
+- **Displays > Wireless display** (`docs/specs/wireless-display.md` WD5; ADR-0118): its state, as the shell publishes it, Connect… and Disconnect, which ask the shell (`Backend.askShellForWirelessDisplay`), and Install… for
+  `cast-helper`, then for `doubletake` (AirPlay), each by `omarchy-pkg-add` in Omarchy's terminal after a sheet that says why.
 - **Displays > Colour profile** (`src/colorprofiles.h`): an .icc or .icm file of a display (class `mntr`) is copied to `$XDG_DATA_HOME/icc`
   and written as one more line of displays.conf, `#icc <TAB> <key> <TAB> <path>`, which `displays.lua` gives Hyprland with the display's own line;
   tried and kept as any other change. HDR has no setting: it could not be tried on a display that has it.

@@ -40,6 +40,12 @@ SettingsPage {
     property bool answered: false
     // Displays.parseState of the shell's state file, or null.
     property var displayState: null
+    // The display connected without wires, {phase, name}, as the shell says it; what is installed for one (cast-helper, doubletake).
+    readonly property var wireless: root.displayState ? root.displayState.wireless : null
+    property bool castInstalled: false
+    property bool airplayInstalled: false
+    // Why the shell did not open its panel, or end the connection ("": it did).
+    property string wirelessProblem: ""
     property string selected: ""
     // The kept lines (displays.conf) when the trial was written, the trial's id and lines.
     property string trialId: ""
@@ -217,6 +223,8 @@ SettingsPage {
         const unused = Displays.unusedOf(root.kept);
         if (JSON.stringify(unused) !== JSON.stringify(root.unused))
             root.unused = unused;
+        root.castInstalled = typeof root.backend.hasCommand === "function" && root.backend.hasCommand("cast-helper");
+        root.airplayInstalled = root.castInstalled && root.backend.hasCommand("doubletake");
         const path = root.backend.displaysStateFile;
         const r = path !== "" ? root.backend.readText(path) : {ok: false};
         root.displayState = r.ok ? Displays.parseState(r.text) : null;
@@ -504,7 +512,9 @@ SettingsPage {
 
         function onFinished(tag: string, ok: bool, output: string): void {
             const state = output.trim();
-            if (tag === "nightlight.state")
+            if (tag === "display.wireless")
+                root.wirelessProblem = ok && state === "ok" ? "" : qsTr("Grassfield did not answer. Try again in a moment.");
+            else if (tag === "nightlight.state")
                 root.nightLight = ok && (state === "on" || state === "off") ? state : "";
             else if (tag === "nightlight.act")
                 root.readNightLight();
@@ -729,6 +739,51 @@ SettingsPage {
         title: qsTr("Choose a colour profile")
         nameFilters: [qsTr("Colour profiles (*.icc *.icm)")]
         onAccepted: root.setProfile(System.localPath(profiles.selectedFile))
+    }
+
+    // A display connected without wires (docs/specs/wireless-display.md; ADR-0118): the shell has the list of the televisions and does the
+    // work; here it is installed, opened and ended. The name is the television's own word: plain text (SettingsRow).
+    SettingsGroup {
+        objectName: "wireless"
+        visible: root.displayState !== null
+        footnote: qsTr("The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose.")
+
+        SettingsRow {
+            place: "wireless"
+            title: qsTr("Wireless display")
+            subtitle: root.wirelessProblem !== "" ? root.wirelessProblem : root.wireless === null ? (root.castInstalled ? qsTr("Not connected") : qsTr("Shows this computer’s picture on a television. It needs one more piece of software."))
+                : root.wireless.phase === "on" ? qsTr("Connected to “%1”").arg(root.wireless.name)
+                : root.wireless.phase === "ending" ? qsTr("Disconnecting from “%1”…").arg(root.wireless.name) : qsTr("Connecting to “%1”…").arg(root.wireless.name)
+
+            Button {
+                objectName: "wirelessAct"
+                push: true
+                enabled: root.wireless === null || root.wireless.phase !== "ending"
+                text: root.wireless !== null ? qsTr("Disconnect") : root.castInstalled ? qsTr("Connect…") : qsTr("Install…")
+                Accessible.name: root.wireless !== null ? qsTr("Disconnect the wireless display") : root.castInstalled ? qsTr("Connect a wireless display") : qsTr("Install what a wireless display needs")
+                onClicked: {
+                    root.wirelessProblem = "";
+                    if (root.wireless === null && !root.castInstalled)
+                        root.setupRequested("wireless-setup");
+                    else
+                        root.backend.askShellForWirelessDisplay(root.wireless === null, "display.wireless");
+                }
+            }
+        }
+
+        SettingsRow {
+            visible: root.castInstalled && !root.airplayInstalled
+            title: qsTr("Televisions with AirPlay")
+            subtitle: qsTr("They need one more piece of software. Google Cast works without it.")
+
+            Button {
+                objectName: "airplayInstall"
+                push: true
+                text: qsTr("Install…")
+                Accessible.name: qsTr("Install what AirPlay needs")
+                onClicked: root.setupRequested("airplay-setup")
+            }
+        }
     }
 
     // Night Light, Quick Settings' switch (packaging/bin/grassfield-nightshift, hyprsunset behind it): only when both are installed.

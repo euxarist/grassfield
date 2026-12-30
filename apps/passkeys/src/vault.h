@@ -1,0 +1,51 @@
+// The passkeys in the Vault, the session's Secret Service (docs/specs/passkeys.md; ADR-0117), under the schema org.grassfield.Passkey.
+//
+// An item's attributes, which a Secret Service shows even while it is locked, only find it: the site, the credential and the account's number,
+// the last two in base64url. The private key and the names are in the secret: the key alone on the first line (PKCS #8, base64url),
+// then one line of JSON.
+//
+// Every call answers later, on this thread's main context. None is ever cancelled: one may hold the Vault's unlock prompt, which a cancel would
+// close under the person's hands (bridges/prompter, KioServer). A caller that no longer waits drops the answer.
+#pragma once
+
+#include "passkey.h"
+
+#include <QByteArray>
+#include <QString>
+
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace grassfield::passkeys::vault {
+
+struct Item {
+    std::string site;
+    Account account;
+    SecretBytes key; // only from read()
+};
+
+struct Found {
+    std::vector<Item> items; // the newest first
+    bool answered = false; // the Vault answered
+    bool locked = false; // some of what was found stayed closed
+};
+
+// Whether there is one, without unlocking anything.
+void exists(const std::string &site, const std::optional<Bytes> &credential, const std::optional<Bytes> &user, std::function<void(bool)> done);
+// Every passkey, or a site's, without their keys; `mayAsk`: the Vault may ask to be unlocked.
+void list(const std::string &site, bool mayAsk, std::function<void(Found)> done);
+// One passkey with its key.
+void read(const Bytes &credential, std::function<void(std::optional<Item>)> done);
+// Kept, in the place of the item of the same site, account and credential when there is one.
+void write(const Item &item, std::function<void(bool)> done);
+void remove(const Bytes &credential, std::function<void(bool)> done);
+
+// The text of a secret, and back; for the unit tests too. Each makes one copy of the key, the one it gives: whoever holds it wipes it.
+QByteArray pack(const Item &item);
+std::optional<Item> unpack(const QByteArray &secret, bool withKey);
+QByteArray encoded(const Bytes &bytes);
+std::optional<Bytes> decoded(const QByteArray &text);
+
+} // namespace grassfield::passkeys::vault

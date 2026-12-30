@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Passkeys (ADR-0117 D6): the proof that the person is there, before a passkey is made or signs. It gives no right to anyone: grassfield-passkeys
+     asks it about itself, and only the answer counts. The person's own password (or fingerprint), each time: never "keep", which would let the
+     next request through without anyone. Never for an inactive or remote session. grassfield-passkeys also refuses a machine whose rules let it
+     through without asking. -->
+<policyconfig>
+  <vendor>Grassfield</vendor>
+  <action id="org.grassfield.passkeys.use">
+    <description>Use a passkey</description>
+    <description xml:lang="fr">Utiliser une clé d’accès</description>
+    <message>Prove that it’s you to use a passkey</message>
+    <message xml:lang="fr">Prouvez que c’est vous pour utiliser une clé d’accès</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

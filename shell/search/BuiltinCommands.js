@@ -224,6 +224,9 @@ function windowCommands(t, ctx, act, refuses) {
 const CITIES_WORDS = ["world", "zone", "zones", "cities", "fuseau", "fuseaux", "decalage", "mondiale", "villes"];
 const HIBERNATE_WORDS = ["hibernate", "hibernation", "hiberner", "prolongee"];
 
+// The words that ask for the wireless display (folded): "display" and "screen" are in many titles and ask for nothing.
+const WIRELESS_WORDS = ["wireless", "cast", "airplay", "chromecast", "television", "tele", "tv", "diffuser", "recopie", "sans"];
+
 // The verbs a toggle answers to besides its title's ("couper le wifi", "disable bluetooth"), in both languages: the ones of what it
 // would do now.
 const OFF_VERBS = ["turn off", "switch off", "disable", "stop", "cut", "disconnect", "couper", "coupe", "désactiver", "désactive", "éteindre", "éteins", "arrêter", "arrête", "déconnecter"];
@@ -233,7 +236,9 @@ const ON_VERBS = ["turn on", "switch on", "enable", "activer", "active", "allume
 
 // The Feed's field for a timer or a reminder. A length typed with its word ("minuteur 10 min") is no command: Search answers it itself
 // (Search.qml, Countdowns.read). Hibernate, only where it can. The trackpad off or on. The time in other cities (the menu
-// bar's World Clock). `st`: {canHibernate, trackpad: {present, off}}; `act`: {timer(), hibernate(), trackpad(off), cities()}.
+// bar's World Clock). The panel of the wireless display, which says itself what is missing; while one is connected the same row ends it.
+// `st`: {canHibernate, trackpad: {present, off}, wireless: the name of the display connected, ""}; `act`: {timer(), hibernate(),
+// trackpad(off), cities(), wireless(on)}.
 function toolCommands(t, st, act, refuses) {
     const tool = (id, title, words, wordsEn, glyph, run, available, subtitle, own) =>
         _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn, glyph: glyph,
@@ -243,6 +248,8 @@ function toolCommands(t, st, act, refuses) {
             () => act.timer(), true, t.timerHint),
         tool("sys.cities", t.cities, t.citiesWords, ["world clock", "time zones", "time in other cities", "fuseaux horaires", "décalage horaire", "heure dans le monde"], "globe",
             () => act.cities(), true, t.citiesHint, CITIES_WORDS),
+        tool("sys.wireless", st.wireless !== "" ? t.wirelessOff : t.wirelessOn, t.wirelessWords, ["wireless display", "cast", "google cast", "airplay", "chromecast", "television", "tv", "screen mirroring", "écran sans fil", "télévision", "télé", "diffuser", "recopie d’écran"], "display",
+            () => act.wireless(st.wireless === ""), true, st.wireless !== "" ? st.wireless : t.wirelessHint, WIRELESS_WORDS),
         tool("sys.hibernate", t.hibernate, t.hibernateWords, ["hibernate", "hibernation", "veille prolongée", "hiberner"], "moon",
             () => act.hibernate(), st.canHibernate, undefined, HIBERNATE_WORDS),
         Object.assign(tool("set.trackpad", st.trackpad.off ? t.trackpadOn : t.trackpadOff, t.trackpadWords, ["trackpad", "touchpad", "pavé tactile"].concat(st.trackpad.off ? ON_VERBS : OFF_VERBS), "trackpad",

@@ -125,6 +125,8 @@ public:
     Q_INVOKABLE void scrollToPrompt(int prompts); // down when positive
     // The address at a point of the item, the program's own or one in the text; empty for none.
     Q_INVOKABLE QString linkAt(qreal x, qreal y) const;
+    // Every address in the view, each once, the most recent (the lowest) first: for the keyboard.
+    Q_INVOKABLE QStringList linksInView() const;
 
     // The text for screen readers: what was last told, so that places in it stay true until the next change is told.
     const QString &spokenText() const { return m_spoken; }

@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <ctime>
 #include <random>
 
 static void PrintTo(const QString &s, std::ostream *out)
@@ -249,8 +250,57 @@ TEST(Hostile, ManyRulesTogether)
     clock.start();
     Budget budget(1000);
     const QList<Occurrence> all = occurrences(reduce(calendar(text), {}, kToday).text, QStringLiteral("x"), kParis, kToday, 62, &budget);
-    EXPECT_LE(all.size(), kMostOccurrences);
+    EXPECT_LE(all.size(), kMostFound);
     EXPECT_LT(clock.elapsed(), 15000);
+}
+
+TEST(Hostile, TheTimeIsBounded)
+{
+    // Rules that take long and never give a time, or that ask libical for a year of seconds before the first one: an answer comes, it says that it
+    // is not whole, and it has the events that say something simple, wherever they are in the text.
+    QByteArray all = "BYHOUR=0";
+    for (int i = 1; i < 24; ++i)
+        all += ',' + QByteArray::number(i);
+    for (const char *part : {";BYMINUTE=0", ";BYSECOND=0"}) {
+        all += part;
+        for (int i = 1; i < 60; ++i)
+            all += ',' + QByteArray::number(i);
+    }
+    const QByteArray never = "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30\r\n", costly = "RRULE:FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;" + all + ";BYSETPOS=-1\r\n";
+    for (const QByteArray &rules : {never.repeated(4), costly}) {
+        QByteArray text;
+        for (int i = 0; i < 250; ++i)
+            text += event("DTSTART:20200101T090000Z\r\n" + rules, QByteArray::number(i));
+        text += event("DTSTART:20261231T090000Z\r\nSUMMARY:Once\r\n", "a") + event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=WEEKLY;BYDAY=TH\r\nSUMMARY:Weekly\r\n", "b");
+        Budget budget(500);
+        const std::clock_t before = std::clock();
+        QList<Occurrence> found = occurrences(reduce(calendar(text), {}, kToday).text, QStringLiteral("x"), kParis, kToday, 2, &budget);
+        EXPECT_LT(double(std::clock() - before) / CLOCKS_PER_SEC, 3.0) << rules.left(80).constData();
+        EXPECT_FALSE(budget.isWhole());
+        EXPECT_EQ(said(found), (L{"31/12 10:00-10:00 Once", "31/12 11:00-11:00 Weekly"})) << rules.left(80).constData();
+    }
+}
+
+TEST(Hostile, WhatIsLeftOutIsSaid)
+{
+    const auto whole = [](const QByteArray &lines, int days = 62) {
+        Budget budget;
+        occurrences(calendar(lines), QStringLiteral("x"), kParis, kToday, days, &budget);
+        return budget.isWhole();
+    };
+    EXPECT_TRUE(whole(event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=HOURLY\r\n")));
+    EXPECT_TRUE(whole(event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=DAILY;BYHOUR=9,17;BYMINUTE=0,30\r\n")));
+    EXPECT_FALSE(whole(event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=MINUTELY\r\n"))); // more than one event gives
+    EXPECT_FALSE(whole(event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=YEARLY;RSCALE=CHINESE\r\n")));
+    QByteArray many;
+    for (int i = 0; i < 20; ++i)
+        many += event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=HOURLY\r\n", QByteArray::number(i));
+    EXPECT_FALSE(whole(many)); // more than an account gives
+    // Events without a name do not stand for each other.
+    QByteArray nameless;
+    for (int i = 0; i < 3000; ++i)
+        nameless += "BEGIN:VEVENT\r\nDTSTART:20270101T090000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART:20270101T090000Z\r\nRECURRENCE-ID;TZID=Europe/Paris:202612" + QByteArray::number(10 + i % 20) + "T000000\r\nEND:VEVENT\r\n";
+    EXPECT_TRUE(whole(nameless));
 }
 
 TEST(Hostile, Zones)
@@ -287,7 +337,7 @@ TEST(Hostile, AnythingAtAll)
         }
         Budget budget(200, 100000);
         const QList<Occurrence> all = occurrences(reduce(text, {}, kToday).text, QStringLiteral("x"), i % 3 ? kParis : kNewYork, kToday, 62, &budget);
-        ASSERT_LE(all.size(), kMostOccurrences);
+        ASSERT_LE(all.size(), kMostFound);
         for (const Occurrence &o : all) {
             ASSERT_GE(o.end, o.start);
             ASSERT_LE(o.firstDay, o.lastDay);

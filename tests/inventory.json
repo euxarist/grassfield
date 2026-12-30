@@ -334,6 +334,7 @@
  {"path": "tests/unit/tst_notresponding.qml", "layer": "headless"},
  {"path": "tests/unit/tst_appenergy.qml", "layer": "headless"},
  {"path": "tests/unit/tst_sharepicker.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_wirelessdisplay.qml", "layer": "headless"},
  {"path": "tests/unit/tst_softwareupdate.qml", "layer": "headless"},
  {"path": "tests/unit/tst_whatsnew.qml", "layer": "headless"},
  {"path": "tests/unit/tst_uninstall.qml", "layer": "headless"},
@@ -460,6 +461,7 @@
  {"path": "tests/unit/phone-camera/tst_documents.cpp", "layer": "logic"},
  {"path": "tests/unit/phone-camera/tst_picture.cpp", "layer": "logic"},
  {"path": "tests/unit/phone-camera/tst_system.cpp", "layer": "logic"},
+ {"path": "tests/unit/agenda/tst_web.cpp", "layer": "logic"},
  {"path": "tests/unit/portal-settings/tst_portalvalues.cpp", "layer": "logic"},
  {"path": "tests/unit/portal/tst_chooserlogic.cpp", "layer": "logic"},
  {"path": "tests/unit/portal/tst_panelstate.cpp", "layer": "logic"},
@@ -1215,6 +1217,8 @@
  {"path": "tests/shell/modifier_keys.sh", "layer": "logic"},
  {"path": "tests/shell/layout_editor_service.sh", "layer": "headless"},
  {"path": "tests/shell/profiles.sh", "layer": "headless"},
+ {"path": "tests/shell/wireless_display.sh", "layer": "headless"},
+ {"path": "tests/shell/share_picker_leave.sh", "layer": "headless"},
  {"path": "tests/shell/day_shown.sh", "layer": "headless"},
  {"path": "tests/shell/layout_strip_service.sh", "layer": "headless"},
  {"path": "tests/shell/miniature_service.sh", "layer": "headless"},
@@ -1379,6 +1383,14 @@
  {"path": "tests/unit/tst_settingsagents.qml", "layer": "headless"},
  {"path": "tests/shell/agent_request/shell.qml", "layer": "headless"},
  {"path": "tests/shell/share_picker_panel/shell.qml", "layer": "headless"},
- {"path": "tests/shell/agent_link.sh", "layer": "headless"}
+ {"path": "tests/shell/agent_link.sh", "layer": "headless"},
+ {"path": "tests/unit/passkeys/tst_cbor.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_ctaphid.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_authenticator.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_broker.cpp", "layer": "logic"},
+ {"path": "tests/unit/passkeys/tst_session.cpp", "layer": "logic"},
+ {"path": "tests/unit/tst_passkeyalert.qml", "layer": "headless"},
+ {"path": "tests/integration/passkeys.sh", "layer": "logic", "runner": "test.sh"},
+ {"path": "tests/ci/passkeys_off.py", "layer": "data"}
 ]
 }

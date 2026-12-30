@@ -22,6 +22,8 @@ Singleton {
     property bool present: false
     // {month: [events]}, for the months somebody asked for.
     property var months: ({})
+    // {month: true}, for those of which the program left something out (too much, or too damaged; docs/specs/agenda.md AG14).
+    property var gapMonths: ({})
     property bool refreshing: false
 
     readonly property real now: clock.date.getTime()
@@ -32,6 +34,10 @@ Singleton {
 
     function on(day: string): var {
         return Logic.on(root.months, day);
+    }
+    // Some events of that day may be missing: nobody says then that it is empty.
+    function gapsOn(day: string): bool {
+        return root.gapMonths[day.slice(0, 7)] === true;
     }
     // What is left of today.
     readonly property var rest: Logic.left(root.months, root.today, root.now)
@@ -72,6 +78,7 @@ Singleton {
     function readAgain(): void {
         if (!root.present) {
             root.months = {};
+            root.gapMonths = {};
             root.waiting = [];
             return;
         }
@@ -110,6 +117,9 @@ Singleton {
             if (events !== null && root.present) {
                 const next = Object.assign({}, root.months);
                 next[month] = events;
+                const gaps = Object.assign({}, root.gapMonths);
+                gaps[month] = Logic.gaps(said.text);
+                root.gapMonths = gaps;
                 root.months = next;
             }
             if (again)

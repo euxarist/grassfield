@@ -112,7 +112,7 @@ TestCase {
             "interface": "org.freedesktop.impl.portal.ScreenCast", payload: {type: "oosa{sv}", data: ["/r/1_73/webrtc1", "/s/1_73/s", "", options]}});
         const answer = (cookie, to) => JSON.stringify({type: "method_return", cookie: 9, reply_cookie: cookie, sender: ":1.41", destination: to, payload: {type: "ua{sv}", data: [0, {}]}});
         let asks = Logic.portalAsks([], ask(434, {types: {type: "u", data: 1}, persist_mode: {type: "u", data: 1}}));
-        compare(asks, [{cookie: 434, from: ":1.24", persist: 1}]);
+        compare(asks, [{cookie: 434, from: ":1.24", app: "", persist: 1}]);
         verify(Logic.untilItQuits(asks), "a browser: until it quits");
         compare(Logic.portalAsks(asks, answer(433, ":1.24")).length, 1, "another call's answer");
         compare(Logic.portalAsks(asks, answer(434, ":1.7")).length, 1, "an answer to somebody else");
@@ -130,6 +130,33 @@ TestCase {
         for (let i = 0; i < 40; i++)
             many = Logic.portalAsks(many, ask(i, {}));
         compare(many.length, 16);
+    }
+
+    // SP11 (ADR-0118): the one share already chosen, a wireless display. Whose request it is comes from the portal (the session's path) and the bus,
+    // never from the app; what is not sure goes to the person.
+    function test_theShareAlreadyChosen() {
+        const ask = (path, from) => Logic.portalAsks([], JSON.stringify({type: "method_call", cookie: 5, sender: from || ":1.24", destination: ":1.41", member: "SelectSources",
+            "interface": "org.freedesktop.impl.portal.ScreenCast", payload: {data: ["/r", path, "", {}]}}));
+        const one = ask("/org/freedesktop/portal/desktop/session/1_73/cast_helper1");
+        compare(one[0].app, ":1.73");
+        for (const path of ["/s/1_73/s", "/org/freedesktop/portal/desktop/session/1_73", "/org/freedesktop/portal/desktop/session/1_73/a/b", "/org/freedesktop/portal/desktop/session/x_73/a", "", undefined])
+            compare(ask(path)[0].app, "");
+        compare(Logic.whose([]), "wait");
+        compare(Logic.whose(one), "ask");
+        compare(Logic.whose(ask("/s/1_73/s")), "no");
+        compare(Logic.whose(one.concat(one)), "no", "two wait: the picker may be for the other one");
+
+        const leave = {output: "GF-WIRELESS", pid: 4242, until: 0};
+        compare(Logic.caller(leave, one[0], ":1.24 4242 1000\n"), "ours", "the program of ours");
+        compare(Logic.caller(leave, one[0], ":1.24 5000 4242"), "ours", "the one it started (AirPlay)");
+        compare(Logic.caller(leave, one[0], ":1.24 5000 4243"), "other", "another program");
+        compare(Logic.caller(leave, one[0], ":1.99 4242 1000"), "", "asked of xdph by something that is not the portal");
+        for (const said of ["", ":1.24", ":1.24 4242", ":1.24 4242 1000 7", "x 4242 1000", ":1.24 -4242 1"])
+            compare(Logic.caller(leave, one[0], said), "", said);
+        compare(Logic.caller(null, one[0], ":1.24 4242 1000"), "");
+        compare(Logic.caller({output: "a", pid: 0, until: 0}, one[0], ":1.24 0 0"), "", "a program that does not run");
+        compare(Logic.caller({output: "a", pid: 1, until: 0}, one[0], ":1.24 5000 1"), "", "not every orphan");
+        compare(Logic.caller(leave, undefined, ":1.24 4242 1000"), "");
     }
 
     // Step 7b, Selection (7-10): an area dragged on a display's preview, in that display's logical pixels, inside it, at
@@ -252,5 +279,6 @@ TestCase {
         compare(of("HDMI-A-1"), "PA278 (HDMI-A-1)");
         compare(of("DP-3"), "DP-3");
         compare(of("gone"), "gone");
+        compare(DisplayLabel.of("GF-WIRELESS", list, "Built-in Display", "Wireless Display"), "Wireless Display");
     }
 }
