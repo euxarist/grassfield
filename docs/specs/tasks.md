@@ -1,6 +1,6 @@
 # Tasks spec: what is to do
 
-Cahier des charges R-6.19.6, owner decision Q-174. The tasks are the person's own list, on this computer only. The agenda's events are another thing, read from
+Cahier des charges R-6.19.9, owner decision Q-174. The tasks are the person's own list, on this computer only. The agenda's events are another thing, read from
 elsewhere (`docs/specs/agenda.md`).
 
 ## 1. A task

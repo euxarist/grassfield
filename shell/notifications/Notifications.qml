@@ -463,6 +463,13 @@ Singleton {
         return key;
     }
 
+    // The same with its button (the reminder of a meeting: Join), which does what the click does; the x leaves it.
+    function postInternalChoice(summary: string, body: string, button: string, activate: var): string {
+        const key = root.addInternal(summary, body, 1, [{id: "go", text: button}]);
+        internalActions[key] = activate;
+        return key;
+    }
+
     // The desktop's Edit Widgets… (docs/specs/widgets.md): the Feed opens straight on its widget gallery. The Feed's column
     // takes the request (galleryWanted) when it is created, or at once when it is already open.
     property bool galleryWanted: false

@@ -7,7 +7,7 @@ import Quickshell
 import Quickshell.Io
 import "TasksLogic.js" as Logic
 
-// The person's tasks (docs/specs/tasks.md; cahier des charges R-6.19.6): a line of text, a day if it has one, and whether it comes first. The
+// The person's tasks (docs/specs/tasks.md; cahier des charges R-6.19.9): a line of text, a day if it has one, and whether it comes first. The
 // Tasks widget and the day's briefing show them, Search adds them. They stay on this computer, in $stateDir/tasks.json (0600, written by this
 // process: what a task says is on no command line).
 Singleton {

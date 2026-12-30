@@ -248,6 +248,7 @@ function pages() {
 function places() {
     return [
         {id: "network#airplane", parent: "network", title: qsTranslate("Main", "Airplane Mode"), icon: "airplane", keywords: qsTranslate("Main", "airplane flight mode turn radios off"), also: "mode avion vol couper le wifi couper les ondes"},
+        {id: "notifications#day", parent: "notifications", title: qsTranslate("Main", "Your Day"), icon: "sun", keywords: qsTranslate("Main", "your day briefing agenda tasks weather morning notification remind event meeting"), also: "point du jour ma journée résumé rappel réunion briefing"},
         {id: "windows#groups", parent: "windows", title: qsTranslate("Main", "Work Groups"), icon: "overview", keywords: qsTranslate("Main", "work groups sort windows desktops by kind of work development communication research"), also: "trier ranger fenetres groupes de travail"},
         {id: "wallpaper#screen-saver", parent: "wallpaper", title: qsTranslate("Main", "Screen Saver"), icon: "sparkle", keywords: qsTranslate("Main", "screen saver pictures clouds clock when inactive"), also: "screensaver économiseur d’écran"},
         {id: "search#clipboard", parent: "search", title: qsTranslate("Main", "Clipboard History"), icon: "clipboard", keywords: qsTranslate("Main", "clipboard history copied items copy paste"), also: "presse-papiers historique copier coller clipboard manager"},

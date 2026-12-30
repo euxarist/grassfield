@@ -118,6 +118,7 @@ Scope {
         property int windows: 0
         property int notifications: 0
         property int calm: 0
+        property int day: 0
         property int profiles: 0
         property int lock: 0
         property int energy: 0
@@ -146,7 +147,7 @@ Scope {
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
-        "calm", "profiles", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "privacy", "icons",
+        "calm", "day", "profiles", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "privacy", "icons",
         "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
@@ -477,6 +478,11 @@ Scope {
     readonly property int calmUntil: read("calm.until")
     readonly property string calmDays: read("calm.days")
     readonly property var calmAllowedApps: stable("calmAllowedApps", read("calm.allowedApps"))
+    // Your Day (R-6.19.10; ADR-0116; docs/specs/day.md): the Feed's card, the morning's notice and its minute, the minutes before an event.
+    readonly property bool dayCard: read("day.card")
+    readonly property bool dayNotice: read("day.notice")
+    readonly property int dayAt: read("day.at")
+    readonly property int dayMeetings: read("day.meetings")
     // Profiles (R-6.18.1; ADR-0115; ui/Grassfield/Ui/ProfileRules.js): the one that is on, "" for none, and the list.
     readonly property string profilesActive: read("profiles.active")
     readonly property var profilesList: stable("profilesList", read("profiles.list"))

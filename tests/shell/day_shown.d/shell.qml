@@ -3,6 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.notifications
+import qs.search
 import qs.services
 import qs.widgets
 
@@ -74,6 +76,8 @@ ShellRoot {
                 root.again();
             else if (root.part === "agenda")
                 root.agenda();
+            else if (root.part === "day" && Tasks.loaded && Day.loaded)
+                root.day();
             if (root.step > 40) {
                 root.check("the part ended in time", false);
                 Qt.quit();
@@ -221,6 +225,111 @@ ShellRoot {
             root.turn++;
             return;
         case 5:
+            root.end();
+            return;
+        default:
+            root.turn++;
+        }
+    }
+
+    // ---- the day in short ----
+    Component {
+        id: cardComponent
+        FeedDay {
+            width: 360
+            active: true
+        }
+    }
+    LazyLoader {
+        id: search
+        Search {
+            ipcEnabled: false
+        }
+    }
+    property var card: null
+    property var wantedSettings: ({})
+    Process {
+        id: say
+        command: ["sh", "-c", "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/grassfield.json\"", "sh", Quickshell.env("GRASSFIELD_CONFIG_HOME"), JSON.stringify({schemaVersion: 1, day: root.wantedSettings})]
+    }
+    function wantSettings(day: var): void {
+        root.wantedSettings = day;
+        say.running = true;
+    }
+    function notices(): var {
+        return Notifications.history.map(e => e.summary);
+    }
+    function day(): void {
+        switch (root.turn) {
+        case 0:
+            root.same("nothing of the person's: no card", [Day.known, Day.shown, Day.summary], [false, false, "Nothing is planned today."]);
+            root.card = cardComponent.createObject(stage);
+            root.same("a card that is not there takes no room", [root.card.visible, root.card.height], [false, 0]);
+            Tasks.add({text: "Pay the rent", day: Tasks.today, first: false});
+            Tasks.add({text: "Someday", day: "", first: false});
+            root.turn++;
+            return;
+        case 1:
+            root.check("a task for today: the card is there", root.card.visible && root.card.height > 0);
+            root.check("it says so (" + Day.summary + ")", Day.summary.indexOf("One task for today: Pay the rent.") === 0);
+            root.same("the card has its row, with its box", root.rows(root.card).map(r => r.words), ["Pay the rent"]);
+            Tasks.add({text: "Call Ewa", day: "2026-01-02", first: false});
+            root.check("two, one late", Day.summary.indexOf("2 tasks for today, one of them late.") === 0);
+            Tasks.toggle(Tasks.ordered.find(t => t.text === "Call Ewa").id);
+            root.card.editorRequested.connect((kind, subject) => root.asked = {kind: kind, subject: subject});
+            root.named(root.card, "dayOpen").clicked();
+            root.same("Open the Day", root.asked, {kind: "day", subject: Day.today});
+            root.named(root.card, "dayFold").clicked();
+            root.check("folded: its name alone", Day.folded && !root.named(root.card, "daySummary").visible && root.rows(root.card).length === 0 && root.card.lastStop === root.card.firstStop);
+            root.named(root.card, "dayFold").clicked();
+            root.check("unfolded", !Day.folded && root.named(root.card, "daySummary").visible);
+            root.check("no button for a model nobody found", !root.named(root.card, "dayWords").visible);
+            root.same("no notice before it is asked for", root.notices(), []);
+            accounts.running = true;
+            root.turn++;
+            return;
+        case 2:
+            if (Agenda.rest.length === 0)
+                return;
+            root.check("the agenda first (" + Day.summary + ")", Day.summary.indexOf("Stand-up is on until ") === 0 && Day.summary.indexOf("All day: Holiday.") > 0);
+            root.check("the text has it all", ["Stand-up", "Holiday", "Over", "Pay the rent", "Someday"].every(w => Day.text().indexOf(w) > 0) && Day.text().indexOf("Refused") < 0);
+            // The hour of the notice is now; the event is told only when its own time comes.
+            root.wantSettings({card: true, notice: true, at: Math.max(0, Day.minutes - 5), meetings: 10});
+            Day.ready = true;
+            root.turn++;
+            return;
+        case 3:
+            if (root.notices().length === 0)
+                return;
+            root.same("the notice, once", root.notices(), ["Your Day"]);
+            Day.look();
+            root.same("not twice the same day", root.notices().length, 1);
+            Day.remind(Object.assign({}, Agenda.meeting, {title: "Review"}), 10);
+            Day.remind(Object.assign({}, Agenda.meeting, {title: "Lunch", link: ""}), 1);
+            root.same("the reminders", root.notices().slice(0, 2), ["Lunch in one minute", "Review in 10 minutes"]);
+            root.same("Join where there is something to join", Notifications.history.slice(0, 2).map(e => Notifications.isAlarm(e.key)), [false, true]);
+            search.active = true;
+            root.turn++;
+            return;
+        case 4:
+            search.item.show("");
+            search.item.setQuery("point du jour");
+            root.check("Search finds it", search.item.items.some(i => i.command === "sys.day"));
+            search.item.hide();
+            search.item.openDay();
+            root.turn++;
+            return;
+        case 6: {
+            const d = search.item.detail;
+            root.check("Search shows the day, and nothing that could send it", search.item.open && d !== null && d.id === "day" && d.text.indexOf("Stand-up") > 0 && d.actions.map(a => a.id).join() === "copy");
+            root.wantSettings({card: false, notice: false, at: 480, meetings: 0});
+            root.turn++;
+            return;
+        }
+        case 7:
+            if (Day.shown)
+                return;
+            root.check("turned off in Settings: no card", !root.card.visible);
             root.end();
             return;
         default:

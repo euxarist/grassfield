@@ -2256,9 +2256,9 @@ QtObject {
     readonly property int widgetCalendarEvents: 3
     // R-6.19.2: the dot of a day that holds an event or a task, px: seen at arm's length beside an 11 px number [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
     readonly property int widgetCalendarDotSize: 4
-    // R-6.19.6: the width of the popovers of a task and of a day, px: three days side by side in French, and the words of a task with its day [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    // R-6.19.9: the width of the popovers of a task and of a day, px: three days side by side in French, and the words of a task with its day [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
     readonly property int widgetEditorWidth: 340
-    // R-6.19.6: the tallest list of the popover of a day, px: ten rows of a menu, then it scrolls [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    // R-6.19.9: the tallest list of the popover of a day, px: ten rows of a menu, then it scrolls [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
     readonly property int widgetEditorListHeight: 280
     // Edit Location…'s popover: one field and two buttons on a row, the popover role of docs/design-system.md section 12.10 [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherEditorWidth: 280
@@ -4462,6 +4462,15 @@ QtObject {
     readonly property int agendaRefreshMs: 1800000
     // R-6.19.2: how long before its hour a meeting can be joined from here, ms (10 minutes) [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
     readonly property int agendaJoinMs: 600000
+
+    // R-6.19.10: the events the Feed's card lists; the sentence says how many there are [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayEvents: 2
+    // R-6.19.10: the tasks the Feed's card lists, so that the notifications keep half of a 768 pixel screen [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayTasks: 3
+    // R-6.19.10: the documents opened last that the card and the view list [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayRecent: 2
+    // R-6.19.12: the tasks the view of Search lists, and a model of this computer reads when the person asks [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayTasksInText: 12
 
     // R-6.18.3: how long a program must use the camera before a profile starts, ms: an app that only looks at the camera (a list of devices, a photo) starts nothing [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
     readonly property int profileCameraOnMs: 3000

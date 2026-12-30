@@ -37,7 +37,7 @@ The widget's root item is a `WidgetBase` (`shell/widgets/WidgetBase.qml`); the h
 - `preview`: true for the gallery's preview (a widget that is not placed): a widget whose data costs a network read shows what is already known and asks for nothing (Weather).
 Built-in widgets may additionally read the shell services they declared a permission for (`Media`, UPower, `WeatherSampler`). The size of the tile for a cell edge `c` and gap `g`: small `c x c`, medium `(2c+g) x c`, large `(2c+g) x (2c+g)`. The desktop uses `Tokens.widgetCell`/`widgetGap`; the Center uses half of its inner width.
 
-### What one can do in a widget (R-6.19.6, owner decision Q-174)
+### What one can do in a widget (R-6.19.9, owner decision Q-174)
 - A widget acts through its own controls (a box, a button), as Now Playing's transport; each has a name for a screen reader. A drag that begins on one still moves the tile.
 - `opens` / `openRequested`: a click anywhere on the tile goes somewhere. `opensByKey`: Return and assistive technologies go there although a click has a more precise answer
   (a day, a task).

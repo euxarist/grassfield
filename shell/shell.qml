@@ -365,6 +365,27 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // During a meeting of the agenda a profile may start (R-6.18.3).
+    Binding {
+        target: Profiles
+        property: "inMeeting"
+        value: Agenda.meeting !== null
+    }
+
+    // The morning's notice and the reminders of the agenda (docs/specs/day.md): the same.
+    Binding {
+        target: Day
+        property: "ready"
+        value: Settings.validRead
+    }
+    Connections {
+        target: Day
+
+        function onWordsAsked(): void {
+            root.searchNow()?.openDay();
+        }
+    }
+
     Binding {
         target: WorkGroups
         property: "ready"

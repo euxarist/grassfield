@@ -5,7 +5,7 @@ import QtQuick
 import Quickshell
 import Grassfield.Ui
 
-// The Tasks widget (docs/specs/widgets.md; cahier des charges R-6.19.6): the tasks to do, a box to say one is done, and + to add one. Small: how
+// The Tasks widget (docs/specs/widgets.md; cahier des charges R-6.19.9): the tasks to do, a box to say one is done, and + to add one. Small: how
 // many are left and the first of them; a click opens the list. Medium and large: as many as the tile holds, then how many more, which opens the
 // list too.
 WidgetBase {

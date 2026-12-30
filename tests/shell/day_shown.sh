@@ -9,8 +9,12 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 rc=0
 check() { if [[ $2 == 0 ]]; then echo "PASS: $1"; else echo "FAIL: $1"; rc=1; fi; }
 
-mkdir -p "$tmp"/{cfg,bin,state/agenda,config,cache} && mkdir -m 700 "$tmp/run"
-for d in "$root"/shell/*/; do ln -s "$d" "$tmp/cfg/$(basename "$d")"; done
+mkdir -p "$tmp"/{cfg,bin,state,config,cache,day} && mkdir -m 700 "$tmp/run"
+for d in "$root"/shell/*/; do [[ $d == */search/ ]] || ln -s "$d" "$tmp/cfg/$(basename "$d")"; done
+# Search's panel needs a layer-shell backend (offscreen has none).
+mkdir "$tmp/cfg/search"
+for f in "$root"/shell/search/*; do [[ $f == */SearchPanel.qml ]] || ln -s "$f" "$tmp/cfg/search/"; done
+printf 'import QtQuick\n\nItem {\n    property var controller\n}\n' >"$tmp/cfg/search/SearchPanel.qml"
 cp "$root/tests/shell/day_shown.d/shell.qml" "$tmp/cfg/shell.qml"
 
 # The events are today's, around now: one that goes on with an address, one that is over, one all day, one refused.
@@ -26,9 +30,9 @@ P
 chmod 755 "$tmp/bin/grassfield-agenda"
 echo "Stand-up" >"$tmp/title"
 
-run() { # NAME: the harness's part of that name
-  env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u GRASSFIELD_SESSION PART="$1" SAID="$tmp/said" TITLE="$tmp/title" ACCOUNTS="$tmp/state/agenda/accounts.json" PATH="$tmp/bin:$PATH" HOME="$tmp" \
-    GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" XDG_RUNTIME_DIR="$tmp/run" XDG_CACHE_HOME="$tmp/cache" \
+run() { # NAME [STATE]: the harness's part of that name, over that state
+  env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u GRASSFIELD_SESSION PART="$1" SAID="$tmp/said" TITLE="$tmp/title" ACCOUNTS="$tmp/${2:-state}/agenda/accounts.json" PATH="$tmp/bin:$PATH" HOME="$tmp" \
+    GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/${2:-state}" GRASSFIELD_CONFIG_HOME="$tmp/config" XDG_RUNTIME_DIR="$tmp/run" XDG_CACHE_HOME="$tmp/cache" \
     QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" GRASSFIELD_LANG=en timeout 50 qs -p "$tmp/cfg" --no-color >"$tmp/$1.log" 2>&1
   grep -aoE '(PASS|FAIL): .*' "$tmp/$1.log"
   ! grep -aq 'FAIL:' "$tmp/$1.log" && grep -aq 'part done' "$tmp/$1.log"; check "$1: the shell's part ran to its end" $?
@@ -43,4 +47,7 @@ grep -q '"text":"Call Ewa"' "$tmp/state/tasks.json"; check "the file holds what 
 run again
 run agenda
 [[ $(grep -c "^events --from $(date +%Y-%m)-01" "$tmp/said") == 2 ]]; check "this month is asked for once, and once more when the accounts were read again" $?
+echo "Stand-up" >"$tmp/title"
+run day day
+[[ $(stat -c %a "$tmp/day/day.json") == 600 ]] && ! grep -q 'Stand-up\|rent' "$tmp/day/day.json"; check "the day's file is the person's alone and says nothing of the day" $?
 exit $rc

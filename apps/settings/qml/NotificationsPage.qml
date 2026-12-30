@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Calm.js" as Calm
 import "Senders.js" as Senders
 
 // Settings > Notifications (docs/audits/settings-parity-2026-10-26.md § Notifications): the header
@@ -104,6 +105,64 @@ SettingsPage {
                 model: [{id: "week", text: qsTr("1 Week")}, {id: "day", text: qsTr("1 Day")}, {id: "never", text: qsTr("Never")}]
                 value: root.store.value("notifications.history")
                 onPicked: id => root.store.set("notifications.history", id)
+            }
+        }
+    }
+
+    // Your Day (R-6.19.10 to R-6.19.13; ADR-0116; docs/specs/day.md).
+    SettingsGroup {
+        objectName: "dayGroup"
+        caption: qsTr("Your Day")
+        captionDetail: qsTr("Your agenda, the tasks that come first and the weather, in a few sentences made on this computer.")
+
+        SettingsRow {
+            place: "day"
+            title: qsTr("Show it at the top of the Feed")
+            Toggle {
+                objectName: "dayCard"
+                accessibleName: qsTr("Show Your Day at the top of the Feed")
+                checked: root.store.value("day.card") === true
+                onToggled: c => root.store.set("day.card", c)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Tell me in the morning")
+            subtitle: qsTr("One notification a day, at this hour or when you open your session a little later.")
+            Toggle {
+                objectName: "dayNotice"
+                accessibleName: qsTr("Tell me Your Day in the morning")
+                checked: root.store.value("day.notice") === true
+                onToggled: c => root.store.set("day.notice", c)
+            }
+        }
+
+        SettingsRow {
+            visible: root.store.value("day.notice") === true
+            title: qsTr("At", "the hour of the morning’s notification")
+            ComboBox {
+                objectName: "dayAt"
+                inline: true
+                accessibleName: qsTr("Your Day comes at")
+                model: Calm.timeChoices(root.store.value("day.at"), m => Appearance.timeText(new Date(2000, 0, 1, Math.floor(m / 60), m % 60)))
+                value: String(root.store.value("day.at"))
+                onPicked: id => {
+                    if (Calm.minuteOf(id) >= 0)
+                        root.store.set("day.at", Calm.minuteOf(id));
+                }
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Remind me of an event")
+            subtitle: qsTr("For the calendars of Settings › Agenda.")
+            ComboBox {
+                objectName: "dayMeetings"
+                inline: true
+                accessibleName: qsTr("Remind me of an event")
+                model: [{id: "0", text: qsTr("Never")}].concat([5, 10, 15, 30].map(m => ({id: String(m), text: qsTr("%n minutes before", "", m)})))
+                value: String(root.store.value("day.meetings"))
+                onPicked: id => root.store.set("day.meetings", Number(id))
             }
         }
     }

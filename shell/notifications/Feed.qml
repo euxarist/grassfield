@@ -505,11 +505,23 @@ Variants {
                     Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
                 }
 
+                // The day in short (R-6.19.10), when there is something of the person's to tell.
+                FeedDay {
+                    id: day
+                    objectName: "feedDay"
+                    y: head.height + Tokens.notificationBannerGap
+                    width: parent.width
+                    active: win.open
+                    backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + day.y, panelItem.width, day.height)
+                    onEditorRequested: (kind, subject, x, y) => panelItem.openWidgetEditor(day, kind, subject, x, y)
+                    Component.onCompleted: hostItem.addSurface(day.plate, false, Tokens.radiusBanner, null)
+                }
+
                 // The clock's card: timers and reminders.
                 FeedCountdowns {
                     id: countdowns
                     objectName: "feedCountdowns"
-                    y: head.height + Tokens.notificationBannerGap
+                    y: day.y + (day.visible ? day.height + Tokens.notificationBannerGap : 0)
                     width: parent.width
                     backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + countdowns.y, panelItem.width, countdowns.height)
                     Component.onCompleted: hostItem.addSurface(countdowns.plate, false, Tokens.radiusBanner, null)
@@ -527,6 +539,9 @@ Variants {
                     headTarget: head.calmSwitch
                     clearTarget: head.clearAllButton
                     undoTarget: head.undoButton
+                    dayCard: day
+                    dayTarget: day.firstStop
+                    dayLast: day.lastStop
                     timersCard: countdowns
                     timersTarget: countdowns.field
                     timersLast: countdowns.lastStop

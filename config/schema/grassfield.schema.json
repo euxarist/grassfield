@@ -825,6 +825,42 @@
         }
       }
     },
+    "day": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Your Day: the agenda, the tasks and the weather in a few sentences (cahier des charges R-6.19.10 to R-6.19.13; ADR-0116; docs/specs/day.md). [ref: docs/cahier-des-charges.md section 6.19; docs/decisions/ADR-0116-the-day-in-short.md]",
+      "properties": {
+        "card": {
+          "type": "boolean",
+          "default": true,
+          "description": "Your Day is at the top of the Feed, while there is an agenda, a task that presses or a Weather widget."
+        },
+        "notice": {
+          "type": "boolean",
+          "default": false,
+          "description": "A notification says the day in the morning, once, at day.at or when the session is opened in the four hours after."
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439,
+          "default": 480,
+          "description": "The hour of day.notice, minutes after local midnight (08:00 by default)."
+        },
+        "meetings": {
+          "type": "integer",
+          "enum": [
+            0,
+            5,
+            10,
+            15,
+            30
+          ],
+          "default": 10,
+          "description": "How many minutes before an event of the agenda a notification says so; 0: never."
+        }
+      }
+    },
     "profiles": {
       "type": "object",
       "additionalProperties": false,

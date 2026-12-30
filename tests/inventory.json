@@ -357,6 +357,7 @@
  {"path": "tests/unit/tst_settingsprofiles.qml", "layer": "headless"},
  {"path": "tests/unit/tst_tasks.qml", "layer": "logic"},
  {"path": "tests/unit/tst_agendashown.qml", "layer": "logic"},
+ {"path": "tests/unit/tst_day.qml", "layer": "logic"},
  {"path": "tests/unit/tst_settingslogin.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingslock.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingssearch.qml", "layer": "headless"},

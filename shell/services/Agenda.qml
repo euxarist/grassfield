@@ -118,9 +118,18 @@ Singleton {
     onTodayChanged: Qt.callLater(root.readAgain)
     onPresentChanged: root.readAgain()
 
+    // A folder that is not there cannot be watched: it is made first, so that an account added later is seen.
+    Process {
+        running: true
+        command: ["mkdir", "-p", "-m", "700", "--", Mode.stateDir + "/agenda"]
+        onRunningChanged: {
+            if (!running)
+                accounts.path = root.accountsPath;
+        }
+    }
+
     FileView {
         id: accounts
-        path: root.accountsPath
         printErrors: false
         watchChanges: true
         onFileChanged: accounts.reload()

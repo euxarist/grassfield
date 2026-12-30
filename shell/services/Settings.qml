@@ -163,6 +163,10 @@ Singleton {
     readonly property int calmUntil: store.calmUntil
     readonly property string calmDays: store.calmDays
     readonly property var calmAllowedApps: store.calmAllowedApps
+    readonly property bool dayCard: store.dayCard
+    readonly property bool dayNotice: store.dayNotice
+    readonly property int dayAt: store.dayAt
+    readonly property int dayMeetings: store.dayMeetings
     readonly property string profilesActive: store.profilesActive
     readonly property var profilesList: store.profilesList
     readonly property string notificationsPreviews: store.notificationsPreviews

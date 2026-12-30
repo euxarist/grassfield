@@ -90,6 +90,12 @@
     "days": "everyDay",
     "allowedApps": []
   },
+  "day": {
+    "card": true,
+    "notice": false,
+    "at": 480,
+    "meetings": 10
+  },
   "profiles": {
     "active": "",
     "list": [
