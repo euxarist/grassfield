@@ -46,7 +46,8 @@ programme qui y répond ne tient aucun journal.
   installés hors des dépôts.
 - **Sauvegardes** : vos fichiers, chiffrés, vers l'emplacement que vous avez choisi.
 - **Agenda** : votre nom d'utilisateur et votre mot de passe au serveur de calendriers que vous avez ajouté, ou l'adresse que vous avez donnée
-  au site qui l'héberge, toutes les demi-heures tant qu'il y a un compte. Rien n'est changé dans vos calendriers.
+  au site qui l'héberge, toutes les demi-heures tant qu'il y a un compte. Ce site peut renvoyer vers un autre site d'Internet, jamais vers un
+  appareil de votre réseau. Rien n'est changé dans vos calendriers.
 - **Répondre dans WhatsApp Web ou Messenger** : ouvre ce site ; l'adresse de WhatsApp contient le numéro de téléphone de votre contact.
 - **Micrologiciels et vérification du réseau** : les services que votre système utilise pour cela (les serveurs de fwupd,
   ping.archlinux.org).
