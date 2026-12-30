@@ -113,7 +113,8 @@ SettingsPage {
     }
 
     function refreshSetting(): void {
-        root.system.query(Connect.QUERY, "connect.set");
+        // It only reads two files, but on a slow computer that takes seconds, and no answer reads as "a part is missing".
+        root.system.query(Connect.QUERY, "connect.set", 20000);
     }
 
     function turn(on: bool): void {
