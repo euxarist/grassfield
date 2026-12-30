@@ -201,9 +201,13 @@ inside() { # <channel> <photos: download|placeholder>
   quiet mkinitcpio -k "$k" -g /out/initramfs-linux.img || fail "mkinitcpio"
   # One file system only: /proc, /sys, /dev and the mounts of this container stay out. The files the container engine binds
   # into /etc are written for the machine, and the certificate bundle is the system's own again (a proxy's may be mounted on it).
+  # tar's status 1 is a warning (a mount point "changed as we read it", a socket left out); 2 is a failure.
+  local copied=()
   mkdir /stage || fail "mkdir"
   tar --one-file-system --xattrs --xattrs-include='*' --acls -C / --exclude=./stage -cf - . 2>>"$log" |
-    tar --xattrs --xattrs-include='*' --acls -C /stage -xf - 2>>"$log" || fail "the copy of the root file system"
+    tar --xattrs --xattrs-include='*' --acls -C /stage -xf - 2>>"$log"
+  copied=("${PIPESTATUS[@]}")
+  ((copied[0] <= 1 && copied[1] == 0)) || fail "the copy of the root file system (tar: ${copied[*]})"
   rm -f /stage/.dockerenv /stage/etc/ssl/certs/ca-certificates.crt
   ln -s ../../ca-certificates/extracted/tls-ca-bundle.pem /stage/etc/ssl/certs/ca-certificates.crt
   echo vm-bench >/stage/etc/hostname
@@ -313,7 +317,7 @@ up() {
     -vga none -device virtio-gpu-pci,xres=$SCREEN_W,yres=$SCREEN_H -device virtio-keyboard-pci -device virtio-tablet-pci \
     -netdev user,id=n0,hostfwd=tcp:127.0.0.1:"$SSH_PORT"-:22 -device virtio-net-pci,netdev=n0 \
     -display none -serial "file:$dir/serial.log" -qmp "unix:$dir/qmp.sock,server=on,wait=off" -monitor none \
-    -pidfile "$dir/qemu.pid" -daemonize || die "qemu did not start"
+    -pidfile "$dir/qemu.pid" -daemonize 2>"$dir/qemu.log" || { cat "$dir/qemu.log" >&2; die "qemu did not start"; }
   echo "vm-bench: started ($([[ $kvm == 1 ]] && echo KVM || echo "emulation, no KVM: expect minutes to the desktop")); the console is $dir/serial.log"
 }
 
