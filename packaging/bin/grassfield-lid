@@ -16,7 +16,7 @@
 #
 # What the lid does is the person's choice too (Settings > Battery, Q-170). "Stay on" is the shell's (LidChoice.qml holds logind's lock on the
 # lid). "Sleep" is logind's own doing, except where logind.conf leaves the computer on: Omarchy does on the power adapter
-# (HandleLidSwitchExternalPower=ignore). There this script asks for sleep, once the lock was asked for (sleep_if_chosen).
+# (HandleLidSwitchExternalPower=ignore). There this script asks for sleep, once the lock is on every display (sleep_if_chosen).
 #
 # When the security process does not answer (stopped, crashed, restarting) and no external display is connected, the lock
 # is not dropped: Grassfield's `omarchy-shell` stand-in starts grassfield-security again and asks it to lock (follow-up N3;
@@ -42,7 +42,7 @@
 #
 # Test hooks (dev plumbing, ADR-0019): GRASSFIELD_LID_PROC (default /proc/acpi/button/lid), GRASSFIELD_DRM (default
 # /sys/class/drm), GRASSFIELD_LID_LOCK (the lock command), GRASSFIELD_LID_FALLBACK (the stand-in), GRASSFIELD_LID_SETTLE
-# (seconds, default 1.5), GRASSFIELD_LID_USE (grassfield-display-use), GRASSFIELD_LID_CHOICE (the shell's answer), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
+# (seconds, default 1.5), GRASSFIELD_LID_USE (grassfield-display-use), GRASSFIELD_LID_CHOICE (the shell's answer), GRASSFIELD_LID_WAITS, honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
 # it a stray value is ignored: the lid always asks the installed shell, falls back to the installed stand-in and reads the
 # real lid and display state, so the session environment cannot redirect or drop the lock request (follow-up of the
 # re-review of bf9e280; a fake "external display connected" would have skipped the fallback). XDG_RUNTIME_DIR holds the
@@ -60,11 +60,16 @@ RUNTIME=${XDG_RUNTIME_DIR:-/tmp}
 MARKER=$RUNTIME/grassfield-lid-internal-off
 LOCKFILE=$RUNTIME/grassfield-lid.lock
 STAMP=$RUNTIME/grassfield-lid.last
+# The call that may ask for sleep: the one of the last close. An opened lid removes it.
+ASKED=$RUNTIME/grassfield-lid.asked
 LOCK_CMD="qs ipc -p /usr/share/grassfield/shell/security.qml call lock lid"
 FALLBACK=/usr/lib/grassfield/omarchy-shims/omarchy-shell
 SETTLE=1.5
 USE=/usr/lib/grassfield/grassfield-display-use
 CHOICE_CMD="qs ipc -p /usr/share/grassfield/shell call lid choice"
+CHOICE_WAIT=20
+LOCK_WAIT=15
+SLEEP_AGAIN=60
 if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 ]]; then
   LID_PROC=${GRASSFIELD_LID_PROC:-$LID_PROC}
   DRM=${GRASSFIELD_DRM:-$DRM}
@@ -72,6 +77,8 @@ if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 ]]; then
   FALLBACK=${GRASSFIELD_LID_FALLBACK:-$FALLBACK}
   USE=${GRASSFIELD_LID_USE:-$USE}
   CHOICE_CMD=${GRASSFIELD_LID_CHOICE:-$CHOICE_CMD}
+  # The three waits above, for a test: "<choice> <lock> <again>", whole seconds.
+  [[ ${GRASSFIELD_LID_WAITS:-} =~ ^([0-9]{1,2})\ ([0-9]{1,2})\ ([0-9]{1,2})$ ]] && CHOICE_WAIT=${BASH_REMATCH[1]} LOCK_WAIT=${BASH_REMATCH[2]} SLEEP_AGAIN=${BASH_REMATCH[3]}
   [[ ${GRASSFIELD_LID_SETTLE:-} =~ ^[0-9]{1,2}(\.[0-9]{1,3})?$ ]] && SETTLE=$GRASSFIELD_LID_SETTLE
 fi
 
@@ -151,20 +158,59 @@ logind() { # <property of its manager>: the value, without its type and its quot
   printf '%s\n' "${value//\"/}"
 }
 
-# "Sleep" was chosen for the power source in use, and logind leaves the computer on: it is asked to sleep, as the Grassfield menu does (the
-# security process holds the sleep until the lock is there). Only where logind says that it does nothing: asked twice, a computer opened again
-# at once would sleep a second time. A program that holds the lid (systemd-inhibit --what=handle-lid-switch) is respected as logind does. The lid is
-# looked at last. The shell has 20 s to answer: the session is already locked, and a computer that is slow must not stay on in a bag.
-sleep_if_chosen() {
-  local action=""
-  [[ $(timeout -k 1 20 $CHOICE_CMD 2>/dev/null) == sleep ]] || return 0
-  [[ $(logind OnExternalPower) == true ]] && action=$(logind HandleLidSwitchExternalPower)
-  [[ -n $action ]] || action=$(logind HandleLidSwitch)
-  [[ $action == ignore || $action == lock ]] || return 0
-  [[ $(logind BlockInhibited) == *handle-lid-switch* ]] && return 0
-  lid_closed && ! external_connected && timeout -k 1 30 systemctl suspend
-  return 0
+# The shell's answer to "what does the lid do?" (sleep, stay or auto). The session is locked by then, and a computer that is slow, or whose
+# shell is starting again, must not stay on in a bag: asked again until it answers, for CHOICE_WAIT seconds in all.
+lid_choice() {
+  local answer end=$((SECONDS + CHOICE_WAIT)) left
+  while left=$((end - SECONDS)) && ((left > 0)); do
+    answer=$(timeout -k 1 "$left" $CHOICE_CMD 2>/dev/null)
+    case $answer in
+      sleep | stay | auto)
+        printf '%s\n' "$answer"
+        return 0
+        ;;
+    esac
+    sleep 0.5
+  done
+  return 1
 }
+
+# Whether the lock is on every display, as the compositor says (the stand-in's `lock status`), waited for for LOCK_WAIT seconds.
+locked() {
+  local end=$((SECONDS + LOCK_WAIT))
+  while :; do
+    [[ $(timeout -k 1 5 "$FALLBACK" lock status 2>/dev/null) == *'"secure": true'* ]] && return 0
+    ((SECONDS < end)) || return 1
+    sleep 0.5
+  done
+}
+
+# "Sleep" was chosen for the power source in use, and logind leaves the computer on: it is asked to sleep. Only where logind says that it does
+# nothing: asked twice, a computer opened again at once would sleep a second time. A program that holds the lid
+# (systemd-inhibit --what=handle-lid-switch) is respected as logind does. Never before the lock is seen on every display: when the security
+# process did not answer, its stand-in is still locking, and a session that slept unlocked would show itself when the lid opens. The lid is looked
+# at last.
+# --no-ask-password: refused (an installation holds the sleep, another person is logged in), no authorization sheet waits behind the lock. It is
+# asked again every SLEEP_AGAIN seconds, all of the above looked at again, until the computer slept, the lid opened (or closed anew: the later
+# call then asks, not this one), or the choice changed.
+sleep_if_chosen() {
+  local mine="$$.$RANDOM" action
+  printf '%s\n' "$mine" >"$ASKED" 2>/dev/null || return 0
+  while :; do
+    [[ $(lid_choice) == sleep ]] || return 0
+    action=""
+    [[ $(logind OnExternalPower) == true ]] && action=$(logind HandleLidSwitchExternalPower)
+    [[ -n $action ]] || action=$(logind HandleLidSwitch)
+    [[ $action == ignore || $action == lock ]] || return 0
+    if [[ $(logind BlockInhibited) != *handle-lid-switch* ]] && locked; then
+      asked_here "$mine" && lid_closed && ! external_connected || return 0
+      timeout -k 1 30 systemctl --no-ask-password suspend 2>/dev/null && return 0
+    fi
+    sleep "$SLEEP_AGAIN"
+    asked_here "$mine" && lid_closed && ! external_connected || return 0
+  done
+}
+asked_here() { [[ $(head -n 1 "$ASKED" 2>/dev/null) == "$1" ]]; }
 
 # The panel the marker names, when it names one (anything else in the file names nothing).
 marked_panel() {
@@ -245,6 +291,7 @@ case ${1:-} in
     ;;
   opened)
     event opened
+    rm -f "$ASKED"
     decide
     ;;
   reconcile)

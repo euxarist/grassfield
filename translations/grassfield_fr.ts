@@ -4724,8 +4724,8 @@
         <translation>Capot fermé</translation>
     </message>
     <message>
-        <source>The session locks either way. A computer that stays on continues its downloads, until the sleep time set in Options… is over. With an external display connected, it stays on and unlocked, whatever you choose here.</source>
-        <translation>La session se verrouille dans les deux cas. Un ordinateur qui reste allumé continue ses téléchargements, jusqu’au délai de veille choisi dans «&#xa0;Options…&#xa0;». Avec un écran externe, il reste allumé et déverrouillé, quel que soit votre choix ici.</translation>
+        <source>The session locks either way. A computer that stays on continues its downloads; on battery, it sleeps after the time set in Options…. With an external display connected, it stays on and unlocked, whatever you choose here.</source>
+        <translation>La session se verrouille dans les deux cas. Un ordinateur qui reste allumé poursuit ses téléchargements&#xa0;; sur batterie, il se met en veille après le délai choisi dans «&#xa0;Options…&#xa0;». Avec un écran externe connecté, il reste allumé et déverrouillé, quel que soit votre choix ici.</translation>
     </message>
     <message>
         <source>On battery</source>
@@ -23204,7 +23204,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>“%1” doesn’t give its contacts</source>
-        <translation>« %1 » ne donne pas ses contacts</translation>
+        <translation>«&#xa0;%1&#xa0;» ne donne pas ses contacts</translation>
     </message>
     <message>
         <source>Allow contacts for this computer in its Bluetooth settings, or type the number.</source>
@@ -23225,15 +23225,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The calls of “%1” are off here</source>
-        <translation>Les appels de « %1 » sont désactivés ici</translation>
+        <translation>Les appels de «&#xa0;%1&#xa0;» sont désactivés ici</translation>
     </message>
     <message>
         <source>The calls of “%1” don’t come here</source>
-        <translation>Les appels de « %1 » n’arrivent pas ici</translation>
+        <translation>Les appels de «&#xa0;%1&#xa0;» n’arrivent pas ici</translation>
     </message>
     <message>
         <source>Connecting to “%1”…</source>
-        <translation>Connexion à « %1 »…</translation>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
     </message>
     <message>
         <source>Connect lets your phone call from this computer.</source>

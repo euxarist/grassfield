@@ -864,7 +864,7 @@
             "stay"
           ],
           "default": "auto",
-          "description": "What closing the lid does on battery (Settings > Battery, owner decision Q-170 of 2026-12-30): sleep, stay on, or auto, what logind does by itself (sleep on battery, unless an administrator changed HandleLidSwitch), which Settings shows as Sleep or Stay on. The session locks whatever this says (lock lid), and an external display keeps the computer on. stay holds logind's handle-lid-switch lock and nothing else: the displays go off once locked, and energy.batterySleepMinutes still puts the computer to sleep. An unreadable value is auto."
+          "description": "What closing the lid does on battery (Settings > Battery, owner decision Q-170 of 2026-12-30): sleep, stay on, or auto, what logind does by itself (sleep on battery, unless an administrator changed HandleLidSwitch), which Settings shows as Sleep or Stay on. The session locks whatever this says (lock lid), and an external display keeps the computer on. stay holds logind's handle-lid-switch lock and nothing else: the displays go off once locked, and energy.batterySleepMinutes still puts the computer to sleep. Only while the session of this person is on the screen. An unreadable value is auto."
         },
         "lidOnPower": {
           "type": "string",
@@ -874,7 +874,7 @@
             "stay"
           ],
           "default": "auto",
-          "description": "What closing the lid does on the power adapter, as energy.lidOnBattery. auto: Omarchy leaves the computer on there (HandleLidSwitchExternalPower=ignore). sleep: grassfield-lid asks for it when logind would not. Unplugged with the lid closed, the choice for the battery applies at once."
+          "description": "What closing the lid does on the power adapter, as energy.lidOnBattery. auto: Omarchy leaves the computer on there (HandleLidSwitchExternalPower=ignore). sleep: grassfield-lid asks for it when logind would not. stay: the computer stays on, unless energy.preventSleep is off. Unplugged with the lid closed, logind looks at the lid again: it sleeps, unless the choice for the battery is stay."
         },
         "slowHiddenApps": {
           "type": "boolean",

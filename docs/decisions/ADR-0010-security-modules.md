@@ -260,14 +260,17 @@ choice on battery and one on the power adapter. Until one is made, nothing chang
 
 - **The lock is not part of the choice.** The lid's binding asks the security process to lock on every close, first, as before; that process
   does not read the setting, and no file of `shell/security/` changes.
-- **Stay on**: the shell holds logind's own block on the lid (`handle-lid-switch`) while it is the choice of the power source in use.
+- **Stay on**: the shell holds logind's own block on the lid (`handle-lid-switch`) while it is the choice of the power source in use and this
+  person's session is the one on the screen: the shell runs outside any login session, so logind would keep the block at the login screen too.
 - **Sleep**, where logind's rule leaves the computer on: `grassfield-lid`, which the lid's binding runs, asks the shell for the choice and then
-  logind for sleep. Never where logind does it by itself: asked twice, a computer opened again at once would sleep a second time.
+  logind for sleep. Never where logind does it by itself: asked twice, a computer opened again at once would sleep a second time. Never before the
+  lock is seen on every display, and without an authorization sheet; refused, it is asked again every minute while the lid is closed.
 - Rejected: writing `HandleLidSwitch=` in `/etc/systemd/logind.conf.d` or shipping one (root, for every account and for Omarchy's own session,
   and it would outlive Grassfield); suspending from the shell with logind's lid handling off for good (a shell that is down would leave a closed
   laptop awake in a bag).
 - **It fails towards logind's rule.** The block dies with the shell, and logind looks at a closed lid again: a shell that restarts under a closed
   lid, on battery, lets the computer sleep. The power adapter unplugged under a closed lid does the same when "On battery" does not say Stay on.
-- **It does not stay awake for ever**: the displays go off after the lock, and `energy.batterySleepMinutes` still counts.
+- **On battery it does not stay awake for ever**: the displays go off after the lock, and `energy.batterySleepMinutes` still counts. On the power
+  adapter it stays on, unless `energy.preventSleep` is off.
 Tests: `tst_lidlogic`, `tests/shell/lid_choice.sh`, `tests/shell/lid.sh`, `tst_settingspower` (`test_theLid`), `tst_systembus`
 (`TheLidWithoutAChoiceDoesWhatLogindDoes`).

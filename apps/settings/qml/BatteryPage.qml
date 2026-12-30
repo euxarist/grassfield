@@ -198,7 +198,7 @@ SettingsPage {
     SettingsGroup {
         caption: qsTr("When the lid is closed")
         visible: root.power !== null && root.power.present
-        footnote: qsTr("The session locks either way. A computer that stays on continues its downloads, until the sleep time set in Options… is over. With an external display connected, it stays on and unlocked, whatever you choose here.")
+        footnote: qsTr("The session locks either way. A computer that stays on continues its downloads; on battery, it sleeps after the time set in Options…. With an external display connected, it stays on and unlocked, whatever you choose here.")
 
         Repeater {
             model: [{key: "energy.lidOnBattery", source: "battery", title: qsTr("On battery"), name: qsTr("When the lid is closed, on battery")},

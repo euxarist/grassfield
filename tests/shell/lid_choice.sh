@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# What closing the lid does (Settings > Battery, Q-170; docs/specs/security.md "Lid"): the real LidChoice (shell/services) offscreen, with a
-# stand-in for systemd-inhibit (tests/shell/lid_choice.d/probe.qml).
+# What closing the lid does (Settings > Battery, Q-170; docs/specs/security.md "Lid"): the real LidChoice (shell/services) offscreen, with
+# stand-ins for systemd-inhibit and for logind's answers (tests/shell/lid_choice.d/probe.qml).
 #  - logind's lock on the lid is held for "Stay on" alone, for the power source in use, and given back at once when either changes;
+#  - and only while this person's session is the one on the screen: at the login screen or in another person's session it is given back;
 #  - it is the lid's lock and no other: sleep, idle and the power key are never held;
 #  - the choice said to grassfield-lid (IPC "lid choice") is the one for the power source in use;
 #  - a shell that is killed leaves nothing held;
@@ -55,11 +56,27 @@ wait \$!
 echo end >>"$tmp/calls"
 EOF
 chmod +x "$tmp/inhibit"
+# logind: who is on the screen (the number in front), and the seat's changes, as gdbus writes them (seat).
+mkdir "$tmp/bin"
+cat >"$tmp/bin/loginctl" <<EOF
+#!/bin/bash
+[[ \$* == *ActiveSession* ]] && { echo 4; exit 0; }
+cat "$tmp/front"
+EOF
+cat >"$tmp/bin/gdbus" <<EOF
+#!/bin/bash
+[[ \$* == *"/org/freedesktop/login1/seat/seat0" ]] || exit 1
+echo "The name org.freedesktop.login1 is owned by :1.5"
+exec tail -n 0 -F "$tmp/seat" 2>/dev/null
+EOF
+chmod +x "$tmp"/bin/*
+id -u >"$tmp/front"
+: >"$tmp/seat"
 : >"$tmp/calls"
 qs=$(command -v qs)
 run() { # <stand-in, or ""> <log>
   env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u GRASSFIELD_SESSION \
-    GRASSFIELD_DEV=1 GRASSFIELD_LID_INHIBIT_CMD="$1" LID_CHOICE_CALLS="$tmp/calls" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/runtime" \
+    PATH="$tmp/bin:$PATH" GRASSFIELD_DEV=1 GRASSFIELD_LID_INHIBIT_CMD="$1" LID_CHOICE_CALLS="$tmp/calls" LID_CHOICE_FRONT="$tmp/front" LID_CHOICE_SEAT="$tmp/seat" HOME="$tmp/home" XDG_RUNTIME_DIR="$tmp/runtime" \
     XDG_CACHE_HOME="$tmp/home/.cache" GRASSFIELD_STATE_HOME="$tmp/home/state" GRASSFIELD_CONFIG_HOME="$tmp/home/config" \
     QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" GRASSFIELD_LANG=en \
     timeout 60 "$qs" -p "$tmp/cfg" --no-color >"$2" 2>&1 &

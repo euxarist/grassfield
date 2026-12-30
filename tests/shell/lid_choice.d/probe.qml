@@ -27,6 +27,16 @@ ShellRoot {
         return String(calls.text()).trim().split("\n").map(l => l.split(" ")[0]).join(" ");
     }
 
+    // Another session comes on the screen: whose it is, then the seat's signal.
+    function shows(person: string): void {
+        change.command = ["sh", "-c", "echo \"${1:-$(id -u)}\" >\"$LID_CHOICE_FRONT\"; echo \"/org/freedesktop/login1/seat/seat0: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Seat', {'ActiveSession': <('9', objectpath '/org/freedesktop/login1/session/_39')>}, @as [])\" >>\"$LID_CHOICE_SEAT\"", "sh", person];
+        change.running = true;
+    }
+
+    Process {
+        id: change
+    }
+
     FileView {
         id: calls
         path: Quickshell.env("LID_CHOICE_CALLS")
@@ -56,9 +66,18 @@ ShellRoot {
             }, 700],
         [() => {
                 root.check("the same answer for the other source: nothing moves: " + root.said(), LidChoice.held && root.said() === "start end start");
+                root.shows("4294967294");
+            }, 1500],
+        [() => {
+                root.check("another person's session on the screen: it is given back: " + root.said(), !LidChoice.held && root.said() === "start end start end");
+                root.check("and the choice is still said: " + LidChoice.choice, LidChoice.choice === "stay");
+                root.shows("");
+            }, 1500],
+        [() => {
+                root.check("back on the screen, it is held again: " + root.said(), LidChoice.held && root.said() === "start end start end start");
                 root.lid.tOnPower = "sleep";
                 root.lid.tOnPower = "stay";
-            }, 1500],
+            }, 2000],
         [() => {
                 root.check("changed twice at once, it is held in the end: " + root.said(), LidChoice.held);
                 root.lid.tOnPower = "sleep";

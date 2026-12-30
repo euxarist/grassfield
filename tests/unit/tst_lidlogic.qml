@@ -13,6 +13,15 @@ TestCase {
         compare(Logic.choice(true, true, "auto", "stay"), "auto", "unplugged, the adapter's choice says nothing");
     }
 
+    // When to ask again whose session is on the screen: as gdbus writes it.
+    function test_theSeatSaysWhoIsThere() {
+        verify(Logic.seatMoved("The name org.freedesktop.login1 is owned by :1.5"));
+        verify(Logic.seatMoved("/org/freedesktop/login1/seat/seat0: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Seat', {'ActiveSession': <('4', objectpath '/org/freedesktop/login1/session/_34')>}, @as [])"));
+        for (const other of ["Monitoring signals on object /org/freedesktop/login1/seat/seat0 owned by org.freedesktop.login1", "", null, undefined,
+            "/org/freedesktop/login1/seat/seat0: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Seat', {'IdleHint': <true>}, @as [])"])
+            verify(!Logic.seatMoved(other), String(other));
+    }
+
     // Anything else leaves it to logind, as before the setting.
     function test_anythingElseIsLogind() {
         for (const odd of ["", "auto", "Stay", "lock", null, undefined, true, 1])
