@@ -1,8 +1,8 @@
 # Le plan de José
 
-**Proposé le 30 décembre 2026, à confirmer par le propriétaire.** José est l'IA du système (Q-175). Ce plan dit ce que José fait déjà, ce que José peut devenir, et dans
-quel ordre. Les règles restent celles du cahier § 6.15 et de l'ADR-0094. Rien de nouveau n'entre avant la 1.0 (Q-163), et chaque étape de la suite commence
-par un ADR.
+**Le plan en vigueur du lot 14.** José est l'IA du système (Q-175), et le propriétaire veut tout ce plan **avant la 1.0** (Q-176, 30 décembre 2026). Ce document dit ce que
+José fait déjà, ce que José devient, et dans quel ordre. Les règles restent celles du cahier § 6.15 et de l'ADR-0094. Chaque étape qui envoie ou lit quelque chose
+de nouveau commence par un ADR et finit par une relecture de sécurité (R12). Le détail du § 2 et les points du § 5 restent à confirmer.
 
 ## 1. Ce qui est décidé
 
@@ -12,6 +12,7 @@ par un ADR.
 | Q-82 | Une partie qui rate son seuil ou sa relecture de sécurité ne sort pas. |
 | Q-174 | José peut s'appuyer sur les abonnements Claude et Codex de la personne. On prépare sans attendre les deux sociétés ; un refus désactive le service. |
 | Q-175 | L'IA du système s'appelle José : un nom, pas un personnage. |
+| Q-176 | Tout ce plan passe avant la 1.0. Q-82 vaut toujours : une étape qui rate est laissée de côté, la 1.0 ne l'attend pas. |
 
 **Ce qui ne change pas** : pas d'écoute permanente, donc pas de mot d'appel ; pas de lecture continue de l'écran ; la destination est écrite et le texte visible avant
 l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).
@@ -59,7 +60,7 @@ elle dit **quoi**, jamais **comment** : la forme et les limites sont celles de G
 
 ## 4. L'ordre
 
-**Avant la 1.0** : corriger, mesurer, dessiner. Aucune fonction nouvelle.
+Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger, mesurer et dessiner :
 
 | # | Étape | Finie quand | État |
 |---|---|---|---|
@@ -70,7 +71,7 @@ elle dit **quoi**, jamais **comment** : la forme et les limites sont celles de G
 | 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | à faire ; IA-07 attend le propriétaire |
 | 6 | La maquette du panneau : écrire, parler, attendre, répondre, proposer des actions, échouer | le propriétaire l'accepte, en clair et en sombre, à 1366 × 768 | à faire |
 
-**Après la 1.0**, une étape à la fois :
+**Ensuite**, construire. L'étape 7 peut commencer avant que la maquette soit acceptée ; l'étape 8 l'attend :
 
 | # | Étape | Finie quand |
 |---|---|---|
@@ -82,6 +83,9 @@ elle dit **quoi**, jamais **comment** : la forme et les limites sont celles de G
 | 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête |
 | 13 | **La réponse à voix haute** | une voix française et une anglaise, locales |
 | 14 | **Les affaires de la personne** : Messages, Mémos, Le Fil, puis l'agenda | rien ne quitte l'ordinateur ; relecture de sécurité dédiée |
+
+**Ce que cela coûte.** La 1.0 sort plus tard : la journée de preuve, les mesures de vitesse et les essais sur du matériel viennent après l'étape 14, ou après la dernière
+étape gardée. L'agenda demande une app et un compte que Grassfield n'a pas : c'est la partie la plus longue, et la première à laisser de côté si le temps manque.
 
 ## 5. Ce qui attend le propriétaire
 

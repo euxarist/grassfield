@@ -68,8 +68,8 @@ Grassfield's own.
 
 ## 5. How work is done
 
-- **One pull request per lot or per focused change.** Lots 0 to 13 are in the cahier, section 12. Do not mix lots.
-- **No new feature before the public 1.0** (owner decision Q-163): fix, measure, test, document or remove. The order of work and what
+- **One pull request per lot or per focused change.** Lots 0 to 14 are in the cahier, section 12. Do not mix lots.
+- **No new feature before the public 1.0** (owner decision Q-163), lot 14 (José) excepted (Q-176, `docs/release/jose-plan.md`): fix, measure, test, document or remove. The order of work and what
   proves each step are in `docs/release/1.0-plan.md`; an idea is noted there for after the 1.0.
 - **Before code**, for anything that crosses modules, adds a dependency, a service, a language or a top-level directory:
   an ADR in `docs/decisions/` (next free number after the last file there).
@@ -101,7 +101,7 @@ Grassfield's own.
 | C1, Q1, Q3 | soak, zero lint warnings, coverage ≥ 70 % | `docs/testing/gates.md` |
 | R12 | security review | `shell/security/` and the other flagged paths |
 
-The public 1.0 ships only with lots 0 to 13 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13
+The public 1.0 ships only with lots 0 to 14 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13 or 14
 that misses its threshold or its security review is left out instead of holding the release (Q-82, ADR-0094).
 
 ## 7. Definition of done
