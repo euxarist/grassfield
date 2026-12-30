@@ -156,7 +156,10 @@ login of its own. The Vault does not hold the file's password when the file is j
 | Gone from the file: more than five at once, and more than half of what both had | The same question |
 | A user name changed here, or there | The same entry, with its new name. When another login has that name, they are one login from then on |
 
-A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by another program whose clock is behind the date known is taken for an older copy. In both cases what lost is in the history. Such an entry has a version in its history that is later than itself: a deletion from before that version is none. What this app changes is always dated later than the version it replaces.
+A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by another program whose clock is behind the date known is taken for an older copy. In both cases what lost goes to the history. Such an entry has a version in its history that is later than itself: a deletion from before that version is none. What this app changes is always dated later than the version it replaces.
+
+**The history** is the file's: how many versions an entry keeps is a setting of it (`HistoryMaxItems`), ten in a file that this app makes, and another program may put it at none. A version that lost is kept for as long as that lets it, and no longer. A deletion for good has no
+history: one that another program dates, by its own clock, after a password that it never saw takes that password with it.
 
 **A keyring from before** is seen when a login of it is older than it was, or has an item that is older than the one that was known; when a login that was gone the last time is there again as it was; and when it only lacks some, which it does without a trace: then all that is missing, those that the file lost too included, was made after the last change known of what is left. (A login
 that was saved again since the last run says of the keyring only when it was made.) Two or more are asked about then, however many logins there are, and more than five always are. So are two logins that somebody made last and deletes. One that lacks a single login, and where nothing
@@ -178,7 +181,8 @@ locked, is not on the screen, or does not answer, and when the Vault is closed: 
 **What a run costs.** Nothing new on either side (the file's size, date and number; the Vault's items and dates): neither the file nor a password is read. The file is written only when its content changes: a file beside it, flushed to the disk, then renamed over it, once it is
 checked that nobody wrote it meanwhile (three tries, then the next run). Between that look and the rename another program may still write: the two files change places in one step (`renameat2`), and a version that nobody read is kept beside as the copy of a conflict, which
 the same run brings in. On a folder that cannot do that (some servers'), the look is just before the rename. One run at a time, by a lock file. Each item of the Vault is looked at again just before it is written over, and what was written is
-read again at the end: what a browser saved meanwhile stays, and the next run finds that both sides changed.
+read again at the end: what a browser saved meanwhile stays, and the next run finds that both sides changed. The Secret Service dates its items to the second and has no call that writes an item only if it is still the one that was seen: a password that is saved between the look and
+the write is written over, and the second of two that are saved for one login in the second in which a run reads it may wait for the next change of that login.
 
 **A run that ends too early.** Once something was written in the Vault, a run that is stopped (the session locks) writes nothing more, and says in the state what it wrote before it ends. For a process that ends between two writes, what is about to be written, and what the person is about to be asked, is kept in the state before the
 first one: the next run takes an item that says what the entry said at the date it noted for the file's, and not for a change made here. Where that cannot be kept, nothing is written in the Vault.
