@@ -87,12 +87,12 @@ TEST(Pages, AsOnePdf)
     ASSERT_EQ(documents.add("%PDF-1.7 of the phone", true), Documents::Taken::Yes);
     EXPECT_EQ(documents.pages(), 3);
     const QStringList files = documents.finish(false, kNow);
-    ASSERT_EQ(files, QStringList({folder.filePath("Scan 2026-12-30 09.05.07.pdf"), folder.filePath("Scan 2026-12-30 09.05.07 (2).pdf")}));
+    ASSERT_EQ(files, QStringList({"Scan 2026-12-30 09.05.07.pdf", "Scan 2026-12-30 09.05.07 (2).pdf"}));
     EXPECT_EQ(documents.pages(), 0);
-    const QByteArray pdf = read(files.first());
+    const QByteArray pdf = read(folder.filePath(files.first()));
     EXPECT_TRUE(pdf.startsWith("%PDF-"));
     EXPECT_TRUE(pdf.contains("/Count 2"));
-    EXPECT_EQ(read(files.last()), "%PDF-1.7 of the phone");
+    EXPECT_EQ(read(folder.filePath(files.last())), "%PDF-1.7 of the phone");
 }
 
 TEST(Pages, AsPictures)
@@ -101,9 +101,9 @@ TEST(Pages, AsPictures)
     Documents documents(folder.path(), "Scan");
     documents.add(photo(60, 80), false);
     documents.add(photo(80, 60), false);
-    EXPECT_EQ(documents.finish(true, kNow), QStringList({folder.filePath("Scan 2026-12-30 09.05.07 01.jpg"), folder.filePath("Scan 2026-12-30 09.05.07 02.jpg")}));
+    EXPECT_EQ(documents.finish(true, kNow), QStringList({"Scan 2026-12-30 09.05.07 01.jpg", "Scan 2026-12-30 09.05.07 02.jpg"}));
     documents.add(photo(60, 80), false);
-    EXPECT_EQ(documents.finish(true, kNow), QStringList({folder.filePath("Scan 2026-12-30 09.05.07.jpg")}));
+    EXPECT_EQ(documents.finish(true, kNow), QStringList({"Scan 2026-12-30 09.05.07.jpg"}));
     EXPECT_EQ(readPicture(read(folder.filePath("Scan 2026-12-30 09.05.07 02.jpg")), 100).size(), QSize(80, 60));
 }
 
@@ -130,7 +130,7 @@ TEST(Pages, WithoutWhatIsWrittenInThePhoto)
     QTemporaryDir folder;
     Documents documents(folder.path(), "Scan");
     ASSERT_EQ(documents.add(sent, false), Documents::Taken::Yes);
-    const QByteArray kept = read(documents.finish(true, kNow).value(0));
+    const QByteArray kept = read(folder.filePath(documents.finish(true, kNow).value(0)));
     ASSERT_FALSE(kept.isEmpty());
     for (const char *word : {"GPS", "taken at home", "ICC_PROFILE", "Exif"})
         EXPECT_FALSE(kept.contains(word)) << word;

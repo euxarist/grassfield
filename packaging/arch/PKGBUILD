@@ -653,11 +653,11 @@ package_grassfield-desktop() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/backup-build"
   # grassfield-agenda: /usr/lib/grassfield/grassfield-agenda (run by the shell and Settings while there is an account).
   DESTDIR="$pkgdir" cmake --install "$srcdir/agenda-build"
-  # grassfield-phone-camera: /usr/lib/grassfield/grassfield-phone-camera and its page, /usr/share/grassfield/phone-camera; the name and the loading of
-  # the kernel's module, for those who install it.
+  # grassfield-phone-camera: /usr/lib/grassfield/grassfield-phone-camera and its page, /usr/share/grassfield/phone-camera. Beside the page, what names
+  # and loads the kernel's module: the person's own command copies it to /etc (ADR-0119); from here it changes nothing.
   DESTDIR="$pkgdir" cmake --install "$srcdir/phone-camera-build"
-  install -Dm644 "$(_root)/packaging/phone-camera/modprobe.conf" "$pkgdir/usr/lib/modprobe.d/00-grassfield-phone-camera.conf"
-  install -Dm644 "$(_root)/packaging/phone-camera/modules-load.conf" "$pkgdir/usr/lib/modules-load.d/grassfield-phone-camera.conf"
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/phone-camera/etc/modprobe.d" "$(_root)/packaging/phone-camera/etc/modprobe.d/00-grassfield-phone-camera.conf"
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/phone-camera/etc/modules-load.d" "$(_root)/packaging/phone-camera/etc/modules-load.d/grassfield-phone-camera.conf"
   # grassfield-portal-settings: /usr/lib/grassfield/grassfield-portal-settings (its user unit, above, and D-Bus activation),
   # the session's portal routing and .portal file (read through env-grassfield's XDG_DATA_DIRS), and its D-Bus service file.
   DESTDIR="$pkgdir" cmake --install "$srcdir/portal-settings-build"

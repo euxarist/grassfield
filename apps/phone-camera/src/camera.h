@@ -36,10 +36,4 @@ std::unique_ptr<Camera> openLoopback(const QList<Loopback> &candidates);
 // not run; it gives null once the connection is gone.
 std::function<std::unique_ptr<Camera>()> pipeWire();
 
-// The command that adds the loopback device to a computer whose kernel is of the package `kernel` ("linux-omarchy", "linux"): one line for a
-// terminal.
-QString setupCommand(const QString &kernel);
-// The package of the kernel that runs, "" when it does not say.
-QString kernelPackage();
-
 } // namespace grassfield::phonecamera

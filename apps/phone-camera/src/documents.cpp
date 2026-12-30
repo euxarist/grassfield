@@ -213,7 +213,7 @@ QStringList Documents::finish(bool asPictures, const QDateTime &now)
             continue;
         ++m_writtenFiles;
         m_writtenBytes += bytes.size();
-        out.append(m_folder + QLatin1Char('/') + made);
+        out.append(made);
         written += file.pages;
     }
     // Those that could not be written (the disk is full, or this start has written enough) stay, to be asked for again.

@@ -234,7 +234,7 @@ Dialog {
                     objectName: "setup"
                     width: parent.width - copy.width - parent.spacing
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.now.setup
+                    text: PhoneCamera.setup
                     color: Appearance.colors.text
                     font.family: Tokens.typographyMonoFamily
                 }
@@ -243,7 +243,7 @@ Dialog {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Copy")
                     Accessible.name: qsTr("Copy the Command")
-                    onClicked: Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", root.now.setup], "Grassfield copy"))
+                    onClicked: Quickshell.execDetached(Apps.helperScoped(["wl-copy", "--", PhoneCamera.setup], "Grassfield copy"))
                 }
             }
             Note {

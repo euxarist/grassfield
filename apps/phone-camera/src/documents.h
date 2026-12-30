@@ -33,8 +33,8 @@ public:
     int pages() const { return int(m_pages.size()); }
     void clear();
 
-    // Writes the pages and forgets them: the pictures as one PDF, or each as a file; a PDF of the phone's as it is. The paths, in their order.
-    // The pages that could not be written stay.
+    // Writes the pages and forgets them: the pictures as one PDF, or each as a file; a PDF of the phone's as it is. The names of the files in the
+    // folder, in their order. The pages that could not be written stay.
     QStringList finish(bool asPictures, const QDateTime &now);
 
 private:

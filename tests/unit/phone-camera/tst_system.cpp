@@ -111,16 +111,6 @@ TEST(Camera, TheDevicesOfTheModule)
     EXPECT_EQ(openLoopback({{QStringLiteral("/dev/null"), QStringLiteral("Phone Camera")}}), nullptr);
 }
 
-TEST(Camera, WhatThePersonDoesOnce)
-{
-    EXPECT_EQ(setupCommand("linux-omarchy"), "sudo pacman -S --needed linux-omarchy-v4l2loopback && sudo modprobe v4l2loopback");
-    EXPECT_EQ(setupCommand("linux-omarchy-eevdf"), "sudo pacman -S --needed linux-omarchy-eevdf-v4l2loopback && sudo modprobe v4l2loopback");
-    EXPECT_EQ(setupCommand("linux-lts"), "sudo pacman -S --needed v4l2loopback-dkms linux-lts-headers && sudo modprobe v4l2loopback");
-    // Nothing of a file reaches a command as it is.
-    EXPECT_EQ(setupCommand("x; rm -rf ~"), setupCommand("linux"));
-    EXPECT_EQ(setupCommand(""), setupCommand("linux"));
-}
-
 TEST(Certificate, OneForEachAddress)
 {
     QTemporaryDir state;

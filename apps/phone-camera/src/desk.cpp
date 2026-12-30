@@ -128,9 +128,9 @@ Answer PhoneDesk::answer(const Request &request, const QByteArray &body, const Q
     } else if (word == "finish") {
         if (m_documents.pages() == 0 || (body != "pdf" && body != "pictures"))
             return {400, {}, {}, {}};
-        const QStringList paths = m_documents.finish(body == "pictures", QDateTime::currentDateTime());
-        if (!paths.isEmpty() && m_heard.written)
-            m_heard.written(paths);
+        const QStringList names = m_documents.finish(body == "pictures", QDateTime::currentDateTime());
+        if (!names.isEmpty() && m_heard.written)
+            m_heard.written(names);
         if (m_documents.pages() > 0)
             return {507, {}, {}, {}};
     }

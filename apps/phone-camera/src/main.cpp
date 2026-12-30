@@ -24,7 +24,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSocketNotifier>
-#include <QStandardPaths>
 #include <QSysInfo>
 #include <QTimer>
 
@@ -85,6 +84,8 @@ bool readsPictures()
 
 int main(int argc, char **argv)
 {
+    // It dies with the shell, whatever it is doing. The shell that ended before this line left an input that is over: the program ends on that.
+    ::prctl(PR_SET_PDEATHSIG, SIGKILL, 0, 0, 0);
     // What the shell had open is not this program's: its input, its output and its errors are.
     ::close_range(STDERR_FILENO + 1, ~0U, 0);
     // The camera's pictures and the key of the certificate pass through this process: no core file, and no reading of its memory by the
@@ -102,16 +103,15 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("grassfield-phone-camera"));
 
     const QStringList args = QCoreApplication::arguments().mid(1);
-    if (args.size() != 2 || (args.at(0) != QLatin1String("camera") && args.at(0) != QLatin1String("documents"))) {
-        std::fputs("usage: grassfield-phone-camera camera|documents NAME\nNAME begins the names of the documents\n", stderr);
+    if (args.size() != 3 || (args.at(0) != QLatin1String("camera") && args.at(0) != QLatin1String("documents"))) {
+        std::fputs("usage: grassfield-phone-camera camera|documents NAME FOLDER\nNAME begins the names of the documents, which go to FOLDER\n", stderr);
         return 2;
     }
     const QByteArray page = pageText();
-    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     if (page.isEmpty() || !readsPictures())
         return cannot("broken");
     // Named as the home folder, or above it, it stands for "none", and the program would keep the right to write there.
-    const QString folder = QFileInfo(downloads).canonicalFilePath();
+    const QString folder = QFileInfo(args.at(2)).canonicalFilePath();
     if (folder.isEmpty() || !QFileInfo(folder).isDir() || (QFileInfo(QDir::homePath()).canonicalFilePath() + QLatin1Char('/')).startsWith(folder + QLatin1Char('/')))
         return cannot("downloads");
 
@@ -188,7 +188,6 @@ int main(int argc, char **argv)
          {QStringLiteral("codes"), codes},
          {QStringLiteral("port"), port},
          {QStringLiteral("camera"), loops.isEmpty() ? QString() : loops.first().name},
-         {QStringLiteral("setup"), loops.isEmpty() ? setupCommand(kernelPackage()) : QString()},
          {QStringLiteral("seconds"), limits::kInviteMs / 1000}});
 
     QTimer watch;
