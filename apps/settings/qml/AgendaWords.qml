@@ -18,6 +18,8 @@ QtObject {
             return account.kind === "address" ? qsTr("This address does not open the calendar any more. %1").arg(read) : qsTr("The password is refused. %1").arg(read);
         case "unreachable":
             return account.kind === "file" ? qsTr("The file cannot be read. %1").arg(read) : qsTr("Cannot be reached. %1").arg(read);
+        case "unreadable":
+            return qsTr("Too large or too damaged to be read. %1").arg(read);
         case "locked":
             return qsTr("The Vault is locked: refresh to unlock it. %1").arg(read);
         }
@@ -54,6 +56,8 @@ QtObject {
                 : qsTr("The server refuses this user name or this password. Many accounts need an app password here.");
         case "unreachable":
             return qsTr("The server cannot be reached. Check the address and the connection, then try again.");
+        case "unreadable":
+            return qsTr("This calendar is too large or too damaged to be read.");
         case "certificate":
             return qsTr("The server does not prove who it is, so nothing was sent to it. Its certificate has to be put right there.");
         case "plain":
