@@ -67,14 +67,14 @@ Window and navigation (step 2)
 - SR3. Back and forward in the toolbar capsule (as Settings): a product page or a category list pushes; Back returns with the
   scroll position kept.
 - SR3a. Headings (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; UI audit 2026-12-09): a page's
-  title is a `Heading` in Fraunces, the page role (`PageTitle.qml`), its top at `store.pageHeadingTop` (64: the toolbar band
+  title is a `Heading` in the page role (`PageTitle.qml`), its top at `store.pageHeadingTop` (64: the toolbar band
   and Settings' content top, so the Store and Settings put their page headings at one height), the content `spacing.xl`
   under it (`ScrollPage.headerHeight`: a section title follows, one step further than Settings' groups); a page without a title starts at `store.heroTop`. A section's title inside a page
   (a shelf's title, What's New, Information, Permissions, an Installed group, System and Flatpak in Updates) is the small heading role
   (`SectionHeading.qml`), and so is the hero card's title (two lines at most). Running text, buttons, rows and the sidebar
-  stay in Inter. A Discover card's title is on the type scale's 26 (`store.cardTitleSize` refers to `typography.headingSmall`)
-  in Inter Display (a card title is not a page title, R-5.3.2), up to three lines 30 apart (`typography.headingSmallLineHeight`),
-  following Text Size (UI audit of 2026-12-12, T6 and T7: it was Inter 25 with lines 28 apart).
+  keep the text roles. A Discover card's title is on the type scale's 26 (`store.cardTitleSize` refers to `typography.headingSmall`)
+  in weight 600 (a card title is not a page title, R-5.3.2), up to three lines 30 apart (`typography.headingSmallLineHeight`),
+  following Text Size (UI audit of 2026-12-12, T6 and T7: it was 25 with lines 28 apart).
 
 Page loading (owner decision Q-53; docs/design-system.md section 12.22): while the catalogue loads or refreshes, or a search runs,
 the horizon line runs along the toolbar's bottom edge, indeterminate (`HorizonProgress`, accessible name "Loading"), a still full
@@ -142,8 +142,8 @@ Search (step 2)
 
 Categories (step 2; ADR-0107)
 - SR8. The catalog's categories, in the sidebar and on Discover (SR4b); there is no page of categories any more, and `--page=categories`, which
-  versions before it opened, is Discover. A category's page opens on its ground (`CategoryBanner`): its name, the page's title in
-  Fraunces, its sentence and up to three of its apps on plates, those that fit beside the title; then its apps, sorted by name, with a
+  versions before it opened, is Discover. A category's page opens on its ground (`CategoryBanner`): its name, the page's title as a
+  page heading, its sentence and up to three of its apps on plates, those that fit beside the title; then its apps, sorted by name, with a
   source filter (All, and one per enabled source) when there is more than one. Apps that our catalog does not list are placed by their
   AppStream categories. A list of apps has no rules between its rows: the space parts them.
 
@@ -400,7 +400,7 @@ Catalog and network (step 1)
   display only: a package it names must exist in pacman's database.
 
 Settings window (Ctrl+, ; step 2 reads, step 3 writes). Each group under its caption, Grassfield.Ui's one section header
-(`SectionHeader`, Inter 13/600 in sentence case, docs/design-system.md section 12.21).
+(`SectionHeader`, 13/600 in sentence case, docs/design-system.md section 12.21).
 - SR28. "Sources": switches for the optional sources, both off until turned on, each with one line saying what it means: AUR;
   Flathub, shown only when the `flatpak` package is installed. Without it, the line "Flathub needs Flatpak, which installs
   its apps in your own folder." and "Install Flatpak…" (ADR-0037 SD24): its sheet, over the settings window, says what Flatpak

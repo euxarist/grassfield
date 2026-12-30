@@ -39,7 +39,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_feedform.qml`.
 - **The head** (§ 6.7: the title line is redrawn; `FeedHead.qml`): one Mist plate across the column (`radius.banner`,
   `notification.headHeight` 48, growing with Text Size), there whenever the Feed is open. On it: "The Feed" (fr « Le Fil ») in
-  Fraunces, the small heading (26/500, R-5.3.2: the Feed's own title; it ends in an ellipsis with its whole text as its
+  the small heading (26/500, R-5.3.2: the Feed's own title; it ends in an ellipsis with its whole text as its
   accessible name when a translation and Text Size leave it no room, R-8.5); Calm's switch: the moon glyph, "Calm" written
   beside it and a switch bound to `calm.on` (`Notifications.setCalm`; a Calm set "for 1 hour" or "until tomorrow" from Search,
   or turned on by its schedule, keeps its deadline until the switch is flipped); and, while there are notifications, Clear All, a round x
@@ -76,7 +76,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   Undo and back.
 - **A repeated alert**: the same sender with the same words while its first banner still stands (one that stays) replaces that
   banner; each keeps its card in the Feed (`Notifications.dropRepeated`).
-- **An opened group**: every card; the first carries the group's header: the app's name (Inter 13/600), its Counter (R-4.8.5:
+- **An opened group**: every card; the first carries the group's header: the app's name (13/600), its Counter (R-4.8.5:
   Pastille → Compteur; a capsule of the fill with the count, accessible name "n notifications"), and, while the pointer is over
   the group or the keyboard focus is on them, Show Less and Clear All, a capsule with its word (no x that grows into a pill).
   Clear All clears the group (a group of two or more only: a single notification has its own x).
@@ -99,7 +99,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   that was on screen when the saver came up starts its time again, and they show once the saver ends. The Feed has them all
   along. Tests: `tests/unit/tst_savermodel.qml` (`test_bannersWaitWhileTheSaverShows`, the wiring read from the sources).
 - Tests: `tests/unit/tst_feedform.qml` (the head's and the groups' form as source, the entrance, the words),
-  `tests/shell/quick_feed` (the real head: its name in Fraunces, Calm's switch asking the host, Clear All only with something to
+  `tests/shell/quick_feed` (the real head: its name as the small heading, Calm's switch asking the host, Clear All only with something to
   clear), `tests/shell/notif_center_list` scene 37 (a group not opened: its newest card and "2 more", no header; opened: the
   header, Show Less, the focus following), `tests/unit/tst_notifcenter.qml` (the head's Tab stops), `tst_glassclasses.qml`,
   `tst_motionroles.qml`, `tests/shell/reduce_motion_wiring.sh`, `tests/shell/focus_ring_wiring.sh`, `tests/shell/notif_sender` (the

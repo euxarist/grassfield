@@ -6,8 +6,13 @@ Format: one section per version, newest first.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
-Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171 and Q-173, and the last corrections of the usage audit and of its security review.
+Grassfield's own typeface and symbols, and three things more that the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173, Q-174 and Q-175, and the last corrections of the usage audit and of its security review.
 
+- **Grassfield Sans, a typeface drawn for Grassfield**, sets everything: text, titles, the clock, the lock screen, the windows' titles, and the programs that use the system's font. It replaces Inter and
+  Fraunces. It has nine weights, an italic, Greek, Cyrillic, Hebrew and Arabic, and a drawing for small text and another for large. The font you chose for Terminal and code does not change; Grassfield
+  Mono is there if you want it, in Settings (Q-174, ADR-0113).
+- **Grassfield Glyphs, the symbols drawn with it**, replace the former ones in the menu bar, the apps and the panels. Each has a drawing of its own for each size, so it is sharp when small. The app icons do
+  not change (Q-175, ADR-0114).
 - **Closing the lid is yours to choose.** Settings › Battery › When the lid is closed: sleep, or stay on, on battery and on the power adapter apart. The screen locks in every case, unless an external
   display is connected. Until you choose, the computer does what it did, and the page says what that is (Q-170, R-6.14.13).
 - **Phone**, an app to dial a number: with its keys or the keyboard, or a contact by their name, and your phone places the call. The call is in the menu bar, as every other. It shows among the apps

@@ -19,8 +19,8 @@ Prepared 2026-10-18 from the repository at commit 53b6c10 and the packages insta
 > | G11 | done: the test's protocol file carries its MIT notice |
 > | G12 | kept by the owner (Q-154) |
 >
-> Row 17: 162 symbolic icons and the two files of the logo. Row 18: the drawing is `ui/Grassfield/Ui/GrassfieldArtwork.qml`. Section 4.9: one font file
-> is in the repository since ADR-0069, Fraunces, with its licence. The logo may be redistributed unmodified (Q-156).
+> Row 17: 162 symbolic icons and the two files of the logo. Row 18: the drawing is `ui/Grassfield/Ui/GrassfieldArtwork.qml`. Section 4.9: since
+> ADR-0113 the repository holds twelve font files, Grassfield Sans and Mono, its own work, with their licence (OFL 1.1); Fraunces is gone. Row 17 was drawn again (ADR-0114). The logo may be redistributed unmodified (Q-156).
 
 Tags: **VERIFIED** (checked in this session, source cited), **ASSUMPTION** (memory or project docs, unchecked),
 **needs legal review** (question for counsel; the note states the question only).

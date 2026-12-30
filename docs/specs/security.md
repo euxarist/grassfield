@@ -6,7 +6,7 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 - Lock screen: the wallpaper, sharp (ADR-0040 IQ-W4 A; ASSUMPTION from memory), large clock and date at the top center, user avatar (circle) and name near
   the bottom center, a rounded password field with a return arrow; wrong password → the field shakes.
   "Cancel"/"Switch user" are not shown for a single user.
-  Grassfield's look since ADR-0068 lot 6 (Highland Mist, the clock in Fraunces): "The lock screen's look" below.
+  Grassfield's look since ADR-0068 lot 6 (Highland Mist, the clock in its own role): "The lock screen's look" below.
 - Authorization dialog: since the UI audit of 2026-12-09 (section 10.5) the one form of every alert (Grassfield.Ui's
   AlertFrame: `panel.alertWidth`, `radius.alert`, the panel Mist, a little above the middle by `panel.dialogRaise`, the
   alert's entrance from `motion.alertFrom` in `motion.normal`, a fade under Reduce Motion, its dim on the same entrance).
@@ -2277,19 +2277,17 @@ goes through the security review (R12), visual ones included.
   the initials from it (`LockFace.accountName`, `AccountPicture.loginName`, `LockView.loginName`): `Lock.qml`'s display
   login is USER, else LOGNAME, else the `/etc/passwd` account whose home is HOME (`LockMachine.loginForHome`, read with the
   file the lock already reads); display only, never the PAM user (`loginName`, from USER, is unchanged).
-- **Clock**: `ClockText` (Grassfield.Ui), the clock role of the heading face (R-5.3.2, R-5.3.5): Fraunces at
-  `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400 with the heading axes (softness 50,
-  wonky off, the optical size following the size). The shipped Fraunces has no tabular figures (ADR-0068, lot 1), so each
+- **Clock**: `ClockText` (Grassfield.Ui), the clock role (R-5.3.2, R-5.3.5): Grassfield Sans at
+  `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400, the optical size following the size. Each
   digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
   separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
-  the name stay Inter (R-5.3.2: Fraunces never in running text). The date is Inter Display at `lock.dateSize`, the type
+  the name keep the text roles. The date is at `lock.dateSize`, the type
   scale's 26 (`typography.headingSmall`; UI audit of 2026-12-12, T6, settled in the R12 review: it was 22, off the scale),
   weight 600, following Text Size like the clock; at 1.3 the date and clock stay as wide as a 1366-pixel screen at most and in the top half of a 768-pixel
-  screen (`tst_lockmist.qml`, `test_theDateIsOnTheScaleAndFits`); the screen saver's date refers to it. The initials of an account picture with no photo (`lock.initialsSize` 26) are in
-  Inter Display too (`Appearance.fontFamilyFor`, R-5.3.1; they were the text cut, allowed in `tests/ci/type_roles.py` until
-  the R12 review). `lock.clockSize` is now read by no
-  surface but through the screen saver's `saver.clockSize` reference (ADR-0032), and `lock.clockWeight` (the former Inter
+  screen (`tst_lockmist.qml`, `test_theDateIsOnTheScaleAndFits`); the screen saver's date refers to it. The initials of an account picture with no photo (`lock.initialsSize` 26) are drawn
+  at their own optical size too (`Appearance.axes`, R-5.3.1). `lock.clockSize` is now read by no
+  surface but through the screen saver's `saver.clockSize` reference (ADR-0032), and `lock.clockWeight` (the former
   clock's 600, read by nothing) is retired (UI audit of 2026-12-09, wave 7); the SDDM greeter that drew them was dropped
   (owner decision Q-30).
 - **Password field**: unchanged behaviour; corner `lock.fieldRadius` 26 (docs/design-system.md 12.16; a capsule on the 32 px
@@ -2591,7 +2589,7 @@ same directory and the modules move without moving a file), one step at a time u
 | `shell/security/LockController.qml` | Auth controller over an injected PAM backend: one prompt answered, 30 s timeout, secret dropped on every outcome |
 | `ui/Grassfield/Ui/PasswordField.qml` | Shared password entry (Password echo, sensitive-data hints, plain-text placeholder, return arrow); moved from `shell/security/` unchanged to Grassfield.Ui (ADR-0071 amendment, R12) so the lock, the polkit and secret sheets and the greetd login screen use one field |
 | `shell/security/lock/Lock.qml` | Singleton: `WlSessionLock`, `PamContext` (password; fingerprint only if its PAM file exists, paced: "Fingerprint pacing"), crash marker, IPC `lock` |
-| `shell/security/lock/LockView.qml` | Lock surface (display only): the output's wallpaper, sharp (the still LockStill decoded, else its colour or `GrassfieldArtwork`), Highland Mist of the lock class in two reliefs with its grain (ADR-0068 lot 6), date, the clock in Fraunces (`ClockText`), avatar/initials, name, dark field, one hint line (gate A2, see Decisions; "The lock screen's look"); backdrop, name and picture taken once (ADR-0040 step 4a). Its presentation comes from Grassfield.Ui (ADR-0071 amendment): `LockMist`, `LockClock`, `AccountPicture`, `PasswordField`, `LockMessage` (`lock.messageSize`), `ShakeCue` (the wrong-password shake; under Reduce Motion a dim of the field within `motion.reducedMax`, since 2026-12-09) |
+| `shell/security/lock/LockView.qml` | Lock surface (display only): the output's wallpaper, sharp (the still LockStill decoded, else its colour or `GrassfieldArtwork`), Highland Mist of the lock class in two reliefs with its grain (ADR-0068 lot 6), date, the clock (`ClockText`), avatar/initials, name, dark field, one hint line (gate A2, see Decisions; "The lock screen's look"); backdrop, name and picture taken once (ADR-0040 step 4a). Its presentation comes from Grassfield.Ui (ADR-0071 amendment): `LockMist`, `LockClock`, `AccountPicture`, `PasswordField`, `LockMessage` (`lock.messageSize`), `ShakeCue` (the wrong-password shake; under Reduce Motion a dim of the field within `motion.reducedMax`, since 2026-12-09) |
 | `shell/security.qml`, `shell/security/host/SecurityHost.qml` | The security process's root (ShellRoot, one SecurityHost, the `security` target) and what it hosts: the Translator and the appearance settings the lock follows, Idle (with SleepInhibitor) and the Lock singleton (ADR-0041 S2), the sheets' session (SheetSession's Bindings) and, made at run time, SheetHost (S3) |
 | `shell/security/host/SheetHost.qml`, `shell/security/SheetSession.qml` | The polkit agent, the secret agent and their one queue in the security process (ADR-0041 S3), their icon lookup (the system theme only) and what the UI may know of them (`authorizing`, `securityKeyboard`); what the sheets read of the session (locked, displays off, the saver), written only by the host from the process's own lock and idle |
 | `shell/security/lock/LockPublisher.qml`, `shell/lib/LockState.js` | The lock state the UI reads: one file pushed on every change and with a heartbeat every 2 s; the format, the reader and the UI's fail-closed reading (pure, shared) |

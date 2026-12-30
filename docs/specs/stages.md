@@ -644,7 +644,7 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   they rise. A tier is a tile, where the plugin draws the group's live windows (ST5: its own transform, stacked 8 px apart),
   and its plate `spacing.xs` under it: a band of Highland Mist of the panel class (docs/design-system.md section 4.3;
   `plateaus.plateHeight` 24, taller when Text size makes the name taller; `radius.control`; `spacing.sm` wider than the tile
-  on each side) with the group's app icon (`plateaus.iconSize`) and its name in Inter at the callout size, centred. A group's
+  on each side) with the group's app icon (`plateaus.iconSize`) and its name at the callout size, centred. A group's
   name: its front app's name; "Files and Terminal" with two apps; "Files and 2 more" beyond (fr « %1 et %2 »,
   « %1 et %n autres »); "Plateau" when no app is known. A name cut short ends with an ellipsis and shows whole in a tooltip
   beside its plate, for the pointer and the keyboard (R-8.5; the surface keeps `plateaus.labelRoom` for it). Tier count: one

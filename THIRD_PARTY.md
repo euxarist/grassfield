@@ -10,7 +10,7 @@ Grassfield's own code is MIT (root `LICENSE`, ADR-0005 accepted by the owner 202
 
 | Package | `license=` | Why |
 |---|---|---|
-| `grassfield-desktop` | `MIT`, `CC-BY-SA-4.0`, `Unicode-3.0`, `BSD-3-Clause`, `OFL-1.1`, `LicenseRef-Grassfield-logo` | own code; own art (symbolic icons, cursor templates, app icons, `BRANDING.md`); the Unicode-derived grapheme tables (section 5a); the clipboard helper's code generated from `hyprland-lock-notify-v1.xml` (section 2a) and the texts of Hyprland's own dialog (section 1); the Fraunces typeface (section 4); the Grassfield logo, the owner's mark, which anyone may redistribute unmodified with Grassfield (`TRADEMARKS.md`, owner decision Q-156) |
+| `grassfield-desktop` | `MIT`, `CC-BY-SA-4.0`, `Unicode-3.0`, `BSD-3-Clause`, `OFL-1.1`, `LicenseRef-Grassfield-logo` | own code; own art (symbolic icons, cursor templates, app icons, `BRANDING.md`); the Unicode-derived grapheme tables (section 5a); the clipboard helper's code generated from `hyprland-lock-notify-v1.xml` (section 2a) and the texts of Hyprland's own dialog (section 1); the Grassfield Sans and Grassfield Mono typefaces (section 4); the Grassfield logo, the owner's mark, which anyone may redistribute unmodified with Grassfield (`TRADEMARKS.md`, owner decision Q-156) |
 | `grassfield-compositor` | `MIT`, `LGPL-2.1-or-later`, `BSD-3-Clause` | own code; server code generated from the KDE appmenu protocol XML; server code generated from wayland-protocols' xdg-toplevel-drag XML (MIT, section 1); Hyprland headers compiled in |
 | `grassfield-store` | `MIT`, `CC-BY-SA-4.0` | own code; its own icon |
 | `grassfield-icons` | `MIT`, `CC-BY-SA-4.0`, `GPL-3.0-only` | own glyphs; the icon drawn here for GNOME Files; the third-party icon pack (section 5) |
@@ -29,7 +29,7 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
 | `BRANDING.md` | grassfield-desktop, -store, -icons, -login-themes | `branding/LICENSES.md`, provenance of icons and wallpaper |
 | `CC-BY-SA-4.0.txt` | grassfield-desktop, -store, -icons, -login-themes | the licence of Grassfield's own art |
 | `CC0-1.0.txt`, `CC-BY-2.0.txt`, `CC-BY-3.0.txt`, `CC-BY-4.0.txt` | grassfield-wallpapers | the licences of the photographs (section 5c) |
-| `OFL-1.1.txt` | grassfield-desktop | the licence of Fraunces (`ui/Grassfield/Ui/fonts/OFL.txt`, section 4) |
+| `OFL-1.1.txt` | grassfield-desktop | the licence of Grassfield Sans and Grassfield Mono (`ui/Grassfield/Ui/fonts/OFL.txt`, section 4) |
 | `grassfield-logo.txt` | grassfield-desktop, -login-themes | the licence of the logo's files (`LicenseRef-Grassfield-logo`) |
 | `TRADEMARKS.md` | grassfield-desktop | the use of the name and the logo; the names of others |
 | `omarchy-MIT.txt` | grassfield-desktop | Omarchy's LICENSE, verbatim (v4.0.4: "Copyright (c) David Heinemeier Hansson"), and the files adapted from it (section 3) |
@@ -249,20 +249,18 @@ Run-time use without copying: `config/hypr/grassfield/omarchy.lua` requires Omar
 
 Inter 4.1 (package `inter-font`): SIL OFL 1.1, "Copyright (c) 2016 The Inter Project Authors
 (https://github.com/rsms/inter)" (`/usr/share/licenses/inter-font/LICENSE.txt`); pacman says `OFL-1.1-RFN`.
-Referenced by family name, not bundled or modified. Noto Sans is the fallback family (OFL-1.1-no-RFN per pacman).
-The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) only names
-Inter and Inter Display, for the generic names (`sans-serif`, `system-ui` and the system's own "UI" families); since lot 4
+Referenced by family name, not bundled or modified: it draws the characters that Grassfield Sans does not have. Noto Sans is the fallback family (OFL-1.1-no-RFN per pacman).
+The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) names
+Grassfield Sans, then Inter, for the generic names (`sans-serif`, `system-ui` and the system's own "UI" families); since lot 4
 of ADR-0068 (cahier des charges R-4.6.2) it aliases no Apple font name, and no Apple font is used, shipped or required.
 
-Fraunces (variable: opsz 9–144, wght 100–900, SOFT, WONK; ADR-0069): SIL OFL 1.1, "Copyright 2018 The Fraunces Project
-Authors (https://github.com/undercasetype/Fraunces)", no Reserved Font Name (the font file's own name table says 2020). Shipped unmodified in the Grassfield.Ui module as
-`ui/Grassfield/Ui/fonts/Fraunces-VF.ttf` (the google/fonts file `ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf` at commit
-d6d38578, sha256 177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb, renamed only), with its licence beside it
-(`ui/Grassfield/Ui/fonts/OFL.txt`); installed with the module under `/usr/lib/qt6/qml/Grassfield/Ui/fonts/`. Headings only.
+Grassfield Sans and Grassfield Mono are Grassfield's own work (ADR-0113), not a third party's: "Copyright 2026 The Grassfield contributors", SIL OFL 1.1, no
+Reserved Font Name (to be confirmed by the owner before the public release). Twelve files in `ui/Grassfield/Ui/fonts/`, their licence beside them (`OFL.txt`), written by the programs of
+`branding/type/`; the package installs them in `/usr/share/fonts/grassfield/`. No outline comes from another font.
 
 ## 5. Icons and wallpaper
 
-Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own (`ls branding/icons/symbolic/*.svg | wc -l` prints 164 (162 symbolic icons and the two logo files))
+Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own, Grassfield Glyphs (ADR-0114; `ls branding/icons/symbolic/*.svg | wc -l` prints 166 (164 symbolic icons and the two logo files); `16/` and `20/` hold their drawings for those sizes)
 (CC-BY-SA-4.0); the procedural wallpaper is QML code in `ui/Grassfield/Ui/GrassfieldArtwork.qml`.
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield

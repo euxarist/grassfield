@@ -1,3 +1,4 @@
+Grassfield has its own typeface, Grassfield Sans, and its own symbols.
 Choose what closing the lid does: sleep, or stay on.
 Phone, a new app: type a number or a name, and your phone calls.
 See how fast the battery charges, in watts, in its menu.

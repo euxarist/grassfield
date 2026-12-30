@@ -41,7 +41,9 @@ Grassfield's own.
 - Traffic lights (three coloured dots), a Genie minimize, Dock magnification (not even as an option), a launch bounce, an
   attention hop, a "poof", fanned stacks, a running dot.
 - Refraction, lensing or specular rims. The only translucent material is Highland Mist.
-- Fraunces in running text, menus, controls or the menu bar.
+- The heading roles (page titles, the clock) in running text, menus, controls or the menu bar; another typeface than Grassfield Sans (Inter
+  only for a character it does not have).
+- A font file or a symbol's SVG edited by hand: they are written by `branding/type/build.sh` and `branding/glyphs/build.py`.
 - A literal colour, size, radius, duration, opacity or font in QML or C++ (`just check-literals`). A token without a
   followable `source`, or a source that cites a macOS measurement.
 - Information carried by colour alone.

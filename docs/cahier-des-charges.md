@@ -25,7 +25,7 @@
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
 - **Décisions du 25 décembre 2026 (§ 13, Q-73 à Q-76)** : les dispositions personnalisées et les outils intégrés entrent dans la 1.0 (§ 6.14, lots 8 à 12 du § 12, ADR-0079).
-- **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en Inter gras (R-5.3.2, § 6.11 ; il était écrit en Fraunces).
+- **Mises à jour du 26 décembre 2026** : deux règles suivent ce qui a été décidé et livré depuis. Le niveau Opaque est à 100 % (§ 5.2, Q-62 ; il était écrit à 0,97). « Quoi de neuf » est une alerte, son titre est en gras (R-5.3.2, § 6.11 ; il était écrit comme un titre de page).
 - **Décisions des 24 et 26 décembre 2026 (§ 13)** : Q-61 à Q-65, Q-83 (Q-60 jusque-là) et Q-84 à Q-130, à confirmer.
 - **Décisions des 25 et 26 décembre 2026 (§ 13, Q-66 à Q-72)** : Fichiers et Regard ont leurs règles (§ 6.13).
 - **Décision du propriétaire du 26 décembre 2026 (§ 13, Q-141)** : le symbole de Grassfield est « Horizon » (§ 1). Il remplace « Deux reliefs », qui ne nomme plus que le principe de profondeur (§ 5.2).
@@ -39,6 +39,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-167)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
+- **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-174 et Q-175)** : Grassfield a sa propre police, **Grassfield Sans**, pour tout le système (§ 4.6, § 5.3, ADR-0113), et ses propres symboles, **Grassfield Glyphs** (§ 4.9, ADR-0114). Elles remplacent Fraunces, Inter et les anciens symboles partout où ce document les nommait.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -83,21 +84,21 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 | Couleurs principales | Vert Grassfield `#27723F`, Vert lumière `#52AE71`, Encre `#0C1A15`, Forêt `#173C2B`, Surface claire `#F4F7F2`, Terre `#9B4A35` |
 | Couleurs d'appoint | Or `#E7C87A`, Ocre `#836431`, Sauge `#6E967C`, Lichen `#A9BDB1`, Ardoise `#3E5A73`, Lac `#2F5878` |
 | Brume | teinte claire `#E8F1E6`, teinte sombre `#17221C` |
-| Typographie | Inter (texte), Fraunces (titres) |
+| Typographie | Grassfield Sans, partout (`branding/type/`) |
 | Sons | palette originale : meadow, dewdrop, reed, lantern, ember, thistle (`branding/sounds/grassfield/`) |
-| Icônes | jeu de glyphes Grassfield (`branding/icons/`), aucun asset Apple |
+| Icônes | Grassfield Glyphs (`branding/glyphs/`), aucun asset Apple |
 
 **Positionnement.** « La finition et la cohérence d'un Mac ; la puissance, la liberté et la modularité d'Arch et d'Omarchy ; un paysage qui lui est propre. »
 
 **Règle d'or : familier dans les habitudes, différent dans la forme.**
 
 - *Habitudes conservées* : barre de menus globale, Dock flottant centré en bas, contrôles de fenêtre en haut à gauche, recherche au clavier, raccourcis avec la touche Super (équivalent de ⌘), fenêtres flottantes par défaut, glisser-déposer, aperçu rapide d'un fichier avec la barre d'espace.
-- *Formes propres à Grassfield* : contrôles de fenêtre, Dock, matériau, couleurs, typographie de titre, animations, sons, vocabulaire.
+- *Formes propres à Grassfield* : contrôles de fenêtre, Dock, matériau, couleurs, typographie, symboles, animations, sons, vocabulaire.
 
 **Trois signatures**, visibles sur toute capture :
 - la **Brume** ;
 - la **ligne d'horizon**, sous les icônes du Dock (la ligne de la fenêtre active est retirée, Q-44) ;
-- **Fraunces** pour les titres.
+- **Grassfield Sans** et ses symboles (Q-174, Q-175).
 
 ---
 
@@ -198,11 +199,11 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 
 ### 4.6 Typographie
 
-*Aujourd'hui* : Inter, choisie pour ses « métriques proches de SF Pro ». fontconfig remplace par Inter les noms Apple (`SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont`).
+*Avant* : Inter pour le texte, choisie pour ses « métriques proches de SF Pro », et Fraunces pour les titres. fontconfig remplaçait par Inter les noms Apple (`SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont`).
 
-- **R-4.6.1** **Inter reste la police du texte.** **Fraunces** (licence OFL) s'ajoute pour les titres (§ 5.3).
-- **R-4.6.2** Les alias fontconfig portant des noms Apple sont retirés. Les pages web qui demandent ces noms retombent sur `system-ui`, puis sur Inter, par les règles génériques ; c'est à vérifier avec `tests/shell/fontconfig_session.sh`.
-- **R-4.6.3** Jamais de SF Pro, de SF Symbols, ni de clone de l'un ou l'autre.
+- **R-4.6.1** **Une seule police pour tout le système : Grassfield Sans**, dessinée pour Grassfield (décision Q-174, ADR-0113) : textes, titres, horloge, menus, écran de verrouillage. Elle a son italique, son hébreu et son arabe. Inter reste installée, en secours, pour un caractère que Grassfield Sans n'a pas. **Grassfield Mono**, à chasse fixe, est installée et peut être choisie ; la police du Terminal et du code reste celle de la personne.
+- **R-4.6.2** Aucun alias fontconfig ne porte un nom Apple. Les pages web qui demandent ces noms retombent sur `system-ui`, puis sur Grassfield Sans, par les règles génériques ; `tests/shell/fontconfig_session.sh` le vérifie.
+- **R-4.6.3** Jamais de SF Pro, de SF Symbols, ni de clone de l'un ou l'autre. Aucun contour ni aucune mesure de Grassfield Sans ne vient d'une autre police ; ses fichiers sont ceux que ses sources produisent (`branding/type/`, `tests/ci/type_files.py`).
 
 ### 4.7 Sons et retours
 
@@ -244,7 +245,7 @@ Les noms propres sont : Brume / Mist, Ligne d'horizon / Horizon Line, Étagère 
 ### 4.9 Icônes [design § 10]
 
 - **R-4.9.1** Les icônes d'app gardent une **tuile en carré arrondi** (décision Q-12), dessinée par Grassfield : une seule lumière venue du haut, deux plans de Brume sur un fond de la palette (§ 5.5), un glyphe sur la grille Grassfield. Pas de réfraction en verre, aucun dessin ni symbole Apple.
-- **R-4.9.2** Les symboles suivent une grille de 24 unités, un trait de 1,75 à 24 px (deux graisses : 1,75 et 2,25), des terminaisons rondes. Chaque symbole est dessiné une fois et réutilisé partout. `tests/ci/icon_strokes.py`, qui fixe aujourd'hui des graisses tirées de macOS, est recalculé sur cette échelle au lot 4.
+- **R-4.9.2** Les symboles sont ceux de **Grassfield Glyphs**, dessinés pour Grassfield (décision Q-175, ADR-0114) : une grille de 24 unités, un trait de 1,75 à 24 px (deux graisses : 1,75 et 2,25), des bouts qui s'ouvrent à peine, comme les fûts de Grassfield Sans, et des points en losange. Chaque symbole est dessiné une fois et réutilisé partout ; il a un dessin calé sur les pixels pour chacune des trois tailles, 16, 20 et 24. Les fichiers sont ceux que ses sources produisent (`branding/glyphs/`, `tests/ci/icon_glyphs.py`). Les symboles de la capsule gardent leur dessin (R-4.1.3).
 - **R-4.9.3** Les glyphes sont monochromes (couleur du texte ou accent). Sur une tuile, le glyphe blanc tient 3:1 aux deux bouts de son dégradé.
 
 - **R-4.8.6** **Les produits des autres gardent leur nom** (décision Q-136). Quand l'interface parle d'un appareil ou d'un service qui n'est pas à nous, elle l'appelle par son vrai nom : iPhone, Android, WhatsApp, Messenger, KDE Connect. C'est une référence, dans une phrase : jamais le nom d'une fonction, d'une app ou d'un réglage de Grassfield, jamais un logo, jamais un nouvel identifiant interne.
@@ -289,34 +290,34 @@ Image directrice : la brume du matin sur les plateaux, qui adoucit ce qui est de
 
 ### 5.3 Typographie [design § 5]
 
-- **R-5.3.1** **Texte** : Inter (Inter Display à partir de 20 px quand aucun titre ne s'applique), avec le réglage d'approche dynamique existant.
-- **R-5.3.2** **Titres** : **Fraunces**. Elle sert pour :
+- **R-5.3.1** **Une police, Grassfield Sans** (R-4.6.1). Son dessin suit la taille : petit, il est plus large, plus aéré et plus solide ; grand, plus serré et plus fin. Cet axe (taille optique, 9 à 72) remplace l'approche dynamique d'Inter, Inter Display et les axes de Fraunces.
+- **R-5.3.2** **Titres** : les quatre tailles de titre servent pour :
   - l'horloge et l'écran de verrouillage ;
   - les titres de pages (Réglages, Store, À propos) ;
   - le premier démarrage ;
   - la marque.
 
-  Elle n'est jamais utilisée pour le texte courant, les menus, les contrôles, les tableaux, les alertes (« Quoi de neuf » en est une, § 6.11), la Recherche ou la barre de menus.
-- **R-5.3.3** Points à vérifier au lot 1 :
-  - licence OFL ;
-  - police variable de préférence ;
+  Elles ne sont jamais utilisées pour le texte courant, les menus, les contrôles, les tableaux, les alertes (« Quoi de neuf » en est une, § 6.11), la Recherche ou la barre de menus.
+- **R-5.3.3** Ce que la police doit tenir :
+  - licence OFL (Q-174, à confirmer par le propriétaire avant la 1.0 publique) ;
+  - police variable, chaque graisse étant celle qui a été dessinée (deux fichiers par style, ADR-0113) ;
   - français complet (accents, guillemets « », espaces fines) ;
   - chiffres tabulaires pour l'horloge ;
-  - disponibilité dans les dépôts Arch, ou empaquetage par Grassfield en respectant la clause Reserved Font Name.
-- **R-5.3.4** Les axes de Fraunces sont fixés en tokens : graisse 500, douceur 50, « wonky » désactivé, taille optique qui suit la taille. Si les chiffres tabulaires manquent, l'horloge utilise des chiffres à chasse fixe gérés par le composant, sans changer de police.
-- **R-5.3.5** Hiérarchie :
+  - fichiers installés par Grassfield, pour tous les programmes de l'ordinateur.
+- **R-5.3.4** Graisse des titres : 500 ; de l'horloge : 400. Ce sont des tokens. Les chiffres de l'horloge sont ceux à chasse fixe de la police.
+- **R-5.3.5** Hiérarchie, tout en Grassfield Sans :
 
-| Rôle | Police | Taille / graisse |
-|---|---|---|
-| Grand titre | Fraunces | 44 / 500 |
-| Titre de page | Fraunces | 34 / 500 |
-| Petit titre | Fraunces | 26 / 500 |
-| Horloge | Fraunces | 96 / 400 |
-| Titre de fenêtre | Inter | 15 / 600 |
-| En-tête | Inter | 13 / 600 |
-| Texte, menus | Inter | 13 / 400 |
-| Appel | Inter | 12 / 400 |
-| Légende | Inter | 11 / 400 |
+| Rôle | Taille / graisse |
+|---|---|
+| Grand titre | 44 / 500 |
+| Titre de page | 34 / 500 |
+| Petit titre | 26 / 500 |
+| Horloge | 96 / 400 |
+| Titre de fenêtre | 15 / 600 |
+| En-tête | 13 / 600 |
+| Texte, menus | 13 / 400 |
+| Appel | 12 / 400 |
+| Légende | 11 / 400 |
 
 ### 5.4 Densités
 
@@ -370,7 +371,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 
 ### 6.6 Recherche et palette de commandes
 *Conservé* : la Recherche (apps, réglages, calcul, fichiers, presse-papiers) et le périmètre fonctionnel de l'ADR-0067, sauf sa décision D-net, modifiée par Q-77 (§ 6.15).
-*Change* : l'ADR-0067 visait « Spotlight de macOS 27 en structure et en apparence ». Elle est reprise : la structure est libre, l'apparence est Grassfield (Brume, en-têtes en Inter, vocabulaire du § 4.8).
+*Change* : l'ADR-0067 visait « Spotlight de macOS 27 en structure et en apparence ». Elle est reprise : la structure est libre, l'apparence est Grassfield (Brume, en-têtes du § 5.3, vocabulaire du § 4.8).
 
 ### 6.7 Réglages rapides et Le Fil
 *Conservé* : un panneau unifié, l'historique des notifications.
@@ -382,16 +383,16 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 
 ### 6.8 Écran de verrouillage et connexion
 *Conservé intégralement côté sécurité* : `WlSessionLock`, PAM, revue de sécurité obligatoire pour tout changement, même visuel (R12).
-*Change* : Brume (classe verrouillage), horloge en Fraunces, fond issu de la collection Grassfield. « Changer d'utilisateur » n'apparaît que s'il y a plusieurs comptes (comportement de `docs/specs/security.md`) ; il est aussi dans le menu Grassfield, où il verrouille d'abord la session (Q-165).
+*Change* : Brume (classe verrouillage), horloge du § 5.3, fond issu de la collection Grassfield. « Changer d'utilisateur » n'apparaît que s'il y a plusieurs comptes (comportement de `docs/specs/security.md`) ; il est aussi dans le menu Grassfield, où il verrouille d'abord la session (Q-165).
 
 ### 6.9 Panneau Apps
-*Change* : le champ de recherche est dans le panneau, pas dans une capsule séparée au-dessus (ADR-0024). Le titre « Apps » est en Fraunces.
+*Change* : le champ de recherche est dans le panneau, pas dans une capsule séparée au-dessus (ADR-0024). Le titre « Apps » est un titre de page (R-5.3.2).
 
 ### 6.10 Premier démarrage
 L'assistant relève de l'ISO (ADR-0045). La maquette en sept étapes sert de référence à ce travail ; elle n'est pas requise pour la 1.0 du shell.
 
 ### 6.11 Quoi de neuf
-Après une mise à jour, une fenêtre présente les notes signées de `grassfield-notes.json` (ADR-0033), sous la forme d'une alerte (design-system § 12.17) : le symbole, le titre en Inter gras, la version, trois nouveautés, « Continuer ». Si les notes sont absentes ou invalides, elle ne s'affiche pas.
+Après une mise à jour, une fenêtre présente les notes signées de `grassfield-notes.json` (ADR-0033), sous la forme d'une alerte (design-system § 12.17) : le symbole, le titre en gras, la version, trois nouveautés, « Continuer ». Si les notes sont absentes ou invalides, elle ne s'affiche pas.
 
 ### 6.12 Bureau et widgets
 - Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.
@@ -546,7 +547,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - Le nom, le symbole, les icônes, les fonds d'écran, les sons, les curseurs, les écrans de démarrage et de connexion forment un système cohérent et original (ADR-0040 et ADR-0042 conservés, avec les valeurs mises à jour).
 - On doit sentir « c'est Grassfield » en moins de 5 secondes (test D1b).
 - Aucun asset Apple, et aucun nom Apple pour ce qui est à Grassfield (R-4.8.6).
-- Le kit de marque passe à la palette v2 et à Fraunces pour ses titres ; Inter y reste pour le texte.
+- Le kit de marque passe à la palette v2 et à Grassfield Sans (Q-174).
 - La collection de fonds d'écran fait une place aux paysages des hauts plateaux (images commandées ou sous licence compatible, provenance dans `branding/LICENSES.md`).
 
 ---
@@ -602,7 +603,7 @@ Une proposition est validée si :
   - Le protocole est prêt (rapport `preuves-d1a-d1b.md`, page « Preuves D1b » du canevas) ; le rapport est classé dans `docs/testing/runs/`.
 - **D1c, revue juridique** avant toute sortie publique, sur la nouvelle direction. **Fermée le 27 décembre 2026 sans avocat**, par décision du propriétaire (Q-155, ADR-0109).
 
-**Point d'attention.** Avec un Dock centré en bas, des contrôles en haut à gauche, les arrondis de macOS 27, des icônes en carré arrondi et une Vue d'ensemble à la disposition conservée, la silhouette reste celle d'un Mac. Le test D1b repose donc sur les formes : la capsule, la ligne d'horizon du Dock, la Brume, les couleurs, Fraunces et les mots.
+**Point d'attention.** Avec un Dock centré en bas, des contrôles en haut à gauche, les arrondis de macOS 27, des icônes en carré arrondi et une Vue d'ensemble à la disposition conservée, la silhouette reste celle d'un Mac. Le test D1b repose donc sur les formes : la capsule, la ligne d'horizon du Dock, la Brume, les couleurs, Grassfield Sans, ses symboles et les mots.
 - Un **premier D1b est passé à la fin du lot 3**, sur les captures du bureau et d'une fenêtre d'app. S'il échoue, les formes sont reprises avant de continuer.
 - D1b se juge sur la forme du Dock par défaut, la Ligne d'horizon. L'Étagère en Brume, plus proche du Mac, et le Plein air sont testés aussi, et leurs résultats sont joints au dossier juridique (`docs/legal/d1c-review-packet.md`).
 - Si la Vue d'ensemble fait échouer D1b, sa disposition est rouverte (§ 13, Q-13).
@@ -643,14 +644,14 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | N° | Date | Question | Décision |
 |---|---|---|---|
 | Q-1 | 30 nov. | Silhouette du Dock | Flottant et centré en bas, avec une forme originale (R-4.2.6). |
-| Q-2 | 30 nov. | Police de titres | **Fraunces** (R-5.3.2). |
+| Q-2 | 30 nov. | Police de titres | **Fraunces** (R-5.3.2). *Remplacée par Q-174.* |
 | Q-3 | 30 nov. | Côté des contrôles | **À gauche par défaut**, la droite en réglage (R-4.1.5). |
 | Q-4 | 30 nov. | Nom de Stages | **Plateaux / Plateaus** (R-4.8.2). |
 | Q-5 | 30 nov. | Seuils de D1 | **Validés** (§ 11). |
 | Q-6 | 30 nov. | Forme du Dock | **Ligne d'horizon** (par défaut) **ou Étagère en Brume**, au choix (R-4.2.6). |
 | Q-7 | 30 nov. | Forme des contrôles | **Capsule** (R-4.1.3). |
 | Q-8 | 1er déc. | Matériau | **Au choix** : Opaque, Brume (par défaut), Brume légère (§ 5.2). |
-| Q-9 | 1er déc. | Typographie | **Validée** : Inter pour le texte, Fraunces pour les titres (§ 5.3). |
+| Q-9 | 1er déc. | Typographie | **Validée** : Inter pour le texte, Fraunces pour les titres (§ 5.3). *Remplacée par Q-174.* |
 | Q-10 | 1er déc. | Couleurs | **Validées**, avec Terre `#9B4A35` pour fermer au survol (R-4.1.3). |
 | Q-11 | 1er déc. | Arrondis | **Ceux de macOS 27** (R-4.5.1). |
 | Q-12 | 1er déc. | Forme des icônes d'app | **Carré arrondi conservé**, dessin Grassfield (R-4.9.1). Le galet et la terrasse ne sont pas retenus. |
@@ -815,6 +816,8 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-171 | 30 déc. | Composer un numéro | **Une app Téléphone**, avec un clavier, à côté de la recherche et de Messages (Q-168). Demande du propriétaire, cinquième exception à Q-163. Elle n'apparaît que si Connect est activé (R-6.16.11, ADR-0112). |
 | Q-172 | 30 déc. | Neuf idées de plus | Notées pour après la 1.0, avec ce qui existe déjà : `docs/release/1.0-plan.md`, § 5 (Q-163). Le propriétaire choisira lesquelles, et l'ordre. |
 | Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
+| Q-174 | 30 déc. | Une police à Grassfield | **Grassfield Sans, pour tout le système**, à la place d'Inter pour le texte et de Fraunces pour les titres ; Grassfield Mono est installée avec elle (R-4.6.1, § 5.3, ADR-0113). Demande du propriétaire pour la prochaine version candidate, septième exception à Q-163. Remplace Q-2 et Q-9, et le nom en Fraunces du kit de marque (Q-106). *Reste à confirmer par le propriétaire avant la 1.0 publique : la licence, OFL 1.1, appliquée parce qu'un paquet doit en avoir une.* |
+| Q-175 | 30 déc. | Des symboles à Grassfield | **Grassfield Glyphs, dans toute l'interface**, à la place des anciens symboles (R-4.9.2, ADR-0114). Demande du propriétaire pour la même version, huitième exception à Q-163. Les noms ne changent pas ; les icônes d'app et la capsule non plus. *Licence CC-BY-SA-4.0, celle des autres dessins de Grassfield, à confirmer avec la précédente.* |
 
 Toutes les questions de direction sont tranchées.
 
@@ -834,7 +837,7 @@ Q-84 à Q-128 ont été prises par délégation pendant les corrections du secon
 | Fenêtre active : seuls les feux changent | Capsule pleine ou en contour, ombre et sélection propres (R-4.1.8) |
 | Dock : grossissement, rebond, poof, éventail, point | Ligne d'horizon, Étagère en Brume ou Plein air ; trait proportionnel ; voile au survol ; attention sans saut (§ 4.2) |
 | Effet Genie | Repli Grassfield (§ 4.3) |
-| Inter « proche de SF Pro » partout | Inter pour le texte, Fraunces pour les titres (§ 5.3) |
+| Inter « proche de SF Pro » partout | Grassfield Sans (§ 5.3) |
 | Arrondis mesurés sur macOS 27 | Conservés par décision (R-4.5.1) |
 | Alias fontconfig des noms Apple | Retirés (R-4.6.2) |
 | Source des tokens : « mesuré sur macOS » | Source : décision Grassfield (R-5.1.2) |

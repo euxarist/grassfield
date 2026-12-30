@@ -48,12 +48,12 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
      or a track is paused (`StatusLogic.nowPlayingShown`, the bar item's rule; UI audit 2026-12-09, 5.4: the empty strip was
      noise), "Nothing playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
      shows the same tile on the one popover form, Grassfield.Ui's `Popover` (the panel class, `radius.popover`, no tail; `NowPlayingPopover.qml`, the corner the blur takes: `PopupKinds.blurCorner`; docs/design-system.md section 12.10).
-  4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (Inter 13/600) and where the
+  4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (13/600) and where the
      power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why
      Airplane Mode used its fallback) for `panel.ccNoteTimeout`.
 - **A toggle tile** (`ToggleTile.qml`: a `Tile` holding a `RadioRow`). The disk (`quicksettings.iconDisk` 36) sits in the
-  tile's rounded end, concentric with it (13.5 from the edges): the disk, the name (Inter 13/600, the headline role) and
-  the state (Inter 12/400, the callout role, secondary colour); a toggle with a detail (Wi-Fi, Bluetooth, Appearance, Stay Awake) shows a
+  tile's rounded end, concentric with it (13.5 from the edges): the disk, the name (13/600, the headline role) and
+  the state (12/400, the callout role, secondary colour); a toggle with a detail (Wi-Fi, Bluetooth, Appearance, Stay Awake) shows a
 
   chevron right after its state whenever the state leaves it room on its line (it never takes room from a word: "Automatique"
   fills the line).
@@ -65,9 +65,9 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   (`tests/unit/tst_quicksettings.qml`): the glyph holds 3:1 on its disk and the name and the state 4.5:1 on a tile at rest
   and on, over the panel's Mist at its floor on a black and a white wallpaper, in every accent and both appearances.
 - **Detail in place** (12.12): opening Wi-Fi, Bluetooth, Sound (output and input lists), Appearance (Appearance + Material) or
-  Stay Awake (its durations) shows the detail in the same panel instead of the tiles: back button, title (Inter 15/600, the
+  Stay Awake (its durations) shows the detail in the same panel instead of the tiles: back button, title (15/600, the
   title role), power switch (Wi-Fi, Bluetooth, Stay Awake), then the list; Sound's two lists each under Grassfield.Ui's section header ("Output", "Input":
-  `SectionHeader`, Inter 13/600 at the rows' label inset, docs/design-system.md section 12.21). Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
+  `SectionHeader`, 13/600 at the rows' label inset, docs/design-system.md section 12.21). Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
   sound chevron) that opened it. Each section's list is made when it is opened and let go when it closes (a Loader per
   section), and the whole panel is made once in the background four seconds after start and let go (`Overlay.qml`
   `prewarm`): the first click only makes the instance, compiled types ready.
