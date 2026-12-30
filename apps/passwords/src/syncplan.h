@@ -108,6 +108,7 @@ private:
 
     void read();
     bool isThere(const QString &uuid) const;
+    QString accountOf(const FileLogin &login) const;
     static bool isLater(const FileLogin &a, const FileLogin &b);
     void meet(Here &here, const QByteArray &secret);
     void edit(kdbx::Node &entry, const Entry &item, const QByteArray &secret, qint64 when);
@@ -126,6 +127,7 @@ private:
     QMap<QString, QString> m_newest; // name -> the entry that stands for all that have it
     QHash<QString, kdbx::Place> m_places; // every entry, those of the recycle bin too
     QHash<QString, qint64> m_gone; // what the file said was deleted, when it came
+    QSet<QString> m_several; // the names that are more than one account of a site
     QSet<QString> m_written; // the entries that have something of the Vault that the file on the disk does not
     QList<Pair> m_leaveFile, m_traces;
     QSet<QString> m_held; // the names that wait for an answer

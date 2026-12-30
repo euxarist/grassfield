@@ -530,6 +530,65 @@ TEST(Kdbx, TwoCopiesMakeTheSameFile)
     }
 }
 
+// Somebody who had an older file put an entry in the recycle bin: the version that they never saw stays where it is, whichever of the two files is brought into
+// the other one; and it comes out of the bin.
+TEST(Kdbx, AnEarlierVersionInTheRecycleBinOfACopy)
+{
+    for (const bool seen : {false, true}) {
+        const auto start = File::make("word", s("x"), light());
+        Node *entry = addEntry(*start, 100);
+        setField(*entry, kPassword, "first", true);
+        setField(*entry, kNotes, "a note");
+        const QByteArray before = start->write();
+        remember(*start, *entry, version(*entry));
+        setField(*entry, kPassword, "second", true);
+        setEdited(*entry, 300);
+        const QByteArray last = start->write();
+        const auto phone = open(seen ? last : before);
+        removeEntry(*phone, places(*phone).at(0), 700);
+        ASSERT_TRUE(places(*phone).at(0).binned);
+        const QByteArray binned = phone->write();
+        for (const bool here : {false, true}) {
+            const auto into = open(here ? last : binned), from = open(here ? binned : last);
+            absorb(*into, *from);
+            ASSERT_EQ(places(*into).size(), 1);
+            const Place place = places(*into).at(0);
+            EXPECT_EQ(place.binned, seen) << here;
+            EXPECT_EQ(kdbx::field(*place.entry, kPassword), "second");
+            EXPECT_TRUE(holds(*place.entry, "first"));
+            EXPECT_FALSE(absorb(*into, *from)) << "and once is enough";
+        }
+    }
+}
+
+// A program whose clock is behind changed an entry: its change is dated before the version that it took the place of, which the history has. An entry that was
+// deleted before that one is not deleted, and one that is deleted now is.
+TEST(Kdbx, AChangeOfAClockThatIsBehind)
+{
+    const auto start = File::make("word", s("x"), light());
+    Node *entry = addEntry(*start, 100);
+    setField(*entry, kPassword, "first", true);
+    const auto deleted = open(start->write());
+    removeEntry(*deleted, places(*deleted).at(0), 130);
+    remember(*start, *entry, version(*entry));
+    setField(*entry, kPassword, "second", true);
+    setEdited(*entry, 400);
+    remember(*start, *entry, version(*entry));
+    setField(*entry, kPassword, "third", true);
+    setChanged(*entry, 120);
+    const QByteArray changed = start->write();
+    for (const bool here : {false, true}) {
+        const auto into = open(here ? changed : deleted->write()), from = open(here ? deleted->write() : changed);
+        absorb(*into, *from);
+        ASSERT_EQ(places(*into).size(), 1) << here;
+        EXPECT_EQ(kdbx::field(*places(*into).at(0).entry, kPassword), "third");
+    }
+    const auto now = open(changed);
+    removeEntry(*now, places(*now).at(0), lastOf(*places(*now).at(0).entry) + 1);
+    absorb(*now, *open(changed));
+    EXPECT_EQ(places(*now).size(), 0);
+}
+
 // Two entries of one login were made one, and another device had written the one that went: what it wrote is in the history of the one that stays.
 TEST(Kdbx, WhatWasWrittenInAnEntryThatWasFolded)
 {

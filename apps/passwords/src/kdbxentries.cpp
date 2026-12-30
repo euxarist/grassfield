@@ -454,6 +454,18 @@ bool isOfOneSecond(const Node &entry)
     return history && std::any_of(history->children.cbegin(), history->children.cend(), [&](const auto &one) { return changedAt(*one) == changedAt(entry); });
 }
 
+// The last thing that is known of it. A program whose clock is behind dates its change before the version that it took the place of, which is in the history: a
+// deletion of one from before that one is no deletion of it.
+qint64 lastOf(const Node &entry)
+{
+    qint64 last = std::max(changedAt(entry), placedAt(entry));
+    if (const Node *history = entry.child(L("History"))) {
+        for (const auto &one : history->children)
+            last = std::max(last, changedAt(*one));
+    }
+    return last;
+}
+
 int compare(const Node &a, const Node &b)
 {
     const qint64 one = changedAt(a), other = changedAt(b);
@@ -559,7 +571,7 @@ void markDeleted(File &file, const Deletions &all)
 void fold(File &file, Node &into, const Place &place, Deletions *deleted)
 {
     inherit(file, into, *place.entry);
-    const qint64 after = std::max(changedAt(*place.entry), placedAt(*place.entry)) + 1;
+    const qint64 after = lastOf(*place.entry) + 1;
     drop(*place.group, place.entry);
     deleted->insert(place.uuid, std::max(after, deleted->value(place.uuid)));
 }
@@ -647,7 +659,7 @@ bool absorb(File &into, const File &from)
         Node *group = twin.value(theirs.group, top);
         const auto it = ours.find(theirs.uuid);
         if (it == ours.end()) {
-            if (goneHere.value(theirs.uuid) > std::max(changedAt(*entry), placedAt(*entry))) {
+            if (goneHere.value(theirs.uuid) > lastOf(*entry)) {
                 if (theirs.usable)
                     left.push_back(entry->clone());
                 continue;
@@ -659,7 +671,8 @@ bool absorb(File &into, const File &from)
         }
         Node &here = *it->entry;
         const Node *old = entry->child(L("History"));
-        const qint64 placedHere = placedAt(here), placedThere = placedAt(*entry), aliveHere = std::max(changedAt(here), placedHere), aliveThere = std::max(changedAt(*entry), placedThere);
+        const qint64 placedHere = placedAt(here), placedThere = placedAt(*entry), changedHere = changedAt(here), changedThere = changedAt(*entry);
+        const qint64 aliveHere = std::max(changedHere, placedHere), aliveThere = std::max(changedThere, placedThere);
         if (!alike(here, *entry)) {
             const int newer = compare(here, *entry);
             // Two versions of one second: one of them stays, a second later, so that the devices that know the other one see a change.
@@ -686,8 +699,8 @@ bool absorb(File &into, const File &from)
             for (const auto &one : old->children)
                 brought = remember(into, here, one->clone()) || brought;
         }
-        // Where it was put last; in the recycle bin, unless it was changed or put back after.
-        const bool moves = it->binned != theirs.binned ? (it->binned ? aliveThere >= placedHere : placedThere > aliveHere) : placedThere > placedHere;
+        // Where it was put last; in the recycle bin, unless it was changed or put back after, or whoever put it there had an earlier version than the other one.
+        const bool moves = it->binned != theirs.binned ? (it->binned ? aliveThere >= placedHere || changedThere > changedHere : placedThere > aliveHere && changedThere >= changedHere) : placedThere > placedHere;
         const qint64 placed = moves ? placedThere : placedHere;
         if (placedAt(here) != placed)
             setPlaced(here, placed);
@@ -710,7 +723,7 @@ bool absorb(File &into, const File &from)
             if (there.contains(uuid))
                 continue;
             const auto it = ours.constFind(uuid);
-            if (it != ours.constEnd() ? std::max(changedAt(*it->entry), placedAt(*it->entry)) < when : !groups.contains(uuid) && (!goneHere.contains(uuid) || goneHere.value(uuid) < when)) {
+            if (it != ours.constEnd() ? lastOf(*it->entry) < when : !groups.contains(uuid) && (!goneHere.contains(uuid) || goneHere.value(uuid) < when)) {
                 if (it != ours.constEnd()) {
                     std::unique_ptr<Node> entry = takeOut(*it->group, it->entry);
                     if (it->usable)

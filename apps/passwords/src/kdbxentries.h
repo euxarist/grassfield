@@ -41,6 +41,7 @@ void setPlaced(Node &entry, qint64 seconds);
 void setEdited(Node &entry, qint64 seconds);
 // When it was put in the group it is in: made there, moved there, or taken back from the recycle bin.
 qint64 placedAt(const Node &entry);
+qint64 lastOf(const Node &entry); // of the two, and of what its history has
 // The latest date of what was made, changed, moved or deleted in the file; what is dated after `until` is a clock that is wrong, and is set aside.
 qint64 newest(const File &file, qint64 until);
 

@@ -122,7 +122,8 @@ password that was written last is the one that stays. A run does four things, in
    in the other's place: by entry, the later version stays and the other one is in its history. Two versions of one second: what they say decides, in the same way everywhere, and the one that stays is dated a second later, so that a device that had the other one sees a change.
 2. **What changed in the Vault** since the last time goes to the file.
 3. **One entry for each login.** Two devices that saved the same login before they met made two entries of it. The newest one stays, or the one that a person made something of (a title that is not the site's name, notes, an attachment): it takes the newest password. The
-   other's versions go to its history. Two that a person made something of stay two, the newest one stands for both, and a deletion is of both.
+   other's versions go to its history. Two that a person made something of stay two, the newest one stands for both, and a deletion is of both. **Two accounts of one site** under one user name, which only their addresses tell apart (`/photos` and `/mail`), stay two as well,
+   whatever their titles: only an entry with the same address, or with the site alone, is one login with another. (Beside two accounts, one with the site alone stays too: nothing says which of them it is.) The Vault knows the site only and has the newest of them: what is changed or deleted there is that one, and after a deletion the next one takes its place.
 4. **The Vault takes what the file says.** Every device draws the same from the same file.
 
 An entry that is known and is missing comes back under its own number and with its own date, never as a new one, so that it is not there twice when a copy brings it too. A deletion is dated a second after the version that whoever deleted it knew, not of the day: a password that
@@ -147,13 +148,13 @@ login of its own. The Vault does not hold the file's password when the file is j
 | Deleted in one place, unchanged in the other | Deleted there too: `DeletedObjects` in the file; its recycle bin when the entry holds more than a login (notes, attachments, other fields) and the file has one. Every entry of that login goes, up to the version that was known |
 | Deleted in one place, changed in the other | It stays, and comes back |
 | Missing from the file without a trace of a deletion (an older copy was put back) | It is added again |
-| Deleted there by somebody who had not seen its last version, or put back since, or the whole file is older than one that was seen | It stays: added again |
+| Deleted there up to a version that is not the last one (dated before it, or the recycle bin has an earlier version), or put back since, or the whole file is older than one that was seen | It stays: added again, or taken out of the bin |
 | Deleted here, then saved again with the same site, user name and profile | The same login: the later date wins |
 | Deleted on both sides, and there again in the file (an older copy was put back) | It comes back: delete it again |
 | More than five gone at once, and more than half of what both had; or, however few, when none of what both had is left in the Vault or when a login of it is older than it was | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too. The question waits for its answer, whatever is saved meanwhile |
 | A user name changed here, or there | The same entry, with its new name. When another login has that name, they are one login from then on |
 
-A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by another program whose clock is behind the date known is taken for an older copy. In both cases what lost is in the history. What this app changes is always dated later than the version it replaces.
+A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by another program whose clock is behind the date known is taken for an older copy. In both cases what lost is in the history. Such an entry has a version in its history that is later than itself: a deletion from before that version is none. What this app changes is always dated later than the version it replaces.
 
 **A keyring from before** is seen when a login of it is older than it was. What was deleted on the other devices since comes back with it, as a login that was never met. One where logins are only missing, or where that login was saved again before
 the next run, cannot be told from one where they were deleted: up to five of them, and up to half, go from the file too; more are asked about.

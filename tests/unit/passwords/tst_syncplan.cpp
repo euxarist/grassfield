@@ -360,6 +360,54 @@ TEST_F(SyncPlanTest, TwoEntriesOfOneLogin)
 }
 
 // Whoever carries the file puts back the one of last week, whole and with the right password: what it says is older than what was known.
+// A program whose clock is behind changed it last: what is deleted here is all that the entry says, and no copy brings it back.
+TEST_F(SyncPlanTest, WhatIsDeletedAfterAClockThatIsBehind)
+{
+    const QString a = put("https://a.example", "ana", "first", 400), b = put("https://b.example", "ana", "x", 500);
+    kdbx::remember(*file, *at(a), kdbx::version(*at(a)));
+    kdbx::setField(*at(a), kdbx::kPassword, "second");
+    kdbx::setChanged(*at(a), 120);
+    kdbx::setPlaced(*at(a), 100);
+    const auto done = plan({login("2", "https://b.example", "ana", 510)}, {}, {{a, s("1"), 600, 120}, {b, s("2"), 510, 500}});
+    EXPECT_EQ(done->removed, 1);
+    EXPECT_EQ(kdbx::gone(*file).value(a), 401);
+}
+
+// Two accounts of one site under one user name, which only their addresses tell apart: the Vault has one login for both, and the file keeps the two.
+TEST_F(SyncPlanTest, TwoAccountsOfOneSite)
+{
+    for (const char *title : {"", "nas.example"}) {
+        const auto entry = [&](const char *url, const char *password, qint64 changed) {
+            const QString uuid = put(url, "ana", password, changed);
+            kdbx::setField(*at(uuid), kdbx::kTitle, title);
+            return uuid;
+        };
+        SetUp();
+        const QString photos = entry("https://nas.example/photos", "of the photos", 100), mail = entry("https://nas.example/mail", "of the mail", 200), other = entry("https://other.example", "x", 200);
+        auto done = plan({}, {});
+        EXPECT_FALSE(done->fileChanged);
+        EXPECT_EQ(kdbx::places(*file).size(), 3);
+        ASSERT_EQ(done->writes.size(), 2);
+        EXPECT_TRUE(std::any_of(done->writes.cbegin(), done->writes.cend(), [](const SyncPlan::Write &one) { return one.secret == "of the mail"; })) << "the newest";
+        // Deleted in the Vault: the one it had, and not the other one.
+        done = plan({login("2", "https://other.example", "ana", 200)}, {}, {{mail, s("1"), 200, 200}, {other, s("2"), 200, 200}});
+        EXPECT_EQ(done->removed, 1);
+        EXPECT_EQ(at(mail), nullptr);
+        ASSERT_NE(at(photos), nullptr);
+        EXPECT_EQ(kdbx::field(*at(photos), kdbx::kPassword), "of the photos");
+        // The same address twice, or one of them the site alone, is one login.
+        for (const char *url : {"https://nas.example/photos", "https://nas.example/photos/", "https://nas.example", "nas.example/"}) {
+            SetUp();
+            const QString one = entry("https://nas.example/photos", "of the photos", 100), twin = entry(url, "a newer one", 300);
+            plan({}, {});
+            ASSERT_EQ(kdbx::places(*file).size(), 1) << url;
+            const kdbx::Node *left = at(one) ? at(one) : at(twin);
+            EXPECT_EQ(kdbx::field(*left, kdbx::kPassword), "a newer one") << url;
+            EXPECT_TRUE(kdbx::holds(*left, "of the photos")) << url;
+        }
+    }
+}
+
 // The work grows with the logins, not with their square: the window waits for it.
 TEST_F(SyncPlanTest, FourThousandLogins)
 {
@@ -458,6 +506,39 @@ TEST_F(SyncPlanTest, MostOfThemAtOnce)
     done = plan(items, secrets, pairs, SyncPlan::Gone::Restore);
     EXPECT_EQ(done->sent, 9);
     EXPECT_EQ(kdbx::places(*file).size(), 10);
+}
+
+// A program that had an older file put an entry in the recycle bin: it says which version it saw, and a later one was not deleted.
+TEST_F(SyncPlanTest, AnEarlierVersionInTheRecycleBin)
+{
+    const auto binned = [&](qint64 version) {
+        SetUp();
+        const QString uuid = put("https://a.example", "ana", "first", 100);
+        kdbx::setField(*at(uuid), kdbx::kNotes, "a note");
+        if (version > 100) {
+            kdbx::remember(*file, *at(uuid), kdbx::version(*at(uuid)));
+            kdbx::setField(*at(uuid), kdbx::kPassword, "second");
+            kdbx::setChanged(*at(uuid), version);
+        }
+        kdbx::removeEntry(*file, kdbx::places(*file).at(0), 700);
+        EXPECT_TRUE(kdbx::places(*file).at(0).binned);
+        return uuid;
+    };
+    // The Vault and the file were the same with the second one.
+    QString uuid = binned(100);
+    auto done = plan({login("1", "https://a.example", "ana", 300)}, {{s("1"), "second"}}, {{uuid, s("1"), 300, 300}});
+    EXPECT_TRUE(done->writes.isEmpty()) << "the login stays in the Vault";
+    ASSERT_NE(at(uuid), nullptr) << "and its entry is out of the bin";
+    EXPECT_EQ(kdbx::field(*at(uuid), kdbx::kPassword), "second");
+    EXPECT_EQ(changedAt(*at(uuid)), 300);
+    EXPECT_EQ(kdbx::field(*at(uuid), kdbx::kNotes), "a note");
+    EXPECT_TRUE(kdbx::holds(*at(uuid), "first"));
+    EXPECT_EQ(kdbx::places(*file).size(), 1);
+    // Whoever saw the last one deleted it.
+    uuid = binned(300);
+    done = plan({login("1", "https://a.example", "ana", 300)}, {}, {{uuid, s("1"), 300, 300}});
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_TRUE(done->writes.at(0).removes());
 }
 
 // The items of the Vault have numbers, and a keyring that is made again begins with the first one: the pairs of before are of nobody there.
