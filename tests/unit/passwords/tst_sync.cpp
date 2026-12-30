@@ -627,6 +627,31 @@ TEST_F(SyncTest, ALockEndsTheRun)
     EXPECT_EQ(one->go().sent, 1);
 }
 
+// The keyring and the file of an earlier day at once. The answer is for the login that the file does not have yet either: it comes back with the file, and nobody
+// is asked a second time.
+TEST_F(SyncTest, AnAnswerIsForWhatTheFileLacksToo)
+{
+    const auto one = device("one");
+    one->login("https://a.example", "ana", "first");
+    ASSERT_EQ(one->create(file), Problem::None);
+    const QMap<QString, FakeVault::Kept> before = one->vault.kept;
+    one->login("https://b.example", "ana", "saved since");
+    ASSERT_EQ(one->go().sent, 1);
+    const QByteArray older = bytes(file);
+    one->login("https://c.example", "ana", "saved last");
+    ASSERT_EQ(one->go().sent, 1);
+    const QByteArray last = bytes(file);
+    one->vault.kept = before;
+    write(file, older);
+    const Sync::Report report = one->go();
+    EXPECT_EQ(report.problem, Problem::GoneFromVault);
+    EXPECT_EQ(one->go(SyncPlan::Gone::Restore).received, 1);
+    write(file, last);
+    EXPECT_EQ(one->go().problem, Problem::None);
+    EXPECT_EQ(one->logins().value(s("https://b.example ana")), s("saved since"));
+    EXPECT_EQ(one->logins().value(s("https://c.example ana")), s("saved last"));
+}
+
 TEST_F(SyncTest, TwoProcessesDoNotRunAtOnce)
 {
     const auto one = device("one");

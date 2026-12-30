@@ -1009,7 +1009,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
     const QHash<QString, qint64> goneThere = kdbx::gone(*run->file);
     for (const Pair &pair : std::as_const(m_state.pairs)) {
         // (deleted on one side, and on the other one by this run)
-        const bool over = gone.contains(pair.item) || (run->wrote && !there(pair)) || (!there(pair) && goneThere.contains(pair.uuid));
+        const bool over = gone.contains(pair.item) || run->plan->letGo.contains(pair.uuid) || (run->wrote && !there(pair)) || (!there(pair) && goneThere.contains(pair.uuid));
         if (!known.contains(pair.uuid) && !known.contains(itemOf(pair)) && !over)
             pairs.append(pair);
     }

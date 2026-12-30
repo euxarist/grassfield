@@ -35,7 +35,7 @@ public:
         Exists, // create(): there is a file there
         VaultLocked,
         Vault,
-        GoneFromFile, GoneFromVault, // most of the logins are gone from one side: the person is asked
+        GoneFromFile, GoneFromVault, // logins are gone from one side, and it may be no wish of the person's: they are asked
         Copy, // done, but a copy that another program made of the file could not be brought in
         Behind, // done, but whoever carries the file puts older ones in its place, again and again
         Slow, // it took more time than the run without a window has
