@@ -766,15 +766,15 @@ TEST(Authenticator, OnePromptOfTheVaultAtATime)
     make(w);
     w.vaultClosed = true;
     w.holdUnlock = true;
-    std::uint8_t n = 0;
+    const Bytes request = Sign{}.wire();
     for (int i = 0; i < 30; ++i) {
-        w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+        w.key.request(1, request);
         w.now += Authenticator::kForgetFailuresMs; // the pace has nothing to do with it
         w.key.cancel(1);
         w.answers.clear();
     }
     EXPECT_EQ(w.unlocks, 1);
-    w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+    w.key.request(1, request);
     w.wait(1000);
     EXPECT_EQ(w.unlocks, 1) << "it is still there, for a request that is over";
     // The Vault's service went, and its prompt with it; an answer of it says nothing of the next one.
@@ -784,7 +784,7 @@ TEST(Authenticator, OnePromptOfTheVaultAtATime)
     std::exchange(w.prompts, {w.prompts[1]})[0](false);
     w.key.cancel(1);
     w.answers.clear();
-    w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+    w.key.request(1, request);
     w.wait(1000);
     EXPECT_EQ(w.unlocks, 2);
     // Opened after all: the one that waits needs no prompt of its own, and the late answer is nobody's.
