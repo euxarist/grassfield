@@ -167,6 +167,13 @@ function ownerAddress(parents, address) {
     return a;
 }
 
+// The application whose question a window of Wayland app id `appId` is, "" for a window that is none: the question of a passkey is
+// drawn by a small program that has no desktop entry, for the few seconds of an answer (docs/specs/passkeys.md, PK14). The menu
+// bar names that application; the Dock gives the question no tile, so nothing in it moves at each sign-in.
+function questionOf(appId) {
+    return appId === "org.grassfield.Passkeys" ? "org.grassfield.Passwords" : "";
+}
+
 // The window that must stand over `address`: the modal window it opened, the last one down the chain; "" for none.
 function panelAddress(parents, address) {
     let found = "";

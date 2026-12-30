@@ -88,8 +88,8 @@ int main(int argc, char **argv)
     grassfield::i18n::installForApplication();
     QCoreApplication::setApplicationName(QStringLiteral("grassfield-passkeys-window"));
     QCoreApplication::setOrganizationName(QStringLiteral("Grassfield"));
-    // The menu bar and the Dock name Passwords, the app that lists the passkeys (PK14): an id of its own has no name and no icon.
-    QGuiApplication::setDesktopFileName(QStringLiteral("org.grassfield.Passwords"));
+    // An id of its own: the shell shows it as Passwords and gives it no tile (PK14, WindowTiling.js `questionOf`).
+    QGuiApplication::setDesktopFileName(QStringLiteral("org.grassfield.Passkeys"));
 
     Asker asker;
     QQmlApplicationEngine engine;

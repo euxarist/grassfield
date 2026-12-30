@@ -216,7 +216,12 @@ Singleton {
 
     function appIdOf(toplevel: var): string {
         const owner = ownerOf(toplevel);
-        return owner ? owner.appId : "";
+        return owner ? WindowTiling.questionOf(owner.appId) || owner.appId : "";
+    }
+
+    // A question of Grassfield's own that has no tile in the Dock (WindowTiling.js, questionOf).
+    function isQuestion(toplevel: var): bool {
+        return !!toplevel && WindowTiling.questionOf(toplevel.appId) !== "";
     }
 
     // A window that opened a moment ago and may still turn out to be another window's.
