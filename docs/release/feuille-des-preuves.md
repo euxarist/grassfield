@@ -57,6 +57,7 @@ Chaque commande finit par une ligne `gate-run:` avec son résultat : `PASS` (ré
 | B9 | `just gate nested-search just gate-search --nested` | 5 min | `PASS` ou `NESTED, NOT VERIFIED` avec des temps sous 300 ms | P4 |
 | B10 | `just gate a11y just gate-a11y` | 10 min | `PASS` : chaque bouton a un nom | A1 |
 | B11 | `just gate decorations bash -c 'scripts/dev/nested-up.sh && tests/compositor/decorations.sh; r=$?; scripts/dev/nested-down.sh; exit $r'` | 5 min | aucune ligne `FAIL`, D13 et D14 comprises | GF-RQ-102 |
+| B13 | `just gate connect-fr tests/visual/connect-pane.sh fr` | 5 min | aucune ligne `FAIL` | UC-12 |
 
 **B12. Le processeur resté à 800 MHz.** Pendant que l'ordinateur vous paraît lent (sinon, à n'importe quel moment), collez ceci. La commande lit seulement ; elle fait
 travailler un cœur cinq secondes et dit ce qui le retient. Refaites-la sur secteur puis sur batterie.
