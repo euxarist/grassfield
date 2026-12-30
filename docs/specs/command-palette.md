@@ -257,8 +257,9 @@ field as if they were typed: nothing in Search listens. **Dictation never runs a
 typed (`auto_submit`, or a line's end in `append_text`), and that Return would run the first result unread. So Return does nothing in
 the field and in the Actions while Voxtype says that it is transcribing or streaming, and `search.dictationRestMs` after; the person's
 next Return works as usual. `shell/search/Dictation.qml` reads that in Voxtype's own state file (`$XDG_RUNTIME_DIR/voxtype/state`,
-its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Known limits: another
-dictation tool, or a Voxtype whose `state_file` is moved or disabled, is not recognized, and its Return acts like the person's.
+its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Hex, one of Omarchy 4.6's two other tools,
+is written by Omarchy's own paste, with no Return. Known limits: Superwhisper, any other tool, or a Voxtype whose `state_file` is moved or disabled,
+is not recognized, and a Return of its own acts like the person's.
 Omarchy's default Voxtype model (`base.en`) hears English only: in a session in another language, Settings › Keyboard › Dictation says so and
 leads to a model and a language that fit (`docs/specs/settings.md`).
 

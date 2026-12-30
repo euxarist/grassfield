@@ -20920,9 +20920,19 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Utilisez la dictée partout où vous pouvez saisir du texte. Pour commencer et arrêter la dictée, utilisez le raccourci. La parole est reconnue sur cet ordinateur.</translation>
     </message>
     <message>
+        <source>Use dictation wherever you can type text. To start and stop dictating, use the shortcut. %1 recognises your speech: its own settings say whether that stays on this computer.</source>
+        <comment>%1: the name of the dictation tool, for example Superwhisper</comment>
+        <translation>Utilisez la dictée partout où vous pouvez saisir du texte. Pour commencer et arrêter la dictée, utilisez le raccourci. %1 reconnaît vos paroles&#xa0;: ses propres réglages disent si elles restent sur cet ordinateur.</translation>
+    </message>
+    <message>
         <source>Dictation could not be set to %1. Log out and in again, or choose the language in Voxtype.</source>
         <comment>%1: a language&apos;s own name</comment>
         <translation>La dictée n’a pas pu passer en %1. Fermez puis rouvrez la session, ou choisissez la langue dans Voxtype.</translation>
+    </message>
+    <message>
+        <source>With %1, chosen in Omarchy</source>
+        <comment>%1: the name of the dictation tool, for example Superwhisper</comment>
+        <translation>Avec %1, choisi dans Omarchy</translation>
     </message>
     <message>
         <source>Dictation needs Voxtype, which Omarchy installs with its speech model.</source>

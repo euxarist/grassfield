@@ -66,10 +66,10 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 |---|---|---|---|
 | 1 | Demander répond tout de suite, et le bon modèle est pris (IA-01, IA-03, IA-04) | les essais jouent un modèle qui raisonne | fait ; reste la relecture R12 |
 | 2 | José a son nom (Q-175) | la Recherche, Réglages et la page de confidentialité le disent | fait ; restent les captures |
-| 3 | La dictée d'Omarchy 4.6 (IA-02) | une phrase dictée arrive dans la Recherche sur un Omarchy neuf | à faire ; l'essai demande un micro |
+| 3 | La dictée d'Omarchy 4.6 (IA-02) | une phrase dictée arrive dans la Recherche sur un Omarchy neuf | corrigé ; reste l'essai avec un micro, sur la machine du propriétaire |
 | 4 | Claude et Codex mesurés pour « Dire à José » | 100 phrases par service, avec le temps de réponse, sur la machine du propriétaire | à faire |
 | 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | à faire ; IA-07 attend le propriétaire |
-| 6 | La maquette du panneau : écrire, parler, attendre, répondre, proposer des actions, échouer | le propriétaire l'accepte, en clair et en sombre, à 1366 × 768 | à faire |
+| 6 | La maquette du panneau : écrire, parler, attendre, répondre, proposer des actions, échouer | le propriétaire l'accepte, en clair et en sombre, à 1366 × 768 | dessinée le 30 décembre (canevas « José, le panneau ») ; attend le propriétaire |
 
 **Ensuite**, construire. L'étape 7 peut commencer avant que la maquette soit acceptée ; l'étape 8 l'attend :
 

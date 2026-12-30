@@ -42,7 +42,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     three-finger swipe. With Shift the window goes along. While the shell restarts, Hyprland's own numbers do.
 12. **KS12 The list** (Super+/, and Settings › Keyboard › Keyboard Shortcuts…) shows what the compositor really has (`hyprctl binds -j`), named by the
     keys of the keyboard in use: every action once with its keys, the numbered ones as one row (Super+Ctrl+1…9), nothing that is not
-    bound (dictation without Voxtype, the input sources with one layout). The application in front has its own list beside it when it shares its
+    bound (dictation without a dictation tool, the input sources with one layout). The application in front has its own list beside it when it shares its
     menus (`menubar.md`, "Keyboard Shortcuts"); else the sheet says that it does not.
     The Help sheet takes the keys of its pages from the same answer (`shell/platform/SessionKeys.qml`), and so do Back and Forward in an
     application's menu in the menu bar: its own Ctrl+[ needs AltGr on many keyboards, and Alt+Left is the word before in this session.
