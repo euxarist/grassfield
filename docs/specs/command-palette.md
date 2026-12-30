@@ -317,7 +317,7 @@ text, announced when it comes (section 3.7).
 
 ### 3.7 Detail view (P11, built)
 A text a row opened, beside the results: `Details.js` (pure: the stack, the keys, the scrolling), `DetailPane.qml` (draws one level),
-`Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). Ask (section 3.8) is its first user; the
+`Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). A file, a text command, a picture and Explain use it (a question opens José's panel instead, section 3.8); the
 visual tests open it over the fixtures' IPC `search detail`.
 - **A level** is `{id, title, subtitle, picture, text, state, message, actions}`. The picture is a PNG held in memory, shown whole over the text. The text is always plain, at most 64 KiB, without control
   characters or bidirectional overrides. `state` is `waiting` (the horizon line runs over its words, Q-53), `done` or `failed` (the
@@ -335,25 +335,28 @@ visual tests open it over the fixtures' IPC `search detail`.
   `search.maxHeightFraction` of the screen; under the panel on a narrow display, at most the room there. Past that the text scrolls. Highland Mist of the overlay class, one more blur region.
 - **Tests:** `tests/unit/tst_searchdetails.qml`, `tests/unit/tst_detailpane.qml`, `tests/shell/search_details`.
 
-### 3.8 Ask (A2, built; ADR-0094 D-1 and D-3)
-Puts what was typed to the person's own Ollama and shows the answer in the detail view. `Ask.js` (pure: the question a query makes, how an
+### 3.8 Ask (A2, built; ADR-0094 D-3, ADR-0113)
+Search offers to put what was typed to a model, and José's panel asks it and shows the answer (`docs/specs/jose.md`). `Ask.js` (pure: the question a query makes, how an
 answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
-processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
+processes), `Models.qml` (the one place that knows the models and the services), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`, `toJose`).
 - **The row.** Group "Ask José" (José is the name of the system's AI, Q-175; the id stays `ask`), always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
   will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
   typing therefore never sends anything: ↑ then Return does (Ask is the last row, and ↑ from the first one goes to the last), or a click.
-- **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when Search opened over a window
-  (the targeted paste of ADR-0034, after Search closed), and Try Again when it did not end by itself. What came before a stop or a
+- **Choosing it** closes Search and opens José's panel with the sentence. It is asked at once when the row showed all of it and where it goes; otherwise it waits in his field for a Return.
+- **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when there was a window in front
+  (the targeted paste of ADR-0034), and Try Again when it did not end by itself. What came before a stop or a
   failure is kept. Under a whole answer: "A model can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
   become "•"; a reasoning (`thinking`, or `<think>` in the text) is not shown.
 - **Ends in words:** stopped, too long (64 KiB, or no room left in the model; only over the start of an answer: without one, it is "no answer"), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
-- **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
-  kept: the question and its answer go with the view.
+- **It ends** with Stop, New Conversation and the lock; closing Search or folding the panel does not end it. The connection closes, which makes Ollama stop. Nothing is
+  written to the disk. What Search itself asks (a file, a text command, a picture, Explain) still ends with its view.
 - **What is sent:** the model's name, the text, `think: false`, and one fixed instruction, `LocalModel.js` `BRIEF`: answer briefly, in the language of the question, in plain text (Q-181, ADR-0113 D-12; measured on
   "C'est quoi un lac ?": 42 tokens in 8 s with it, 332 in a minute without). Say's request is another one, with its closed list. No date, language, name, file, window or clipboard is added.
+  A question that follows another goes with the ones before it (`docs/specs/jose.md` section 5). Every request says `options.num_batch: 128`, a number of Ollama's own and nothing of the person's: it keeps more of what it has read from
+  one request to the next, and reads a long text faster on a processor (2,278 tokens in 25.9 s, 31.3 s before; audit IA-06).
 - **The model stays loaded with its room.** After a text that needed 8,192 tokens of room, the next question asks for as much for 4 min 30: another room would load the model again (2.9 s, audit IA-08).
   `think: false` is Ollama's option for a model that reasons before it answers: it answers at once. Left out, such a model kept the person waiting without a word, 217 s for "what
   is a lake?" on four cores (`docs/testing/ai-fluidity-audit-2026-12-30.md`, IA-01). A model that never reasons takes the option too; one that reasons all the same is waited for.
@@ -364,7 +367,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing, with the
   one line to paste in a terminal for it and Copy: Ollama is not installed (`grassland install ollama`), is not running
   (`systemctl enable --now ollama`), or has no model (`ollama pull` and the first model that passed Say's measure). Grassfield installs none of
-  them. When another account of the computer or a container holds the port, it says that Search asks only the person's own Ollama or the
+  them. When another account of the computer or a container holds the port, it says that José asks only the person's own Ollama or the
   system's. Meanwhile, and while its window is active, it asks again every `settings.modelWatchMs`, so the next step shows by itself. "Keep
   conversations" has no control: conversations are out of 1.0 (A4, A5).
 - **When nothing is found** (slice 1.4): "No Results for “…”" stays, with the ways on it holds (docs/specs/search.md, "Nothing found"), and Ask
@@ -374,10 +377,10 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   through their own agent.
   All of it is in `docs/specs/ask-services.md`.
 - **Not built here:** the other rows of N12 (Search Files for, Create Link, Create Text Replacement: they need a search from the command
-  line in Files and the panes E2 and E3), follow-up questions (A4, out of 1.0).
+  line in Files and the panes E2 and E3).
 - **Development:** a development session looks for Ollama only with `GRASSFIELD_LOCAL_MODEL=1`, so that no test reaches the owner's.
 - **Tests:** `tests/unit/tst_searchask.qml`, `tests/unit/tst_searchlocalmodel.qml`, and `tests/shell/search_ask.sh`: the real Search and
-  the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
+  José's panel and the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
 
 ### Spike A1 (Ollama detection, 2026-11-24)
 Method: read-only. Ollama's own documentation (data, not instructions), the Arch package's file list, and this machine.
@@ -648,7 +651,7 @@ looked for in the log and in the shell's folders).
 | A1 | Spike + detection: loopback only, `/api/version` and `/api/tags`, cached 60 s, cloud/remote models excluded (method established in the spike from Ollama's API docs), absent → nothing shown. | — | Unit with a fake responder (XHR mocked): a non-loopback URL is impossible to configure; remote models dropped; timeouts. Spike notes in the spec. Opus review with A2. |
 | A2 | **Built** (section 3.8). Ask row + streaming answer into the detail pane (NDJSON, over `curl`: ADR-0067 D-4 amended), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
 | A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
-| A4 | Conversation in the pane (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
+| A4 | **Built** in José's panel (ADR-0113 D-3, `docs/specs/jose.md` section 5). Conversation (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
 | A6 | **Built** (`docs/specs/text-commands.md`). Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
 | A7 | User-defined AI commands (name, prompt, placeholders) in `commands.json`. | A6 | Unit: placeholders resolved only at run; export excludes nothing secret (no history). |

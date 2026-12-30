@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Say and the menus of the application in front, end to end (ADR-0094 D-14; docs/specs/say.md section 5): the real Search, its LocalModel, the real curl and the
+# Say and the menus of the application in front, end to end (ADR-0094 D-14; docs/specs/say.md section 5): the real Search and José, his models, the real curl and the
 # real MenuBridge, offscreen, against stand-ins for Ollama (search_say.d/ollama.py) and for the menu bridge (search_menu.d/bridge.py). search_say_menu.d/probe.qml
 # says sentences and runs one; then what each stand-in got is read: the menus went to the model only when the closed list had nothing, or a place for the window in
 # front, and one choice reached the application. No model passed over menus yet (`Say.MENUS_PASSED`): the stand-in's name is put in a copy of Say.js for this, and a

@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -34,10 +34,12 @@ programme qui y répond ne tient aucun journal.
 - **Image du jour** : Wikimedia Commons ou la NASA voient quelle image est demandée.
 - **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
 - **Demander à José, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
-  ordinateur et avec votre propre compte. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre
-  installation. Grassfield ne garde ni la question ni la réponse. Leurs propres règles de confidentialité s'appliquent.
+  ordinateur et avec votre propre compte. Les questions d'avant de la même conversation partent avec eux, avec leurs réponses, quand elles
+  étaient allées à cette même société : le panneau de José dit combien. Un texte que vous lui donnez avec une question ne part qu'après vous
+  avoir été montré en entier. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre installation. Leurs
+  propres règles de confidentialité s'appliquent.
 - **Demander à José, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
-  SSH vers un autre ordinateur, la question passe par lui : la recherche nomme alors ce programme avant que vous demandiez.
+  SSH vers un autre ordinateur, la question passe par lui : José nomme alors ce programme avant que vous demandiez.
 - **Usage des agents** : toutes les quinze minutes, un programme d'Omarchy demande à chaque service d'IA que vous utilisez ce qui reste de
   votre abonnement. Pour cela, il lit les identifiants et les clés que les outils de ces services gardent sur votre ordinateur, et envoie
   chacun à son propre service.
@@ -54,6 +56,8 @@ programme qui y répond ne tient aucun journal.
 
 Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à votre compte ; Grassfield ne les chiffre pas lui-même.
 
+- **Ce que vous dites à José** : jamais sur le disque. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
+  session se termine.
 - **Notifications** : les 200 dernières, sept jours au plus, avec leur texte. Le texte des notifications venues de votre téléphone n'est
   jamais écrit : seulement l'app, le nom du téléphone et l'heure. Réglages > Notifications permet un jour, ou rien du tout.
 - **Historique du presse-papiers** : éteint d'origine. Une fois activé, il reste en mémoire, sauf si vous choisissez de le garder sur le

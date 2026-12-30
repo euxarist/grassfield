@@ -605,6 +605,11 @@ stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a t
 (primary) at its end, at most `ongoing.callCapsuleMaxWidth` 400 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
 
+**José** (ADR-0113, owner decision Q-177; `docs/specs/jose.md`). A word in the bar, not a glyph: the system's AI has a name and no face, no orb, no gradient, no sparkle. Its sign is the horizon line under the
+name (12.22), which moves while an answer is awaited; a word always says the same. Its panel is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most
+`jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. It hangs under the name and grows downwards, so the question stays in place while the answer comes; the field, its line and the buttons of the last answer never
+scroll away. Notification banners stand `jose.bannerGap` 6 under it.
+
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
 symbols on a Mac keyboard, text on a PC). Fewer icons: only where the icon is the content (open with, share). The menu bar's menus

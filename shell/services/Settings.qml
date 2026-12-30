@@ -256,6 +256,7 @@ Singleton {
     readonly property bool menubarShowCalm: store.menubarShowCalm
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
     readonly property bool menubarShowWorldClock: store.menubarShowWorldClock
+    readonly property bool menubarShowJose: store.menubarShowJose
     readonly property var menubarWorldClockZones: store.menubarWorldClockZones
     readonly property bool menubarShowSystemStats: store.menubarShowSystemStats
     readonly property bool menubarShowDesktop: store.menubarShowDesktop

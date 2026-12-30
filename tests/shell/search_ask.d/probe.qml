@@ -1,11 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import qs.jose
 import qs.search
 import qs.services
 import Grassfield.Ui
 
-// Ask on the REAL Search, its LocalModel and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
+// Ask on the REAL Search and José, his models and curl, against tests/shell/search_ask.d/ollama.py (tests/shell/search_ask.sh runs it and
 // reads what the servers saw). Prints "search-ask: PASS" or the failures.
 ShellRoot {
     id: root
@@ -46,7 +47,7 @@ ShellRoot {
             const u = root.until ?? {cond: () => false};
             if (++root.ticks > 400) {
                 root.until = null;
-                root.check("waited in vain for " + root.waited + " (" + JSON.stringify(search.detail) + ")", false);
+                root.check("waited in vain for " + root.waited + " (" + JSON.stringify(Jose.last) + " " + JSON.stringify(search.detail) + ")", false);
                 root.finish();
             } else if (u.cond()) {
                 root.until = null;
@@ -61,9 +62,13 @@ ShellRoot {
         showApps: false
         showDocuments: false
         showRecents: false
+        // As shell.qml does.
+        onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
     }
 
-    // Asks `text` through the row, as a click does.
+    readonly property var last: Jose.last
+
+    // Asks `text` through the row, as a click does: José opens with it.
     function ask(text: string): void {
         if (!search.open)
             search.show("");
@@ -72,10 +77,25 @@ ShellRoot {
     }
 
     function ended(): bool {
-        return search.detail !== null && search.detail.state !== "waiting";
+        return root.last !== null && root.last.state !== "waiting";
     }
 
     function ids(): string {
+        return root.last.actions.map(a => a.id).join(" ");
+    }
+
+    // A button, once the time to read is over.
+    function press(id: string): void {
+        Jose.since = 0;
+        Jose.run(id);
+    }
+
+    // The same for a view of Search (a command on a text, the text of the screen).
+    function viewed(): bool {
+        return search.detail !== null && search.detail.state !== "waiting";
+    }
+
+    function viewIds(): string {
         return search.detail.actions.map(a => a.id).join(" ");
     }
 
@@ -90,18 +110,22 @@ ShellRoot {
                 search.screenText.entries.length === 2 && search.screenText.entries.every(e => /Through ssh, with (test|vision):1b/.test(e.subtitle)));
             search.panelWidth = 320;
             ask("a text that fits in a panel, but not in one so narrow");
-            check("the width is the panel's", search.detail.state === "done" && ids() === "send");
+            check("the width is the panel's: " + Jose.draft, root.last === null && Jose.draft === "a text that fits in a panel, but not in one so narrow");
             search.panelWidth = Tokens.searchWidth;
+            search.show("");
             check("a long question about a picture is shown first, with the model that reads pictures", search.readFirst(root.long, () => {}, true) && search.detail.message.startsWith("Through ssh, with vision:1b."));
             search.setQuery("summarize " + root.long);
             search.activate(search.items.find(i => i.kind === "text"), false);
-            check("a text command on a long text shows it whole first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(ids()));
+            check("a text command on a long text shows it whole first", search.detail.state === "done" && search.detail.text === root.long && /^send-/.test(viewIds()));
             ask(root.long);
-            check("so does a long question: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === root.long && ids() === "send"
-                && search.detail.message === "Through ssh, with test:1b. Nothing is sent before you choose Send.");
-            search.runDetailAction("send");
+            check("so does a long question, in the field of José, which says where it goes", root.last === null && Jose.draft === root.long && Jose.place === "Through ssh, with test:1b");
+            Jose.submit();
+            check("the second of two quick Returns does not send it", root.last === null && Jose.draft === root.long);
+            Jose.placeSince = 0;
+            Jose.submit();
+            check("Return sends it: " + JSON.stringify(root.last), root.last.state === "waiting" && Jose.draft === "");
             when("its answer", ended, () => {
-                check("sent when it is chosen", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
+                check("sent when it is chosen", root.last.state === "done" && root.last.place === "Through ssh, with test:1b");
                 ask("turn into socat");
                 when("another program on the port", ended, () => {
                     ask("a short one");
@@ -115,13 +139,16 @@ ShellRoot {
 
     // Another program answers on the port than the one that was named.
     function wentElsewhere(): void {
-        check("nothing went another way than it was said: " + JSON.stringify(search.detail), search.detail.state === "failed" && ids() === "again"
-            && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through socat, with test:1b");
-        search.chooseDetailAction("again");
-        check("the second of two quick Returns does not send it the new way", search.question === null && search.detail.state === "failed");
-        search.runDetailAction("again");
+        check("nothing went another way than it was said: " + JSON.stringify(root.last), root.last.state === "failed" && ids() === "again"
+            && root.last.message === "Nothing was sent, because it would go another way than it was said: Through socat, with test:1b");
+        Jose.since = Date.now();
+        Jose.run("again");
+        check("the second of two quick Returns does not send it the new way", root.last.state === "failed");
+        press("again");
         when("the same question", ended, () => {
-            check("then it goes, and says where", search.detail.state === "done" && search.detail.subtitle === "Through socat, with test:1b");
+            check("then it goes, and says where", root.last.state === "done" && root.last.place === "Through socat, with test:1b");
+            check("without what was said through the other program: " + root.last.turns, root.last.turns === 0);
+            search.show("");
             inAView();
         });
     }
@@ -154,14 +181,14 @@ ShellRoot {
         check("the view says where the text goes: " + search.detail.subtitle, search.detail.subtitle === "Through socat, with test:1b");
         turned("ssh", () => {
             search.runDetailAction(search.detail.actions[0].id);
-            when("the refusal of what an open view sends", ended, () => {
-                check("nor from a view that was open: " + JSON.stringify(search.detail), search.detail.state === "failed" && ids() === "again"
+            when("the refusal of what an open view sends", viewed, () => {
+                check("nor from a view that was open: " + JSON.stringify(search.detail), search.detail.state === "failed" && viewIds() === "again"
                     && search.detail.message === "Nothing was sent, because it would go another way than it was said: Through ssh, with test:1b");
                 check("every open view says the new way: " + JSON.stringify(search.details), search.details.length === 2 && search.details.every(l => l.subtitle === "Through ssh, with test:1b"));
                 search.runDetailAction("again");
-                check("the new way: read whole again first", search.detail.state === "done" && search.detail.text === near && /^send-/.test(ids()));
+                check("the new way: read whole again first", search.detail.state === "done" && search.detail.text === near && /^send-/.test(viewIds()));
                 search.runDetailAction(search.detail.actions[0].id);
-                when("the summary", ended, () => {
+                when("the summary", viewed, () => {
                     check("then it goes", search.detail.state === "done" && search.detail.subtitle === "Through ssh, with test:1b");
                     aboutTheScreen();
                 });
@@ -178,18 +205,17 @@ ShellRoot {
         search.setQuery(root.long);
         search.detailSince = 0; // the text was read
         search.activate(search.items.find(i => i.kind === "about"), false);
-        check("a long question about the screen is shown whole first: " + JSON.stringify(search.detail), search.detail.text === root.long && ids() === "send");
+        check("a long question about the screen is shown whole first: " + JSON.stringify(search.detail), search.detail.text === root.long && viewIds() === "send");
         turned("socat", () => {
             search.runDetailAction("send");
-            when("the refusal of what waited for Send", ended, () => {
+            when("the refusal of what waited for Send", viewed, () => {
                 check("it does not go another way either: " + search.detail.state, search.detail.id === about.answerId && search.detail.state === "failed");
                 search.leaveDetail();
-                check("and the way is said anew beside Send: " + JSON.stringify(search.detail), ids() === "send" && search.detail.subtitle === "Not sent yet"
+                check("and the way is said anew beside Send: " + JSON.stringify(search.detail), viewIds() === "send" && search.detail.subtitle === "Not sent yet"
                     && search.detail.message === "Through socat, with test:1b. Nothing is sent before you choose Send.");
                 search.runDetailAction("send");
-                when("the answer about the screen", ended, () => {
+                when("the answer about the screen", viewed, () => {
                     check("and goes when it is chosen", search.detail.id === about.answerId && search.detail.state === "done");
-                    check("a sentence for the actions too: " + search.detail.title, search.readFirst("open " + root.long, () => {}) && search.detail.text === "open " + root.long && ids() === "send");
                     finish();
                 });
             });
@@ -222,7 +248,7 @@ ShellRoot {
         check("it is not chosen for the person", search.selected === -1);
         check("it does not hide that nothing was found", root.none);
         search.activateSelected(false);
-        check("Return right after typing asks nothing", search.detail === null);
+        check("Return right after typing asks nothing", root.last === null && search.open);
         search.move(1);
         check("Down chooses it", search.selected === 0);
         // An app installed or removed meanwhile makes the rows again, and the choice stays (UA-06).
@@ -233,37 +259,59 @@ ShellRoot {
         search.toggleFilter(search.chips[0] ?? "commands");
         check("a chip shows results only", search.items.every(i => i.kind !== "ask"));
         ask("  what is a lake?  ");
-        check("it waits, with Stop", search.detail.state === "waiting" && ids() === "stop" && search.detail.title === "what is a lake?");
+        check("José opens with it, and Search closes", Jose.open && !search.open);
+        check("it waits, with Stop", root.last.state === "waiting" && ids() === "stop" && root.last.asked === "what is a lake?" && Jose.draft === "" && Jose.phase === "waiting");
         when("an answer", ended, answered);
     }
 
     function answered(): void {
-        check("the whole answer, its marks off: " + search.detail.text, search.detail.text === "Un lac est une étendue d’eau.");
-        check("it is done", search.detail.state === "done");
-        check("and says that a model can be wrong: " + search.detail.message, search.detail.message === "A model can be wrong.");
+        check("the whole answer, its marks off: " + root.last.text, root.last.text === "Un lac est une étendue d’eau.");
+        check("it is done, and seen", root.last.state === "done" && Jose.phase === "");
+        check("and says where it came from, and that a model can be wrong: " + root.last.message, root.last.message === "On this computer, with test:1b. A model can be wrong.");
         check("Copy, and no Paste without a window: " + ids(), ids() === "copy");
-        ask("slow one");
-        when("its first words", () => search.detail.text !== "", () => {
-            check("shown while it goes on", search.detail.state === "waiting" && search.detail.text === "Un lac");
-            search.runDetailAction("stop");
-            check("Stop keeps what came", search.detail.state === "done" && search.detail.text === "Un lac" && search.detail.message !== "" && ids() === "copy again");
-            search.runDetailAction("again");
-            check("Try Again asks the same", search.detail.state === "waiting" && search.detail.title === "slow one" && search.detail.text === "");
-            when("the second try", () => search.detail.text !== "", closing);
+        Jose.draft = "and what is a river?";
+        check("the last answer goes along with the next question", Jose.turns.length === 1);
+        Jose.placeSince = 0;
+        Jose.submit();
+        check("one after the other", Jose.past.length === 1 && Jose.past[0].asked === "what is a lake?" && root.last.turns === 1);
+        when("the next answer", ended, () => {
+            Jose.clear();
+            check("a new conversation keeps nothing of the last one", root.last === null && Jose.past.length === 0 && Jose.turns.length === 0);
+            slow();
         });
     }
 
-    function closing(): void {
-        search.hide();
-        check("closing Search ends the question", search.question === null);
+    function slow(): void {
+        ask("slow one");
+        when("its first words", () => root.last.text !== "", () => {
+            check("shown while it goes on", root.last.state === "waiting" && root.last.text === "Un lac");
+            Jose.run("stop");
+            check("Stop keeps what came", root.last.state === "done" && root.last.text === "Un lac" && root.last.message === "Stopped" && ids() === "copy again");
+            press("again");
+            check("Try Again asks the same", root.last.state === "waiting" && root.last.asked === "slow one" && root.last.text === "");
+            when("the second try", () => root.last.text !== "", folding);
+        });
+    }
+
+    // Folded, José goes on, and the menu bar says when he is done.
+    function folding(): void {
+        Popups.close();
+        check("folding the panel does not end the question", root.last.state === "waiting" && Jose.phase === "waiting");
+        Jose.stop();
+        check("the end of an answer nobody saw is said by his name", Jose.phase === "ready");
+        Jose.show();
+        check("and opening him sees it", Jose.phase === "");
+        // Another question ends the one that goes on.
+        Jose.clear();
         ask("slow two");
-        when("words before a new query", () => search.detail.text !== "", () => {
-            search.setQuery("slow twos");
-            check("typing ends it", search.question === null && search.detail === null);
+        when("words before a new conversation", () => root.last.text !== "", () => {
+            Jose.clear();
+            check("a new conversation ends it", root.last === null && !Jose.waiting);
             ask("slow three");
-            when("words before a lock", () => search.detail.text !== "", () => {
-                search.closeForLock();
-                check("a lock ends it and forgets it", search.question === null && search.detail === null && search.askedText === "" && search.query === "");
+            when("words before a lock", () => root.last.text !== "", () => {
+                Jose.lockChanged(true);
+                check("a lock ends the answer and keeps what came: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text === "Un lac" && root.last.message === "Stopped when the screen was locked" && Jose.phase === "");
+                Jose.clear();
                 ask("redirect me");
                 when("the end of a redirect", ended, redirected);
             });
@@ -271,13 +319,14 @@ ShellRoot {
     }
 
     function redirected(): void {
-        check("a redirect is no answer", search.detail.state === "failed" && search.detail.text === "" && ids() === "again");
+        check("a redirect is no answer", root.last.state === "failed" && root.last.text === "" && ids() === "again");
         ask("memory please");
         when("an error", ended, () => {
-            check("the reason in our words: " + search.detail.message, search.detail.state === "failed" && search.detail.message.indexOf("memory") >= 0 && search.detail.message.indexOf("GiB") < 0);
+            check("the reason in our words: " + root.last.message, root.last.state === "failed" && root.last.message.indexOf("memory") >= 0 && root.last.message.indexOf("GiB") < 0);
+            check("what failed does not go along", Jose.turns.length === 0);
             ask("cut here");
             when("an interruption", ended, () => {
-                check("what came is kept", search.detail.state === "failed" && search.detail.text === "Un lac" && ids() === "copy again");
+                check("what came is kept", root.last.state === "failed" && root.last.text === "Un lac" && ids() === "copy again");
                 reasoning();
             });
         });
@@ -287,15 +336,16 @@ ShellRoot {
     function reasoning(): void {
         ask("reason about a lake");
         when("an answer without a reasoning", ended, () => {
-            check("it answers at once: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === "Un lac est une étendue d’eau." && ids() === "copy");
+            check("it answers at once: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text === "Un lac est une étendue d’eau." && ids() === "copy");
+            Jose.clear();
             ask("never stops reasoning");
             when("the end of a reasoning", ended, () => {
-                check("no answer is said as none, not as the start of one: " + JSON.stringify(search.detail), search.detail.state === "failed" && search.detail.text === ""
-                    && search.detail.message === "The model gave no answer" && ids() === "again");
+                check("no answer is said as none, not as the start of one: " + JSON.stringify(root.last), root.last.state === "failed" && root.last.text === ""
+                    && root.last.message === "The model gave no answer" && ids() === "again");
                 ask("a tale of a lake");
                 when("an answer that fills the room", ended, () => {
-                    check("the start of an answer is said as one: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === "Un lac sans"
-                        && search.detail.message === "The answer is too long: this is its start" && ids() === "copy");
+                    check("the start of an answer is said as one: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text === "Un lac sans"
+                        && root.last.message === "The answer is too long: this is its start" && ids() === "copy");
                     turnedOff();
                 });
             });
@@ -304,6 +354,7 @@ ShellRoot {
 
     function turnedOff(): void {
         search.localModel.enabled = false;
+        search.show("");
         search.setQuery("zqx off");
         check("turned off: no row", root.rows.length === 0);
         check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b","other":false,"omarchy":false,"by":""}');

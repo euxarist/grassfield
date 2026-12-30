@@ -5,26 +5,27 @@ import Grassfield.Ui
 import "Say.js" as Logic
 import "Steps.js" as StepsJs
 
-// Say (ADR-0094 D-10; docs/specs/say.md): a sentence becomes a list of actions of the closed list. The model of this computer chooses the
-// names; this checks them, finds the apps, and shows the list beside the results. Only the person runs it, and Undo All puts it back.
+// Say (ADR-0094 D-10; docs/specs/say.md): a sentence becomes a list of actions of the closed list. The model chooses the
+// names; this checks them, finds the apps, and shows the list. Only the person runs it, and Undo All puts it back.
 // With a model that passed over menus (none yet), a sentence the list has nothing for looks for one command of the application in front (D-14): the model chooses
 // among those, and it is shown and run in the same way.
-// Search shows the level and puts the request to the model.
+// José shows the level and puts the request to the model (shell/jose/Jose.qml).
 Scope {
     id: root
 
-    // Search opens the level `shown` and changes it with `changed` (Search.openDetail, updateDetail).
+    // José opens the level `shown` and changes it with `changed`.
     signal shown(level: var)
     signal changed(patch: var)
-    // `request` ({text, body}) goes to the model; what it answers comes back through `answered`.
+    // `request` ({kind (Models.js), text, body}) goes to the model; what it answers comes back through `answered`.
     signal asked(request: var)
     // Buttons: Done, Ask (the sentence, as a question), Keep….
     signal left
     signal question(text: string)
     signal keep(text: string)
 
-    // The model's name, "" when there is none, and where a sentence goes, in words.
+    // The model's name, "" when there is none, the service that is asked in its place ("" for none), and where a sentence goes, in words.
     property string model: ""
+    property string service: ""
     property string place: ""
     // Search's records of the apps and of the pages of Settings, the window Search opened over ("" for none), and a step in words
     // (BuiltinCommands.describe).
@@ -40,7 +41,7 @@ Scope {
 
     readonly property string levelId: "say"
     // Only with a model that passed (docs/specs/say.md section 3).
-    readonly property bool offered: Logic.passed(root.model)
+    readonly property bool offered: root.service !== "" ? Logic.servicePassed(root.service) : Logic.passed(root.model)
     // What "louder" adds: two presses of the volume key.
     readonly property int louder: 10
 
@@ -59,7 +60,6 @@ Scope {
 
     // In a binding, not in the functions: a function reached from a button of Grassfield.Ui would look its texts up in that file's context.
     readonly property var words: ({
-            row: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet"),
             choosing: qsTr("Choosing the actions…"),
             looking: qsTr("Looking in the menus of %1…", "%1: an app"),
             lookingFront: qsTr("Looking in the menus of the app in front…"),
@@ -78,13 +78,14 @@ Scope {
             someDone: qsTr("Not all of it could be done."),
             undone: qsTr("Undone, except what you changed since."),
             tooLate: qsTr("This can’t be undone any more."),
-            no: qsTr("Search can’t do all of this. It sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows."),
-            noMenu: qsTr("Search can’t do all of this, and no single command in the menus of %1 does."),
-            noMenuFront: qsTr("Search can’t do all of this, and no single command in the menus of the app in front does."),
+            no: qsTr("José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows."),
+            noMenu: qsTr("José can’t do all of this, and no single command in the menus of %1 does."),
+            noMenuFront: qsTr("José can’t do all of this, and no single command in the menus of the app in front does."),
             place: qsTr("%1: %2", "%1: an app, %2: the place of a command in its menus, for example Edit › Find"),
             turnsOff: qsTr("It is on now: running this turns it off."),
             turnsOn: qsTr("It is off now: running this turns it on."),
             inUse: qsTr("It is already the one in use."),
+            chosen: qsTr("Chosen in the menus of the app."),
             bad: qsTr("The model’s answer can’t be used, so nothing was run."),
             forGood: qsTr("%1 (can’t be undone)", "%1: an action, for example Open Files"),
             failed: qsTr("%1 (could not be done)", "%1: an action"),
@@ -96,22 +97,21 @@ Scope {
             several: qsTr("“%1” can be several apps: %2")
         })
 
-    // The row of `text` in Search, null when it is not a request.
-    function row(text: string): var {
-        const sentence = root.offered ? Logic.asked(text) : "";
-        return sentence === "" ? null : {kind: "say", key: "say", title: sentence, subtitle: root.words.row.arg(root.place), glyph: "list"};
+    // Whether `text` is a request that can become a list.
+    function wants(text: string): bool {
+        return root.offered && Logic.asked(text) !== "";
     }
 
     // ---- from the sentence to the list ----------------------------------------------------------------------------------------------
 
     // Only from the row, which shows the sentence, and from Try Again.
     function start(text: string): void {
-        if (!root.offered || Logic.sentence(text) === "" || SessionState.refuses("search"))
+        if (!root.offered || Logic.sentence(text) === "" || SessionState.refuses("jose"))
             return;
         root.forget();
         root.shown({id: root.levelId, title: text, subtitle: root.place, state: "waiting", message: root.words.choosing, actions: [{id: "stop", text: root.words.stop}]});
         root.sentence = text;
-        root.asked({text: text, body: Logic.body(root.model, text)});
+        root.asked(root.service !== "" ? {kind: "typed", text: Logic.serviceText(text)} : {kind: "typed", text: text, body: Logic.body(root.model, text)});
     }
 
     // The model's answer ended: `how` as LocalModel.js says it, `told` in a sentence.
@@ -123,7 +123,7 @@ Scope {
             root.changed({state: how === "stopped" ? "done" : "failed", message: told, actions: [{id: "again", text: root.words.again}]});
             return;
         }
-        let r = how !== "done" ? {bad: "too long"} : among.length > 0 ? Logic.readMenu(answer, among) : Logic.read(answer);
+        let r = how !== "done" ? {bad: "too long"} : among.length > 0 ? Logic.readMenu(answer, among) : Logic.read(root.service !== "" ? Logic.unfenced(answer) : answer);
         if (r.command !== undefined) {
             root.offer(r.command);
             return;
@@ -150,13 +150,13 @@ Scope {
     // The same model looks for the sentence in the menus (Say.js `looksInMenus`); `instead`: what the closed list has for it, null for nothing. False when there
     // are no menus to look in, or when the model did not pass over menus.
     function look(instead: var): bool {
-        const among = Logic.menusPassed(root.model) ? Logic.menuLines(root.menuCommands) : [];
+        const among = root.service === "" && Logic.menusPassed(root.model) ? Logic.menuLines(root.menuCommands) : [];
         if (among.length === 0)
             return false;
         root.among = among;
         root.instead = instead;
         root.changed({message: root.menuApp !== "" ? root.words.looking.arg(root.menuApp) : root.words.lookingFront});
-        root.asked({text: root.sentence, body: Logic.menuBody(root.model, root.sentence, among)});
+        root.asked({kind: "menus", text: root.sentence, body: Logic.menuBody(root.model, root.sentence, among)});
         return true;
     }
 
@@ -226,16 +226,18 @@ Scope {
         const steps = root.list;
         const command = root.command;
         const shownFor = Date.now() - root.since;
-        if (steps.length === 0 && command === null || shownFor >= 0 && shownFor < Tokens.panelAlertArmMs || SessionState.refuses("search"))
+        if (steps.length === 0 && command === null || shownFor >= 0 && shownFor < Tokens.panelAlertArmMs || SessionState.refuses("jose"))
             return;
         if (command !== null) {
-            // Its menu may have changed since: it is then refused. Else Search closes, for the application to have the keyboard.
+            // Its menu may have changed since: it is then refused. Else the panel folds, for the application to have the keyboard.
             root.command = null;
             const refused = root.choose(command);
-            if (refused === "")
+            if (refused === "") {
+                root.changed({message: root.words.chosen, actions: []});
                 root.left();
-            else
+            } else {
                 root.changed({state: "failed", message: refused, actions: [{id: "again", text: root.words.again}]});
+            }
             return;
         }
         // The apps and the windows may have changed since: the list is shown again, with what is missing.

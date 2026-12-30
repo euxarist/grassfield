@@ -506,7 +506,7 @@ TestCase {
         const text = "what's \"a lake\"?\n$(id) é";
         const a = asked("llama3.2:3b", text);
         compare(streams.length, 1);
-        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: text, stream: true, truncate: false, shift: false}, "the model, the text, nothing else");
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: text, stream: true, truncate: false, shift: false, options: {num_batch: LocalModel.BATCH}}, "the model, the text, nothing else");
         const argv = streams[0].argv;
         compare(argv[0], "curl");
         compare(argv[1], "-q", "first, or the person's curlrc is read");
@@ -537,7 +537,7 @@ TestCase {
         const d = detector();
         detectNow(d);
         d.ask({model: "llama3.2:3b", text: "hot", quick: true}, {piece: () => {}, end: () => {}});
-        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: "hot", stream: true, truncate: false, shift: false, think: false});
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: "hot", stream: true, truncate: false, shift: false, think: false, options: {num_batch: LocalModel.BATCH}});
     }
 
     // A long text asks for the room it needs; an answer that ran out of it says so, and so does a text that never had it.
@@ -546,7 +546,7 @@ TestCase {
         detectNow(d);
         const ends = [];
         d.ask({model: "llama3.2:3b", text: "long", quick: true, room: 8192}, {piece: () => {}, end: why => ends.push(why)});
-        compare(JSON.parse(streams[0].input).options, {num_ctx: 8192});
+        compare(JSON.parse(streams[0].input).options, {num_batch: LocalModel.BATCH, num_ctx: 8192});
         streams[0].line(JSON.stringify({response: "", done: true, done_reason: "length"}));
         compare(ends, ["long"]);
         compare(LocalModel.askFailure("request (15204 tokens) exceeds the available context size (512 tokens), try increasing it"), "room");
@@ -562,13 +562,13 @@ TestCase {
             s.line(JSON.stringify({response: "x", done: true}));
             return JSON.parse(s.input).options;
         };
-        compare(ask({room: 8192}), {num_ctx: 8192});
-        compare(ask({}), {num_ctx: 8192});
-        compare(ask({room: 4096}), {num_ctx: 8192}, "less is needed: nothing is loaded again");
-        compare(ask({room: 16384}), {num_ctx: 16384});
-        compare(ask({body: JSON.stringify({model: "llama3.2:3b", prompt: "t", options: {seed: 1}})}), {seed: 1, num_ctx: 16384}, "a request of another form too");
+        compare(ask({room: 8192}), {num_batch: LocalModel.BATCH, num_ctx: 8192});
+        compare(ask({}), {num_batch: LocalModel.BATCH, num_ctx: 8192});
+        compare(ask({room: 4096}), {num_batch: LocalModel.BATCH, num_ctx: 8192}, "less is needed: nothing is loaded again");
+        compare(ask({room: 16384}), {num_batch: LocalModel.BATCH, num_ctx: 16384});
+        compare(ask({body: JSON.stringify({model: "llama3.2:3b", prompt: "t", options: {seed: 1}})}), {seed: 1, num_batch: LocalModel.BATCH, num_ctx: 16384}, "a request of another form too");
         clock += LocalModel.LOADED_MS;
-        compare(ask({}), undefined, "Ollama let it go");
+        compare(ask({}), {num_batch: LocalModel.BATCH}, "Ollama let it go");
     }
 
     // The fixed instruction goes with a question of the person's, and with nothing else (Q-181).
@@ -588,7 +588,7 @@ TestCase {
         const argv = streams[0].argv;
         compare(argv[argv.length - 1], "http://127.0.0.1:11434/api/chat");
         compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", messages: [{role: "system", content: LocalModel.BRIEF}, {role: "user", content: "a"}, {role: "assistant", content: "b"},
-            {role: "user", content: "and there?"}], stream: true, truncate: false, shift: false, think: false});
+            {role: "user", content: "and there?"}], stream: true, truncate: false, shift: false, think: false, options: {num_batch: LocalModel.BATCH}});
         streams[0].line(JSON.stringify({message: {role: "assistant", content: "yes"}, done: false}));
         streams[0].line(JSON.stringify({message: {role: "assistant", content: ""}, done: true}));
         compare(text, "yes");

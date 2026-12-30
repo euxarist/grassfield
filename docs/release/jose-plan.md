@@ -20,7 +20,7 @@ l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni
 
 ## 2. L'interface de José
 
-Aujourd'hui, tout se passe dans la Recherche. La fermer arrête la réponse, il n'y a pas de question de suite, et la voix n'a nulle part où montrer ce qu'elle a compris.
+Avant ce lot, tout se passait dans la Recherche. La fermer arrêtait la réponse, il n'y avait pas de question de suite, et la voix n'avait nulle part où montrer ce qu'elle avait compris.
 José reçoit donc un endroit à lui (Q-177), dessiné dans le canevas « José, le panneau » :
 
 - **Son nom dans la barre de menus**, à droite, avec les éléments d'état. Un mot, pas une icône. Un clic ouvre le panneau, un autre le ferme. Réglages permet de
@@ -56,7 +56,7 @@ elle dit **quoi**, jamais **comment** : la forme et les limites sont celles de G
 | Besoin | José aujourd'hui | Ce qu'on ajoute | La limite |
 |---|---|---|---|
 | Poser une question | Oui, avec Ollama, Claude ou Codex | Le panneau | La destination est écrite |
-| Continuer la conversation | Non | La question de suite, en mémoire | Garder l'historique : au choix, 7 jours, sur l'ordinateur |
+| Continuer la conversation | Oui, en mémoire, dans son panneau | Rien de plus avant la 1.0 | Garder l'historique : au choix, 7 jours, sur l'ordinateur |
 | Partir d'un texte sélectionné | Non, il faut le copier | Une touche, dans toutes les apps | Montré en entier avant l'envoi |
 | Comprendre l'écran | Une zone que la personne dessine | La fenêtre active, à la demande | Une image à la fois, montrée avant |
 | Agir sur le système | Apparence, son, Calme, Éclairage nocturne, médias, fenêtres, ouvrir une app | Claude et Codex pour Dire, s'ils passent la mesure | Liste montrée avant, Tout annuler |
@@ -79,25 +79,25 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | 1 | Demander répond tout de suite, et le bon modèle est pris (IA-01, IA-03, IA-04) | les essais jouent un modèle qui raisonne | fait ; reste la relecture R12 |
 | 2 | José a son nom (Q-175) | la Recherche, Réglages et la page de confidentialité le disent | fait ; restent les captures |
 | 3 | La dictée d'Omarchy 4.6 (IA-02) | une phrase dictée arrive dans la Recherche sur un Omarchy neuf | corrigé ; reste l'essai avec un micro, sur la machine du propriétaire |
-| 4 | Claude et Codex mesurés pour « Dire à José » | 100 phrases par service, avec le temps de réponse, sur la machine du propriétaire | à faire |
-| 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | à faire, IA-07 compris (Q-181) |
+| 4 | Claude et Codex mesurés pour « Dire à José » | 100 phrases par service, avec le temps de réponse, sur la machine du propriétaire | l'outil est prêt (`scripts/dev/say-score.sh claude` ou `codex`) ; reste à le lancer sur la machine du propriétaire. D'ici là, José ne fait rien faire à un service |
+| 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | fait, IA-07 compris (Q-181) ; IA-05 n'est pas essayé avec un vrai compte |
 | 6 | La maquette du panneau : écrire, parler, attendre, répondre, proposer des actions, échouer | le propriétaire l'accepte, en clair et en sombre, à 1366 × 768 | place choisie (Q-177), et les huit états dessinés sous la barre ; restent le contraste renforcé et le mouvement réduit |
 
 **Ensuite**, construire :
 
-| # | Étape | Finie quand |
-|---|---|---|
-| 7 | **L'ADR et le socle** : ce que le § 2 modifie, puis le chemin commun entre les apps et le modèle, et chaque service qui s'éteint d'un seul endroit | un service éteint disparaît partout, et le reste marche |
-| 8a | **José dans la barre de menus** : son nom, ses états, le réglage pour l'enlever | la barre tient à 1366 × 768 en français ; la ligne ne coûte rien au repos (P1) |
-| 8b | **Le panneau**, au clavier, avec les huit états de la maquette | 95 % des ouvertures en 300 ms, comme la Recherche (Q-166) ; lecteur d'écran, contraste renforcé et mouvement réduit essayés |
-| 8c | **Réduire et reprendre** : la réponse continue, les bannières passent dessous, plein écran, plusieurs écrans | chaque cas du § 2 a son essai |
-| 8d | **La question de suite**, en mémoire seulement | un bouton l'efface, et la fin de la session aussi ; les questions d'avant partent avec la nouvelle, et c'est écrit |
-| 9 | **Le texte sélectionné et la touche pour parler** | la liste des apps essayées est écrite, avec celles où cela ne marche pas |
-| 10 | **Fichiers, la Visionneuse, le Terminal** : interroger, résumer, expliquer une erreur, écrire une commande sans la lancer | aucune commande n'est lancée sans la personne |
-| 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle |
-| 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête |
-| 13 | **La réponse à voix haute** | une voix française et une anglaise, locales |
-| 14 | **Les affaires de la personne** : Messages, Mémos, Le Fil, puis l'agenda | rien ne quitte l'ordinateur ; relecture de sécurité dédiée |
+| # | Étape | Finie quand | État |
+|---|---|---|---|
+| 7 | **L'ADR et le socle** : ce que le § 2 modifie, puis le chemin commun entre les apps et le modèle, et chaque service qui s'éteint d'un seul endroit | un service éteint disparaît partout, et le reste marche | construit et essayé (`docs/specs/jose.md` § 3) ; reste la relecture R12 |
+| 8a | **José dans la barre de menus** : son nom, ses états, le réglage pour l'enlever | la barre tient à 1366 × 768 en français ; la ligne ne coûte rien au repos (P1) | construit ; reste à le voir sur un vrai écran |
+| 8b | **Le panneau**, au clavier, avec les huit états de la maquette | 95 % des ouvertures en 300 ms, comme la Recherche (Q-166) ; lecteur d'écran, contraste renforcé et mouvement réduit essayés | construit, dessiné dans ses neuf états en clair, en sombre et en français ; restent la vitesse, le lecteur d'écran et le contraste renforcé sur une vraie session |
+| 8c | **Réduire et reprendre** : la réponse continue, les bannières passent dessous, plein écran, plusieurs écrans | chaque cas du § 2 a son essai | construit ; plein écran et plusieurs écrans restent à voir sur une vraie session |
+| 8d | **La question de suite**, en mémoire seulement | un bouton l'efface, et la fin de la session aussi ; les questions d'avant partent avec la nouvelle, et c'est écrit | construit et essayé |
+| 9 | **Le texte sélectionné et la touche pour parler** | la liste des apps essayées est écrite, avec celles où cela ne marche pas | |
+| 10 | **Fichiers, la Visionneuse, le Terminal** : interroger, résumer, expliquer une erreur, écrire une commande sans la lancer | aucune commande n'est lancée sans la personne | |
+| 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle | |
+| 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête | |
+| 13 | **La réponse à voix haute** | une voix française et une anglaise, locales | |
+| 14 | **Les affaires de la personne** : Messages, Mémos, Le Fil, puis l'agenda | rien ne quitte l'ordinateur ; relecture de sécurité dédiée | |
 
 **Ce que cela coûte.** La 1.0 sort plus tard : la journée de preuve, les mesures de vitesse et les essais sur du matériel viennent après l'étape 14, ou après la dernière
 étape gardée. L'agenda demande une app et un compte que Grassfield n'a pas : c'est la partie la plus longue, et la première à laisser de côté si le temps manque.

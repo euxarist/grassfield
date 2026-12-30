@@ -65,7 +65,8 @@ def handler(name):
         do_CONNECT = do_GET
 
         def chunk(self, response, done=False, **more):
-            data = (json.dumps({"model": "test:1b", "response": response, "done": done, **more}, ensure_ascii=False) + "\n").encode()
+            said = {"message": {"role": "assistant", "content": response}} if self.path == "/api/chat" else {"response": response}
+            data = (json.dumps({"model": "test:1b", **said, "done": done, **more}, ensure_ascii=False) + "\n").encode()
             self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
             self.wfile.flush()
 
@@ -97,7 +98,8 @@ def handler(name):
                 self.wfile.write(b"0\r\n\r\n")
                 return
             asked = json.loads(body)
-            prompt = asked.get("prompt", "")
+            # A question that follows others is in the last of them (/api/chat).
+            prompt = asked["messages"][-1]["content"] if "messages" in asked else asked.get("prompt", "")
             if prompt.startswith("never stops") or "Sphinx" in body or prompt.startswith("reason") and asked.get("think") is not False:
                 for word in ("The person", " wants", " a lake."):
                     self.chunk("", thinking=word)

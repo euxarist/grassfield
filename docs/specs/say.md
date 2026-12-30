@@ -1,6 +1,6 @@
 # Say
 
-ADR-0094 D-10: a sentence in Search ("work mode: dark, Calm, Files on the left") becomes a list of actions from a closed list. Search shows
+ADR-0094 D-10: a sentence told to José, in his panel or in Search ("work mode: dark, Calm, Files on the left"), becomes a list of actions from a closed list. José shows
 them, Return runs them, Undo All puts back what was there. This page says what a local model is asked, how its answer is read, and how a
 model is measured, then what the person sees. The actions and Undo All are section 3.9 of `docs/specs/command-palette.md`.
 
@@ -10,7 +10,8 @@ model is measured, then what the person sees. The actions and Undo All are secti
   of the actions, their values and a few examples. **Nothing of this computer is in the request**: no installed app, open window, file or
   state. The tests compare whole bodies.
 - **`format`** is a JSON schema (`Say.schema`): the server holds the model to the names and values of the list. `think` is off, the
-  temperature is 0 and the seed fixed: the same sentence gives the same answer.
+  temperature is 0 and the seed fixed: the same sentence gives the same answer. `options.num_batch` is 128 (`LocalModel.js` `BATCH`): Ollama then keeps more of the request from one sentence to the next
+  (audit IA-06): on the bench below a sentence went from 11 to 32 s to about 6 s, and the 100 sentences gave the same score.
 
 The answer is `{"possible": true, "actions": [{"action", "value"}, …]}`; `place`, `arrange` and `minimize` also carry `app`, the person's own
 word for it, or `""` for the window in front. Some words are the model's, not the list's, because small models read them better; `Say.read` gives
@@ -37,7 +38,11 @@ with 95.** An answer outside the list counts as wrong; it cannot run, by section
 scripts/dev/say-score.sh MODEL      # a name of `ollama list`
 ```
 
-The tool sends the sentences to the Ollama of this computer with the very request and the very checks of Search, prints each sentence as
+**Claude and Codex have the same measure**: `scripts/dev/say-score.sh claude` or `codex`, on the computer of a person who is signed in, sends the 100 sentences through `grassfield-ask` with the closed list written in the
+text, since a service cannot be held to a form. Its answer may stand in a code fence (`Say.unfenced`) and is checked as any other. `Say.SERVICES_PASSED` names the services that passed. **It is empty**: until the owner has run it, José
+offers no service to do things, only to answer.
+
+The tool sends the sentences to the Ollama of this computer with the very request and the very checks of José, prints each sentence as
 it is answered and one `RESULT` line, and changes nothing. It exits 0 when the model passes, 1 when it does not, 2 on an error.
 `tests/shell/say_score.sh` tests it against a stand-in for Ollama.
 
@@ -45,12 +50,12 @@ it is answered and one `RESULT` line, and changes nothing. It exits 0 when the m
 (`SAY_SENTENCES=tests/fixtures/say/practice.json`). Change `Say.INSTRUCTIONS` with those, then run the 100 once: a request adjusted to the
 sentences it is measured on measures nothing. A change of the request, or of the form, asks for a new measure of every model below.
 
-### Results (2026-12-26)
+### Results (2026-12-26, Qwen again on 2026-12-30)
 Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 4-bit weights. One run of the 100 with the request as it is now.
 
 | Model | English (50) | French (50) | All | Passes | Median time | The 40 fresh sentences |
 |---|---|---|---|---|---|---|
-| **Qwen 3.5 4B** | 49 | 47 | **96** | **yes** | 9.1 s | 39 |
+| **Qwen 3.5 4B** | 49 | 47 | **96** | **yes** | 6.2 s (9.1 s before `num_batch`) | 39 |
 | Gemma 4 E2B | 47 | 43 | 90 | no | 1.7 s | 36 |
 | Ministral 3 3B | 44 | 41 | 85 | no | 2.6 s | not run |
 
@@ -62,30 +67,31 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
   (`tests/fixtures/say/fresh.json`), and run once: 39.
 - **To do before the release:** the same measure on a real computer with the model of Ollama's own library, `qwen3.5:4b`. The file measured here is the
   same model at the same precision (Q4_K_M) from another source, since that library could not be reached. The time counts too: 9 s on a processor
-  alone is long, and a graphics card should bring it down.
+  alone is long, and a graphics card should bring it down. The two others were not measured again with `num_batch`: neither had passed.
 
-## 4. In Search (`shell/search/Say.qml`)
-- **The row.** Group "Tell José" (Q-175; the id stays `say`), just before Ask, only with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
+## 4. What the person sees (`shell/search/Say.qml`, `shell/jose/`)
+- **In Search, the row.** Group "Tell José" (Q-175; the id stays `say`), just before Ask, only with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
   person's, one that passed is the model Search uses) and while Settings >
   Search shows System Commands. The query has two words or more, does not end with a question mark, and is not already a text command or the
   diagnosis. Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
-  chosen for the person: ↓ then Return, or a click.
-- **The list.** The detail view shows a line for each action, in the words of its command, and "Nothing has changed yet." A line that cannot
+  chosen for the person: ↓ then Return, or a click. It opens José's panel with the sentence (`docs/specs/jose.md`).
+- **In José's panel**, a sentence that would have this row shows Show Actions first, then Ask.
+- **The list.** The panel shows a line for each action, in the words of its command, and "Nothing has changed yet." A line that cannot
   be undone (an app or a page that opens, another track) says so there, before anything runs.
 - **All of it, or none of it.** An app that is not there, a word that can be several apps, no window in front, or a thing this computer does not
   have now: the line says so and there is no Run.
 - **Run** is what Return does, once the list has been there for `panel.alertArmMs`, and never from a key held down: a Return meant for something
   else runs nothing. Just before, the apps and the windows are looked for again; when one is gone the list is shown again with what is missing.
-- **Then** Search stays open and says what was done, a line for each action, with **Done** (Return, so that a second Return cannot undo the
+- **Then** the panel stays open and says what was done, a line for each action, with **Done** (Return, so that a second Return cannot undo the
   first), **Undo All** ("Undo" for one action) and **Keep…** (`docs/specs/keep.md`; the name starts with what stands before a colon in the
   sentence). Undo and Keep are about this list only: when another one ran since, they do nothing, and Undo says so.
 - **What it cannot do** is said in one sentence, with Ask, which puts the same sentence to the model as a question. (A model that passed over menus would first
   look there: section 5. None did.)
-- **It ends** like Ask, with Stop, a new query, its view closed, Search closed and the lock; a list that already runs goes on. Nothing is kept,
+- **It ends** with Stop, New Conversation, another sentence and the lock; a list that already runs goes on, and so does one that is awaited while the panel is folded. Nothing is kept,
   and no sentence is in the journal.
 - **Settings > Search > José** says whether the chosen model does this, and names one that passed when it does not.
 
-Tests: `tests/unit/tst_searchsay.qml`; `tests/shell/search_say.sh` (the real Search, curl and services against a stand-in for Ollama: the list, Run,
+Tests: `tests/unit/tst_searchsay.qml`; `tests/shell/search_say.sh` (the real Search, José, curl and services against a stand-in for Ollama: the list, Run,
 Undo All, Keep, what is refused, and what was sent); `tests/unit/tst_settingssearch.qml`.
 
 ## 5. A command of the menus (ADR-0094 D-14): not in the 1.0

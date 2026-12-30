@@ -51,9 +51,9 @@ function opensMenu(item) {
     return !!item && !!item.hasMenu;
 }
 
-// Status-item panels (Quick Settings, Now Playing, In Progress): they stay open when the pointer leaves them or
+// Status-item panels (Quick Settings, Now Playing, In Progress, José): they stay open when the pointer leaves them or
 // crosses the bar; only menus follow the pointer to another title or status item (docs/specs/menubar.md 2a).
-var HOVER_PANELS = ["controlcenter", "nowplaying", "ongoing"];
+var HOVER_PANELS = ["controlcenter", "nowplaying", "ongoing", "jose"];
 
 function hoverTracks(kind) {
     return typeof kind === "string" && kind !== "" && HOVER_PANELS.indexOf(kind) < 0;

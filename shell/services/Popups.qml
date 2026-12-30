@@ -32,6 +32,9 @@ Singleton {
     property string align: "left"
     property var data: ({})
 
+    // The foot of a panel that the notification banners come under instead of over it (José's, shell/jose/JosePanel.qml), 0 when there is none.
+    property real panelFoot: 0
+
     // The popup leaving by its fade after it closed (docs/design-system.md section 8, "Menus: instant; 120 ms fade out"): a
     // menu, a status menu or a dialog (PopupKinds.fadesOut). Its kind, and the output whose Overlay draws the fade; `data` keeps
     // its payload meanwhile, so it fades as it was. The Overlay ends it (leaveDone); any open() ends it first, so a new popup

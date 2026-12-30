@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Say end to end (ADR-0094 D-10; docs/specs/say.md): the real Search, its LocalModel, the real curl and the real services, offscreen, in a session
+# Say end to end (ADR-0094 D-10; docs/specs/say.md): the real Search and José, his models, the real curl and the real services, offscreen, in a session
 # that is not a dev one, over files, apps and a mixer of the test's own, against a stand-in for Ollama (search_say.d/ollama.py) on the only port
 # the shell knows. search_say.d/probe.qml says sentences, reads the lists, runs one, undoes it and keeps another; then what Ollama got is read: the
 # very request of Say.js with the sentence in it, and nothing of this computer.
@@ -99,7 +99,7 @@ if not says[0]["system"].startswith(start) or says[0]["model"] != "qwen3.5:4b" o
 if re.search("papaya|a1|a2|/home|org[.]test", json.dumps([{k: v for k, v in b.items()} for b in says]), re.I):
     problems.append("something of this computer is in it")
 brief = next(l for l in open("shell/search/LocalModel.js", encoding="utf-8") if l.startswith("const BRIEF = ")).split('"')[1]
-if [b for b in bodies if "format" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "system": brief, "stream": True, "truncate": False, "shift": False, "think": False}]:
+if [b for b in bodies if "format" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "system": brief, "stream": True, "truncate": False, "shift": False, "think": False, "options": {"num_batch": 128}}]:
     problems.append("a question asked by itself")
 if seen.count("closed") != 1:
     problems.append("Stop did not close the connection")

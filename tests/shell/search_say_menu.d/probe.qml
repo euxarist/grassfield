@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import qs.jose
 import qs.platform
 import qs.search
 import qs.services
@@ -19,7 +20,7 @@ ShellRoot {
 
     function check(name: string, ok: bool): void {
         if (!ok)
-            failures.push(name + " " + JSON.stringify([search.open, search.detail]));
+            failures.push(name + " " + JSON.stringify([Jose.open, root.last]));
     }
 
     function when(name: string, cond: var, then: var): void {
@@ -57,24 +58,65 @@ ShellRoot {
         showRecents: false
         showDocuments: false
         showSettings: false
+        // As shell.qml does.
+        onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
+    }
+
+    // As the Overlay does: the window that had the keyboard is remembered while a popup is open.
+    Connections {
+        target: Popups
+
+        function onActiveChanged(): void {
+            if (Popups.active)
+                FocusReturn.opened("popup");
+            else
+                FocusReturn.closed("popup", false);
+        }
+    }
+
+    readonly property var last: Jose.last
+
+    // A button, once the time to read is over.
+    function press(id: string): void {
+        Jose.since = 0;
+        Jose.run(id);
+    }
+
+    // The window in front when Search opens: there is no compositor here.
+    property string front: ""
+    function show(): void {
+        if (!search.open)
+            search.show("");
+        FocusReturn.previous = {address: root.front, workspaceId: 1, gen: FocusReturn.generation};
     }
 
     // Opens Search over the window `address`, which had the keyboard and whose menus the bar shows.
     function over(address: string, then: var): void {
         MenuBridge.handlePluginEvent(JSON.stringify({v: "gfc/1", type: "appmenu", address: address, service: ":1.7", path: "/MenuBar", pid: 42}));
-        search.show("");
-        FocusReturn.previous = {address: "0x" + address, workspaceId: 1, gen: FocusReturn.generation};
+        root.front = "0x" + address;
+        root.show();
         MenuBridge.setWindow(address);
         when("the menus of " + address, () => MenuBridge.itemsWindow === address, then);
     }
 
     // Says `text` through its row, as Return does, then goes on once the last answer is there.
+    // What to change in the menus before the next sentence, null for nothing.
+    property var changed: null
     function say(text: string, then: var): void {
+        // The menus are there before the sentence, as on a computer where the window is in front.
+        if (root.front === "0x1a" && (!search.open || MenuBridge.itemsWindow !== "1a")) {
+            over("1a", () => root.say(text, then));
+            return;
+        }
+        if (root.changed !== null)
+            root.changed();
+        root.changed = null;
+        root.show();
         search.setQuery(text);
         const row = search.items.find(i => i.kind === "say");
         check("a row for: " + text, row !== undefined);
         search.activate(row, false);
-        when("an answer to: " + text, () => search.detail !== null && search.detail.state !== "waiting", then);
+        when("an answer to: " + text, () => root.last !== null && root.last.state !== "waiting", then);
     }
 
     // The line was there long enough to be read.
@@ -84,11 +126,11 @@ ShellRoot {
     }
 
     function shows(name: string, state: string, text: string, message: string, actions: string): void {
-        const d = search.detail;
+        const d = root.last;
         check(name, d !== null && d.state === state && d.text === text && d.message === message && d.actions.map(a => a.id).join(" ") === actions);
     }
 
-    readonly property string nothing: "Search can’t do all of this, and no single command in the menus of the app in front does."
+    readonly property string nothing: "José can’t do all of this, and no single command in the menus of the app in front does."
 
     Component.onCompleted: {
         search.localModel.wanted = "qwen3.5:4b";
@@ -98,7 +140,7 @@ ShellRoot {
     // The list of models as it ships: a sentence that the closed list cannot do ends there.
     function shipped(): void {
         say("stop the snails", () => {
-            check("the closed list only: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.message.startsWith("Search can’t do all of this. It sets ") && search.detail.actions.map(a => a.id).join() === "ask");
+            check("the closed list only: " + JSON.stringify(root.last), root.last.state === "done" && root.last.message.startsWith("José can’t do all of this. José sets ") && root.last.actions.map(a => a.id).join() === "ask");
             finish();
         });
     }
@@ -106,18 +148,16 @@ ShellRoot {
     function states(): void {
         say("stop the snails", () => {
             shows("the command, its place and what it does", "done", "• Edit › Snail Mode (can’t be undone)", "It is on now: running this turns it off.", "run");
-            search.runDetailAction("run");
-            check("a Return as it comes chooses nothing", search.open && MenuBridge.pendingActivation === "");
-            const kept = MenuBridge.items;
+            Jose.run("run");
+            check("a Return as it comes chooses nothing", Jose.open && MenuBridge.pendingActivation === "");
             const mode = (kind, on) => MenuBridge.handleLine(JSON.stringify({type: "menu", window: "1a", revision: 80, items: [{id: 500, type: "standard", label: "Edit", submenu: true, children: [
                 {id: 501, type: "standard", label: "Snail Mode", "toggle-type": kind, "toggle-state": on}]}]}));
-            mode("checkmark", 0);
+            root.changed = () => mode("checkmark", 0);
             say("stop the snails", () => {
                 shows("one that is off", "done", "• Edit › Snail Mode (can’t be undone)", "It is off now: running this turns it on.", "run");
-                mode("radio", 1);
+                root.changed = () => mode("radio", 1);
                 say("stop the snails", () => {
                     shows("the choice in use", "done", "• Edit › Snail Mode (can’t be undone)", "It is already the one in use.", "run");
-                    MenuBridge.items = kept;
                     say("dark and quit", none);
                 });
             });
@@ -153,12 +193,18 @@ ShellRoot {
     }
 
     function slow(): void {
-        search.setQuery("never answered in menus");
-        search.activate(search.items.find(i => i.kind === "say"), false);
-        when("the second request", () => search.detail !== null && search.detail.message === "Looking in the menus of the app in front…", () => {
-            check("it waits, with Stop", search.detail.state === "waiting" && search.detail.actions.map(a => a.id).join() === "stop");
+        over("1a", () => {
+            search.setQuery("never answered in menus");
+            search.activate(search.items.find(i => i.kind === "say"), false);
+            root.stopped();
+        });
+    }
+
+    function stopped(): void {
+        when("the second request", () => root.last !== null && root.last.message === "Looking in the menus of the app in front…", () => {
+            check("it waits, with Stop", root.last.state === "waiting" && root.last.actions.map(a => a.id).join() === "stop");
             read(() => {
-                search.runDetailAction("stop");
+                Jose.run("stop");
                 shows("stopped", "done", "", "Stopped", "again");
                 say("close the tab", stale);
             });
@@ -172,18 +218,20 @@ ShellRoot {
         MenuBridge.handleLine(JSON.stringify({type: "menu", window: "1a", revision: 90, items: [{id: 500, type: "standard", label: "Tabs", submenu: true, children: [
             {id: 501, type: "standard", label: "Rename Tab"}, {id: 12, type: "standard", label: "Close Every Tab"}]}]}));
         read(() => {
-            search.runDetailAction("run");
+            Jose.run("run");
             shows("one whose menu changed is refused", "failed", "• Tabs › Close Tab (can’t be undone)", "This command is no longer in the menus", "again");
-            check("and not chosen", search.open && MenuBridge.pendingActivation === "");
+            check("and not chosen", Jose.open && MenuBridge.pendingActivation === "");
             MenuBridge.items = kept;
-            search.runDetailAction("run");
-            check("nor by a second Return, even once it is back", search.open && MenuBridge.pendingActivation === "");
+            Jose.run("run");
+            check("nor by a second Return, even once it is back", Jose.open && MenuBridge.pendingActivation === "");
             say("close the tab", () => read(() => {
                 SessionState.locked = true;
-                check("a lock forgets it", !search.open && search.detail === null);
+                check("a lock folds the panel", !Jose.open);
+                Jose.run("run");
                 SessionState.locked = false;
-                search.runDetailAction("run");
-                check("so it is never chosen", MenuBridge.pendingActivation === "");
+                Jose.clear();
+                Jose.run("run");
+                check("nothing is chosen behind it, nor once it is forgotten", MenuBridge.pendingActivation === "");
                 over("1a", () => say("rename the tab", chosen));
             }));
         });
@@ -192,13 +240,12 @@ ShellRoot {
     function chosen(): void {
         shows("the last one", "done", "• Tabs › Rename Tab (can’t be undone)", "Nothing has changed yet.", "run");
         read(() => {
-            search.runDetailAction("run");
-            check("Search closes for the application", !search.open && MenuBridge.pendingActivation !== "");
+            Jose.run("run");
+            check("José folds for the application", !Jose.open && root.last.message === "Chosen in the menus of the app." && root.last.actions.length === 0 && MenuBridge.pendingActivation !== "");
             when("the choice to leave", () => MenuBridge.pendingActivation === "", () => {
-                search.show("");
-                FocusReturn.previous = {address: "0x3c", workspaceId: 1, gen: FocusReturn.generation};
+                root.front = "0x3c";
                 say("stop the snails", () => {
-                    shows("no menus: nothing more is asked", "done", "", "Search can’t do all of this. It sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.", "ask");
+                    shows("no menus: nothing more is asked", "done", "", "José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.", "ask");
                     finish();
                 });
             });

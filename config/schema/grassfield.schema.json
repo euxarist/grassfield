@@ -1188,6 +1188,11 @@
           "description": "Show the System Stats item in the menu bar: the processor's recent load as a small graph with its figure; a click opens its popover (processor, graphics, memory, network, disks and the busiest processes). Optional (it gives way when the bar is crowded). Nothing is read while it is off. Default false.",
           "default": false
         },
+        "showJose": {
+          "type": "boolean",
+          "description": "Show José's name in the menu bar: a click opens his panel, and while it is folded the name says that an answer is awaited or ready (Q-177, ADR-0113). His key and Search work without it. Default true.",
+          "default": true
+        },
         "showWorldClock": {
           "type": "boolean",
           "description": "Show the World Clock item in the menu bar: a globe whose popover gives the time, the day, the daylight and the weather (wttr.in, asked only while the popover is open) of your own city and of the cities in menubar.worldClockZones. Optional (it gives way when the bar is crowded). Default false; Search's World Clock turns it on.",

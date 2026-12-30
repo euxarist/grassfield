@@ -42,6 +42,9 @@ PanelWindow {
     readonly property int pad: Tokens.spacingLg
     // Space taken by the OSD pill (plus its gap) while it is on this screen.
     readonly property real osdOffset: Osd.shown && targetScreen !== null && targetScreen.name === Osd.screenName ? Tokens.osdHeight + Tokens.osdGap : 0
+    // José's open panel hangs where the banners come: they come under it, so an answer being read is never covered.
+    readonly property real panelOffset: Popups.panelFoot > 0 && targetScreen !== null && targetScreen.name === Popups.screenName
+        ? Math.max(0, Popups.panelFoot + Tokens.joseBannerGap - Tokens.menubarHeight - Tokens.notificationCenterInset - win.osdOffset) : 0
     readonly property int bannerCount: Notifications.bannerCount
 
     screen: targetScreen
@@ -111,5 +114,6 @@ PanelWindow {
         anchors.fill: parent
         screenWidth: win.targetScreen ? win.targetScreen.width : 0
         osdOffset: win.osdOffset
+        panelOffset: win.panelOffset
     }
 }

@@ -2,11 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import qs.jose
 import qs.platform
 import qs.search
 import qs.services
 
-// Say (ADR-0094 D-10; docs/specs/say.md) on the REAL Search, its LocalModel, curl and services, against search_say.d/ollama.py, over the test's
+// Say (ADR-0094 D-10; docs/specs/say.md) on the REAL Search, José, his models, curl and services, against search_say.d/ollama.py, over the test's
 // own files (tests/shell/search_say.sh). Prints "search-say: PASS" or the failures.
 ShellRoot {
     id: root
@@ -46,7 +47,7 @@ ShellRoot {
                 return;
             // Counted first: a condition that throws ends the test too.
             if (++root.ticks > 400) {
-                root.check("waited in vain for " + root.waited + " (" + JSON.stringify(search.detail) + ")", false);
+                root.check("waited in vain for " + root.waited + " (" + JSON.stringify(root.last) + ")", false);
                 root.until = null;
                 root.finish();
             } else if (u.cond()) {
@@ -100,16 +101,51 @@ ShellRoot {
         id: search
         showDocuments: false
         showRecents: false
+        // As shell.qml does.
+        onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
+    }
+
+    Connections {
+        target: Jose
+
+        function onKeep(text: string): void {
+            search.keepLast(text);
+        }
+    }
+
+    // As the Overlay does: the window that had the keyboard is remembered while a popup is open.
+    Connections {
+        target: Popups
+
+        function onActiveChanged(): void {
+            if (Popups.active)
+                FocusReturn.opened("popup");
+            else
+                FocusReturn.closed("popup", false);
+        }
+    }
+
+    readonly property var last: Jose.last
+
+    // A button, once the time to read is over.
+    function press(id: string): void {
+        Jose.since = 0;
+        Jose.run(id);
     }
 
     function row(kind: string): var {
         return search.items.find(i => i.kind === kind) ?? null;
     }
 
+    // The window in front when Search opens, null for none: there is no compositor here.
+    property var over: null
+
     // Says `text` through its row, as Return does, then goes on once the answer is there.
     function say(text: string, then: var): void {
         if (!search.open)
             search.show("");
+        if (root.over !== null)
+            FocusReturn.previous = root.over;
         search.setQuery(text);
         if (row("say") === null) {
             check("no row for: " + text, false);
@@ -117,7 +153,7 @@ ShellRoot {
             return;
         }
         search.activate(row("say"), false);
-        when("an answer to: " + text, () => search.detail !== null && search.detail.state !== "waiting", then);
+        when("an answer to: " + text, () => root.last !== null && root.last.state !== "waiting", then);
     }
 
     // The list was there long enough to be read.
@@ -127,11 +163,11 @@ ShellRoot {
     }
 
     function ids(): string {
-        return search.detail.actions.map(a => a.id).join(" ");
+        return root.last.actions.map(a => a.id).join(" ");
     }
 
     function shows(name: string, text: string, message: string, actions: string): void {
-        const d = search.detail;
+        const d = root.last;
         check(name + ": " + JSON.stringify(d), d !== null && d.text === text && d.message === message && ids() === actions);
     }
 
@@ -172,39 +208,39 @@ ShellRoot {
     function listed(): void {
         shows("the list, in the words of the commands", "• Dark Appearance\n• Set Volume to 60%\n• Move Paper: Left", "Nothing has changed yet.", "run");
         check("nothing ran", Settings.appearance === "light" && fakeWindows.calls.length === 0);
-        search.runDetailAction("run");
-        check("a Return as it comes runs nothing", Settings.appearance === "light" && search.detail.message === "Nothing has changed yet.");
+        Jose.run("run");
+        check("a Return as it comes runs nothing", Settings.appearance === "light" && root.last.message === "Nothing has changed yet.");
         read(() => {
-            search.runDetailAction("run");
-            when("the end of the list", () => search.detail.state !== "waiting", ran);
+            Jose.run("run");
+            when("the end of the list", () => root.last.state !== "waiting", ran);
         });
     }
 
     function ran(): void {
         shows("what was done", "• Dark Appearance\n• Set Volume to 60%\n• Move Paper: Left", "Done.", "done undo keep");
-        check("Undo All, by its name", search.detail.actions[1].text === "Undo All");
+        check("Undo All, by its name", root.last.actions[1].text === "Undo All");
         check("it was done, on the window used last", Settings.appearance === "dark" && Math.round(fakeSink.audio.volume * 100) === 60 && fakeWindows.calls.join() === "tile a2 left");
         // The person changes one of them.
         fakeSink.audio.volume = 0.3;
-        search.runDetailAction("undo");
+        press("undo");
         when("the undo", () => fakeWindows.calls.length === 2, () => {
             check("put back, but for what the person changed", Settings.appearance === "light" && Math.round(fakeSink.audio.volume * 100) === 30 && fakeWindows.calls[1] === "tile a2 previous");
-            check("said so: " + search.detail.message, search.detail.message === "Undone, except what you changed since." && ids() === "done");
-            search.runDetailAction("done");
-            check("Done closes Search", !search.open);
+            check("said so: " + root.last.message, root.last.message === "Undone, except what you changed since." && ids() === "done");
+            press("done");
+            check("Done folds the panel", !Jose.open);
             say("open paper then this window left", front);
         });
     }
 
     function front(): void {
         shows("no window in front: nothing runs", "• Open Paper (can’t be undone)\n• No window is in front", "Nothing runs until every line can.", "");
-        FocusReturn.previous = {address: "a1"};
+        root.over = {address: "a1"};
         say("open paper then this window left", () => {
             shows("what cannot be undone says so", "• Open Paper (can’t be undone)\n• Move Window: Left", "Nothing has changed yet.", "run");
             read(() => {
                 // The window closes before Return.
                 fakeWindows.toplevels = {values: [{appId: "org.test.Paper", address: "a2"}]};
-                search.runDetailAction("run");
+                Jose.run("run");
                 shows("what changed since is read again", "• Open Paper (can’t be undone)\n• Move Window: Left (no such window is open)", "Nothing runs until every line can.", "");
                 say("two apps", () => {
                     shows("an app that is not there, two that answer, a thing this computer lacks",
@@ -216,31 +252,31 @@ ShellRoot {
     }
 
     function refused(): void {
-        check("what is not in the list is said: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === "" && search.detail.message.indexOf("can’t do all of this") > 0 && ids() === "ask");
+        check("what is not in the list is said: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text === "" && root.last.message.indexOf("can’t do all of this") > 0 && ids() === "ask");
         say("an unknown action", () => {
             shows("an unknown action refuses the whole answer", "", "The model’s answer can’t be used, so nothing was run.", "ask");
-            check("as a failure", search.detail.state === "failed");
+            check("as a failure", root.last.state === "failed");
             say("no json here", () => {
-                check("so does another form", search.detail.state === "failed" && ids() === "ask");
-                search.runDetailAction("ask");
-                check("Ask puts the sentence as a question", search.detail.id === "ask" && search.detail.title === "no json here");
-                when("its answer", () => search.detail.state !== "waiting", keeping);
+                check("so does another form", root.last.state === "failed" && ids() === "ask");
+                press("ask");
+                check("Ask puts the sentence as a question", !root.last.act && root.last.asked === "no json here" && !Jose.past.some(e => e.asked === "no json here"));
+                when("its answer", () => root.last.state !== "waiting", keeping);
             });
         });
     }
 
     function keeping(): void {
         say("work mode: dark", () => read(() => {
-            search.runDetailAction("run");
-            when("the end of one", () => search.detail.state !== "waiting", () => {
-                check("one action: Undo", search.detail.actions[1].text === "Undo");
-                search.runDetailAction("keep");
-                check("Keep asks for a name, from the sentence: " + search.query, search.naming && search.query === "work mode" && search.detail === null);
+            Jose.run("run");
+            when("the end of one", () => root.last.state !== "waiting", () => {
+                check("one action: Undo", root.last.actions[1].text === "Undo");
+                press("keep");
+                check("Keep asks for a name, from the sentence: " + search.query, search.naming && search.query === "work mode" && !Jose.open);
                 search.activate(root.rows[0], false);
                 check("kept", !search.naming && search.items.some(i => i.kind === "command" && i.title === "work mode"));
                 say("work mode: light", () => read(() => {
-                    search.runDetailAction("run");
-                    when("the end of it", () => search.detail.state !== "waiting", stale);
+                    Jose.run("run");
+                    when("the end of it", () => root.last.state !== "waiting", stale);
                 }));
             });
         }));
@@ -250,22 +286,25 @@ ShellRoot {
         check("light", Settings.appearance === "light");
         // Another list runs from elsewhere.
         Steps.run([{action: "volume", value: 80}]);
-        search.runDetailAction("undo");
-        check("Undo is of this list only: " + search.detail.message, search.detail.message === "This can’t be undone any more." && Math.round(fakeSink.audio.volume * 100) === 80);
+        press("undo");
+        check("Undo is of this list only: " + root.last.message, root.last.message === "This can’t be undone any more." && Math.round(fakeSink.audio.volume * 100) === 80);
+        search.show("");
         search.setQuery("never answered");
         search.activate(row("say"), false);
-        when("its request", () => search.question !== null && search.question.handle !== null, () => {
-            check("it waits, with Stop", search.detail.state === "waiting" && ids() === "stop" && search.detail.message === "Choosing the actions…");
+        when("its request", () => Jose.waiting && root.last.asked === "never answered", () => {
+            check("it waits, with Stop", root.last.state === "waiting" && ids() === "stop" && root.last.message === "Choosing the actions…");
             read(() => {
-                search.runDetailAction("stop");
-                check("stopped", search.detail.message === "Stopped" && ids() === "again");
+                Jose.run("stop");
+                check("stopped", root.last.message === "Stopped" && ids() === "again");
                 say("work mode: dark", () => read(() => {
                     SessionState.locked = true;
-                    check("a lock closes the list and forgets it", !search.open && search.detail === null && search.question === null && search.query === "");
-                    search.runDetailAction("run");
+                    check("a lock folds the panel", !Jose.open);
+                    Jose.run("run");
+                    check("and nothing runs behind it", Settings.appearance === "light");
                     SessionState.locked = false;
-                    search.runDetailAction("run");
-                    check("so it never runs", Settings.appearance === "light");
+                    Jose.clear();
+                    Jose.run("run");
+                    check("a new conversation forgets the list", Settings.appearance === "light" && root.last === null);
                     finish();
                 }));
             });

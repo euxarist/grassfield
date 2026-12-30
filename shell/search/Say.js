@@ -27,6 +27,13 @@ function passed(model) {
     return PASSED.indexOf(model) >= 0;
 }
 
+// The services that passed the same measure, by their names in AskService.js. None was measured yet (scripts/dev/say-score.sh claude, codex): none is offered.
+const SERVICES_PASSED = [];
+
+function servicePassed(id) {
+    return SERVICES_PASSED.indexOf(id) >= 0;
+}
+
 // The same for a command of the menus, measured on its own (section 5). No model passed yet: Say looks in no menu.
 const MENUS_PASSED = [];
 
@@ -135,6 +142,17 @@ function body(model, text) {
         think: false,
         options: {temperature: 0, seed: 1, num_predict: 600}
     });
+}
+
+// The same request as one text, for a service: its helper takes nothing else, and holds the answer to no form. `read` checks it as any other.
+function serviceText(text) {
+    return INSTRUCTIONS + "\n\nAnswer the request below with that JSON object alone: no other word, no code fence.\n\nThe request: " + text;
+}
+
+// The JSON of a service's answer: a model that nothing holds to a form can put it in a code fence all the same.
+function unfenced(answer) {
+    const m = /^\s*```(?:json)?\s*\n([\s\S]*?)\n\s*```\s*$/.exec(answer);
+    return m !== null ? m[1] : answer;
 }
 
 function _only(object, names) {

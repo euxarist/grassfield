@@ -2,7 +2,7 @@
 # Every panel runs its own exit (docs/design-system.md section 8, lot D; cahier des charges R-7.3, R-7.7), checked statically: the
 # windows need Quickshell and a compositor (PanelMotion itself is tests/unit/tst_panelmotion.qml). Fails when one of these is
 # reverted:
-#  * Le Fil (the Feed), Quick Settings, the Now Playing and ongoing popovers, Emoji & Characters and Search (its Clipboard view
+#  * Le Fil (the Feed), Quick Settings, the Now Playing and ongoing popovers, José's panel, Emoji & Characters and Search (its Clipboard view
 #    included) leave by a PanelMotion (motion.normal on the exit curve; a fade within motion.reducedMax under Reduce Motion), and
 #    the Apps panel by its own progress on the exit curve;
 #  * the window stays mapped and the panel loaded until the exit has ended;
@@ -25,7 +25,7 @@ check bash -c 'grep -q "readonly property int exitDuration: Tokens.motionNormal"
   && grep -q "readonly property bool interactive: shown$" "$0" \
   && grep -q "readonly property bool leaving: !shown && presence > 0$" "$0"' shell/platform/PanelMotion.qml
 
-for f in shell/overlay/QuickSettings.qml shell/overlay/NowPlayingPopover.qml shell/overlay/AgentUsagePopover.qml shell/overlay/SystemStatsPopover.qml shell/overlay/WorldClockPopover.qml shell/overlay/OngoingPopover.qml shell/overlay/EmojiPanel.qml; do
+for f in shell/overlay/QuickSettings.qml shell/overlay/NowPlayingPopover.qml shell/overlay/AgentUsagePopover.qml shell/overlay/SystemStatsPopover.qml shell/overlay/WorldClockPopover.qml shell/jose/JosePanel.qml shell/overlay/OngoingPopover.qml shell/overlay/EmojiPanel.qml; do
   desc="$f: leaves by its PanelMotion (its opacity, its slide), and the Overlay drives it"
   name=$(basename "$f" .qml)
   check bash -c 'grep -q "readonly property PanelMotion panelMotion: PanelMotion {" "$0" \
@@ -34,9 +34,9 @@ for f in shell/overlay/QuickSettings.qml shell/overlay/NowPlayingPopover.qml she
 done
 
 desc="Popovers appear at once and fade out where they stand; Quick Settings comes in and goes back to its edge"
-check bash -c 'for f in NowPlayingPopover AgentUsagePopover SystemStatsPopover WorldClockPopover OngoingPopover EmojiPanel; do
-    awk "/PanelMotion \\{/,/\\}/" shell/overlay/$f.qml | grep -q "enter: \"none\"" || exit 1
-    awk "/PanelMotion \\{/,/\\}/" shell/overlay/$f.qml | grep -q "fades: true" || exit 1
+check bash -c 'for f in overlay/NowPlayingPopover overlay/AgentUsagePopover overlay/SystemStatsPopover overlay/WorldClockPopover jose/JosePanel overlay/OngoingPopover overlay/EmojiPanel; do
+    awk "/PanelMotion \\{/,/\\}/" shell/$f.qml | grep -q "enter: \"none\"" || exit 1
+    awk "/PanelMotion \\{/,/\\}/" shell/$f.qml | grep -q "fades: true" || exit 1
   done
   awk "/PanelMotion \\{/,/\\}/" shell/overlay/QuickSettings.qml | grep -q "enter: \"panel\"" \
     && ! awk "/PanelMotion \\{/,/\\}/" shell/overlay/QuickSettings.qml | grep -q "fades: true"'

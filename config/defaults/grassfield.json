@@ -137,6 +137,7 @@
     "showCalm": true,
     "showScreenCapture": false,
     "showSystemStats": false,
+    "showJose": true,
     "showWorldClock": false,
     "worldClockZones": [],
     "showDesktop": true,

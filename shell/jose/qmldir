@@ -1,0 +1,3 @@
+module qs.jose
+singleton Jose 1.0 Jose.qml
+JosePanel 1.0 JosePanel.qml

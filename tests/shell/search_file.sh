@@ -82,7 +82,7 @@ want = ["Question: how much is the rent\n", "Summarize", "Question: cite it: wha
 if len(bodies) != len(want):
     sys.exit("requests: %r" % bodies)
 for b, what in zip(bodies, want):
-    if b != {"prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False, "model": "test:1b", "options": {"num_ctx": b["options"]["num_ctx"]}}:
+    if b != {"prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False, "model": "test:1b", "options": {"num_batch": 128, "num_ctx": b["options"]["num_ctx"]}}:
         sys.exit("seen: %r" % b)
     if b["prompt"].count(what) != 1 or b["prompt"].count("<text>\n") != 1 or len(b["prompt"]) > 7500:
         sys.exit("prompt: %r" % b["prompt"])

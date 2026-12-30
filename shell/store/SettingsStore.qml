@@ -502,6 +502,7 @@ Scope {
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
     // The World Clock item, and its cities besides your own (tzdata zone names, in order).
     readonly property bool menubarShowWorldClock: read("menubar.showWorldClock")
+    readonly property bool menubarShowJose: read("menubar.showJose")
     readonly property var menubarWorldClockZones: stable("menubarWorldClockZones", read("menubar.worldClockZones"))
     // The System Stats item, off by default (Q-125): nothing is read while it is off.
     readonly property bool menubarShowSystemStats: read("menubar.showSystemStats")

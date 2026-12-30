@@ -25,6 +25,7 @@ shell | Now Playing | menubar open nowplaying {out} | menubar close | frame "Now
 shell | Input source | menubar open input {out} | menubar close | popup menu "Input | two keyboard layouts
 shell | Stay Awake | menubar open stayawake {out} | menubar close | popup menu "Stay Awake" | the Stay Awake item in the menu bar
 shell | World Clock | menubar open worldclock {out} | menubar close | frame "World Clock"
+shell | José | menubar open jose {out} | menubar close | frame "José"
 shell | System Stats | menubar open systemstats {out} | menubar close | frame "System Stats" | the System Stats item in the menu bar
 shell | Emoji and Characters | emoji toggle | emoji toggle | panel "Emoji & Characters"
 shell | Stop an App | menubar panel forcequit {out} | menubar close | dialog "Stop an App"

@@ -59,6 +59,45 @@ score right menus
 check "over the menus, a model that is right passes" 0 '"right":100,"of":100,"en":50,"fr":50,"wrong":0,"refused":0.*"passes":true'
 score wrong menus
 check "over the menus, an answer of the closed list for something else does not" 1 '"right":0,"of":100,"en":0,"fr":0,"wrong":100,"refused":0.*"passes":false'
+# A service: a stand-in for grassfield-ask reads one text and answers as the model does, in a code fence.
+cat >"$tmp/ask" <<'PY'
+#!/usr/bin/python3 -I
+import json, os, sys
+text = sys.stdin.read()
+with open(os.environ["SEEN"], "a", encoding="utf-8") as f:
+    f.write(json.dumps([sys.argv[1:], text]) + "\n")
+if os.environ["SAY_MODE"] == "limit":
+    print(json.dumps({"end": "limit"}))
+    sys.exit(1)
+data = json.load(open("tests/fixtures/say/sentences.json", encoding="utf-8"))
+wanted = next(s for s in data["sentences"] if s["say"] == text.rsplit("The request: ", 1)[1])
+
+
+def action(step):
+    names = {a["id"]: a["name"] for a in data["apps"][wanted["lang"]]}
+    parts = step.split(" ")
+    value = names[parts[1]] if parts[0] == "open" else int(parts[1]) if parts[1].isdigit() else parts[1]
+    if parts[0] in ("calm", "nightlight"):
+        value = {"on": "start", "off": "stop"}.get(value, value)
+    return {"action": parts[0], "value": value, **({"app": "" if parts[2] == "-" else names[parts[2]]} if len(parts) > 2 else {})}
+
+
+answer = {"possible": bool(wanted["steps"]), "actions": [action(t) for t in wanted["steps"]]}
+said = "```json\n%s\n```" % json.dumps(answer)
+print(json.dumps({"t": said[:9]}))
+print(json.dumps({"t": said[9:]}))
+print(json.dumps({"end": "done"}))
+PY
+chmod +x "$tmp/ask"
+service() { # MODE
+  status=0
+  SAY_ASK="$tmp/ask" SAY_MODE=$1 SEEN="$tmp/seen-$1" timeout 60 scripts/dev/say-score.sh claude >"$tmp/out" 2>&1 || status=$?
+}
+service right
+check "a service that is right passes, through the helper" 0 '"model":"claude","right":100,"of":100,.*"passes":true'
+service limit
+check "an account at its limit stops the measure" 2 "claude: limit"
+if [[ $(wc -l <"$tmp/seen-limit") == 1 ]]; then echo "PASS: say_score: at its first question"; else echo "FAIL: say_score: asked again at the limit"; fail=1; fi
 if python3 -I - "$tmp/right.log" "$tmp/rightmenus.log" <<'PY'; then
 import json, sys
 seen = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8")]

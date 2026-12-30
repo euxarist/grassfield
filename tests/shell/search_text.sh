@@ -70,7 +70,7 @@ want = [("Summarize", "Un lac.\n  <b>Bleu</b> & $(id)\n"), ("Spanish", "zqx good
 if len(bodies) != len(want):
     sys.exit("requests: %r" % bodies)
 for b, (what, text) in zip(bodies, want):
-    if b != {"model": "test:1b", "prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False, "options": {"num_ctx": 4096}}:
+    if b != {"model": "test:1b", "prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False, "options": {"num_batch": 128, "num_ctx": 4096}}:
         sys.exit("seen: %r" % b)
     asks, _, rest = b["prompt"].partition("\n\n<text>\n")
     if what not in asks + rest.splitlines()[-1] or not rest.startswith(text + "\n</text>\n\nAnswer in "):

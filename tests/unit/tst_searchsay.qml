@@ -304,4 +304,16 @@ TestCase {
         for (const s of f.sentences)
             verify(Say.INSTRUCTIONS.toLowerCase().indexOf("\n" + s.say.toLowerCase() + " ->") < 0, s.say);
     }
+
+    // A service gets the same instructions as one text, and its answer is read as any other (ADR-0113 D-8).
+    function test_aService(): void {
+        verify(!Say.servicePassed("claude") && !Say.servicePassed("codex"), "none was measured");
+        const text = Say.serviceText("dark mode");
+        verify(text.startsWith(Say.INSTRUCTIONS));
+        verify(text.endsWith("The request: dark mode"));
+        const answer = '{"possible": true, "actions": [{"action": "appearance", "value": "dark"}]}';
+        compare(Say.unfenced("```json\n" + answer + "\n```"), answer);
+        compare(Say.unfenced(answer), answer);
+        compare(Say.unfenced("Here: ```" + answer + "```"), "Here: ```" + answer + "```", "words around it are no answer of the form");
+    }
 }

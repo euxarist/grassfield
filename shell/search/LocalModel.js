@@ -36,6 +36,9 @@ const STALL_MS = 180000;
 const CURL_REFUSED = 7;
 // Ollama keeps a model loaded five minutes after its last word, with the room it was loaded with; a little less, for what the clock and the way take.
 const LOADED_MS = 270000;
+// How many tokens the model reads at a time. Ollama reads 512, and a model of a recurrent kind (Qwen 3.5) then reads again up to that many tokens it has just
+// read: the end of Say's instructions, before each sentence (IA-06). The same number for every request: another one would load the model again.
+const BATCH = 128;
 // What goes with a question that the person typed (Q-181, ADR-0113 D-12): the same as the services get (grassfield-ask, INSTRUCTIONS).
 const BRIEF = "Answer directly and briefly, in the language of the question, in plain text without formatting. You have no tools and cannot see or change anything on the computer.";
 
@@ -260,7 +263,7 @@ function askCommand(base, path) {
 // that never does takes the option too). `room`: how many tokens the text and its answer need, when that is more than a question's. `picture`: one, in base64.
 // `turns`: [{asked, answered}], what was said before in the same conversation (ADR-0113 D-3), oldest first; the text then goes to the second of PATHS.
 function askBody(r, room) {
-    const rest = Object.assign({stream: true, truncate: false, shift: false}, r.quick === true ? {think: false} : {}, room > 0 ? {options: {num_ctx: room}} : {});
+    const rest = Object.assign({stream: true, truncate: false, shift: false}, r.quick === true ? {think: false} : {}, {options: _options(room)});
     if (!follows(r))
         return JSON.stringify(Object.assign({model: r.model, prompt: r.text}, r.brief === true ? {system: BRIEF} : {}, rest, r.picture ? {images: [r.picture]} : {}));
     const messages = r.brief === true ? [{role: "system", content: BRIEF}] : [];
@@ -273,12 +276,14 @@ function follows(r) {
     return Array.isArray(r.turns) && r.turns.length > 0;
 }
 
-// The body `body` of a request of another form, with `room` when it asks for none.
-function withRoom(body, room) {
+function _options(room) {
+    return Object.assign({num_batch: BATCH}, room > 0 ? {num_ctx: room} : {});
+}
+
+// The body `body` of a request of another form, with what every request asks of Ollama, and `room` when it asks for none.
+function fitted(body, room) {
     const o = _json(body);
-    if (o === null || !(room > 0) || o.options?.num_ctx !== undefined)
-        return body;
-    return JSON.stringify(Object.assign(o, {options: Object.assign({}, o.options, {num_ctx: room})}));
+    return o === null ? body : JSON.stringify(Object.assign(o, {options: Object.assign(_options(room), o.options)}));
 }
 
 // One line of the answer: {text, done, full, error, bad}. `full`: it ended because the model had no room left. `error` is Ollama's own sentence, `bad` a line that is not Ollama's. A model's
@@ -509,7 +514,7 @@ function create(deps) {
             }
             room = roomFor(request.model, request.room);
             sent = true;
-            stopStream = d.startStream(askCommand(from.base, follows(request) ? PATHS[1] : PATHS[0]), typeof request.body === "string" ? withRoom(request.body, room) : askBody(request, room), line => {
+            stopStream = d.startStream(askCommand(from.base, follows(request) ? PATHS[1] : PATHS[0]), typeof request.body === "string" ? fitted(request.body, room) : askBody(request, room), line => {
                 if (over)
                     return;
                 beat();

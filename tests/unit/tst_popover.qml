@@ -130,6 +130,7 @@ TestCase {
             {tag: "Now Playing", path: "shell/overlay/NowPlayingPopover.qml", tail: false},
             {tag: "Agent Usage", path: "shell/overlay/AgentUsagePopover.qml", tail: false},
             {tag: "World Clock", path: "shell/overlay/WorldClockPopover.qml", tail: false},
+            {tag: "José", path: "shell/jose/JosePanel.qml", tail: false},
             {tag: "System Stats", path: "shell/overlay/SystemStatsPopover.qml", tail: false},
             {tag: "In Progress", path: "shell/overlay/OngoingPopover.qml", tail: true}
         ];

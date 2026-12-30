@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 29 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 30 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -32,10 +32,11 @@ there keeps no log of its own.
 - **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
 - **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
-  and your own account there. That program adds facts about your system and a number that identifies your installation. Grassfield keeps
-  neither the question nor the answer. Their own privacy rules apply.
+  and your own account there. The earlier questions of the same conversation go with them, with their answers, when they went to that same
+  company: José's panel says how many. A text you give him with a question goes only after he showed it to you whole. That program adds facts
+  about your system and a number that identifies your installation. Their own privacy rules apply.
 - **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
-  computer, the question goes through it: Search then names that program before you ask.
+  computer, the question goes through it: José then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
   reads the sign-ins and keys these services' tools keep on your computer, and sends each to its own service.
 - **Agents**: what an agent you connect reads of your session goes to the company that runs its model.
@@ -50,6 +51,7 @@ there keeps no log of its own.
 
 Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
 
+- **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never
   written: only the app, the phone's name and the time. Settings > Notifications sets a day, or nothing at all.
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always

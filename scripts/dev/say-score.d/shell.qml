@@ -1,15 +1,17 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "search/LocalModel.js" as Ollama
 import "search/Say.js" as Say
 
-// Scores a model of the local Ollama on the sentences of tests/fixtures/say (ADR-0094 D-10), with the very request and the very checks of
+// Scores a model of the local Ollama, or one of the services (SAY_SERVICE, through grassfield-ask), on the sentences of tests/fixtures/say (ADR-0094 D-10), with the very request and the very checks of
 // Search (shell/search/Say.js). Started by scripts/dev/say-score.sh; the sentences are the only text it sends, with the menus of the file when it has some
 // (`menus`, docs/specs/say.md section 5): as in Search, they go only when the closed list has nothing for the sentence, or a place for the window in front.
 ShellRoot {
     id: root
 
     readonly property string model: Quickshell.env("SAY_MODEL")
+    readonly property string service: Quickshell.env("SAY_SERVICE") ?? ""
     readonly property string base: "http://127.0.0.1:11434"
     readonly property int volume: 50
     readonly property int louder: 10
@@ -39,7 +41,7 @@ ShellRoot {
         }
         const s = data.sentences[index];
         const started = Date.now();
-        put(Say.body(model, Say.sentence(s.say)), answer => {
+        put(service !== "" ? Say.serviceText(Say.sentence(s.say)) : Say.body(model, Say.sentence(s.say)), answer => {
             if (data.menus !== undefined) {
                 firsts.push({sentence: s, answer: answer, ms: Date.now() - started});
             } else {
@@ -78,6 +80,12 @@ ShellRoot {
 
     // Puts one request, then gives its answer.
     function put(body: string, then: var): void {
+        if (service !== "") {
+            helper.then = then;
+            helper.input = body;
+            helper.running = true;
+            return;
+        }
         const request = new XMLHttpRequest();
         request.onreadystatechange = () => {
             if (request.readyState !== XMLHttpRequest.DONE)
@@ -91,7 +99,38 @@ ShellRoot {
         };
         request.open("POST", base + "/api/generate");
         request.setRequestHeader("Content-Type", "application/json");
-        request.send(body);
+        request.send(Ollama.fitted(body, 0));
+    }
+
+    // One sentence to the service, as José does it: the helper starts the person's own agent, once for each.
+    Process {
+        id: helper
+
+        property string input: ""
+        property var then: null
+
+        command: [Quickshell.env("SAY_ASK"), root.service]
+        stdinEnabled: true
+        stdout: StdioCollector {
+            id: said
+        }
+        onStarted: {
+            write(input);
+            stdinEnabled = false;
+        }
+        onExited: {
+            stdinEnabled = true;
+            const events = said.text.split("\n").filter(l => l !== "").map(l => JSON.parse(l));
+            const end = events.length > 0 ? events[events.length - 1].end : undefined;
+            // An account that is refused or at its limit would count as a hundred misses.
+            if (end !== "done") {
+                console.log("say-score: STOP: " + root.service + ": " + (end ?? "no answer"));
+                Qt.exit(2);
+                return;
+            }
+            const answer = Say.unfenced(events.map(e => e.t ?? "").join(""));
+            Qt.callLater(() => helper.then(answer));
+        }
     }
 
     // The menus of the sentence's application, in its language: "View > Show Ruler = on" is a command that is on.
@@ -156,7 +195,7 @@ ShellRoot {
     function finish(): void {
         times.sort((a, b) => a - b);
         const right = score.en[0] + score.fr[0];
-        console.log("say-score: RESULT " + JSON.stringify({model: model, right: right, of: data.sentences.length, en: score.en[0], fr: score.fr[0], wrong: wrongRuns, refused: refusedForm,
+        console.log("say-score: RESULT " + JSON.stringify({model: service !== "" ? service : model, right: right, of: data.sentences.length, en: score.en[0], fr: score.fr[0], wrong: wrongRuns, refused: refusedForm,
             medianMs: times[Math.floor(times.length / 2)], passes: right >= data.pass}));
         Qt.exit(right >= data.pass ? 0 : 1);
     }

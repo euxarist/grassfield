@@ -1,0 +1,430 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import qs.platform
+import qs.lib
+import qs.search
+import qs.services
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Grassfield.Ui
+import "Jose.js" as Logic
+import "../platform/Minimized.js" as Minimized
+import "../search/Ask.js" as Ask
+import "../search/Menus.js" as MenusJs
+import "../search/Models.js" as ModelsJs
+
+// José, the system's AI (Q-175, ADR-0113; docs/specs/jose.md): a question, a request and their answers, whether his panel is open or folded in the menu bar. JosePanel.qml
+// draws this, the menu bar says its `phase`. Everything is in memory: New Conversation and the end of the session erase it, and the lock stops the answer that is being
+// written. Nothing runs at rest: the models are looked for when the panel opens.
+Singleton {
+    id: root
+
+    readonly property string kind: "jose"
+
+    // ---- what the panel shows ---------------------------------------------------------------------------------------------------------
+
+    // What the field holds: it stays when the panel folds.
+    property string draft: ""
+    // The exchanges (Jose.js), the last one apart: only it changes and has buttons. null when nothing was asked yet.
+    property var past: []
+    property var last: null
+    // A text that goes with the next question, null for none: {kind (Models.js), text, name, words, start}.
+    property var given: null
+    // The panel is open.
+    readonly property bool open: Popups.kind === root.kind
+    readonly property bool waiting: root.last !== null && root.last.state === "waiting"
+    // An answer came while the panel was folded.
+    property bool unseen: false
+    readonly property string phase: Logic.phase(root.waiting, root.unseen)
+    // "Copied" stands on the copy button for a moment.
+    property bool copied: false
+
+    // ---- where a question goes ---------------------------------------------------------------------------------------------------------
+
+    // The person's choice in the panel, kept for the session: a service's name, "" for the model of this computer.
+    property string wanted: ""
+    readonly property string subject: root.given !== null ? root.given.kind : "typed"
+    // The destinations this very text can go to (Models.destinations): a text that must stay here offers no service.
+    readonly property var choices: Models.destinations(root.subject)
+    readonly property bool able: root.choices.length > 0
+    readonly property string to: root.choices.some(c => c.id === root.wanted) ? root.wanted : root.able ? root.choices[0].id : ""
+    readonly property string place: root.choices.find(c => c.id === root.to)?.place ?? ""
+    readonly property string at: ModelsJs.destination(root.to, Models.local.by)
+    // The earlier questions that would go with the next one.
+    readonly property var turns: Logic.carried(Logic.shown(root.past, root.last), root.at)
+    // Since when the panel says `place`: a text does not go to a place that has just been written there.
+    property double placeSince: 0
+    onPlaceChanged: root.placeSince = Date.now()
+    // Since when the last exchange shows what a button would send or run.
+    property double since: 0
+
+    function choose(id: string): void {
+        if (!root.waiting && root.choices.some(c => c.id === id))
+            root.wanted = id;
+    }
+
+    function tooSoon(from: double): bool {
+        const age = Date.now() - from;
+        return age >= 0 && age < Tokens.panelAlertArmMs;
+    }
+
+    // In a binding, not in the functions: a function reached from a button of Grassfield.Ui would look its texts up in that file's context.
+    readonly property var words: ({
+            waiting: qsTr("Waiting for an answer…"),
+            stop: qsTr("Stop"),
+            again: qsTr("Try Again"),
+            copy: qsTr("Copy"),
+            paste: qsTr("Paste"),
+            send: qsTr("Send"),
+            sendTo: qsTr("Send to %1", "%1: a company's name"),
+            wrong: qsTr("%1. A model can be wrong.", "under a whole answer; %1: where the question went, for example On this computer, with llama3.2"),
+            notCopied: qsTr("The text could not be copied"),
+            locked: qsTr("Stopped when the screen was locked")
+        })
+
+    // ---- opening and folding -----------------------------------------------------------------------------------------------------------
+
+    // Under his name in the bar of the display in use, at the same place when that bar is hidden or shows no name.
+    function show(): void {
+        const screen = Compositor.focusedScreenName;
+        const bar = Popups.bars[screen] ?? null;
+        if (bar !== null)
+            bar.popup(root.kind);
+        else
+            Popups.open(root.kind, screen, Screens.list.find(s => s.name === screen)?.width ?? 0, Tokens.menubarHeight, "right", {});
+    }
+
+    function toggle(): void {
+        if (root.open)
+            Popups.close();
+        else
+            root.show();
+    }
+
+    onOpenChanged: {
+        if (!root.open)
+            return;
+        root.unseen = false;
+        root.since = Date.now();
+        root.placeSince = root.since;
+        Models.look();
+        // Once the popup holds the keyboard: FocusReturn then knows the window it opened over.
+        Qt.callLater(root.opened);
+    }
+
+    // The window the panel opened over: Paste goes there and nowhere else, and "this window" is that one.
+    property string front: ""
+    function opened(): void {
+        if (!root.open)
+            return;
+        const target = FocusReturn.previous;
+        root.front = target ? Minimized.normalizeAddress(target.address) : "";
+        Clipboard.watchTarget(target ? target.address : "");
+    }
+
+    // ---- asking ------------------------------------------------------------------------------------------------------------------------
+
+    // Return in the field: the actions of a sentence that asks for some, else its answer.
+    function submit(): void {
+        if (root.acts)
+            root.act();
+        else
+            root.ask();
+    }
+
+    // Whether what is typed asks for actions (Say.js), and the model it goes to passed for that.
+    readonly property bool acts: root.given === null && acting.wants(root.draft)
+
+    // A sentence that comes from Search (`by`: the way its row said, `whole`: the row showed all of it). It is asked at once when the person has read all of it and where it
+    // goes; else it stands in the field, and Return sends it.
+    function receive(text: string, to: string, act: bool, by: string, whole: bool): void {
+        root.show();
+        if (!root.open)
+            return;
+        root.given = null;
+        root.draft = text;
+        root.wanted = to;
+        root.placeSince = Date.now();
+        if (root.waiting || root.to !== to || Models.local.by !== by || (to !== "" || by !== "") && !whole)
+            return;
+        // `front` first, for what the sentence calls "this window".
+        root.opened();
+        root.placeSince = 0;
+        if (act && root.acts)
+            root.act();
+        else
+            root.ask();
+    }
+
+    function refused(): bool {
+        return !root.able || root.waiting || root.tooSoon(root.placeSince) || SessionState.refuses(root.kind);
+    }
+
+    function ask(): void {
+        const asked = Ask.question(root.draft);
+        if (asked === "" || root.refused())
+            return;
+        const given = root.given;
+        const e = root.exchange(asked, false);
+        e.body = given !== null ? Logic.about(asked, given.text) : asked;
+        e.kind = root.subject;
+        e.given = given !== null ? {name: given.name, words: given.words, text: given.text} : null;
+        root.draft = "";
+        root.given = null;
+        // A text that is not the person's own typing is read whole before a company gets it (Q-179).
+        if (ModelsJs.shownFirst(e.kind, e.to, e.by, given === null)) {
+            root.begin(Object.assign(e, root.review(e)));
+            return;
+        }
+        root.begin(e);
+        root.put();
+    }
+
+    // The given text of `e`, whole, before it leaves for where `e` says.
+    function review(e: var): var {
+        const service = Models.serviceOf(e.to);
+        return {state: "review", text: e.given.text, message: Models.unsent(service, Models.local.model),
+            actions: [{id: "send", text: service !== null ? root.words.sendTo.arg(service.service.to) : root.words.send}]};
+    }
+
+    function exchange(asked: string, act: bool): var {
+        return {asked: asked, given: null, act: act, to: root.to, at: root.at, by: Models.local.by, place: root.place, state: "waiting", text: "", message: root.words.waiting,
+            actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked};
+    }
+
+    function begin(e: var): void {
+        asker.drop();
+        acting.forget();
+        root.past = Logic.shown(root.past, root.last);
+        root.last = e;
+        root.since = Date.now();
+        root.copied = false;
+    }
+
+    function patch(p: var): void {
+        if (root.last === null)
+            return;
+        const state = root.last.state;
+        root.last = Object.assign({}, root.last, p);
+        if (root.last.state !== state)
+            root.since = Date.now();
+        // The answer is there, or it failed: folded, the menu bar says so.
+        if (state === "waiting" && root.last.state !== "waiting")
+            root.unseen = !root.open;
+    }
+
+    // Puts the last exchange where it said, with what was said before to that same place.
+    function put(): void {
+        const e = root.last;
+        const service = Models.serviceOf(e.to);
+        const turns = Logic.carried(root.past, e.at);
+        const sent = service !== null ? Logic.asText(turns, e.body) : e.body;
+        root.patch({state: "waiting", text: "", message: root.words.waiting, actions: [{id: "stop", text: root.words.stop}], sent: e.body, turns: turns.length});
+        const room = Logic.room(turns, e.body);
+        asker.put(Object.assign({kind: e.kind, service: service, text: sent, by: e.by, quick: true, brief: true, turns: turns}, room > 0 ? {room: room} : {}),
+            text => root.patch({text: text, message: ""}), (why, text) => root.ended(why, text, service));
+    }
+
+    // The answer ended. What came is kept, whatever the end.
+    function ended(why: string, text: string, service: var): void {
+        const whole = (why === "done" || why === "long") && text !== "";
+        const actions = [];
+        if (text !== "") {
+            actions.push({id: "copy", text: root.words.copy});
+            if (Clipboard.pasteReady)
+                actions.push({id: "paste", text: root.words.paste});
+        }
+        if (!whole)
+            actions.push({id: "again", text: root.words.again});
+        const told = service !== null ? Models.serviceEndText(why, text === "", service.service) : Models.endText(why, text === "", Models.localPlace);
+        root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong.arg(root.last.place), actions: actions});
+    }
+
+    Asking {
+        id: asker
+    }
+
+    // ---- doing (Say.qml) --------------------------------------------------------------------------------------------------------------
+
+    function act(): void {
+        if (!root.acts || root.refused())
+            return;
+        const sentence = root.draft;
+        acting.apps = StepWords.apps();
+        root.draft = "";
+        acting.start(Ask.question(sentence));
+    }
+
+    Say {
+        id: acting
+        model: Models.local.model
+        service: root.to
+        place: root.place
+        pages: StepWords.pages
+        front: root.front
+        describe: StepWords.describe
+        menuApp: menus.app
+        menuCommands: menus.commands
+        choose: command => menus.choose(MenusJs.key(command))
+        onShown: level => root.begin(Object.assign(root.exchange(level.title, true), {state: level.state, message: level.message, actions: level.actions}))
+        onChanged: patch => root.patch(patch)
+        onAsked: request => asker.put(Object.assign({service: Models.serviceOf(root.last.to), by: root.last.by}, request), () => {}, (how, text, answer) => {
+            const service = Models.serviceOf(root.last.to);
+            acting.answered(how, answer, service !== null ? Models.serviceEndText(how, false, service.service) : Models.endText(how, false, Models.localPlace));
+        })
+        // Not something to do after all: the same sentence as a question, in its place.
+        onQuestion: text => {
+            root.last = null;
+            root.draft = text;
+            root.placeSince = 0;
+            root.ask();
+        }
+        onKeep: text => root.keep(text)
+        onLeft: Popups.close()
+    }
+
+    // The menus of the window the panel opened over.
+    Menus {
+        id: menus
+        on: root.open
+        window: root.front
+    }
+
+    // The list that ran last becomes a command, named in Search (Kept.qml): shell.qml opens it there.
+    signal keep(text: string)
+
+    // ---- the buttons ------------------------------------------------------------------------------------------------------------------
+
+    // A button of the last exchange, by a click or by Return in the empty field.
+    function run(id: string): void {
+        const e = root.last;
+        if (e === null || !e.actions.some(a => a.id === id))
+            return;
+        if (id === "stop") {
+            asker.stop();
+            return;
+        }
+        if (id === "copy" || id === "paste") {
+            root.copy(id === "paste");
+            return;
+        }
+        if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
+            return;
+        if (e.act) {
+            // Tried again: in the place of the one that failed.
+            if (id === "again")
+                root.last = null;
+            acting.action(id);
+        } else if (id === "send") {
+            root.send();
+        } else if (id === "again") {
+            root.again();
+        }
+    }
+
+    // The text that was read leaves for the place that was written over it, or not at all.
+    function send(): void {
+        const e = root.last;
+        if (e.state !== "review")
+            return;
+        if (!Models.takes(e.kind, e.to)) {
+            const service = Models.serviceOf(e.to);
+            root.patch({state: "failed", text: "", message: service !== null ? Models.serviceEndText("absent", true, service.service) : Models.endText("absent", true, ""), actions: []});
+            return;
+        }
+        root.put();
+    }
+
+    // The same question, to where the panel says now. A text that was given is read again first when that is another place.
+    function again(): void {
+        const e = root.last;
+        if (!Models.takes(e.kind, root.to))
+            return;
+        const moved = e.at !== root.at;
+        root.last = Object.assign({}, e, {to: root.to, at: root.at, by: Models.local.by, place: root.place});
+        if (moved && e.given !== null && ModelsJs.shownFirst(e.kind, root.to, Models.local.by, false)) {
+            root.patch(root.review(root.last));
+            return;
+        }
+        root.put();
+    }
+
+    function stop(): void {
+        asker.stop();
+    }
+
+    // New Conversation: nothing of the last one is left.
+    function clear(): void {
+        asker.drop();
+        acting.forget();
+        root.past = [];
+        root.last = null;
+        root.given = null;
+        root.draft = "";
+        root.unseen = false;
+    }
+
+    // The text goes to wl-copy on its standard input: the arguments of a process can be read by others. `paste`: the panel then folds, and it is pasted into the window it
+    // opened over (ADR-0034 section 4).
+    function copy(paste: bool): void {
+        if (root.last === null || root.last.text === "" || copier.running)
+            return;
+        copier.paste = paste;
+        copier.pending = root.last.text;
+        copier.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Jose copy");
+        copier.stdinEnabled = true;
+        copier.running = true;
+    }
+
+    Process {
+        id: copier
+
+        property string pending: ""
+        property bool paste: false
+
+        onStarted: {
+            write(pending);
+            pending = "";
+            stdinEnabled = false; // the end of the text
+        }
+        onExited: exitCode => {
+            pending = "";
+            if (exitCode !== 0) {
+                root.patch({message: root.words.notCopied});
+                return;
+            }
+            root.copied = true;
+            copiedTimer.restart();
+            if (paste && root.open) {
+                Popups.close();
+                Clipboard.pasteCopiedText();
+            }
+        }
+    }
+
+    Timer {
+        id: copiedTimer
+        interval: Tokens.searchClipCopiedMs
+        onTriggered: root.copied = false
+    }
+
+    // The lock folds the panel (Popups) and stops the answer that is being written; what was answered stays, behind it.
+    Connections {
+        target: SessionState
+
+        function onLockedChanged(): void {
+            root.lockChanged(SessionState.locked);
+        }
+    }
+
+    function lockChanged(locked: bool): void {
+        if (!locked)
+            return;
+        if (root.waiting) {
+            asker.stop();
+            root.patch({message: root.words.locked});
+        }
+        root.unseen = false;
+    }
+}

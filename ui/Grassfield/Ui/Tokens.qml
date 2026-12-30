@@ -4168,6 +4168,19 @@ QtObject {
     // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
     readonly property int gtkTabIndicatorWidth: 4
 
+    // José's panel, px: an answer reads at 65 to 75 letters a line, and the panel leaves more than half of a 1366 px display to the windows (Q-177) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int josePanelWidth: 520
+    // José's panel at its tallest, px: above the Dock at 1366 x 768 (CLAUDE.md section 4); a longer conversation scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int josePanelMaxHeight: 600
+    // the inset of the content of José's panel: the menu bar's popovers read as one family [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int josePadding: quicksettingsPadding
+    // José's field at its tallest, px: five lines of text, then it scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int joseFieldMaxHeight: 120
+    // José's key held for that long starts the dictation tool, ms: longer than a tap, shorter than a wait (Q-178) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int joseHoldMs: 350
+    // between José's open panel and the notification banners, which come under it, px [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0113]
+    readonly property int joseBannerGap: panelPopupMargin
+
     // the Agent Usage popover's width, px: a subscription's name, tier and limit line fit on one row beside the meter, and the longest French note wraps to two lines [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int agentUsagePopoverWidth: 360
     // the Agent Usage popover's tallest box, px: about eight subscription rows; beyond it the popover scrolls, so it never reaches the Dock at 1366 x 768 (CLAUDE.md section 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]

@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.platform
+import qs.jose
 import qs.lib
 import qs.notifications
 import qs.platform.shortcuts
@@ -748,6 +749,9 @@ Scope {
             readonly property var statusItems: statusList(clockWidths[clockFormAt])
             function statusList(clockWidth: real): var {
                 const list = [];
+                // "answer ready" goes before anything else (docs/specs/jose.md): José's name and its line say it too.
+                if (showJose && joseButton.ready)
+                    list.push({key: "joseready", width: joseReady.implicitWidth, optional: true});
                 // The named desktop, leftmost: it gives way first when the bar is crowded (the app's menus keep their room).
                 if (win.desktopLabel !== "" && Settings.menubarShowDesktop)
                     list.push({key: "desktop", width: desktopButton.implicitWidth, optional: true});
@@ -777,6 +781,8 @@ Scope {
                     list.push({key: "stayawake", width: statusIconWidth, optional: false});
                 list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (StickyKeys.holding ? heldKeysButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
 
+                if (showJose)
+                    list.push({key: "jose", width: joseName.implicitWidth + 2 * Tokens.menubarStatusItemPadding, optional: false});
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
                 list.push({key: "core", width: ccButton.implicitWidth + clockPadding + missedWidth + clockWidth, optional: false});
@@ -861,6 +867,7 @@ Scope {
             // Settings > Menu Bar: which system items the bar shows (Focus only while it is on, as before).
             readonly property bool showBattery: hasBattery && Settings.menubarShowBattery
             readonly property bool showCalm: Notifications.calm && Settings.menubarShowCalm
+            readonly property bool showJose: Settings.menubarShowJose
 
             // SingleMainWindow of the app's desktop entry decides whether File has New Window.
             onShownAppIdChanged: {
@@ -998,7 +1005,7 @@ Scope {
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "screenshare", "inputuse", "stayawake", "statusmore", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "agentusage", "systemstats", "worldclock", "jose", "screenshare", "inputuse", "stayawake", "statusmore", "input"]
             // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
             // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
             readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
@@ -1182,7 +1189,7 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "agentusage", "systemstats", "worldclock", "screenshare", "inputuse", "stayawake", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "agentusage", "systemstats", "worldclock", "jose", "screenshare", "inputuse", "stayawake", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
 
                         win.openEntry(all[i]);
                         return;
@@ -1440,6 +1447,13 @@ Scope {
                     } else {
                         openFor("worldclock", win.hiddenStatus.worldclock ? moreButton : worldClockButton, "right", {});
                     }
+                    break;
+                case "jose":
+                    // At the same place with no name in the bar, or with the bar away.
+                    if (win.showJose)
+                        openFor("jose", joseButton, "right", {});
+                    else
+                        Popups.open("jose", win.barScreenName, win.width - Tokens.panelPopupMargin, Tokens.menubarHeight, "right", {});
                     break;
                 case "systemstats":
                     if (win.showSystemStats)
@@ -2497,6 +2511,62 @@ Scope {
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
                                 font.weight: Tokens.typographyMenuWeight
+                            }
+                        }
+
+                        // José, the system's AI, by his name (Q-175, Q-177; docs/specs/jose.md): a word, not a symbol. Folded, the horizon line under it goes on while an answer is
+                        // awaited and is whole once it is there, with the words "answer ready". Nothing moves at rest.
+                        BarButton {
+                            id: joseButton
+                            readonly property bool ready: Jose.phase === "ready"
+                            menuKind: "jose"
+                            objectName: "menubar-jose"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showJose
+                            accessibleName: Jose.phase === "waiting" ? qsTr("José, waiting for an answer") : ready ? qsTr("José, answer ready") : qsTr("José", "the name of the system's AI")
+                            active: win.isOpen("jose")
+                            onActivated: win.popup("jose")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("jose")
+
+                            Item {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: joseName.implicitWidth + (joseReady.visible ? joseReady.implicitWidth : 0)
+                                height: joseName.implicitHeight
+
+                                Text {
+                                    id: joseName
+                                    textFormat: Text.PlainText
+                                    text: qsTr("José", "the name of the system's AI")
+                                    color: win.barText
+                                    font.family: Appearance.fontFamily
+                                    font.pixelSize: Tokens.typographyMenuSize
+                                    font.weight: Tokens.typographyMenuWeight
+                                }
+
+                                Text {
+                                    id: joseReady
+                                    x: joseName.implicitWidth
+                                    visible: joseButton.ready && !win.hiddenStatus.joseready
+                                    textFormat: Text.PlainText
+                                    text: qsTr(": answer ready", "in the menu bar, right after the name José, with the space the language wants before the colon")
+                                    color: win.barText
+                                    font: joseName.font
+                                }
+
+                                HorizonProgress {
+                                    anchors.top: joseName.bottom
+                                    width: joseName.implicitWidth
+                                    visible: Jose.phase !== ""
+                                    indeterminate: Jose.phase === "waiting"
+                                    value: joseButton.ready ? 1 : 0
+                                    color: win.barText
+                                    // The button says it.
+                                    Accessible.ignored: true
+                                }
                             }
                         }
 
