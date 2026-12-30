@@ -5,6 +5,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QHash>
+#include <QRegularExpression>
 #include <QSet>
 
 #include <libical/ical.h>
@@ -36,13 +37,17 @@ double ms(clockid_t clock)
     return double(t.tv_sec) * 1000 + double(t.tv_nsec) / 1000000;
 }
 
-// Every day, week, month or year, and some days of the week: what most events say, and what has a next time at once.
+// Every day, week, month or year, some days of the week, or "the second Tuesday" of a month: what most events say, and what has a next time at
+// once. The fifth one only when every month is looked at: the months that a rule names may all be without one.
 bool isCheap(const QByteArray &rule)
 {
-    const QByteArray text = rule.toUpper();
+    static const QRegularExpression second(QStringLiteral("(^|;)BYDAY=([+-]?[1-5][A-Z]{2}|[A-Z]{2}(,[A-Z]{2})*;BYSETPOS=(-1|[1-4]))(;|$)"));
+    const QByteArray text = rule.trimmed().toUpper();
     const qsizetype by = text.count("BY");
     if (text.contains("FREQ=WEEKLY"))
         return by == text.count("BYDAY=");
+    if (const QRegularExpressionMatch m = second.match(QString::fromLatin1(text)); m.hasMatch() && text.contains("FREQ=MONTHLY"))
+        return by == m.captured().count(QLatin1String("BY")) && !(m.captured().contains(QLatin1Char('5')) && text.contains("INTERVAL="));
     return by == 0 && (text.contains("FREQ=DAILY") || text.contains("FREQ=MONTHLY") || text.contains("FREQ=YEARLY"));
 }
 

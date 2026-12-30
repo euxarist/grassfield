@@ -471,6 +471,18 @@ TEST(Many, LongOnesBeforeAnother)
     EXPECT_FALSE(budget.isWhole());
 }
 
+TEST(Many, TheSecondTuesday)
+{
+    // What people write is looked at before rules that may take long, whichever comes first in the text.
+    for (const char *rule : {"FREQ=MONTHLY;BYDAY=2TU", "FREQ=MONTHLY;BYDAY=5TU", "FREQ=MONTHLY;BYDAY=-1TU", "FREQ=MONTHLY;UNTIL=20301231T000000Z;INTERVAL=1;BYDAY=TU;BYSETPOS=2;WKST=MO", "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"}) {
+        Counted work(100);
+        Budget budget;
+        QList<Source> sources = objects(30, [](int i) { return event("DTSTART:20261201T100000Z\r\nRRULE:FREQ=MONTHLY;BYMONTHDAY=1,2,3;BYSETPOS=2\r\n", QByteArray::number(i)); });
+        sources << objects(1, [rule](int) { return event("DTSTART:20270105T100000Z\r\nSUMMARY:Mine\r\nRRULE:" + QByteArray(rule) + "\r\n"); });
+        EXPECT_EQ(named(occurrences(sources, kParis, kToday, 7, &budget), "Mine"), 1) << rule;
+    }
+}
+
 TEST(Many, InOneObject)
 {
     // An object of a calendar is one event: with many names in it, it has the places of one.
