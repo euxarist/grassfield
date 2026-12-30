@@ -222,14 +222,13 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
     // what told that Vault from the one before is put right by this run.
     if (gone == Gone::Ask && (other || goneFromVault > 0))
         doubtful += std::exchange(traces, {});
-    if (gone == Gone::Ask) {
+    // (nobody was shown them, so an answer to delete is not for them)
+    if (gone != Gone::Restore) {
         for (Pair &pair : doubtful) {
             pair.asked = true;
             settled.append(pair);
         }
         m_traces = traces;
-    } else if (gone == Gone::Delete) {
-        m_traces = traces + doubtful;
     } else {
         for (const Pair &pair : traces + doubtful)
             letGo.insert(pair.uuid);
