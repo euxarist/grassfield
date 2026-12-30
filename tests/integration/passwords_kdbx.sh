@@ -5,6 +5,8 @@
 #  2 a file of the other program is read here: accents, signs of XML, several groups, a field and an attachment of its own
 #  3 the same file written again by us still has all of that in the other program, with our entry, our change and the version it replaced
 #  4 the ciphers and the functions of the key that the other program offers
+#  5 what is deleted here is not in the file for the other program, which finds the deletion and its date. (What it does with that when it merges two files
+#    is its own affair: KeePassXC deletes nothing then, in the mode it begins with.)
 # Needs keepassxc-cli or python3 with pykeepass, and the gtest headers; what is not installed is skipped.
 #
 #   tests/integration/passwords_kdbx.sh
@@ -72,6 +74,19 @@ if ((xc)); then
   ok "and the version that was replaced" grep -q 'first &amp; &lt;one&gt;' <<<"$(keepassxc-cli export -q -f xml "$scratch/xc2.kdbx" <<<"$word")"
   ok "KeePassXC writes it again, and it is read here" bash -c 'keepassxc-cli edit -q -p "$1" added.example <<<"$2"$'"'\n'"'"theirs"' _ "$scratch/xc2.kdbx" "$word"
   ok "with the change of the other program" grep -qF 'ENTRY added.example|élodie|theirs|' <<<"$(ours "$scratch/xc2.kdbx")"
+  GF_KDBX_DELETE=added.example ours "$scratch/xc2.kdbx" "$scratch/less.kdbx" >/dev/null
+  ok "one that is deleted here is not there, and the others are" bash -c '! grep -qx added.example <<<"$1" && grep -qx changed.example <<<"$1"' _ "$(cli ls "$scratch/less.kdbx" <<<"$word")"
+  deletion() { cli export -f xml "$1" <<<"$word" | python3 -I -c '
+import base64, sys, xml.etree.ElementTree as xml
+when = lambda text: int.from_bytes(base64.b64decode(text), "little")
+top = xml.parse(sys.stdin).getroot()
+if sys.argv[1] == "of":
+    entry = next(e for e in top.iter("Entry") if any(s.findtext("Key") == "Title" and s.findtext("Value") == sys.argv[2] for s in e.findall("String")))
+    print(entry.findtext("UUID"), max(when(entry.findtext("Times/LastModificationTime")), when(entry.findtext("Times/LocationChanged"))) + 1)
+else:
+    print(*(f"{one.findtext(sys.argv[3])} {when(one.findtext(sys.argv[2]))}" for one in top.iter("DeletedObject")), sep="\n")' "${@:2}"; }
+  known=$(deletion "$scratch/xc2.kdbx" of added.example)
+  ok "with its deletion, dated just after what it was" grep -qxF -- "${known:-nothing was read}" <<<"$(deletion "$scratch/less.kdbx" list DeletionTime UUID)"
 else
   echo "SKIP: passwords_kdbx: no keepassxc-cli"
 fi
