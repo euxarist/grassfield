@@ -22,6 +22,10 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
   the phone and a generic line. A file of an earlier version that holds such words gives none back and is rewritten without them at the
   next login.
 
+- PV6. **Agenda** (`docs/specs/agenda.md`): nothing without an account. Of an event, only what the notice names is kept: a description or another person's
+  address read from a server is dropped before anything is written (`apps/agenda/src/ical.cpp` `reduce`). A password goes to the server the person typed
+  and to no other.
+
 ## Known limits
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
 - Agent Usage runs Omarchy's own program, which reads the sign-ins of the AI tools on this computer (`docs/specs/menubar.md`; owner decision Q-157).
@@ -32,4 +36,5 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 ## Tests
 `tests/unit/tst_settingsprivacy.qml` (the switch, the row), `tests/unit/tst_settingsstorage.qml` (the notice in the session's language),
 `tests/unit/tst_notifhistory.qml` (a phone's text is never written), `tests/shell/settings_vectors`, `tests/shell/settings_apply.sh` (the key),
-`tests/security/theme_icon_files.sh` (part 6: no request while the switch is off).
+`tests/security/theme_icon_files.sh` (part 6: no request while the switch is off), `tests/integration/agenda.sh` (no password, secret address or word
+of others in what the agenda keeps; no password to another server).

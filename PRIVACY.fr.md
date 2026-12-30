@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -45,6 +45,8 @@ programme qui y répond ne tient aucun journal.
 - **Flathub** : les noms des apps que vous consultez ou que vous en avez installées. **L'AUR** : les mots cherchés, et les noms des paquets
   installés hors des dépôts.
 - **Sauvegardes** : vos fichiers, chiffrés, vers l'emplacement que vous avez choisi.
+- **Agenda** : votre nom d'utilisateur et votre mot de passe au serveur de calendriers que vous avez ajouté, ou l'adresse que vous avez donnée
+  au site qui l'héberge, toutes les demi-heures tant qu'il y a un compte. Rien n'est changé dans vos calendriers.
 - **Répondre dans WhatsApp Web ou Messenger** : ouvre ce site ; l'adresse de WhatsApp contient le numéro de téléphone de votre contact.
 - **Micrologiciels et vérification du réseau** : les services que votre système utilise pour cela (les serveurs de fwupd,
   ping.archlinux.org).
@@ -66,6 +68,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Sauvegardes** : les emplacements que vous avez choisis, les dossiers exclus, le résultat des dernières sauvegardes, les noms des
   fichiers qui n'ont pas pu être lus ou qui ne sont pas revenus (100 au plus), et où se trouve la fiche de récupération tant qu'elle est encore
   sur cet ordinateur. Les clés sont seulement dans le Coffre.
+- **Agenda** : les comptes que vous avez ajoutés et, pour les calendriers que vous affichez, le titre de chaque événement, son lieu, ses heures,
+  votre propre réponse et l'adresse de la réunion, d'il y a une semaine à dans deux mois. Ni sa description, ni les adresses des autres
+  personnes. Les mots de passe et les adresses secrètes sont seulement dans le Coffre. Supprimer le compte les efface tous ; Réglages le dit si
+  le Coffre reste fermé et en contient encore un.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
   et trouver qui appeler quand vous tapez dans la recherche, ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là
   restent en mémoire et partent avec le téléphone. Un appel lancé d'ici est passé par votre téléphone ; qui vous appelez n'est noté nulle

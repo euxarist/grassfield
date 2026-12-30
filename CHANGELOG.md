@@ -14,6 +14,8 @@ Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163)
   while Connect is on, and keeps no list of calls. Codes with `*` and `#` are typed on the phone (Q-171, ADR-0112).
 - **How fast the battery charges**, in watts: "Charging: 45 W" in the battery's menu, and on the Charging row of Settings › Battery. It is the power that goes into the battery, not the charger's; a battery
   that does not say it shows nothing (Q-173, R-6.14.14).
+- **Agenda**, the events of your calendars: add Google, iCloud, Nextcloud, Outlook, another server, an address or a file in Settings › Agenda, and choose the calendars to show. They are read every half hour and never
+  changed; the passwords are in the Vault. Nothing runs until you add one (Q-174, R-6.19.1 to R-6.19.8, ADR-0113).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 

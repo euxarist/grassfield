@@ -268,6 +268,10 @@ groups other than the administrator right (user accounts are the Users pane sinc
      half empty (A2a-26, A2a-27). The sidebar shows the chosen pane's row at the first frame (A2a-24). Language & Region lists the
      languages Grassfield speaks first and says what becomes of it with another one (A2a-42, A2a-43); simplified and
      traditional Chinese are told apart, and a name written from right to left stands in line with the others.
+   - Agenda (owner decision Q-174, ADR-0113; `docs/specs/agenda.md`; `AgendaPage.qml`, `AddAgendaAccountSheet.qml`, `RemoveAgendaAccountSheet.qml`, `Agenda.js`,
+     `AgendaWords.qml`; `tests/unit/tst_settingsagenda.qml`): a page of the third group over `grassfield-agenda` (`Backend.agenda`: exactly the verbs of
+     `systemguard.h` `isAgendaCall`), with the calendar accounts, the calendars shown, how each was last read, Refresh, Add an Account… and Remove…. It sets
+     nothing in `grassfield.json`, so it has no original settings to restore.
    - Backups (owner decision Q-129, ADR-0104; `docs/specs/backup.md` for what they do; `BackupsPage.qml`, `Backups.js`, `BackupWords.qml`;
      `tests/unit/tst_settingsbackups.qml`): a General sub-pane (fr "Sauvegardes") over `grassfield-backup`
      (`Backend.backup`: exactly the verbs of `systemguard.h` `isBackupCall`; a request goes to the program's standard input and is
@@ -858,7 +862,7 @@ through a polkit action the service already has.
   closes and once as the session ends; at the next login it starts them one after another, leaving those a login item brought. Once a
   session (a restart of the shell starts nothing). The file is emptied first and written again 30 s later: an app that takes the session down is not
   started at every login. Turned off, the file goes.
-- **Printers > Scan, Users > Mail and calendars, Sharing > This computer's screen** (`HelperAppRow.qml`, `General.js` HELPER_APPS):
+- **Printers > Scan, Users > Mail, Sharing > This computer's screen** (`HelperAppRow.qml`, `General.js` HELPER_APPS):
   what Grassfield has no app of its own for, with the way to one: Document Scanner, Thunderbird, Remmina; opened when it is there, its
   page in the Store otherwise.
 - **Accessibility > Keyboard > On-screen keyboard** (`shell/services/OnScreenKeyboard.qml`, `on-screen-keyboard.sh`;

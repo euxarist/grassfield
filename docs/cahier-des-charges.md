@@ -494,6 +494,19 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.17.9** **Rien hors de la session Grassfield** : l'aide pour une commande absente et la réponse à `dnf` ne touchent pas à la session Omarchy.
 - **R-6.17.10** La forme suit les règles communes : français complet, aucune information par la couleur seule, la ligne d'horizon pour la progression, toujours avec un nombre.
 
+### 6.19 Agenda, tâches et point du jour (ADR-0113)
+
+*Ajouté* (Q-174) : les événements de la personne, là où elle les a déjà. Le détail est dans `docs/specs/agenda.md`.
+
+- **R-6.19.1** **Grassfield lit, il n'écrit pas.** Un événement se crée et se change dans l'app de son calendrier.
+- **R-6.19.2** **Éteint d'origine.** Sans compte, rien ne tourne et aucun serveur n'est interrogé. Il n'y a jamais de service en attente : un programme lit, répond et se termine.
+- **R-6.19.3** **Chacun garde son calendrier** : Google, iCloud, Nextcloud, Outlook, un autre serveur, une adresse ou un fichier. L'interface dit, pour chacun, quoi saisir et où le trouver.
+- **R-6.19.4** **Un mot de passe ne va qu'au serveur que la personne a nommé**, toujours chiffré. Lui et l'adresse secrète d'un calendrier sont dans le Coffre, et nulle part ailleurs.
+- **R-6.19.5** **On garde le moins possible** : le titre, le lieu, l'heure, la réponse de la personne et l'adresse de la réunion, pour les calendriers cochés. Jamais la description, ni les adresses des autres.
+- **R-6.19.6** **Une panne ne vide rien.** Les derniers événements restent, avec l'heure de leur lecture, et la page dit ce qui ne va pas et quoi faire.
+- **R-6.19.7** **Rien ne surprend** : une lecture que personne n'a demandée ne fait jamais demander le Coffre, et n'insiste pas avec un mot de passe refusé.
+- **R-6.19.8** On ne propose de rejoindre une réunion que par un service connu : n'importe qui peut envoyer une invitation.
+
 ---
 
 ## 7. Comportements et interactions
