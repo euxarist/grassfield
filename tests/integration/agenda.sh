@@ -254,6 +254,27 @@ is "as many as there is room for" "$(jq '.events | length' "$t/answer")" 2000
 is "what is not whole is said" "$(jq -r --slurpfile a <(agenda accounts) '.partial as $p | [$a[0].accounts[] | select(.id | IN($p[])) | .name] | join(",")' "$t/answer")" "zone,never,costly,full"
 is "without them, nothing is missing" "$(for _ in 1 2 3 4; do agenda remove "$(state id)" >/dev/null; done; agenda events --from "$(date +%F)" --days 7 | jq -c '[.partial, [.events[].title]]')" '[[],["Mine"]]'
 
+echo "a calendar of many events"
+serve crowd
+mkdir -p "$t/crowd/calendars/work"
+python3 -I - "$t/crowd/calendars/work" "$(day today)" "$(day tomorrow)" <<'PY'
+import sys
+folder, *days = sys.argv[1:]
+part = lambda kind, month, start, end: f"BEGIN:{kind}\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:{start}\r\nTZOFFSETTO:{end}\r\nRRULE:FREQ=YEARLY;BYDAY=-1SU;BYMONTH={month}\r\nEND:{kind}\r\n"
+zone = "BEGIN:VTIMEZONE\r\nTZID:Customized Time Zone\r\n" + part("STANDARD", 10, "+0200", "+0100") + part("DAYLIGHT", 3, "+0100", "+0200") + "END:VTIMEZONE\r\n"
+event = lambda uid, title, start, more="": f"BEGIN:VEVENT\r\nUID:{uid}\r\nSUMMARY:{title}\r\nDTSTART{start}\r\n{more}END:VEVENT\r\n"
+def write(name, inner):
+    with open(f"{folder}/{name}.ics", "w", newline="") as f:
+        f.write(f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{inner}END:VCALENDAR\r\n")
+for i in range(400):
+    write(f"own{i}", zone + event(f"o{i}", "Own", f";TZID=Customized Time Zone:{days[i % 2]}T100000"))
+    write(f"daily{i}", event(f"d{i}", "Daily", ";TZID=Europe/Paris:20160104T110000", f"RRULE:FREQ=DAILY;UNTIL={days[0]}T235959Z\r\n"))
+write("crowd", "".join(event(f"c{i}", "Crowd", f":{days[0]}T090000Z") for i in range(2100)))
+PY
+is "each is there, beside an object that holds two thousand" "$(home=$t/crowd/state vault=$t/crowd/vault.json
+  add caldav "http://127.0.0.1:$port" ewa@example.test right | jq -c .ok
+  agenda events --from "$(date +%F)" --days 7 | jq -c '[(.events | length), ([.events[].title] | map(select(. == "Own")) | length), ([.events[].title] | map(select(. == "Daily")) | length), (.partial | length)]')" $'true\n[2000,400,400,1]'
+
 echo "each account has a reader of its own"
 : >"$t/one/mode"
 is "a server, after a file" "$(add caldav "http://127.0.0.1:$one" ewa@example.test right | jq .ok)" true

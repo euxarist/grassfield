@@ -30,7 +30,8 @@ class Budget
 {
 public:
     explicit Budget(int milliseconds = 2000); // from the first share on
-    bool share(qsizetype waiting); // what comes now may take its part of what is left, when `waiting` have to: false when nothing is left
+    // What comes now may take one of so many parts of what is left, and `least` ms at least. False when nothing is left.
+    bool share(qsizetype parts, double least);
     bool spend(); // before anything that takes time; false once the share is spent
     bool isLate() const { return m_late; } // since the last share()
     void cut() { m_whole = false; } // something was left out
@@ -50,6 +51,7 @@ struct Source {
     QByteArray text; // what reduce() keeps
     QString id;      // what makes the occurrences of two calendars differ
     QString calendar; // its name
+    bool one = false; // an object of a CalDAV calendar, which is one event: whatever it holds has the share of one
 };
 // The occurrences that touch the `days` days from `from`, in the zone `here`, in their order. The events share the time and the places alike.
 QList<Occurrence> occurrences(const QList<Source> &sources, const QTimeZone &here, const QDate &from, int days, Budget *budget);
