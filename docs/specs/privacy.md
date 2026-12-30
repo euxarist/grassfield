@@ -23,7 +23,8 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
   next login.
 - PV6. **The Passwords app keeps no copy and asks nobody.** It has no network code: no icon of a site, no query to a list of leaked passwords. What it finds easy to
   guess or used twice stays in its memory. The passwords stay in the Vault; the two files that hold some in clear, an import and an export, are the person's, and the
-  app says so (`docs/specs/passwords.md`, ADR-0114).
+  app says so (`docs/specs/passwords.md`, ADR-0114). Between devices, off at first: an encrypted file where the person puts it, which their own programs carry. The app's state holds identifiers and dates only (`sync.json`), and
+  the encrypted file as it was before its last change (`previous.kdbx`); both go when it is turned off (ADR-0120).
 - PV7. **Agenda** (`docs/specs/agenda.md`): nothing without an account. Of an event, only what the notice names is kept: a description or another person's
   address read from a server is dropped before anything is written (`apps/agenda/src/ical.cpp` `reduce`). A password goes to the server the person typed
   and to no other.

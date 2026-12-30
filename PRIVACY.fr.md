@@ -71,6 +71,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Mots de passe** : l'app montre et modifie ceux que votre navigateur Sanaga et vos emplacements réseau gardent dans le Coffre, que chiffre le mot de passe
   de votre session. Elle n'en garde aucune copie et n'envoie rien : elle ne demande à personne si l'un d'eux a fuité. Un fichier que vous exportez contient vos mots
   de passe en clair, jusqu'à ce que vous le supprimiez ; celui que vous importez aussi, et l'app propose de le mettre à la corbeille.
+  Si vous activez « Entre vos appareils » (éteint d'origine), un fichier KeePass, dans le dossier que vous choisissez, contient aussi les mots de passe de vos sites,
+  chiffrés avec un mot de passe que vous choisissez. Grassfield ne l'envoie nulle part : c'est le programme qui transporte ce dossier qui le fait, et qui obtient le
+  fichier ne l'ouvre qu'avec son mot de passe. Ce dernier reste dans le Coffre. L'app retient où est le fichier et quand les choses ont changé, sans nom ni mot de
+  passe, et garde le fichier chiffré tel qu'il était avant sa dernière modification. Désactivé, cela disparaît, et le fichier reste jusqu'à ce que vous le supprimiez.
 - **Terminal** : les dossiers et les noms des onglets de ses fenêtres ouvertes, pour les rétablir ; une fenêtre que vous fermez ne laisse
   rien. Le texte des volets, seulement si vous activez « Rétablir aussi le texte » dans les réglages du Terminal (éteint d'origine).
 - **Profils et groupes de travail** : ce que chaque profil change, et le nom du réseau Wi-Fi qui en lance un quand vous l'avez choisi ; le

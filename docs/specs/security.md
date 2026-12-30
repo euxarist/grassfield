@@ -1148,19 +1148,22 @@ answer here. The lock closes the clipboard, files and links, the session's list,
 pointer and the keyboard as well; without the shell the session counts as locked. The rules, the protocol of the shell's socket, the points for the review and the tests:
 `docs/specs/connect.md`, "Security (R12)".
 
-## Passwords (ADR-0114; R12 review required)
+## Passwords (ADR-0114, ADR-0120; R12 review required)
 
 `apps/passwords` reads and writes passwords of the Vault for the person. The rules are in `docs/specs/passwords.md`; what a reader of the code should hold it to:
 
 - **What it can meet.** Two searches of the Secret Service and one filter (`passwordlogic.cpp`, `searches` and `entryOf`), before anything else sees an item: the logins of websites that Sanaga keeps, and the network places. Sanaga's own secrets are out.
-- **When a password leaves the Vault.** `Vault::secret` is called from `passwordsapp.cpp` only, behind `confirmed()`: polkit's `org.grassfield.passwords.reveal` (`auth_self_keep`, active session only), asked with `CheckAuthorization` for the
+- **When a password leaves the Vault.** `Vault::secret` is called from `passwordsapp.cpp` only, behind `confirmed()`: polkit's `org.grassfield.passwords.reveal` (`auth_self_keep`, active session only) or, for an export, `org.grassfield.passwords.export` (`auth_self`: every time), asked with `CheckAuthorization` for the
   process's own name on the system bus. Any answer but a yes reads nothing. The authorization sheet of `shell/security` asks as for any other action, and nothing there changed.
+- **The file between the devices** (off at first). A third action, `org.grassfield.passwords.devices` (`auth_self`: every time), turns it on and off. From then on `sync.cpp` reads the passwords of the websites without a question, in the app and in
+  `grassfield-passwords --sync`, and writes them only to a KDBX 4 file whose password is in the Vault, in an item no list meets. `kdbx.cpp` reads a file that comes from elsewhere: bounds before memory, codes before content, no document type; a file it does not
+  understand whole is not written. The short run reads nothing in a locked or hidden session, never prompts, has no network family, no core and no swap (`grassfield-passwords-sync.service`), and logs the kind of a trouble only.
 - **What the confirmation is.** A question to the person, not a barrier between programs: any program of the session can ask the Secret Service while the Vault is open.
-- **Where a password goes.** The window (30 s at most, with the keyboard, session unlocked), the clipboard (marked for histories, 60 s), a CSV file asked for (mode 0600). Never a log, an argument, an environment variable, a D-Bus error or a file of the app.
+- **Where a password goes.** The window (30 s at most, with the keyboard, session unlocked), the clipboard (marked for histories, 60 s, emptied by a lock), a CSV file asked for (mode 0600), the encrypted file between the devices. Never a log, an argument, an environment variable, a D-Bus error or a file of the app.
 - **The process.** No core file, not dumpable, the class in `protected-classes.txt`, `GrassfieldInput::keepSecrets()` for its fields, refused in a development run on any bus but a private test one.
 - **What comes from outside** (a CSV file, the names of an item) is bounded and drawn as plain text; an address is opened only when it is `http` or `https`.
 
-Tests: `tests/unit/passwords`, `tests/integration/passwords_vault.sh` (the real gnome-keyring), `tests/unit/tst_passwords.qml`.
+Tests: `tests/unit/passwords`, `tests/integration/passwords_vault.sh` (the real gnome-keyring), `tests/integration/passwords_kdbx.sh` (KeePassXC, pykeepass), `tests/ci/passwords_sync_off.py`, `tests/unit/tst_passwords.qml`.
 
 ## Passkeys (ADR-0117)
 

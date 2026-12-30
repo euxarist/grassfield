@@ -45,22 +45,28 @@ QString siteOf(const QString &text);
 // The four attributes of a login of the browser's main profile, and the label Sanaga writes.
 Attributes loginAttributes(const QString &site, const QString &user);
 QString loginLabel(const Attributes &attributes);
-// A user name or a password that can be kept: within the bound, on one line, without a control character.
+// A password that can be kept: within the bound, on one line, without a control character.
 constexpr int kMaxUser = 256;
 constexpr int kMaxPassword = 1024;
 bool keepable(const QString &text, int most);
+// A user name: the same, and none of the characters that turn the direction of a text (it is read in the list, before a password is given to a site).
+bool keepableUser(const QString &user);
+// U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069.
+bool turnsText(QChar c);
 
 // Few enough guesses: under kEasyBits by the measure of docs/specs/passwords.md section "Easy to guess".
 constexpr double kEasyBits = 50;
 double guessBits(const QString &password, const QString &user, const QString &site);
 
 // A password of `length` characters from `random` (fills a buffer; false: no random source, and the answer is ""). Every character is drawn
-// without bias, and the whole is drawn again until it holds each kind of character. Look-alikes (l, I, O, 0, 1) are left out.
-constexpr int kMinLength = 8;
+// without bias, and the whole is drawn again until it holds each kind of character and is not easy to guess. Look-alikes (l, I, O, 0, 1) are left out.
+constexpr int kMinLength = 12;
 constexpr int kMaxLength = 64;
 using Random = std::function<bool(void *, size_t)>;
 bool systemRandom(void *to, size_t size);
 QString generate(int length, bool symbols, const Random &random = systemRandom);
+// One that is typed by hand on another device: four groups of five small letters and digits, 99 bits.
+QString typable(const Random &random = systemRandom);
 
 // Overwrites a text of ours before it is let go. A copy that Qt, QML or another holder made is out of reach (ADR-0114).
 void wipe(QString &text);

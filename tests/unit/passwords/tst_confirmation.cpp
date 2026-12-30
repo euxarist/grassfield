@@ -1,6 +1,8 @@
 // The confirmation against a pretend polkit, and the session's lock against a pretend logind, on a private bus (skipped without a dbus-daemon):
 // what is asked of polkit, and what each of its answers means (docs/specs/passwords.md).
+#include "fakevault.h"
 #include "passwordsapp.h"
+#include "synconce.h"
 
 #include <QCoreApplication>
 #include <QDBusArgument>
@@ -9,8 +11,13 @@
 #include <QDBusMetaType>
 #include <QDBusObjectPath>
 #include <QElapsedTimer>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QXmlStreamReader>
 
 #include <gtest/gtest.h>
 #include <memory>
@@ -83,6 +90,17 @@ public slots:
     QDBusObjectPath GetSession(const QString &id) { return QDBusObjectPath(id == QLatin1String("auto") ? "/org/freedesktop/login1/session/_31" : "/nothing"); }
 };
 
+class FakeSeat : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.login1.Session")
+    Q_PROPERTY(bool Active MEMBER active)
+    Q_PROPERTY(bool LockedHint MEMBER locked)
+
+public:
+    bool active = true, locked = false;
+};
+
 class ConfirmationTest : public testing::Test
 {
 protected:
@@ -124,11 +142,11 @@ protected:
             QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         return done();
     }
-    Answer ask()
+    Answer ask(Confirmation::What what = Confirmation::What::Passwords)
     {
         PolkitConfirmation confirmation(*mine);
         QList<Answer> answers;
-        confirmation.ask([&](Answer answer) { answers.append(answer); });
+        confirmation.ask(what, [&](Answer answer) { answers.append(answer); });
         EXPECT_TRUE(until([&] { return !answers.isEmpty(); }));
         EXPECT_EQ(answers.size(), 1);
         return answers.value(0, Answer::Unavailable);
@@ -159,26 +177,43 @@ TEST_F(ConfirmationTest, EachAnswerOfPolkit)
     for (const QString &asked : std::as_const(polkit.asked))
         EXPECT_EQ(asked, QStringLiteral("(sa{sv})sa{ss}us system-bus-name caller org.grassfield.passwords.reveal 0 1 0"));
     EXPECT_EQ(polkit.asked.size(), 5);
+    // An export is another action: the yes that polkit keeps for the first one is none for it.
+    polkit.asked.clear();
+    polkit.broken = false;
+    polkit.result = {true, false, {}};
+    EXPECT_EQ(ask(Confirmation::What::Export), Answer::Granted);
+    EXPECT_EQ(polkit.asked, QStringList{QStringLiteral("(sa{sv})sa{ss}us system-bus-name caller org.grassfield.passwords.export 0 1 0")});
 }
 
-TEST_F(ConfirmationTest, OneQuestionAtATime)
+// What polkit is told of the two actions (packaging/passwords/org.grassfield.passwords.policy, installed as it is).
+TEST(Policy, OnlyTheReadingOfAPasswordIsKept)
 {
-    ASSERT_TRUE(system->registerService(QStringLiteral("org.freedesktop.PolicyKit1")));
-    polkit.result = {true, false, {}};
-    PolkitConfirmation confirmation(*mine);
-    int first = 0, second = 0;
-    confirmation.ask([&](Answer) { ++first; });
-    confirmation.ask([&](Answer) { ++second; });
-    ASSERT_TRUE(until([&] { return second == 1; }));
-    EXPECT_EQ(first, 0);
-    EXPECT_EQ(polkit.asked.size(), 1);
+    QFile file(QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(QStringLiteral("../../../packaging/passwords/org.grassfield.passwords.policy")));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    QXmlStreamReader xml(&file);
+    QStringList found;
+    QString action;
+    while (!xml.atEnd()) {
+        if (xml.readNext() != QXmlStreamReader::StartElement)
+            continue;
+        if (xml.name() == QLatin1String("action"))
+            action = xml.attributes().value(QLatin1String("id")).toString();
+        else if (xml.name() == QLatin1String("allow_any") || xml.name() == QLatin1String("allow_inactive") || xml.name() == QLatin1String("allow_active"))
+            found.append(action + QLatin1Char(' ') + xml.name() + QLatin1Char(' ') + xml.readElementText());
+    }
+    EXPECT_FALSE(xml.hasError());
+    const QString reveal = PolkitConfirmation::action(Confirmation::What::Passwords), exported = PolkitConfirmation::action(Confirmation::What::Export),
+                  devices = PolkitConfirmation::action(Confirmation::What::Devices);
+    EXPECT_EQ(found, (QStringList{reveal + QStringLiteral(" allow_any no"), reveal + QStringLiteral(" allow_inactive no"), reveal + QStringLiteral(" allow_active auth_self_keep"),
+                                  exported + QStringLiteral(" allow_any no"), exported + QStringLiteral(" allow_inactive no"), exported + QStringLiteral(" allow_active auth_self"),
+                                  devices + QStringLiteral(" allow_any no"), devices + QStringLiteral(" allow_inactive no"), devices + QStringLiteral(" allow_active auth_self")}));
 }
 
 namespace {
 class NoVault : public Vault
 {
 public:
-    void list(std::function<void(Result, const Contents &)>) override { }
+    void list(const QList<Attributes> &, std::function<void(Result, const Contents &)>) override { }
     void unlock(Done) override { }
     void secret(const QString &, std::function<void(Result, QByteArray)>) override { }
     void add(const QString &, const Attributes &, const QByteArray &, Done) override { }
@@ -213,6 +248,49 @@ TEST_F(ConfirmationTest, TheLockOfThisSessionIsHeard)
     say(mineOnly, "org.freedesktop.login1.User", "LockedHint", true);
     say("/org/freedesktop/login1/session/_32", "org.freedesktop.login1.Session", "LockedHint", true);
     EXPECT_EQ(away, 0);
+}
+
+// `--sync` asks logind first: the passwords are read in an open session that is on the screen, and nowhere else.
+TEST_F(ConfirmationTest, TheShortRunNeedsAnOpenSession)
+{
+    QTemporaryDir dir;
+    const QString state = dir.filePath(s("state")), file = dir.filePath(s("Passwords.kdbx"));
+    FakeVault vault;
+    vault.keep(loginAttributes(s("https://a.example"), s("ana")), "a1");
+    {
+        Sync sync(&vault, state);
+        sync.kdf.memory = 16 * 1024, sync.kdf.passes = 1;
+        std::optional<Sync::Problem> made;
+        sync.create(file, "a phrase", [&](Sync::Problem problem) { made = problem; });
+        ASSERT_TRUE(until([&] { return made.has_value() && !sync.running(); }));
+        ASSERT_EQ(*made, Sync::Problem::None);
+    }
+    vault.keep(loginAttributes(s("https://b.example"), s("bob")), "just saved");
+    const auto bytes = [&] {
+        QFile in(file);
+        return in.open(QIODevice::ReadOnly) ? in.readAll() : QByteArray();
+    };
+    const QByteArray before = bytes();
+    // The calls to a pretend logind that is in this process are answered by the loop that syncOnce() runs.
+    ASSERT_TRUE(system->registerService(QStringLiteral("org.freedesktop.login1")));
+    vault.log.clear();
+    EXPECT_EQ(syncOnce(&vault, state, *mine, 0), 0) << "logind says nothing of this session";
+    FakeSeat seat;
+    system->registerObject(QStringLiteral("/org/freedesktop/login1/session/auto"), &seat, QDBusConnection::ExportAllProperties);
+    seat.locked = true;
+    EXPECT_EQ(syncOnce(&vault, state, *mine, 0), 0);
+    seat.locked = false, seat.active = false;
+    EXPECT_EQ(syncOnce(&vault, state, *mine, 0), 0);
+    EXPECT_TRUE(vault.log.isEmpty());
+    EXPECT_EQ(bytes(), before);
+    seat.active = true;
+    vault.locked = true;
+    EXPECT_EQ(syncOnce(&vault, state, *mine, 0), 0);
+    EXPECT_EQ(bytes(), before) << "and never asks for the Vault to be opened";
+    vault.locked = false;
+    EXPECT_EQ(syncOnce(&vault, state, *mine, 0), 0);
+    EXPECT_NE(bytes(), before);
+    system->unregisterObject(QStringLiteral("/org/freedesktop/login1/session/auto"));
 }
 
 #include "tst_confirmation.moc"

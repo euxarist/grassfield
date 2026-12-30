@@ -1,13 +1,15 @@
 # Grassfield Passwords (`apps/passwords`)
 
 Cahier des charges section 6.20 (Q-174), ADR-0114. The passwords that Sanaga keeps in the Vault, and those of the network places: seen, copied, changed, made,
-checked, brought in and taken out. The Vault is the Secret Service (gnome-keyring in a Grassfield session): the app keeps nothing of its own.
+checked, brought in and taken out. The Vault is the Secret Service (gnome-keyring in a Grassfield session): the app keeps nothing of its own there but the password of the file that goes between the person's
+devices, when they turned that on (ADR-0120). A second part of the window is for the passkeys of the browsers (section 6.21, ADR-0117).
 
 ## Goals
 
 - See and correct what the browser saved, without the browser.
 - Make a good password, and find the bad ones.
 - Bring the passwords of another browser, and take them away.
+- Have the same passwords on the person's other devices, phones included, without a server or an account.
 - Show nothing to somebody who only finds the session open.
 
 ## Requirements
@@ -20,24 +22,25 @@ checked, brought in and taken out. The Vault is the Secret Service (gnome-keyrin
   `https://host[:port]`, from whatever address is typed. An edit of the password alone writes into the same item: its attributes and its label stay. The Secret Service has no change
   of a user name: another item is added with the other attributes as they were, then the old one is deleted. The site is not editable.
 - **PW-3. The confirmation.** Before a password is shown, copied, edited, checked, compared (an import) or exported: see "The confirmation". Adding, deleting (which asks first), copying a user name and
-  opening the site need none.
+  opening the site need none. An export has a question of its own, every time, and so has the file between the devices (on, joined, off). A sheet that is closed takes its confirmation with it.
 - **PW-4. Shown.** 30 s at most, and hidden at once when the window loses the keyboard, is minimized or closed, when another password is chosen and when the session locks. It is a text that cannot
   be selected; a screen reader says it while it shows.
-- **PW-5. Copied.** With the hint `x-kde-passwordManagerHint=secret` (no clipboard history keeps it, ADR-0034 and ADR-0101), taken back after 60 s if the clipboard still holds it, and when
-  the app quits.
-- **PW-6. The generator.** 8 to 64 characters (20), with or without symbols. Each character is drawn from the kernel's random source (`getrandom`); a byte that would favour some characters is
-  drawn again, and so is a whole password that lacks one of its kinds. `l`, `I`, `O`, `0` and `1` are left out. The symbols are `!#$%&*+-=?@_`.
+- **PW-5. Copied.** With the hint `x-kde-passwordManagerHint=secret` (no clipboard history keeps it, ADR-0034 and ADR-0101), taken back after 60 s if the clipboard still holds it, when the session
+  locks and when the app quits.
+- **PW-6. The generator.** 12 to 64 characters (20), with or without symbols. Each character is drawn from the kernel's random source (`getrandom`); a byte that would favour some characters is
+  drawn again, and so is a whole password that lacks one of its kinds or that the app would call easy to guess. `l`, `I`, `O`, `0` and `1` are left out. The symbols are `!#$%&*+-=?@_`.
 - **PW-7. Easy to guess, used for several sites.** On request, after the confirmation: see below. The result stays in memory until the window closes, the session locks or the list changes.
-- **PW-8. No network.** No icon of a site, no check against lists of leaked passwords, no synchronisation (ADR-0114, 7). Open gives the address to the default browser.
+- **PW-8. No network.** No icon of a site, no check against lists of leaked passwords, no server. Open gives the address to the default browser. Between devices, a file goes by the person's own programs: see "Between devices".
 - **PW-9. Bounds.** What comes from the Vault or a file is shown as plain text; a CSV file is read within bounds. A user name (256 characters) and a password (1024) are on one
-  line: a line feed would make two lines of the list that Sanaga reads.
+  line: a line feed would make two lines of the list that Sanaga reads. A user name has none of the characters that turn the direction of a text (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), and no address has: they would
+  make it read as another. A password may hold them: it is typed, not read.
 - **PW-10. One window and one instance.**
 
 ## The window
 
 860 × 600 px, 620 × 400 at least (`passwords.*` tokens). On the left the search (site and user name, without case or accents), the list, and the network places under their name.
 On the right the password chosen: its site (Open), its user name (Copy), the password (Show or Hide, Copy), when it was changed, the browser's profile when it is not the main one, then Edit… and
-Delete…. A network place has no Edit: Files asks for the new password itself. In a narrow window each value has a line of its own. The toolbar has Check Passwords, New Password and a menu (Import…, Export…).
+Delete…. A network place has no Edit: Files asks for the new password itself. In a narrow window each value has a line of its own. The toolbar has Check Passwords, New Password and a menu (Between Devices…, Import…, Export…).
 
 | State | What it says | What it offers |
 |---|---|---|
@@ -51,13 +54,27 @@ After a check the list can show only the passwords to change, each with a sign a
 
 Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new password, Ctrl+Shift+C to copy the password chosen, Delete to delete it (it asks), Ctrl+W to close. Return never shows a password.
 
+## Passkeys
+
+"Passwords" and "Passkeys", above the search, are the two parts of the window. The second is a view of `grassfield-passkeys` (`docs/specs/passkeys.md`, "The commands"), which keeps the keys and never gives one; the app reads none of its items in the Vault.
+
+- The switch **Use Grassfield for passkeys in the browsers** (off by default: `--status`, `--on`, `--off`), always at the top, with what it does: which browsers, that each use asks for the password or the fingerprint, that Sanaga
+  cannot yet, that passkeys are not synced, and to keep another way to sign in. It shows what the program answers, not what was asked. On with nothing running behind it, the window says so.
+- The list (`--list`): the site and the account, the newest first; the one search serves both parts. On the right the site, the account and the date it was added, then Remove… (`--forget`), which asks first and says that the site keeps
+  its half. There is no Copy and no confirmation by polkit: nothing secret is there.
+- The program is named by its whole path (`/usr/bin/grassfield-passkeys`), without a shell, 20 s to read and 60 s to change, 1 MiB of answer; the one thing it is given is the passkey's identifier, a random number. It runs when the part is
+  opened, when the window comes back to it and after a change, never before. What it says of a site is shown as plain text without control or direction characters.
+- `locked` offers Unlock…; an answer that is none is "The passkeys could not be read", with Try Again.
+
 ## The confirmation
 
-The polkit action `org.grassfield.passwords.reveal` (`packaging/passwords/org.grassfield.passwords.policy`: never for a remote or an inactive session, `auth_self_keep` for the active one). The app asks polkit
-with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
+Three polkit actions (`packaging/passwords/org.grassfield.passwords.policy`), never for a remote or an inactive session: `org.grassfield.passwords.reveal` to show, copy, change, check or compare (`auth_self_keep`),
+`org.grassfield.passwords.export` to write all of them to a file (`auth_self`: asked each time, in words that say it is the export), and `org.grassfield.passwords.devices` to turn the file between devices on, to join one or to turn it off
+(`auth_self`). The app asks polkit with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
 with PAM. No password of the account passes through the app.
 
-- polkit is asked each time. It keeps a yes a few minutes for this process alone, and answers at once meanwhile.
+- polkit is asked each time. It keeps a yes to `reveal` a few minutes for this process alone, and answers at once meanwhile. It keeps none to `export` or to `devices`.
+- One question at a time. A yes serves what it was asked for: an export asked for while another question waits, or what is asked for after a lock, has a question of its own.
 - The sheet takes the keyboard from the window. What was asked for happens once the window has the keyboard again, within 30 s; later, it is asked again.
 - Refused, closed, no agent, no polkit or no action installed: nothing is read from the Vault, and the window says which it was.
 
@@ -76,20 +93,83 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 ## Import and export
 
 - **Read**: Chromium and Chrome (`name,url,username,password,note`), Firefox (`url,username,password,…`) and Bitwarden (`…,type,…,login_uri,login_username,login_password,…`), by the names of their columns. UTF-8, 4 MiB,
-  10 000 lines, 64 columns, 16 384 characters a field at most: past a bound nothing is taken. Bitwarden's several addresses make several logins.
+  10 000 lines, 64 columns, 16 384 characters a field and 20 000 addresses at most: past a bound nothing is taken. Bitwarden's several addresses make several logins, 100 at most: a line with more is left.
 - **Said before anything is written**, line by line: added, password changed (the same site and user name are in the Vault's main profile with another password), or left, and why: the same password is there already, not a website's address,
-  no password that can be kept, a user name that cannot be kept, twice in the file (the first is taken).
+  no password that can be kept, a user name that cannot be kept, too many addresses, twice in the file (the first is taken).
+- **What changed meanwhile stays.** The Vault is listed again before the first password is written: a login to add that is there now, and one to change whose date is no longer that of the plan, stay as they are, and the result says how many.
+- **It is not left halfway without a word.** Closing the window while it writes says so first; a second time closes it. A lock stops it: once the session is open again the window says how many were kept, and that the file is still there, in clear.
 - **Then** the app offers to move the file to Trash: it holds the passwords in clear, and so does the Trash until it is emptied.
 - **Written**: `name,url,username,password`, for its owner alone (mode 0600), after a warning and the confirmation. The logins of every profile are in it; the network places are not. A spreadsheet may read a field that begins with `=` as a formula: the
   fields are written as they are, since a password changed would be a password lost.
 
+## Between devices
+
+"Between Devices…" (ADR-0120, R-6.20.7). Off at first. A KeePass file, in a folder that a program of the person's carries (Nextcloud, Syncthing, a drive), holds the logins of the websites too. Another computer with Grassfield reads it, and so do KeePassXC
+(Windows, macOS, Linux), KeePassDX (Android), KeePassium and Strongbox (iPhone). The app has no network code: it reads and writes a file.
+
+- **On.** *Create a File…* (a place, then a password typed twice, with its strength in words; one that is easy to guess is refused; *Suggest One* gives four groups of five characters, 99 bits) or *Use a File From Another Device…* (its password). Both ask the
+  confirmation. A file that is there already is never written over by *Create*. The password is kept in the Vault, in an item of the app's own (`xdg:schema=org.grassfield.PasswordsFile`) that no list, check or export meets; the window shows or copies it after
+  the confirmation, under the rules of PW-4 and PW-5.
+- **Off.** Asks the confirmation. The file stays where it is, for the other devices; its password leaves the Vault, and the state goes.
+- **What goes.** The logins of the websites, of every profile of Sanaga (a profile that is not the main one is a field of the entry, "Grassfield profile"). Title, address, user name, password; the notes of an entry are not touched. Not the network places, not
+  the passkeys. From the file come the entries with a website's address, a password and a user name that PW-9 allows. Those of the recycle bin and of the templates, and those whose user name or password refers to another entry (`{REF:…}`), stay in the file only.
+
+**Bringing together** (`syncplan.cpp`), entry by entry. The state remembers, for each login that is on both sides, the entry's UUID, the item of the Vault and the two dates at which they were the same.
+
+| What changed since | What happens |
+|---|---|
+| The Vault only | The file gets it. The version replaced goes to the entry's history, in the file |
+| The file only, with a later date than the one known | The Vault gets it |
+| The file only, with an earlier date (a copy of the file from before was put back, by hand or by whoever carries it) | The Vault keeps its own and the file gets it again; the older version goes to the history |
+| Both, the same password | Nothing |
+| Both, another password | The later date wins, the other version goes to the entry's history. The same second: the file's wins |
+| Nothing known, the same site, user name and profile | One login: as above |
+| Only in the Vault, or only in the file, never met | It is added on the other side |
+| Deleted in one place, unchanged in the other | Deleted there too: `DeletedObjects` in the file; its recycle bin when the entry holds more than a login (notes, attachments, other fields) and the file has one |
+| Deleted in one place, changed in the other | It stays, and comes back |
+| Missing from the file without a trace of a deletion (an older copy was put back) | It is added again |
+| Deleted on both sides, and there again in the file (an older copy was put back) | It comes back: delete it again |
+| More than five gone at once, and more than half of what both had | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too |
+| A user name changed here | The same entry, with its new name |
+
+A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by a device whose clock is behind the date known is taken for an older copy. In both cases what lost is in the history. What this app writes is always dated later than the version it replaces.
+
+**Copies left by a conflict.** `name.sync-conflict-….kdbx` (Syncthing), `name (… conflicted copy …).kdbx` (Nextcloud, Dropbox) and `name_conflict-….kdbx` (ownCloud), beside the file, 20 at most: each is brought in like another device's changes, then moved to the
+Trash once the file is written. One that cannot go there is remembered and not brought in twice. One with another password stays, and the window says so.
+
+**When.** With the app open: when the Vault opens, a second after a change, by *Sync Now*. Without it: `grassfield-passwords --sync`, a run without a window that ends by itself, started by `grassfield-passwords-sync.timer` (every 15 min) and
+`grassfield-passwords-sync.path` (the folder of the keyrings changed: the browser saved a login). Both are user units, enabled when this is turned on and disabled when it is turned off. The run does nothing when it is off, when logind says that the session is
+locked, is not on the screen, or does not answer, and when the Vault is closed: it never asks to open it. It ends after three minutes at most.
+
+**What a run costs.** Nothing new on either side (the file's size, date and number; the Vault's items and dates): neither the file nor a password is read. The file is written only when its content changes: a file beside it, flushed to the disk, then renamed over it, once it is
+checked that nobody wrote it meanwhile (three tries, then the next run). One run at a time, by a lock file; the list of the Vault is read again before anything is written there, so that what a browser just saved is never written over.
+
+**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, the last time, the last trouble. No name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
+before Grassfield last wrote it, for the day when something went wrong. Turned off, both go.
+
+**What stands in the way** is said in the window's list, with *See Why…*, and in the sheet: the file is gone; it cannot be read, or written; there is no room on the disk; its password changed (*Type Its New Password…*); it is damaged, too large, too heavy, of an older
+form or encrypted in a way not known here; it is only read; another program keeps writing it. Nothing is deleted here in any of these cases.
+
+## The file
+
+KDBX 4.0 and 4.1, read and written by `kdbx.cpp` (the format) and `kdbxentries.cpp` (what its XML means), with OpenSSL, zlib and Qt's XML reader.
+
+- **Read**: AES-256-CBC and ChaCha20; Argon2d, Argon2id and AES-KDF; gzip or none; the ChaCha20 or Salsa20 inner stream. Not read: KDBX 3 and before, Twofish, a key file or a hardware key. **Written**: with the settings that the file has. A new file: AES-256-CBC, Argon2id
+  (64 MiB, 10 passes, 2 lanes), gzip. Each writing draws a new seed, vector and inner key; the salt of the key's function stays, so that the password is worked on once.
+- **A hostile file** (`kdbx.h`): 64 MiB, 128 MiB unpacked, 64 MiB of XML, two million nodes, 64 levels; for the key 512 MiB, 32 GiB of memory times passes, 100 million rounds of AES, 64 lanes. The parameters of the key are checked before anything is computed; the
+  header's code (HMAC-SHA-256) before anything after the header is read, and each block's before it is decrypted. A document type or an entity ends the reading.
+- **Nothing is lost**: every element, attribute, field, attachment, date and unknown header field that was read is written back in its place. What is made is read again and compared with what was meant before it takes the place of the file. When the structure holds something that
+  could not be written back as it was, the file is **read only**: its passwords come, and nothing is written.
+
 ## Interfaces
 
 - The Secret Service through libsecret, asynchronously, over an encrypted session. A call is never cancelled: it may hold the prompt that unlocks the Vault (ADR-0035, decision 9-50).
-- `org.freedesktop.PolicyKit1.Authority.CheckAuthorization` on the system bus; `org.freedesktop.login1`: the session's `LockedHint`, which the shell sets.
+- `org.freedesktop.PolicyKit1.Authority.CheckAuthorization` on the system bus; `org.freedesktop.login1`: the session's `LockedHint`, which the shell sets, and `Active` for `--sync`.
+- `grassfield-passwords --sync`, and the user units `grassfield-passwords-sync.{service,timer,path}` (`systemctl --user enable --now`, `disable --now`).
 - The session bus name `org.grassfield.Passwords` (`Activate(token)`): a second launch brings the window forward.
 - The global menu: File, Edit and Password.
-- `GRASSFIELD_PASSWORDS_QML` in a development run, which is refused on any bus but a private test one.
+- `/usr/bin/grassfield-passkeys`, for the passkeys' part.
+- `GRASSFIELD_PASSWORDS_QML` and `GRASSFIELD_PASSWORDS_PASSKEYS` (another program in the place of that one) in a development run, which is refused on any bus but a private test one.
 
 ## The process
 
@@ -98,9 +178,10 @@ Not dumpable, so without a core file (once the desktop portal has seen it, befor
 
 ## Non-goals
 
-Passkeys (studied apart: an entry has a `kind`, so that a second one can be listed), a synchronisation of its own, notes, cards and one-time codes, filling in other browsers, sharing with somebody, a check against leaks.
+A server or an account, the passkeys between devices, notes, cards and one-time codes, filling in other browsers, sharing with somebody, a check against leaks.
 
 ## Tests
 
-`tests/unit/passwords` (the rules, hostile CSV files, the backend with a pretend Vault and a pretend confirmation, polkit's answers on a private bus), `tests/integration/passwords_vault.sh` (the real gnome-keyring, with items made as Sanaga makes them),
+`tests/unit/passwords` (the rules, hostile CSV files, the backend with a pretend Vault and a pretend confirmation, a pretend `grassfield-passkeys`, polkit's answers on a private bus; the format with files made by hand, hostile ones and a loop of damaged ones; two devices over one file), `tests/integration/passwords_vault.sh` (the real gnome-keyring, with items made as Sanaga makes them),
+`tests/integration/passwords_kdbx.sh` (files exchanged with KeePassXC and pykeepass, both ways, where they are installed), `tests/ci/passwords_sync_off.py` (the units: off, nothing runs),
 `tests/unit/tst_passwords.qml` (the window), `tests/unit/tst_clipboard.qml` and `tests/security/screenshare_rules.sh` (the protected class).

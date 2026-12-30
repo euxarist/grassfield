@@ -60,12 +60,25 @@ QString textOf(const QByteArray &secret)
 }
 } // namespace
 
-PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, QObject *parent)
+PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const Places &places, QObject *parent)
     : AppearanceSettings(parent)
     , start(&grassfield::apps::startApplication)
     , m_vault(vault)
     , m_confirmation(confirmation)
+    , m_passkeys(places.passkeys)
+    , m_devices(vault, places.state, places.systemctl)
 {
+    m_devices.confirmed = [this](Next next, Confirmation::What what) { confirmed(std::move(next), what); };
+    m_devices.copied = [this](const QString &password) {
+        if (m_front)
+            copy(password, true);
+    };
+    m_devices.momentText = [this](qint64 seconds) { return momentText(seconds); };
+    connect(&m_devices, &Devices::failed, this, &PasswordsApp::failed);
+    connect(&m_devices, &Devices::brought, this, &PasswordsApp::refresh);
+    m_passkeys.dateText = [this](qint64 seconds) { return dateText(seconds); };
+    connect(&m_passkeys, &Passkeys::failed, this, &PasswordsApp::failed);
+    connect(&m_passkeys, &Passkeys::told, this, &PasswordsApp::told);
     m_grantTimer.setSingleShot(true);
     m_grantTimer.setInterval(kGrantMs);
     connect(&m_grantTimer, &QTimer::timeout, this, [this] {
@@ -91,7 +104,7 @@ PasswordsApp::~PasswordsApp()
 void PasswordsApp::refresh()
 {
     const int asked = ++m_list;
-    m_vault->list([this, asked](Result result, const Vault::Contents &contents) {
+    m_vault->list(searches(), [this, asked](Result result, const Vault::Contents &contents) {
         if (asked != m_list)
             return;
         if (result == Result::Ok) {
@@ -134,11 +147,16 @@ void PasswordsApp::take(const Vault::Contents &contents)
         m_current = made->id;
         m_wanted.clear();
         conceal();
+        if (!m_renamed.isEmpty())
+            m_devices.sync()->moved(std::exchange(m_renamed, QString()), made->id);
     } else if (!find(m_current)) {
         m_current.clear();
         conceal();
     }
     show();
+    // What changed here goes to the other devices, and what they changed comes.
+    if (m_state == QLatin1String("ready") && !contents.locked)
+        m_devices.schedule();
 }
 
 void PasswordsApp::show()
@@ -216,16 +234,27 @@ QVariantMap PasswordsApp::entry() const
     if (!entry)
         return {};
     const Check check = m_checks.value(entry->id);
-    const QLocale locale = grassfield::i18n::formatsLocale(grassfield::i18n::systemLanguage(), formats());
     return {{QStringLiteral("key"), entry->id},
             {QStringLiteral("kind"), entry->kind},
             {QStringLiteral("site"), entry->site},
             {QStringLiteral("title"), titleOf(*entry)},
             {QStringLiteral("user"), entry->user},
             {QStringLiteral("profile"), entry->profile},
-            {QStringLiteral("changed"), entry->changed > 0 ? locale.toString(QDateTime::fromSecsSinceEpoch(entry->changed).date(), QLocale::LongFormat) : QString()},
+            {QStringLiteral("changed"), entry->changed > 0 ? dateText(entry->changed) : QString()},
             {QStringLiteral("easy"), check.easy},
             {QStringLiteral("uses"), check.uses}};
+}
+
+QString PasswordsApp::dateText(qint64 seconds) const
+{
+    const QLocale locale = grassfield::i18n::formatsLocale(grassfield::i18n::systemLanguage(), formats());
+    return locale.toString(QDateTime::fromSecsSinceEpoch(seconds).date(), QLocale::LongFormat);
+}
+
+QString PasswordsApp::momentText(qint64 seconds) const
+{
+    const QLocale locale = grassfield::i18n::formatsLocale(grassfield::i18n::systemLanguage(), formats());
+    return locale.toString(QDateTime::fromSecsSinceEpoch(seconds), QLocale::ShortFormat);
 }
 
 void PasswordsApp::say(Result result)
@@ -256,6 +285,8 @@ void PasswordsApp::unlock()
         if (result != Result::Locked)
             say(result);
         refresh();
+        if (m_passkeys.state() != QLatin1String("opening"))
+            m_passkeys.refresh();
     });
 }
 
@@ -268,15 +299,25 @@ void PasswordsApp::openSite()
 
 // The confirmation -------------------------------------------------------------------------------
 
-void PasswordsApp::confirmed(Next next)
+void PasswordsApp::confirmed(Next next, Confirmation::What what)
 {
     m_next = std::move(next);
+    m_what = what;
     m_granted = false;
-    if (m_waiting)
-        return;
+    if (!m_waiting)
+        ask();
+}
+
+void PasswordsApp::ask()
+{
     m_waiting = true;
     emit changed();
-    m_confirmation->ask([this, turn = m_turn](Confirmation::Answer answer) {
+    m_confirmation->ask(m_what, [this, what = m_what, turn = m_turn](Confirmation::Answer answer) {
+        // One question at a time. This yes or no was not about what waits now (an export asked for meanwhile, or after a lock): that one has its own.
+        if (m_next && (what != m_what || turn != m_turn)) {
+            ask();
+            return;
+        }
         m_waiting = false;
         emit changed();
         if (turn != m_turn)
@@ -289,6 +330,10 @@ void PasswordsApp::confirmed(Next next)
             return;
         }
         m_next = nullptr;
+        if (what == Confirmation::What::Devices) {
+            emit failed(answer == Confirmation::Answer::Closed ? tr("You closed the confirmation. Nothing was changed.") : tr("Grassfield could not confirm that it is you. Nothing was changed."));
+            return;
+        }
         switch (answer) {
         case Confirmation::Answer::Closed:
             emit failed(tr("You closed the confirmation. The passwords stay hidden."));
@@ -322,6 +367,7 @@ void PasswordsApp::setFront(bool front)
     emit changed();
     if (!front) {
         conceal();
+        m_devices.conceal();
         return;
     }
     // Sanaga, or the network, may have kept a password meanwhile.
@@ -347,9 +393,16 @@ void PasswordsApp::followLock(const QDBusConnection &system)
 
 void PasswordsApp::onSessionChanged(const QString &interface, const QVariantMap &values)
 {
-    if (interface != kSession || !values.value(QStringLiteral("LockedHint")).toBool())
+    if (interface != kSession || !values.contains(QStringLiteral("LockedHint")))
         return;
+    if (!values.value(QStringLiteral("LockedHint")).toBool()) {
+        if (std::exchange(m_stopped, false))
+            emit failed(tr("The lock stopped the import after %1 added and %2 changed. The file is where it was, and still holds your passwords in clear.").arg(m_added).arg(m_altered));
+        return;
+    }
     ++m_turn;
+    m_stopped = m_stopped || m_importing;
+    m_importing = false;
     m_next = nullptr;
     m_granted = false;
     m_editing.clear();
@@ -358,7 +411,10 @@ void PasswordsApp::onSessionChanged(const QString &interface, const QVariantMap 
     m_onlyFlagged = false;
     m_working = false;
     conceal();
-    dropPlan();
+    uncopy();
+    m_devices.stop();
+    // (the name of a file just imported stays: the question about it holds no password, and waits for the person)
+    wipePlan();
     emit lockedAway();
     show();
 }
@@ -465,13 +521,19 @@ void PasswordsApp::save(const QString &user, const QString &password)
     const Entry before = *entry;
     const auto finish = [this](Result result) {
         say(result);
-        m_editing.clear();
         refresh();
-        if (result == Result::Ok)
-            emit kept();
+        if (result != Result::Ok)
+            return;
+        m_editing.clear();
+        emit kept();
     };
-    if (!keepable(user, kMaxUser) || !keepable(password, kMaxPassword)) {
-        emit failed(tr("The user name or the password is too long, or holds a line break."));
+    // (a user name that is already there may be kept, whatever it holds)
+    if (user != before.user && !keepableUser(user)) {
+        emit failed(tr("The user name is too long, or holds a character that cannot be kept."));
+        return;
+    }
+    if (!keepable(password, kMaxPassword)) {
+        emit failed(tr("The password is too long, or holds a line break."));
         return;
     }
     if (user == before.user) {
@@ -496,6 +558,7 @@ void PasswordsApp::save(const QString &user, const QString &password)
                 return;
             }
             m_wanted = attributes;
+            m_renamed = before.id;
             m_vault->remove(before.id, finish);
         });
     };
@@ -528,8 +591,8 @@ QString PasswordsApp::problem(const QString &site, const QString &user) const
     Entry entry;
     if (!entryOf({{}, loginAttributes(origin, user), {}, 0, false}, &entry))
         return tr("Type the address of a website, such as example.com.");
-    if (!keepable(user, kMaxUser))
-        return tr("The user name is too long, or holds a line break.");
+    if (!keepableUser(user))
+        return tr("The user name is too long, or holds a character that cannot be kept.");
     if (find(QString(), origin, user))
         return tr("There is already a password for this site and this user name.");
     return {};
@@ -668,9 +731,12 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
 {
     // The passwords that are there already, for the same site and user, are read to know which ones change.
     QHash<QString, int> at;
+    QHash<QString, qint64> dates;
     for (int i = 0; i < file->logins.size(); ++i) {
-        if (const Entry *entry = find(QString(), file->logins.at(i).site, file->logins.at(i).user))
+        if (const Entry *entry = find(QString(), file->logins.at(i).site, file->logins.at(i).user)) {
             at.insert(entry->id, i);
+            dates.insert(entry->id, entry->changed);
+        }
     }
     const auto same = std::make_shared<QSet<int>>();
     setWorking(true);
@@ -682,7 +748,7 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
                 same->insert(at.value(id));
             wipe(text);
         },
-        [this, file, at, same](Result result) {
+        [this, file, at, dates, same](Result result) {
             m_working = false;
             emit changed();
             if (result != Result::Ok) {
@@ -707,7 +773,7 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
                 }
                 const QString id = ids.value(i);
                 (id.isEmpty() ? added : altered).append(row(login.site, login.user, id.isEmpty() ? QStringLiteral("added") : QStringLiteral("changed"), i));
-                m_changes.append({id, login});
+                m_changes.append({id, dates.value(id), login});
             }
             for (int i = 0; i < file->skipped.size(); ++i)
                 skipped.append(row(file->skipped.at(i).site, file->skipped.at(i).user, file->skipped.at(i).why, i));
@@ -720,36 +786,51 @@ void PasswordsApp::applyPlan()
 {
     if (m_working)
         return;
+    m_importing = true;
+    m_stopped = false;
+    m_added = m_altered = m_left = 0;
     setWorking(true);
-    applyNext(0, 0, 0);
+    // The browser may have saved a password while the plan was on screen: what it kept stays, and the result says how many.
+    m_vault->list(searches(), [this, turn = m_turn](Result result, const Vault::Contents &contents) {
+        if (turn != m_turn)
+            return;
+        if (result != Result::Ok) {
+            applied(result);
+            return;
+        }
+        take(contents);
+        QList<Change> planned;
+        for (Change &change : m_changes) {
+            const Entry *now = find(QString(), change.login.site, change.login.user);
+            if (change.id.isEmpty() ? !now : now && now->id == change.id && now->changed == change.changed) {
+                planned.append(std::move(change));
+            } else {
+                wipe(change.login.password);
+                ++m_left;
+            }
+        }
+        m_changes = std::move(planned);
+        applyNext(0);
+    });
 }
 
-void PasswordsApp::applyNext(int at, int added, int altered)
+void PasswordsApp::applyNext(int at)
 {
-    const auto finish = [this, added, altered](Result result) {
-        const QString file = m_file;
-        dropPlan();
-        m_file = file;
-        m_working = false;
-        refresh();
-        // The file is offered to the Trash only when all of it is in the Vault.
-        if (result == Result::Ok)
-            emit imported(added, altered);
-        else
-            emit failed(tr("The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.").arg(added).arg(altered));
-    };
     if (at >= m_changes.size()) {
-        finish(Result::Ok);
+        applied(Result::Ok);
         return;
     }
     const Change &change = m_changes.at(at);
-    const auto next = [this, at, added, altered, finish, isNew = change.id.isEmpty(), turn = m_turn](Result result) {
+    const auto next = [this, at, isNew = change.id.isEmpty(), turn = m_turn](Result result) {
+        // (the one the Vault was writing when the session locked counts too)
+        if (result == Result::Ok && (turn == m_turn || m_stopped))
+            ++(isNew ? m_added : m_altered);
         if (turn != m_turn)
             return;
-        if (result != Result::Ok)
-            finish(result);
+        if (result == Result::Ok)
+            applyNext(at + 1);
         else
-            applyNext(at + 1, added + (isNew ? 1 : 0), altered + (isNew ? 0 : 1));
+            applied(result);
     };
     if (change.id.isEmpty()) {
         const Attributes attributes = loginAttributes(change.login.site, change.login.user);
@@ -759,12 +840,30 @@ void PasswordsApp::applyNext(int at, int added, int altered)
     }
 }
 
-void PasswordsApp::dropPlan()
+void PasswordsApp::applied(Result result)
+{
+    wipePlan();
+    m_importing = false;
+    m_working = false;
+    refresh();
+    // The file is offered to the Trash only when the Vault took everything it was given.
+    if (result == Result::Ok)
+        emit imported(m_added, m_altered, m_left);
+    else
+        emit failed(tr("The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.").arg(m_added).arg(m_altered));
+}
+
+void PasswordsApp::wipePlan()
 {
     for (Change &change : m_changes)
         wipe(change.login.password);
     m_changes.clear();
     m_planRows.setRows({});
+}
+
+void PasswordsApp::dropPlan()
+{
+    wipePlan();
     m_file.clear();
 }
 
@@ -817,7 +916,7 @@ void PasswordsApp::exportTo(const QUrl &file)
                 else
                     say(result);
             });
-    });
+    }, Confirmation::What::Export);
 }
 
 } // namespace passwords
