@@ -5,3 +5,4 @@ Terminal opens links and handles its tabs by the keyboard.
 Connect tells two devices of the same name apart.
 A Return pressed too soon no longer sends a text you have not seen yet.
 Backups say when your recovery sheet may not open a place.
+Agent Usage no longer holds the menu bar back while an agent’s program works.

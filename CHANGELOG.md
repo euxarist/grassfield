@@ -20,6 +20,7 @@ Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163)
 - **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
 - **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
   over them.
+- **Agent Usage no longer holds the menu bar back**: the agents' programs that it asks for their limits run beside the shell, and what they take is not counted as the shell's (by euxarist).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
 

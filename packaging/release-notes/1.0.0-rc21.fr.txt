@@ -5,3 +5,4 @@ Terminal ouvre les liens et gère ses onglets au clavier.
 Connect distingue deux appareils du même nom.
 Un Retour pressé trop tôt n’envoie plus un texte que vous n’avez pas encore vu.
 Vos sauvegardes disent quand la fiche de récupération risque de ne pas ouvrir un emplacement.
+L’élément Usage des agents ne ralentit plus la barre des menus quand un de leurs programmes travaille.
