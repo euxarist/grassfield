@@ -69,6 +69,8 @@ ShellRoot {
             }, 700],
         [() => {
                 root.check("the same answer for the other source: nothing moves: " + root.said(), LidChoice.held && root.said() === "start end start");
+                // Before anything else makes it look again: the first question had no answer (lid_choice.sh).
+                root.check("logind's rule on the adapter is asked again by itself: " + LidChoice.rule, LidChoice.rule === "ignore");
                 root.shows("4294967294");
             }, 1500],
         [() => {
