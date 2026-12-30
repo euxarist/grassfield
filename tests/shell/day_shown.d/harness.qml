@@ -345,10 +345,11 @@ ShellRoot {
             root.check("the text has it all", ["Stand-up", "Holiday", "Over", "Pay the rent", "Someday"].every(w => Day.text().indexOf(w) > 0) && Day.text().indexOf("Refused") < 0);
             // The hour of the notice is now; the event is told only when its own time comes.
             root.wantSettings({card: true, notice: true, at: Math.max(0, Day.minutes - 5), meetings: 10});
-            Day.ready = true;
             root.turn++;
             return;
         case 3:
+            // Ready once the settings were read: it looks at that moment, else at the next minute.
+            Day.ready = Settings.dayNotice;
             if (root.notices().length === 0)
                 return;
             root.same("the notice, once", root.notices(), ["Your Day"]);
