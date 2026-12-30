@@ -1371,6 +1371,34 @@ TEST(Snapshots, TheOneTheComputerRunsFrom)
         EXPECT_EQ(runningSnapshotOf(line), 0) << line.toStdString();
 }
 
+TEST(Agenda, OnlySettingsOwnVerbsWithExactlyTheirArguments)
+{
+    const QString id = QStringLiteral("2k7x0qz1m"), on = QStringLiteral("on"), asked = QStringLiteral("--asked");
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("accounts"), {}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("add"), {}, true));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("remove"), {id}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("show"), {id, id, on}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("show"), {id, id, QStringLiteral("off")}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("refresh"), {asked}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("refresh"), {asked, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("add"), {}, false)) << "without its request";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("add"), {QStringLiteral("secret")}, true)) << "nothing of a request on the command line";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {}, false)) << "the shell's";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {asked, id, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, id, QStringLiteral("yes")}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("events"), {QStringLiteral("--from"), QStringLiteral("2026-12-30"), QStringLiteral("--days"), QStringLiteral("1")}, false));
+    EXPECT_FALSE(isAgendaCall(QString(), {}, false));
+    for (const QString &bad : {QString(), QStringLiteral("2K7X"), QStringLiteral("../x"), QStringLiteral("--asked"), QStringLiteral("abc\n"), QString(33, QLatin1Char('a'))}) {
+        EXPECT_FALSE(isAgendaCall(QStringLiteral("remove"), {bad}, false)) << bad.toStdString();
+        EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, bad, on}, false)) << bad.toStdString();
+        EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {asked, bad}, false)) << bad.toStdString();
+    }
+    EXPECT_TRUE(isAgendaQuery(QStringLiteral("accounts")));
+    EXPECT_FALSE(isAgendaQuery(QStringLiteral("refresh")));
+}
+
 TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)
 {
     const QString id = QStringLiteral("0a1b2c3d");

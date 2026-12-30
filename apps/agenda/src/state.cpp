@@ -16,6 +16,8 @@
 
 #include <algorithm>
 
+#include <sys/stat.h>
+
 namespace grassfield::agenda {
 
 namespace {
@@ -26,8 +28,9 @@ constexpr qint64 kMostEventsFile = 64 * 1024 * 1024; // bytes of one calendar's 
 QString folder()
 {
     const QString dir = apps::runmode::stateDir() + QStringLiteral("/agenda");
-    if (!QFileInfo::exists(dir) && QDir().mkpath(dir))
-        QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    // Also when it is there: Settings, which watches it, may have made it first.
+    if (QDir().mkpath(dir))
+        ::chmod(QFile::encodeName(dir).constData(), 0700);
     return dir;
 }
 

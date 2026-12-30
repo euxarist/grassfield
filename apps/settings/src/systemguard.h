@@ -83,6 +83,17 @@ bool isBackupQuery(const QString &verb);
 // How long Settings waits for the answer: a server's set-up, or a person who unlocks the Vault.
 int backupTimeoutMs(const QString &verb);
 
+// Agenda (ADR-0113): the verbs of /usr/lib/grassfield/grassfield-agenda that Settings runs, with exactly their arguments:
+//   accounts                        nothing
+//   add                             nothing: the request is JSON on the standard input (`withRequest`), so no password is in a list of processes
+//   remove <id> | show <id> <calendar> on|off | refresh --asked [<id>]   identifiers of ours: small letters and digits
+// `events`, and `refresh` without a person who asks, are the shell's.
+bool isAgendaCall(const QString &verb, const QStringList &args, bool withRequest);
+// `accounts` alone reads what is kept: the one verb of a dev session.
+bool isAgendaQuery(const QString &verb);
+// How long Settings waits for the answer: every account read, or a person who unlocks the Vault.
+int agendaTimeoutMs(const QString &verb);
+
 // General > Backups > System Snapshots… (ADR-0105; R12): the whole command line of a verb of the root helper, through pkexec and the
 // polkit actions org.grassfield.snapshots.*: `list`, `create` and `cancel` take no number (0), `boot` a snapshot's, 1 to 999999999.
 // Empty for anything else.

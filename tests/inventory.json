@@ -365,6 +365,7 @@
  {"path": "tests/unit/tst_settingssetups.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsfingerprint.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsbackups.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_settingsagenda.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingssnapshots.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsusers.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingssystem.qml", "layer": "headless"},

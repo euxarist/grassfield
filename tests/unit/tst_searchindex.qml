@@ -160,6 +160,7 @@ TestCase {
             {tag: "daltonien", to: "accessibility-display#color-filters"}, {tag: "color blind", to: "accessibility-display#color-filters"},
             {tag: "clavier virtuel", to: "accessibility-keyboard#on-screen"}, {tag: "sous-titres", to: "accessibility#captions"},
             {tag: "bios", to: "software-update#firmware"}, {tag: "instantané", to: "software-update#snapshots"}, {tag: "revenir en arrière", to: "software-update#snapshots"},
+            {tag: "agenda", to: "agenda"}, {tag: "calendrier", to: "agenda"}, {tag: "calendar", to: "agenda"}, {tag: "rendez vous", to: "agenda"}, {tag: "caldav", to: "agenda"},
             {tag: "police", to: "fonts"}, {tag: "installer une police", to: "fonts"}, {tag: "font", to: "fonts"},
             {tag: "partage de connexion", to: "sharing#hotspot"}, {tag: "hotspot", to: "sharing#hotspot"},
             {tag: "rotation automatique", to: "displays#rotation"}, {tag: "icc", to: "displays#color-profile"},

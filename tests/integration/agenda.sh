@@ -73,6 +73,7 @@ mkdir -p "$t/slow/state"
 slow=$!
 
 echo "a server"
+mkdir -p "$t/state/agenda" && chmod 755 "$t/state/agenda" # Settings, which watches the folder, may have made it first
 is "no account: nothing" "$(agenda accounts) $(agenda refresh) $(titles)" '{"accounts":[]} {"accounts":[],"changed":false} '
 is "a wrong password" "$(add caldav "http://127.0.0.1:$one" ewa@example.test wrong)" '{"ok":false,"why":"refused"}'
 is "and nothing is kept of it" "$(agenda accounts)" '{"accounts":[]}'

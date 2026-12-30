@@ -263,7 +263,7 @@ d6d38578, sha256 177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abb
 
 ## 5. Icons and wallpaper
 
-Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own (`ls branding/icons/symbolic/*.svg | wc -l` prints 164 (162 symbolic icons and the two logo files))
+Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own (`ls branding/icons/symbolic/*.svg | wc -l` prints 167 (165 symbolic icons and the two logo files))
 (CC-BY-SA-4.0); the procedural wallpaper is QML code in `ui/Grassfield/Ui/GrassfieldArtwork.qml`.
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield
