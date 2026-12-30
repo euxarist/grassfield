@@ -94,6 +94,8 @@ Not tried where this was made: no television, and no graphics card for Hyprland.
 
 ## 10. Limits
 
+- For a network the person trusts: the picture, and with Google Cast all the sound of the computer, go to the device of the local network that the person chose by its name. On a network shared with people one does not know, a cable is the
+  safer way. An AirPlay receiver that asks for a code is known by it.
 - The engine does not say whether a Google Cast device has a picture. Google's own loudspeakers are left out by their models' names; another maker's may be in the list, and does not take the picture when it is chosen.
 - The list tells two receivers of the same name apart; it cannot say which is in which room.
 
