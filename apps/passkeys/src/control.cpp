@@ -17,7 +17,8 @@ namespace grassfield::passkeys::control {
 namespace {
 
 const QString kUnit = QStringLiteral("grassfield-passkeys.service");
-constexpr int kSystemctlMs = 30 * 1000;
+const QString kOn = QStringLiteral("on");
+const QString kRunning = QStringLiteral("running");
 
 int answer(Exit code, QJsonObject o = {})
 {
@@ -27,19 +28,34 @@ int answer(Exit code, QJsonObject o = {})
     return code;
 }
 
-bool run(const QString &program, const QStringList &arguments, QByteArray *output = nullptr)
+// What a call of systemctl wrote, once it did what it was told; nothing when it failed or took too long. What was asked may still be done then.
+std::optional<QByteArray> run(const QString &systemctl, const QStringList &arguments, int waitMs)
 {
     QProcess p;
     p.setProcessChannelMode(QProcess::ForwardedErrorChannel);
-    p.start(program, arguments, QIODevice::ReadOnly);
-    if (!p.waitForFinished(kSystemctlMs) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
+    p.start(systemctl, QStringList{QStringLiteral("--user")} + arguments, QIODevice::ReadOnly);
+    if (!p.waitForFinished(waitMs) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
         p.kill();
         p.waitForFinished(1000);
-        return false;
+        return std::nullopt;
     }
-    if (output)
-        *output = p.readAllStandardOutput();
-    return true;
+    return p.readAllStandardOutput();
+}
+
+// What systemd says of the unit. Nothing when it says nothing: neither on nor off is claimed then.
+std::optional<QJsonObject> state(const QString &systemctl, int waitMs)
+{
+    std::optional<QByteArray> text = QByteArray();
+    if (!systemctl.isEmpty())
+        text = run(systemctl, {QStringLiteral("show"), QStringLiteral("--property=UnitFileState,ActiveState,StatusText"), kUnit}, waitMs);
+    if (!text)
+        return std::nullopt;
+    const auto is = [lines = text->split('\n')](const char *line) { return lines.contains(line); };
+    const bool running = is("ActiveState=active");
+    return QJsonObject{{kOn, is("UnitFileState=enabled")},
+                       {kRunning, running},
+                       // The browsers see the key: false for a moment at the start, and while another session is on the screen.
+                       {QStringLiteral("device"), running && is("StatusText=device")}};
 }
 
 // One answer of the Vault, waited for.
@@ -59,26 +75,33 @@ T waited(Start start)
 
 } // namespace
 
-int unit(const QString &command, const QString &systemctl)
+int unit(const QString &command, const QString &systemctl, int waitMs)
 {
-    if (command != QLatin1String("--status")) {
-        if (systemctl.isEmpty()) {
-            std::fprintf(stderr, "grassfield-passkeys: dev guard: %s suppressed in a dev session\n", qPrintable(command));
-            return answer(Refused);
-        }
-        const QString verb = command == QLatin1String("--on") ? QStringLiteral("enable") : QStringLiteral("disable");
-        if (!run(systemctl, {QStringLiteral("--user"), verb, QStringLiteral("--now"), QStringLiteral("--quiet"), kUnit}))
-            return answer(Failed);
+    if (command != QLatin1String("--status") && systemctl.isEmpty()) {
+        std::fprintf(stderr, "grassfield-passkeys: dev guard: %s suppressed in a dev session\n", qPrintable(command));
+        return answer(Refused);
     }
-    QByteArray text;
-    if (!systemctl.isEmpty())
-        run(systemctl, {QStringLiteral("--user"), QStringLiteral("show"), QStringLiteral("--property=UnitFileState,ActiveState,StatusText"), kUnit}, &text);
-    const auto is = [lines = text.split('\n')](const char *line) { return lines.contains(line); };
-    const bool running = is("ActiveState=active");
-    return answer(Done, {{QStringLiteral("on"), is("UnitFileState=enabled")},
-                         {QStringLiteral("running"), running},
-                         // The browsers see the key: false for a moment at the start, and while another session is on the screen.
-                         {QStringLiteral("device"), running && is("StatusText=device")}});
+    // What is said is what systemd shows afterwards, never what a step answered: after enable and disable it reads all its units again, which can
+    // outlast the wait on a slow computer, and the change is made all the same. So starting and stopping are steps of their own.
+    const QString quiet = QStringLiteral("--quiet");
+    if (command == QLatin1String("--on")) {
+        run(systemctl, {QStringLiteral("enable"), quiet, kUnit}, waitMs);
+        const auto enabled = state(systemctl, waitMs);
+        if (enabled && !enabled->value(kOn).toBool())
+            return answer(Failed, *enabled);
+        const bool started = run(systemctl, {QStringLiteral("start"), quiet, kUnit}, waitMs).has_value();
+        const auto now = state(systemctl, waitMs);
+        // Started, and nothing runs: outside the Grassfield session the unit has nothing to do.
+        return answer(now && now->value(kOn).toBool() && (started || now->value(kRunning).toBool()) ? Done : Failed, now.value_or(QJsonObject()));
+    }
+    if (command == QLatin1String("--off")) {
+        run(systemctl, {QStringLiteral("disable"), quiet, kUnit}, waitMs);
+        run(systemctl, {QStringLiteral("stop"), quiet, kUnit}, waitMs);
+        const auto now = state(systemctl, waitMs);
+        return answer(now && !now->value(kOn).toBool() && !now->value(kRunning).toBool() ? Done : Failed, now.value_or(QJsonObject()));
+    }
+    const auto now = state(systemctl, waitMs);
+    return answer(now ? Done : Failed, now.value_or(QJsonObject()));
 }
 
 int passkeys(const QString &command, const QString &id)
