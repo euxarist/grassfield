@@ -243,7 +243,20 @@ TEST_F(Redirections, InIPv6)
     ::close(six);
     names["away.test"] = {"2606:4700::1"};
     EXPECT_EQ(follow("https://away.test/one").said, Said::Unreachable); // connect() refuses it
-    EXPECT_EQ(then(), QList<QByteArray>{"2606:4700::1 443"});
+    EXPECT_FALSE(then().isEmpty());
+    for (const QByteArray &one : then())
+        EXPECT_EQ(one, "2606:4700::1 443");
+}
+
+TEST_F(Redirections, ARefusedConnectionGoesNowhereElse)
+{
+    // Qt tries the same address a second time when connect() fails at once: how often is its own affair, where is not.
+    names["away.test"] = {"8.8.4.4", "192.168.1.1"};
+    EXPECT_EQ(follow("https://away.test/one").said, Said::Unreachable);
+    EXPECT_EQ(asked.count("away.test"), 1);
+    EXPECT_FALSE(then().isEmpty());
+    for (const QByteArray &one : then())
+        EXPECT_EQ(one, "8.8.4.4 443");
 }
 
 TEST_F(Redirections, ANameIsLookedUpOnce)
