@@ -578,7 +578,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.24.1** **N'importe quel téléphone qui a un navigateur**, iPhone compris, sans rien installer : l'ordinateur montre un code, le téléphone ouvre la page que l'ordinateur sert lui-même. Un téléphone déjà associé dans Connect la reçoit d'un clic.
 - **R-6.24.2** **Rien ne quitte le réseau de la maison.** Les images vont du téléphone à l'ordinateur, chiffrées, sans service entre les deux.
 - **R-6.24.3** **Rien n'écoute quand ce n'est pas utilisé.** Le programme commence à la demande de la personne et finit seul. Le verrouillage l'arrête, et rien ne commence dans une session verrouillée.
-- **R-6.24.4** **Un code, un téléphone, quelques minutes.** Sans le code, l'ordinateur ne répond rien.
+- **R-6.24.4** **Un code, un téléphone, quelques minutes.** Sans le code, l'ordinateur ne montre rien et ne prend rien.
 - **R-6.24.5** **On dit d'avance ce que le téléphone dira** : il ne connaît pas cet ordinateur et avertit une fois. Le panneau l'explique avec les mots de l'iPhone et d'Android, et conseille un réseau de confiance.
 - **R-6.24.6** **Une caméra parmi les autres**, à côté de celle de l'ordinateur, sous un nom clair. Quand toutes les apps ne la voient pas, le panneau le dit et donne ce qu'il faut faire une fois.
 - **R-6.24.7** **Ce qui est allumé se voit** : la barre des menus le montre avec « Arrêter », et le téléphone aussi. L'écran du téléphone n'envoie rien avant que la personne démarre la caméra.

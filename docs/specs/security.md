@@ -1179,14 +1179,19 @@ rules and the tests, in `docs/specs/passkeys.md`.
 
 - **When it listens.** From the person's request to its end (`main.cpp`, `desk.cpp`): the shell holds its standard input, and the lock closes it (`shell/services/PhoneCamera.qml`). No unit, no autostart.
 - **Where.** The private and link-local IPv4 addresses of physical cards and of the one in use (`network.cpp`), a port of Connect's range. It changes no rule of the firewall.
-- **Before a request is believed.** `server.cpp` and `request.cpp` read bytes of anybody: TLS by Qt and OpenSSL, then a parser that takes `GET` and `POST` with a length, bounded in size, headers, time and connections (`bounds.h`). `gate.cpp` compares the token
-  and the session word in constant time, and ties the session to one address.
-- **What is decoded.** JPEG by libjpeg through Qt, after its size was read from its header; a PDF is not opened, only recognised (`picture.cpp`, `documents.cpp`).
-- **What a flaw could reach.** `sandbox.cpp`: Landlock, no new privileges, no core, a memory limit, before the first connection. What stays: the system's files to read, Downloads and the loopback devices to write, PipeWire's socket.
-- **What it writes.** `documents.cpp`: names of ours, `O_EXCL` in Downloads; the key of the certificate, 0600 in a 0700 folder (`certificate.cpp`).
-- **What the certificate is worth** against somebody who takes this computer's place on the network: ADR-0119. The panel says to use a network one trusts.
+- **Before a request is believed.** `server.cpp` and `request.cpp` read bytes of anybody: TLS by Qt and OpenSSL, then a parser that takes `GET` and `POST` with a length, bounded in size, headers, time and connections (`bounds.h`). An address has eight connections,
+  all of them thirty-two, and one that has not shown the code makes room for the next. `gate.cpp` compares the token and the session word in constant time, and ties the session to one address.
+- **What is decoded.** JPEG by libjpeg through Qt, after its size and its scans were read from its head and its marks, within a time of the processor; a PDF is not opened, only recognised (`picture.cpp`, `documents.cpp`).
+- **What a flaw could reach.** `sandbox.cpp`, before the first connection: Landlock and a filter of the system calls written there, no new privileges, no core, a memory limit. What stays: the system's files to read, new files in Downloads, the loopback devices to
+  write, the connections that are open. **Where v4l2loopback is not installed, one of these is PipeWire's**, and through it the session's other nodes, the microphone included. The whole list is in ADR-0119, "What the program may do once it listens". A new thing that the
+  program needs is opened before `confine()`, never allowed after it.
+- **What the shell believes.** `shell/services/PhoneCameraLogic.js`: a line only where it is expected; names of documents, which the shell puts in the folder it gave itself and opens only as files, not links; no command. The program is killed 2 seconds after its end, and
+  dies with the shell.
+- **What it writes.** `documents.cpp`: names of ours, new files in Downloads, so many and no more, with room left on the disk; the certificates with their keys, 0600 in a 0700 folder (`certificate.cpp`).
+- **What the certificate is worth** against somebody who takes this computer's place on the network, and what it says to who only connects: ADR-0119. The panel says to use a network one trusts.
 
-Tests: `tests/unit/phone-camera` (hostile requests, the gate, the limits, the sandbox), `tests/integration/phone_camera.sh` (strangers, a second phone, what is too big or too slow), `tests/shell/phone_camera.sh` (the lock).
+Tests: `tests/unit/phone-camera` (hostile requests, the gate, the limits, what the confined program still reaches), `tests/integration/phone_camera.sh` (strangers and crowds of them, a second phone, what is too big or too slow, the death of the shell),
+`tests/unit/tst_phonecamera.qml` (what the program may not say), `tests/shell/phone_camera.sh` (the lock, a program that stays, a link).
 
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed

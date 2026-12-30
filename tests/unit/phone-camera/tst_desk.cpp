@@ -29,7 +29,7 @@ struct Bench {
     explicit Bench(const QByteArray &use = "camera")
         : desk("token", "<script nonce=\"NONCE\"></script>", use, "Desk", Documents(folder.path(), "Scan"),
                {[this] { log << "opened"; }, [this](const QString &kind) { log << "joined " + kind; }, [this](const QByteArray &jpeg) { frames << jpeg; return shows; }, [this] { log << "rested"; },
-                [this](int pages) { log << QStringLiteral("pages %1").arg(pages); }, [this](const QStringList &paths) { log << QStringLiteral("written %1").arg(paths.size()); },
+                [this](int pages) { log << QStringLiteral("pages %1").arg(pages); }, [this](const QStringList &names) { log << QStringLiteral("written %1").arg(names.size()); },
                 [this] { log << "left"; }},
                [this] { return now; })
     {

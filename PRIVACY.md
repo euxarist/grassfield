@@ -98,8 +98,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   not.
 - **Your phone as a camera or a scanner**: while you use it, and only then, this computer shows a page to the one phone of your network that
   has its code, and receives its pictures, encrypted, without the internet. The camera's go to your apps and are written nowhere. The
-  documents you send are written in Downloads, the photos without the place and the date your phone adds to them. A certificate made on this
-  computer is kept for a year, and names neither you nor it.
+  documents you send are written in Downloads, the photos without the place, the date and the other words your phone adds to them. This
+  computer keeps the certificates it made for its last twelve addresses, each good for a year. While the page is there, anyone on the same
+  network can see that it is, and read the certificate of that address: it holds that address, and names neither you nor this computer.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 - **What you made for Search**: your own commands, links and text replacements, with the names you gave them, until you delete them.

@@ -110,8 +110,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   d'autres non.
 - **Votre téléphone comme caméra ou comme scanner** : pendant que vous l'utilisez, et seulement alors, cet ordinateur montre une page au seul
   téléphone de votre réseau qui a son code, et reçoit ses images, chiffrées, sans passer par internet. Celles de la caméra vont à vos apps et
-  ne sont écrites nulle part. Les documents que vous envoyez sont écrits dans Téléchargements, les photos sans le lieu ni la date que votre
-  téléphone y ajoute. Un certificat fait sur cet ordinateur y reste un an, et ne nomme ni vous ni lui.
+  ne sont écrites nulle part. Les documents que vous envoyez sont écrits dans Téléchargements, les photos sans le lieu, la date ni les autres
+  mots que votre téléphone y ajoute. Cet ordinateur garde les certificats qu'il a faits pour ses douze dernières adresses, chacun
+  valable un an. Tant que la page est là, toute personne du même réseau peut voir qu'elle y est, et lire le certificat de cette adresse : il contient cette
+  adresse, et ne nomme ni vous ni cet ordinateur.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 - **Ce que vous avez fait pour la Recherche** : vos propres commandes, liens et remplacements de texte, avec les noms que vous leur avez

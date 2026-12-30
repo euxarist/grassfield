@@ -6,12 +6,22 @@
 #include <QImageReader>
 #include <QPainter>
 
+#include <sys/time.h>
+
 namespace grassfield::phonecamera {
+
+void ProcessorBound::set(int seconds)
+{
+    const itimerval time{{0, 0}, {seconds, 0}};
+    ::setitimer(ITIMER_PROF, &time, nullptr);
+}
 
 QImage readPicture(const QByteArray &jpeg, int side)
 {
-    if (!jpeg.startsWith("\xff\xd8\xff"))
+    // The mark that begins a scan cannot be in the points of another; one that is by chance in what a phone writes beside the picture counts too.
+    if (!jpeg.startsWith("\xff\xd8\xff") || jpeg.count("\xff\xda") > limits::kScans)
         return {};
+    const ProcessorBound bound(limits::kReadingSeconds);
     QBuffer buffer;
     buffer.setData(jpeg);
     buffer.open(QIODevice::ReadOnly);

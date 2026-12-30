@@ -6,21 +6,19 @@
 #include <QDir>
 #include <QFile>
 
-#include <algorithm>
 #include <cerrno>
 #include <cstring>
 
 #include <fcntl.h>
 #include <linux/videodev2.h>
 #include <sys/ioctl.h>
-#include <sys/utsname.h>
 #include <unistd.h>
 
 namespace grassfield::phonecamera {
 
 namespace {
 
-// As packaging/phone-camera/modprobe.conf names it.
+// As packaging/phone-camera/etc/modprobe.d names it.
 constexpr QLatin1String kOwn("Phone Camera");
 
 QByteArray line(const QString &path)
@@ -95,26 +93,6 @@ std::unique_ptr<Camera> openLoopback(const QList<Loopback> &candidates)
         ::close(fd);
     }
     return nullptr;
-}
-
-QString kernelPackage()
-{
-    utsname system{};
-    if (::uname(&system) != 0)
-        return {};
-    return QString::fromLatin1(line(QStringLiteral("/usr/lib/modules/%1/pkgbase").arg(QLatin1String(system.release))));
-}
-
-QString setupCommand(const QString &kernel)
-{
-    // Omarchy builds the module for these two of its kernels; for the others it is built on the computer, with the kernel's headers.
-    const bool built = kernel == QLatin1String("linux-omarchy") || kernel == QLatin1String("linux-omarchy-eevdf");
-    const bool plain = !kernel.isEmpty() && std::all_of(kernel.cbegin(), kernel.cend(), [](QChar c) {
-        return (c >= QLatin1Char('a') && c <= QLatin1Char('z')) || (c >= QLatin1Char('0') && c <= QLatin1Char('9')) || c == QLatin1Char('-') || c == QLatin1Char('_');
-    });
-    const QString packages = built ? kernel + QStringLiteral("-v4l2loopback")
-                                   : QStringLiteral("v4l2loopback-dkms %1-headers").arg(plain ? kernel : QStringLiteral("linux"));
-    return QStringLiteral("sudo pacman -S --needed %1 && sudo modprobe v4l2loopback").arg(packages);
 }
 
 } // namespace grassfield::phonecamera

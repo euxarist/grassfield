@@ -14,7 +14,7 @@
 #include <vector>
 
 QT_BEGIN_NAMESPACE
-class QSslServer;
+class QSslConfiguration;
 class QSslSocket;
 QT_END_NAMESPACE
 
@@ -44,26 +44,32 @@ public:
 
 class Server final : public QObject {
 public:
-    Server(Desk &desk, const Identity &identity, QObject *parent = nullptr);
+    explicit Server(Desk &desk, QObject *parent = nullptr);
     ~Server() override;
 
-    // Listens on each address, all on one port: the first one of `ports` (from the last to the first) that is free on all of them. The port, 0
+    struct Door {
+        QHostAddress address;
+        Identity identity;
+    };
+    // Listens at each door, all on one port: the first one of `ports` (from the last to the first) that is free on all of them. The port, 0
     // for none.
-    quint16 listen(const QList<QHostAddress> &addresses, quint16 first, quint16 last);
+    quint16 listen(const QList<Door> &doors, quint16 first, quint16 last);
     void close();
 
 private:
     class Connection;
     class Listener;
-    void accept(QSslServer *server);
+    void accept(qintptr socket, const QString &peer, const QSslConfiguration &tls);
+    // A place for a connection of `peer`: when it has all of its own, or when all are taken, one that has not shown the code goes. False when
+    // there is none to give.
+    bool makeRoom(const QString &peer);
     void gone(Connection *connection);
     // The bodies being received, together: true when `bytes` more have their place.
     bool take(qint64 bytes);
 
     Desk &m_desk;
-    Identity m_identity;
     std::vector<std::unique_ptr<Listener>> m_servers;
-    QList<Connection *> m_connections;
+    QList<Connection *> m_connections; // the oldest first
     qint64 m_receiving = 0;
 };
 

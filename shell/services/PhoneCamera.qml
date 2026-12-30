@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.lib
 import qs.platform
 import qs.services
+import QtCore
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -29,6 +30,8 @@ Singleton {
     readonly property bool on: ["starting", "waiting", "joined"].indexOf(root.state.phase) >= 0
     readonly property var code: root.state.codes[root.state.at] ?? null
     readonly property bool shown: Popups.kind === root.kind
+    // The line that adds the camera every app sees, where there is none: this shell's own words, for the kernel that runs.
+    readonly property string setup: root.state.phase === "waiting" && root.state.camera === "" ? Logic.setup(kernel.text().trim()) : ""
     // The devices of Connect the page can be opened on, and the last one it went to.
     readonly property var takers: Logic.takers(Connect.devices)
     property string sentTo: ""
@@ -46,7 +49,8 @@ Singleton {
     function start(use: string): void {
         if (SessionState.locked)
             return;
-        root.state = Logic.begun(use);
+        // The program is given the folder of the documents, and says their names alone.
+        root.state = Logic.begun(use, decodeURIComponent(String(StandardPaths.writableLocation(StandardPaths.DownloadLocation)).replace(/^file:\/\//, "")));
         root.sentTo = "";
         root.sendFailed = false;
         // The one that ends leaves its port first (onRunningChanged).
@@ -100,6 +104,27 @@ Singleton {
         Apps.openDetached(["grassfield-files", "--select", "--", paths[0]]);
     }
 
+    // One of them, with the app for it: the file itself, never what a link by its name leads to.
+    function openDocument(path: string): void {
+        looked.path = path;
+        looked.running = true;
+    }
+
+    Process {
+        id: looked
+
+        property string path: ""
+
+        command: ["sh", "-c", "[ -f \"$1\" ] && [ ! -L \"$1\" ]", "sh", looked.path]
+        // Quickshell's qmltypes name QProcess::ExitStatus without exporting it (metadata quirk).
+        // qmllint disable signal-handler-parameters
+        onExited: exitCode => {
+            // qmllint enable signal-handler-parameters
+            if (exitCode === 0)
+                Apps.openDetached(["xdg-open", looked.path]);
+        }
+    }
+
     // ---- the firewall, before anything listens ----
 
     // It is Omarchy's, and closed; Connect opens the ports this program uses (grassfield-connect-helper). A dev process listens to this computer
@@ -133,6 +158,20 @@ Singleton {
         printErrors: false
     }
 
+    // The package of the kernel that runs, looked at when the panel has something to say about it.
+    FileView {
+        id: release
+        path: root.state.phase === "waiting" && root.state.camera === "" ? "/proc/sys/kernel/osrelease" : ""
+        blockLoading: true
+        printErrors: false
+    }
+    FileView {
+        id: kernel
+        path: release.path !== "" && /^[\w.+-]+$/.test(release.text().trim()) ? "/usr/lib/modules/" + release.text().trim() + "/pkgbase" : ""
+        blockLoading: true
+        printErrors: false
+    }
+
     property string wallSays: ""
     function launch(says: string): void {
         if (root.state.phase !== "starting")
@@ -157,7 +196,7 @@ Singleton {
             late.restart();
         }
 
-        command: [root.tool, root.state.use === "documents" ? "documents" : "camera", qsTr("Scan", "the beginning of a file’s name")]
+        command: [root.tool, root.state.use === "documents" ? "documents" : "camera", qsTr("Scan", "the beginning of a file’s name"), root.state.folder]
         stdinEnabled: true
         stdout: SplitParser {
             onRead: line => root.heard(line)
@@ -186,6 +225,9 @@ Singleton {
             return;
         const before = root.state;
         root.state = Logic.after(before, line);
+        // It said its last word: it goes now, or it is made to.
+        if (root.state.phase === "ended")
+            program.end();
         if (root.state.files !== before.files && root.state.files.length > 0)
             root.written(root.state.files);
         if (!root.shown && Logic.lost(before, root.state))

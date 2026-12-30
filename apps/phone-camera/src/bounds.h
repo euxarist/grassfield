@@ -24,8 +24,10 @@ inline constexpr int kIdleMs = 60 * 1000;
 inline constexpr int kFrameMs = 10 * 1000;
 inline constexpr int kPageMs = 2 * 60 * 1000;
 
-// The connections: a browser opens six at most to one server.
-inline constexpr int kConnections = 8;
+// The connections, together and of one address: a browser opens six at most to one server. The greeting is TLS's.
+inline constexpr int kConnections = 32;
+inline constexpr int kOfOneAddress = 8;
+inline constexpr int kGreetingMs = 5 * 1000;
 // The bodies that are being received, together.
 inline constexpr qint64 kReceiving = 48 * 1024 * 1024;
 
@@ -38,6 +40,14 @@ inline constexpr int kPictureSide = 4096;
 inline constexpr qint64 kPdfBytes = 40 * 1024 * 1024;
 inline constexpr int kPages = 50;
 inline constexpr qint64 kPagesBytes = 150 * 1024 * 1024;
+// The scans of a JPEG: a camera's has one, a progressive one about ten. And the processor's time for reading it.
+inline constexpr int kScans = 32;
+inline constexpr int kReadingSeconds = 10;
+
+// What one start of the program writes in Downloads, and what it leaves free there.
+inline constexpr qint64 kWrittenBytes = 2LL * 1024 * 1024 * 1024;
+inline constexpr int kWrittenFiles = 500;
+inline constexpr qint64 kFreeBytes = 256 * 1024 * 1024;
 
 // The picture the apps get.
 inline constexpr int kWidth = 1280;

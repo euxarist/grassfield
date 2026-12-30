@@ -24,7 +24,7 @@ public:
         std::function<void()> rested;
         // The pages that wait here for their document.
         std::function<void(int pages)> pages;
-        std::function<void(const QStringList &paths)> written;
+        std::function<void(const QStringList &names)> written;
         // The person ended it on the phone.
         std::function<void()> left;
     };
