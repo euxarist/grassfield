@@ -1,6 +1,7 @@
 #include "agenda.h"
 
 #include "caldav.h"
+#include "child.h"
 #include "expand.h"
 #include "ical.h"
 #include "state.h"
@@ -15,10 +16,13 @@
 #include <QHash>
 #include <QJsonArray>
 #include <QRandomGenerator>
+#include <QSet>
 #include <QTimeZone>
 
 #include <algorithm>
+#include <memory>
 #include <optional>
+#include <vector>
 
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -31,6 +35,9 @@ namespace {
 constexpr qint64 kMostText = 32 * 1024 * 1024; // bytes of a subscribed address or of a file
 constexpr int kAccountMs = 60000;              // for all the requests of one account
 constexpr qint64 kRefusedMs = 6 * 3600 * 1000; // a refused password is not tried every half hour: servers lock an account for less
+constexpr int kReadMs = 90000;                 // for the whole reading of one account, that nobody waits for
+constexpr int kAskedMs = 10 * 60000;           // the same when a person may be unlocking the Vault
+constexpr int kEventsMs = 15000;               // for the events of one account
 const QString kOnly = QStringLiteral("only");  // the one calendar of an address or of a file
 
 using Said = Web::Said;
@@ -49,6 +56,7 @@ QString stateOf(Said said)
     case Said::Ok:
     case Said::Unchanged: return QStringLiteral("ok");
     case Said::Refused: return QStringLiteral("refused");
+    case Said::TooLarge: return QStringLiteral("unreadable");
     default: return QStringLiteral("unreachable");
     }
 }
@@ -58,7 +66,9 @@ QString whyOf(Said said)
 {
     switch (said) {
     case Said::Refused: return QStringLiteral("refused");
-    case Said::Gone: return QStringLiteral("address");
+    case Said::Gone:
+    case Said::NotOne: return QStringLiteral("address");
+    case Said::TooLarge: return QStringLiteral("unreadable");
     case Said::Certificate: return QStringLiteral("certificate");
     default: return QStringLiteral("unreachable");
     }
@@ -91,10 +101,13 @@ bool sameText(const Events &a, const Events &b)
 {
     if (a.items.size() != b.items.size())
         return false;
-    QHash<QString, QByteArray> texts;
+    QHash<QString, Item> before;
     for (const Item &i : a.items)
-        texts.insert(i.href, i.text);
-    return std::all_of(b.items.begin(), b.items.end(), [&texts](const Item &i) { return texts.contains(i.href) && texts.value(i.href) == i.text; });
+        before.insert(i.href, i);
+    return std::all_of(b.items.begin(), b.items.end(), [&before](const Item &i) {
+        const auto old = before.constFind(i.href);
+        return old != before.constEnd() && old->text == i.text && old->cut == i.cut;
+    });
 }
 
 // What the person typed or pasted, as an address to ask; `why` when it cannot be one.
@@ -122,7 +135,7 @@ void take(Reading *reading, const Kept &kept, const QString &mark)
     reading->account.calendars = {only};
     Events now{mark, {}, {}};
     if (kept.events > 0)
-        now.items << Item{{}, {}, kept.text};
+        now.items << Item{{}, {}, kept.text, kept.cut};
     const std::optional<Events> before = readEvents(reading->account.id, only.id);
     reading->changed = !before || !sameText(*before, now);
     if (reading->changed || before->token != mark)
@@ -181,6 +194,8 @@ Reading readFile(const Account &account)
     if (fd < 0 || ::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size > kMostText) {
         if (fd >= 0)
             ::close(fd);
+        if (st.st_size > kMostText)
+            reading.state = QStringLiteral("unreadable");
         return reading;
     }
     QFile f;
@@ -217,6 +232,11 @@ Reading readServer(const Account &account, const QString &password, Said *answer
     if (said != Said::Ok)
         return reading;
     QList<Calendar> calendars;
+    qint64 room = kMostKept; // for the events of all of them
+    const auto keep = [&room](const Events &events) {
+        for (const Item &i : events.items)
+            room -= i.text.size();
+    };
     for (const caldav::Found &f : std::as_const(found)) {
         Calendar c{shortHash(f.href), f.name.isEmpty() ? a.name : f.name, f.href, true};
         for (const Calendar &known : std::as_const(a.calendars)) {
@@ -228,7 +248,8 @@ Reading readServer(const Account &account, const QString &password, Said *answer
             continue;
         const Events before = readEvents(a.id, c.id).value_or(Events());
         Events now = before;
-        said = caldav::update(web, f, a.me, QDate::currentDate(), &now);
+        said = caldav::update(web, f, a.me, QDate::currentDate(), room, &now);
+        keep(now);
         if (said != Said::Ok) { // what was kept of it stays
             if (said != Said::Refused && said != Said::Gone)
                 reading.state = stateOf(said);
@@ -244,13 +265,16 @@ Reading readServer(const Account &account, const QString &password, Said *answer
     return reading;
 }
 
-// Puts what was read in the state, unless the account was removed meanwhile. A calendar hidden meanwhile stays hidden.
-void save(State *state, const Reading &reading)
+// Puts what was read in the state, unless the account was removed meanwhile. A calendar hidden meanwhile stays hidden. When another reading
+// was saved since this one began, this one may have used a password that was changed: it counts only where that one failed and it did not.
+bool save(State *state, const Reading &reading)
 {
     Account *a = state->find(reading.account.id);
-    if (!a)
-        return;
+    const QString ok = QStringLiteral("ok");
+    if (!a || (a->turn != reading.account.turn && (a->state == ok || reading.state != ok)))
+        return false;
     const QList<Calendar> before = a->calendars;
+    a->turn = a->turn % 1000000 + 1;
     a->state = reading.state;
     a->tried = QDateTime::currentMSecsSinceEpoch();
     if (reading.state == QLatin1String("ok"))
@@ -263,9 +287,17 @@ void save(State *state, const Reading &reading)
             if (old.id == c.id)
                 c.shown = old.shown;
         }
-        if (c.shown && reading.events.contains(c.id))
-            writeEvents(a->id, c.id, reading.events.value(c.id));
+        if (c.shown && reading.events.contains(c.id) && !writeEvents(a->id, c.id, reading.events.value(c.id)))
+            a->state = QStringLiteral("unreadable"); // there is no place for it
     }
+    return true;
+}
+
+// Whether a refresh that nobody asked for leaves the account for later.
+bool isLater(const Account &a)
+{
+    const bool failed = a.state == QLatin1String("refused") || a.state == QLatin1String("unreadable");
+    return failed && qAbs(QDateTime::currentMSecsSinceEpoch() - a.tried) < kRefusedMs;
 }
 
 bool shows(const Account &a)
@@ -323,7 +355,7 @@ QJsonObject add(const QJsonObject &request)
         a.name = name.isEmpty() ? QFileInfo(a.address).completeBaseName().left(60) : name;
         reading = readFile(a);
         if (reading.state != QLatin1String("ok"))
-            return refusal("nothing");
+            return refusal(reading.state == QLatin1String("unreadable") ? "unreadable" : "nothing");
     } else if (a.kind == QLatin1String("address")) {
         const QUrl url = addressOf(text("address"), &why);
         if (!url.isValid() || url.isEmpty())
@@ -377,6 +409,7 @@ QJsonObject add(const QJsonObject &request)
     bool saved = false;
     const bool written = updateState([&](State &s) {
         if (Account *there = s.find(a.id)) {
+            reading.account.turn = there->turn; // the newest secret counts, and every reading that is under way does not
             there->host = a.host;
             there->user = a.user;
             there->name = a.name;
@@ -436,62 +469,138 @@ QJsonObject refresh(const QString &account, bool asked)
             continue;
         if (a.kind != QLatin1String("caldav") && !shows(a)) // its only calendar is hidden
             continue;
-        if (!asked && a.state == QLatin1String("refused") && QDateTime::currentMSecsSinceEpoch() - a.tried < kRefusedMs)
+        if (!asked && isLater(a))
             continue;
-        Reading reading{QStringLiteral("unreachable"), a, {}, false};
-        if (a.kind == QLatin1String("file")) {
-            reading = readFile(a);
-        } else {
-            QString secret;
-            const vault::Found found = vault::read(a.id, asked, &secret);
-            if (found != vault::Found::Yes)
-                reading.state = found == vault::Found::Locked ? QStringLiteral("locked") : QStringLiteral("refused");
-            else
-                reading = a.kind == QLatin1String("address") ? readAddress(a, QUrl(secret)) : readServer(a, secret);
-            secret.fill(QChar(0));
-        }
-        if (updateState([&reading](State &s) { save(&s, reading); }))
-            changed = changed || reading.changed;
+        const std::unique_ptr<QProcess> one = child::start(QStringList{QStringLiteral("refresh-one"), a.id} + (asked ? QStringList{QStringLiteral("--asked")} : QStringList()));
+        if (!one)
+            continue;
+        if (const std::optional<QJsonObject> answer = child::answerOf(one.get(), asked ? kAskedMs : kReadMs))
+            changed = changed || answer->value(QLatin1String("changed")).toBool();
+        else // whatever it was reading, it could not
+            updateState([&a](State &s) { save(&s, Reading{QStringLiteral("unreadable"), a, {}, false}); });
     }
     return withAccounts({{QStringLiteral("changed"), changed}});
 }
 
+QJsonObject refreshOne(const QString &account, bool asked)
+{
+    State state = readState();
+    const Account *found = state.find(account);
+    if (!found)
+        return {{QStringLiteral("changed"), false}};
+    const Account a = *found;
+    Reading reading{QStringLiteral("unreachable"), a, {}, false};
+    if (a.kind == QLatin1String("file")) {
+        reading = readFile(a);
+    } else {
+        QString secret;
+        const vault::Found there = vault::read(a.id, asked, &secret);
+        if (there != vault::Found::Yes)
+            reading.state = there == vault::Found::Locked ? QStringLiteral("locked") : QStringLiteral("refused");
+        else
+            reading = a.kind == QLatin1String("address") ? readAddress(a, QUrl(secret)) : readServer(a, secret);
+        secret.fill(QChar(0));
+    }
+    bool saved = false;
+    const bool written = updateState([&](State &s) { saved = save(&s, reading); });
+    return {{QStringLiteral("changed"), written && saved && reading.changed}};
+}
+
 QJsonObject events(const QDate &from, int days)
 {
-    QList<Occurrence> all;
+    struct One {
+        QString account;
+        std::unique_ptr<QProcess> child;
+        QJsonArray events;
+    };
+    std::vector<One> all;
     qint64 oldest = 0;
-    Budget budget;
-    const QTimeZone here(QTimeZone::LocalTime);
+    QJsonArray partial;
     const State state = readState();
     for (const Account &a : state.accounts) {
-        if (shows(a) && a.read > 0 && (oldest == 0 || a.read < oldest))
-            oldest = a.read;
-        for (const Calendar &c : a.calendars) {
-            const std::optional<Events> kept = c.shown ? readEvents(a.id, c.id) : std::nullopt;
-            if (!kept)
-                continue;
-            for (const Item &i : kept->items) {
-                QList<Occurrence> some = occurrences(i.text, a.id + QLatin1Char('/') + c.id, here, from, days, &budget);
-                for (Occurrence &o : some)
-                    o.calendar = c.name;
-                all += some;
+        if (!shows(a) || a.read == 0)
+            continue;
+        oldest = oldest == 0 ? a.read : std::min(oldest, a.read);
+        all.push_back({a.id, child::start({QStringLiteral("events-one"), a.id, QStringLiteral("--from"), from.toString(Qt::ISODate), QStringLiteral("--days"), QString::number(days)}), {}});
+    }
+    QSet<QString> cut;
+    for (One &one : all) {
+        const std::optional<QJsonObject> answer = one.child ? child::answerOf(one.child.get(), kEventsMs) : std::nullopt;
+        if (!answer || answer->value(QLatin1String("partial")).toBool(true))
+            cut << one.account;
+        if (answer)
+            one.events = answer->value(QLatin1String("events")).toArray();
+    }
+    // There is not room for everything: who has few events keeps them all, the others share what is left.
+    std::stable_sort(all.begin(), all.end(), [](const One &x, const One &y) { return x.events.size() < y.events.size(); });
+    std::vector<QJsonObject> events;
+    qsizetype room = kMostOccurrences, waiting = qsizetype(all.size());
+    for (const One &one : all) {
+        const qsizetype share = std::min<qsizetype>(one.events.size(), room / waiting--);
+        for (qsizetype i = 0; i < share; ++i)
+            events.push_back(one.events.at(i).toObject());
+        room -= share;
+        if (share < one.events.size())
+            cut << one.account;
+    }
+    const auto order = [](const QJsonObject &o) {
+        return std::make_tuple(o.value(QLatin1String("start")).toDouble(), !o.value(QLatin1String("allDay")).toBool(), o.value(QLatin1String("end")).toDouble(), o.value(QLatin1String("title")).toString());
+    };
+    std::stable_sort(events.begin(), events.end(), [&order](const QJsonObject &x, const QJsonObject &y) { return order(x) < order(y); });
+    QJsonArray list;
+    for (const QJsonObject &o : events)
+        list << o;
+    for (const Account &a : state.accounts) {
+        if (cut.contains(a.id))
+            partial << a.id;
+    }
+    return {{QStringLiteral("events"), list}, {QStringLiteral("read"), double(oldest)}, {QStringLiteral("partial"), partial}};
+}
+
+QJsonObject eventsOne(const QString &account, const QDate &from, int days)
+{
+    struct Piece {
+        QString calendar, name;
+        Item item;
+    };
+    QList<Piece> items;
+    bool partial = false;
+    State state = readState();
+    if (const Account *a = state.find(account)) {
+        for (const Calendar &c : a->calendars) {
+            const std::optional<Events> kept = c.shown ? readEvents(a->id, c.id) : std::nullopt;
+            partial = partial || (!kept && c.shown && hasEvents(a->id, c.id));
+            for (const Item &i : kept.value_or(Events()).items) {
+                items << Piece{c.id, c.name, i};
+                partial = partial || i.cut;
             }
         }
+    }
+    // One event that is long to work out does not take the time of the others.
+    std::stable_partition(items.begin(), items.end(), [](const Piece &p) { return !isCostly(p.item.text); });
+    QList<Occurrence> all;
+    Budget budget;
+    const QTimeZone here(QTimeZone::LocalTime);
+    for (const Piece &p : std::as_const(items)) {
+        QList<Occurrence> some = occurrences(p.item.text, account + QLatin1Char('/') + p.calendar, here, from, days, &budget);
+        for (Occurrence &o : some)
+            o.calendar = p.name;
+        all += some;
     }
     std::stable_sort(all.begin(), all.end(), [](const Occurrence &x, const Occurrence &y) {
         return std::make_tuple(x.start, !x.allDay, x.end, x.title) < std::make_tuple(y.start, !y.allDay, y.end, y.title);
     });
+    partial = partial || !budget.isWhole() || all.size() > kMostOccurrences;
+    all.resize(std::min<qsizetype>(all.size(), kMostOccurrences));
     QJsonArray list;
     for (const Occurrence &o : std::as_const(all)) {
-        if (list.size() >= kMostOccurrences)
-            break;
         list << QJsonObject{{QStringLiteral("id"), o.id}, {QStringLiteral("title"), o.title}, {QStringLiteral("place"), o.place},
                             {QStringLiteral("start"), double(o.start)}, {QStringLiteral("end"), double(o.end)}, {QStringLiteral("allDay"), o.allDay},
                             {QStringLiteral("firstDay"), o.firstDay.toString(Qt::ISODate)}, {QStringLiteral("lastDay"), o.lastDay.toString(Qt::ISODate)},
                             {QStringLiteral("calendar"), o.calendar}, {QStringLiteral("link"), o.link}, {QStringLiteral("answer"), o.answer},
                             {QStringLiteral("cancelled"), o.cancelled}};
     }
-    return {{QStringLiteral("events"), list}, {QStringLiteral("read"), double(oldest)}};
+    return {{QStringLiteral("events"), list}, {QStringLiteral("partial"), partial}};
 }
 
 } // namespace grassfield::agenda

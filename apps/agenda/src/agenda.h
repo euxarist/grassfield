@@ -15,4 +15,8 @@ QJsonObject show(const QString &account, const QString &calendar, bool on);
 QJsonObject refresh(const QString &account, bool asked);
 QJsonObject events(const QDate &from, int days); // from what is kept, without the network or the Vault
 
+// The two that this program runs itself, one process for each account (child.h).
+QJsonObject refreshOne(const QString &account, bool asked);
+QJsonObject eventsOne(const QString &account, const QDate &from, int days);
+
 } // namespace grassfield::agenda

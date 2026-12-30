@@ -10,6 +10,7 @@
 #include <libical/ical.h>
 
 #include <algorithm>
+#include <ctime>
 #include <memory>
 
 namespace grassfield::agenda {
@@ -19,6 +20,24 @@ namespace {
 constexpr qint64 kDayMs = 24 * 3600 * 1000LL;
 constexpr qint64 kLongestMs = 366 * kDayMs; // of one occurrence
 constexpr int kMostSearch = 20000;          // the seconds, minutes, hours or days libical looks at for the next time of a rule
+constexpr int kMostTimesADay = 288;         // that one rule names, every five minutes: libical makes them all before it gives the first
+
+double ms(clockid_t clock)
+{
+    timespec t = {};
+    ::clock_gettime(clock, &t);
+    return double(t.tv_sec) * 1000 + double(t.tv_nsec) / 1000000;
+}
+
+// Every day, week, month or year, and some days of the week: what most events say, and what has a next time at once.
+bool isCheap(const QByteArray &rule)
+{
+    const QByteArray text = rule.toUpper();
+    const qsizetype by = text.count("BY");
+    if (text.contains("FREQ=WEEKLY"))
+        return by == text.count("BYDAY=");
+    return by == 0 && (text.contains("FREQ=DAILY") || text.contains("FREQ=MONTHLY") || text.contains("FREQ=YEARLY"));
+}
 
 // A time as it is written: a day, a time of the clock somewhere, or a time everywhere (UTC).
 struct Moment {
@@ -122,11 +141,11 @@ icaltimetype icalOf(const QDate &date, const QTime &time, bool allDay)
 class Zones
 {
 public:
-    explicit Zones(const QTimeZone &here) : m_here(here) {}
+    Zones(const QTimeZone &here, Budget *budget) : m_here(here), m_budget(budget) {}
 
     void add(const QByteArray &tzid, const QByteArray &text)
     {
-        if (tzid.isEmpty() || m_own.contains(tzid) || m_own.size() >= 100)
+        if (tzid.isEmpty() || m_own.contains(tzid) || !m_budget->spend())
             return;
         icalcomponent *component = icalcomponent_new_from_string(text.constData());
         if (!component)
@@ -147,7 +166,8 @@ public:
         if (!like.tzid.isEmpty()) {
             if (const QTimeZone known = knownZone(like.tzid); known.isValid())
                 return at(date, time, known);
-            if (const auto own = m_own.constFind(like.tzid); own != m_own.constEnd()) {
+            // The first time asks libical for all the changes of the zone.
+            if (const auto own = m_own.constFind(like.tzid); own != m_own.constEnd() && m_budget->spend()) {
                 icaltimetype t = icalOf(date, time, false);
                 int daylight = 0;
                 const int offset = icaltimezone_get_utc_offset(own->get(), &t, &daylight);
@@ -164,7 +184,7 @@ public:
             return utc;
         if (const QTimeZone known = knownZone(like.tzid); known.isValid())
             return utc.toTimeZone(known);
-        if (const auto own = m_own.constFind(like.tzid); own != m_own.constEnd()) {
+        if (const auto own = m_own.constFind(like.tzid); own != m_own.constEnd() && m_budget->spend()) {
             icaltimetype t = icalOf(utc.date(), utc.time(), false);
             int daylight = 0;
             return utc.addSecs(icaltimezone_get_utc_offset_of_utc_time(own->get(), &t, &daylight));
@@ -180,6 +200,7 @@ private:
     }
 
     QTimeZone m_here;
+    Budget *m_budget;
     QHash<QByteArray, std::shared_ptr<icaltimezone>> m_own;
 };
 
@@ -235,7 +256,7 @@ class Reader
 {
 public:
     Reader(const QString &source, const QTimeZone &here, const QDate &from, int days, Budget *budget)
-        : m_source(source), m_here(here), m_zones(here), m_budget(budget)
+        : m_source(source), m_here(here), m_zones(here, budget), m_budget(budget)
     {
         m_window.from = from;
         m_window.to = from.addDays(days);
@@ -249,11 +270,12 @@ public:
         // The occurrences that another event takes the place of, by event.
         QHash<QByteArray, QList<Moment>> replaced;
         for (const Event &e : std::as_const(m_events)) {
-            if (e.instance.isValid())
+            if (e.instance.isValid() && !e.uid.isEmpty())
                 replaced[e.uid] << e.instance;
         }
+        std::stable_partition(m_events.begin(), m_events.end(), [](const Event &e) { return std::all_of(e.rules.begin(), e.rules.end(), isCheap); });
         for (const Event &e : std::as_const(m_events)) {
-            if (m_budget->isSpent() || m_out.size() >= kMostOccurrences)
+            if (m_budget->isSpent())
                 break;
             expand(e, e.instance.isValid() ? QList<Moment>() : e.except + replaced.value(e.uid));
         }
@@ -299,7 +321,7 @@ private:
                     m_zones.add(tzid, zone);
                 }
             }
-            return m_events.size() < kMostEvents;
+            return m_events.size() < kMostEvents && !m_budget->isSpent();
         });
     }
 
@@ -310,6 +332,8 @@ private:
     {
         QSet<qint64> done, exceptDays;
         for (const Moment &m : except) {
+            if (!m_budget->spend())
+                return;
             done << (e.start.allDay ? m.date.toJulianDay() * kDayMs : key(m));
             if (m.allDay && !e.start.allDay)
                 exceptDays << m.date.toJulianDay();
@@ -317,8 +341,10 @@ private:
         int count = 0;
         const auto put = [&](const Moment &like, const QDate &date, const QTime &time) {
             const qint64 k = e.start.allDay ? date.toJulianDay() * kDayMs : m_zones.msOf(like, date, time);
-            if (done.contains(k) || exceptDays.contains(date.toJulianDay()) || count >= kMostOfOneEvent)
+            if (done.contains(k) || exceptDays.contains(date.toJulianDay()))
                 return;
+            if (count >= kMostOfOneEvent)
+                return m_budget->cut();
             done << k;
             if (add(e, k, date))
                 ++count;
@@ -356,6 +382,15 @@ private:
             }
             rule->until = icalOf(date, time, e.start.allDay);
         }
+        qint64 times = 1; // the ones the rule names in a day
+        for (const auto by : {ICAL_BY_HOUR, ICAL_BY_MINUTE, ICAL_BY_SECOND})
+            times *= std::max<qint64>(rule->by[by].size, 1);
+        if (times > kMostTimesADay || (rule->rscale && qstricmp(rule->rscale, "GREGORIAN") != 0)) {
+            m_budget->cut();
+            return;
+        }
+        if (!m_budget->spend())
+            return;
         const std::unique_ptr<icalrecur_iterator, FreeIterator> each(icalrecur_iterator_new(rule.get(), icalOf(e.start.date, e.start.time, e.start.allDay)));
         if (!each)
             return;
@@ -368,18 +403,21 @@ private:
         const qint64 step = rule->freq > ICAL_DAILY_RECURRENCE ? 0 : rule->freq == ICAL_DAILY_RECURRENCE ? 86400 : rule->freq == ICAL_HOURLY_RECURRENCE ? 3600 : rule->freq == ICAL_MINUTELY_RECURRENCE ? 60 : 1;
         const qint64 tooFar = step * kMostSearch * std::max<int>(rule->interval, 1);
         QDateTime before = fromStart ? QDateTime(e.start.date, e.start.time.isValid() ? e.start.time : QTime(0, 0), QTimeZone::UTC) : QDateTime(first, QTime(0, 0), QTimeZone::UTC);
-        for (int found = 0; found < kMostOfOneEvent * 2 && m_budget->spend();) {
+        for (int found = 0; m_budget->spend();) {
             const icaltimetype t = icalrecur_iterator_next(each.get());
             const QDate date(t.year, t.month, t.day);
             if (icaltime_is_null_time(t) || !date.isValid() || date > last)
                 return;
             const QDateTime now(date, QTime(t.hour, t.minute, t.second), QTimeZone::UTC);
-            if (step > 0 && before.secsTo(now) >= tooFar)
+            if (step > 0 && before.secsTo(now) >= tooFar) {
+                m_budget->cut();
                 return;
+            }
             before = now;
             if (date < first)
                 continue;
-            ++found;
+            if (++found > kMostOfOneEvent * 2)
+                return m_budget->cut();
             put(e.start, date, e.start.allDay ? QTime() : QTime(t.hour, t.minute, t.second));
         }
     }
@@ -414,7 +452,7 @@ private:
             o.firstDay = QDateTime::fromMSecsSinceEpoch(o.start, m_here).date();
             o.lastDay = QDateTime::fromMSecsSinceEpoch(std::max(o.start, o.end - 1), m_here).date(); // until midnight is not the next day
         }
-        if (m_out.size() >= kMostOccurrences)
+        if (!m_budget->place())
             return false;
         const QByteArray name = m_source.toUtf8() + '\n' + e.uid + '\n' + QByteArray::number(e.instance.isValid() ? key(e.instance) : at) + (e.uid.isEmpty() ? '\n' + e.title.toUtf8() : QByteArray());
         o.id = QString::fromLatin1(QCryptographicHash::hash(name, QCryptographicHash::Sha256).toHex().left(16));
@@ -439,16 +477,34 @@ private:
 } // namespace
 
 Budget::Budget(int milliseconds, int steps)
-    : m_milliseconds(milliseconds), m_steps(steps)
+    : m_until(ms(CLOCK_THREAD_CPUTIME_ID) + milliseconds), m_clockUntil(ms(CLOCK_MONOTONIC) + 4.0 * milliseconds), m_steps(steps)
 {
-    m_clock.start();
 }
 
 bool Budget::spend()
 {
-    if (m_steps > 0 && --m_steps % 256 == 0 && m_clock.elapsed() > m_milliseconds)
+    if (m_steps > 0 && (--m_steps == 0 || ms(CLOCK_THREAD_CPUTIME_ID) > m_until || ms(CLOCK_MONOTONIC) > m_clockUntil))
         m_steps = 0;
     return m_steps > 0;
+}
+
+bool Budget::place()
+{
+    if (m_places <= 0)
+        m_whole = false;
+    return m_places-- > 0;
+}
+
+bool isCostly(const QByteArray &kept)
+{
+    bool costly = false;
+    if (kept.contains("\nRRULE")) {
+        forEachLine(kept, [&costly](const Line &line) {
+            costly = line.name == "RRULE" && !isCheap(line.value);
+            return !costly;
+        });
+    }
+    return costly;
 }
 
 QList<Occurrence> occurrences(const QByteArray &kept, const QString &source, const QTimeZone &here, const QDate &from, int days, Budget *budget)

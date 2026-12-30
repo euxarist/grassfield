@@ -27,7 +27,7 @@ Web::Said ask(Web &web, const QByteArray &verb, const QUrl &url, int depth, cons
         *answered = answer.url;
     if (answer.said != Web::Said::Ok)
         return answer.said;
-    return dav::read(answer.body, responses) ? Web::Said::Ok : Web::Said::Gone;
+    return dav::read(answer.body, responses) ? Web::Said::Ok : responses->size() >= dav::kMostResponses ? Web::Said::TooLarge : Web::Said::NotOne;
 }
 
 } // namespace
@@ -43,8 +43,10 @@ Web::Said discover(Web &web, const QUrl &given, QUrl *home, QStringList *me)
         QList<dav::Response> responses;
         QUrl url;
         said = ask(web, "PROPFIND", start, 0, dav::askWho(), &responses, &url);
-        if (said == Web::Said::Gone || (said == Web::Said::Ok && responses.isEmpty()))
+        if (said == Web::Said::Gone || said == Web::Said::NotOne || (said == Web::Said::Ok && responses.isEmpty())) {
+            said = Web::Said::Gone;
             continue;
+        }
         if (said != Web::Said::Ok)
             return said;
         dav::Response who = responses.first();
@@ -85,7 +87,7 @@ Web::Said list(Web &web, const QUrl &home, QList<Found> *calendars)
     return said;
 }
 
-Web::Said update(Web &web, const Found &calendar, const QStringList &me, const QDate &today, Events *events)
+Web::Said update(Web &web, const Found &calendar, const QStringList &me, const QDate &today, qint64 room, Events *events)
 {
     const QString day = today.toString(Qt::ISODate);
     if (!calendar.token.isEmpty() && calendar.token == events->token && events->day == day)
@@ -101,6 +103,7 @@ Web::Said update(Web &web, const Found &calendar, const QStringList &me, const Q
         kept.insert(i.href, i);
     QHash<QString, Item> now;
     QStringList wanted, order;
+    qint64 size = 0;
     for (const dav::Response &r : std::as_const(listed)) {
         const QUrl href = url.resolved(QUrl(r.href));
         const QString name = pathOf(href);
@@ -108,11 +111,12 @@ Web::Said update(Web &web, const Found &calendar, const QStringList &me, const Q
             continue;
         order << name;
         const Item old = kept.value(name);
-        now.insert(name, Item{name, r.etag, old.text});
-        if (r.etag.isEmpty() || old.href.isEmpty() || old.etag != r.etag)
+        now.insert(name, Item{name, r.etag, old.text, old.cut});
+        size += old.text.size();
+        if (r.etag.isEmpty() || old.href.isEmpty() || old.etag != r.etag || (old.cut && old.text.isEmpty()))
             wanted << r.href;
     }
-    // As many as the server gives in one answer of a bearable size; alone, one that is too large is left out.
+    // As many as the server gives in one answer of a bearable size; alone, one that is too large is left out, and that is said.
     qsizetype atOnce = kMostAtOnce;
     while (!wanted.isEmpty()) {
         const QStringList some = wanted.mid(0, atOnce);
@@ -124,10 +128,21 @@ Web::Said update(Web &web, const Found &calendar, const QStringList &me, const Q
         }
         if (said != Web::Said::Ok && said != Web::Said::TooLarge)
             return said;
+        const auto put = [&](const QString &href, const QByteArray &text, bool cut) {
+            const auto it = now.find(pathOf(url.resolved(QUrl(href))));
+            if (it == now.end())
+                return;
+            size -= it->text.size();
+            const bool fits = size + text.size() <= room;
+            it->text = fits ? text : QByteArray();
+            it->cut = cut || !fits;
+            size += it->text.size();
+        };
+        if (said == Web::Said::TooLarge)
+            put(some.first(), {}, true);
         for (const dav::Response &r : std::as_const(objects)) {
-            const auto it = now.find(pathOf(url.resolved(QUrl(r.href))));
-            if (it != now.end())
-                it->text = reduce(r.data, me, today).text;
+            const Kept kept = reduce(r.data, me, today);
+            put(r.href, kept.text, kept.cut);
         }
         wanted = wanted.mid(some.size());
     }

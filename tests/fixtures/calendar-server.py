@@ -10,7 +10,8 @@ DIR/calendars/NAME/*.ics       the calendars of the one account, "ewa@example.te
                                calendar's mark (getctag) is DIR/calendars/NAME/ctag, an object's ETag is made of its bytes.
 DIR/feeds/NAME.ics             subscribed addresses, at /feeds/NAME.ics, with an ETag
 DIR/mode                       one word, read at each request: "down" (closes the connection), "error" (500), "refuse" (401 for everyone),
-                               "slow" (one byte a second), "html" (a page, 200), "doctype" (an answer with entities), "" (as usual)
+                               "slow" (one byte a second), "html" (a page, 200), "doctype" (an answer with entities), "names" (an answer of
+                               a few megabytes that takes minutes to read), "hold", "hold2" (as usual, once DIR/release, DIR/release2 is there), "" (as usual)
 DIR/redirect                   "PATH TARGET" lines: 302 to TARGET, a whole address or a path
 """
 import base64
@@ -66,9 +67,9 @@ class Server(BaseHTTPRequestHandler):
     def handle_one(self):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
         auth = self.headers.get("Authorization") or ""
+        mode = read(BASE / "mode").strip()  # before the log: who sees the request there may change it
         with (BASE / "log").open("a") as log:
             log.write(" ".join(filter(None, [self.command, self.path, "auth" if auth else "", self.headers.get("If-None-Match") or ""])) + "\n")
-        mode = read(BASE / "mode").strip()
         if mode == "down":
             self.close_connection = True
             return
@@ -78,6 +79,10 @@ class Server(BaseHTTPRequestHandler):
             return self.reply(200, "<html><body>Sign in</body></html>", "text/html")
         if mode == "doctype":
             return self.reply(207, '<!DOCTYPE a [<!ENTITY e "' + "x" * 1000 + '">]>' + HEAD[38:] + "&e;" * 1000 + "</d:multistatus>")
+        if mode == "names":
+            return self.reply(207, HEAD + "<a" + "".join(f' xmlns:n{i:x}="u"' for i in range(100000)) + ">" + "<d:b/>" * 400000 + "</a></d:multistatus>")
+        while mode.startswith("hold") and not (BASE / mode.replace("hold", "release")).exists():
+            time.sleep(0.05)
         if mode == "slow":
             self.send_response(200)
             self.send_header("Content-Length", "1000")

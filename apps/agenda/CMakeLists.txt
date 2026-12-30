@@ -12,7 +12,7 @@ pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
 pkg_check_modules(LIBICAL REQUIRED IMPORTED_TARGET libical)
 
 add_executable(grassfield-agenda
-    src/main.cpp src/agenda.cpp src/agenda.h src/caldav.cpp src/caldav.h src/dav.cpp src/dav.h src/expand.cpp src/expand.h
+    src/main.cpp src/agenda.cpp src/agenda.h src/caldav.cpp src/caldav.h src/child.cpp src/child.h src/dav.cpp src/dav.h src/expand.cpp src/expand.h
     src/ical.cpp src/ical.h src/state.cpp src/state.h src/vault.cpp src/vault.h src/web.cpp src/web.h)
 target_include_directories(grassfield-agenda PRIVATE src ..)
 target_link_libraries(grassfield-agenda PRIVATE Qt6::Core Qt6::Network PkgConfig::LIBSECRET PkgConfig::LIBICAL)

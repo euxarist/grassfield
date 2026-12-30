@@ -14,8 +14,9 @@ trap 'kill "${servers[@]}" 2>/dev/null; rm -rf "$t"' EXIT
 
 fails=0
 is() { if [[ $2 == "$3" ]]; then printf '  PASS %s\n' "$1"; else printf '  FAIL %s: "%s", not "%s"\n' "$1" "$2" "$3"; fails=$((fails + 1)); fi; }
+home=$t/state vault=$t/vault.json
 agenda() {
-  env -i PATH="$PATH" HOME="$t" TZ=Europe/Paris GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$t/state" GRASSFIELD_AGENDA_VAULT="$t/vault.json" "$bin" "$@" 2>>"$t/said"
+  env -i PATH="$PATH" HOME="$t" TZ=Europe/Paris GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$home" GRASSFIELD_AGENDA_VAULT="$vault" "$bin" "$@" 2>>"$t/said"
 }
 # serve NAME [--tls CERT KEY]: a server for the folder $t/NAME; its port in $port.
 serve() {
@@ -71,6 +72,20 @@ mkdir -p "$t/slow/state"
   echo "$why $((SECONDS - began >= 15 && SECONDS - began <= 30))" >"$t/slow/answer"
 ) &
 slow=$!
+
+# Another one, whose answer takes minutes to read: its reader stops at the time it may take, and the next account is read.
+serve names
+mkdir -p "$t/names/calendars/work"
+event "$t/names/later.ics" l Before "$(day tomorrow)T100000Z"
+(
+  home=$t/names/state vault=$t/names/vault.json
+  add caldav "http://127.0.0.1:$port" ewa@example.test right >/dev/null
+  add file "$t/names/later.ics" >/dev/null
+  event "$t/names/later.ics" l After "$(day tomorrow)T100000Z"
+  echo names >"$t/names/mode"
+  echo "$(agenda refresh | jq -c '[.changed, [.accounts[].state]]') $(titles 2)" >"$t/names/answer"
+) &
+names=$!
 
 echo "a server"
 mkdir -p "$t/state/agenda" && chmod 755 "$t/state/agenda" # Settings, which watches the folder, may have made it first
@@ -182,7 +197,7 @@ is "but not to another server of this computer or of its network (the internet: 
 rm "$f/secret-key.ics"
 is "an address that was withdrawn" "$(agenda refresh | jq -r '.accounts[0].state') $(titles)" "refused Fair,Moved"
 head -c 40000000 /dev/zero >"$f/huge.ics"
-is "a text without end" "$(add address "http://127.0.0.1:$one/feeds/huge.ics" | jq -r .why)" unreachable
+is "a text without end" "$(add address "http://127.0.0.1:$one/feeds/huge.ics" | jq -r .why)" unreadable
 : >"$t/one/redirect"
 
 echo "a file"
@@ -195,12 +210,115 @@ is "gone: the last events stay" "$(agenda refresh "$(state id 2)" | jq -r '.acco
 mkfifo "$t/p.ics"
 is "a pipe is not a file" "$(add file "$t/p.ics" | jq -r .why) $(add file /dev/zero | jq -r .why) $(add file relative.ics | jq -r .why)" "address address address"
 
+echo "one account does not take the place of the others"
+home=$t/many vault=$t/many.json
+python3 -I - "$t" "$(day today)" "$(day tomorrow)" <<'PY'
+import sys
+from pathlib import Path
+
+folder, today, tomorrow = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+
+
+def write(name, body):
+    (folder / f"{name}.ics").write_text(f"BEGIN:VCALENDAR\r\n{body}END:VCALENDAR\r\n", newline="")
+
+
+def event(uid, start, more="", title="x"):
+    return f"BEGIN:VEVENT\r\nUID:{uid}\r\nSUMMARY:{title}\r\nDTSTART{start}\r\n{more}END:VEVENT\r\n"
+
+
+part = "BEGIN:STANDARD\r\nDTSTART:19000101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY\r\nEND:STANDARD\r\n"
+write("zone", "BEGIN:VTIMEZONE\r\nTZID:Nowhere/X\r\n" + part * 20000 + "END:VTIMEZONE\r\n" + event(1, ";TZID=Nowhere/X:25000101T090000"))
+write("never", "".join(event(i, ":20200101T090000Z", "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30\r\n" * 4) for i in range(250)) + event("own", f":{tomorrow}T110000Z", title="Beside"))
+times = "BYHOUR=" + ",".join(map(str, range(24))) + ";BYMINUTE=" + ",".join(map(str, range(60))) + ";BYSECOND=" + ",".join(map(str, range(60)))
+write("costly", event(1, ":20200101T090000Z", f"RRULE:FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;{times};BYSETPOS=-1\r\n"))
+write("full", "".join(event(i, f":{today}T{i // 3600 % 24:02d}{i // 60 % 60:02d}{i % 60:02d}Z") for i in range(5000)))
+write("healthy", event(1, f":{tomorrow}T120000Z", title="Mine"))
+PY
+for name in zone never costly full healthy; do add file "$t/$name.ics" >/dev/null; done
+since=$SECONDS
+agenda events --from "$(date +%F)" --days 7 >"$t/answer"
+is "the answer comes" "$((SECONDS - since < 20))" 1
+is "the others are whole" "$(jq -r '[.events[].title | select(. != "x")] | join(",")' "$t/answer")" "Beside,Mine"
+is "as many as there is room for" "$(jq '.events | length' "$t/answer")" 2000
+is "what is not whole is said" "$(jq -r --slurpfile a <(agenda accounts) '.partial as $p | [$a[0].accounts[] | select(.id | IN($p[])) | .name] | join(",")' "$t/answer")" "zone,never,costly,full"
+is "without them, nothing is missing" "$(for _ in 1 2 3 4; do agenda remove "$(state id)" >/dev/null; done; agenda events --from "$(date +%F)" --days 7 | jq -c '[.partial, [.events[].title]]')" '[[],["Mine"]]'
+
+echo "each account has a reader of its own"
+: >"$t/one/mode"
+is "a server, after a file" "$(add caldav "http://127.0.0.1:$one" ewa@example.test right | jq .ok)" true
+event "$t/last.ics" z Last "$(day tomorrow)T130000Z"
+add file "$t/last.ics" >/dev/null
+event "$t/last.ics" z "Last moved" "$(day tomorrow)T130000Z"
+id=$(state id 1)
+# asked_for LOG: waits for the first line of a server's log.
+asked_for() {
+  for _ in $(seq 200); do
+    [[ -s $1 ]] && return
+    sleep 0.05
+  done
+}
+# held N [ARGUMENT...]: a refresh that waits for its server, until $t/one/releaseN is there; its reader's process in $reader, its own in $refreshing.
+held() {
+  rm -f "$t/one/release$1" "$t/one/log"
+  echo "hold$1" >"$t/one/mode"
+  shift
+  { agenda refresh "$@" >"$t/held"; } 2>/dev/null &
+  refreshing=$!
+  asked_for "$t/one/log"
+  reader=$(pgrep -f "refresh-one $id")
+  [[ $reader =~ ^[0-9]+$ ]] || { echo "  FAIL no reader is there"; exit 1; }
+}
+held ""
+is "it is bounded" "$(awk '/Max cpu time|Max data size|Max core file/ {print $(NF - 1)}' "/proc/$reader/limits" | sort | xargs)" "0 10 536870912"
+kill -KILL "$reader"
+wait "$refreshing"
+is "one that ends before its account is read: that is said, and the next account is read" "$(jq -c '[.changed, [.accounts[].state]]' "$t/held") $(titles 2)" \
+  '[true,["ok","unreadable","ok"]] Stand-up,Stand-up,Mine,Last moved,Dinner'
+touch "$t/one/release"
+rm -f "$t/one/log"
+is "it is not tried again every half hour" "$(agenda refresh | jq -r '.accounts[1].state') $(cat "$t/one/log" 2>/dev/null)" "unreadable "
+is "but when a person asks" "$(agenda refresh --asked "$id" | jq -r '.accounts[1].state')" ok
+held ""
+kill -KILL "$(ps -o ppid= -p "$reader" | xargs)"
+wait "$refreshing" 2>/dev/null
+sleep 0.2
+is "it ends with the one that waits for it" "$(pgrep -f "refresh-one $id")" ""
+# A new password is being tried; the old one is refused meanwhile, and tried once more before the new one is kept.
+jq --arg i "$id" '.[$i] = "old"' "$vault" >"$t/x" && cat "$t/x" >"$vault"
+rm -f "$t/one"/release* "$t/one/log"
+echo hold >"$t/one/mode"
+agenda add <<<"{\"id\":\"$id\",\"password\":\"right\"}" >"$t/new" &
+new=$!
+asked_for "$t/one/log"
+: >"$t/one/mode"
+is "the old password" "$(agenda refresh --asked "$id" | jq -r '.accounts[1].state')" refused
+held 2 --asked "$id"
+: >"$t/one/mode"
+touch "$t/one/release"
+wait "$new"
+touch "$t/one/release2"
+wait "$refreshing"
+is "the answer to it does not count once there is a new one" "$(jq -r .account.state "$t/new") $(jq -r '.accounts[1].state' "$t/held") $(state state 1)" "ok ok ok"
+
+echo "an account has its size"
+for n in 1 2 3 4; do
+  for i in $(seq 90); do printf 'BEGIN:VEVENT\r\nUID:%s-%s\r\nDTSTART:%sT100000Z\r\nSUMMARY:%060000d\r\nEND:VEVENT\r\n' "$n" "$i" "$(day tomorrow)" 0; done >"$t/x"
+  { printf 'BEGIN:VCALENDAR\r\n'; cat "$t/x"; printf 'END:VCALENDAR\r\n'; } >"$c/work/big$n.ics"
+done
+echo 9 >"$c/work/ctag"
+is "what does not fit is left out" "$(agenda refresh "$id" | jq -r '.accounts[1].state') $(($(du -sb "$home/agenda" | cut -f1) < 20 * 1024 * 1024))" "ok 1"
+is "that is said, and the rest is there" "$(agenda events --from "$(date +%F)" --days 2 | jq -c --arg i "$id" '[.partial == [$i], ([.events[].title] | index("Dinner") != null)]')" "[true,true]"
+home=$t/state vault=$t/vault.json
+
 echo "what is kept is damaged"
 echo "{" >"$t/state/agenda/accounts.json"
 is "no account is invented" "$(agenda accounts)" '{"accounts":[]}'
 event "$t/g.ics" z New "$(day tomorrow)T200000Z"
 is "the next change puts it aside" "$(add file "$t/g.ics" | jq .ok) $(find "$t/state/agenda" -name "*damaged*" | wc -l)" "true 1"
 is "no word of any of it was written elsewhere" "$(cat "$t/said")" ""
+wait "$names"
+is "a reader stops at the time it may take: the next account is read" "$(cat "$t/names/answer")" '[true,["unreadable","ok"]] After'
 wait "$slow"
 is "a server that never ends is left" "$(cat "$t/slow/answer")" "unreachable 1"
 is "wrong questions" "$(agenda events --from today --days 3; echo $?) $(agenda events --from 2026-12-30 --days 63; echo $?) $(agenda; echo $?)" "2 2 2"

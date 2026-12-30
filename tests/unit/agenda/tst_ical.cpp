@@ -4,6 +4,8 @@
 
 #include <gtest/gtest.h>
 
+#include <ctime>
+
 static void PrintTo(const QString &s, std::ostream *out)
 {
     *out << '"' << s.toStdString() << '"';
@@ -94,26 +96,66 @@ TEST(PlainText, OneLineWithoutTricks)
     EXPECT_EQ(plainText("\xFF\xFE", 10).size(), 2);
 }
 
-TEST(MeetingLink, TheirPagesOnly)
+QString link(const QString &text)
 {
-    const auto found = [](const char *text) { return meetingLink(QString::fromUtf8(text)); };
+    int left = kMostLinks;
+    return meetingLink(text, &left);
+}
+
+TEST(MeetingLink, InAText)
+{
+    const auto found = [](const char *text) { return link(QString::fromUtf8(text)); };
     EXPECT_EQ(found("Join: https://us02web.zoom.us/j/81234567890?pwd=aB_c.1, or call"), QStringLiteral("https://us02web.zoom.us/j/81234567890?pwd=aB_c.1"));
     EXPECT_EQ(found("<a href=\"https://meet.google.com/abc-defg-hij?a=1&amp;b=2\">Meet</a>"), QStringLiteral("https://meet.google.com/abc-defg-hij?a=1&b=2"));
     EXPECT_EQ(found("Help https://support.zoom.us/hc/j then <https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d>"),
               QStringLiteral("https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d"));
     EXPECT_EQ(found("HTTPS://Whereby.com/room."), QStringLiteral("https://Whereby.com/room"));
-    for (const char *no : {"http://meet.google.com/abc-defg-hij", "https://meet.google.com/", "https://meet.google.com.evil.test/abc", "https://evil.test/?https://zoom.us",
-                           "https://notzoom.us/j/1", "https://zoom.us@evil.test/j/1", "https://user:pw@zoom.us/j/1", "https://zoom.us:8443/j/1", "https://zoom.us/signin",
-                           "https://teams.microsoft.com/meetingOptions/?a=1", "javascript:alert(1)//https://", "https://", ""})
-        EXPECT_EQ(found(no), QString()) << no;
-    EXPECT_FALSE(isMeetingLink(QStringLiteral("https://meet.google.com/a\u202eb")));
+    EXPECT_EQ(found("https://www.google.com/url?q=https://zoom.us/j/81234567890?pwd=x"), QStringLiteral("https://zoom.us/j/81234567890?pwd=x"));
     EXPECT_EQ(found("«https://meet.google.com/abc-defg-hij»"), QStringLiteral("https://meet.google.com/abc-defg-hij"));
-    // One bad address does not hide the good one behind it, however many there are.
-    QString many;
-    for (int i = 0; i < 5000; ++i)
-        many += QStringLiteral("https://example.test/%1 ").arg(i);
-    EXPECT_EQ(meetingLink(many + QStringLiteral("https://meet.jit.si/Room")), QStringLiteral("https://meet.jit.si/Room"));
+    for (const char *no : {"javascript:alert(1)//https://", "https://", ""})
+        EXPECT_EQ(found(no), QString()) << no;
+    // What sets the page up is left out of the address, where it is not a part of it.
+    EXPECT_EQ(found("https://meet.jit.si/Room#config.prejoinConfig.enabled=false"), QStringLiteral("https://meet.jit.si/Room"));
+    EXPECT_EQ(found("https://facetime.apple.com/join#v=1&p=ab&k=cd"), QStringLiteral("https://facetime.apple.com/join#v=1&p=ab&k=cd"));
+}
+
+TEST(MeetingLink, TheirMeetingsOnly)
+{
+    for (const char *yes : {"https://meet.google.com/abc-defg-hij", "https://zoom.us/j/123456789", "https://acme.zoom.us/w/81234567890?tk=x", "https://zoom.us/my/ewa.b", "https://zoom.us/wc/join/81234567890",
+                            "https://app.zoom.us/wc/81234567890/start", "https://acme.zoomgov.com/j/1612345678", "https://teams.microsoft.com/meet/2123456789012?p=aB", "https://teams.live.com/meet/9312345678901",
+                            "https://gov.teams.microsoft.us/l/meetup-join/19%3agcch%3ameeting_x%40thread.v2/0", "https://acme.webex.com/meet/ewa.b", "https://acme.webex.com/m/0a1b2c3d-0a1b-0a1b-0a1b-0a1b2c3d4e5f",
+                            "https://acme.webex.com/wbxmjs/joinservice/sites/acme/meeting/download/0a1b2c3d4e5f0a1b2c3d4e5f0a1b2c3d", "https://meet.jit.si/R%C3%A9union%20du%20lundi", "https://8x8.vc/acme/room",
+                            "https://acme.whereby.com/room", "https://meet.goto.com/123456789", "https://global.gotomeeting.com/join/123456789", "https://chime.aws/1234567890", "https://meet.proton.me/join/id-ABC#pwd-x",
+                            "https://visio.numerique.gouv.fr/abc-defg-hij", "https://framatalk.org/salle/", "https://zoom.us:443/j/123456789"})
+        EXPECT_TRUE(isMeetingLink(QString::fromUtf8(yes))) << yes;
+    for (const char *no : {"http://meet.google.com/abc-defg-hij", "https://meet.google.com/", "https://meet.google.com.evil.test/abc-defg-hij", "https://evil.test/?https://zoom.us", "https://notzoom.us/j/123456789",
+                           "https://zoom.us@evil.test/j/123456789", "https://user:pw@zoom.us/j/123456789", "https://zoom.us:8443/j/123456789", "https://zoom.us/signin", "https://teams.microsoft.com/meetingOptions/?a=1",
+                           "https://meet.google.com/a\u202eb",
+                           // Pages of theirs that send elsewhere, and the ways to be led to them.
+                           "https://meet.google.com/linkredirect?dest=https%3A%2F%2Fevil.test", "https://meet.google.com/lookup/abc", "https://zoom.us/j/../redirect?u=https://evil.test", "https://zoom.us/j/%2e%2e/signin",
+                           "https://zoom.us/j/%252e%252e/signin", "https://zoom.us/j/.%2E%2fsignin", "https://zoom.us/my/..", "https://zoom.us/my/%25252525252e%25252525252e", "https://click.zoom.us/j/x/../../anything",
+                           "https://zoom.us/j/123456789/../../x", "https://zoom.us/j/123456789%2f..%2f..%2fx", "https://zoom.us/j/x", "https://teams.microsoft.com/meet/../l/entity/x", "https://teams.microsoft.com/l/meeting/new?subject=x",
+                           "https://teams.live.com/l/invite/x", "https://teams.microsoft.com/dl/launcher/launcher.html?url=x", "https://x.webex.com/m/../a", "https://x.webex.com/webappng/../x", "https://meet.jit.si/..",
+                           "https://meet.jit.si/%2e%2e", "https://meet.jit.si/a/b", "https://meet.jit.si/r#config.x=1", "https://whereby.com/a/../b", "https://meet.jit.si/a%0a", "https://meet.jit.si//evil.test", "https://meet.jit.si/a%5c.."})
+        EXPECT_FALSE(isMeetingLink(QString::fromUtf8(no))) << no;
     EXPECT_FALSE(isMeetingLink(QStringLiteral("https://meet.jit.si/") + QString(3000, QLatin1Char('a'))));
+}
+
+TEST(MeetingLink, AFewAddressesAreLookedAt)
+{
+    const auto after = [](int others) { return link(QStringLiteral("https://example.test/a ").repeated(others) + QStringLiteral("https://meet.jit.si/Room")); };
+    EXPECT_EQ(after(kMostLinks - 1), QStringLiteral("https://meet.jit.si/Room"));
+    EXPECT_EQ(after(kMostLinks), QString());
+    // In one event, whatever the number of its lines; a line made for the meeting is looked at before the words, wherever it is.
+    const QByteArray others = "URL:https://example.test/a\r\n";
+    EXPECT_TRUE(kept(others.repeated(kMostLinks - 1) + "LOCATION:https://meet.jit.si/Room\r\n").contains("LINK:https://meet.jit.si/Room"));
+    EXPECT_FALSE(kept(others.repeated(kMostLinks) + "LOCATION:https://meet.jit.si/Room\r\n").contains("LINK"));
+    EXPECT_TRUE(kept("DESCRIPTION:" + QByteArray("https://example.test/a ").repeated(1000) + "\r\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\n").contains("LINK:https://meet.google.com/abc-defg-hij"));
+    // Eight megabytes of beginnings of addresses, in lines of 64 KiB.
+    const QByteArray line = "DESCRIPTION:" + (QByteArray("https://").repeated(200) + ' ').repeated(40) + "\r\n";
+    const std::clock_t before = std::clock();
+    kept(line.repeated(8 * 1024 * 1024 / line.size()));
+    EXPECT_LT(double(std::clock() - before) / CLOCKS_PER_SEC, 2.0);
 }
 
 TEST(Zones, NamesOfHereAndOfElsewhere)
@@ -131,19 +173,19 @@ TEST(Zones, NamesOfHereAndOfElsewhere)
 
 TEST(Reduce, KeepsLittle)
 {
-    const QByteArray text = kept("SUMMARY;LANGUAGE=fr:Point\r\nDESCRIPTION:My private notes\\nhttps://zoom.us/j/1234\r\nORGANIZER;CN=Bob:mailto:bob@example.test\r\n"
+    const QByteArray text = kept("SUMMARY;LANGUAGE=fr:Point\r\nDESCRIPTION:My private notes\\nhttps://zoom.us/j/123456789\r\nORGANIZER;CN=Bob:mailto:bob@example.test\r\n"
                                  "ATTENDEE;PARTSTAT=DECLINED:mailto:bob@example.test\r\nATTENDEE;CN=Me;PARTSTAT=ACCEPTED:MAILTO:Me@Example.test\r\n"
                                  "ATTACH;ENCODING=BASE64;VALUE=BINARY:AAAA\r\nX-GRASSFIELD-LINK:https://evil.test/\r\nX-GRASSFIELD-ANSWER:DECLINED\r\nCOMMENT:x\r\n"
                                  "BEGIN:VALARM\r\nSUMMARY:Alarm\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\n", {QStringLiteral("me@example.test")});
-    EXPECT_EQ(text, "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20270104T100000Z\r\nSUMMARY:Point\r\nX-GRASSFIELD-LINK:https://zoom.us/j/1234\r\n"
+    EXPECT_EQ(text, "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20270104T100000Z\r\nSUMMARY:Point\r\nX-GRASSFIELD-LINK:https://zoom.us/j/123456789\r\n"
                     "X-GRASSFIELD-ANSWER:ACCEPTED\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
 }
 
 TEST(Reduce, TheLineMadeForAMeetingComesFirst)
 {
-    const QByteArray text = kept("DESCRIPTION:https://zoom.us/j/1\r\nLOCATION:https://zoom.us/j/2\r\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\nURL:https://zoom.us/j/3\r\n");
+    const QByteArray text = kept("DESCRIPTION:https://zoom.us/j/123456781\r\nLOCATION:https://zoom.us/j/123456782\r\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\nURL:https://zoom.us/j/123456783\r\n");
     EXPECT_TRUE(text.contains("X-GRASSFIELD-LINK:https://meet.google.com/abc-defg-hij\r\n")) << text.constData();
-    EXPECT_TRUE(kept("DESCRIPTION:https://zoom.us/j/1\r\nLOCATION:Room https://zoom.us/j/2\r\n").contains("LINK:https://zoom.us/j/2\r\n"));
+    EXPECT_TRUE(kept("DESCRIPTION:https://zoom.us/j/123456781\r\nLOCATION:Room https://zoom.us/j/123456782\r\n").contains("LINK:https://zoom.us/j/123456782\r\n"));
     EXPECT_FALSE(kept("URL:https://www.google.com/calendar/event?eid=x\r\n").contains("LINK"));
 }
 
@@ -173,6 +215,57 @@ TEST(Reduce, OnlyTheZonesNobodyKnows)
                                    {}, kToday).text;
     EXPECT_EQ(text.count("BEGIN:VTIMEZONE"), 1);
     EXPECT_TRUE(text.contains("TZID:Custom\r\nBEGIN:STANDARD\r\nDTSTART:16010101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\n")) << text.constData();
+}
+
+TEST(Reduce, WhatIsNotAZoneGoesAndIsSaid)
+{
+    const QByteArray offsets = "TZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\n";
+    const auto part = [&offsets](const QByteArray &rule) { return "BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n" + offsets + (rule.isEmpty() ? "" : "RRULE:" + rule + "\r\n") + "END:STANDARD\r\n"; };
+    const auto read = [](const QByteArray &parts, const QByteArray &name = "Mine", const QByteArray &used = "Mine") {
+        return reduce("BEGIN:VCALENDAR\r\nBEGIN:VTIMEZONE\r\nTZID:" + name + "\r\n" + parts + "END:VTIMEZONE\r\nBEGIN:VEVENT\r\nDTSTART;TZID=" + used + ":20270101T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n", {}, kToday);
+    };
+    for (const char *yes : {"", "FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "FREQ=YEARLY;INTERVAL=1;BYDAY=2SU;BYMONTH=3", "FREQ=YEARLY;BYMONTH=9;BYMONTHDAY=8,9,10,11,12,13,14;BYDAY=SU;UNTIL=20301231T000000Z", "FREQ=YEARLY",
+                            "FREQ=YEARLY;WKST=MO;BYMONTH=10;BYMONTHDAY=-7"}) {
+        const Kept k = read(part(yes).repeated(50));
+        EXPECT_TRUE(k.text.contains("TZID:Mine\r\nBEGIN:STANDARD")) << yes;
+        EXPECT_FALSE(k.cut) << yes;
+    }
+    // Too many parts, too long, and rules that no zone has: the event stays, on this computer's clock.
+    for (const QByteArray &no : {part("").repeated(51), "BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n" + offsets + QByteArray("RDATE:19710101T000000\r\n").repeated(800) + "END:STANDARD\r\n", part("FREQ=SECONDLY"),
+                                 part("FREQ=DAILY"), part("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30"), part("FREQ=YEARLY;BYDAY=SU"), part("FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=1;BYDAY=2SU"), part("FREQ=YEARLY;BYSETPOS=1;BYMONTH=3"),
+                                 part("FREQ=YEARLY;INTERVAL=100"), part("BYMONTH=3")}) {
+        const Kept k = read(no);
+        EXPECT_FALSE(k.text.contains("VTIMEZONE")) << no.left(200).constData();
+        EXPECT_EQ(k.events, 1);
+        EXPECT_TRUE(k.cut) << no.left(200).constData();
+        // Nothing is missing when no event is on its clock, or when this computer knows the zone.
+        EXPECT_FALSE(read(no, "Mine", "Other").cut);
+        EXPECT_FALSE(read(no, "Europe/Paris", "Europe/Paris").cut);
+    }
+    // More zones than a text has.
+    QByteArray many;
+    for (int i = 0; i < 150; ++i)
+        many += "BEGIN:VTIMEZONE\r\nTZID:Z" + QByteArray::number(i) + "\r\n" + part("") + "END:VTIMEZONE\r\n";
+    const Kept k = reduce("BEGIN:VCALENDAR\r\n" + many + "BEGIN:VEVENT\r\nDTSTART;TZID=Z149:20270101T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n", {}, kToday);
+    EXPECT_EQ(k.text.count("BEGIN:VTIMEZONE"), 100);
+    EXPECT_TRUE(k.cut);
+}
+
+TEST(Reduce, WhatDoesNotFitIsSaid)
+{
+    EXPECT_FALSE(reduce(event("SUMMARY:x\r\n"), {}, kToday).cut);
+    const auto events = [](int count, qsizetype size) {
+        return reduce("BEGIN:VCALENDAR\n" + ("BEGIN:VEVENT\nDTSTART:20270101\nSUMMARY:" + QByteArray(size, 'x') + "\nEND:VEVENT\n").repeated(count) + "END:VCALENDAR\n", {}, kToday);
+    };
+    EXPECT_TRUE(events(kMostEvents + 1, 1).cut);
+    const Kept large = events(600, 60000);
+    EXPECT_TRUE(large.cut);
+    EXPECT_GT(large.events, 200);
+    EXPECT_LE(large.text.size(), kMostKept);
+    // One event that alone would take the place of the others.
+    const Kept one = reduce(event("RDATE:" + QByteArray(60000, '1') + "\r\n" + ("RDATE:" + QByteArray(60000, '1') + "\r\n").repeated(400)), {}, kToday);
+    EXPECT_TRUE(one.cut);
+    EXPECT_LT(one.text.size(), 1024 * 1024);
 }
 
 TEST(Reduce, AZoneIsWhole)

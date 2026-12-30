@@ -3,9 +3,11 @@
 #include <QHash>
 #include <QList>
 #include <QRegularExpression>
+#include <QSet>
 #include <QUrl>
 
 #include <algorithm>
+#include <optional>
 
 namespace grassfield::agenda {
 
@@ -15,6 +17,11 @@ namespace {
 constexpr char kLinkLine[] = "X-GRASSFIELD-LINK";
 constexpr char kAnswerLine[] = "X-GRASSFIELD-ANSWER";
 constexpr qsizetype kMostName = 100; // characters of a calendar's name
+constexpr qsizetype kMostEventText = 256 * 1024; // bytes of the lines of one event
+// What the zones of a text may be: real ones have a few parts, and a text a few zones.
+constexpr qsizetype kMostZone = 16 * 1024; // bytes
+constexpr int kMostZoneParts = 50;
+constexpr int kMostZonesKept = 100, kMostZonesSeen = 1000;
 
 Line lineOf(const QByteArray &bytes)
 {
@@ -50,10 +57,14 @@ struct Event {
     QByteArray lines;
     QString link;
     int linkRank = 99; // of the line it came from: a line made for it before one a person wrote
+    int linksLeft = kMostLinks;
+    QByteArray description; // looked at last, and only when no other line has the meeting
+    QByteArray zone; // of its beginning, as named
     QByteArray answer;
     QDate last; // the last day the text names, so that what is over can be told from what is not
     bool endless = false;
     bool start = false;
+    bool cut = false;
 };
 
 // A line as it was, with the only two parameters that say how to read a time.
@@ -70,23 +81,31 @@ void put(QByteArray *to, const Line &line)
 int linkRank(const QByteArray &name)
 {
     static const QHash<QByteArray, int> ranks{{"CONFERENCE", 0}, {"X-GOOGLE-CONFERENCE", 0}, {"X-MICROSOFT-SKYPETEAMSMEETINGURL", 0}, {"X-MICROSOFT-ONLINEMEETINGCONFLINK", 0},
-                                              {"URL", 1}, {"LOCATION", 2}, {"DESCRIPTION", 3}};
+                                              {"URL", 1}, {"LOCATION", 2}};
     return ranks.value(name, -1);
 }
 
 void take(Event *event, const Line &line, const QStringList &me)
 {
     static const QList<QByteArray> kept{"UID", "SUMMARY", "LOCATION", "DTSTART", "DTEND", "DURATION", "RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "STATUS", "SEQUENCE"};
-    if (kept.contains(line.name))
-        put(&event->lines, line);
+    if (kept.contains(line.name)) {
+        event->cut = event->cut || event->lines.size() > kMostEventText;
+        if (!event->cut)
+            put(&event->lines, line);
+    }
     if (const int rank = linkRank(line.name); rank >= 0 && rank < event->linkRank) {
-        if (const QString link = meetingLink(plainText(line.value, int(kMostLine))); !link.isEmpty()) {
+        if (const QString link = meetingLink(plainText(line.value, int(kMostLine)), &event->linksLeft); !link.isEmpty()) {
             event->link = link;
             event->linkRank = rank;
         }
+    } else if (line.name == "DESCRIPTION" && event->description.isEmpty()) {
+        event->description = line.value;
     }
     if (line.name == "DTSTART" || line.name == "DTEND" || line.name == "RECURRENCE-ID") {
-        event->start = event->start || line.name == "DTSTART";
+        if (line.name == "DTSTART") {
+            event->start = true;
+            event->zone = line.param("TZID").trimmed();
+        }
         event->last = std::max(event->last, dayOf(line.value));
     } else if (line.name == "RRULE" || line.name == "RDATE" || line.name == "DURATION") {
         // The end of a rule that says it (UNTIL); the others are kept, whatever they are.
@@ -103,31 +122,79 @@ void take(Event *event, const Line &line, const QStringList &me)
     }
 }
 
+// The pages that open a meeting, for the services people meet on: the whole path, as a server reads it. Not their help, their sign-in, their
+// redirections nor their list of telephone numbers.
 struct Service {
     const char *host; // a leading dot: any name under it too
-    const char *paths[5];
+    const char *path;
+    bool fragment = false; // whether what follows a "#" is part of the address; elsewhere it only sets the service's page up, and is left out
 };
-// The pages that open a meeting, for the services people meet on. Not their help, their sign-in or their list of telephone numbers.
+constexpr char kCode[] = "/[a-z]{3}-[a-z]{4}-[a-z]{3}";               // abc-defg-hij
+constexpr char kRoom[] = "/[\\p{L}\\p{N}._~ -]{1,150}";                // a name that somebody chose
 constexpr Service kServices[] = {
-    {"meet.google.com", {"/"}},
-    {".zoom.us", {"/j/", "/w/", "/my/", "/s/", "/wc/"}},
-    {".zoomgov.com", {"/j/", "/w/", "/my/", "/s/"}},
-    {"teams.microsoft.com", {"/l/meetup-join/", "/meet/", "/l/meeting/"}},
-    {"teams.live.com", {"/meet/", "/l/invite/"}},
-    {"gov.teams.microsoft.us", {"/l/meetup-join/", "/meet/"}},
-    {".webex.com", {"/meet/", "/join/", "/wbxmjs/", "/webappng/", "/m/"}},
-    {"facetime.apple.com", {"/join"}},
-    {"meet.jit.si", {"/"}},
-    {"8x8.vc", {"/"}},
-    {"whereby.com", {"/"}},
-    {".whereby.com", {"/"}},
-    {"meet.goto.com", {"/"}},
-    {"global.gotomeeting.com", {"/join/"}},
-    {"chime.aws", {"/"}},
-    {"meet.proton.me", {"/join/"}},
-    {"visio.numerique.gouv.fr", {"/"}},
-    {"framatalk.org", {"/"}},
+    {"meet.google.com", kCode},
+    {".zoom.us", "/(j|w|s)/[0-9]{8,13}|/wc/[0-9]{8,13}/(join|start)|/wc/join/[0-9]{8,13}|/my/[\\p{L}\\p{N}._-]{1,100}"},
+    {".zoomgov.com", "/(j|w|s)/[0-9]{8,13}|/my/[\\p{L}\\p{N}._-]{1,100}"},
+    {"teams.microsoft.com", "/l/meetup-join/19:[A-Za-z0-9_.@:-]{1,300}/[0-9]{1,20}|/meet/[0-9]{8,20}"},
+    {"teams.live.com", "/meet/[0-9]{8,20}"},
+    {"gov.teams.microsoft.us", "/l/meetup-join/19:[A-Za-z0-9_.@:-]{1,300}/[0-9]{1,20}|/meet/[0-9]{8,20}"},
+    {".webex.com", "/(meet|join)/[A-Za-z0-9._-]{1,100}|/(wbxmjs/joinservice|webappng)/sites/[A-Za-z0-9._-]{1,100}/meeting/(download|info)/[0-9a-f]{16,64}|/m/[0-9a-f-]{32,36}"},
+    {"facetime.apple.com", "/join", true},
+    {"meet.jit.si", kRoom},
+    {"8x8.vc", "/[A-Za-z0-9._-]{1,150}/[\\p{L}\\p{N}._~ -]{1,150}"},
+    {".whereby.com", "/[A-Za-z0-9._-]{1,150}"},
+    {"meet.goto.com", "/[A-Za-z0-9._-]{1,100}"},
+    {"global.gotomeeting.com", "/join/[0-9]{9}"},
+    {"chime.aws", "/[A-Za-z0-9._-]{1,100}"},
+    {"meet.proton.me", "/join/[A-Za-z0-9_-]{1,100}", true},
+    {"visio.numerique.gouv.fr", kRoom},
+    {"framatalk.org", kRoom},
 };
+
+// The path as the last program that reads it may understand it: "%2e" and "%252e" are dots, "%2f" is a slash. Nothing when it leads elsewhere
+// ("..") or is written over and over.
+std::optional<QString> pathOf(const QUrl &url)
+{
+    QByteArray path = url.path(QUrl::FullyEncoded).toLatin1();
+    for (int i = 0; i < 5; ++i) {
+        const QByteArray read = QByteArray::fromPercentEncoding(path);
+        if (read != path) {
+            path = read;
+            continue;
+        }
+        const QList<QByteArray> parts = path.split('/');
+        if (parts.contains(".") || parts.contains(".."))
+            return std::nullopt;
+        return QString::fromUtf8(path);
+    }
+    return std::nullopt;
+}
+
+// The rule of a zone's change of hour, as it is written everywhere: once a year, in one month, on a day that comes back. A rule without a day
+// is looked for through the centuries.
+bool isZoneRule(const QByteArray &rule)
+{
+    static const QRegularExpression known(QRegularExpression::anchoredPattern(QStringLiteral(
+        "FREQ=YEARLY|INTERVAL=1|COUNT=[0-9]{1,4}|UNTIL=[0-9]{8}(T[0-9]{6}Z?)?|WKST=[A-Z]{2}|BYMONTH=(0?[1-9]|1[0-2])|BYDAY=[+-]?[1-5]?[A-Z]{2}|BYMONTHDAY=-?[0-9]{1,2}(,-?[0-9]{1,2}){0,6}")));
+    static const QRegularExpression rare(QStringLiteral("29|3[0-9]")); // days of the month that a month may not have
+    bool yearly = false, month = false, day = false, weekday = false, counted = false;
+    const QList<QByteArray> parts = rule.trimmed().toUpper().split(';');
+    for (const QByteArray &part : parts) {
+        const QString text = QString::fromLatin1(part);
+        if (!text.isEmpty() && !known.match(text).hasMatch())
+            return false;
+        yearly = yearly || part == "FREQ=YEARLY";
+        month = month || part.startsWith("BYMONTH=");
+        weekday = weekday || part.startsWith("BYDAY=");
+        counted = counted || (part.startsWith("BYDAY=") && part.size() > 8); // "2SU"
+        if (part.startsWith("BYMONTHDAY=")) {
+            day = true;
+            if (rare.match(text).hasMatch())
+                return false;
+        }
+    }
+    return yearly && parts.size() <= 8 && (month || !(day || weekday)) && !(day && counted);
+}
 
 } // namespace
 
@@ -218,26 +285,29 @@ bool isMeetingLink(const QString &address)
     const QUrl url(address, QUrl::StrictMode);
     if (!url.isValid() || url.scheme() != QLatin1String("https") || !url.userInfo().isEmpty() || url.port(443) != 443)
         return false;
-    const QString host = url.host().toLower(), path = url.path();
-    for (const Service &s : kServices) {
+    const QString host = url.host().toLower();
+    const auto service = std::find_if(std::begin(kServices), std::end(kServices), [&host](const Service &s) {
         const QLatin1StringView name(s.host);
-        if (!(name.startsWith(QLatin1Char('.')) ? host.endsWith(name) || host == name.mid(1) : host == name))
-            continue;
-        for (const char *start : s.paths) {
-            if (start && path.startsWith(QLatin1StringView(start)) && path.size() > QLatin1StringView(start).size())
-                return true;
-        }
-    }
-    return false;
+        return name.startsWith(QLatin1Char('.')) ? host.endsWith(name) || host == name.mid(1) : host == name;
+    });
+    if (service == std::end(kServices) || (url.hasFragment() && !service->fragment))
+        return false;
+    static QHash<const char *, QRegularExpression> shapes;
+    QRegularExpression &shape = shapes[service->path];
+    if (shape.pattern().isEmpty())
+        shape.setPattern(QRegularExpression::anchoredPattern(QStringLiteral("(%1)/?").arg(QLatin1StringView(service->path))));
+    const std::optional<QString> path = pathOf(url);
+    return path && shape.match(*path).hasMatch();
 }
 
-QString meetingLink(const QString &said)
+QString meetingLink(const QString &said, int *left)
 {
     const QString text = QString(said).replace(QLatin1String("&amp;"), QLatin1String("&")); // some descriptions are HTML
     static const QString stops = QStringLiteral("<>\"'`()[]{}|\\^,;");
     const auto isPart = [](QChar c) { return c.unicode() > 0x20 && c.unicode() < 0x7f && !stops.contains(c); };
     qsizetype at = -1;
-    while ((at = text.indexOf(QLatin1String("https://"), at + 1, Qt::CaseInsensitive)) >= 0) {
+    while (*left > 0 && (at = text.indexOf(QLatin1String("https://"), at + 1, Qt::CaseInsensitive)) >= 0) {
+        --*left;
         qsizetype end = at;
         while (end < text.size() && end - at <= 2000 && isPart(text.at(end)))
             ++end;
@@ -247,6 +317,8 @@ QString meetingLink(const QString &said)
         address.replace(0, 8, QStringLiteral("https://"));
         if (isMeetingLink(address))
             return address;
+        if (const qsizetype hash = address.indexOf(QLatin1Char('#')); hash > 0 && isMeetingLink(address.left(hash)))
+            return address.left(hash);
     }
     return {};
 }
@@ -284,6 +356,9 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
     const QDate since = today.addDays(-kKeptPastDays - 1);
     Kept kept;
     QByteArray zones, events, zone, zoneName, part; // part: STANDARD or DAYLIGHT, in a zone
+    int zoneParts = 0, zonesSeen = 0, zonesKept = 0;
+    bool zoneIsOne = true; // what is described may be a time zone
+    QSet<QByteArray> zonesLeft, zonesWanted; // that nobody knows and that are left out; named by an event that is kept
     Event event;
     enum { Outside, InEvent, InZone } where = Outside;
     int depth = 0; // of the components in that one
@@ -294,50 +369,69 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             if (kept.calendar && value == "VEVENT") {
                 where = InEvent;
                 event = Event();
-            } else if (kept.calendar && value == "VTIMEZONE" && zones.size() < 1024 * 1024) {
+            } else if (kept.calendar && value == "VTIMEZONE") {
                 where = InZone;
                 zone.clear();
                 zoneName.clear();
+                zoneParts = 0;
+                zoneIsOne = ++zonesSeen <= kMostZonesSeen;
             }
         } else if (line.name == "BEGIN") {
             ++depth;
             if (where == InZone && depth == 1) {
                 part = value == "STANDARD" || value == "DAYLIGHT" ? value : QByteArray();
-                if (!part.isEmpty())
+                zoneIsOne = zoneIsOne && ++zoneParts <= kMostZoneParts;
+                if (!part.isEmpty() && zoneIsOne)
                     zone += "BEGIN:" + part + "\r\n";
             }
         } else if (line.name == "END" && depth > 0) {
-            if (where == InZone && depth == 1 && !part.isEmpty())
+            if (where == InZone && depth == 1 && !part.isEmpty() && zoneIsOne)
                 zone += "END:" + part + "\r\n";
             --depth;
         } else if (line.name == "END" && where == InEvent) {
             where = Outside;
             if (!event.start || (!event.endless && event.last < since))
                 return true;
+            if (event.link.isEmpty())
+                event.link = meetingLink(plainText(event.description, int(kMostLine)), &event.linksLeft);
             events += "BEGIN:VEVENT\r\n" + event.lines;
             if (!event.link.isEmpty())
                 events += QByteArray(kLinkLine) + ':' + event.link.toUtf8() + "\r\n";
             if (event.answer == "ACCEPTED" || event.answer == "DECLINED" || event.answer == "TENTATIVE")
                 events += QByteArray(kAnswerLine) + ':' + event.answer + "\r\n";
             events += "END:VEVENT\r\n";
-            return ++kept.events < kMostEvents;
+            zonesWanted << event.zone;
+            ++kept.events;
+            kept.cut = kept.cut || event.cut;
+            if (kept.events < kMostEvents && events.size() + zones.size() < kMostKept - 2 * kMostEventText)
+                return true;
+            kept.cut = true;
+            return false;
         } else if (line.name == "END" && where == InZone) {
             where = Outside;
-            if (!knownZone(zoneName).isValid())
+            if (zonesSeen <= kMostZonesSeen && knownZone(zoneName).isValid())
+                return true;
+            if (zoneIsOne && ++zonesKept <= kMostZonesKept)
                 zones += "BEGIN:VTIMEZONE\r\n" + zone + "END:VTIMEZONE\r\n";
+            else
+                zonesLeft << zoneName.trimmed();
         } else if (where == InEvent && depth == 0) {
             take(&event, line, me);
         } else if (where == InZone && (depth == 0 || (depth == 1 && !part.isEmpty()))) {
             if (line.name == "TZID" && depth == 0)
                 zoneName = line.value;
             static const QList<QByteArray> known{"TZID", "X-LIC-LOCATION", "DTSTART", "RRULE", "RDATE", "TZOFFSETFROM", "TZOFFSETTO", "TZNAME"};
-            if (known.contains(line.name) && line.value.size() < 4096)
+            if (!known.contains(line.name))
+                return true;
+            zoneIsOne = zoneIsOne && zone.size() + line.value.size() <= kMostZone && (line.name != "RRULE" || isZoneRule(line.value));
+            if (zoneIsOne)
                 put(&zone, line);
         } else if (where == Outside && kept.calendar && kept.name.isEmpty() && (line.name == "X-WR-CALNAME" || line.name == "NAME")) {
             kept.name = plainText(line.value, int(kMostName));
         }
         return true;
     });
+    kept.cut = kept.cut || zonesLeft.intersects(zonesWanted);
     if (kept.events > 0)
         kept.text = "BEGIN:VCALENDAR\r\n" + zones + events + "END:VCALENDAR\r\n";
     return kept;

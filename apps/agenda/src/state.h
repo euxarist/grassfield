@@ -31,9 +31,10 @@ struct Account {
     QString address; // caldav: where the person said; file: its path. Never an "address" account's
     QString home;    // caldav: where its calendars are
     QStringList me;  // the person's own addresses there, in small letters
-    QString state = QStringLiteral("never"); // ok, refused, unreachable, locked, never
+    QString state = QStringLiteral("never"); // ok, refused, unreachable, unreadable, locked, never
     qint64 read = 0;  // the last reading that went well, ms
     qint64 tried = 0; // the last one
+    int turn = 0;     // one more at each reading that is saved: whether another one came in between
     QList<Calendar> calendars;
 };
 
@@ -47,6 +48,7 @@ struct Item { // one object of a CalDAV calendar, or the whole of an address or 
     QString href;
     QString etag;
     QByteArray text; // what reduce() keeps of it
+    bool cut = false; // something of it is missing
 };
 struct Events {
     QString token; // the calendar's own mark: unchanged, nothing has to be asked
@@ -58,6 +60,8 @@ State readState();
 // False when it could not be saved. A file that cannot be read is put aside with the date in its name, never written over.
 bool updateState(const std::function<void(State &)> &change);
 
+// Nothing when there are none, or when they do not read: hasEvents() tells.
+bool hasEvents(const QString &account, const QString &calendar);
 std::optional<Events> readEvents(const QString &account, const QString &calendar);
 bool writeEvents(const QString &account, const QString &calendar, const Events &events);
 // Removes the events of every calendar that is not shown any more, or whose account is gone.
