@@ -141,6 +141,8 @@ Sheet {
             text: fields.strength === "easy" ? qsTr("Easy to guess: make it longer.") : fields.strength === "good" ? qsTr("Good password.") : fields.strength === "strong" ? qsTr("Strong password.") : ""
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
