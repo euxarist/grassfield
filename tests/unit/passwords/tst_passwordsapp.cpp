@@ -34,8 +34,10 @@ public:
     Result next = Result::Ok;
     QStringList log;
     int last = 0;
-    std::function<void()> held; // the answer of a slow secret()
+    std::function<void()> held; // the answer of a slow secret(), or of the write that comes after `quick` ones
     bool slow = false;
+    int quick = -1;
+    Result then = Result::Ok; // what that write answers
 
     QString keep(const Attributes &attributes, const QByteArray &secret, const char *label = "")
     {
@@ -89,11 +91,17 @@ public:
     void add(const QString &label, const Attributes &attributes, const QByteArray &secret, Done done) override
     {
         log.append(s("add"));
-        later([this, label, attributes, secret, done] {
-            if (next == Result::Ok)
+        const auto write = [this, label, attributes, secret, done](Result result) {
+            if (result == Result::Ok)
                 keep(attributes, secret, label.toUtf8().constData());
-            done(next);
-        });
+            done(result);
+        };
+        if (quick == 0)
+            held = [this, write] { write(then); };
+        else
+            later([this, write] { write(next); });
+        if (quick >= 0)
+            --quick;
     }
     void setSecret(const QString &id, const QByteArray &secret, Done done) override
     {
@@ -125,10 +133,13 @@ class FakeConfirmation : public Confirmation
 public:
     std::function<void(Answer)> waiting;
     int asked = 0;
+    What what = What::Passwords; // of the last question
 
-    void ask(std::function<void(Answer)> done) override
+    void ask(What about, std::function<void(Answer)> done) override
     {
+        EXPECT_FALSE(waiting) << "two questions at a time";
         ++asked;
+        what = about;
         waiting = std::move(done);
     }
     void answer(Answer answer) { std::exchange(waiting, nullptr)(answer); }
@@ -156,7 +167,7 @@ protected:
         QObject::connect(app.get(), &PasswordsApp::kept, [this] { ++saved; });
         QObject::connect(app.get(), &PasswordsApp::lockedAway, [this] { ++away; });
         QObject::connect(app.get(), &PasswordsApp::planned, [this](int added, int changed, int skipped) { planned.append({added, changed, skipped}); });
-        QObject::connect(app.get(), &PasswordsApp::imported, [this](int added, int changed) { imported.append({added, changed}); });
+        QObject::connect(app.get(), &PasswordsApp::imported, [this](int added, int changed, int left) { imported.append({added, changed, left}); });
         app->start = [this](const QString &program, const QStringList &args) {
             started.append(program + QLatin1Char(' ') + args.join(QLatin1Char(' ')));
             return true;
@@ -189,6 +200,10 @@ protected:
         confirmation.answer(what);
         app->setFront(true);
         settle();
+    }
+    void sessionLock(bool locked)
+    {
+        QMetaObject::invokeMethod(app.get(), "onSessionChanged", Q_ARG(QString, s("org.freedesktop.login1.Session")), Q_ARG(QVariantMap, (QVariantMap{{s("LockedHint"), locked}})));
     }
     QStringList titles() const
     {
@@ -261,6 +276,7 @@ TEST_F(PasswordsAppTest, WithoutTheConfirmationNothingIsRead)
             EXPECT_TRUE(app->waiting());
             settle();
             EXPECT_TRUE(vault.log.isEmpty()) << "before the answer";
+            EXPECT_EQ(confirmation.what, &one == &all.last() ? Confirmation::What::Export : Confirmation::What::Passwords);
             answer(refusal);
             EXPECT_FALSE(app->waiting());
             ASSERT_EQ(said.size(), 1);
@@ -278,6 +294,47 @@ TEST_F(PasswordsAppTest, WithoutTheConfirmationNothingIsRead)
     app->save(s("ana"), s("forced"));
     settle();
     EXPECT_TRUE(vault.log.isEmpty());
+}
+
+TEST_F(PasswordsAppTest, TheYesToOneQuestionIsNoneToAnother)
+{
+    const QString out = dir.filePath(s("out.csv"));
+    app->setCurrent(mail);
+    // An export asked for while another question waits has its own, after that one.
+    app->reveal();
+    app->exportTo(QUrl::fromLocalFile(out));
+    EXPECT_EQ(confirmation.asked, 1);
+    answer(Answer::Granted);
+    EXPECT_TRUE(app->waiting());
+    EXPECT_EQ(confirmation.asked, 2);
+    EXPECT_EQ(confirmation.what, Confirmation::What::Export);
+    EXPECT_TRUE(vault.log.isEmpty());
+    EXPECT_FALSE(QFile::exists(out));
+    answer(Answer::Granted);
+    EXPECT_FALSE(app->waiting());
+    EXPECT_TRUE(QFile::exists(out));
+    EXPECT_EQ(app->shown(), QString());
+    // Two of the same kind are one question, for the last that was asked.
+    vault.log.clear();
+    app->reveal();
+    app->setCurrent(shop);
+    app->reveal();
+    EXPECT_EQ(confirmation.asked, 3);
+    answer(Answer::Granted);
+    EXPECT_EQ(vault.log, QStringList{s("read ") + shop});
+    // Neither is the yes from before a lock one to what is asked after it.
+    vault.log.clear();
+    app->conceal();
+    app->reveal();
+    sessionLock(true);
+    sessionLock(false);
+    app->reveal();
+    EXPECT_EQ(confirmation.asked, 4);
+    answer(Answer::Granted);
+    EXPECT_TRUE(vault.log.isEmpty());
+    EXPECT_EQ(confirmation.asked, 5);
+    answer(Answer::Granted);
+    EXPECT_EQ(app->shown(), s("password"));
 }
 
 TEST_F(PasswordsAppTest, APasswordShowsInTheWindowThatAskedAndHides)
@@ -389,6 +446,13 @@ TEST_F(PasswordsAppTest, AnEditOfThePasswordKeepsTheItem)
     app->save(s("ana"), s("third"));
     settle();
     EXPECT_EQ(vault.log.size(), 1);
+    // A sheet that was cancelled takes its confirmation with it.
+    app->edit();
+    answer(Answer::Granted);
+    app->leaveEdit();
+    app->save(s("ana"), s("third"));
+    settle();
+    EXPECT_EQ(vault.log.size(), 1);
     // Deleted elsewhere while the sheet was open: said, so that the sheet does not wait.
     app->edit();
     answer(Answer::Granted);
@@ -435,6 +499,28 @@ TEST_F(PasswordsAppTest, AnotherUserNameIsAnotherItemWithTheSameAttributes)
     settle();
     EXPECT_EQ(said.size(), 2);
     EXPECT_EQ(vault.kept.size(), count);
+    // The sheet is still there: the same can be tried again.
+    vault.next = Vault::Result::Ok;
+    app->save(s("zoe"), s("x"));
+    settle();
+    EXPECT_EQ(said.size(), 2);
+    EXPECT_EQ(app->entry().value(s("user")).toString(), s("zoe"));
+
+    // A name with a character that turns the text is not taken; one that is already there keeps it while its password changes.
+    const QString turned = vault.login("https://turned.example", "ana\u202e", "old");
+    app->refresh();
+    settle();
+    app->setCurrent(turned);
+    app->edit();
+    answer(Answer::Granted);
+    app->save(s("bob\u202e"), s("x"));
+    settle();
+    EXPECT_EQ(said.size(), 3);
+    EXPECT_EQ(vault.kept.value(turned).secret, QByteArray("old"));
+    app->save(s("ana\u202e"), s("new"));
+    settle();
+    EXPECT_EQ(said.size(), 3);
+    EXPECT_EQ(vault.kept.value(turned).secret, QByteArray("new"));
 }
 
 TEST_F(PasswordsAppTest, ANewLoginIsOneSanagaFills)
@@ -443,6 +529,7 @@ TEST_F(PasswordsAppTest, ANewLoginIsOneSanagaFills)
     EXPECT_NE(app->problem(s("https://api.anthropic.com"), QString()), QString());
     EXPECT_NE(app->problem(s("mail.example"), s("ana")), QString());
     EXPECT_NE(app->problem(s("mail.example"), s("a\nb")), QString());
+    EXPECT_NE(app->problem(s("mail.example"), s("a\u202e")), QString());
     EXPECT_EQ(app->problem(s("http://mail.example"), s("ana")), QString());
     app->add(s("mail.example"), s("ana"), s("overwritten?"));
     app->add(s("mail.example"), s("bob"), QString());
@@ -513,7 +600,7 @@ TEST_F(PasswordsAppTest, AnImportSaysWhatItWillDoThenDoesIt)
     const Attributes before = vault.kept.value(shop).item.attributes;
     app->applyPlan();
     settle();
-    EXPECT_EQ(imported, (QList<QList<int>>{{1, 1}}));
+    EXPECT_EQ(imported, (QList<QList<int>>{{1, 1, 0}}));
     EXPECT_EQ(vault.kept.value(shop).secret, QByteArray("better-Secret-3"));
     EXPECT_EQ(vault.kept.value(shop).item.attributes, before);
     EXPECT_EQ(app->total(), 5);
@@ -530,12 +617,18 @@ TEST_F(PasswordsAppTest, AnImportSaysWhatItWillDoThenDoesIt)
     answer(Answer::Granted);
     said.clear();
     imported.clear();
-    vault.next = Vault::Result::Failed;
+    vault.quick = 1;
+    vault.then = Vault::Result::Failed;
     app->applyPlan();
+    EXPECT_TRUE(app->importing());
     settle();
-    vault.next = Vault::Result::Ok;
-    EXPECT_EQ(said.size(), 1);
+    ASSERT_TRUE(vault.held);
+    std::exchange(vault.held, nullptr)();
+    settle();
+    ASSERT_EQ(said.size(), 1);
+    EXPECT_TRUE(said.constFirst().contains(s("after 1 added and 0 changed"))) << qPrintable(said.constFirst());
     EXPECT_TRUE(imported.isEmpty());
+    EXPECT_FALSE(app->importing());
 
     said.clear();
     for (const QByteArray &bytes : {QByteArray("not a list"), QByteArray("url,username,password\n"), QByteArray("\xff\xfe\x00")})
@@ -545,6 +638,76 @@ TEST_F(PasswordsAppTest, AnImportSaysWhatItWillDoThenDoesIt)
     app->readFile(QUrl(s("https://example.com/list.csv")));
     EXPECT_EQ(said.size(), 6);
     EXPECT_EQ(confirmation.asked, 2);
+}
+
+TEST_F(PasswordsAppTest, WhatTheBrowserSavedMeanwhileStays)
+{
+    vault.login("https://old.example", "ana", "old");
+    vault.login("https://gone.example", "ana", "gone");
+    app->refresh();
+    settle();
+    app->readFile(QUrl::fromLocalFile(file("in.csv", "url,username,password\nhttps://new.example,zoe,z\nhttps://saved.example,zoe,file\nhttps://www.shop.example,ana,file\n"
+                                                      "https://old.example,ana,file\nhttps://gone.example,ana,file\n")));
+    answer(Answer::Granted);
+    EXPECT_EQ(planned, (QList<QList<int>>{{2, 3, 0}}));
+    // While the sheet is open: one saved that was to be added, one changed again, one deleted.
+    const QString saved = vault.login("https://saved.example", "zoe", "browser");
+    vault.kept[shop].secret = "browser";
+    vault.kept[shop].item.changed = ++vault.last;
+    for (const QString &id : vault.kept.keys()) {
+        if (vault.kept.value(id).secret == "gone")
+            vault.kept.remove(id);
+    }
+    app->applyPlan();
+    settle();
+    EXPECT_EQ(imported, (QList<QList<int>>{{1, 1, 3}}));
+    EXPECT_EQ(vault.kept.value(saved).secret, QByteArray("browser"));
+    EXPECT_EQ(vault.kept.value(shop).secret, QByteArray("browser"));
+    EXPECT_EQ(titles().filter(s("gone")).size(), 0);
+    EXPECT_EQ(titles().filter(s("new.example")).size(), 1);
+}
+
+TEST_F(PasswordsAppTest, AnImportThatALockStoppedIsSaidAfterIt)
+{
+    const auto start = [&] {
+        app->readFile(QUrl::fromLocalFile(file("in.csv", "url,username,password\nhttps://a.example,zoe,z\nhttps://b.example,zoe,z\nhttps://c.example,zoe,z\n")));
+        answer(Answer::Granted);
+        vault.quick = 1;
+        said.clear();
+        app->applyPlan();
+        settle();
+        ASSERT_TRUE(vault.held);
+        sessionLock(true);
+        std::exchange(vault.held, nullptr)();
+        settle();
+    };
+    start();
+    EXPECT_FALSE(app->importing());
+    EXPECT_FALSE(app->working());
+    EXPECT_TRUE(said.isEmpty());
+    // The one the Vault was writing is there too, and the third is not.
+    EXPECT_EQ(titles().size(), 4);
+    sessionLock(false);
+    ASSERT_EQ(said.size(), 1);
+    EXPECT_TRUE(said.constFirst().contains(s("after 2 added and 0 changed"))) << qPrintable(said.constFirst());
+    EXPECT_TRUE(said.constFirst().contains(s("in clear")));
+    EXPECT_TRUE(imported.isEmpty());
+    // Once.
+    sessionLock(true);
+    sessionLock(false);
+    EXPECT_EQ(said.size(), 1);
+    // The question about a file that was imported waits behind the lock.
+    const QString path = file("done.csv", "url,username,password\nhttps://d.example,zoe,z\n");
+    app->readFile(QUrl::fromLocalFile(path));
+    answer(Answer::Granted);
+    app->applyPlan();
+    settle();
+    ASSERT_EQ(imported.size(), 1);
+    sessionLock(true);
+    sessionLock(false);
+    said.clear();
+    app->trashFile();
+    EXPECT_EQ(said.size(), 1);
 }
 
 TEST_F(PasswordsAppTest, AnExportIsForItsOwnerAlone)
@@ -600,10 +763,11 @@ TEST_F(PasswordsAppTest, TheVaultCanBeLockedOrAway)
 
 TEST_F(PasswordsAppTest, TheSessionsLockLetsEverythingGo)
 {
-    const auto lock = [&] {
-        QMetaObject::invokeMethod(app.get(), "onSessionChanged", Q_ARG(QString, s("org.freedesktop.login1.Session")), Q_ARG(QVariantMap, (QVariantMap{{s("LockedHint"), true}})));
-    };
+    const auto lock = [&] { sessionLock(true); };
     app->setCurrent(mail);
+    app->copyPassword();
+    answer(Answer::Granted);
+    EXPECT_EQ(clipboard(), s("gT7-qLm9pXe2"));
     app->reveal();
     answer(Answer::Granted);
     app->check();
@@ -615,6 +779,7 @@ TEST_F(PasswordsAppTest, TheSessionsLockLetsEverythingGo)
     answer(Answer::Granted);
     lock();
     EXPECT_EQ(away, 1);
+    EXPECT_EQ(clipboard(), QString());
     EXPECT_EQ(app->shown(), QString());
     EXPECT_FALSE(app->checked());
     EXPECT_EQ(app->plan()->count(), 0);

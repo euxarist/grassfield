@@ -25,6 +25,16 @@ Window {
     readonly property var editor: root.lastEditor !== null && root.lastEditor.visible ? root.lastEditor : null
     onActiveFocusItemChanged: if (root.activeFocusItem !== null && root.active)
         root.lastEditor = root.isText(root.activeFocusItem) ? root.activeFocusItem : null
+    // The window was asked to close while an import was being written.
+    readonly property bool importing: root.backend.importing
+    property bool warned: false
+    onImportingChanged: root.warned = false
+    onClosing: close => {
+        if (root.importing && !root.warned) {
+            close.accepted = false;
+            root.warned = true;
+        }
+    }
     // One sentence: something was done, or failed.
     property string notice: ""
     property bool failure: false
@@ -127,11 +137,12 @@ Window {
         function onPlanned(added: int, changed: int, skipped: int): void {
             importSheet.openFor(added, changed, skipped);
         }
-        function onImported(added: int, changed: int): void {
-            doneSheet.openFor(added, changed);
+        function onImported(added: int, changed: int, left: int): void {
+            doneSheet.openFor(added, changed, left);
         }
+        // (the question about the imported file stays: no password is in it, and the file still is there)
         function onLockedAway(): void {
-            for (const sheet of [editSheet, importSheet, doneSheet, deleteSheet, exportSheet]) {
+            for (const sheet of [editSheet, importSheet, deleteSheet, exportSheet]) {
                 if (sheet.shown)
                     sheet.cancel();
             }
@@ -415,12 +426,14 @@ Window {
                 objectName: "notice"
                 visible: text !== "" && !root.asking
                 width: parent.width
-                text: root.backend.waiting ? qsTr("Waiting for you to confirm…") : root.backend.working && root.ready ? qsTr("Reading the Vault…") : root.notice
+                text: root.warned ? qsTr("The import is not finished. Close the window again to stop it there: the file keeps your passwords in clear.")
+                    : root.backend.waiting ? qsTr("Waiting for you to confirm…") : root.importing ? qsTr("Writing to the Vault…")
+                    : root.backend.working && root.ready ? qsTr("Reading the Vault…") : root.notice
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyCaptionLineHeight
-                color: root.failure && !root.backend.waiting && !root.backend.working ? Appearance.colors.danger : Appearance.windowSecondary
+                color: root.warned || root.failure && !root.backend.waiting && !root.backend.working ? Appearance.colors.danger : Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 font.weight: Tokens.typographySmallWeight
@@ -471,18 +484,22 @@ Window {
         objectName: "doneSheet"
         property int added: 0
         property int changed: 0
+        property int untouched: 0
         focusBack: list
         title: qsTr("Move the File to Trash?")
         message: qsTr("Passwords added: %1. Changed: %2.").arg(doneSheet.added).arg(doneSheet.changed) + " "
+            + (doneSheet.untouched === 0 ? "" : (doneSheet.untouched === 1 ? qsTr("1 password was changed in the Vault meanwhile and stays as it is there.")
+                : qsTr("%n passwords were changed in the Vault meanwhile and stay as they are there.", "", doneSheet.untouched)) + " ")
             + qsTr("The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.")
         confirmText: qsTr("Move to Trash")
         cancelText: qsTr("Keep the File")
         onAccepted: root.backend.trashFile()
         onCanceled: root.backend.dropPlan()
 
-        function openFor(added: int, changed: int): void {
+        function openFor(added: int, changed: int, left: int): void {
             doneSheet.added = added;
             doneSheet.changed = changed;
+            doneSheet.untouched = left;
             doneSheet.open();
         }
     }

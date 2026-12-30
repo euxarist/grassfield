@@ -48,7 +48,10 @@ Sheet {
             root.form.password.clear();
     }
 
-    onCanceled: root.drop()
+    onCanceled: {
+        root.drop();
+        root.backend.leaveEdit();
+    }
 
     Connections {
         target: root.backend
@@ -158,7 +161,8 @@ Sheet {
                 SpinBox {
                     id: length
                     objectName: "length"
-                    from: 8
+                    // (kMinLength in passwordlogic.h: a shorter one is easy to guess)
+                    from: 12
                     to: 64
                     value: 20
                     accessibleName: qsTr("Length of the password")

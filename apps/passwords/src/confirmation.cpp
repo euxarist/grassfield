@@ -48,21 +48,17 @@ PolkitConfirmation::PolkitConfirmation(const QDBusConnection &system, QObject *p
     qDBusRegisterMetaType<Details>();
 }
 
-void PolkitConfirmation::ask(std::function<void(Answer)> done)
+void PolkitConfirmation::ask(What what, std::function<void(Answer)> done)
 {
-    m_done = std::move(done);
-    if (m_asking)
-        return;
-    m_asking = true;
     QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.PolicyKit1"), QStringLiteral("/org/freedesktop/PolicyKit1/Authority"),
                                                        QStringLiteral("org.freedesktop.PolicyKit1.Authority"), QStringLiteral("CheckAuthorization"));
     // The subject is this process by its name on the bus, which no other can take: polkit reads who and in which session it is from the bus.
     // The details stay empty: polkit refuses them from anyone but root.
-    call << QVariant::fromValue(Subject{QStringLiteral("system-bus-name"), {{QStringLiteral("name"), m_bus.baseService()}}}) << action()
+    call << QVariant::fromValue(Subject{QStringLiteral("system-bus-name"), {{QStringLiteral("name"), m_bus.baseService()}}}) << action(what)
          << QVariant::fromValue(Details()) << kAllowUserInteraction << QString();
     // No limit: the sheet waits for the person. Were polkit to leave, the bus answers; were this app to, polkit closes the sheet.
     auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(call, std::numeric_limits<int>::max()), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [watcher, done = std::move(done)] {
         watcher->deleteLater();
         const QDBusMessage reply = watcher->reply();
         Answer answer = Answer::Unavailable;
@@ -77,8 +73,6 @@ void PolkitConfirmation::ask(std::function<void(Answer)> done)
         } else {
             std::fprintf(stderr, "grassfield-passwords: polkit did not answer (%s)\n", qPrintable(reply.errorName()));
         }
-        m_asking = false;
-        const auto done = std::exchange(m_done, nullptr);
         done(answer);
     });
 }

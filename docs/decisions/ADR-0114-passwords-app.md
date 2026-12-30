@@ -33,7 +33,8 @@ Ways looked at:
    dependency (libsecret and polkit are there), no language is added: one directory under `apps/` and one polkit action.
 2. **Only what is a person's password is listed**: Sanaga's items whose site is an `http` or `https` address, and the network places. Sanaga's own secrets (the assistant's key, the phrase of its synchronisation, the tokens of its
    connections) and other programs' items are left out where the list is made, so that no other part of the app can meet them.
-3. **The person confirms with polkit before a password leaves the Vault for them**: `org.grassfield.passwords.reveal`, `auth_self_keep` for the active session, never otherwise. polkit is the session's way to ask "is it you?": Grassfield's
+3. **The person confirms with polkit before a password leaves the Vault for them**: `org.grassfield.passwords.reveal`, `auth_self_keep` for the active session, never otherwise. **An export is another action**, `org.grassfield.passwords.export`,
+   `auth_self`: all the passwords leave at once and in clear, so it is asked each time and says what it is, whatever was confirmed a minute before. polkit is the session's way to ask "is it you?": Grassfield's
    authorization sheet asks, PAM checks, and the app gets a yes or a no.
 
    *What it is worth.* It stops somebody who sits at a session left open from reading, copying or carrying away the passwords with this app. **It does not stop a program that runs as the same person**: the Secret Service has no owner for an item, and
@@ -55,9 +56,10 @@ Ways looked at:
 | Edit | The password there is is not shown in the sheet: an empty field keeps it. The site is not editable | The sheet can stay open for long; another site is another login |
 | Another user name | A new item, then the old one is deleted; refused when that user name is there already | The Secret Service through libsecret writes a password into an item, and has no safe way to change what identifies it |
 | Which profile of Sanaga | A login added or imported goes to the main one. The others are listed, with their name | Sanaga has one profile until a second is made |
-| The generator | 8 to 64 characters, 20 at first; no `l I O 0 1`; symbols that sites accept | A password is sometimes read from a screen and typed |
-| The confirmation's length | polkit's own (a few minutes, for this process) | One setting for the whole session, and closing the app ends it |
-| The names in the confirmation | "Read the passwords of the Vault" | It is what the action allows, for all of them |
+| The generator | 12 to 64 characters, 20 at first; no `l I O 0 1`; symbols that sites accept; one that the app would call easy is drawn again | A password is sometimes read from a screen and typed; and the app does not propose what it then blames |
+| The confirmation's length | polkit's own (a few minutes, for this process); none for an export | One setting for the whole session, and closing the app ends it |
+| The names in the confirmation | "Read the passwords of the Vault", "Export all the passwords of the Vault" | It is what each action allows, for all of them |
+| What an import finds changed since its plan | It stays as the Vault has it, and is counted in the result | The newest is what the browser just saved |
 | A copy asked while the window has lost the keyboard to the sheet | Done when the window has it again, within 30 s | A password never appears behind something else |
 
 ## Consequences

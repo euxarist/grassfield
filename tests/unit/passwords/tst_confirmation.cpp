@@ -9,8 +9,12 @@
 #include <QDBusMetaType>
 #include <QDBusObjectPath>
 #include <QElapsedTimer>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QXmlStreamReader>
 
 #include <gtest/gtest.h>
 #include <memory>
@@ -124,11 +128,11 @@ protected:
             QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         return done();
     }
-    Answer ask()
+    Answer ask(Confirmation::What what = Confirmation::What::Passwords)
     {
         PolkitConfirmation confirmation(*mine);
         QList<Answer> answers;
-        confirmation.ask([&](Answer answer) { answers.append(answer); });
+        confirmation.ask(what, [&](Answer answer) { answers.append(answer); });
         EXPECT_TRUE(until([&] { return !answers.isEmpty(); }));
         EXPECT_EQ(answers.size(), 1);
         return answers.value(0, Answer::Unavailable);
@@ -159,19 +163,34 @@ TEST_F(ConfirmationTest, EachAnswerOfPolkit)
     for (const QString &asked : std::as_const(polkit.asked))
         EXPECT_EQ(asked, QStringLiteral("(sa{sv})sa{ss}us system-bus-name caller org.grassfield.passwords.reveal 0 1 0"));
     EXPECT_EQ(polkit.asked.size(), 5);
+    // An export is another action: the yes that polkit keeps for the first one is none for it.
+    polkit.asked.clear();
+    polkit.broken = false;
+    polkit.result = {true, false, {}};
+    EXPECT_EQ(ask(Confirmation::What::Export), Answer::Granted);
+    EXPECT_EQ(polkit.asked, QStringList{QStringLiteral("(sa{sv})sa{ss}us system-bus-name caller org.grassfield.passwords.export 0 1 0")});
 }
 
-TEST_F(ConfirmationTest, OneQuestionAtATime)
+// What polkit is told of the two actions (packaging/passwords/org.grassfield.passwords.policy, installed as it is).
+TEST(Policy, OnlyTheReadingOfAPasswordIsKept)
 {
-    ASSERT_TRUE(system->registerService(QStringLiteral("org.freedesktop.PolicyKit1")));
-    polkit.result = {true, false, {}};
-    PolkitConfirmation confirmation(*mine);
-    int first = 0, second = 0;
-    confirmation.ask([&](Answer) { ++first; });
-    confirmation.ask([&](Answer) { ++second; });
-    ASSERT_TRUE(until([&] { return second == 1; }));
-    EXPECT_EQ(first, 0);
-    EXPECT_EQ(polkit.asked.size(), 1);
+    QFile file(QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(QStringLiteral("../../../packaging/passwords/org.grassfield.passwords.policy")));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    QXmlStreamReader xml(&file);
+    QStringList found;
+    QString action;
+    while (!xml.atEnd()) {
+        if (xml.readNext() != QXmlStreamReader::StartElement)
+            continue;
+        if (xml.name() == QLatin1String("action"))
+            action = xml.attributes().value(QLatin1String("id")).toString();
+        else if (xml.name() == QLatin1String("allow_any") || xml.name() == QLatin1String("allow_inactive") || xml.name() == QLatin1String("allow_active"))
+            found.append(action + QLatin1Char(' ') + xml.name() + QLatin1Char(' ') + xml.readElementText());
+    }
+    EXPECT_FALSE(xml.hasError());
+    const QString reveal = PolkitConfirmation::action(Confirmation::What::Passwords), exported = PolkitConfirmation::action(Confirmation::What::Export);
+    EXPECT_EQ(found, (QStringList{reveal + QStringLiteral(" allow_any no"), reveal + QStringLiteral(" allow_inactive no"), reveal + QStringLiteral(" allow_active auth_self_keep"),
+                                  exported + QStringLiteral(" allow_any no"), exported + QStringLiteral(" allow_inactive no"), exported + QStringLiteral(" allow_active auth_self")}));
 }
 
 namespace {

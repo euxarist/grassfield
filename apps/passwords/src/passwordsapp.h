@@ -43,6 +43,8 @@ class PasswordsApp : public AppearanceSettings
     // The person's confirmation is awaited, or the Vault's answer to a long question (the check, an import, an export).
     Q_PROPERTY(bool waiting READ waiting NOTIFY changed)
     Q_PROPERTY(bool working READ working NOTIFY changed)
+    // An import is being written: closing the window now would stop it halfway (Main.qml).
+    Q_PROPERTY(bool importing READ importing NOTIFY changed)
     // The passwords were checked since the window opened: how many are to change, and the list of these alone.
     Q_PROPERTY(bool checked READ checked NOTIFY changed)
     Q_PROPERTY(int flagged READ flagged NOTIFY changed)
@@ -71,6 +73,7 @@ public:
     QString shown() const { return m_shown; }
     bool waiting() const { return m_waiting; }
     bool working() const { return m_working; }
+    bool importing() const { return m_importing; }
     bool checked() const { return m_checked; }
     int flagged() const;
     bool onlyFlagged() const { return m_onlyFlagged; }
@@ -92,6 +95,8 @@ public:
     Q_INVOKABLE void check();
     // The confirmation, then editable(): save() is refused without it. An empty password stays the one there is.
     Q_INVOKABLE void edit();
+    // The sheet was closed: what the confirmation allowed is over.
+    Q_INVOKABLE void leaveEdit() { m_editing.clear(); }
     Q_INVOKABLE void save(const QString &user, const QString &password);
     Q_INVOKABLE void remove();
     // What is wrong with a login that would be added, "" when nothing is; then add() keeps it.
@@ -123,7 +128,8 @@ signals:
     // A login was added or saved.
     void kept();
     void planned(int added, int changed, int skipped);
-    void imported(int added, int changed);
+    // `left`: what the Vault holds of these changed after the plan was made, and stays as it is.
+    void imported(int added, int changed, int left);
     // The session locks: the window closes its sheets.
     void lockedAway();
 
@@ -141,10 +147,12 @@ private:
     struct Change
     {
         QString id; // "": added
+        qint64 changed; // the item's date when the plan was made
         Login login;
     };
 
-    void confirmed(Next next);
+    void confirmed(Next next, Confirmation::What what = Confirmation::What::Passwords);
+    void ask();
     void runNext();
     void setWorking(bool working);
     void show();
@@ -155,7 +163,9 @@ private:
     // The passwords of these entries, one after the other; `each` takes one and may keep it; `done` at the end, or at the first failure.
     void read(const QStringList &ids, std::function<void(const QString &id, QByteArray &secret)> each, std::function<void(Result)> done, int at = 0);
     void compare(const std::shared_ptr<CsvLogins> &file);
-    void applyNext(int at, int added, int changed);
+    void applyNext(int at);
+    void applied(Result result);
+    void wipePlan();
     void copy(const QString &text, bool secret);
     void uncopy();
 
@@ -179,6 +189,7 @@ private:
     bool m_checked = false;
     bool m_onlyFlagged = false;
     Next m_next;
+    Confirmation::What m_what = Confirmation::What::Passwords;
     bool m_granted = false;
     // Each lock of the session starts another turn; an answer asked for before it is dropped. m_look: the same for each password hidden.
     int m_turn = 0;
@@ -189,6 +200,12 @@ private:
     QTimer m_copyTimer;
     QPointer<QMimeData> m_copied;
     QList<Change> m_changes;
+    // The import under way, and one that a lock stopped: said when the person is back.
+    bool m_importing = false;
+    bool m_stopped = false;
+    int m_added = 0;
+    int m_altered = 0;
+    int m_left = 0;
     QString m_file;
 };
 

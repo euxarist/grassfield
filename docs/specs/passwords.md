@@ -20,17 +20,18 @@ checked, brought in and taken out. The Vault is the Secret Service (gnome-keyrin
   `https://host[:port]`, from whatever address is typed. An edit of the password alone writes into the same item: its attributes and its label stay. The Secret Service has no change
   of a user name: another item is added with the other attributes as they were, then the old one is deleted. The site is not editable.
 - **PW-3. The confirmation.** Before a password is shown, copied, edited, checked, compared (an import) or exported: see "The confirmation". Adding, deleting (which asks first), copying a user name and
-  opening the site need none.
+  opening the site need none. An export has a question of its own, every time. A sheet that is closed takes its confirmation with it.
 - **PW-4. Shown.** 30 s at most, and hidden at once when the window loses the keyboard, is minimized or closed, when another password is chosen and when the session locks. It is a text that cannot
   be selected; a screen reader says it while it shows.
-- **PW-5. Copied.** With the hint `x-kde-passwordManagerHint=secret` (no clipboard history keeps it, ADR-0034 and ADR-0101), taken back after 60 s if the clipboard still holds it, and when
-  the app quits.
-- **PW-6. The generator.** 8 to 64 characters (20), with or without symbols. Each character is drawn from the kernel's random source (`getrandom`); a byte that would favour some characters is
-  drawn again, and so is a whole password that lacks one of its kinds. `l`, `I`, `O`, `0` and `1` are left out. The symbols are `!#$%&*+-=?@_`.
+- **PW-5. Copied.** With the hint `x-kde-passwordManagerHint=secret` (no clipboard history keeps it, ADR-0034 and ADR-0101), taken back after 60 s if the clipboard still holds it, when the session
+  locks and when the app quits.
+- **PW-6. The generator.** 12 to 64 characters (20), with or without symbols. Each character is drawn from the kernel's random source (`getrandom`); a byte that would favour some characters is
+  drawn again, and so is a whole password that lacks one of its kinds or that the app would call easy to guess. `l`, `I`, `O`, `0` and `1` are left out. The symbols are `!#$%&*+-=?@_`.
 - **PW-7. Easy to guess, used for several sites.** On request, after the confirmation: see below. The result stays in memory until the window closes, the session locks or the list changes.
 - **PW-8. No network.** No icon of a site, no check against lists of leaked passwords, no synchronisation (ADR-0114, 7). Open gives the address to the default browser.
 - **PW-9. Bounds.** What comes from the Vault or a file is shown as plain text; a CSV file is read within bounds. A user name (256 characters) and a password (1024) are on one
-  line: a line feed would make two lines of the list that Sanaga reads.
+  line: a line feed would make two lines of the list that Sanaga reads. A user name has none of the characters that turn the direction of a text (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), and no address has: they would
+  make it read as another. A password may hold them: it is typed, not read.
 - **PW-10. One window and one instance.**
 
 ## The window
@@ -53,11 +54,13 @@ Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new pas
 
 ## The confirmation
 
-The polkit action `org.grassfield.passwords.reveal` (`packaging/passwords/org.grassfield.passwords.policy`: never for a remote or an inactive session, `auth_self_keep` for the active one). The app asks polkit
+Two polkit actions (`packaging/passwords/org.grassfield.passwords.policy`), never for a remote or an inactive session: `org.grassfield.passwords.reveal` to show, copy, change, check or compare (`auth_self_keep`), and
+`org.grassfield.passwords.export` to write all of them to a file (`auth_self`: asked each time, in words that say it is the export). The app asks polkit
 with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
 with PAM. No password of the account passes through the app.
 
-- polkit is asked each time. It keeps a yes a few minutes for this process alone, and answers at once meanwhile.
+- polkit is asked each time. It keeps a yes to `reveal` a few minutes for this process alone, and answers at once meanwhile. It keeps none to `export`.
+- One question at a time. A yes serves what it was asked for: an export asked for while another question waits, or what is asked for after a lock, has a question of its own.
 - The sheet takes the keyboard from the window. What was asked for happens once the window has the keyboard again, within 30 s; later, it is asked again.
 - Refused, closed, no agent, no polkit or no action installed: nothing is read from the Vault, and the window says which it was.
 
@@ -76,9 +79,11 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 ## Import and export
 
 - **Read**: Chromium and Chrome (`name,url,username,password,note`), Firefox (`url,username,password,…`) and Bitwarden (`…,type,…,login_uri,login_username,login_password,…`), by the names of their columns. UTF-8, 4 MiB,
-  10 000 lines, 64 columns, 16 384 characters a field at most: past a bound nothing is taken. Bitwarden's several addresses make several logins.
+  10 000 lines, 64 columns, 16 384 characters a field and 20 000 addresses at most: past a bound nothing is taken. Bitwarden's several addresses make several logins, 100 at most: a line with more is left.
 - **Said before anything is written**, line by line: added, password changed (the same site and user name are in the Vault's main profile with another password), or left, and why: the same password is there already, not a website's address,
-  no password that can be kept, a user name that cannot be kept, twice in the file (the first is taken).
+  no password that can be kept, a user name that cannot be kept, too many addresses, twice in the file (the first is taken).
+- **What changed meanwhile stays.** The Vault is listed again before the first password is written: a login to add that is there now, and one to change whose date is no longer that of the plan, stay as they are, and the result says how many.
+- **It is not left halfway without a word.** Closing the window while it writes says so first; a second time closes it. A lock stops it: once the session is open again the window says how many were kept, and that the file is still there, in clear.
 - **Then** the app offers to move the file to Trash: it holds the passwords in clear, and so does the Trash until it is emptied.
 - **Written**: `name,url,username,password`, for its owner alone (mode 0600), after a warning and the confirmation. The logins of every profile are in it; the network places are not. A spreadsheet may read a field that begins with `=` as a formula: the
   fields are written as they are, since a password changed would be a password lost.

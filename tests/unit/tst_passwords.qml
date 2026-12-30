@@ -47,6 +47,7 @@ TestCase {
             property string shown: ""
             property bool waiting: false
             property bool working: false
+            property bool importing: false
             property bool checked: false
             property int flagged: 0
             property bool onlyFlagged: false
@@ -63,7 +64,7 @@ TestCase {
             signal editable
             signal kept
             signal planned(int added, int changed, int skipped)
-            signal imported(int added, int changed)
+            signal imported(int added, int changed, int left)
             signal lockedAway
             function note(what: string): void {
                 fake.asked.push(what);
@@ -77,6 +78,7 @@ TestCase {
             function copyPassword(): void { note("copyPassword"); }
             function check(): void { note("check"); }
             function edit(): void { note("edit"); }
+            function leaveEdit(): void { note("leaveEdit"); }
             function save(user: string, password: string): void { note("save " + user + " " + password); }
             function remove(): void { note("remove"); }
             function problem(site: string, user: string): string { return fake.siteProblem; }
@@ -321,7 +323,14 @@ TestCase {
         type("half");
         testCase.backend.lockedAway();
         tryCompare(sheet, "shown", false);
-        compare(testCase.backend.asked.length, 2);
+        compare(testCase.backend.asked, ["edit", "save ana <b>x</b> ", "leaveEdit"]);
+        // Cancelled by the person: the confirmation goes with it.
+        testCase.backend.editable();
+        testCase.opened("editSheet");
+        verify(findChild(sheet, "length").from >= 12, "no shorter password is proposed");
+        testCase.press(sheet, "Cancel");
+        compare(testCase.backend.asked.length, 4);
+        compare(testCase.backend.asked[3], "leaveEdit");
     }
 
     function test_import_says_first(): void {
@@ -341,11 +350,51 @@ TestCase {
         testCase.opened("importSheet");
         testCase.press(sheet, "Import");
         compare(testCase.backend.asked, ["dropPlan", "applyPlan"]);
-        testCase.backend.imported(1, 1);
+        testCase.backend.imported(1, 1, 0);
         const done = testCase.opened("doneSheet");
         verify(done.message.includes("in clear"));
+        verify(!done.message.includes("meanwhile"));
+        // It waits behind the lock: the file is still there, and no password is in it.
+        testCase.backend.lockedAway();
+        wait(50);
+        verify(done.shown);
         testCase.press(done, "Move to Trash");
         compare(testCase.backend.asked, ["dropPlan", "applyPlan", "trashFile"]);
+    }
+
+    function test_what_an_import_left_alone(): void {
+        testCase.backend.imported(1, 0, 1);
+        const done = testCase.opened("doneSheet");
+        verify(done.message.includes("1 password was changed in the Vault meanwhile"), done.message);
+        testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+        testCase.backend.imported(1, 0, 3);
+        testCase.opened("doneSheet");
+        verify(done.message.includes("3 passwords were changed in the Vault meanwhile"), done.message);
+        testCase.press(done, "Keep the File");
+    }
+
+    // Closing the window in the middle of an import is asked for twice.
+    function test_an_import_is_not_left_without_a_word(): void {
+        const win = testCase.win;
+        testCase.backend.working = true;
+        testCase.backend.importing = true;
+        compare(testCase.find("notice").text, "Writing to the Vault…");
+        win.close();
+        verify(win.visible);
+        verify(testCase.find("notice").text.includes("in clear"));
+        // Said again for another import.
+        testCase.backend.importing = false;
+        testCase.backend.importing = true;
+        win.close();
+        verify(win.visible);
+        win.close();
+        verify(!win.visible);
+        testCase.backend.importing = false;
+        testCase.backend.working = false;
+        win.show();
+        win.close();
+        verify(!win.visible, "at once when nothing is being written");
     }
 
     function test_export_warns_first(): void {

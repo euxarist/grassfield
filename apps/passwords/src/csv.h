@@ -13,6 +13,8 @@ constexpr qint64 kMaxFile = 4 * 1024 * 1024;
 constexpr int kMaxRows = 10000;
 constexpr int kMaxFields = 64;
 constexpr int kMaxField = 16 * 1024;
+// The addresses of one login of Bitwarden's; a row with more is no login of a person's.
+constexpr int kMaxAddresses = 100;
 
 struct Login
 {
@@ -26,7 +28,7 @@ struct CsvLogins
     // "" when it was read; else "big" (past a bound), "text" (not UTF-8 text, or its quotes do not close) or "columns" (no address or no password column).
     QString error;
     QList<Login> logins;
-    // Why the other lines are not kept: "site" (no website's address), "password" (none, or one that cannot be kept), "user", "twice" (the first of
+    // Why the other lines are not kept: "site" (no website's address), "many" (past kMaxAddresses), "password" (none, or one that cannot be kept), "user", "twice" (the first of
     // the file is kept). {the address as the file gives it, bounded; the user; the reason}
     struct Skipped
     {

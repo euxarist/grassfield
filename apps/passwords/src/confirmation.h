@@ -14,30 +14,35 @@ class Confirmation
 public:
     // Closed: the person closed the sheet. NoSheet: nobody can ask them (no agent in this session). Unavailable: polkit, or its rule, is not there.
     enum class Answer { Granted, Refused, Closed, NoSheet, Unavailable };
+    // What the person says yes to. Passwords: one is read, or changed; the yes may be kept a few minutes. Export: all of them leave the Vault in clear;
+    // the question comes each time, in words of its own.
+    enum class What { Passwords, Export };
 
     virtual ~Confirmation() = default;
-    // Answers once, later, on the main loop. Asked while it waits, the first question's answer goes to the last who asked.
-    virtual void ask(std::function<void(Answer)> done) = 0;
+    // Answers once, later, on the main loop; each question has its own answer.
+    virtual void ask(What what, std::function<void(Answer)> done) = 0;
 };
 
-// polkit's action org.grassfield.passwords.reveal, for this process: polkit asks the session's agent, Grassfield's authorization sheet, which checks the
-// password with PAM. Nothing typed there passes through here. polkit keeps the answer a few minutes for this process alone (auth_self_keep).
+// polkit's two actions (packaging/passwords/org.grassfield.passwords.policy), for this process: polkit asks the session's agent, Grassfield's authorization
+// sheet, which checks the password with PAM. Nothing typed there passes through here. polkit keeps the answer to "reveal" a few minutes for this process
+// alone (auth_self_keep), and never the one to "export" (auth_self).
 class PolkitConfirmation : public QObject, public Confirmation
 {
     Q_OBJECT
 
 public:
-    static QString action() { return QStringLiteral("org.grassfield.passwords.reveal"); }
+    static QString action(What what)
+    {
+        return what == What::Export ? QStringLiteral("org.grassfield.passwords.export") : QStringLiteral("org.grassfield.passwords.reveal");
+    }
 
     // `system`: the bus polkit is on.
     explicit PolkitConfirmation(const QDBusConnection &system, QObject *parent = nullptr);
 
-    void ask(std::function<void(Answer)> done) override;
+    void ask(What what, std::function<void(Answer)> done) override;
 
 private:
     QDBusConnection m_bus;
-    std::function<void(Answer)> m_done;
-    bool m_asking = false;
 };
 
 } // namespace passwords

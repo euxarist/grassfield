@@ -88,6 +88,21 @@ TEST(PasswordLogic, ANewLoginIsOneOfSanagas)
     EXPECT_FALSE(keepable(QString(kMaxUser + 1, QLatin1Char('a')), kMaxUser));
 }
 
+// "ana<right-to-left>moc.elpmaxe" would read as another name than the one that is kept.
+TEST(PasswordLogic, ANameIsReadInTheOrderItIsWritten)
+{
+    EXPECT_TRUE(keepableUser(s("ana@example.com")));
+    EXPECT_TRUE(keepableUser(s("آنا علی")));
+    EXPECT_FALSE(keepableUser(s("a\nb")));
+    EXPECT_FALSE(keepableUser(QString(kMaxUser + 1, QLatin1Char('a'))));
+    for (const char *text : {"a\u061c", "a\u200e", "a\u200f", "a\u202a", "a\u202e", "a\u2066", "a\u2069"}) {
+        EXPECT_FALSE(keepableUser(s(text))) << text;
+        // A password is not read: whatever it holds is typed as it is.
+        EXPECT_TRUE(keepable(s(text), kMaxPassword)) << text;
+        EXPECT_EQ(siteOf(s("https://") + s(text) + s(".example")), QString()) << text;
+    }
+}
+
 TEST(PasswordLogic, WhatIsEasyToGuess)
 {
     const QString site = s("https://www.boulangerie.example"), user = s("ana.durand@example.com");
@@ -102,9 +117,9 @@ TEST(PasswordLogic, TheGeneratorGivesWhatIsAskedFor)
 {
     QSet<QString> all;
     for (int i = 0; i < 200; ++i) {
-        const QString with = generate(20, true), without = generate(8, false);
+        const QString with = generate(20, true), without = generate(12, false);
         EXPECT_EQ(with.size(), 20);
-        EXPECT_EQ(without.size(), 8);
+        EXPECT_EQ(without.size(), 12);
         EXPECT_TRUE(keepable(with, kMaxPassword));
         const auto has = [](const QString &text, bool (*kind)(QChar)) { return std::any_of(text.cbegin(), text.cend(), kind); };
         for (const QString &text : {with, without}) {
@@ -115,10 +130,25 @@ TEST(PasswordLogic, TheGeneratorGivesWhatIsAskedFor)
         }
         EXPECT_TRUE(has(with, [](QChar c) { return !c.isLetterOrNumber(); }));
         EXPECT_FALSE(has(without, [](QChar c) { return !c.isLetterOrNumber(); }));
+        // Nothing it proposes is what the app then calls easy, the shortest one without symbols neither.
         EXPECT_GE(guessBits(with, {}, {}), kEasyBits);
+        EXPECT_GE(guessBits(without, {}, {}), kEasyBits);
+        EXPECT_GE(guessBits(generate(1, i % 2 == 0), {}, {}), kEasyBits);
         all.insert(with);
     }
     EXPECT_EQ(all.size(), 200);
+    // One that comes out easy is drawn again: "aB2" and its neighbours over and over first, then what the machine gives.
+    int drawn = 0;
+    const Random easyFirst = [&](void *to, size_t size) {
+        static const quint8 same[] = {0, 25, 49, 0, 25, 49, 0, 0, 0, 0, 0, 0}; // a A 2 a A 2 a a a a a a
+        if (++drawn > 12)
+            return systemRandom(to, size);
+        *static_cast<quint8 *>(to) = same[drawn - 1];
+        return true;
+    };
+    EXPECT_GE(guessBits(generate(12, false, easyFirst), {}, {}), kEasyBits);
+    EXPECT_GT(drawn, 12);
+    EXPECT_EQ(kMinLength, 12);
     EXPECT_EQ(generate(1, true).size(), kMinLength);
     EXPECT_EQ(generate(1000, true).size(), kMaxLength);
     EXPECT_EQ(generate(20, true, [](void *, size_t) { return false; }), QString());

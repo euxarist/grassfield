@@ -39,7 +39,9 @@ Sheet {
         case "twice":
             return qsTr("Twice in the file");
         case "user":
-            return qsTr("User name too long");
+            return qsTr("User name cannot be kept");
+        case "many":
+            return qsTr("Too many addresses");
         case "password":
             return qsTr("No password to keep");
         }
