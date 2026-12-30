@@ -773,14 +773,14 @@ SettingsPage {
 
         SettingsRow {
             visible: root.castInstalled && !root.airplayInstalled
-            title: qsTr("Televisions with AirPlay")
-            subtitle: qsTr("They need one more piece of software. Google Cast works without it.")
+            title: qsTr("Televisions without Google Cast")
+            subtitle: qsTr("Some of them can show this computer’s picture too, with one more piece of software.")
 
             Button {
                 objectName: "airplayInstall"
                 push: true
                 text: qsTr("Install…")
-                Accessible.name: qsTr("Install what AirPlay needs")
+                Accessible.name: qsTr("Install what televisions without Google Cast need")
                 onClicked: root.setupRequested("airplay-setup")
             }
         }

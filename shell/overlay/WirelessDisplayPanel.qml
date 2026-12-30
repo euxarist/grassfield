@@ -53,7 +53,7 @@ Dialog {
         switch (root.failure.reason) {
         case "missing":
             return root.failure.missing.length === 0 ? qsTr("This computer cannot prepare the picture for “%1”.").arg(name)
-                : root.failure.missing.indexOf("doubletake") >= 0 ? qsTr("“%1” needs one more piece of software, for AirPlay. Settings installs it.").arg(name)
+                : root.failure.missing.indexOf("doubletake") >= 0 ? qsTr("“%1” needs one more piece of software. Settings installs it.").arg(name)
                 : qsTr("“%1” needs software that is not on this computer: %2.").arg(name).arg(root.failure.missing.join(", "));
         case "refused":
             return qsTr("“%1” did not take the picture. Turn it off and on, then try again.").arg(name)
@@ -75,10 +75,12 @@ Dialog {
         return qsTr("“%1” could not be connected.").arg(name);
     }
 
-    // What a receiver speaks, as its maker's word for it (a name, never translated), after what it is.
+    // What a receiver is, then Google Cast when it speaks it (a name, never translated). The other way is not named.
     function detail(receiver: var): string {
-        const speaks = receiver.cast ? "Google Cast" : "AirPlay";
-        return receiver.model !== "" && receiver.model !== receiver.name ? qsTr("%1 · %2", "a television's model, then what it speaks").arg(receiver.model).arg(speaks) : speaks;
+        const model = receiver.model !== receiver.name ? receiver.model : "";
+        if (!receiver.cast)
+            return model;
+        return model !== "" ? qsTr("%1 · %2", "a television's model, then what it speaks").arg(model).arg("Google Cast") : "Google Cast";
     }
 
     function connectNow(): void {
@@ -326,7 +328,7 @@ Dialog {
         width: ListView.view ? ListView.view.width : 0
         height: root.rowHeight
         Accessible.role: Accessible.ListItem
-        Accessible.name: row.name + ", " + row.note
+        Accessible.name: row.note !== "" ? row.name + ", " + row.note : row.name
         Accessible.selectable: true
         Accessible.selected: row.current
         Accessible.focusable: true
@@ -367,6 +369,7 @@ Dialog {
 
             ElidedText {
                 width: parent.width
+                visible: row.note !== ""
                 text: row.note
                 textFormat: Text.PlainText
                 color: row.current ? Appearance.colors.selectionText : Appearance.colors.textSecondary

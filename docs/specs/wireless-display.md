@@ -7,7 +7,8 @@ Cahier des charges § 6.23; decision: ADR-0118. Service: `shell/services/Wireles
 
 - **WD1** The person chooses a television or another receiver in a list, then **Extend** (one more display, at the right of the others) or **Mirror** (the display the panel is on).
 - **WD2** Only receivers that can show a display are listed: Google Cast and AirPlay. Loudspeakers and players of files, which the engine finds too, are left out. A name and a model come from the
-  network: plain text, 64 characters at most, 32 receivers at most.
+  network: plain text, 64 characters at most, 32 receivers at most. The interface names Google Cast, and calls the others "televisions without Google Cast"; the search words
+  know them by the name people type.
 - **WD3** The words say the delay before the choice: "right for a film or slides, not for a game".
 
 ## 2. Places
