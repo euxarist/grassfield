@@ -38,6 +38,11 @@ elif args and args[0] == "dispatch":
     open(d + "/hyprctl.log", "a").write(args[1] + "\n")
     if args[1] == "hl.dsp.exit()" and os.environ.get("FAKE_EXIT_FAIL"):
         sys.exit(1)
+    if os.path.exists(d + "/deaf"):  # a busy compositor: the request is dropped with its connection
+        left = int(open(d + "/deaf").read()) - 1
+        os.remove(d + "/deaf") if left <= 0 else open(d + "/deaf", "w").write(str(left))
+        print("Couldn't read (6)")
+        sys.exit(6)
     m = re.search(r'address:(0x[0-9a-f]+)', args[1])
     if m:
         a = m.group(1)
@@ -101,6 +106,13 @@ run "$two" logout
 check bash -c '[[ $(grep -c "window.close" "$1/hyprctl.log") == 2 ]] && grep -q "address:0x1" "$1/hyprctl.log" && grep -q "address:0x2" "$1/hyprctl.log" && grep -qx "uwsm stop" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
 desc="the session is not ended before the windows are gone (no notice either)"
 check bash -c '! grep -q notify-send "$1/calls.log"' _ "$tmp"
+
+desc="a busy compositor drops a close request it did not answer: the window is asked again, and the session ends"
+echo 3 >"$tmp/deaf"; run "$two" logout
+check bash -c '[[ $(grep -c "address:0x1" "$1/hyprctl.log") == 3 && $(grep -c "address:0x2" "$1/hyprctl.log") == 2 ]] && grep -qx "uwsm stop" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
+desc="a compositor that never answers: three requests a window at most, and nothing is ended"
+echo 99 >"$tmp/deaf"; run "$two" logout; rm -f "$tmp/deaf"
+check bash -c '[[ $(grep -c "window.close" "$1/hyprctl.log") == 6 ]] && ! grep -q "uwsm stop" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
 
 desc="an application that keeps its window: nothing is ended, a notice names it and offers Log Out Anyway, exit 3"
 FAKE_REFUSE="0x2" run "$two" logout

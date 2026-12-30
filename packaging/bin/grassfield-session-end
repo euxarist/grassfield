@@ -75,6 +75,7 @@ def tr(text):
 # below (tests/fuzz/fuzz_helpers.py session-end, seed 1, iteration 19129 of 20 000).
 ADDRESS = re.compile(r"0x[0-9a-fA-F]{1,16}")
 POLL = 0.25
+CLOSE_TRIES = 3  # times a window is asked to close when the compositor does not answer
 TIMED_OUT = 124  # returncode of a helper that did not answer in time
 SETTLE_EMPTY = 2  # consecutive empty window lists before the windows count as gone
 ASK_TIMEOUT = 295  # seconds a "<Action> Anyway" notice waits before it is closed (GRASSFIELD_SESSION_END_ASK_TIMEOUT, tests)
@@ -159,9 +160,20 @@ def files_work():
 
 
 def close_windows(open_windows):
-    for address, _cls, _title in open_windows:
-        if ADDRESS.fullmatch(address):  # interpolated into a Lua expression below: nothing but a hex address passes
-            run(["hyprctl", "dispatch", 'hl.dsp.window.close({ window = "address:%s" })' % address])
+    """Asks each window once. A request the compositor did not answer in time was dropped with its connection, never run (seen
+    on the bench: a busy compositor, a window left open and the logout waiting for it), so it is sent again, CLOSE_TRIES times
+    in all."""
+    left = [address for address, _cls, _title in open_windows if ADDRESS.fullmatch(address)]  # interpolated into a Lua
+    # expression below: nothing but a hex address passes
+    for _ in range(CLOSE_TRIES):
+        unheard = []
+        for address in left:
+            r = run(["hyprctl", "dispatch", 'hl.dsp.window.close({ window = "address:%s" })' % address])
+            if r is None or r.returncode != 0:
+                unheard.append(address)
+        left = unheard
+        if not left:
+            return
 
 
 def language():

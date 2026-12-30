@@ -572,6 +572,9 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   only in `$XDG_RUNTIME_DIR` (`O_NOFOLLOW`, a regular file of the user's); without that variable it takes none: before,
   another account holding `/tmp/grassfield-session-end.lock` kept this one from logging out. `tests/shell/lid.sh`,
   `tests/shell/session_end.sh`.
+- A close request the compositor does not answer in time is dropped with its connection, never run (bench replay of 2026-12-30: the
+  window stayed open and the logout waited for it). `grassfield-session-end` asks such a window again, three times in all; a window that
+  was heard is still asked once, so an app's own "Save changes?" sheet is never answered for the person.
 - The lid (`grassfield-lid closed`, follow-up N3): when `lock lid` gets no answer (shell down or starting) and no external
   display is connected, the `omarchy-shell` stand-in is run in the background (restart + lock), so a lid close with
   `HandleLidSwitch=ignore` or `lock` (no suspend, nothing else would lock) still locks; with an external display
