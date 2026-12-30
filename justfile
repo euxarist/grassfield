@@ -324,6 +324,11 @@ ci *args:
 gate-rc *args:
     scripts/gates/rc-toolkit.sh {{args}}
 
+# The graphical bench (docs/testing/vm-bench.md): an Omarchy machine with this tree's Grassfield in a QEMU virtual machine, to crash, freeze and fill a real session. build [--photos placeholder] | up [--fresh] | wait | shot NAME | key QCODE... | type TEXT | click X Y | session COMMAND | ssh COMMAND | down
+[positional-arguments]
+vm-bench *args:
+    scripts/gates/vm-bench.sh "$@"
+
 # Off-machine copy: a verified git bundle of the whole repository into DIR (an external disk; GF-034).
 backup dir:
     scripts/dev/backup.sh {{dir}}

@@ -49,6 +49,7 @@
  {"path": "scripts/gates/lib.sh", "reason": "helper sourced by the gate scripts (tested by tests/shell/gates.sh)"},
  {"path": "scripts/gates/ci.sh", "reason": "the CI job's steps (.github/workflows/ci.yml), not a test; its --selftest is run by tests/shell/ci_workflow.sh"},
  {"path": "scripts/gates/frame_pacing.py", "reason": "judge of scripts/gates/frame-pacing.sh (presentation-time records of tests/tools/presentprobe, and the render-thread proxy); --selftest run by tests/shell/gates.sh, recorded probe runs by tests/shell/frame_pacing_probe.sh"},
+ {"path": "scripts/gates/vm-bench.sh", "reason": "the graphical bench (docs/testing/vm-bench.md): builds an Omarchy machine with this tree's packages and boots it in QEMU (an hour, tens of GB); run by hand, never by just test or CI; its --selftest is run by tests/shell/gates.sh"},
  {"path": "scripts/gates/vm-drill.sh", "reason": "gate H / GF-010 drill: installs and removes Grassfield in a QEMU VM of stock Omarchy (ISO download, tens of minutes, KVM); run by hand, never by just test or CI"},
  {"path": "scripts/gates/heavy-load.py", "reason": "what a heavy site or app brought down, run by the person on the installed session; tested against stand-ins by tests/shell/heavy_load.sh"},
  {"path": "scripts/gates/ten-minutes.py", "reason": "the ten-minute check of a published candidate, run by the owner on the installed session; tested against stand-ins by tests/shell/ten_minutes.sh"},
