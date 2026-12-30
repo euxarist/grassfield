@@ -38,6 +38,9 @@ inline constexpr int kPictureSide = 4096;
 inline constexpr qint64 kPdfBytes = 40 * 1024 * 1024;
 inline constexpr int kPages = 50;
 inline constexpr qint64 kPagesBytes = 150 * 1024 * 1024;
+// The scans of a JPEG: a camera's has one, a progressive one about ten. And the processor's time for reading it.
+inline constexpr int kScans = 32;
+inline constexpr int kReadingSeconds = 10;
 
 // The picture the apps get.
 inline constexpr int kWidth = 1280;
