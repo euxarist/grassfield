@@ -38,7 +38,11 @@
 # age cannot be read, is never killed. The bound grows with each kill it caused: a machine that is only very slow (a first
 # start from a cold disk, software rendering) must not have a healthy shell killed start after start until safe mode, so
 # after such a kill the unit's next process has twice the time (60, 120, 240 s; 120, 240, 480 s loaded; FIRST_BEAT_MAX,
-# 480 s, at most), and the base bound again once that unit has beaten. So that this is found in time, systemd is asked at the FIRST_QUESTION-th look
+# 480 s, at most), and the base bound again once that unit has beaten. And a process that still works is starting, not hung
+# (seen on the bench on 2026-12-30: a healthy shell killed 5 s after it had loaded, 88 s after its start): past the bound it
+# is left alone, up to FIRST_BEAT_WORKING (240 s), while it used the processor for a tenth of the time since the last
+# question, or waits for the disk at that moment (/proc/<pid>/stat, read with builtins). One that is stopped or waits for
+# ever uses nothing; one that turns in circles is killed at 240 s. So that this is found in time, systemd is asked at the FIRST_QUESTION-th look
 # without a beat (30 s) when the beat's writer is no longer a process (/proc/<pid>, a file test), and every NEW_ASK looks
 # (20 s) while the unit's process has not beaten yet.
 #
@@ -81,8 +85,8 @@
 #
 # Environment, for tests only, which run a scratch copy of this script on a private PATH: GRASSFIELD_WATCHDOG_PERIOD (seconds
 # between two looks, default 10), GRASSFIELD_WATCHDOG_LOOKS (stop after that many looks; default never),
-# GRASSFIELD_SHELL_WATCHDOG_PRESSURE (a directory holding `cpu` and `memory` in /proc/pressure's format). The unit clears all
-# three (UnsetEnvironment=), so in the session no variable moves a bound.
+# GRASSFIELD_SHELL_WATCHDOG_PRESSURE (a directory holding `cpu` and `memory` in /proc/pressure's format),
+# GRASSFIELD_SHELL_WATCHDOG_STAT (a directory holding `<pid>`, in /proc/<pid>/stat's format). The unit clears all four (UnsetEnvironment=), so in the session no variable moves a bound.
 # Security review (gate R12): this file kills and restarts the process that holds the lock; see docs/specs/security.md.
 set -u
 unset QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST
@@ -93,6 +97,7 @@ STALE_MAX_LOADED=12
 FIRST_BEAT=60
 FIRST_BEAT_LOADED=120
 FIRST_BEAT_MAX=480
+FIRST_BEAT_WORKING=240
 # The look without a beat at which systemd is asked early when the beat's writer is no longer a process (30 s), and the looks
 # between two questions while a unit's process has not beaten yet (20 s).
 FIRST_QUESTION=3
@@ -111,6 +116,7 @@ RECOVER_HEALTHY=180
 period=${GRASSFIELD_WATCHDOG_PERIOD:-10}
 looks_max=${GRASSFIELD_WATCHDOG_LOOKS:-}
 pressure=${GRASSFIELD_SHELL_WATCHDOG_PRESSURE:-/proc/pressure}
+stats=${GRASSFIELD_SHELL_WATCHDOG_STAT:-}
 here=${0%/*}
 [ "$here" != "$0" ] || here=.
 say() { echo "$me: $*" >&2; }
@@ -256,6 +262,26 @@ unit_age() {
   now=$(python3 -I -S -c 'import time; print(time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1000)' 2>/dev/null) || now=""
   digits "$now" && [ "$now" -ge "$entered" ] || return 0
   age=$(((now - entered) / 1000000))
+}
+
+# Whether PID, asked about at AGE seconds and not beating yet, still works at its start: it used at least a tenth of a
+# processor since the question before (since its start at the first one), or waits for the disk now. Ticks are USER_HZ, 100 a
+# second on every Linux Grassfield runs on. A stat that cannot be read says no: the bound applies.
+declare -A asked_ticks=() asked_age=()
+works() {
+  local pid=$1 now=$2 stat ticks before since
+  local -a field
+  if [ -n "$stats" ]; then stat=$stats/$pid; else stat=/proc/$pid/stat; fi
+  read -r stat 2>/dev/null <"$stat" || return 1
+  # After the name, which may hold spaces and brackets: the state, then utime and stime, fields 14 and 15 of the whole line.
+  read -ra field <<<"${stat##*) }"
+  digits "${field[11]:-}" && digits "${field[12]:-}" || return 1
+  ticks=$((field[11] + field[12]))
+  before=${asked_ticks[$pid]:-0}
+  since=$((now - ${asked_age[$pid]:-0}))
+  asked_ticks[$pid]=$ticks
+  asked_age[$pid]=$now
+  [ "${field[0]}" = D ] || [ "$since" -le 0 ] || [ $((ticks - before)) -ge $((since * 10)) ]
 }
 
 # Whether a process can write a beat here (ST-C02): a few bytes to a file of this probe's own beside the beats, made new
@@ -411,6 +437,9 @@ judge() {
     # (asked no more often than a beat that stopped: nothing can be decided here)
     ask_next=$STALE_MAX
     return 0
+  fi
+  if works "$pid" "$age" && [ "$first" -lt "$FIRST_BEAT_WORKING" ]; then
+    first=$FIRST_BEAT_WORKING
   fi
   if [ "$age" -lt "$first" ]; then
     return 0

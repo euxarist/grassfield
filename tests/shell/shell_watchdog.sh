@@ -113,7 +113,7 @@ pressure() { # <cpu some avg10> <memory some avg10>, in /proc/pressure's format
 }
 sec_state() { printf '{"v":1,"state":"%s","seq":%s,"writer":%s,"displaysOff":false,"motion":{},"authorizing":false,"securityKeyboard":false}\n' "$1" "$2" "$3"; }
 fresh() {
-  rm -rf "$tmp/run" "$tmp/log" "$tmp/err" "$tmp/units" "$tmp/beating"
+  rm -rf "$tmp/run" "$tmp/log" "$tmp/err" "$tmp/units" "$tmp/beating" "$tmp/stat"
   mkdir -p -m 700 "$tmp/run"; : >"$tmp/log"
   unit grassfield-shell.service active running "$shell_pid"
   unit grassfield-security.service active running "$sec_pid"
@@ -137,7 +137,8 @@ run() { # <looks> [VAR=value...]: the probe for that many looks; its exit code i
   shift
   rc=0
   env -i PATH="$tmp/bin" XDG_RUNTIME_DIR="$tmp/run" HYPRLAND_INSTANCE_SIGNATURE=test-sig FAKE_LOG="$tmp/log" FAKE_DIR="$tmp/units" \
-    GRASSFIELD_WATCHDOG_PERIOD=0.05 GRASSFIELD_WATCHDOG_LOOKS="$looks" GRASSFIELD_SHELL_WATCHDOG_PRESSURE="$tmp/pressure" "$@" \
+    GRASSFIELD_WATCHDOG_PERIOD=0.05 GRASSFIELD_WATCHDOG_LOOKS="$looks" GRASSFIELD_SHELL_WATCHDOG_PRESSURE="$tmp/pressure" \
+    GRASSFIELD_SHELL_WATCHDOG_STAT="$tmp/stat" "$@" \
     "$bash_bin" "$tmp/lib/grassfield-shell-watchdog" 2>>"$tmp/err" || rc=$?
   return 0
 }
@@ -275,6 +276,32 @@ desc="ST-L04: once the unit has beaten, the base bound is back: a later start, 9
 # (the later kills of this run are of the stand-in that beat once and stopped: the stale bound, not this one)
 check test "$(first_beat_line shell "$shell_pid" 70 60)" = 1 -a "$(first_beat_line shell "$shell_pid" 90 60)" = 1 -a "$(grep -c "no first beat" "$tmp/err")" = 2
 
+# A slow start is no hang (seen on the bench: a healthy shell killed 88 s after its start, 5 s after it had loaded): a process that
+# uses the processor, or waits for the disk, has 240 s.
+stat_of() { # <pid> <state> <seconds of processor time>, in /proc/<pid>/stat's format, with a name that holds a space and a bracket
+  mkdir -p "$tmp/stat"
+  echo "$1 (q) s) $2 1 1 1 0 -1 4194560 900 0 3 0 $(($3 * 90)) $(($3 * 10)) 0 0 20 0 9 0 100 0 0" >"$tmp/stat/$1"
+}
+fresh; rm -f "$ui_beat"; age grassfield-shell.service 88; stat_of "$shell_pid" R 63; beat_on security; run 6; beat_off
+desc="ST-L04: a shell 88 s old that has not beaten but has worked all along (63 s of processor time) is starting, not hung: not killed"
+check test "$(kills grassfield-shell.service)" = 0
+fresh; rm -f "$ui_beat"; age grassfield-shell.service 88; stat_of "$shell_pid" D 2; beat_on security; run 6; beat_off
+desc="ST-L04: nor is one that waits for the disk"
+check test "$(kills grassfield-shell.service)" = 0
+fresh; rm -f "$ui_beat"; age grassfield-shell.service 88; stat_of "$shell_pid" T 2; beat_on security; run 6; beat_off
+desc="ST-L04: a stopped one that used 2 s in 88 is a hang: killed"
+check test "$(kills grassfield-shell.service)" = 1 -a "$(first_beat_line shell "$shell_pid" 88 60)" = 1
+fresh; rm -f "$ui_beat"; age grassfield-shell.service 250; stat_of "$shell_pid" R 240; beat_on security; run 6; beat_off
+desc="ST-L04: one that works without end is killed after 240 s"
+check test "$(kills grassfield-shell.service)" = 1 -a "$(first_beat_line shell "$shell_pid" 250 240)" = 1
+fresh; rm -f "$ui_beat"; age grassfield-shell.service 70; stat_of "$shell_pid" S 40; beat_on security
+(for _ in $(seq 1 500); do grep -q "ActiveEnterTimestampMonotonic --value grassfield-shell" "$tmp/log" && break; sleep 0.02; done
+  sleep 0.1; echo 1020000000 >"$tmp/units/now") &
+helper=$!
+run 12 GRASSFIELD_WATCHDOG_PERIOD=0.2; wait "$helper" 2>/dev/null || true; beat_off
+desc="ST-L04: one that worked, then waits for ever (nothing used since the question before, 20 s earlier) is killed at that question"
+check test "$(kills grassfield-shell.service)" = 1 -a "$(first_beat_line shell "$shell_pid" 90 60)" = 1
+
 # 5. ST-C02: a runtime folder nobody can write to. As root every folder can be written: not verified there.
 if [ "$(id -u)" = 0 ]; then
   echo "SKIP: ST-C02 (the folder that cannot be written) needs an unprivileged user: NOT VERIFIED"
@@ -382,7 +409,7 @@ check bash -c 'grep -qx "unset QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST" "$1" &
 desc="the timing: a stall shorter than 65 s is never killed, one longer than 95 s always is (beats every 2-3 s, looks every 10 s)"
 check bash -c 'p=10; k=8; beat=3; ((k * p - beat >= 65 && k * p + p <= 95))'
 desc="ST-L04, ST-L02: the bounds of a first beat (60 s, 120 s loaded), of the early question and of a young session are the documented ones"
-check bash -c 'grep -qx "FIRST_BEAT=60" "$1" && grep -qx "FIRST_BEAT_LOADED=120" "$1" && grep -qx "FIRST_BEAT_MAX=480" "$1" && grep -qx "FIRST_QUESTION=3" "$1" && grep -qx "NEW_ASK=2" "$1" && grep -qx "UNUSABLE_SECONDS=120" "$1"' _ "$h"
+check bash -c 'grep -qx "FIRST_BEAT=60" "$1" && grep -qx "FIRST_BEAT_LOADED=120" "$1" && grep -qx "FIRST_BEAT_MAX=480" "$1" && grep -qx "FIRST_BEAT_WORKING=240" "$1" && grep -qx "FIRST_QUESTION=3" "$1" && grep -qx "NEW_ASK=2" "$1" && grep -qx "UNUSABLE_SECONDS=120" "$1"' _ "$h"
 desc="ST-L02: the key the notice names is the one the session binds to Log out"
 check bash -c 'grep -q "To log out, press Super+Shift+Q\\." "$1" && grep -q "^bind(\"SUPER + SHIFT + Q\", \"Log out\"," "$2"' _ "$h" "$root/config/hypr/grassfield/bindings.lua"
 desc="the beats it reads are the ones written: the shell's (ShellHealth, ProcessHealth.beatPath) and the lock state (LockState.fileName)"

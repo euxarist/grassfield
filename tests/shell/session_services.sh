@@ -342,7 +342,7 @@ check bash -c 'grep -qx "Type=simple" "$1" && grep -qx "ExecStart=/usr/lib/grass
   grep -qx "Restart=always" "$1" && grep -qx "RestartSec=10" "$1" && grep -qx "StartLimitIntervalSec=300" "$1" && grep -qx "StartLimitBurst=5" "$1" &&
   grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "ProtectSystem=strict" "$1" && grep -qx "ProtectHome=read-only" "$1" && grep -qx "ReadWritePaths=%t" "$1" &&
   grep -qx "PrivateNetwork=yes" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qx "CapabilityBoundingSet=" "$1" &&
-  grep -qx "UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS" "$1" &&
+  grep -qx "UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_SHELL_WATCHDOG_STAT GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS" "$1" &&
   grep -qx "RuntimeDirectoryPreserve=yes" "$1" && ! grep -q "^Type=oneshot" "$1" && grep -qE "^  for unit in .* shell-watchdog; do$" "$2/packaging/arch/PKGBUILD"' _ "$u" "$root"
 # The password-prompt bridge (ADR-0035 D-9): it identifies its callers through /proc/<pid>/exe, so no option may put it in a
 # user namespace of its own (decision 9-8, as 2c-6); passwords pass through it.

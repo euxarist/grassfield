@@ -32,7 +32,7 @@ SyslogLevel=notice
 LogLevelMax=notice
 # Quickshell's option variables cleared, as for every caller of the session's processes, and the probe's test variables:
 # the kernel's pressure files are read and no variable moves a bound.
-UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS
+UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_SHELL_WATCHDOG_STAT GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS
 # $XDG_RUNTIME_DIR/grassfield (0700, shared with the menu bridge, the failure counter and the security process; kept when
 # this unit ends). The probe keeps its state in memory. It writes two things, both under XDG_RUNTIME_DIR (stability audit of
 # 2026-12-30): one line in a file of its own beside the beats, removed at once, before any kill (ST-C02: a folder that takes

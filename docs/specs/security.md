@@ -479,7 +479,9 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   60 s from the unit's start (`ActiveEnterTimestampMonotonic` against the monotonic clock; 120 s loaded) to write its
   first beat, then gets the same SIGKILL; a unit that is not running, or whose age cannot be read, is never killed. The
   bound doubles after each kill it caused (60, 120, 240 s; 480 s at most) and is the base one again once that unit has
-  beaten, so a machine that is only slow to start is not driven to safe mode. systemd is asked at the third look without
+  beaten, so a machine that is only slow to start is not driven to safe mode. A process that still works past its bound (a
+  tenth of a processor since the last question, or a wait for the disk, from `/proc/<pid>/stat`) is starting, not hung: it
+  has 240 s. systemd is asked at the third look without
   a beat when the beat's writer is no longer a process, then every second look while the new process has not beaten.
   **No room is not a hang** (ST-C02): before any kill the probe writes one line beside the beats
   (`$XDG_RUNTIME_DIR/grassfield-probe-room.<pid>`, removed at once); when that fails (no space, no inode, read-only) it
