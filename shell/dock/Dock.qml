@@ -3149,6 +3149,10 @@ Scope {
                                         }
                                         if (tile.menuByHold)
                                             return;
+                                        if (tileHold.wasHeld(eventPoint.timeHeld) && tile.isApp && root.clickCancels === tile.pressMark && !tile.pressCancelled) {
+                                            tileHold.held(); // both ends of a real hold came at once, after a stall
+                                            return;
+                                        }
                                         if (VisualFixtures.active)
                                             console.info("dock-launch: tapped", tile.modelData.key !== undefined ? tile.modelData.key : tile.modelData.kind, Date.now());
                                         // Press taken away from the Dock (a shell surface or popup opened, the lock, or Qt cancelled it; see root.clickCancels): nothing happens.

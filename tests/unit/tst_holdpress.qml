@@ -123,4 +123,11 @@ TestCase {
         tc.button = false;
         verify(!tc.hold.tookBack(0.05), "nothing was held");
     }
+
+    function test_a_hold_that_came_at_once(): void {
+        tc.button = true;
+        tc.button = false;
+        verify(tc.hold.wasHeld(0.9), "its two ends came together: the clock says a hold");
+        verify(!tc.hold.wasHeld(0.1));
+    }
 }

@@ -24,6 +24,11 @@ Timer {
         return true;
     }
 
+    // The other way round: a press held long enough by that clock, whose two ends came too close together for held().
+    function wasHeld(seconds: real): bool {
+        return !root.done && seconds * 1000 >= root.duration;
+    }
+
     interval: root.lastLook ? root.look : root.duration - root.look
     readonly property int look: Math.ceil(root.duration / 10)
 
