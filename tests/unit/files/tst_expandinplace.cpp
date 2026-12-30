@@ -258,6 +258,30 @@ TEST_F(ExpandInPlace, AFolderThatCannotBeReadSaysWhy)
 }
 
 // Two folders the order finds equal, both expanded: what they hold never mixes, and the order holds for every pair of rows.
+// ST-F09 (stability audit of 2026-12-30): several changes told at once, one of them a rename over another item. The rows
+// said to have changed are the ones that did, as they stand once that item's row is gone.
+TEST(ListingModel, AReplaceThatTakesARowAwayNamesTheRowsAsTheyAreAfterwards)
+{
+    ListingModel rows;
+    const auto item = [](const char *path) { return KFileItem(QUrl::fromLocalFile(QString::fromLatin1(path)), QStringLiteral("text/plain"), S_IFREG); };
+    const auto at = [&](const char *path) { return rows.rowOf(QUrl::fromLocalFile(QString::fromLatin1(path))); };
+    rows.append({item("/r/a"), item("/r/b"), item("/r/c"), item("/r/d"), item("/r/e")});
+    QList<std::pair<int, int>> told;
+    bool valid = true;
+    QObject::connect(&rows, &QAbstractItemModel::dataChanged, &rows, [&](const QModelIndex &first, const QModelIndex &last) {
+        valid = valid && first.isValid() && last.isValid() && last.row() < rows.rowCount();
+        told.append({first.row(), last.row()});
+    });
+    // The last row changes, then the second one is renamed over the first: one row goes, the others move up.
+    rows.replace({{QUrl::fromLocalFile(QStringLiteral("/r/e")), item("/r/e2")}, {QUrl::fromLocalFile(QStringLiteral("/r/b")), item("/r/a")}});
+    ASSERT_EQ(rows.rowCount(), 4);
+    EXPECT_TRUE(valid) << "a row past the end was said to have changed";
+    EXPECT_EQ(at("/r/a"), 0);
+    EXPECT_EQ(at("/r/e2"), 3);
+    const QList<std::pair<int, int>> expected{{0, 0}, {3, 3}};
+    EXPECT_EQ(told, expected) << "the rows as they are now, not as they were when each change was read";
+}
+
 TEST(ListingModel, KinshipIsAnOrder)
 {
     ListingModel rows;

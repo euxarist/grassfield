@@ -64,6 +64,18 @@ std::function<QByteArray()> &mountTableHook()
     return hook;
 }
 
+// The mount points as the last PlacesModel read them (isMountPoint), and whether any has.
+QSet<QString> &knownMountPoints()
+{
+    static QSet<QString> points;
+    return points;
+}
+bool &mountPointsKnown()
+{
+    static bool known = false;
+    return known;
+}
+
 // The mount table as /proc/self/mountinfo gives it (reading it never touches a mount); the tests' own when they set one.
 QByteArray readMountInfo()
 {
@@ -202,6 +214,8 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
     });
     for (const QString &point : mountPoints(readMountInfo()))
         m_mountPoints.insert(point);
+    knownMountPoints() = m_mountPoints;
+    mountPointsKnown() = true;
     if (!mountTableHook()) {
         m_mountTable.setFileName(QStringLiteral("/proc/self/mountinfo"));
         if (m_mountTable.open(QIODevice::ReadOnly | QIODevice::Unbuffered)) {
@@ -287,6 +301,17 @@ QStringList PlacesModel::volumeTrashCandidates(const QByteArray &mountinfo, uint
 void PlacesModel::setMountTableForTest(std::function<QByteArray()> read)
 {
     mountTableHook() = std::move(read);
+    mountPointsKnown() = false; // read again with the test's table
+}
+
+bool PlacesModel::isMountPoint(const QString &path)
+{
+    if (!mountPointsKnown()) {
+        const QStringList points = mountPoints(readMountInfo());
+        knownMountPoints() = QSet<QString>(points.cbegin(), points.cend());
+        mountPointsKnown() = true;
+    }
+    return knownMountPoints().contains(QDir::cleanPath(path));
 }
 
 void PlacesModel::checkTrash()
@@ -862,6 +887,8 @@ void PlacesModel::readMountTable()
             moved.append(p);
     }
     m_mountPoints = current;
+    knownMountPoints() = m_mountPoints;
+    mountPointsKnown() = true;
     if (!moved.isEmpty())
         mountPointsMoved(moved);
 }

@@ -4,6 +4,7 @@
 #include "shortcutstyle.h"
 
 #include <QCoreApplication>
+#include <QDBusPendingCallWatcher>
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QJSValue>
@@ -36,6 +37,7 @@
 #include "batchops.h"
 #include "operationerror.h"
 #include "sleepblock.h"
+#include "workmarker.h"
 #include "desktopnotice.h"
 #include "undobook.h"
 #include "tagstore.h"
@@ -471,6 +473,9 @@ public:
     // location itself: nothing can be done to them but opening. Also true (with its own message) for an item under an Expand
     // or Compress staging name (stagingItem): Files never renames, copies, moves, trashes or changes one.
     bool refuseApplicationItems(const QList<QUrl> &urls);
+    // What is said when a folder's file system has not answered a read in time (Workers::within, Workers::answer; stability
+    // audit ST-F02): the operation is not started, and nothing is held.
+    static QString notAnswering();
     // A local item under an Expand or Compress staging name, by its path or a link's target (LaunchGuard::insideStaging).
     static bool stagingItem(const QUrl &url);
     QList<QUrl> applicationFiles(const QList<QUrl> &urls) const;
@@ -627,6 +632,12 @@ public:
     Q_INVOKABLE void duplicate(const QList<QUrl> &urls, QObject *folder);
     // Drag and drop: move on the same filesystem, copy across filesystems or with Ctrl/Alt held.
     Q_INVOKABLE void drop(const QList<QUrl> &urls, const QUrl &destination, QObject *folder);
+    // The other places a drop lands on (stability audit ST-F12): a gap of the sidebar (addToSidebar), a tag of the sidebar
+    // (addTag), an Open or Save panel (its reveal(urls): nothing is moved or copied there). As drop(), each goes on with the
+    // items the documents portal names for a drag from another app, now or when it has answered, and none waits for it.
+    Q_INVOKABLE void dropInSidebar(const QList<QUrl> &urls, int position, const QUrl &fallback, const QString &token);
+    Q_INVOKABLE void dropOnTag(const QList<QUrl> &urls, const QString &tag);
+    Q_INVOKABLE void dropInPanel(const QList<QUrl> &urls, QObject *panel);
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     // Recursive size through KIO::directorySize; callback(bytes, files, folders), bytes -1 on error. Answers the number that
@@ -914,6 +925,9 @@ private:
     // The sleep lock, held while an operation runs that waits for nobody (S2-23).
     void holdSleep();
     SleepBlock m_sleep;
+    // What holds the end of the session while an operation is listed (ST-F01): logind's delay, and the word to grassfield-session-end.
+    SleepBlock m_powerOff{SleepBlock::What::Shutdown};
+    WorkMarker m_work;
     DesktopNotice *const m_notice = new DesktopNotice(this);
     // A question or a failure while no window of Files has the keyboard: a notification that brings the window back.
     void noticeElsewhere(const QString &key, const QString &title, const QString &text);
@@ -923,6 +937,8 @@ private:
     // question. `then` gets the places of the items that are back.
     void restoreItems(const QList<QUrl> &trashed, const std::function<void(const QList<QUrl> &)> &then);
     void restoreTo(const QList<QPair<QUrl, QString>> &items, const std::function<void(const QList<QUrl> &)> &then);
+    // restoreTo once the disk has said which places are taken (`there`, one for each item).
+    void restoreWhere(const QList<QPair<QUrl, QString>> &items, const QList<bool> &there, const std::function<void(const QList<QUrl> &)> &then);
     // The progress window's rows (FP-68): what each tracked job did so far.
     struct JobProgress {
         quint64 id = 0;
@@ -1034,6 +1050,12 @@ private:
     void readDrop(const QMimeData *data);
     // The items of the drop being delivered (readDrop), empty when Qt's own reading is to be trusted.
     QList<QUrl> m_dropped;
+    // The documents portal's answer for the drop being delivered, while it is awaited (ST-F12), and the drops that go on with it.
+    QPointer<QDBusPendingCallWatcher> m_dropAnswer;
+    QList<std::function<void()>> m_dropsWaiting;
+    // Runs `go` with the items of the drop being delivered (droppedUrls): now, or once the portal has named them. Never waits.
+    void withDropped(const QList<QUrl> &given, std::function<void(const QList<QUrl> &)> go);
+    static QList<QUrl> portalItems(const QDBusPendingCall &call);
     // The clipboard's picture or text as a new file of `destination`, its name ready to be typed over.
     void pasteContent(const QUrl &destination, QObject *folder);
     KioPrompts *m_prompts = nullptr;

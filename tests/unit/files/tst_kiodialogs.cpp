@@ -1081,6 +1081,10 @@ int main(int argc, char **argv)
                              "GRASSFIELD_SESSION"})
         qunsetenv(name);
     qputenv("QT_QPA_PLATFORM", "offscreen");
+    // The reads an operation waits for on its own thread (Workers::answer, ST-F02): wide here, so that a rename or a copy starts
+    // before the call returns, as the tests count on, however long a loaded machine takes to start a thread. The tests of the
+    // deadline set their own.
+    Workers::setQuickMsForTests(5000);
     s_scratch = &scratch;
     // A private session bus, never the session's: KIO's change notifications (KDirNotify, sent by its workers and kded6) travel
     // on the session bus, and the tests never exercised them while there was none (audit 2026-11-30, bug 3). No service file

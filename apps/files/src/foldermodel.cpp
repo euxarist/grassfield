@@ -16,6 +16,7 @@
 #include "launchguard.h"
 #include "navlogic.h"
 #include "phonelogic.h"
+#include "quietjob.h"
 #include "recents.h"
 #include "runmode.h"
 #include "searchlogic.h"
@@ -25,6 +26,7 @@
 #include "taglogic.h"
 #include "tagsearch.h"
 #include "tagstore.h"
+#include "workers.h"
 
 #include <QAbstractListModel>
 #include <QDBusConnection>
@@ -79,6 +81,8 @@ constexpr int kManyRows = 256;
 constexpr int kPreviewBatchDelayMs = 30;
 // One PreviewJob never holds more than this many items (how many thumbnails are kept: ThumbnailLru::capacityFor).
 constexpr int kPreviewBatchSize = 32;
+// A batch of thumbnails that gives no sign of life for this long is given up (QuietJob, ST-F04).
+constexpr int kPreviewQuietMs = 30000;
 // An expected item that has not appeared by then (failed or slow job) no longer steers the selection.
 constexpr int kExpectationLifetimeMs = 10000;
 // How often, at the most, a listing looks whether the day has changed (its dates are written "Today", "Yesterday").
@@ -2225,12 +2229,23 @@ void FolderModel::startPreviews(ThumbChannel &c)
         for (const QUrl &gone : evicted)
             forgetThumbnail(c, gone, false);
     });
-    connect(job, &KJob::result, this, [this, channel] {
+    const auto next = [this, channel, job] {
+        if (channel->job != job)
+            return; // given up before it ended
         // The finished job is only deleteLater()'d: release the slot now so the next batch can start.
         channel->job.clear();
         if (!channel->queue.isEmpty())
             QTimer::singleShot(0, this, [this, channel] { startPreviews(*channel); });
+    };
+    connect(job, &KJob::result, this, next);
+    // A thumbnailer that answers nothing more holds this batch only (stability audit ST-F04): given up after kPreviewQuietMs
+    // without a thumbnail made or refused, and the next batch starts. The items of this one stay without a thumbnail.
+    QTimer *quiet = QuietJob::watch(job, kPreviewQuietMs, [this, next, size = c.size] {
+        qCWarning(lcFiles) << "thumbnails: a batch gave no sign for" << kPreviewQuietMs << "ms, given up;" << size << "px";
+        next();
     });
+    connect(job, &KIO::PreviewJob::generated, quiet, qOverload<>(&QTimer::start));
+    connect(job, &KIO::PreviewJob::failed, quiet, qOverload<>(&QTimer::start));
 }
 
 void FolderModel::forgetThumbnail(ThumbChannel &c, const QUrl &url, bool again)
@@ -2561,7 +2576,13 @@ void FolderModel::startFileSearch()
         return;
     }
     const QUrl base = searchBase();
-    if (!QFileInfo(base.toLocalFile()).isDir()) {
+    // Asked of the disk with a deadline when the folder is not on a local disk (stability audit ST-F02): the search starts at
+    // each change of its field, and a share that does not answer is, for now, a folder that is not found.
+    const QString folder = base.toLocalFile();
+    const bool found = FsKindCache::instance()->kindOf(folder) == FsKind::Kind::Disk
+        ? QFileInfo(folder).isDir()
+        : Workers::readNow<bool>(folder, [folder] { return QFileInfo(folder).isDir(); }).value_or(false);
+    if (!found) {
         setError(tr("The folder of this search can’t be found."));
         m_loading = false;
         emit loadingChanged();
@@ -3143,9 +3164,16 @@ bool FolderModel::volumeLeft()
 {
     // The folder above a stick's bears the person's own name and is empty: shown in its place, the home folder seemed erased.
     const QString root = m_url.isLocalFile() ? NavLogic::removableRoot(m_url.toLocalFile()) : QString();
-    // Still there, or a plain folder nobody has taken away yet: what tells is the mount.
-    if (root.isEmpty() || (!m_place.gone() && QFileInfo::exists(root) && QStorageInfo(root).rootPath() == root))
+    if (root.isEmpty())
         return false;
+    // Still there, or a plain folder nobody has taken away yet: what tells is the mount, asked on a worker with a deadline
+    // (stability audit ST-F02: a volume that stopped answering held the windows here). One that does not answer in time is not
+    // known to have left: the listing's own word stands.
+    if (!m_place.gone()) {
+        const auto there = Workers::readNow<bool>(root, [root] { return QFileInfo::exists(root) && QStorageInfo(root).rootPath() == root; });
+        if (!there || *there)
+            return false;
+    }
     // Once the lister that is telling it has done: the tab opens another folder in it.
     if (!std::exchange(m_leaving, true)) {
         QMetaObject::invokeMethod(this, [this, root] {

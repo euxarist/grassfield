@@ -40,6 +40,7 @@ if(GTest_FOUND)
         # What a file says of itself, and the sandbox of the programs that read it (ADR-0087).
         ../../tests/unit/files/tst_picturecopy.cpp src/picturecopy.cpp ../../tests/unit/files/tst_filefacts.cpp ../../tests/unit/files/tst_factsreader.cpp src/filefacts.cpp src/factsreader.cpp src/factsreader.h ../confine.cpp
         ../../tests/unit/files/tst_renamebatch.cpp src/renamebatch.cpp src/renamebatch.h
+        ../../tests/unit/files/tst_workers.cpp
         ../../tests/unit/files/tst_useractions.cpp src/useractions.cpp src/useractions.h
         ../../tests/unit/files/tst_comparelogic.cpp src/comparelogic.cpp
         ../../tests/unit/files/tst_duplicatelogic.cpp src/duplicatelogic.cpp

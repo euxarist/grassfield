@@ -8,14 +8,20 @@
 #include <QDBusPendingReply>
 
 SleepBlock::SleepBlock(QObject *parent)
-    : SleepBlock(QDBusConnection::systemBus(), grassfield::apps::runmode::dev() ? QString() : QStringLiteral("org.freedesktop.login1"), parent)
+    : SleepBlock(What::Sleep, parent)
 {
 }
 
-SleepBlock::SleepBlock(const QDBusConnection &bus, const QString &service, QObject *parent)
+SleepBlock::SleepBlock(What what, QObject *parent)
+    : SleepBlock(QDBusConnection::systemBus(), grassfield::apps::runmode::dev() ? QString() : QStringLiteral("org.freedesktop.login1"), parent, what)
+{
+}
+
+SleepBlock::SleepBlock(const QDBusConnection &bus, const QString &service, QObject *parent, What what)
     : QObject(parent)
     , m_bus(bus)
     , m_service(service)
+    , m_what(what)
 {
 }
 
@@ -33,15 +39,16 @@ void SleepBlock::hold(bool on)
         return;
     m_asking = true;
     QDBusMessage call = QDBusMessage::createMethodCall(m_service, QStringLiteral("/org/freedesktop/login1"), QStringLiteral("org.freedesktop.login1.Manager"), QStringLiteral("Inhibit"));
-    call << QStringLiteral("sleep") << QCoreApplication::translate("SleepBlock", "Files")
-         << QCoreApplication::translate("SleepBlock", "Files is still working on your items") << QStringLiteral("block");
+    const bool shutdown = m_what == What::Shutdown;
+    call << (shutdown ? QStringLiteral("shutdown") : QStringLiteral("sleep")) << QCoreApplication::translate("SleepBlock", "Files")
+         << QCoreApplication::translate("SleepBlock", "Files is still working on your items") << (shutdown ? QStringLiteral("delay") : QStringLiteral("block"));
     auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(call), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         m_asking = false;
         const QDBusPendingReply<QDBusUnixFileDescriptor> reply = *w;
         if (reply.isError()) {
-            qWarning("grassfield-files: logind gave no sleep lock: %s", qUtf8Printable(reply.error().message()));
+            qWarning("grassfield-files: logind gave no %s lock: %s", m_what == What::Shutdown ? "shutdown" : "sleep", qUtf8Printable(reply.error().message()));
             return;
         }
         if (!m_wanted)

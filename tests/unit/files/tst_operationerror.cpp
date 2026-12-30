@@ -3,14 +3,23 @@
 #include "kiopromptlogic.h"
 #include "operationerror.h"
 #include "volumelogic.h"
+#include "workers.h"
 
+#include <QCoreApplication>
+#include <QDeadlineTimer>
+#include <QElapsedTimer>
 #include <QRegularExpression>
+#include <QSemaphore>
+#include <QTemporaryDir>
+#include <QThread>
 
 #include <KIO/Global>
 #include <KIO/Job>
 #include <KJob>
 
 #include <gtest/gtest.h>
+
+#include <memory>
 
 using namespace OperationError;
 
@@ -136,4 +145,37 @@ TEST(OperationErrorTest, AServerThatDoesNotAnswerIsNamedWithoutACodeOfItsKind)
     EXPECT_TRUE(folderError(KIO::ERR_INTERNAL, host, QStringLiteral("Connection refused")).startsWith(QStringLiteral("The server “pas-de-serveur.exemple” isn’t responding.")));
     EXPECT_EQ(folderError(KIO::ERR_INTERNAL), QStringLiteral("This folder can’t be shown.")) << "a folder of this computer";
     EXPECT_EQ(folderError(KIO::ERR_UNKNOWN_HOST), QStringLiteral("The server can’t be found."));
+}
+
+// ST-F02 (stability audit of 2026-12-30), second round: the volume of an operation (its name in the progress window, whether
+// it was taken out, the room left on it) is asked of the mount on the thread that draws, at the very moment the mount may have
+// stopped answering. A mount whose read is left waiting names no volume and is not known to be gone, at once; and it is read
+// again once it answers.
+TEST(OperationErrorTest, AVolumeThatDoesNotAnswerIsNotWaitedFor)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    // A volume that is there no more by what it says of itself: its device does not exist.
+    Place taken;
+    taken.root = dir.path();
+    taken.device = QStringLiteral("/dev/no-such-device-of-this-test");
+    EXPECT_TRUE(taken.gone());
+    auto gate = std::make_shared<QSemaphore>();
+    ASSERT_FALSE(Workers::within(dir.path(), 1, [gate] { gate->acquire(); }));
+    QElapsedTimer clock;
+    clock.start();
+    EXPECT_FALSE(taken.gone()) << "a mount that does not answer is not known to be gone";
+    const Place place = placeOf(QUrl::fromLocalFile(dir.path()));
+    EXPECT_TRUE(place.root.isEmpty());
+    EXPECT_TRUE(place.name.isEmpty());
+    EXPECT_FALSE(place.server);
+    EXPECT_LT(clock.elapsed(), 1000) << "the mount was waited for";
+    gate->release();
+    QDeadlineTimer limit(15000);
+    while (Workers::unanswered(dir.path()) && !limit.hasExpired()) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        QThread::msleep(5);
+    }
+    ASSERT_FALSE(Workers::unanswered(dir.path()));
+    EXPECT_TRUE(taken.gone());
 }
