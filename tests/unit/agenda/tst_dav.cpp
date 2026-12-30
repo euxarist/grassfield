@@ -1,7 +1,10 @@
-// The answers of a calendar server (apps/agenda/src/dav.cpp), and where a password may go (web.cpp): ADR-0113, section 4.
+// The answers of a calendar server (apps/agenda/src/dav.cpp), where a password may go (web.cpp; ADR-0113, section 4), and the accounts' file
+// (state.cpp).
 #include "dav.h"
+#include "state.h"
 #include "web.h"
 
+#include <QTemporaryDir>
 #include <gtest/gtest.h>
 
 static void PrintTo(const QString &s, std::ostream *out)
@@ -33,6 +36,11 @@ TEST(Dav, Who)
                                       "<status>HTTP/1.1 200 OK</status></propstat></response>"), &r));
     EXPECT_EQ(r.at(0).home, QStringLiteral("https://p12-caldav.icloud.com:443/123/calendars/"));
     EXPECT_EQ(r.at(0).me, (QStringList{QStringLiteral("ewa@example.test"), QStringLiteral("/123/principal/")}));
+    // What is too long for an address of a person is none.
+    r.clear();
+    ASSERT_TRUE(dav::read(multistatus("<response><href>/</href><propstat><prop><C:calendar-user-address-set><href>mailto:" + QByteArray(255, 'a') + "</href><href>mailto:" + QByteArray(254, 'b')
+                                      + "</href></C:calendar-user-address-set></prop><status>HTTP/1.1 200 OK</status></propstat></response>"), &r));
+    EXPECT_EQ(r.at(0).me, QStringList{QString(254, QLatin1Char('b'))});
 }
 
 TEST(Dav, Calendars)
@@ -77,6 +85,29 @@ TEST(Dav, Questions)
     EXPECT_TRUE(data.contains("<d:href>/a%20b/&lt;&amp;&gt;.ics</d:href>")) << data.constData();
     EXPECT_TRUE(data.contains("<c:calendar-multiget xmlns:")) << data.constData();
     EXPECT_TRUE(dav::askObjects(QDate(2026, 12, 23), QDate(2027, 2, 28)).contains("start=\"20261223T000000Z\" end=\"20270228T000000Z\""));
+}
+
+TEST(State, HasRoomForEveryAccount)
+{
+    // As many as there may be, each with all that its server may say of it: one does not take the place of another.
+    const QTemporaryDir dir;
+    qputenv("GRASSFIELD_STATE_HOME", dir.path().toUtf8());
+    const QString address(4096, QLatin1Char('x'));
+    ASSERT_TRUE(updateState([&address](State &state) {
+        for (int i = 0; i < kMostAccounts; ++i) {
+            Account a;
+            a.id = QStringLiteral("a%1").arg(i);
+            a.address = a.home = address;
+            for (int j = 0; j < 20; ++j)
+                a.me << QString(254, QChar(1));
+            for (int j = 0; j < kMostCalendars; ++j)
+                a.calendars << Calendar{QStringLiteral("c%1").arg(j), QString(100, QChar(0x65e5)), address, true};
+            state.accounts << a;
+        }
+    }));
+    EXPECT_EQ(readState().accounts.size(), kMostAccounts);
+    EXPECT_EQ(readState().accounts.last().calendars.size(), kMostCalendars);
+    qunsetenv("GRASSFIELD_STATE_HOME");
 }
 
 TEST(Web, WhereAPasswordGoes)

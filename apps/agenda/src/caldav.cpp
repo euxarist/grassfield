@@ -30,6 +30,12 @@ Web::Said ask(Web &web, const QByteArray &verb, const QUrl &url, int depth, cons
     return dav::read(answer.body, responses) ? Web::Said::Ok : responses->size() >= dav::kMostResponses ? Web::Said::TooLarge : Web::Said::NotOne;
 }
 
+// The addresses that an account keeps are of a size to keep.
+bool isShort(const QUrl &url)
+{
+    return url.toEncoded().size() <= 4096;
+}
+
 } // namespace
 
 Web::Said discover(Web &web, const QUrl &given, QUrl *home, QStringList *me)
@@ -61,7 +67,7 @@ Web::Said discover(Web &web, const QUrl &given, QUrl *home, QStringList *me)
         *me = who.me;
         if (!who.home.isEmpty()) {
             *home = url.resolved(QUrl(who.home));
-            return mayCarry(given, *home) ? Web::Said::Ok : Web::Said::Gone;
+            return mayCarry(given, *home) && isShort(*home) ? Web::Said::Ok : Web::Said::Gone;
         }
         if (who.calendar) { // the address of one calendar: its own home
             *home = url;
@@ -81,7 +87,7 @@ Web::Said list(Web &web, const QUrl &home, QList<Found> *calendars)
         return said;
     for (const dav::Response &r : std::as_const(responses)) {
         const QUrl href = url.resolved(QUrl(r.href));
-        if (r.calendar && isSameServer(href, url) && calendars->size() < kMostCalendars)
+        if (r.calendar && isSameServer(href, url) && isShort(href) && calendars->size() < kMostCalendars)
             *calendars << Found{href.toString(QUrl::FullyEncoded), plainText(r.name.toUtf8(), 100), r.token.left(1024)};
     }
     return said;

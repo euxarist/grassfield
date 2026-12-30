@@ -462,7 +462,7 @@ QJsonObject show(const QString &account, const QString &calendar, bool on)
 
 QJsonObject refresh(const QString &account, bool asked)
 {
-    bool changed = false;
+    bool changed = false, kept = true;
     const State state = readState();
     for (const Account &a : state.accounts) {
         if (!account.isEmpty() && a.id != account)
@@ -474,12 +474,19 @@ QJsonObject refresh(const QString &account, bool asked)
         const std::unique_ptr<QProcess> one = child::start(QStringList{QStringLiteral("refresh-one"), a.id} + (asked ? QStringList{QStringLiteral("--asked")} : QStringList()));
         if (!one)
             continue;
-        if (const std::optional<QJsonObject> answer = child::answerOf(one.get(), asked ? kAskedMs : kReadMs))
+        if (const std::optional<QJsonObject> answer = child::answerOf(one.get(), asked ? kAskedMs : kReadMs)) {
             changed = changed || answer->value(QLatin1String("changed")).toBool();
-        else // whatever it was reading, it could not
-            updateState([&a](State &s) { save(&s, Reading{QStringLiteral("unreadable"), a, {}, false}); });
+            kept = kept && answer->value(QLatin1String("kept")).toBool();
+        } else { // whatever it was reading, it could not
+            kept = updateState([&a](State &s) { save(&s, Reading{QStringLiteral("unreadable"), a, {}, false}); }) && kept;
+        }
     }
-    return withAccounts({{QStringLiteral("changed"), changed}});
+    QJsonObject answer{{QStringLiteral("changed"), changed}};
+    if (!kept) {
+        answer.insert(QStringLiteral("ok"), false);
+        answer.insert(QStringLiteral("why"), QStringLiteral("disk"));
+    }
+    return withAccounts(answer);
 }
 
 QJsonObject refreshOne(const QString &account, bool asked)
@@ -487,7 +494,7 @@ QJsonObject refreshOne(const QString &account, bool asked)
     State state = readState();
     const Account *found = state.find(account);
     if (!found)
-        return {{QStringLiteral("changed"), false}};
+        return {{QStringLiteral("changed"), false}, {QStringLiteral("kept"), true}};
     const Account a = *found;
     Reading reading{QStringLiteral("unreachable"), a, {}, false};
     if (a.kind == QLatin1String("file")) {
@@ -503,7 +510,7 @@ QJsonObject refreshOne(const QString &account, bool asked)
     }
     bool saved = false;
     const bool written = updateState([&](State &s) { saved = save(&s, reading); });
-    return {{QStringLiteral("changed"), written && saved && reading.changed}};
+    return {{QStringLiteral("changed"), written && saved && reading.changed}, {QStringLiteral("kept"), written}};
 }
 
 QJsonObject events(const QDate &from, int days)

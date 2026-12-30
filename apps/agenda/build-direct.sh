@@ -30,7 +30,7 @@ if ((tests)); then
   name=agenda-unit-tests
   packages=(Qt6Core Qt6Network libical)
   libs=(-lgtest -lgtest_main -pthread)
-  sources=("$root"/tests/unit/agenda/*.cpp "$here"/src/{caldav,dav,expand,ical,web}.cpp)
+  sources=("$root"/tests/unit/agenda/*.cpp "$here"/src/{caldav,dav,expand,ical,state,web}.cpp)
 fi
 objects=$(mktemp -d)
 trap 'rm -rf "$objects"' EXIT

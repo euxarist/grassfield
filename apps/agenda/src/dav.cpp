@@ -10,6 +10,7 @@ namespace {
 const QLatin1String kDav("DAV:");
 const QLatin1String kCal("urn:ietf:params:xml:ns:caldav");
 const QLatin1String kCs("http://calendarserver.org/ns/");
+constexpr qsizetype kMostAddress = 254; // characters of a person's address
 
 QByteArray propfind(const char *properties)
 {
@@ -48,8 +49,10 @@ void readProperty(QXmlStreamReader &x, Response *r, bool *eventsSaid, bool *even
     } else if (is(x, kCal, "calendar-home-set")) {
         r->home = hrefs(x).value(0);
     } else if (is(x, kCal, "calendar-user-address-set")) {
-        for (const QString &one : hrefs(x))
-            r->me << one.toLower().remove(QStringLiteral("mailto:"));
+        for (const QString &one : hrefs(x)) {
+            if (const QString address = one.toLower().remove(QStringLiteral("mailto:")); address.size() <= kMostAddress)
+                r->me << address;
+        }
     } else if (is(x, kDav, "resourcetype")) {
         while (x.readNextStartElement()) {
             r->calendar = r->calendar || is(x, kCal, "calendar");

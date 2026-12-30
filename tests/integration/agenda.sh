@@ -311,6 +311,14 @@ touch "$t/one/release2"
 wait "$refreshing"
 is "the answer to it does not count once there is a new one" "$(jq -r .account.state "$t/new") $(jq -r '.accounts[1].state' "$t/held") $(state state 1)" "ok ok ok"
 
+echo "saving"
+event "$t/last.ics" z "Last, not saved" "$(day tomorrow)T130000Z"
+is "when nothing can be written, that is said" "$(trap '' XFSZ; ulimit -f 0; agenda refresh | jq -c '[.ok, .why, .changed]')" '[false,"disk",false]'
+is "the events stay, and are read the next time" "$(titles 2 | grep -c "Last moved") $(agenda refresh | jq -c '[.ok, .changed]') $(titles 2 | grep -c "not saved")" '1 [null,true] 1'
+echo long >"$t/one/mode"
+is "a server that says too much of itself" "$(agenda add <<<"{\"id\":\"$id\",\"password\":\"right\"}" | jq -r .account.state) $(($(stat -c %s "$home/agenda/accounts.json") < 20000))" "ok 1"
+: >"$t/one/mode"
+
 echo "an account has its size"
 for n in 1 2 3 4; do
   for i in $(seq 90); do printf 'BEGIN:VEVENT\r\nUID:%s-%s\r\nDTSTART:%sT100000Z\r\nSUMMARY:%060000d\r\nEND:VEVENT\r\n' "$n" "$i" "$(day tomorrow)" 0; done >"$t/x"
