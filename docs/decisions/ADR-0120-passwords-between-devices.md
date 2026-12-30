@@ -43,7 +43,7 @@ The owner asked for "synchronisation between devices" with the password manager.
 | Entries of the recycle bin, templates, and those whose fields refer to others (`{REF:…}`) | Not brought here, kept as they are | No browser could fill them |
 | A login deleted here whose entry has notes, attachments or fields of its own | To the file's recycle bin | More would be lost than was deleted |
 | Another program's copies left by a conflict | Brought in like another device's changes, then moved to the Trash; at most 20 | They are what the person would otherwise merge by hand; the Trash because it is theirs |
-| The time of a change made elsewhere | A change on one side only goes to the other, whatever its date; the dates decide only when both sides changed | See "Consequences" |
+| The time of a change made elsewhere | A change on one side goes to the other; the dates decide when both sides changed, and when the file's entry is older than it was: then an old copy came back, and the Vault's stays | See "Consequences" |
 | Turning it off | The file stays, its password leaves the Vault | Other devices use it |
 | A network share | Used like any folder, bounded in time | It is one of the ways people carry files |
 
@@ -55,6 +55,6 @@ The owner asked for "synchronisation between devices" with the password manager.
 - **When both sides changed, the dates decide**, and they are the devices' clocks. A device whose clock is an hour fast wins against a change made elsewhere in that hour; the version that lost is in the entry's history, in the file. Nothing is lost, and nothing
   here can tell that it was wrong.
 - A password that was changed on another device is in the Vault after the next run, a quarter of an hour later at most with the session open; Sanaga reads the Vault each time it fills.
-- An old version of the file put back by hand looks like deletions and older dates: what was changed since stays, and many deletions at once are asked.
+- An old version of the file put back, by hand or by whoever carries it, changes no password here: its dates are older than those known. A login that was deleted since comes back with it.
 - grassfield-desktop links zlib, which qt6-base already brings.
 - Not here: the passkeys between devices, sharing with somebody, one-time codes, a file on the phone's side (it is KeePassDX's, KeePassium's or Strongbox's).

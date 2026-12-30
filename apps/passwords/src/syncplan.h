@@ -80,6 +80,7 @@ private:
         FileLogin login;
         bool itemMoved = true; // changed since the last time, or never met
         bool entryMoved = true;
+        qint64 known = 0; // the date the entry had then
     };
 
     void send(const Meeting &meeting, const QByteArray &secret);

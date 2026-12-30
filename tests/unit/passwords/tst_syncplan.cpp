@@ -165,6 +165,22 @@ TEST_F(SyncPlanTest, WhatWasDeleted)
     EXPECT_EQ(done->removed, 2);
 }
 
+// Whoever carries the file puts back the one of last week, whole and with the right password: what it says is older than what was known.
+TEST_F(SyncPlanTest, AFileFromBeforeChangesNothingHere)
+{
+    const QString there = put("https://a.example", "ana", "last week's", 100), also = put("https://b.example", "ana", "last week's too", 100);
+    const auto done = plan({login("1", "https://a.example", "ana", 410), login("2", "https://b.example", "ana", 450)}, {{s("1"), "today's"}, {s("2"), "just changed"}},
+                           {{there, s("1"), 410, 400}, {also, s("2"), 410, 400}});
+    EXPECT_TRUE(done->writes.isEmpty());
+    EXPECT_EQ(done->sent, 2);
+    EXPECT_EQ(kdbx::field(*at(there), kdbx::kPassword), "today's");
+    EXPECT_EQ(kdbx::field(*at(also), kdbx::kPassword), "just changed");
+    EXPECT_GE(changedAt(*at(there)), 400) << "the other devices do not take it for an old one";
+    // What it said is in the history, in case it was a wish.
+    ASSERT_NE(at(there)->child(L("History")), nullptr);
+    EXPECT_EQ(kdbx::field(*at(there)->child(L("History"))->children.at(0), kdbx::kPassword), "last week's");
+}
+
 // Most of them at once: nobody deletes so, and a keyring made again looks like it.
 TEST_F(SyncPlanTest, MostOfThemAtOnce)
 {

@@ -118,7 +118,9 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 
 | What changed since | What happens |
 |---|---|
-| One side | The other side gets it, whatever the dates say. The version replaced goes to the entry's history, in the file |
+| The Vault only | The file gets it. The version replaced goes to the entry's history, in the file |
+| The file only, with a later date than the one known | The Vault gets it |
+| The file only, with an earlier date (a copy of the file from before was put back, by hand or by whoever carries it) | The Vault keeps its own and the file gets it again; the older version goes to the history |
 | Both, the same password | Nothing |
 | Both, another password | The later date wins, the other version goes to the entry's history. The same second: the file's wins |
 | Nothing known, the same site, user name and profile | One login: as above |
@@ -126,10 +128,11 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 | Deleted in one place, unchanged in the other | Deleted there too: `DeletedObjects` in the file; its recycle bin when the entry holds more than a login (notes, attachments, other fields) and the file has one |
 | Deleted in one place, changed in the other | It stays, and comes back |
 | Missing from the file without a trace of a deletion (an older copy was put back) | It is added again |
+| Deleted on both sides, and there again in the file (an older copy was put back) | It comes back: delete it again |
 | More than five gone at once, and more than half of what both had | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too |
 | A user name changed here | The same entry, with its new name |
 
-A clock that is wrong matters only when both sides changed: the device whose clock is ahead wins, and what it replaced is in the history. What this app writes is always dated later than the version it replaces.
+A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by a device whose clock is behind the date known is taken for an older copy. In both cases what lost is in the history. What this app writes is always dated later than the version it replaces.
 
 **Copies left by a conflict.** `name.sync-conflict-….kdbx` (Syncthing), `name (… conflicted copy …).kdbx` (Nextcloud, Dropbox) and `name_conflict-….kdbx` (ownCloud), beside the file, 20 at most: each is brought in like another device's changes, then moved to the
 Trash once the file is written. One that cannot go there is remembered and not brought in twice. One with another password stays, and the window says so.

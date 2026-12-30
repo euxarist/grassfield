@@ -296,6 +296,35 @@ TEST_F(SyncTest, TheCopiesOfTheProgramsThatCarryIt)
     EXPECT_TRUE(QFileInfo::exists(dir.filePath(s("cloud/Passwords.sync-conflict-20260103-030405-ABCDEFG.kdbx"))));
 }
 
+// Whoever carries the file has the ones of before too, each whole and with the right code.
+TEST_F(SyncTest, AnOldFilePutBack)
+{
+    const auto one = device("one"), two = device("two");
+    one->login("https://a.example", "ana", "last week's");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray old = bytes(file);
+    one->login("https://a.example", "ana", "today's");
+    one->login("https://b.example", "ana", "new");
+    EXPECT_EQ(one->go().sent, 2);
+    EXPECT_EQ(two->go().received, 2);
+    {
+        QFile out(file);
+        ASSERT_TRUE(out.open(QIODevice::WriteOnly));
+        out.write(old);
+    }
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("today's")}, {s("https://b.example ana"), s("new")}};
+    EXPECT_EQ(two->go().received, 0);
+    EXPECT_EQ(one->go().received, 0);
+    EXPECT_EQ(two->go().sent, 0);
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
+    elsewhere(file, [](kdbx::File &in) {
+        for (const kdbx::Place &place : kdbx::places(in))
+            EXPECT_NE(kdbx::field(*place.entry, kdbx::kPassword), "last week's");
+    });
+}
+
 TEST_F(SyncTest, WhatAnotherAppPutThereStays)
 {
     const auto one = device("one");

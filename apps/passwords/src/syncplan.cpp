@@ -96,7 +96,7 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             const Meeting meeting{free.take(pair.item), logins.take(pair.uuid)};
             const bool itemMoved = meeting.item.changed != pair.itemChanged, entryMoved = meeting.login.changed != pair.entryChanged;
             if (itemMoved || entryMoved)
-                m_meetings.append({meeting.item, meeting.login, itemMoved, entryMoved});
+                m_meetings.append({meeting.item, meeting.login, itemMoved, entryMoved, pair.entryChanged});
             else
                 settled.append(pair);
         } else if (item && there.contains(pair.uuid)) {
@@ -187,7 +187,8 @@ void SyncPlan::run(const QHash<QString, QByteArray> &secrets)
         const bool newer = item.changed > login.changed;
         if (*secret == kdbx::field(*login.entry, kdbx::kPassword) && keyOf(item) == keyOf(login))
             settled.append({login.uuid, item.id, item.changed, login.changed});
-        else if (meeting.itemMoved && (!meeting.entryMoved || newer))
+        // An entry that is older than it was: a copy of the file from before came back, and is no change that somebody made.
+        else if (login.changed < meeting.known || (meeting.itemMoved && (!meeting.entryMoved || newer)))
             send(meeting, *secret);
         else
             receive(meeting, *secret, meeting.itemMoved);
@@ -241,7 +242,7 @@ void SyncPlan::send(const Meeting &meeting, const QByteArray &secret)
     if (item.profile != meeting.login.profile)
         kdbx::setField(entry, kdbx::kProfile, item.profile.toUtf8());
     // Later than the version it replaces, whatever this computer's clock says: the other programs keep the later one.
-    const qint64 when = std::max(item.changed, meeting.login.changed + 1);
+    const qint64 when = std::max({item.changed, meeting.login.changed + 1, meeting.known});
     kdbx::setChanged(entry, when);
     waiting.append({meeting.login.uuid, item.id, item.changed, when});
     fileChanged = true;
