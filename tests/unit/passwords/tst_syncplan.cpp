@@ -546,6 +546,29 @@ TEST_F(SyncPlanTest, MostOfThemAtOnce)
     EXPECT_EQ(kdbx::places(*file).size(), 10);
 }
 
+// What is on neither side is not among those that both had: seven of eight are most of them, whatever else is known.
+TEST_F(SyncPlanTest, MostOfThemBesideWhatIsNowhere)
+{
+    for (const bool asked : {false, true}) {
+        SetUp();
+        QList<Pair> pairs;
+        QList<Entry> items;
+        for (int i = 0; i < 8; ++i) {
+            const QString id = QString::number(i);
+            const QByteArray site = "https://s" + QByteArray::number(i) + ".example";
+            pairs.append({put(site.constData(), "ana", "x", 100), id, 100, 100});
+            items.append(login(qPrintable(id), site.constData(), "ana", 100));
+        }
+        for (int i = 0; i < 6; ++i)
+            pairs.append({QStringLiteral("AAAAAAAAAAAAAAAAAAAA%1A==").arg(i), QStringLiteral("nowhere %1").arg(i), 100, 100, 0, 0, asked});
+        for (int i = 1; i < 8; ++i)
+            kdbx::removeEntry(*file, kdbx::places(*file).at(1), 101);
+        const auto done = plan(items, {}, pairs);
+        EXPECT_EQ(done->goneFromFile, 7) << asked;
+        EXPECT_TRUE(done->writes.isEmpty()) << asked;
+    }
+}
+
 // The keyring of an earlier day: what is missing is what was made since. Nothing else tells it from logins that were deleted, so it is asked, however few they
 // are beside the others.
 TEST_F(SyncPlanTest, AVaultThatLacksWhatWasMadeSince)
@@ -591,8 +614,11 @@ TEST_F(SyncPlanTest, AVaultThatLacksWhatWasMadeSince)
     // Another login that was saved, or changed, before the next run says nothing of the others.
     asks(*with(40, [](int i) { return i < 38; }, [&](QList<Entry> &items) { items.append(login("new", "https://new.example", "ana", 900, "", 900)); }), 2);
     asks(*with(40, [](int i) { return i < 38; }, [&](QList<Entry> &items) { items[0] = login("0", "https://s0.example", "ana", 900, "", 100); }), 2);
-    // Five that somebody deleted, one of them older than something that is left; and the last one that was made.
-    deletes(*with(40, [](int i) { return i != 3 && i < 36; }), 5);
+    // Somebody deleted an older one as well, in such a keyring, before the next run: that one says nothing of the others.
+    asks(*with(40, [](int i) { return i != 3 && i < 38; }), 3);
+    asks(*with(40, [](int i) { return i != 3 && i < 36; }), 5);
+    // Five that somebody deleted, all but one of them older than something that is left; and the last one that was made.
+    deletes(*with(40, [](int i) { return i % 10 != 3 && i < 39; }), 5);
     deletes(*with(40, [](int i) { return i < 39; }), 1);
     // One whose item is older than the one that was known: the same keyring put back a second time, after the first time was put right.
     asks(*with(40, [](int i) { return i < 39; }, [](QList<Entry> &items) { items[7] = login("again", "https://s7.example", "ana", 90, "", 90); }), 1);
@@ -609,6 +635,21 @@ TEST_F(SyncPlanTest, AVaultThatLacksWhatWasMadeSince)
     const auto done = with(40, [](int i) { return i < 38; }, {}, SyncPlan::Gone::Ask, folded);
     EXPECT_EQ(done->goneFromVault, 1);
     EXPECT_EQ(done->removed, 0);
+    // What waits because it is nowhere counts too, until the answer that brings it back: five of them, or two that were made last, or one beside another such one.
+    const auto beside = [](int count, qint64 made) {
+        return [count, made](QList<Pair> &pairs) {
+            for (int i = 0; i < count; ++i)
+                pairs.append({QStringLiteral("AAAAAAAAAAAAAAAAAAAA%1A==").arg(i), QStringLiteral("nowhere %1").arg(i), made, made, made, made, true});
+        };
+    };
+    const auto older = [](int i) { return i != 3; };
+    const auto last = [](int i) { return i < 39; };
+    asks(*with(40, older, {}, SyncPlan::Gone::Ask, beside(5, 90)), 1);
+    deletes(*with(40, older, {}, SyncPlan::Gone::Ask, beside(4, 90)), 1);
+    asks(*with(40, older, {}, SyncPlan::Gone::Ask, beside(2, 900)), 1);
+    deletes(*with(40, older, {}, SyncPlan::Gone::Ask, beside(1, 900)), 1);
+    asks(*with(40, last, {}, SyncPlan::Gone::Ask, beside(1, 900)), 1);
+    EXPECT_EQ(with(40, last, {}, SyncPlan::Gone::Restore, beside(1, 900))->letGo.size(), 1);
     // The answer.
     deletes(*with(40, [](int i) { return i < 20; }, {}, SyncPlan::Gone::Delete), 20);
     EXPECT_EQ(kdbx::places(*file).size(), 20);
