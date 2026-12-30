@@ -7,6 +7,8 @@ import "Registry.js" as Data
 // id is not listed here is dropped when widgets.json is read. Manifest data lives in Registry.js
 // (mirroring builtin/<id>/manifest.json), the component of each id here.
 QtObject {
+    id: registry
+
     readonly property var manifests: Data.MANIFESTS
 
     function manifest(id: string): var {
@@ -16,6 +18,53 @@ QtObject {
     function sizesOf(id: string): var {
         const m = Data.find(id);
         return m ? m.sizes : [];
+    }
+
+    // An update installed under a running session replaces the widgets' files (stability audit of 2026-12-30, ST-L08). A widget
+    // first shown afterwards (WidgetHost's Loader, by its file) would be read from the new tree into this older process. keep()
+    // compiles each widget once and holds it: a later load of the same file then gets what the shell started with, its types
+    // and scripts included (verified on Quickshell 0.3.2). Called at the shell's start (Widgets.qml); one file per keepMs, so
+    // that no frame waits for the six. Each file is named in full: tests/security/security_process_scan.py reads no other source.
+    readonly property int keepMs: 100
+    property var kept: []
+    function keep(): void {
+        if (kept.length === 0)
+            keeper.start();
+    }
+    function keepNext(): bool {
+        let made = null;
+        switch (kept.length) {
+        case 0:
+            made = Qt.createComponent(Qt.resolvedUrl("builtin/clock/Clock.qml"));
+            break;
+        case 1:
+            made = Qt.createComponent(Qt.resolvedUrl("builtin/calendar/Calendar.qml"));
+            break;
+        case 2:
+            made = Qt.createComponent(Qt.resolvedUrl("builtin/battery/Battery.qml"));
+            break;
+        case 3:
+            made = Qt.createComponent(Qt.resolvedUrl("builtin/nowplaying/NowPlaying.qml"));
+            break;
+        case 4:
+            made = Qt.createComponent(Qt.resolvedUrl("builtin/system/System.qml"));
+            break;
+        case 5:
+            made = Qt.createComponent(Qt.resolvedUrl("builtin/weather/Weather.qml"));
+            break;
+        default:
+            return false;
+        }
+        kept = kept.concat([made]);
+        return true;
+    }
+    readonly property Timer keeper: Timer {
+        interval: registry.keepMs
+        repeat: true
+        onTriggered: {
+            if (!registry.keepNext())
+                registry.keeper.stop();
+        }
     }
 
     // The widget component of a registered id; "" for an unknown one.

@@ -693,6 +693,42 @@ function parseMoveWindowV2(data) {
     return address !== "" && workspace !== "" ? {address: address, workspace: workspace} : null;
 }
 
+// Hyprland's window objects by their foreign-toplevel handle (`wayland`), the first of the list for each handle: what
+// Compositor.hyprlandToplevel looks a window up in instead of walking Hyprland's list for every window of every list (stability
+// audit of 2026-12-30, ST-C10). Read inside a binding, so it is made again when the list or a handle changes.
+function handleIndex(all) {
+    const index = new Map();
+    const list = all || [];
+    for (let i = 0; i < list.length; i++) {
+        const handle = list[i] ? list[i].wayland : null;
+        if (handle && !index.has(handle))
+            index.set(handle, list[i]);
+    }
+    return index;
+}
+
+// The window object of `handle` in a handleIndex, or null: believed only while that object still names this handle (one that
+// left, or changed hands since the index was made, is not), so a caller that gets null looks for it the long way.
+function byHandle(index, handle) {
+    if (!index || !handle)
+        return null;
+    const known = index.get(handle);
+    return known && known.wayland === handle ? known : null;
+}
+
+// The `type` of a `grassfield` raw event's payload, "" for anything that is not a gfc/1 message with one. Compositor reads it
+// once and runs the one parser of that type (minimizeRequestAddress below, WindowTiling's), which checks the message whole.
+function eventType(data) {
+    let msg = null;
+    try {
+        msg = JSON.parse(data);
+    } catch (e) {
+        return "";
+    }
+    const type = msg && msg.v === "gfc/1" ? msg.type : "";
+    return typeof type === "string" ? type : "";
+}
+
 // Parses a `grassfield` raw event payload; returns the validated address of a minimize-request, or "".
 function minimizeRequestAddress(data) {
     let msg = null;

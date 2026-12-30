@@ -70,6 +70,15 @@ class Service:
         except queue.Empty:
             return None
 
+    def asked_for(self, kind, seconds=5):
+        """The next line of this type; the ones before it (the lock, a clipboard that changed) are passed over."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            line = self.asked(max(0.05, end - time.monotonic()))
+            if line and line.get("type") == kind:
+                return line
+        return None
+
     def silent(self, seconds=0.5):
         time.sleep(seconds)
         return self.lines.empty()
@@ -273,7 +282,64 @@ def main():
         check("on again: it comes back by itself", again.asked() == {"type": "hello", "v": "connect/1"})
         again.state(device(PHONE, "Pixel 9"))
         seen("with its devices", lambda s: len(s["devices"]) == 1)
+
+        # Stability audit ST-C12. A service that is there and does not answer: what waits for it is answered here, as when the service
+        # goes away, and a late answer changes nothing.
+        def answers(kind):
+            return [line.split("ANSWER " + kind + " ", 1)[1].strip() for line in list(log) if "ANSWER " + kind + " " in line]
+
+        def answered(name, kind, wanted, seconds=10):
+            end = time.monotonic() + seconds
+            while time.monotonic() < end and not answers(kind):
+                time.sleep(0.02)
+            check(name, answers(kind) == [wanted], answers(kind))
+
+        again.send(type="state", v="connect/1", devices=[device(PHONE, "Pixel 9")], callers=[{"phone": "AA:BB:CC:DD:EE:FF", "name": "Pixel 9"}])
+        time.sleep(0.3)
+        do("limit", 2)
+        do("people", "anna")
+        ask = again.asked_for("people")
+        check("people are asked for", ask and ask["words"] == "anna" and ask["seq"] > 0, ask)
+        ask = ask or {"seq": 0}
+        do("page", PHONE, "https://example.org/")
+        page = again.asked_for("page")
+        check("a page is sent", page and page["device"] == PHONE and page["seq"] > 0, page)
+        page = page or {"seq": 0}
+        check("nothing is answered before its time", answers("people") == [] and answers("page") == [], answers("people") + answers("page"))
+        answered("no answer to people: nobody, after its time", "people", "[]")
+        answered("no answer to a page: it failed", "page", '"failed"')
+        again.send(type="people", seq=ask["seq"], people=[{"name": "Anna", "number": "+33123456789", "phone": "AA:BB:CC:DD:EE:FF"}])
+        again.send(type="answer", seq=page["seq"], error="")
+        time.sleep(0.5)
+        check("an answer that comes after it changes nothing", answers("people") == ["[]"] and answers("page") == ['"failed"'], answers("people") + answers("page"))
+        # An answer in time is passed on as before.
+        do("limit", 30)
+        do("page", PHONE, "https://example.org/2")
+        page = again.asked_for("page")
+        check("another page is sent", page is not None)
+        again.send(type="answer", seq=page["seq"] if page else 0, error="")
+        end = time.monotonic() + 5
+        while time.monotonic() < end and len(answers("page")) < 2:
+            time.sleep(0.02)
+        check("an answer in time is passed on", answers("page") == ['"failed"', '""'], answers("page"))
+
+        # The link is lost while the service says it is there (its file stays: the service was killed and is back, or it turned this
+        # shell away because it still held the one before): the shell comes back by itself.
+        again.shell.shutdown(socket.SHUT_RDWR)
+        again.shell.close()
+        seen("the link is lost", lambda s: not s["connected"] and s["devices"] == [])
+        again.server.settimeout(15)
+        try:
+            again.shell = again.server.accept()[0]
+            threading.Thread(target=again.read, args=(again.shell,), daemon=True).start()
+            back = again.asked_for("hello")
+            check("a lost link is made again while the service is there", back == {"type": "hello", "v": "connect/1"}, back)
+            again.state(device(PHONE, "Pixel 9"))
+            seen("with its devices again", lambda s: s["connected"] and len(s["devices"]) == 1)
+        except socket.timeout:
+            check("a lost link is made again while the service is there", False, "no connection in 15 s")
         again.stop()
+        got = seen("and once the service says it is gone, nothing is tried", lambda s: not s["connected"])
         do("quit")
         qs.wait(10)
         for line in log:

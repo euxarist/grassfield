@@ -101,6 +101,9 @@ When it runs (shell)
 - U7. `updates.automaticCheck` (bool, default true; schema-generated, ADR-0020): 10 min after the session starts, then every
   6 h, skipped while the shell's connectivity says offline or metered, or while the computer runs on its battery at 30 % or
   less (ADR-0050 6: checked again when it is plugged in; a computer with no battery, or whose power is unknown, checks).
+  The 6 hours are counted by the date, not by the time the computer was awake: the shell's timer waits 30 min at most and
+  compares the date at its end, so a check that came due while the computer slept is made within 30 min of the wake, and a
+  clock that was set moves nothing for longer (stability audit ST-C14; `SoftwareUpdateLogic.automaticWait`, `automaticDue`).
 - U8. The pane checks when it opens (unless a check finished less than 60 s ago or one is running) and on "Check Now"
   (fr « Vérifier maintenant »), whatever U7 says.
 - U9. `omarchy-shell -q omarchy.system-update refresh|clear` (called by `omarchy update`, under its lock) reaches
@@ -289,6 +292,9 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   2. After a login without it, the notice names the cause and builds it on a click; it is loaded into the session at once, with no log out. It
      also says how to close and minimize meanwhile (Super+W, Super+M: they need no title bar). The shell waits 3 s for the tool, then shows a
      plain notice; an answer that comes later replaces it.
+     When the extension is built for this Hyprland and was left out because the compositor crashed in it (`--status` adds `reason=crashed`;
+     `docs/specs/security.md`, "A compositor that crashes"), the notice is "Window extension turned off" and a click loads it into the session;
+     the result says "Window extension turned on".
   3. The build has all it needs: hyprwayland-scanner and wayland-protocols come with grassfield-compositor, the compiler with Omarchy. When it
      fails all the same, the notice opens Settings > Windows, which installs the tools and tries again; no command to type.
 - U28. What needs a person (ADR-0033 s3.6, the prompt table): a pending migration that names `pkexec`, `su`, `run0`, `doas`,

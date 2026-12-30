@@ -55,9 +55,41 @@ Scope {
     // Per output: the pointer (at the edge) or the keyboard revealed the tiers while a window overlaps them.
     property var revealed: ({})
 
-    // The plateaus of `keyboardScreen` have the keyboard (R-8.3): until Escape, a group brought forward or the lock.
+    // The plateaus of `keyboardScreen` have the keyboard (R-8.3): until Escape, a group brought forward or the lock; and, so that
+    // the keyboard of the whole session is never held by tiers nobody is looking at (the stability audit of 2026-12-30, ST-V05),
+    // until a press anywhere else (the window's KeyboardGrab), another surface that takes the keyboard (FocusReturn.surfaceOpened)
+    // or `keyboardIdleMs` without a key.
     property bool keyboardMode: false
     property string keyboardScreen: ""
+    readonly property int keyboardIdleMs: 60000
+
+    onKeyboardModeChanged: {
+        if (keyboardMode)
+            keyboardIdle.restart();
+        else
+            keyboardIdle.stop();
+    }
+
+    // A key was used in keyboard mode: the time without a key starts again.
+    function keyboardUsed(): void {
+        if (keyboardMode)
+            keyboardIdle.restart();
+    }
+
+    Timer {
+        id: keyboardIdle
+        interval: root.keyboardIdleMs
+        onTriggered: root.leaveKeyboardMode()
+    }
+
+    // Another surface takes the keyboard (Search, a menu, the Overview).
+    Connections {
+        target: FocusReturn
+
+        function onSurfaceOpened(name: string): void {
+            root.leaveKeyboardMode();
+        }
+    }
 
     function setRevealed(name: string, value: bool): void {
         if (!!revealed[name] === value)
@@ -260,6 +292,8 @@ Scope {
             readonly property bool pointerOver: boxHover.hovered || tierHovers > 0
 
             function focusTier(index: int): void {
+                // Every key that moves between the tiers comes here.
+                root.keyboardUsed();
                 if (index >= win.presentCount) {
                     if (more.visible)
                         more.forceActiveFocus();
@@ -293,6 +327,14 @@ Scope {
             Region {
                 id: boxRegion
                 item: boxItem
+            }
+
+            // While these plateaus have the keyboard, a press anywhere else ends keyboard mode and goes where it was aimed (the
+            // compositor's focus grab; a press on a tier is the tier's as before).
+            KeyboardGrab {
+                windows: [win]
+                active: win.holdsKeyboard
+                onCleared: root.leaveKeyboardMode()
             }
 
             Region {
@@ -390,6 +432,8 @@ Scope {
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Plateaus")
                 Keys.onEscapePressed: root.leaveKeyboardMode()
+                // A key no tier takes still says that someone is at the keyboard.
+                Keys.onPressed: root.keyboardUsed()
 
                 // The tiers, which slide out to the left with the plugin's thumbnails when they hide (motion.slow, standard
                 // curve) and fade; under Reduce Motion they stay where they are and only fade (at most motion.reducedMax).

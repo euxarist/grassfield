@@ -179,4 +179,12 @@ TestCase {
         verify(panel.indexOf("required property string header") >= 0, "a row draws its group's header");
         compare((search.match(/\n\s*items = /g) || []).length, 1, "the results are set in setResults only");
     }
+
+    // The field takes a query of 1,024 characters at most (the stability audit of 2026-12-30, ST-V04): every key sends the whole
+    // text to each provider.
+    function test_theQueryHasAMaximumLength() {
+        const panel = source("shell/search/SearchPanel.qml");
+        verify(/\n    readonly property int queryMaxLength: 1024\n/.test(panel), "the limit");
+        verify(/SearchField \{\s*id: field\s[^]*?\n                maximumLength: root\.queryMaxLength\n[^]*?onTextChanged:/.test(panel), "the query's field has it");
+    }
 }

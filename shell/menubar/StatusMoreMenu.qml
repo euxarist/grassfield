@@ -27,9 +27,13 @@ PopupMenu {
             const node = nodes.objectAt(i) as TrayMenuNode;
             if (!row.enabled || !it.tray.hasMenu || !node)
                 return Object.assign(row, {tray: it.tray});
-            const own = Logic.clickAction(it.tray, "left") === "activate" ? [{text: qsTr("Open"), tray: it.tray}, {separator: true}] : [];
-            return Object.assign(row, {submenu: own.concat(node.rows)});
+            return Object.assign(row, {submenu: root.lead(it.tray).concat(node.rows)});
         });
+    }
+
+    // The rows before an application's own in its submenu: "Open" and a separator where a click on the icon opens the application.
+    function lead(tray: var): var {
+        return Logic.clickAction(tray, "left") === "activate" ? [{text: qsTr("Open"), tray: tray}, {separator: true}] : [];
     }
 
     function pictureOf(tray: var): string {
@@ -58,7 +62,12 @@ PopupMenu {
 
         delegate: TrayMenuNode {
             required property var modelData
-            handle: modelData.tray !== undefined && modelData.tray !== null && modelData.tray.hasMenu ? modelData.tray.menu : null
+            required property int index
+            readonly property bool own: modelData.tray !== undefined && modelData.tray !== null
+            handle: own && modelData.tray.hasMenu ? modelData.tray.menu : null
+            // Its rows are this row's submenu, after the rows of `lead`: its own submenus are read as that submenu opens them.
+            menu: own && root.openIndex === index ? root.submenuItem as PopupMenu : null
+            offset: own ? root.lead(modelData.tray).length : 0
             onRowsChanged: root.nodesRevision++
         }
     }

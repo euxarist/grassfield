@@ -179,7 +179,11 @@ Singleton {
         relink();
     }
 
-    Component.onCompleted: prepare.running = true
+    Component.onCompleted: {
+        prepare.running = true;
+        // The widgets' files as the shell started with them, whatever an update replaces later (ST-L08, Registry.keep).
+        Registry.keep();
+    }
 
     // The directory and the file get restrictive modes before the first write (FileView cannot set
     // modes and its atomic write keeps the mode of an existing target).

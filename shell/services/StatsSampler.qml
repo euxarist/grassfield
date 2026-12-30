@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -242,12 +243,14 @@ Singleton {
 
     // NVIDIA's card, while the popover is open: one line per sample from a process that stays (a call per sample would start
     // the driver's client each time). It ends by itself before any line without a card, a driver or the program: not tried again.
-    Process {
+    // One that ends after it gave lines is started again (KeptProcess; stability audit of 2026-12-30, ST-C06), as are the two below.
+    KeptProcess {
         id: gpuReader
+        name: "the graphics card reader (nvidia-smi)"
         property bool gotLine: false
         command: ["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,name",
             "--format=csv,noheader,nounits", "--loop-ms=" + Tokens.statsSampleMs]
-        running: root.detailUsers > 0 && !root.gpuAbsent
+        wanted: root.detailUsers > 0 && !root.gpuAbsent
         stdout: SplitParser {
             onRead: data => {
                 // The first card only: a second card's line, in the same sample, would make the graph jump between them.
@@ -270,10 +273,11 @@ Singleton {
     }
 
     // The card's share of each process, from one `nvidia-smi pmon` over the same interval as top, once a card was read.
-    Process {
+    KeptProcess {
         id: pmonReader
+        name: "the graphics card's process reader (nvidia-smi pmon)"
         command: ["nvidia-smi", "pmon", "-s", "u", "-d", String(Tokens.statsProcessSeconds)]
-        running: root.detailUsers > 0 && root.gpu !== null
+        wanted: root.detailUsers > 0 && root.gpu !== null
         stdout: SplitParser {
             onRead: data => {
                 const p = Logic.parsePmon(data);
@@ -289,13 +293,14 @@ Singleton {
     // The processes, measured by top over stats.processSeconds; every row is kept, so the list can be sorted by any column
     // (topBy). top's first frame counts since each process started: it is skipped. Rows are kept from a frame's column header
     // to the next frame.
-    Process {
+    KeptProcess {
         id: topReader
+        name: "the process reader (top)"
         property var rows: []
         property bool inRows: false
         property int frames: 0
         command: ["env", "LC_ALL=C", "top", "-b", "-w", "512", "-o", "%CPU", "-d", String(Tokens.statsProcessSeconds)]
-        running: root.detailUsers > 0
+        wanted: root.detailUsers > 0
         stdout: SplitParser {
             onRead: data => {
                 // A frame's blank line comes glued to the front of the next line: headers are matched after any leading space.

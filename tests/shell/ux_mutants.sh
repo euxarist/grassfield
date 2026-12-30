@@ -79,7 +79,8 @@ try "Apps handler assigns Compositor.activeScreenName" shell/apps/AppsController
 try "Search handler removed" shell/search/Search.qml "function onListChanged(): void {" "function onListChangedUnused(): void {"
 try "SearchPanel null guard reverted" shell/search/SearchPanel.qml 'root.controller.screenName === (modelData ? modelData.name : "")' "root.controller.screenName === modelData.name"
 try "Dock null guard reverted" shell/dock/Dock.qml "root.keyboardMode && win.screen && win.screen.name === root.keyboardScreen" "root.keyboardMode && win.screen.name === root.keyboardScreen"
-try "ScreenChoice.replacement moves state off a live screen" shell/platform/ScreenChoice.js "    if (!gone(current, names))" "    if (gone(current, names))"
+try "ScreenChoice.replacement moves state off a live screen" shell/platform/ScreenChoice.js "    if (!gone(current, live) && " "    if (gone(current, live) && "
+try "ScreenChoice.replacement leaves a state with no display when one is back (ST-V03)" shell/platform/ScreenChoice.js ' && !(current === "" && live.length > 0))' ')'
 
 # ---- Compositor.qml: what it tells the controller (wiring) ---------------------------------------------------------------------------
 try "R1 the dispatches are deferred with Qt.callLater" $C "dispatch: request => root.dispatchRequest(request)" "dispatch: request => Qt.callLater(root.dispatchRequest, request)"
@@ -87,7 +88,7 @@ try "the controller listens to nothing" $C "        eventSource: Hyprland" "    
 try "the focused window is never named" $C "            return focused ? focused.address : \"\";" "            return \"\";"
 try "the current Space is never given" $C "readCurrentWorkspace: () => Hyprland.focusedMonitor && Hyprland.focusedMonitor.activeWorkspace ? Hyprland.focusedMonitor.activeWorkspace.id : 0" "readCurrentWorkspace: () => 0"
 try "the window list is never reported as loaded" $C "readLoaded: () => !!Hyprland.toplevels && Hyprland.toplevels.values.length > 0" "readLoaded: () => false"
-try "the record file gets nothing" $C "                desktopFile.setText(text);" "                desktopFile.setText(\"\");"
+try "the record file gets nothing" $C "                desktopFile.write(text);" "                desktopFile.write(\"\");"
 try "the keyboard is not handed to the desktop" $C "onFocusDesktopRequested: DesktopState.focusRequested()" "onFocusDesktopRequested: root.focusedToplevel"
 try "the screens changing is not forwarded" $C "            showDesktopFlow.screensChanged();" "            root.focusedToplevel;"
 try "the record file read is not forwarded" $C "onLoaded: showDesktopFlow.recordsLoaded(desktopFile.text())" "onLoaded: desktopFile.text()"

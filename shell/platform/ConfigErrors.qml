@@ -69,7 +69,8 @@ Item {
 
     Process {
         id: query
-        command: root.queryCommand
+        // Bounded in time and in size (Logic.bounded).
+        command: Logic.bounded(root.queryCommand)
         stdout: StdioCollector {
             onStreamFinished: root.take(text)
         }

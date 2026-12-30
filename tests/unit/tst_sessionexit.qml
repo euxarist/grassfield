@@ -91,6 +91,45 @@ TestCase {
         verify(blur.length > 0 && !blur.some(p => new RegExp(p).test(ns[1])), "no blur rule matches " + ns[1]);
     }
 
+    // The cover lifts by itself session.exitCoverHoldMs after it came up. Each call started that time again, so a caller that asked
+    // again and again kept an opaque screen over the desktop for good (the stability audit of 2026-12-30, ST-V07). The cover's own
+    // lines (cover, lift, the timer) run here with a short hold: asked every 40 ms, the cover still lifts 200 ms after it came up.
+    function test_theCoverLiftsHoweverOftenItIsAsked() {
+        const cover = source("shell/overlay/ExitCover.qml");
+        const part = re => {
+            const m = re.exec(cover);
+            verify(m !== null, String(re));
+            return m[0].replace(/SessionState\./g, "session.");
+        };
+        const timer = part(/^    Timer \{\s*id: hold[^]*?^    \}$/m);
+        verify(/interval: Tokens\.sessionExitCoverHoldMs/.test(timer));
+        const text = "import QtQuick\nimport Grassfield.Ui\nItem {\nid: root\nproperty bool shown: false\nreadonly property int fadeMs: 1\nproperty int lifts: 0\n"
+            + "onShownChanged: if (!shown) lifts++\n"
+            + "QtObject { id: session; function refuses(what: string): bool { return false; } }\n"
+            + part(/^    function cover\(\): int \{[^]*?^    \}$/m) + "\n" + part(/^    function lift\(\): void \{[^]*?^    \}$/m) + "\n"
+            + timer.replace("interval: Tokens.sessionExitCoverHoldMs", "interval: 200") + "\n}";
+        const rig = Qt.createQmlObject(text, this, "ExitCoverHold");
+        const start = Date.now();
+        verify(rig.cover() > 0);
+        verify(rig.shown);
+        while (rig.lifts === 0 && Date.now() - start < 2000) {
+            wait(40);
+            if (rig.lifts === 0)
+                rig.cover();
+        }
+        compare(rig.lifts, 1, "the cover lifted by itself while it was asked for every 40 ms");
+        verify(Date.now() - start < 1000, "after its one hold (" + (Date.now() - start) + " ms)");
+        verify(!rig.shown);
+        // A later exit covers again, with a hold of its own; the helper's lift ends both.
+        rig.cover();
+        verify(rig.shown);
+        rig.lift();
+        verify(!rig.shown);
+        wait(300);
+        compare(rig.lifts, 2, "a lifted cover's hold does not run on");
+        rig.destroy();
+    }
+
     function test_theHelperCallsWhatTheShellServes() {
         const cover = source("shell/overlay/ExitCover.qml");
         verify(/target: "session"/.test(cover));

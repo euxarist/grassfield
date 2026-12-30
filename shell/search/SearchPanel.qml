@@ -31,6 +31,9 @@ Variants {
     id: root
 
     required property var controller
+    // The most characters of a query: every key sends the whole text to each provider (the stability audit of 2026-12-30, ST-V04:
+    // a long pasted text held the shell; the calculator reads no more either, Calc.js).
+    readonly property int queryMaxLength: 1024
 
     model: Screens.list
 
@@ -701,6 +704,7 @@ Variants {
                 Accessible.description: hows[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
                 focus: true
                 focusRing: false
+                maximumLength: root.queryMaxLength
                 // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.
                 escapeClears: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.

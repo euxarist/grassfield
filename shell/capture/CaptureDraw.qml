@@ -38,8 +38,15 @@ Scope {
 
     // The bar is never in a picture of the screen; the drawing is, but in the ones it is frozen with (it stays over them, and undo
     // would leave its copy behind). The helper takes its picture once both are off the screen (CaptureState.drawingReady).
-    readonly property bool barShown: root.open && CaptureState.phase !== "shooting"
-    readonly property bool sceneShown: root.open && !(root.freezing && CaptureState.phase === "shooting")
+    //
+    // A picture is taken within the time the helper waits for the shell (capture.freezeWaitMs covers it). A "shooting" that lasts
+    // longer is a helper that ended without saying so, its state left behind: `shotOverdue`, and the bar and the drawing come back.
+    // They stayed hidden for as long as that state was there: over every display a surface that holds the pointer and the keyboard,
+    // with nothing on it that says so and Esc as the only way out (the stability audit of 2026-12-30, ST-V06).
+    property bool shotOverdue: false
+    readonly property bool shooting: CaptureState.phase === "shooting" && !root.shotOverdue
+    readonly property bool barShown: root.open && !root.shooting
+    readonly property bool sceneShown: root.open && !(root.freezing && root.shooting)
 
     // The drawing's origin in the compositor's coordinates, as it was when it began: a display that comes or goes moves no line.
     property var origin: ({x: 0, y: 0})
@@ -68,6 +75,13 @@ Scope {
         onTriggered: CaptureState.drawingReady = true
     }
 
+    Timer {
+        id: shotPatience
+        interval: Tokens.captureFreezeWaitMs
+        running: root.open && CaptureState.phase === "shooting"
+        onTriggered: root.shotOverdue = true
+    }
+
     Connections {
         target: SessionState
 
@@ -87,6 +101,11 @@ Scope {
 
         function onStateChanged(): void {
             root.follow();
+        }
+
+        function onPhaseChanged(): void {
+            if (CaptureState.phase !== "shooting")
+                root.shotOverdue = false;
         }
     }
 

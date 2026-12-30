@@ -189,6 +189,19 @@ TestCase {
         verify(saver.indexOf("macOS") < 0 && source("shell/saver/SaverModel.js").indexOf("macOS") < 0, "no macOS justification left");
     }
 
+    // The saver's surfaces hold the keyboard (Exclusive) while it shows. They give it back first and unmap a moment later, as every
+    // such surface does (KeyboardRelease): unmapped in the same turn, they left the compositor with no keyboard focus at all (the
+    // stability audit of 2026-12-30, ST-V02). The saver itself is gone at once, and the held surface takes no click.
+    function test_theSurfaceGivesTheKeyboardBackBeforeItUnmaps() {
+        const saver = source("shell/saver/Saver.qml");
+        verify(saver.indexOf("WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None") >= 0, "the keyboard follows `shown`");
+        verify(/^ *visible: release\.mapped$/m.test(saver), "the surface is mapped by its KeyboardRelease");
+        verify(!/PanelWindow \{[^]*?^ {12}visible: root\.shown$/m.test(saver), "never unmapped in the turn it gives the keyboard back");
+        verify(/KeyboardRelease \{\s*id: release\s*shown: root\.shown\s/.test(saver), "the hold follows `shown`");
+        verify(/mask: root\.shown \? null : passThrough/.test(saver) && /Region \{\s*id: passThrough\s*\}/.test(saver), "the held surface lets clicks through");
+        verify(/SaverView \{\s*id: view\s*anchors\.fill: parent\s*(\/\/[^\n]*\s*)*visible: root\.shown\s/.test(saver), "the saver is gone at once on input");
+    }
+
     // Banners wait while the saver shows: no sender or preview on an unattended screen; nothing is dropped.
     function test_bannersWaitWhileTheSaverShows() {
         const shell = source("shell/shell.qml");

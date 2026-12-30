@@ -101,8 +101,10 @@ Singleton {
         }
     }
 
-    Process {
-        running: root.wanted
+    // Kept (stability audit of 2026-12-30, ST-C06): a reader that ends is started again, and the panel follows the sensor again.
+    KeptProcess {
+        name: "the orientation reader (monitor-sensor)"
+        wanted: root.wanted
         command: ["monitor-sensor", "--accel"]
         stdout: SplitParser {
             onRead: line => {

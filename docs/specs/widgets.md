@@ -25,7 +25,7 @@ A widget is a QML component in `shell/widgets/builtin/<id>/` plus `manifest.json
 Permissions describe what data the widget reads; the host does not enforce them in v1 (all widgets are first-party and reviewed). They are shown to the user once third-party widgets exist.
 
 ### Registry
-v1 loads ONLY the widgets listed in the static registry `shell/widgets/Registry.js` (manifests, mirrored from the `manifest.json` files; `tests/unit/tst_widgets.qml` fails if they differ) and `Registry.qml` (component per id). A placement whose id is not in the registry is dropped when `widgets.json` is read. Nothing is discovered from disk at run time.
+v1 loads ONLY the widgets listed in the static registry `shell/widgets/Registry.js` (manifests, mirrored from the `manifest.json` files; `tests/unit/tst_widgets.qml` fails if they differ) and `Registry.qml` (component per id). A placement whose id is not in the registry is dropped when `widgets.json` is read. Nothing is discovered from disk at run time. The registry compiles each widget once when the shell starts, off the GUI thread, and holds it (`Registry.keep()`, called by the widgets' store): a widget first shown after an update installed under the running session is the one the shell started with, never a file of the new tree in the older process (stability audit of 2026-12-30, ST-L08; `tests/shell/widgets_late_load.sh`).
 
 ### Host API (what the host gives a widget)
 The widget's root item is a `WidgetBase` (`shell/widgets/WidgetBase.qml`); the host fills it into its tile and sets:

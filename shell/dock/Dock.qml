@@ -142,6 +142,22 @@ Scope {
     property bool keyboardMode: false
     // Output whose Dock has the keyboard (the Dock's output when the mode was entered).
     property string keyboardScreen: ""
+    // Keyboard mode also ends by itself: after this long without a key, at a press anywhere but on the Dock (the window's
+    // KeyboardGrab) and when another surface takes the keyboard (FocusReturn.surfaceOpened). It held the keyboard of the whole
+    // session with Esc as the only way out for someone who was not looking at the Dock (the stability audit of 2026-12-30, ST-V05).
+    readonly property int keyboardIdleMs: 60000
+
+    // A key was used in keyboard mode (the focus moved to a tile, or a key that no tile takes): the time without a key starts again.
+    function keyboardUsed(): void {
+        if (keyboardMode)
+            keyboardIdle.restart();
+    }
+
+    Timer {
+        id: keyboardIdle
+        interval: root.keyboardIdleMs
+        onTriggered: root.keyboardMode = false
+    }
 
     // The output a keyboard action (keyboard mode, the auto-hide shortcut) is for: with a Dock on every display the focused one
     // (Compositor.activeScreenName: the display holding the active window, the pointer's when none), else the Dock's output.
@@ -587,7 +603,13 @@ Scope {
             console.info("dock-launch: click-cancel", Date.now());
     }
 
-    onKeyboardModeChanged: interruptDrag()
+    onKeyboardModeChanged: {
+        interruptDrag();
+        if (keyboardMode)
+            keyboardIdle.restart();
+        else
+            keyboardIdle.stop();
+    }
 
     // A shell full-attention surface opened (Search, Apps, switcher, popup host, Notification Center, widget menu, Overview).
     Connections {
@@ -596,6 +618,8 @@ Scope {
         function onSurfaceOpened(name: string): void {
             root.interruptDrag();
             root.cancelClicks();
+            // The keyboard is that surface's now.
+            root.keyboardMode = false;
         }
 
         function onSurfaceClosed(name: string): void {
@@ -1696,6 +1720,14 @@ Scope {
                 id: emptyMask
             }
 
+            // While this Dock has the keyboard, a press anywhere else ends keyboard mode and goes where it was aimed (the
+            // compositor's focus grab; the Dock's own surface is all it lists, so the pointer on the Dock is the Dock's as before).
+            KeyboardGrab {
+                windows: [win]
+                active: root.keyboardMode && win.screenName !== "" && win.screenName === root.keyboardScreen
+                onCleared: root.keyboardMode = false
+            }
+
             Region {
                 id: blurRegion
                 item: blurItem
@@ -1847,6 +1879,8 @@ Scope {
                 anchors.fill: parent
                 focus: true
                 Keys.onEscapePressed: root.keyboardMode = false
+                // A key no tile takes still says that someone is at the keyboard.
+                Keys.onPressed: root.keyboardUsed()
                 // Nothing is drawn before the reveal; at it the Dock appears whole, in the entrance's one fade (session.revealMs,
                 // ADR-0040 ID-20; Reduce Motion caps it), with the menu bar and the desktop icons.
                 opacity: win.reveal ? 1 : 0
@@ -2202,6 +2236,10 @@ Scope {
                                 // Left out: the row is too long even at the smallest size (win.leftOut).
                                 visible: win.leftOut[index] !== true
                                 activeFocusOnTab: !isSeparator && visible
+                                onActiveFocusChanged: {
+                                    if (activeFocus)
+                                        root.keyboardUsed();
+                                }
                                 Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button  // button-ok: a Dock tile
                                 // Whole sentences (R-0.6, UI audit 2026-12-09 § 10.2): the name with its state, then each detail (the
                                 // counter, the attention), joined by a translated "%1, %2" (Indicators.spoken); counts are %n plurals.

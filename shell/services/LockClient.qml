@@ -195,6 +195,8 @@ Singleton {
     Component.onCompleted: {
         if (root.path !== "")
             root.arm();
+        // No state yet at the start (the first read may have come already: then nothing is down).
+        root.followDown();
     }
     ElapsedTimer {
         id: slept
@@ -213,27 +215,84 @@ Singleton {
     }
 
     // ---- a security process that publishes nothing ----
-    // A real session whose security process has published no state NO_STATE_RESTART_MS after this UI started (an upgrade
-    // from a build before S2 left the earlier security process running, which hosts no lock; or it is hung) gets one
-    // restart of its unit from here, once per start of this UI: the restarted process takes the lock back from the
-    // crash-recovery marker if there was one (fail closed: the compositor keeps any lock meanwhile). A unit stopped at its
-    // start limit stays stopped (`restart` does not reset it). Never in a dev session (no unit there).
-    readonly property int noStateRestartMs: 15000
+    // The state is missing, unreadable or stale: the security process is stopped, restarting, failed at its start limit or hung,
+    // and the UI reads locked (above; nothing here changes that). Stability audit of 2026-12-30, ST-L07 and ST-C05: the desktop
+    // then refused Apps and the Dock for up to ten minutes with nothing on the screen saying why, and the UI tried the unit
+    // once, 15 s after its own start, and only when no state had ever come. Now:
+    //   - `downNoticed` after LockClient.js NOTICE_AFTER_MS of it: the menu bar says "Security is restarting…" (MenuBar.qml);
+    //   - in a real session the unit is tried again RESTART_FIRST_MS after the state went missing, then after twice as long
+    //     each time, up to RESTART_MAX_MS (LockClient.js restartCommand: one restart per start of this UI while nothing was
+    //     ever published, as before; a start for every other try, which never kills a process that is only slow). A unit
+    //     stopped at its start limit stays stopped (neither resets it);
+    //   - `tryNow()`, the menu bar's Try Now: the unit's start limit reset and a restart, at once, as the probe does after its
+    //     delay (grassfield-shell-watchdog). The restarted process takes the lock back from the crash-recovery marker if there
+    //     was one (fail closed: the compositor keeps any lock meanwhile).
+    // Never in a dev session (no unit there): the line alone.
+    readonly property bool down: root.path !== "" && (!root.known || root.stale)
+    property bool downNoticed: false
+    readonly property bool canTryNow: Mode.session && root.downNoticed && !tryHold.running
+    property int restartWaitMs: Client.RESTART_FIRST_MS
+    // The tries made since the state last went missing.
+    property int restartTries: 0
     property bool everKnown: false
+    // This UI restarted the unit already (its one automatic restart, or Try Now): its later tries are starts. Never reset.
+    property bool restartedOnce: false
     onKnownChanged: {
         if (root.known)
             root.everKnown = true;
     }
 
+    function followDown(): void {
+        downNotice.stop();
+        restartTimer.stop();
+        root.downNoticed = false;
+        root.restartTries = 0;
+        root.restartWaitMs = Client.RESTART_FIRST_MS;
+        if (!root.down)
+            return;
+        downNotice.start();
+        if (Mode.session)
+            restartTimer.start();
+    }
+    onDownChanged: root.followDown()
+
     Timer {
-        interval: root.noStateRestartMs
-        running: Mode.session && !root.everKnown
+        id: downNotice
+        interval: Client.NOTICE_AFTER_MS
+        onTriggered: root.downNoticed = root.down
+    }
+
+    Timer {
+        id: restartTimer
+        interval: root.restartWaitMs
         onTriggered: {
-            if (root.everKnown)
+            if (!root.down || !Mode.session)
                 return;
-            console.warn("grassfield: the security process published no lock state within " + root.noStateRestartMs / 1000 + " s of this shell's start: restarting grassfield-security.service once (the session reads locked meanwhile)");
-            Quickshell.execDetached(["systemctl", "--user", "--no-block", "restart", "grassfield-security.service"]);
+            root.restartTries++;
+            const command = Client.restartCommand(root.everKnown, root.restartedOnce);
+            root.restartedOnce = true;
+            root.restartWaitMs = Client.nextRestartWait(root.restartWaitMs);
+            console.warn("grassfield: the security process publishes no fresh lock state: " + command.slice(1).join(" ") + " (try " + root.restartTries + "; the next in " + root.restartWaitMs / 1000 + " s; the session reads locked meanwhile)");
+            Quickshell.execDetached(command);
+            restartTimer.start();
         }
+    }
+
+    function tryNow(): void {
+        if (!root.canTryNow)
+            return;
+        console.warn("grassfield: Try Now: resetting and restarting " + Client.SECURITY_UNIT + " (the session reads locked meanwhile)");
+        Quickshell.execDetached(Client.tryNowCommand());
+        root.restartedOnce = true;
+        tryHold.restart();
+        // The UI's own tries start over from the first wait.
+        root.restartWaitMs = Client.RESTART_FIRST_MS;
+        restartTimer.restart();
+    }
+
+    Timer {
+        id: tryHold
+        interval: Client.TRY_NOW_HOLD_MS
     }
 
     // ---- asking for a lock ----
