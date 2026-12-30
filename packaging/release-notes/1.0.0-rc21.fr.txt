@@ -1,0 +1,3 @@
+Choisissez ce que fait le capot fermé : mettre en veille ou rester allumé.
+Téléphone, une nouvelle app : tapez un numéro ou un nom, le téléphone appelle.
+Voyez à quelle vitesse la batterie se charge, en watts, dans son menu.
