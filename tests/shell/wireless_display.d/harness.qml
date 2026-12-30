@@ -123,7 +123,7 @@ ShellRoot {
         ["Extend: the panel says so, with Disconnect", () => {}, () => root.panel.view === "on" && root.panel.message.indexOf("“Living Room”") === 0 && root.panel.message.indexOf("All the sound of this computer goes there, calls included.") > 0 && root.button("Disconnect") !== null && root.button("Connect") === null],
         ["Extend: its word whole, in place of the shorter one before", () => {}, () => root.button("Disconnect").width >= root.button("Disconnect").implicitWidth],
         ["Extend: the panel closed, the connection stays, in the menu bar", () => Popups.close(), () => Popups.kind === "" && WirelessDisplay.on && root.alive === 1 && root.entries.length === 1 && root.entries[0].stays && root.entries[0].actions[0].id === "disconnect"],
-        ["Extend: the configuration read again gets the rule again", () => TestDesk.rawEvent({name: "configreloaded"}), () => TestDesk.asked.length === 3 && TestDesk.asked[2].indexOf("/eval hl.monitor(") === 0],
+        ["Extend: the configuration read again gets the rule again", () => TestDesk.configReloaded(), () => TestDesk.asked.length === 3 && TestDesk.asked[2].indexOf("/eval hl.monitor(") === 0],
         ["Extend: Disconnect in the menu bar gives everything back", () => MenuBridge.ongoingAction(root.entries[0].id, "disconnect"), () => root.quiet() && root.words.length === 0],
 
         ["Mirror: the display looked at, and nothing is made", () => root.open(), () => root.listed],

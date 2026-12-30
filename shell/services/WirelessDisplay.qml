@@ -5,7 +5,6 @@ import qs.lib
 import qs.services
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import "WirelessDisplayLogic.js" as Logic
 import "../lib/WirelessOutput.js" as Output
@@ -359,11 +358,11 @@ Singleton {
     }
 
     Connections {
-        target: Hyprland
+        target: Compositor
 
         // The configuration read again forgets a rule given while it runs.
-        function onRawEvent(event: HyprlandEvent): void {
-            if (event.name === "configreloaded" && root.outputWanted)
+        function onConfigReloaded(): void {
+            if (root.outputWanted)
                 root.ask(Logic.ruleRequest(), null);
         }
     }

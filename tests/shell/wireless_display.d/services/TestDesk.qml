@@ -23,7 +23,7 @@ Singleton {
     // What the picker is told: a display is being connected.
     property bool connecting: false
 
-    signal rawEvent(event: var)
+    signal configReloaded
 
     function allowOnce(output: string, pid: int): void {
         root.leaves = root.leaves.concat([output + " " + pid]);

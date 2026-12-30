@@ -877,6 +877,7 @@ Singleton {
             root.pushEdge();
             root.pushShadow();
             root.pushKeptDesktops();
+            root.configReloaded();
         }
     }
 
@@ -1792,6 +1793,9 @@ Singleton {
     // that id goes (services/Layouts.qml).
     signal desktopAdded(int id)
     signal desktopRemoved(int id)
+
+    // Hyprland read its configuration again: what was asked of it while it runs is forgotten, and the pushes of this file are made.
+    signal configReloaded
 
     Timer {
         id: refreshTimer

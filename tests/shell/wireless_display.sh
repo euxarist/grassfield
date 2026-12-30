@@ -12,8 +12,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 export STAGE_SED='/^\/\/ A wireless display \(docs/,$ {
 s/(Compositor|Screens|SharePicker)\./TestDesk./g
-s/target: (Screens|Hyprland)$/target: TestDesk/
-s/event: HyprlandEvent/event: var/
+s/target: (Screens|Compositor)$/target: TestDesk/
 s/stopMs: 8000/stopMs: 1200/
 s/outputMs: 5000/outputMs: 1000/
 s/startMs: 20000/startMs: 1500/
