@@ -234,7 +234,17 @@ times = "BYHOUR=" + ",".join(map(str, range(24))) + ";BYMINUTE=" + ",".join(map(
 write("costly", event(1, ":20200101T090000Z", f"RRULE:FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;{times};BYSETPOS=-1\r\n"))
 write("full", "".join(event(i, f":{today}T{i // 3600 % 24:02d}{i // 60 % 60:02d}{i % 60:02d}Z") for i in range(5000)))
 write("healthy", event(1, f":{tomorrow}T120000Z", title="Mine"))
+# Beside its other events: one each minute, and many exceptions, on clocks with a long name and with a very long one.
+beside = event("own", f":{tomorrow}T110000Z", title="Still")
+exceptions = lambda size, count: f"EXDATE;TZID={'A' * size}:" + ",".join(["20260101T000000"] * count) + "\r\n"
+write("minutes", event("m", f":{today}T000000Z", "RRULE:FREQ=MINUTELY\r\n") + beside)
+write("names", "".join(event(i, f":{today}T000000Z", exceptions(190, 4000)) for i in range(140)) + "".join(event("n", f":{today}T000000Z", f"RECURRENCE-ID:20200101T00000{n}Z\r\n" + exceptions(32000, 2040) * 5) for n in (1, 2)) + beside)
 PY
+for name in minutes names; do
+  add file "$t/$name.ics" >/dev/null
+  is "one event does not take the place of the others: $name" "$(agenda events --from "$(date +%F)" --days 7 | jq -c '[[.events[].title | select(. == "Still")], (.partial | length)]')" '[["Still"],1]'
+  agenda remove "$(state id)" >/dev/null
+done
 for name in zone never costly full healthy; do add file "$t/$name.ics" >/dev/null; done
 since=$SECONDS
 agenda events --from "$(date +%F)" --days 7 >"$t/answer"

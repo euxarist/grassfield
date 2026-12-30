@@ -532,16 +532,17 @@ QJsonObject events(const QDate &from, int days)
             one.events = answer->value(QLatin1String("events")).toArray();
     }
     // There is not room for everything: who has few events keeps them all, the others share what is left.
-    std::stable_sort(all.begin(), all.end(), [](const One &x, const One &y) { return x.events.size() < y.events.size(); });
+    QList<qsizetype> sizes;
+    for (const One &one : all)
+        sizes << one.events.size();
+    const QList<qsizetype> shares = fairShares(sizes, kMostOccurrences);
     std::vector<QJsonObject> events;
-    qsizetype room = kMostOccurrences, waiting = qsizetype(all.size());
-    for (const One &one : all) {
-        const qsizetype share = std::min<qsizetype>(one.events.size(), room / waiting--);
+    for (size_t n = 0; n < all.size(); ++n) {
+        const qsizetype share = shares.at(qsizetype(n));
         for (qsizetype i = 0; i < share; ++i)
-            events.push_back(one.events.at(i).toObject());
-        room -= share;
-        if (share < one.events.size())
-            cut << one.account;
+            events.push_back(all[n].events.at(i).toObject());
+        if (share < all[n].events.size())
+            cut << all[n].account;
     }
     const auto order = [](const QJsonObject &o) {
         return std::make_tuple(o.value(QLatin1String("start")).toDouble(), !o.value(QLatin1String("allDay")).toBool(), o.value(QLatin1String("end")).toDouble(), o.value(QLatin1String("title")).toString());
@@ -559,11 +560,7 @@ QJsonObject events(const QDate &from, int days)
 
 QJsonObject eventsOne(const QString &account, const QDate &from, int days)
 {
-    struct Piece {
-        QString calendar, name;
-        Item item;
-    };
-    QList<Piece> items;
+    QList<Source> sources;
     bool partial = false;
     State state = readState();
     if (const Account *a = state.find(account)) {
@@ -571,29 +568,16 @@ QJsonObject eventsOne(const QString &account, const QDate &from, int days)
             const std::optional<Events> kept = c.shown ? readEvents(a->id, c.id) : std::nullopt;
             partial = partial || (!kept && c.shown && hasEvents(a->id, c.id));
             for (const Item &i : kept.value_or(Events()).items) {
-                items << Piece{c.id, c.name, i};
+                sources << Source{i.text, account + QLatin1Char('/') + c.id, c.name};
                 partial = partial || i.cut;
             }
         }
     }
-    // One event that is long to work out does not take the time of the others.
-    std::stable_partition(items.begin(), items.end(), [](const Piece &p) { return !isCostly(p.item.text); });
-    QList<Occurrence> all;
     Budget budget;
-    const QTimeZone here(QTimeZone::LocalTime);
-    for (const Piece &p : std::as_const(items)) {
-        QList<Occurrence> some = occurrences(p.item.text, account + QLatin1Char('/') + p.calendar, here, from, days, &budget);
-        for (Occurrence &o : some)
-            o.calendar = p.name;
-        all += some;
-    }
-    std::stable_sort(all.begin(), all.end(), [](const Occurrence &x, const Occurrence &y) {
-        return std::make_tuple(x.start, !x.allDay, x.end, x.title) < std::make_tuple(y.start, !y.allDay, y.end, y.title);
-    });
-    partial = partial || !budget.isWhole() || all.size() > kMostOccurrences;
-    all.resize(std::min<qsizetype>(all.size(), kMostOccurrences));
+    const QList<Occurrence> all = occurrences(sources, QTimeZone(QTimeZone::LocalTime), from, days, &budget);
+    partial = partial || !budget.isWhole();
     QJsonArray list;
-    for (const Occurrence &o : std::as_const(all)) {
+    for (const Occurrence &o : all) {
         list << QJsonObject{{QStringLiteral("id"), o.id}, {QStringLiteral("title"), o.title}, {QStringLiteral("place"), o.place},
                             {QStringLiteral("start"), double(o.start)}, {QStringLiteral("end"), double(o.end)}, {QStringLiteral("allDay"), o.allDay},
                             {QStringLiteral("firstDay"), o.firstDay.toString(Qt::ISODate)}, {QStringLiteral("lastDay"), o.lastDay.toString(Qt::ISODate)},

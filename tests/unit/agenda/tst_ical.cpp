@@ -251,6 +251,16 @@ TEST(Reduce, WhatIsNotAZoneGoesAndIsSaid)
     EXPECT_TRUE(k.cut);
 }
 
+TEST(Reduce, AZoneHasAShortName)
+{
+    const auto read = [](qsizetype size) { return reduce(event("DTSTART:20270101T100000Z\r\nEXDATE;TZID=" + QByteArray(size, 'A') + ":" + QByteArray("20270101T100000,").repeated(2000) + "\r\n"), {}, kToday); };
+    EXPECT_TRUE(read(200).text.contains("EXDATE;TZID=\"" + QByteArray(200, 'A') + "\":2027"));
+    EXPECT_FALSE(read(200).cut);
+    const Kept k = read(201);
+    EXPECT_TRUE(k.text.contains("EXDATE:2027"));
+    EXPECT_TRUE(k.cut);
+}
+
 TEST(Reduce, WhatDoesNotFitIsSaid)
 {
     EXPECT_FALSE(reduce(event("SUMMARY:x\r\n"), {}, kToday).cut);
