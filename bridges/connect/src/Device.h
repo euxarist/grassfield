@@ -21,7 +21,8 @@ namespace gf::connect {
 
     struct Device {
         QString      id;
-        QString      name;
+        QString      name;    // shown everywhere: its own, with the end of its identifier when another device has the same (nameAmong)
+        QString      ownName; // what it calls itself
         QString      kind = QStringLiteral("other"); // phone, tablet, laptop, desktop, tv, other
         Pairing      pairing = Pairing::None;
         bool         reachable = false;
@@ -43,6 +44,10 @@ namespace gf::connect {
     QString cleanText(const QString& text, qsizetype max);
     // The same for a text of several lines: at most `lines` of them, none empty.
     QString cleanLines(const QString& text, qsizetype max, qsizetype lines);
+
+    // `name`, with the end of the device's identifier when `others`, the identifiers of the devices of the same name, is not empty:
+    // "Pixel 9 (3f9a)", as much of it as tells them apart.
+    QString nameAmong(const QString& name, const QString& id, const QStringList& others);
 
     QString kindOf(const QString& engineType);
     // The verification code when it has the form the engine makes ("D8A69204"), else "".

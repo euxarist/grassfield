@@ -316,6 +316,14 @@ namespace {
         EXPECT_EQ(kindOf(QStringLiteral("<b>")), QStringLiteral("other"));
     }
 
+    TEST(Device, TwoOfTheSameNameAreToldApart) {
+        const QString name = QStringLiteral("Pixel 9"), id = QStringLiteral("_a1b2_c3d4_e5f6_");
+        EXPECT_EQ(nameAmong(name, id, {}), name);
+        EXPECT_EQ(nameAmong(name, id, {QStringLiteral("0000111122223333")}), QStringLiteral("Pixel 9 (e5f6)"));
+        EXPECT_EQ(nameAmong(name, id, {QStringLiteral("_9999_8888_E5F6_")}), QStringLiteral("Pixel 9 (c3d4e5f6)")) << "as much as tells them apart";
+        EXPECT_EQ(nameAmong(QString(), id, {QStringLiteral("0000111122223333")}), QString());
+    }
+
     TEST(Address, AnAddressOrAHostName) {
         for (const char* good : {"192.168.1.20", "fd00::12", "ama-laptop", "ama-laptop.local", "100.64.0.7"})
             EXPECT_TRUE(isAddress(QLatin1String(good))) << good;
@@ -504,6 +512,8 @@ namespace {
                 return true;
             }
             bus.send(call.createReply());
+            if (call.member() == QLatin1String("cancelPairing") && beforeCancel)
+                std::exchange(beforeCancel, {})();
             // KDE Connect takes our question for a yes when the device has asked already (Device::requestPairing, from memory: not installed here).
             if (call.member() == QLatin1String("requestPairing") && peers.value(id).state == 2)
                 move(id, 3);
@@ -513,7 +523,8 @@ namespace {
                 move(id, 1);
             else if (call.member() == QLatin1String("acceptPairing"))
                 move(id, 3);
-            else if (call.member() == QLatin1String("cancelPairing") || call.member() == QLatin1String("unpair"))
+            // A question can be called off, not a pairing (KDE Connect 26.12).
+            else if ((call.member() == QLatin1String("cancelPairing") && peers.value(id).state != 3) || call.member() == QLatin1String("unpair"))
                 move(id, 0);
             return true;
         }
@@ -566,6 +577,7 @@ namespace {
         bool                        forgets = false; // answers, and writes nothing
         int                         sets = 0;
         std::function<void(int)>    onSet;                                     // what the device does when that many plugins were set
+        std::function<void()>       beforeCancel;                              // what it does right before our next cancel is taken
         std::function<void()>       onAsks;                                    // the service reads that it asks
         QString                     code = QStringLiteral("D8A69204"), refuseOnce, silent; // a call that fails once; one that gets no answer
         bool                        late = false, refusesAtOnce = false; // a question to pair: its signal does not come; the device said no already
@@ -1052,8 +1064,10 @@ namespace {
                     if (n == 1)
                         cancel();
                 };
-            if (when == QLatin1String("silent"))
-                engine->silent = QStringLiteral("requestPairing");
+            if (when == QLatin1String("silent")) {
+                engine->silent       = QStringLiteral("requestPairing");
+                engine->beforeCancel = [this] { engine->move(kPhone, 3); }; // it was taken all the same, and the device said yes
+            }
             client->requestPairing(kPhone, [&answer](const QString& error) { answer = error; });
             if (when != QLatin1String("closing"))
                 cancel();
@@ -1062,6 +1076,7 @@ namespace {
             const auto called = [this](const char* method) { return engine->acts().join(QLatin1Char('\n')).contains(QLatin1String(method)); };
             EXPECT_EQ(waitFor([&called] { return called("cancelPairing"); }, 300), when != QLatin1String("closing")) << qPrintable(when);
             EXPECT_EQ(called("requestPairing"), when != QLatin1String("closing")) << qPrintable(when);
+            EXPECT_EQ(waitFor([&called] { return called("unpair"); }, 300), when == QLatin1String("silent")) << qPrintable(when);
             EXPECT_TRUE(pairing(QStringLiteral("none"))) << qPrintable(when);
             engine->onSet = {};
         }
@@ -1069,6 +1084,72 @@ namespace {
         engine->silent.clear();
         EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
         EXPECT_TRUE(pairing(QStringLiteral("asked")));
+    }
+
+    // The device's yes and the no said here cross: it does not stay paired, whether the engine's word of that yes comes after the no or before it, not read yet.
+    TEST_F(OnABus, ANoThatCrossesTheYesOfTheDeviceStands) {
+        start();
+        ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
+        client->setUnlocked(true);
+        const auto called = [this](const char* what) { return engine->calls.join(QLatin1Char('\n')).contains(QLatin1String(what)); };
+        QString    no;
+        const auto refuse = [this, &no] {
+            no = QStringLiteral("-");
+            client->answerPairing(kPhone, false, QString(), [&no](const QString& error) { no = error; });
+        };
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->calls.clear();
+        engine->move(kPhone, 3);
+        refuse();
+        EXPECT_TRUE(waitFor([&] { return called("unpair") && no.isEmpty(); }));
+        EXPECT_TRUE(pairing(QStringLiteral("none")));
+
+        // A no while the question was on its way, and a yes right before it is taken back.
+        engine->calls.clear();
+        QString answer = QStringLiteral("-");
+        client->requestPairing(kPhone, [&answer](const QString& error) { answer = error; });
+        refuse();
+        engine->beforeCancel = [this] { engine->move(kPhone, 3); };
+        ASSERT_TRUE(waitFor([&answer] { return answer != QStringLiteral("-"); }));
+        EXPECT_TRUE(waitFor([&] { return called("cancelPairing") && called("unpair"); }));
+        EXPECT_TRUE(pairing(QStringLiteral("none")));
+
+        // One that asks right after, and is accepted here, stays.
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
+        engine->calls.clear();
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        EXPECT_TRUE(pairing(QStringLiteral("paired")));
+        EXPECT_FALSE(called("unpair"));
+
+        engine->move(kPhone, 0);
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+
+        // After a no that crossed nothing, a device that asks and is accepted here stays.
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        refuse();
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        engine->move(kPhone, 2);
+        ASSERT_TRUE(pairing(QStringLiteral("asking")));
+        engine->calls.clear();
+        EXPECT_EQ(call(QStringLiteral("AnswerPairing"), {kPhone, true, kCode}), QString());
+        EXPECT_TRUE(pairing(QStringLiteral("paired")));
+        EXPECT_FALSE(called("unpair"));
+
+        // The device's yes is here, not read yet.
+        engine->move(kPhone, 0);
+        ASSERT_TRUE(pairing(QStringLiteral("none")));
+        EXPECT_EQ(call(QStringLiteral("RequestPairing"), {kPhone}), QString());
+        ASSERT_TRUE(pairing(QStringLiteral("asked")));
+        engine->calls.clear();
+        engine->silent = QStringLiteral("GetAll"); // the state is asked for, and does not come
+        engine->move(kPhone, 3);
+        ASSERT_TRUE(waitFor([&called] { return called("GetAll"); }));
+        refuse();
+        EXPECT_TRUE(waitFor([&] { return called("unpair") && no.isEmpty(); }));
+        EXPECT_FALSE(called("cancelPairing"));
     }
 
     TEST_F(OnABus, OneQuestionAtATimeToADevice) {
@@ -1159,6 +1240,34 @@ namespace {
         ASSERT_TRUE(pairing(QStringLiteral("none")));
         EXPECT_FALSE(engine->states.value(kPhone).values().contains(true));
         EXPECT_FALSE(Grants(m_dir.path()).unconfirmed(kPhone));
+    }
+
+    TEST_F(OnABus, TwoPhonesOfTheSameNameAreToldApartEverywhere) {
+        const QString second = QStringLiteral("1111222233334444aaaabbbbccccdddd"), stranger = QStringLiteral("9999888877776666555544443333abcd");
+        engine->peers[kPhone] = {QStringLiteral("Pixel 9"), QStringLiteral("phone"), 3, true};
+        start();
+        const auto name = [this](const QString& id) { return shown(id).value(QLatin1String("name")).toString(); };
+        ASSERT_TRUE(waitFor([&] { return name(kPhone) == QStringLiteral("Pixel 9"); }));
+        // One that only announces itself changes nothing to the name of the person's own, and is the one that is marked.
+        engine->peers.insert(stranger, {QStringLiteral("pixel 9"), QStringLiteral("phone"), 0, true});
+        engine->move(stranger, 0);
+        EXPECT_TRUE(waitFor([&] { return name(stranger) == QStringLiteral("pixel 9 (abcd)"); })) << name(stranger).toStdString();
+        EXPECT_EQ(name(kPhone), QStringLiteral("Pixel 9"));
+        // Two that are paired: both are, in Settings, in the shell and in what is said of them.
+        engine->peers.insert(second, {QStringLiteral("Pixel 9"), QStringLiteral("phone"), 3, true});
+        engine->move(second, 3);
+        EXPECT_TRUE(waitFor([&] { return name(second) == QStringLiteral("Pixel 9 (dddd)") && name(kPhone) == QStringLiteral("Pixel 9 (cdef)"); })) << name(kPhone).toStdString() << ", " << name(second).toStdString();
+        ASSERT_TRUE(client->device(second));
+        EXPECT_EQ(client->device(second)->ownName, QStringLiteral("Pixel 9"));
+        // Renamed on one of them, or unpaired: the other has its own name again.
+        engine->peers[second].name = QStringLiteral("Ama's");
+        engine->say(second, QStringLiteral("org.kde.kdeconnect.device"), QStringLiteral("nameChanged"), {QStringLiteral("Ama's")});
+        EXPECT_TRUE(waitFor([&] { return name(second) == QStringLiteral("Ama's") && name(kPhone) == QStringLiteral("Pixel 9"); }));
+        engine->peers[second].name = QStringLiteral("Pixel 9");
+        engine->say(second, QStringLiteral("org.kde.kdeconnect.device"), QStringLiteral("nameChanged"), {QStringLiteral("Pixel 9")});
+        EXPECT_TRUE(waitFor([&] { return name(kPhone) == QStringLiteral("Pixel 9 (cdef)"); }));
+        engine->move(second, 0);
+        EXPECT_TRUE(waitFor([&] { return name(kPhone) == QStringLiteral("Pixel 9") && name(second) == QStringLiteral("Pixel 9 (dddd)"); }));
     }
 
     // One notice at a time, and a few devices that wait.

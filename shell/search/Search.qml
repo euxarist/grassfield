@@ -1324,11 +1324,12 @@ Scope {
             clipPaste(item, false);
             return;
         case "say":
-            if (!readFirst(item.title, () => saying.start(item.title)))
+            if (!readFirst(item.title, () => saying.start(item.title), false))
                 saying.start(item.title);
             return;
         case "about":
-            askAbout();
+            if (!tooSoon())
+                askAbout();
             return;
         case "ask":
             askModel(item.text, item.to, false);
@@ -1634,14 +1635,19 @@ Scope {
         return true;
     }
 
-    // When the last view was opened.
+    // When the view on top was opened, came back, or got what it waited for.
     property double detailSince: 0
 
-    // An action that the person chose in the view, by a key or a click. What sends a text shown there to be read does nothing until it has been there for that:
-    // the second of two quick Returns, or clicks, was meant for the row.
-    function chooseDetailAction(id: string): void {
+    // What sends a text shown in the view to be read does nothing until it has been there for that: the second of two quick Returns, or clicks, was meant for
+    // the row, or came before the text.
+    function tooSoon(): bool {
         const shownFor = Date.now() - detailSince;
-        if (/^send(-|$)/.test(id) && shownFor >= 0 && shownFor < Tokens.panelAlertArmMs)
+        return shownFor >= 0 && shownFor < Tokens.panelAlertArmMs;
+    }
+
+    // An action that the person chose in the view, by a key or a click.
+    function chooseDetailAction(id: string): void {
+        if (/^(ask|send|again|explain|summarize|translate|describe)(-|$)/.test(id) && tooSoon())
             return;
         runDetailAction(id);
     }
@@ -1671,7 +1677,10 @@ Scope {
 
     // Changes the open level `id`; nothing happens once it closed.
     function updateDetail(id: string, patch: var): void {
+        const waited = detail !== null && detail.id === id && detail.state === "waiting";
         details = Details.update(details, id, patch);
+        if (waited && detail.state !== "waiting")
+            detailSince = Date.now();
         notePlace(id, [patch.subtitle, patch.message], false);
         if (detail !== null && detailAction >= detail.actions.length)
             ringDetail(-1);
@@ -1690,6 +1699,7 @@ Scope {
         }
         const from = details.length === 1 ? fileAbout.from : "";
         showDetails(Details.pop(details));
+        detailSince = Date.now();
         if (from !== "")
             showQuestion(from);
     }
@@ -1773,7 +1783,7 @@ Scope {
         const file = askingFile;
         const text = file ? fileAbout.typed : about.typed;
         const from = fileAbout.chosen;
-        if (readFirst(text, () => file ? fileAbout.ask(text, from) : about.ask(text)))
+        if (readFirst(text, () => file ? fileAbout.ask(text, from) : about.ask(text), !file && about.pictured))
             return;
         if (file)
             fileAbout.action("ask");
@@ -1788,12 +1798,12 @@ Scope {
             return true;
         }
         if (detail.id === about.answerId)
-            return readFirst(about.question, () => about.ask(about.question));
+            return readFirst(about.question, () => about.ask(about.question), about.pictured);
         if (detail.id === fileAbout.answerId)
-            return readFirst(fileAbout.question, () => fileAbout.ask(fileAbout.question, fileAbout.given));
+            return readFirst(fileAbout.question, () => fileAbout.ask(fileAbout.question, fileAbout.given), false);
         if (detail.id === saying.levelId) {
             const sentence = saying.sentence;
-            return readFirst(sentence, () => saying.start(sentence));
+            return readFirst(sentence, () => saying.start(sentence), false);
         }
         return false;
     }
@@ -1886,6 +1896,8 @@ Scope {
     property string askedBy: ""
     // What Send does in the place of a question of Ask, null for that one.
     property var askedThen: null
+    // The text that waits for Send is about a picture.
+    property bool askedPictured: false
 
     function dropQuestion(): void {
         const q = question;
@@ -1896,22 +1908,24 @@ Scope {
     }
 
     // `text` through another program than Ollama, when its row does not show it whole: shown whole first, with Send, which does `then`. False: nothing to show.
-    function readFirst(text: string, then: var): bool {
+    // `pictured`: it goes to the model that reads pictures.
+    function readFirst(text: string, then: var, pictured: bool): bool {
         if (localModel.by === "" || text === "" || whole(text) || SessionState.refuses("search"))
             return false;
         dropQuestion();
-        if (!reviewed(text, null))
+        if (!reviewed(text, null, pictured))
             return false;
         askedThen = then;
         return true;
     }
 
     function unsent(): string {
-        return qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(localPlace);
+        return qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(placeOf(askedPictured ? localModel.reader : localModel.model));
     }
 
     // The view of a text before it leaves, for `service` or, when it is null, through what LocalModel.by names.
-    function reviewed(text: string, service: var): bool {
+    function reviewed(text: string, service: var, pictured: bool): bool {
+        askedPictured = pictured;
         if (!openDetail({
             id: "ask",
             title: qsTr("Read It Before It Leaves"),
@@ -1942,7 +1956,7 @@ Scope {
         dropQuestion();
         const row = mkAsk(text, service);
         if ((service !== null || localModel.by !== "") && !seen && !whole(text)) {
-            reviewed(text, service);
+            reviewed(text, service, false);
             return;
         }
         if (!openDetail({

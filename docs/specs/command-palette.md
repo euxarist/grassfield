@@ -412,7 +412,8 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
   named", never this computer. A question, about a text or a file too, a typed text command or a sentence of Say that its row does not show whole is then
   first shown whole, as for a service. Each row and each view remembers what it said. Who holds the port is read again right before the text leaves:
   when it is another program than was said there, nothing is sent, the open views say where it would go now (`moved`), and Try Again shows a long text
-  whole again. Limit: a program that calls itself `ollama`, or one of the system account, is taken for Ollama.
+  whole again. In any view, a button that sends what is shown (Ask and the question's row, Send, Try Again, Explain, Summarize, Translate, Describe) answers once its text has been there for a moment
+  (`panel.alertArmMs`), counted from the opening of the view, from the return to it or from the end of its wait: a file that has just been read, a copied text. Limit: a program that calls itself `ollama`, or one of the system account, is taken for Ollama.
 - **Seen in a real Ollama 0.40.25 (2026-12-26, a small model made for the test, loopback only):** `/api/tags` entries also carry
   `capabilities`; an entry that has them without `completion` does not write text and is dropped. `/api/generate` answers one JSON
   object a line, `{"response", "done"}`; a model that is not there answers 404 with `{"error": "model '…' not found"}`. Search asked it
