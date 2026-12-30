@@ -55,12 +55,13 @@ function monitorOf(ipc) {
 }
 
 // The state file's text. `monitors` are lastIpcObject values (those without a name are left out), `backlight` is
-// {device, level} or null, `trial` {id, state} or null.
-function payload(monitors, backlight, trial) {
+// {device, level} or null, `trial` {id, state} or null, `wireless` the display connected without wires, {phase, name} or null.
+function payload(monitors, backlight, trial, wireless) {
     const list = (Array.isArray(monitors) ? monitors : []).map(monitorOf).filter(m => m.name !== "");
     const light = backlight && str(backlight.device) !== "" ? {device: backlight.device, level: Math.max(0, Math.min(1, num(backlight.level)))} : null;
     const t = trial && /^[A-Za-z0-9]{1,32}$/.test(str(trial.id)) ? {id: trial.id, state: str(trial.state)} : null;
-    return JSON.stringify({v: VERSION, monitors: list, backlight: light, trial: t}) + "\n";
+    const air = wireless && /^[a-z]{2,16}$/.test(str(wireless.phase)) ? {phase: wireless.phase, name: str(wireless.name).slice(0, 64)} : null;
+    return JSON.stringify({v: VERSION, monitors: list, backlight: light, trial: t, wireless: air}) + "\n";
 }
 
 // Whether `text` is what the state file already holds (`last` is the text last written, "" before any): then it is not written again.

@@ -44,6 +44,12 @@ TestCase {
         compare(none.monitors, []);
         compare(none.backlight, null);
         compare(none.trial, null);
+        compare(none.wireless, null);
+        // The display connected without wires (ADR-0118): its name comes from the network.
+        const air = w => JSON.parse(DisplaysFile.payload([], null, null, w)).wireless;
+        compare(air({phase: "on", name: "Living Room", model: "x"}), {phase: "on", name: "Living Room"});
+        compare(air({phase: "on", name: "x".repeat(300)}).name.length, 64);
+        compare(air({phase: "On!", name: "TV"}), null);
     }
 
     function test_parseTrial() {

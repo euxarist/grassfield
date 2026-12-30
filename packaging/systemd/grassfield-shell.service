@@ -100,6 +100,9 @@ ExecStopPost=-/usr/lib/grassfield/grassfield-energy reset
 # sample the shell wrote (services/ShellHealth.qml: memory, realtime threads and their CPU limit, and when). Prints nothing after
 # any other end. "-": never marks the unit failed. docs/specs/security.md "A shell killed by SIGKILL".
 ExecStopPost=-/bin/sh /usr/share/grassfield/shell/services/shell-stopped.sh
+# ADR-0118: the output of a wireless display goes with the shell that showed it (the shell started again removes it too). Nothing is printed,
+# and nothing happens without one. "-": never marks the unit failed. tests/shell/wireless_display.sh.
+ExecStopPost=-/bin/sh -c 'exec timeout 2 hyprctl output remove GF-WIRELESS >/dev/null 2>&1'
 # Gate R1 and GF-030: back after 100 ms after ANY exit (the start itself is what gate R1 measures; ADR-0056; a loop is still ended by the start limit above, 10 starts x (0.1 s + the 10 s of the slowest loop the model knows) = 101 s < 300 s, and by the failure counter at the third failure) while the session runs: a crash, SIGTERM, `qs kill`, exit 0. The
 # session lock is the security process's (ADR-0041 S2): a lock shown when this shell goes away stays drawn and keeps the
 # keyboard. A stop through systemd is never restarted: logout (graphical-session.target stops, PartOf=) or

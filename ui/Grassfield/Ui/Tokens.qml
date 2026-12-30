@@ -953,6 +953,12 @@ QtObject {
     readonly property int panelResumeWidth: 440
     // rows of panel.resumeWidth's list before it scrolls, in menu rows, so that the panel stays smaller than a laptop's display (1366 × 768) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/connect.md § Behaviour]
     readonly property int panelResumeRows: 14
+    // the width of the panel that lists the televisions and receivers (Wireless Display), px: that of panel.resumeWidth, whose rows have the same two lines, a name and what it is [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0118]
+    readonly property int panelWirelessDisplayWidth: 440
+    // rows of panel.wirelessDisplayWidth's list however few receivers there are: the room of the words that say it is looking, so that the first one found moves nothing [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0118]
+    readonly property int panelWirelessDisplayRowsMin: 3
+    // rows of panel.wirelessDisplayWidth's list before it scrolls, so that the panel, its choice and its words stay smaller than a laptop's display (1366 × 768) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0118]
+    readonly property int panelWirelessDisplayRows: 6
     // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelForceQuitIconSize: 18
     // estimate: three tiles of panel.sharePickerTileWidth with their gaps inside a sheet's padding (the system screen-sharing picker shows its displays and windows as a grid of thumbnails); no measured value yet, F1 sign-off pending (ADR-0035 D-6, step 7a)
@@ -1087,6 +1093,8 @@ QtObject {
     readonly property int quicksettingsSignInSettleMs: 2000
     // a burst of rfkill events re-reads the radio list once after this quiet time, ms (Wi-Fi and Bluetooth tiles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsRfkillDebounce: 150
+    // the least height of a display, px, where Quick Settings gives a row of its own to a tile that can be reached another way (Wireless Display: Search, Settings): seven rows of cells, the levels with three rows, Now Playing and the battery's line are 791 high, under the menu bar and with quicksettings.edgeMargin above and below; on a smaller one (1366 × 768) such a tile only takes the place left beside Stay Awake [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; ADR-0118]
+    readonly property int quicksettingsRoomyHeight: 860
     // docs/design-system.md 12.12: the glyph inside the 36 disk of a toggle tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsDiskGlyph: 20
 
