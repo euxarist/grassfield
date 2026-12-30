@@ -9,6 +9,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
+#include <QMetaEnum>
 #include <QMimeData>
 #include <QTemporaryDir>
 
@@ -119,7 +120,7 @@ TEST_F(DevicesTest, WithoutAYesNothingHappens)
         said.clear();
         devices->create(file, phrase);
         ASSERT_TRUE(until([&] { return !said.isEmpty(); }));
-        EXPECT_TRUE(said.at(0).contains(s("Nothing was changed"))) << qPrintable(said.at(0));
+        EXPECT_TRUE(said.at(0).contains(s("nothing was changed"))) << qPrintable(said.at(0));
         EXPECT_FALSE(devices->on());
         EXPECT_FALSE(devices->busy());
         EXPECT_FALSE(QFileInfo::exists(file.toLocalFile()));
@@ -164,11 +165,40 @@ TEST_F(DevicesTest, WhatIsWrongIsSaid)
     until([] { return false; }, 30);
     EXPECT_TRUE(person.asked.isEmpty());
     // Each trouble has its sentence.
-    for (int i = int(Sync::Problem::NoFile); i <= int(Sync::Problem::Copy); ++i) {
-        if (Sync::Problem(i) == Sync::Problem::GoneFromFile || Sync::Problem(i) == Sync::Problem::GoneFromVault)
-            continue;
-        EXPECT_FALSE(Devices::said(Sync::Problem(i)).isEmpty()) << i;
+    const QMetaEnum all = QMetaEnum::fromType<Sync::Problem>();
+    for (int i = 0; i < all.keyCount(); ++i) {
+        const Sync::Problem one = Sync::Problem(all.value(i));
+        const bool silent = one == Sync::Problem::None || one == Sync::Problem::GoneFromFile || one == Sync::Problem::GoneFromVault;
+        EXPECT_EQ(Devices::said(one).isEmpty(), silent) << all.key(i);
     }
+}
+
+// The file of another device has the password it has: one that is easy to guess is used, and said.
+TEST_F(DevicesTest, AFileWithAnEasyPassword)
+{
+    FakeVault theirs;
+    Sync other(&theirs, dir.filePath(s("other")));
+    other.kdf = devices->sync()->kdf;
+    std::optional<Sync::Problem> made;
+    other.create(file.toLocalFile(), "password1", [&](Sync::Problem problem) { made = problem; });
+    ASSERT_TRUE(until([&] { return made.has_value() && !other.running(); }));
+    ASSERT_EQ(*made, Sync::Problem::None);
+    EXPECT_FALSE(devices->easy());
+    devices->join(file, s("password1"));
+    ASSERT_TRUE(until([&] { return devices->on(); }));
+    ASSERT_TRUE(idle());
+    EXPECT_TRUE(devices->easy());
+    EXPECT_TRUE(said.isEmpty());
+    EXPECT_EQ(devices->trouble(), QString());
+    // It has a better one since, typed here.
+    QFile::remove(file.toLocalFile());
+    made.reset();
+    other.create(file.toLocalFile(), phrase.toUtf8(), [&](Sync::Problem problem) { made = problem; });
+    ASSERT_TRUE(until([&] { return made.has_value() && !other.running(); }));
+    devices->join(file, phrase);
+    ASSERT_TRUE(until([&] { return !devices->easy(); }));
+    ASSERT_TRUE(idle());
+    EXPECT_EQ(devices->trouble(), QString());
 }
 
 TEST_F(DevicesTest, TheFilesPasswordIsAShortVisit)
@@ -180,7 +210,8 @@ TEST_F(DevicesTest, TheFilesPasswordIsAShortVisit)
     devices->shownMs = 100;
     devices->reveal();
     ASSERT_TRUE(until([&] { return devices->shown() == phrase; }));
-    EXPECT_EQ(person.asked, QList<What>{What::Passwords});
+    // It opens all of them wherever the file is: a yes that polkit kept for one password does not serve.
+    EXPECT_EQ(person.asked, QList<What>{What::Devices});
     ASSERT_TRUE(until([&] { return devices->shown().isEmpty(); }, 3000));
     devices->shownMs = 60000;
     devices->reveal();
@@ -191,6 +222,15 @@ TEST_F(DevicesTest, TheFilesPasswordIsAShortVisit)
     devices->copy();
     ASSERT_TRUE(until([&] { return QGuiApplication::clipboard()->text() == phrase; }));
     EXPECT_EQ(QGuiApplication::clipboard()->mimeData()->data(s("x-kde-passwordManagerHint")), "secret");
+    EXPECT_EQ(person.asked, (QList<What>{What::Devices, What::Devices, What::Devices})) << "each time";
+    said.clear();
+    person.next = Answer::Closed;
+    devices->conceal();
+    devices->reveal();
+    ASSERT_TRUE(until([&] { return !said.isEmpty(); }));
+    EXPECT_TRUE(said.at(0).contains(s("Nothing was shown"))) << qPrintable(said.at(0));
+    EXPECT_TRUE(devices->shown().isEmpty());
+    person.next = Answer::Granted;
     // Asked, then hidden before the Vault answers: it does not come up.
     vault.slow = true;
     vault.held = nullptr;

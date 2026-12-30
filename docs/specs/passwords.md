@@ -69,8 +69,8 @@ Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new pas
 ## The confirmation
 
 Three polkit actions (`packaging/passwords/org.grassfield.passwords.policy`), never for a remote or an inactive session: `org.grassfield.passwords.reveal` to show, copy, change, check or compare (`auth_self_keep`),
-`org.grassfield.passwords.export` to write all of them to a file (`auth_self`: asked each time, in words that say it is the export), and `org.grassfield.passwords.devices` to turn the file between devices on, to join one or to turn it off
-(`auth_self`). The app asks polkit with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
+`org.grassfield.passwords.export` to write all of them to a file (`auth_self`: asked each time, in words that say it is the export), and `org.grassfield.passwords.devices` to turn the file between devices on, to join one, to show or copy
+the file's password, or to turn it off (`auth_self`). The app asks polkit with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
 with PAM. No password of the account passes through the app.
 
 - polkit is asked each time. It keeps a yes to `reveal` a few minutes for this process alone, and answers at once meanwhile. It keeps none to `export` or to `devices`.
@@ -108,9 +108,9 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 "Between Devices…" (ADR-0120, R-6.20.7). Off at first. A KeePass file, in a folder that a program of the person's carries (Nextcloud, Syncthing, a drive), holds the logins of the websites too. Another computer with Grassfield reads it, and so do KeePassXC
 (Windows, macOS, Linux), KeePassDX (Android), KeePassium and Strongbox (iPhone). The app has no network code: it reads and writes a file.
 
-- **On.** *Create a File…* (a place, then a password typed twice, with its strength in words; one that is easy to guess is refused; *Suggest One* gives four groups of five characters, 99 bits) or *Use a File From Another Device…* (its password). Both ask the
-  confirmation. A file that is there already is never written over by *Create*. The password is kept in the Vault, in an item of the app's own (`xdg:schema=org.grassfield.PasswordsFile`) that no list, check or export meets; the window shows or copies it after
-  the confirmation, under the rules of PW-4 and PW-5.
+- **On.** *Create a File…* (a place, then a password typed twice, with its strength in words; one that is easy to guess is refused; *Suggest One* gives four groups of five characters, 99 bits) or *Use a File From Another Device…* (its password, whatever it is: one that is easy to
+  guess is used, and the window says that the file deserves a longer one). Both ask the confirmation. A file that is there already is never written over by *Create*. The password is kept in the Vault, in an item of the app's own
+  (`xdg:schema=org.grassfield.PasswordsFile`) that no list, check or export meets; the window shows or copies it after the confirmation of this file, asked each time (it opens all the passwords, wherever the file is), under the rules of PW-4 and PW-5.
 - **Off.** Asks the confirmation. The file stays where it is, for the other devices; its password leaves the Vault, and the state goes.
 - **What goes.** The logins of the websites, of every profile of Sanaga (a profile that is not the main one is a field of the entry, "Grassfield profile"). Title, address, user name, password; the notes of an entry are not touched. Not the network places, not
   the passkeys. From the file come the entries with a website's address, a password and a user name that PW-9 allows. Those of the recycle bin and of the templates, and those whose user name or password refers to another entry (`{REF:…}`), stay in the file only.

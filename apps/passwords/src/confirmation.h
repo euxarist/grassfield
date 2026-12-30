@@ -15,7 +15,8 @@ public:
     // Closed: the person closed the sheet. NoSheet: nobody can ask them (no agent in this session). Unavailable: polkit, or its rule, is not there.
     enum class Answer { Granted, Refused, Closed, NoSheet, Unavailable };
     // What the person says yes to. Passwords: one is read, or changed; the yes may be kept a few minutes. Export: all of them leave the Vault in clear;
-    // the question comes each time, in words of its own. Devices: they go to a file that travels, or no longer do; asked each time too.
+    // the question comes each time, in words of its own. Devices: they go to a file that travels, or no longer do, or
+    // the password of that file is shown or copied; asked each time too.
     enum class What { Passwords, Export, Devices };
 
     virtual ~Confirmation() = default;

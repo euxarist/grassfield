@@ -155,12 +155,15 @@ void Devices::begin(const QUrl &file, const QString &password, bool isNew)
                 return;
             m_busy = true;
             emit changed();
-            const auto done = [this](Sync::Problem problem) {
+            // (the file of another device is used as it is: its password is not this window's to refuse)
+            const bool easy = !isNew && strength(QString::fromUtf8(*secret)) == QLatin1String("easy");
+            const auto done = [this, easy](Sync::Problem problem) {
                 m_busy = false;
                 emit changed();
                 if (problem != Sync::Problem::None) {
                     emit refused(said(problem));
                     return;
+                m_easy = problem == Sync::Problem::None ? easy : m_easy;
                 }
                 units(true);
                 emit turnedOn();
@@ -235,7 +238,8 @@ void Devices::password(std::function<void(const QString &)> then)
                 });
             });
         },
-        Confirmation::What::Passwords);
+        // (it opens all of them, wherever the file is: no yes that was kept serves for it)
+        Confirmation::What::Devices);
 }
 
 void Devices::reveal()

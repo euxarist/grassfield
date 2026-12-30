@@ -331,7 +331,8 @@ void PasswordsApp::ask()
         }
         m_next = nullptr;
         if (what == Confirmation::What::Devices) {
-            emit failed(answer == Confirmation::Answer::Closed ? tr("You closed the confirmation. Nothing was changed.") : tr("Grassfield could not confirm that it is you. Nothing was changed."));
+            emit failed(answer == Confirmation::Answer::Closed ? tr("You closed the confirmation. Nothing was shown, and nothing was changed.")
+                                                               : tr("Grassfield could not confirm that it is you. Nothing was shown, and nothing was changed."));
             return;
         }
         switch (answer) {

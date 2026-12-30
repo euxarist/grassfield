@@ -35,6 +35,31 @@ Sheet {
         font.pixelSize: Tokens.typographyBodySize
     }
 
+    // Something to look at, with its sign.
+    component Notice: Item {
+        id: notice
+        property alias text: words.text
+
+        visible: words.text !== ""
+        width: parent.width
+        height: Math.max(sign.height, words.implicitHeight)
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: words.text
+
+        Icon {
+            id: sign
+            name: "exclamationmark-triangle"
+            size: Tokens.menuIconSize
+            color: Appearance.colors.text
+        }
+        Words {
+            id: words
+            x: sign.width + Tokens.spacingSm
+            width: parent.width - x
+            Accessible.ignored: true
+        }
+    }
+
     component Off: Column {
         spacing: Tokens.spacingMd
 
@@ -68,6 +93,7 @@ Sheet {
     component On: Column {
         id: on
         readonly property string question: root.devices.goneFrom
+        readonly property bool one: root.devices.gone === 1
         spacing: Tokens.spacingMd
 
         Rectangle {
@@ -129,29 +155,17 @@ Sheet {
             }
         }
 
-        Item {
+        Notice {
             objectName: "devicesTrouble"
-            visible: text.text !== ""
-            width: parent.width
-            height: Math.max(sign.height, text.implicitHeight)
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: text.text
-
-            Icon {
-                id: sign
-                name: "exclamationmark-triangle"
-                size: Tokens.menuIconSize
-                color: Appearance.colors.text
-            }
-            Words {
-                id: text
-                x: sign.width + Tokens.spacingSm
-                width: parent.width - x
-                text: on.question === "file" ? qsTr("%n passwords are no longer in the file. Nothing was deleted here: was it you, on another device?", "", root.devices.gone)
-                    : on.question === "vault" ? qsTr("%n passwords of the file are no longer in the Vault of this computer. Nothing was deleted in the file: was it you?", "", root.devices.gone)
-                    : root.devices.trouble
-                Accessible.ignored: true
-            }
+            text: on.question === "file" ? (on.one ? qsTr("1 password is no longer in the file. Nothing was deleted here: was it you, on another device?")
+                    : qsTr("%n passwords are no longer in the file. Nothing was deleted here: was it you, on another device?", "", root.devices.gone))
+                : on.question === "vault" ? (on.one ? qsTr("1 password of the file is no longer in the Vault of this computer. Nothing was deleted in the file: was it you?")
+                    : qsTr("%n passwords of the file are no longer in the Vault of this computer. Nothing was deleted in the file: was it you?", "", root.devices.gone))
+                : root.devices.trouble
+        }
+        Notice {
+            objectName: "devicesEasy"
+            text: root.devices.easy ? qsTr("The password of this file is easy to guess, and whoever has the file can try for as long as they like. Give the file a longer one in the app that made it, then type it here.") : ""
         }
         Flow {
             visible: on.question !== ""
@@ -162,7 +176,7 @@ Sheet {
                 objectName: "devicesRestore"
                 push: true
                 enabled: !root.devices.running
-                text: on.question === "file" ? qsTr("Put Them Back in the File") : qsTr("Bring Them Back Here")
+                text: on.question === "file" ? (on.one ? qsTr("Put It Back in the File") : qsTr("Put Them Back in the File")) : on.one ? qsTr("Bring It Back Here") : qsTr("Bring Them Back Here")
                 onClicked: root.devices.answer(false)
             }
             Button {
@@ -170,7 +184,7 @@ Sheet {
                 push: true
                 destructive: true
                 enabled: !root.devices.running
-                text: on.question === "file" ? qsTr("Delete Them Here Too") : qsTr("Delete Them in the File Too")
+                text: on.question === "file" ? (on.one ? qsTr("Delete It Here Too") : qsTr("Delete Them Here Too")) : on.one ? qsTr("Delete It in the File Too") : qsTr("Delete Them in the File Too")
                 onClicked: root.devices.answer(true)
             }
         }
