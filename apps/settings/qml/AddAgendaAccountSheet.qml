@@ -143,7 +143,7 @@ Sheet {
             width: parent.width
             accessibleName: qsTr("Where the calendar is")
             // The services keep their names, in every language (R-4.8.6).
-            model: [{id: "google", text: "Google"}, {id: "icloud", text: "iCloud"}, {id: "nextcloud", text: "Nextcloud"}, {id: "outlook", text: "Outlook"},
+            model: [{id: "google", text: "Google"}, {id: "icloud", text: "iCloud"}, {id: "nextcloud", text: "Nextcloud"}, {id: "outlook", text: "Outlook"}, // i18n-ignore: four names of services
                 {id: "server", text: qsTr("Another Server")}, {id: "address", text: qsTr("Calendar Address")}, {id: "file", text: qsTr("File")}]
             value: root.provider
             onPicked: id => {
