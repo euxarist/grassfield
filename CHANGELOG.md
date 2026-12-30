@@ -25,6 +25,7 @@ Grassfield's own typeface and symbols, and three things more that the owner aske
 - **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
 - **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
   over them.
+- **At 125 %, no menu cuts its longest line** ("Verrouil… l'écran"), and the names in Files' sidebar have even letters. In Help, every topic's name is whole.
 - **Agent Usage no longer holds the menu bar back**: the agents' programs that it asks for their limits run beside the shell, and what they take is not counted as the shell's (by euxarist).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)
