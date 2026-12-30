@@ -128,7 +128,8 @@ password that was written last is the one that stays. A run does four things, in
 
 An entry that is known and is missing comes back under its own number and with its own date, never as a new one, so that it is not there twice when a copy brings it too. A deletion is dated a second after the version that whoever deleted it knew, not of the day: a password that
 another device had saved after that one survives it. An entry that was deleted because another one has its login leaves its versions to that one, those that another device had put in it meanwhile included.
-`tests/unit/passwords/tst_syncsimulation.cpp` plays this: two and three devices and another program, with conflicts, copies in any order, a device that is away, files and keyrings from before, clocks that differ.
+`tests/unit/passwords/tst_syncsimulation.cpp` plays this: two and three devices and another program, with conflicts, copies in any order, a device that is away, files from before, keyrings from before that lack from one to
+nearly all of tens of logins, runs that end between two writes, several accounts of one site, clocks that differ.
 
 **What is compared** (`syncplan.cpp`), entry by entry. The state remembers, for each login that is on both sides, the entry's UUID, the item of the Vault, the two dates at which they were the same, when the item was made and when the entry was put where it is.
 An item is a number, which a keyring that is made again gives to another login: a pair stands when the item was made at the date it remembers, or has the site, user name and profile of the entry. Else its item is taken as gone, and what has the number now is a
