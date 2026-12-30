@@ -60,13 +60,22 @@ QString textOf(const QByteArray &secret)
 }
 } // namespace
 
-PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const QString &passkeys, QObject *parent)
+PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const Places &places, QObject *parent)
     : AppearanceSettings(parent)
     , start(&grassfield::apps::startApplication)
     , m_vault(vault)
     , m_confirmation(confirmation)
-    , m_passkeys(passkeys)
+    , m_passkeys(places.passkeys)
+    , m_devices(vault, places.state, places.systemctl)
 {
+    m_devices.confirmed = [this](Next next, Confirmation::What what) { confirmed(std::move(next), what); };
+    m_devices.copied = [this](const QString &password) {
+        if (m_front)
+            copy(password, true);
+    };
+    m_devices.momentText = [this](qint64 seconds) { return momentText(seconds); };
+    connect(&m_devices, &Devices::failed, this, &PasswordsApp::failed);
+    connect(&m_devices, &Devices::brought, this, &PasswordsApp::refresh);
     m_passkeys.dateText = [this](qint64 seconds) { return dateText(seconds); };
     connect(&m_passkeys, &Passkeys::failed, this, &PasswordsApp::failed);
     connect(&m_passkeys, &Passkeys::told, this, &PasswordsApp::told);
@@ -138,11 +147,16 @@ void PasswordsApp::take(const Vault::Contents &contents)
         m_current = made->id;
         m_wanted.clear();
         conceal();
+        if (!m_renamed.isEmpty())
+            m_devices.sync()->moved(std::exchange(m_renamed, QString()), made->id);
     } else if (!find(m_current)) {
         m_current.clear();
         conceal();
     }
     show();
+    // What changed here goes to the other devices, and what they changed comes.
+    if (m_state == QLatin1String("ready") && !contents.locked)
+        m_devices.schedule();
 }
 
 void PasswordsApp::show()
@@ -237,6 +251,12 @@ QString PasswordsApp::dateText(qint64 seconds) const
     return locale.toString(QDateTime::fromSecsSinceEpoch(seconds).date(), QLocale::LongFormat);
 }
 
+QString PasswordsApp::momentText(qint64 seconds) const
+{
+    const QLocale locale = grassfield::i18n::formatsLocale(grassfield::i18n::systemLanguage(), formats());
+    return locale.toString(QDateTime::fromSecsSinceEpoch(seconds), QLocale::ShortFormat);
+}
+
 void PasswordsApp::say(Result result)
 {
     switch (result) {
@@ -310,6 +330,10 @@ void PasswordsApp::ask()
             return;
         }
         m_next = nullptr;
+        if (what == Confirmation::What::Devices) {
+            emit failed(answer == Confirmation::Answer::Closed ? tr("You closed the confirmation. Nothing was changed.") : tr("Grassfield could not confirm that it is you. Nothing was changed."));
+            return;
+        }
         switch (answer) {
         case Confirmation::Answer::Closed:
             emit failed(tr("You closed the confirmation. The passwords stay hidden."));
@@ -343,6 +367,7 @@ void PasswordsApp::setFront(bool front)
     emit changed();
     if (!front) {
         conceal();
+        m_devices.conceal();
         return;
     }
     // Sanaga, or the network, may have kept a password meanwhile.
@@ -387,6 +412,7 @@ void PasswordsApp::onSessionChanged(const QString &interface, const QVariantMap 
     m_working = false;
     conceal();
     uncopy();
+    m_devices.stop();
     // (the name of a file just imported stays: the question about it holds no password, and waits for the person)
     wipePlan();
     emit lockedAway();
@@ -532,6 +558,7 @@ void PasswordsApp::save(const QString &user, const QString &password)
                 return;
             }
             m_wanted = attributes;
+            m_renamed = before.id;
             m_vault->remove(before.id, finish);
         });
     };

@@ -6,6 +6,7 @@
 #include "appearance.h"
 #include "confirmation.h"
 #include "csv.h"
+#include "devices.h"
 #include "passkeys.h"
 #include "rowmodel.h"
 #include "vault.h"
@@ -56,12 +57,26 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(bool front READ front WRITE setFront NOTIFY changed)
     // The other part of the window.
     Q_PROPERTY(passwords::Passkeys *passkeys READ passkeys CONSTANT)
+    // The file that carries the logins between the person's devices.
+    Q_PROPERTY(passwords::Devices *devices READ devices CONSTANT)
 
 public:
     static constexpr int kShownMs = 30 * 1000;
     static constexpr int kCopiedMs = 60 * 1000;
 
-    PasswordsApp(Vault *vault, Confirmation *confirmation, const QString &passkeys = QString::fromLatin1(Passkeys::kProgram), QObject *parent = nullptr);
+    // Outside of the app: the program of the passkeys, the folder of the synchronisation's state ("": there is none) and systemctl ("": no unit is touched).
+    struct Places
+    {
+        QString passkeys = QString::fromLatin1(Passkeys::kProgram);
+        QString state;
+        QString systemctl;
+    };
+
+    PasswordsApp(Vault *vault, Confirmation *confirmation, const Places &places, QObject *parent = nullptr);
+    PasswordsApp(Vault *vault, Confirmation *confirmation)
+        : PasswordsApp(vault, confirmation, Places())
+    {
+    }
     ~PasswordsApp() override;
 
     QString state() const { return m_state; }
@@ -85,6 +100,7 @@ public:
     bool front() const { return m_front; }
     void setFront(bool front);
     Passkeys *passkeys() { return &m_passkeys; }
+    Devices *devices() { return &m_devices; }
 
     // The session's lock (logind's LockedHint, which the shell sets): everything read is let go, and the sheets close.
     void followLock(const QDBusConnection &system);
@@ -171,6 +187,7 @@ private:
     void applied(Result result);
     void wipePlan();
     QString dateText(qint64 seconds) const;
+    QString momentText(qint64 seconds) const;
     void copy(const QString &text, bool secret);
     void uncopy();
 
@@ -183,12 +200,15 @@ private:
     RowModel m_rows;
     RowModel m_planRows;
     Passkeys m_passkeys;
+    Devices m_devices;
     QString m_query;
     QString m_current;
     QString m_shown;
     QString m_editing;
     // The attributes of a login just kept: the next list chooses it.
     Attributes m_wanted;
+    // The item it was before its user name changed.
+    QString m_renamed;
     bool m_front = false;
     bool m_waiting = false;
     bool m_working = false;

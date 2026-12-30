@@ -15,6 +15,9 @@ find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 # libsecret: the Vault (the Secret Service).
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
+# The KeePass file (ADR-0120): its key, its ciphers and its codes from OpenSSL, its compression from zlib.
+pkg_check_modules(CRYPTO REQUIRED IMPORTED_TARGET libcrypto>=3.2)
+find_package(ZLIB REQUIRED)
 
 # The rules, the CSV files, the Vault, the confirmation and the backend: shared by the app and its tests. The settings a window
 # follows are read by Screenshot's own reader; the list is Messages'.
@@ -25,12 +28,18 @@ add_library(grassfield-passwords-core STATIC
     src/confirmation.cpp src/confirmation.h
     src/tool.cpp src/tool.h
     src/passkeys.cpp src/passkeys.h
+    src/kdbx.cpp src/kdbx.h
+    src/kdbxentries.cpp src/kdbxentries.h
+    src/syncplan.cpp src/syncplan.h
+    src/sync.cpp src/sync.h
+    src/synconce.cpp src/synconce.h
+    src/devices.cpp src/devices.h
     src/passwordsapp.cpp src/passwordsapp.h
     ../messages/src/rowmodel.cpp ../messages/src/rowmodel.h
     ../screenshot/src/appearance.cpp ../screenshot/src/appearance.h)
 target_include_directories(grassfield-passwords-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/..
     ${CMAKE_CURRENT_SOURCE_DIR}/../messages/src ${CMAKE_CURRENT_SOURCE_DIR}/../screenshot/src ${CMAKE_CURRENT_SOURCE_DIR}/../../ui/i18n)
-target_link_libraries(grassfield-passwords-core PUBLIC Qt6::Core Qt6::Gui Qt6::DBus PkgConfig::LIBSECRET)
+target_link_libraries(grassfield-passwords-core PUBLIC Qt6::Core Qt6::Gui Qt6::DBus PkgConfig::LIBSECRET PkgConfig::CRYPTO ZLIB::ZLIB)
 
 add_executable(grassfield-passwords src/main.cpp src/passwordsinstance.h)
 # windowchrome.h (ADR-0015): one Qt private header and the three xdg-toplevel-tag requests on libwayland-client.
@@ -56,6 +65,10 @@ if(GTest_FOUND)
         ../../tests/unit/passwords/tst_passwordsapp.cpp
         ../../tests/unit/passwords/tst_confirmation.cpp
         ../../tests/unit/passwords/tst_passkeys.cpp
+        ../../tests/unit/passwords/tst_kdbx.cpp
+        ../../tests/unit/passwords/tst_syncplan.cpp
+        ../../tests/unit/passwords/tst_sync.cpp
+        ../../tests/unit/passwords/tst_devices.cpp
         ../../tests/unit/passwords/tst_secretvault.cpp)
     target_link_libraries(passwords-unit-tests PRIVATE grassfield-passwords-core GTest::gtest)
     add_test(NAME passwords-unit-tests COMMAND passwords-unit-tests)

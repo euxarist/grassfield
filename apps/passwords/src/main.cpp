@@ -9,7 +9,9 @@
 #include <QUrl>
 
 #include <cstdio>
+#include <cstring>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 
 #include "globalmenu.h"
 #include "inputcolors.h"
@@ -19,6 +21,7 @@
 #include "passwordsinstance.h"
 #include "runmode.h"
 #include "secretvault.h"
+#include "synconce.h"
 #include "testbus.h"
 #include "textrender.h"
 #include "translationloader.h"
@@ -46,6 +49,16 @@ int main(int argc, char *argv[])
             || !grassfield::apps::isPrivateTestBus(qEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"), qEnvironmentVariable("GF_TEST_BUS_DIR")))) {
         std::fputs("grassfield-passwords: refused: a dev session runs it only on a private test bus (GF_TEST_BUS=1, GF_TEST_BUS_DIR)\n", stderr);
         return 2;
+    }
+    // Without a window, for the units of the session: no portal looks at this process, which is out of reach from the start.
+    if (argc == 2 && std::strcmp(argv[1], "--sync") == 0) {
+        ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+        const rlimit none{0, 0};
+        ::setrlimit(RLIMIT_CORE, &none);
+        QCoreApplication app(argc, argv);
+        app.setApplicationName(QStringLiteral("grassfield-passwords"));
+        passwords::SecretVault vault;
+        return passwords::syncOnce(&vault, passwords::Sync::stateFolder(), QDBusConnection::systemBus());
     }
     // The Grassfield controls style when it is installed, the Basic style otherwise (as the other apps, GF-085).
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
@@ -81,6 +94,8 @@ int main(int argc, char *argv[])
     parser.setApplicationDescription(QObject::tr("See and change the passwords kept in the Vault."));
     parser.addHelpOption();
     parser.addVersionOption();
+    // (done above, without a window; listed for --help)
+    parser.addOption({QStringLiteral("sync"), QObject::tr("Bring the passwords in step with the file shared between your devices, without a window.")});
     parser.process(app);
 
     // One instance: a second launch brings the running app's window forward with its activation token.
@@ -93,8 +108,13 @@ int main(int argc, char *argv[])
     const QDBusConnection system = QDBusConnection::systemBus();
     passwords::SecretVault vault;
     passwords::PolkitConfirmation confirmation(system);
-    const QString passkeys = runmode::devValue("PASSWORDS_PASSKEYS");
-    passwords::PasswordsApp backend(&vault, &confirmation, passkeys.isEmpty() ? QString::fromLatin1(passwords::Passkeys::kProgram) : passkeys);
+    passwords::PasswordsApp::Places places;
+    if (const QString passkeys = runmode::devValue("PASSWORDS_PASSKEYS"); !passkeys.isEmpty())
+        places.passkeys = passkeys;
+    places.state = passwords::Sync::stateFolder();
+    // A development run leaves the units of the person's session alone.
+    places.systemctl = runmode::dev() ? runmode::devValue("PASSWORDS_SYSTEMCTL") : QStringLiteral("/usr/bin/systemctl");
+    passwords::PasswordsApp backend(&vault, &confirmation, places);
     backend.followLock(system);
 
     QQmlApplicationEngine engine;

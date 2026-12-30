@@ -65,6 +65,8 @@ constexpr int kMaxLength = 64;
 using Random = std::function<bool(void *, size_t)>;
 bool systemRandom(void *to, size_t size);
 QString generate(int length, bool symbols, const Random &random = systemRandom);
+// One that is typed by hand on another device: four groups of five small letters and digits, 99 bits.
+QString typable(const Random &random = systemRandom);
 
 // Overwrites a text of ours before it is let go. A copy that Qt, QML or another holder made is out of reach (ADR-0114).
 void wipe(QString &text);
