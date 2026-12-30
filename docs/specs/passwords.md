@@ -2,7 +2,7 @@
 
 Cahier des charges section 6.20 (Q-174), ADR-0114. The passwords that Sanaga keeps in the Vault, and those of the network places: seen, copied, changed, made,
 checked, brought in and taken out. The Vault is the Secret Service (gnome-keyring in a Grassfield session): the app keeps nothing of its own there but the password of the file that goes between the person's
-devices, when they turned that on (ADR-0120). A second part of the window is for the passkeys of the browsers (section 6.21, ADR-0117).
+devices, when they turned that on (ADR-0120), and the keys of the one-time codes (Q-175, ADR-0121). A second part of the window is for the passkeys of the browsers (section 6.21, ADR-0117).
 
 ## Goals
 
@@ -10,13 +10,14 @@ devices, when they turned that on (ADR-0120). A second part of the window is for
 - Make a good password, and find the bad ones.
 - Bring the passwords of another browser, and take them away.
 - Have the same passwords on the person's other devices, phones included, without a server or an account.
+- Give the one-time codes that sites ask for after the password, in the place of an app on the phone.
 - Show nothing to somebody who only finds the session open.
 
 ## Requirements
 
-- **PW-1. What is listed.** Two searches of the Secret Service, and nothing else: `application=sanaga`, and the schema `org.grassfield.NetworkPassword`
-  (`passwordlogic.cpp` `searches()`). Of Sanaga's items only those whose `site` is an `http` or `https` address: its own secrets (`https://api.anthropic.com`,
-  `sanaga://sync`, `sanaga-mcp:…`) are never listed, counted, checked or exported. The list shows the site, the user name and the group; it never holds a password.
+- **PW-1. What is listed.** Three searches of the Secret Service, and nothing else: `application=sanaga`, the schema `org.grassfield.NetworkPassword`
+  (`passwordlogic.cpp` `searches()`), and the schema `org.grassfield.OneTimeCode` (`codeSearch()`, which the synchronisation does not ask for). Of Sanaga's items only those whose `site` is an `http` or `https` address: its own secrets (`https://api.anthropic.com`,
+  `sanaga://sync`, `sanaga-mcp:…`) are never listed, counted, checked or exported. The list shows the site, the user name and the group; it never holds a password nor a key.
 - **PW-2. One login, two programs.** A login added here has the four attributes and the label Sanaga writes (`application`, `profile`, `site`, `user`; the main
   profile is an empty text), so Sanaga fills it once it has read its list again (at its start, or when its own page of passwords opens); a password changed here is filled at once. `site` is the origin,
   `https://host[:port]`, from whatever address is typed. An edit of the password alone writes into the same item: its attributes and its label stay. The Secret Service has no change
@@ -35,12 +36,14 @@ devices, when they turned that on (ADR-0120). A second part of the window is for
   line: a line feed would make two lines of the list that Sanaga reads. A user name has none of the characters that turn the direction of a text (U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069), and no address has: they would
   make it read as another. A password may hold them: it is typed, not read.
 - **PW-10. One window and one instance.**
+- **PW-11. The one-time codes.** The key of a code is an item of its own, never a part of Sanaga's; a code is seen, copied and hidden as a password is; its key is shown after a question of its own only. See "One-time codes".
 
 ## The window
 
 860 × 600 px, 620 × 400 at least (`passwords.*` tokens). On the left the search (site and user name, without case or accents), the list, and the network places under their name.
 On the right the password chosen: its site (Open), its user name (Copy), the password (Show or Hide, Copy), when it was changed, the browser's profile when it is not the main one, then Edit… and
-Delete…. A network place has no Edit: Files asks for the new password itself. In a narrow window each value has a line of its own. The toolbar has Check Passwords, New Password and a menu (Between Devices…, Import…, Export…).
+Delete…. A network place has no Edit: Files asks for the new password itself. In a narrow window each value has a line of its own. The toolbar has Check Passwords, New Password and a menu (New One-Time Code…, Between Devices…, Import…, Export…).
+Under the password, a login has its one-time code: Add…, or Show, Copy and a menu (Show the Setup Key…, Remove the Code…). In the list, a clock marks what has a code. The codes of accounts whose password is not here stand under their name, before the network places.
 
 | State | What it says | What it offers |
 |---|---|---|
@@ -52,7 +55,7 @@ Delete…. A network place has no Edit: Files asks for the new password itself. 
 
 After a check the list can show only the passwords to change, each with a sign and words: "Used for 3 sites", "Easy to guess".
 
-Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new password, Ctrl+Shift+C to copy the password chosen, Delete to delete it (it asks), Ctrl+W to close. Return never shows a password.
+Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new password, Ctrl+Shift+C to copy the password chosen, Ctrl+Shift+O to copy its one-time code, Delete to delete it (it asks), Ctrl+W to close. Return never shows a password.
 
 ## Passkeys
 
@@ -68,12 +71,12 @@ Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new pas
 
 ## The confirmation
 
-Three polkit actions (`packaging/passwords/org.grassfield.passwords.policy`), never for a remote or an inactive session: `org.grassfield.passwords.reveal` to show, copy, change, check or compare (`auth_self_keep`),
+Four polkit actions (`packaging/passwords/org.grassfield.passwords.policy`), never for a remote or an inactive session: `org.grassfield.passwords.reveal` to show, copy, change, check or compare a password, and to show or copy a one-time code (`auth_self_keep`),
 `org.grassfield.passwords.export` to write all of them to a file (`auth_self`: asked each time, in words that say it is the export), and `org.grassfield.passwords.devices` to turn the file between devices on, to join one, to show or copy
-the file's password, or to turn it off (`auth_self`). The app asks polkit with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
+the file's password, or to turn it off (`auth_self`), and `org.grassfield.passwords.setup-key` to show the key of one one-time code (`auth_self`): whoever has it makes those codes for ever. The app asks polkit with `CheckAuthorization`, for its own process (its name on the system bus) and with the person's interaction allowed; polkit asks the session's agent, Grassfield's authorization sheet, which checks the password
 with PAM. No password of the account passes through the app.
 
-- polkit is asked each time. It keeps a yes to `reveal` a few minutes for this process alone, and answers at once meanwhile. It keeps none to `export` or to `devices`.
+- polkit is asked each time. It keeps a yes to `reveal` a few minutes for this process alone, and answers at once meanwhile. It keeps none to `export`, to `devices` or to `setup-key`, and a yes to one action is none to another.
 - One question at a time. A yes serves what it was asked for: an export asked for while another question waits, or what is asked for after a lock, has a question of its own.
 - The sheet takes the keyboard from the window. What was asked for happens once the window has the keyboard again, within 30 s; later, it is asked again.
 - Refused, closed, no agent, no polkit or no action installed: nothing is read from the Vault, and the window says which it was.
@@ -90,17 +93,40 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 
 "Used for 3 sites" counts the different sites with the same password. Two passwords are compared by an HMAC-SHA-256 whose key is drawn for that check and forgotten with it.
 
+## One-time codes
+
+The code of six digits that a site asks for after the password (TOTP, RFC 6238; ADR-0121). `otp.cpp` reads the keys and makes the codes, `codes.cpp` is what the window sees, `otppicture.cpp` reads a picture.
+
+- **What is kept**: an item of the schema `org.grassfield.OneTimeCode`, whose secret is `otpauth://totp/…` in one form. Its attributes are the `profile`, `site` and `user` of its login, or the `issuer` and `account` of one that stands alone. Nothing of the key is in
+  them, nor in the label. It has no `application`: Sanaga does not meet it, and neither do the check, the export and the synchronisation.
+- **To add one** (New One-Time Code…, or Add… beside a password): type or paste the key (32 letters, usually; spaces, dashes, small letters and a missing `=` do not matter) or the `otpauth://` address, or give a picture of the QR code, chosen or pasted.
+  Then the window shows the code that the key makes, with the time it lasts, and the names of an account that stands alone. The person compares it with their other app, or types it on the site. **Nothing is kept before Add.** The key is a password's field; it is let go when the sheet
+  closes and when the session locks, and the digits are dots while another window has the keyboard. A key that is there already is never written over.
+- **What is refused, in words**: HOTP (`otpauth://hotp`: a code for each use, which is not the same in two places), another kind of address, another calculation than SHA-1, SHA-256 and SHA-512, other lengths than six to eight digits, other periods than 10 to 300 s, a key
+  under 10 bytes or over 128, a character that no key has.
+- **A picture** (PNG, JPEG, WebP, BMP, GIF; 32 MiB; 16 384 points a side) is decoded away from the window, made grey and at most 4096 points wide, and handed to `/usr/bin/zbarimg` on its standard input, with Preview's arguments and bounds (`apps/recognition.h`). There must be one code of this
+  kind in it. The program gets no name of a file, what it says of its troubles goes nowhere, and nothing is written. The window then offers the Trash for the picture, which still holds the key. Without zbar a sentence says so, and that the key can be typed.
+- **Shown** (Show, after `reveal`): 30 s at most, under the rules of PW-4. It changes by itself at its second. How long it lasts is a ring that empties and a number of seconds; with Reduce Motion the ring goes from one second to the next at once. A screen reader says the digits one by one, and
+  that they change every 30 seconds: not the seconds. **Copied** under the rules of PW-5.
+- **Show the Setup Key…** (after `setup-key`, each time): the QR code (`/usr/bin/qrencode`, on its standard input; without it the key alone), the key in groups of four, and what is unusual in it (its digits, its period, its calculation). 2 minutes at most, and only while the window has the
+  keyboard. The code carries the names of today: a login may have changed its user name since. Copy the Key follows PW-5.
+- **With its login**: deleting the login deletes the code too, and the question says it; another user name takes the code along, and is refused when a code is there already under that name. Both are there under the new name before either goes under the old one. When Sanaga or the
+  synchronisation takes the login away, its code stays and stands alone, under the name of the site; it is with the login again when that comes back.
+- **The clock**: the code is made with the date and the time of the computer. When they are wrong the site refuses it, and the sheet says to look there.
+
 ## Import and export
 
-- **Read**: Chromium and Chrome (`name,url,username,password,note`), Firefox (`url,username,password,…`) and Bitwarden (`…,type,…,login_uri,login_username,login_password,…`), by the names of their columns. UTF-8, 4 MiB,
+- **Read**: Chromium and Chrome (`name,url,username,password,note`), Firefox (`url,username,password,…`) and Bitwarden (`…,type,…,login_uri,login_username,login_password,login_totp`), by the names of their columns. UTF-8, 4 MiB,
   10 000 lines, 64 columns, 16 384 characters a field and 20 000 addresses at most: past a bound nothing is taken. Bitwarden's several addresses make several logins, 100 at most: a line with more is left.
 - **Said before anything is written**, line by line: added, password changed (the same site and user name are in the Vault's main profile with another password), or left, and why: the same password is there already, not a website's address,
   no password that can be kept, a user name that cannot be kept, too many addresses, twice in the file (the first is taken).
+- **The one-time codes**: the column `login_totp`, `totp`, `otpauth` or `otp` holds a key or an address. Each line says whether its code is added, is there already (it stays, whatever the file has) or cannot be kept. A line with a code and no website is an account that stands
+  alone, under its own name.
 - **What changed meanwhile stays.** The Vault is listed again before the first password is written, and each login is looked at again just before its own is: one to add that is there now, and one to change whose date is no longer that of the plan, stay as they
   are, and the result says how many.
 - **It is not left halfway without a word.** Closing the window while it writes says so first; a second time closes it. A lock stops it: once the session is open again the window says how many were kept, and that the file is still there, in clear.
 - **Then** the app offers to move the file to Trash: it holds the passwords in clear, and so does the Trash until it is emptied.
-- **Written**: `name,url,username,password`, for its owner alone (mode 0600), after a warning and the confirmation. The logins of every profile are in it; the network places are not. A spreadsheet may read a field that begins with `=` as a formula: the
+- **Written**: `name,url,username,password`, for its owner alone (mode 0600), after a warning and the confirmation. The logins of every profile are in it; the network places are not, nor the one-time codes: the warning says so. A spreadsheet may read a field that begins with `=` as a formula: the
   fields are written as they are, since a password changed would be a password lost.
 
 ## Between devices
@@ -113,7 +139,7 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
   (`xdg:schema=org.grassfield.PasswordsFile`) that no list, check or export meets; the window shows or copies it after the confirmation of this file, asked each time (it opens all the passwords, wherever the file is), under the rules of PW-4 and PW-5.
 - **Off.** Asks the confirmation. The file stays where it is, for the other devices; its password leaves the Vault, and the state goes.
 - **What goes.** The logins of the websites, of every profile of Sanaga (a profile that is not the main one is a field of the entry, "Grassfield profile"). Title, address, user name, password; the notes of an entry are not touched. Not the network places, not
-  the passkeys. From the file come the entries with a website's address, a password and a user name that PW-9 allows. Those of the recycle bin and of the templates, and those whose user name or password refers to another entry (`{REF:…}`), stay in the file only.
+  the passkeys, not the one-time codes: the sheet says so. The fields that another app keeps its codes in (`otp`, `TimeOtp-Secret-Base32` and the others) stay in the file as they are. From the file come the entries with a website's address, a password and a user name that PW-9 allows. Those of the recycle bin and of the templates, and those whose user name or password refers to another entry (`{REF:…}`), stay in the file only.
 
 **The same everywhere.** Once everything has been exchanged and nobody changes anything, every device has the same logins with the same passwords, whatever the order of the changes, of the conflicts and of the copies; the file has each login once, and the
 password that was written last is the one that stays. A run does four things, in this order:
@@ -214,6 +240,7 @@ KDBX 4.0 and 4.1, read and written by `kdbx.cpp` (the format) and `kdbxentries.c
 - The session bus name `org.grassfield.Passwords` (`Activate(token)`): a second launch brings the window forward.
 - The global menu: File, Edit and Password.
 - `/usr/bin/grassfield-passkeys`, for the passkeys' part.
+- `/usr/bin/zbarimg` and `/usr/bin/qrencode` (both optional), for the QR codes of the one-time codes: on their standard input, 60 s and 3 s, lowest priority for the first.
 - `GRASSFIELD_PASSWORDS_QML` and `GRASSFIELD_PASSWORDS_PASSKEYS` (another program in the place of that one) in a development run, which is refused on any bus but a private test one.
 
 ## The process
@@ -223,10 +250,10 @@ Not dumpable, so without a core file (once the desktop portal has seen it, befor
 
 ## Non-goals
 
-A server or an account, the passkeys between devices, notes, cards and one-time codes, filling in other browsers, sharing with somebody, a check against leaks.
+A server or an account, the passkeys between devices, the one-time codes between devices, codes that count their uses (HOTP), notes and cards, filling in other browsers, sharing with somebody, a check against leaks.
 
 ## Tests
 
-`tests/unit/passwords` (the rules, hostile CSV files, the backend with a pretend Vault and a pretend confirmation, a pretend `grassfield-passkeys`, polkit's answers on a private bus; the format with files made by hand, hostile ones and a loop of damaged ones; two devices over one file), `tests/integration/passwords_vault.sh` (the real gnome-keyring, with items made as Sanaga makes them),
+`tests/unit/passwords` (the rules, hostile CSV files, the backend with a pretend Vault and a pretend confirmation, a pretend `grassfield-passkeys`, polkit's answers on a private bus; the one-time codes with the vectors of RFC 6238 and a loop of damaged addresses, a pretend and the real `zbarimg`; the format with files made by hand, hostile ones and a loop of damaged ones; two devices over one file), `tests/integration/passwords_vault.sh` (the real gnome-keyring, with items made as Sanaga makes them: the key of a code is none of them),
 `tests/integration/passwords_kdbx.sh` (files exchanged with KeePassXC and pykeepass, both ways, where they are installed), `tests/ci/passwords_sync_off.py` (the units: off, nothing runs),
 `tests/unit/tst_passwords.qml` (the window), `tests/unit/tst_clipboard.qml` and `tests/security/screenshare_rules.sh` (the protected class).

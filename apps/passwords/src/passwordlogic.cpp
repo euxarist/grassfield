@@ -16,6 +16,9 @@ const QString kSite = QStringLiteral("site");
 const QString kUser = QStringLiteral("user");
 const QString kSchema = QStringLiteral("xdg:schema");
 const QString kNetwork = QStringLiteral("org.grassfield.NetworkPassword");
+const QString kCode = QStringLiteral("org.grassfield.OneTimeCode");
+const QString kIssuer = QStringLiteral("issuer");
+const QString kAccount = QStringLiteral("account");
 // Sanaga keeps the key of its assistant as if it were a login of this site (src/keyring.rs parse_list hides it the same way). Its other
 // secrets have a site that is no website's address (sanaga://sync, sanaga-mcp:…), which no login has.
 const QString kAssistantSite = QStringLiteral("https://api.anthropic.com");
@@ -79,6 +82,11 @@ QList<Attributes> searches()
     return {{{kApplication, QStringLiteral("sanaga")}}, {{kSchema, kNetwork}}};
 }
 
+Attributes codeSearch()
+{
+    return {{kSchema, kCode}};
+}
+
 bool entryOf(const Item &item, Entry *entry)
 {
     const Attributes &a = item.attributes;
@@ -93,6 +101,15 @@ bool entryOf(const Item &item, Entry *entry)
         e.kind = QStringLiteral("network");
         const QString server = a.value(QStringLiteral("server")), protocol = a.value(QStringLiteral("protocol"));
         e.site = server.isEmpty() || protocol.isEmpty() ? item.label : protocol + QStringLiteral("://") + server;
+    } else if (a.value(kSchema) == kCode) {
+        e.kind = QStringLiteral("code");
+        e.site = a.value(kSite);
+        if (e.site.isEmpty()) {
+            e.issuer = a.value(kIssuer);
+            e.user = a.value(kAccount);
+        } else {
+            e.profile = a.value(kProfile);
+        }
     } else if (a.value(kApplication) == QLatin1String("sanaga")) {
         const QString site = a.value(kSite), origin = siteOf(site);
         const bool web = site.startsWith(QLatin1String("https://"), Qt::CaseInsensitive) || site.startsWith(QLatin1String("http://"), Qt::CaseInsensitive);
@@ -141,6 +158,22 @@ Attributes loginAttributes(const QString &site, const QString &user)
 QString loginLabel(const Attributes &attributes)
 {
     return QStringLiteral("Sanaga : %1 (%2)").arg(attributes.value(kSite), attributes.value(kUser));
+}
+
+Attributes codeAttributes(const QString &profile, const QString &site, const QString &user)
+{
+    return {{kSchema, kCode}, {kProfile, profile}, {kSite, site}, {kUser, user}};
+}
+
+Attributes codeAttributes(const QString &issuer, const QString &account)
+{
+    return {{kSchema, kCode}, {kIssuer, issuer}, {kAccount, account}};
+}
+
+QString codeLabel(const Attributes &attributes)
+{
+    const QString site = attributes.value(kSite);
+    return QStringLiteral("Grassfield one-time code : %1 (%2)").arg(site.isEmpty() ? attributes.value(kIssuer) : site, attributes.value(site.isEmpty() ? kAccount : kUser));
 }
 
 bool keepable(const QString &text, int most)

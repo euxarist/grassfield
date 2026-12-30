@@ -42,6 +42,39 @@ TEST(Csv, TheFilesOfTheBrowsersAndOfBitwarden)
               (QStringList{s("https://example.com|ana|secret"), s("https://www.example.com|ana|secret"), s("-site|My note|")}));
 }
 
+// The key of a one-time code, in the column that Bitwarden and others give it.
+TEST(Csv, TheOneTimeCodes)
+{
+    const auto codes = [](const QByteArray &bytes) {
+        QStringList out;
+        for (const Login &login : readCsv(bytes).logins)
+            out.append(QStringList{login.site, login.user, login.password, login.code, login.issuer, login.otherCode ? s("other") : QString()}.join(QLatin1Char('|')));
+        return out;
+    };
+    const QByteArray bitwarden = "folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n";
+    EXPECT_EQ(codes(bitwarden + ",,login,One,,,0,https://a.example,ana,p,gezd gnbv gy3t qojq\n"
+                                ",,login,Two,,,0,https://b.example,ana,p,\"otpauth://totp/B:ana?secret=GEZDGNBVGY3TQOJQ&issuer=B&digits=8\"\n"
+                                ",,login,Three,,,0,https://c.example,ana,p,steam://GEZDGNBVGY3TQOJQ\n"
+                                ",,login,Four,,,0,https://d.example,ana,,GEZDGNBVGY3TQOJQ\n"
+                                ",,login,Five,,,0,,ana,,GEZDGNBVGY3TQOJQ\n"
+                                ",,login,Six,,,0,,ana,p,\"otpauth://totp/Site:maria?secret=GEZDGNBVGY3TQOJQ\"\n"),
+              (QStringList{s("https://a.example|ana|p|otpauth://totp/a.example:ana?secret=GEZDGNBVGY3TQOJQ&issuer=a.example||"),
+                           s("https://b.example|ana|p|otpauth://totp/B:ana?secret=GEZDGNBVGY3TQOJQ&issuer=B&digits=8||"), s("https://c.example|ana|p|||other"),
+                           s("https://d.example|ana||otpauth://totp/d.example:ana?secret=GEZDGNBVGY3TQOJQ&issuer=d.example||"), s("|ana||otpauth://totp/Five:ana?secret=GEZDGNBVGY3TQOJQ&issuer=Five|Five|"),
+                           s("|maria||otpauth://totp/Site:maria?secret=GEZDGNBVGY3TQOJQ&issuer=Site|Site|")}));
+    // Other programs' names for it.
+    for (const char *name : {"totp", "otpauth", "OTP"})
+        EXPECT_EQ(codes("title,url,username,password," + QByteArray(name) + "\nA,https://a.example,ana,p,GEZDGNBVGY3TQOJQ\n").size(), 1) << name;
+    EXPECT_TRUE(codes("url,username,password,totp\nhttps://a.example,ana,p,GEZDGNBVGY3TQOJQ\n").constFirst().contains(s("secret=")));
+    // What is not kept, and why. (a password that cannot be kept does not take the code with it)
+    EXPECT_EQ(read("name,url,username,password,totp\nA,https://a.example,ana,,nonsense!\nB,,ana,,\n,,,,GEZDGNBVGY3TQOJQ\nC,,ana,,GEZDGNBVGY3TQOJQ\nC,,ana,,GEZDGNBVGY3TQOJQ\nD,https://d.example,ana,\"p\tq\",GEZDGNBVGY3TQOJQ\n"),
+              (QStringList{s("|ana|"), s("https://d.example|ana|"), s("-code|https://a.example|ana"), s("-site|B|ana"), s("-site||"), s("-twice|C|ana"), s("-password|https://d.example|ana")}));
+    // Never in what is exported.
+    Login login{s("https://a.example"), s("ana"), s("p"), s("otpauth://totp/a?secret=GEZDGNBVGY3TQOJQ")};
+    EXPECT_FALSE(writeCsv({login}).contains("GEZD"));
+    EXPECT_FALSE(writeCsv({login}).contains("otp"));
+}
+
 TEST(Csv, WhatIsNotKeptIsSaid)
 {
     EXPECT_EQ(read("url,username,password\nandroid://x@com.app/,ana,p\nhttps://a.example,ana,\nhttps://a.example,\"a\nb\",p\nhttps://a.example,ana,p\nhttps://A.example/,ana,q\nhttps://a.example,bob,\"p\tq\"\n"

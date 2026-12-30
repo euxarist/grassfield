@@ -22,24 +22,33 @@ namespace passwords {
 
 namespace {
 const QString kLogin = QStringLiteral("login");
+const QString kCode = QStringLiteral("code");
 const QString kSession = QStringLiteral("org.freedesktop.login1.Session");
 // After the confirmation, the window has this long to take the keyboard back from the sheet.
 constexpr int kGrantMs = 30 * 1000;
 constexpr int kMaxQuery = 200;
 
-// "example.com", without the "https://" that nearly all have.
+// "example.com", without the "https://" that nearly all have. A code without a site has the name that the site gave, or its account.
 QString titleOf(const Entry &entry)
 {
-    return entry.kind == kLogin ? entry.site.section(QStringLiteral("://"), 1) : entry.site;
+    if (entry.kind == kCode && entry.site.isEmpty())
+        return entry.issuer.isEmpty() ? entry.user : entry.issuer;
+    return entry.kind == QLatin1String("network") ? entry.site : entry.site.section(QStringLiteral("://"), 1);
 }
 
-// The order of the list: the websites, then the network places; by name, "www." aside.
+// What the window lists. The synchronisation asks for the logins alone (sync.cpp).
+QList<Attributes> everything()
+{
+    return searches() << codeSearch();
+}
+
+// The order of the list: the websites, the codes that stand alone, then the network places; by name, "www." aside.
 QString orderOf(const Entry &entry)
 {
     QString title = titleOf(entry).toLower();
     if (title.startsWith(QLatin1String("www.")))
         title.remove(0, 4);
-    return (entry.kind == kLogin ? QLatin1Char('0') : QLatin1Char('1')) + title + QChar(1) + entry.user.toLower() + QChar(1) + entry.profile;
+    return (entry.kind == kLogin ? QLatin1Char('0') : entry.kind == kCode ? QLatin1Char('1') : QLatin1Char('2')) + title + QChar(1) + entry.user.toLower() + QChar(1) + entry.profile;
 }
 
 // What holds passwords for a while overwrites them when its last user lets it go.
@@ -67,15 +76,36 @@ PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const Place
     , m_confirmation(confirmation)
     , m_passkeys(places.passkeys)
     , m_devices(vault, places.state, places.systemctl)
+    , m_codes(vault)
 {
     m_devices.confirmed = [this](Next next, Confirmation::What what) { confirmed(std::move(next), what); };
     m_devices.copied = [this](const QString &password) {
         if (m_front)
-            copy(password, true);
+            copy(password, true, tr("Password copied. It leaves the clipboard in one minute."));
     };
     m_devices.momentText = [this](qint64 seconds) { return momentText(seconds); };
     connect(&m_devices, &Devices::failed, this, &PasswordsApp::failed);
     connect(&m_devices, &Devices::brought, this, &PasswordsApp::refresh);
+    m_codes.confirmed = [this](Next next, Confirmation::What what) { confirmed(std::move(next), what); };
+    m_codes.chosen = [this] {
+        const Entry *entry = find(m_current);
+        return entry ? *entry : Entry();
+    };
+    m_codes.code = [this] { return chosenCode(); };
+    m_codes.copied = [this](const QString &text, const QString &said) {
+        if (m_front)
+            copy(text, true, said);
+    };
+    m_codes.say = [this](Result result) { say(result); };
+    connect(&m_codes, &Codes::failed, this, &PasswordsApp::failed);
+    connect(&m_codes, &Codes::added, this, [this](const Attributes &attributes, const QString &file) {
+        m_wantedCode = attributes;
+        m_file = file;
+        refresh();
+        if (file.isEmpty())
+            emit told(tr("One-time code added."));
+        emit codeKept(!file.isEmpty());
+    });
     m_passkeys.dateText = [this](qint64 seconds) { return dateText(seconds); };
     connect(&m_passkeys, &Passkeys::failed, this, &PasswordsApp::failed);
     connect(&m_passkeys, &Passkeys::told, this, &PasswordsApp::told);
@@ -104,7 +134,7 @@ PasswordsApp::~PasswordsApp()
 void PasswordsApp::refresh()
 {
     const int asked = ++m_list;
-    m_vault->list(searches(), [this, asked](Result result, const Vault::Contents &contents) {
+    m_vault->list(everything(), [this, asked](Result result, const Vault::Contents &contents) {
         if (asked != m_list)
             return;
         if (result == Result::Ok) {
@@ -117,6 +147,8 @@ void PasswordsApp::refresh()
         }
         m_state = QStringLiteral("absent");
         m_entries.clear();
+        m_loginCodes.clear();
+        m_codes.setCount(0);
         m_checks.clear();
         m_checked = false;
         show();
@@ -125,12 +157,26 @@ void PasswordsApp::refresh()
 
 void PasswordsApp::take(const Vault::Contents &contents)
 {
-    QList<Entry> entries;
+    QList<Entry> entries, codes;
+    QSet<QString> seen;
     for (const Item &item : contents.items) {
         Entry entry;
-        // (a locked item may give names that are not its own: it is listed once it is open)
-        if (!item.locked && entryOf(item, &entry))
-            entries.append(entry);
+        // (a locked item may give names that are not its own: it is listed once it is open; and two of the searches may have found the same one)
+        if (item.locked || seen.contains(item.id) || !entryOf(item, &entry))
+            continue;
+        seen.insert(item.id);
+        (entry.kind == kCode ? codes : entries).append(entry);
+    }
+    // A code goes with its login. One whose login is gone, or never was here, stands alone.
+    QHash<QString, Entry> loginCodes;
+    for (const Entry &code : std::as_const(codes)) {
+        const auto login = std::find_if(entries.cbegin(), entries.cend(), [&](const Entry &entry) {
+            return entry.kind == kLogin && !code.site.isEmpty() && entry.site == code.site && entry.user == code.user && entry.profile == code.profile;
+        });
+        if (login != entries.cend() && !loginCodes.contains(login->id))
+            loginCodes.insert(login->id, code);
+        else
+            entries.append(code);
     }
     std::sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) { return orderOf(a) < orderOf(b); });
     const auto same = [](const Entry &a, const Entry &b) { return a.id == b.id && a.changed == b.changed && a.attributes == b.attributes; };
@@ -141,17 +187,31 @@ void PasswordsApp::take(const Vault::Contents &contents)
         m_onlyFlagged = false;
     }
     m_entries = entries;
+    m_loginCodes = loginCodes;
+    m_codes.setCount(int(codes.size()));
     m_partly = contents.locked && !entries.isEmpty();
     m_state = contents.locked && entries.isEmpty() ? QStringLiteral("locked") : QStringLiteral("ready");
     if (const Entry *made = find(m_wanted.value(QStringLiteral("profile")), m_wanted.value(QStringLiteral("site")), m_wanted.value(QStringLiteral("user"))); made && !m_wanted.isEmpty()) {
         m_current = made->id;
         m_wanted.clear();
-        conceal();
+        concealAll();
         if (!m_renamed.isEmpty())
             m_devices.sync()->moved(std::exchange(m_renamed, QString()), *made);
     } else if (!find(m_current)) {
         m_current.clear();
-        conceal();
+        concealAll();
+    }
+    if (!m_wantedCode.isEmpty()) {
+        // (one of a login leaves the login chosen, as it was)
+        Entry wanted;
+        entryOf({{}, std::exchange(m_wantedCode, Attributes()), {}, 0, false}, &wanted);
+        const auto made = std::find_if(m_entries.cbegin(), m_entries.cend(), [&](const Entry &entry) {
+            return entry.kind == kCode && entry.site == wanted.site && entry.user == wanted.user && entry.profile == wanted.profile && entry.issuer == wanted.issuer;
+        });
+        if (made != m_entries.cend()) {
+            m_current = made->id;
+            concealAll();
+        }
     }
     show();
     // What changed here goes to the other devices, and what they changed comes.
@@ -168,7 +228,7 @@ void PasswordsApp::show()
         const Check check = m_checks.value(entry.id);
         if (m_onlyFlagged && !check.easy && check.uses < 2)
             continue;
-        if (!words.isEmpty() && !grassfield::apps::foldText(entry.site + QLatin1Char('\n') + entry.user).contains(words))
+        if (!words.isEmpty() && !grassfield::apps::foldText(entry.site + QLatin1Char('\n') + entry.issuer + QLatin1Char('\n') + entry.user).contains(words))
             continue;
         // `first`: the group's name stands over this row.
         rows.append(QVariantMap{{QStringLiteral("key"), entry.id},
@@ -177,7 +237,8 @@ void PasswordsApp::show()
                                 {QStringLiteral("user"), entry.user},
                                 {QStringLiteral("first"), entry.kind != kind},
                                 {QStringLiteral("easy"), check.easy},
-                                {QStringLiteral("uses"), check.uses}});
+                                {QStringLiteral("uses"), check.uses},
+                                {QStringLiteral("code"), entry.kind == kCode || m_loginCodes.contains(entry.id)}});
         kind = entry.kind;
     }
     m_rows.setRows(rows);
@@ -217,11 +278,27 @@ const Entry *PasswordsApp::find(const QString &profile, const QString &site, con
     return it == m_entries.cend() ? nullptr : &*it;
 }
 
+const Entry *PasswordsApp::codeOf(const QString &profile, const QString &site, const QString &user) const
+{
+    const auto of = [&](const Entry &code) { return code.kind == kCode && code.site == site && code.user == user && code.profile == profile; };
+    const auto held = std::find_if(m_loginCodes.cbegin(), m_loginCodes.cend(), of);
+    if (held != m_loginCodes.cend())
+        return &*held;
+    const auto alone = std::find_if(m_entries.cbegin(), m_entries.cend(), of);
+    return alone == m_entries.cend() ? nullptr : &*alone;
+}
+
+Entry PasswordsApp::chosenCode() const
+{
+    const Entry *entry = find(m_current);
+    return !entry ? Entry() : entry->kind == kCode ? *entry : m_loginCodes.value(entry->id);
+}
+
 void PasswordsApp::setCurrent(const QString &id)
 {
     if (id == m_current)
         return;
-    conceal();
+    concealAll();
     m_editing.clear();
     m_wanted.clear();
     m_current = find(id) ? id : QString();
@@ -242,7 +319,8 @@ QVariantMap PasswordsApp::entry() const
             {QStringLiteral("profile"), entry->profile},
             {QStringLiteral("changed"), entry->changed > 0 ? dateText(entry->changed) : QString()},
             {QStringLiteral("easy"), check.easy},
-            {QStringLiteral("uses"), check.uses}};
+            {QStringLiteral("uses"), check.uses},
+            {QStringLiteral("code"), entry->kind == kCode || m_loginCodes.contains(entry->id)}};
 }
 
 QString PasswordsApp::dateText(qint64 seconds) const
@@ -330,6 +408,10 @@ void PasswordsApp::ask()
             return;
         }
         m_next = nullptr;
+        if (what == Confirmation::What::SetupKey) {
+            emit failed(answer == Confirmation::Answer::Closed ? tr("You closed the confirmation. The key stays hidden.") : tr("Grassfield could not confirm that it is you. The key stays hidden."));
+            return;
+        }
         if (what == Confirmation::What::Devices) {
             emit failed(answer == Confirmation::Answer::Closed ? tr("You closed the confirmation. Nothing was shown, and nothing was changed.")
                                                                : tr("Grassfield could not confirm that it is you. Nothing was shown, and nothing was changed."));
@@ -366,6 +448,7 @@ void PasswordsApp::setFront(bool front)
         return;
     m_front = front;
     emit changed();
+    m_codes.setFront(front);
     if (!front) {
         conceal();
         m_devices.conceal();
@@ -414,6 +497,7 @@ void PasswordsApp::onSessionChanged(const QString &interface, const QVariantMap 
     conceal();
     uncopy();
     m_devices.stop();
+    m_codes.stop();
     // (the name of a file just imported stays: the question about it holds no password, and waits for the person)
     wipePlan();
     emit lockedAway();
@@ -422,11 +506,20 @@ void PasswordsApp::onSessionChanged(const QString &interface, const QVariantMap 
 
 // One password -----------------------------------------------------------------------------------
 
+bool PasswordsApp::isPassword(const QString &id) const
+{
+    const Entry *entry = find(id);
+    return entry && entry->kind != kCode;
+}
+
 void PasswordsApp::reveal()
 {
-    if (!find(m_current))
+    // (what a code's item holds is its key: it has a question of its own)
+    if (!isPassword(m_current))
         return;
     confirmed([this, id = m_current] {
+        if (!isPassword(id))
+            return;
         const int look = ++m_look;
         m_vault->secret(id, [this, id, look](Result result, QByteArray secret) {
             // It is of use only where it was asked for: the same item, still before the person.
@@ -452,16 +545,24 @@ void PasswordsApp::conceal()
     emit shownChanged();
 }
 
+void PasswordsApp::concealAll()
+{
+    conceal();
+    m_codes.conceal();
+}
+
 void PasswordsApp::copyPassword()
 {
-    if (!find(m_current))
+    if (!isPassword(m_current))
         return;
     confirmed([this, id = m_current] {
+        if (!isPassword(id))
+            return;
         m_vault->secret(id, [this, turn = m_turn](Result result, QByteArray secret) {
             if (result != Result::Ok)
                 say(result);
             else if (turn == m_turn && m_front)
-                copy(textOf(secret), true);
+                copy(textOf(secret), true, tr("Password copied. It leaves the clipboard in one minute."));
             wipe(secret);
         });
     });
@@ -470,10 +571,10 @@ void PasswordsApp::copyPassword()
 void PasswordsApp::copyUser()
 {
     if (const Entry *entry = find(m_current); entry && !entry->user.isEmpty())
-        copy(entry->user, false);
+        copy(entry->user, false, entry->kind == kCode ? tr("Account copied.") : tr("User name copied."));
 }
 
-void PasswordsApp::copy(const QString &text, bool secret)
+void PasswordsApp::copy(const QString &text, bool secret, const QString &said)
 {
     auto *data = new QMimeData;
     data->setText(text);
@@ -486,7 +587,7 @@ void PasswordsApp::copy(const QString &text, bool secret)
         m_copyTimer.start(copiedMs);
     else
         m_copyTimer.stop();
-    emit told(secret ? tr("Password copied. It leaves the clipboard in one minute.") : tr("User name copied."));
+    emit told(said);
 }
 
 // The clipboard is emptied only while it still holds the password this app put there.
@@ -549,27 +650,66 @@ void PasswordsApp::save(const QString &user, const QString &password)
         emit failed(tr("There is already a password for this site and this user name."));
         return;
     }
+    // Its code goes with it, and takes the place of no other: the key of one that is written over is gone.
+    const Entry code = m_loginCodes.value(before.id);
+    if (!code.id.isEmpty() && codeOf(before.profile, before.site, user)) {
+        emit failed(tr("There is already a one-time code for this site and this user name. Delete one of the two first."));
+        return;
+    }
     // Another user is another item for the Secret Service: it is added with the other attributes as they were, then the old one goes.
     Attributes attributes = before.attributes;
     attributes.insert(QStringLiteral("user"), user);
-    const auto store = [this, attributes, before, finish](const QByteArray &secret) {
-        m_vault->add(loginLabel(attributes), attributes, secret, [this, attributes, before, finish](Result result) {
-            if (result != Result::Ok) {
-                finish(result);
-                return;
-            }
+    // Each is there under the new name before anything goes under the old one.
+    const auto store = [this, attributes, before, code, finish](const QByteArray &secret, const QByteArray &key) {
+        const auto leave = [this, attributes, before, code, finish] {
             m_wanted = attributes;
             m_renamed = before.id;
-            m_vault->remove(before.id, finish);
+            m_vault->remove(before.id, [this, code, finish](Result result) {
+                if (result == Result::Ok && !code.id.isEmpty())
+                    m_vault->remove(code.id, finish);
+                else
+                    finish(result);
+            });
+        };
+        const Attributes names = codeAttributes(before.profile, before.site, attributes.value(QStringLiteral("user")));
+        m_vault->add(loginLabel(attributes), attributes, secret, [this, leave, names, held = std::make_shared<QByteArray>(key), finish](Result result) {
+            if (result != Result::Ok) {
+                finish(result);
+            } else if (held->isEmpty()) {
+                leave();
+            } else {
+                m_vault->add(codeLabel(names), names, *held, [leave, held, finish](Result result) {
+                    wipe(*held);
+                    if (result == Result::Ok)
+                        leave();
+                    else
+                        finish(result);
+                });
+            }
+        });
+    };
+    const auto withKey = [this, code, store, finish](const QByteArray &secret) {
+        if (code.id.isEmpty()) {
+            store(secret, {});
+            return;
+        }
+        m_vault->secret(code.id, [store, finish, held = std::make_shared<QByteArray>(secret)](Result result, QByteArray key) {
+            // (an empty one would go nowhere, and the code with it)
+            if (result == Result::Ok && !key.isEmpty())
+                store(*held, key);
+            else
+                finish(result == Result::Ok ? Result::Failed : result);
+            wipe(key);
+            wipe(*held);
         });
     };
     if (!password.isEmpty()) {
-        store(password.toUtf8());
+        withKey(password.toUtf8());
         return;
     }
-    m_vault->secret(before.id, [store, finish](Result result, QByteArray secret) {
+    m_vault->secret(before.id, [withKey, finish](Result result, QByteArray secret) {
         if (result == Result::Ok)
-            store(secret);
+            withKey(secret);
         else
             finish(result);
         wipe(secret);
@@ -578,9 +718,32 @@ void PasswordsApp::save(const QString &user, const QString &password)
 
 void PasswordsApp::remove()
 {
-    if (!find(m_current))
+    const Entry *entry = find(m_current);
+    if (!entry)
         return;
-    m_vault->remove(m_current, [this](Result result) {
+    // The question named both. The password first: a code that stays is in the list, and one that is gone cannot be made again.
+    const QString code = m_loginCodes.value(entry->id).id;
+    m_vault->remove(m_current, [this, code](Result result) {
+        if (result != Result::Ok || code.isEmpty()) {
+            say(result);
+            refresh();
+            return;
+        }
+        m_vault->remove(code, [this](Result result) {
+            if (result != Result::Ok)
+                emit failed(tr("The password is deleted, but not its one-time code: it is in the list by itself."));
+            refresh();
+        });
+    });
+}
+
+void PasswordsApp::removeCode()
+{
+    const QString code = chosenCode().id;
+    if (code.isEmpty())
+        return;
+    m_codes.conceal();
+    m_vault->remove(code, [this](Result result) {
         say(result);
         refresh();
     });
@@ -734,7 +897,7 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
     QHash<QString, int> at;
     QHash<QString, qint64> dates;
     for (int i = 0; i < file->logins.size(); ++i) {
-        if (const Entry *entry = find(QString(), file->logins.at(i).site, file->logins.at(i).user)) {
+        if (const Entry *entry = file->logins.at(i).password.isEmpty() ? nullptr : find(QString(), file->logins.at(i).site, file->logins.at(i).user)) {
             at.insert(entry->id, i);
             dates.insert(entry->id, entry->changed);
         }
@@ -759,27 +922,33 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
             QHash<int, QString> ids;
             for (auto it = at.cbegin(); it != at.cend(); ++it)
                 ids.insert(it.value(), it.key());
-            QVariantList added, altered, skipped;
+            QVariantList added, altered, coded, skipped;
             const auto row = [](const QString &site, const QString &user, const QString &what, int key) {
                 return QVariantMap{{QStringLiteral("key"), what + QString::number(key)},
                                    {QStringLiteral("site"), site},
                                    {QStringLiteral("user"), user},
-                                   {QStringLiteral("what"), what}};
+                                   {QStringLiteral("what"), what},
+                                   {QStringLiteral("code"), QString()}};
             };
+            int codes = 0;
             for (int i = 0; i < file->logins.size(); ++i) {
                 const Login &login = file->logins.at(i);
-                if (same->contains(i)) {
-                    skipped.append(row(login.site, login.user, QStringLiteral("same"), i));
-                    continue;
-                }
+                // The key that is here is never written over: the file may be of the day before the site gave a new one.
+                const bool there = !login.code.isEmpty() && codeAt(login) != nullptr, code = !login.code.isEmpty() && !there;
                 const QString id = ids.value(i);
-                (id.isEmpty() ? added : altered).append(row(login.site, login.user, id.isEmpty() ? QStringLiteral("added") : QStringLiteral("changed"), i));
-                m_changes.append({id, dates.value(id), login});
+                const bool password = !login.password.isEmpty() && !same->contains(i);
+                const QString what = login.password.isEmpty() ? QStringLiteral("none") : !password ? QStringLiteral("same") : id.isEmpty() ? QStringLiteral("added") : QStringLiteral("changed");
+                QVariantMap line = row(login.site.isEmpty() ? login.issuer : login.site, login.user, what, i);
+                line.insert(QStringLiteral("code"), code ? QStringLiteral("added") : there ? QStringLiteral("there") : login.otherCode ? QStringLiteral("other") : QString());
+                (!password ? (code ? coded : skipped) : id.isEmpty() ? added : altered).append(line);
+                codes += code;
+                if (password || code)
+                    m_changes.append({id, dates.value(id), login, password, code});
             }
             for (int i = 0; i < file->skipped.size(); ++i)
                 skipped.append(row(file->skipped.at(i).site, file->skipped.at(i).user, file->skipped.at(i).why, i));
-            m_planRows.setRows(altered + added + skipped);
-            emit planned(int(added.size()), int(altered.size()), int(skipped.size()));
+            m_planRows.setRows(altered + added + coded + skipped);
+            emit planned(int(added.size()), int(altered.size()), int(skipped.size()), codes);
         });
 }
 
@@ -789,10 +958,10 @@ void PasswordsApp::applyPlan()
         return;
     m_importing = true;
     m_stopped = false;
-    m_added = m_altered = m_left = 0;
+    m_added = m_altered = m_left = m_coded = 0;
     setWorking(true);
     // The browser may have saved a password while the plan was on screen: what it kept stays, and the result says how many.
-    m_vault->list(searches(), [this, turn = m_turn](Result result, const Vault::Contents &contents) {
+    m_vault->list(everything(), [this, turn = m_turn](Result result, const Vault::Contents &contents) {
         if (turn != m_turn)
             return;
         if (result != Result::Ok) {
@@ -802,11 +971,13 @@ void PasswordsApp::applyPlan()
         take(contents);
         QList<Change> planned;
         for (Change &change : m_changes) {
-            const Entry *now = find(QString(), change.login.site, change.login.user);
-            if (change.id.isEmpty() ? !now : now && now->id == change.id && now->changed == change.changed) {
+            const Entry *now = change.password ? find(QString(), change.login.site, change.login.user) : nullptr;
+            // (one that only brings a code is looked at just before it is written)
+            if (!change.password || change.id.isEmpty() ? !now : now && now->id == change.id && now->changed == change.changed) {
                 planned.append(std::move(change));
             } else {
                 wipe(change.login.password);
+                wipe(change.login.code);
                 ++m_left;
             }
         }
@@ -822,6 +993,10 @@ void PasswordsApp::applyNext(int at)
         return;
     }
     const Change &change = m_changes.at(at);
+    if (!change.password) {
+        applyCode(at);
+        return;
+    }
     const auto next = [this, at, isNew = change.id.isEmpty(), turn = m_turn](Result result) {
         // (the one the Vault was writing when the session locked counts too)
         if (result == Result::Ok && (turn == m_turn || m_stopped))
@@ -829,7 +1004,7 @@ void PasswordsApp::applyNext(int at)
         if (turn != m_turn)
             return;
         if (result == Result::Ok)
-            applyNext(at + 1);
+            applyCode(at);
         else
             applied(result);
     };
@@ -844,6 +1019,7 @@ void PasswordsApp::applyNext(int at)
         const Change &change = m_changes.at(at);
         const bool same = change.id.isEmpty() ? found.isEmpty() : std::any_of(found.cbegin(), found.cend(), [&](const Entry &entry) { return entry.id == change.id && entry.changed == change.changed; });
         if (!same) {
+            // (its code too: the browser's login may be another account than the file's)
             ++m_left;
             applyNext(at + 1);
         } else if (change.id.isEmpty()) {
@@ -855,6 +1031,53 @@ void PasswordsApp::applyNext(int at)
     });
 }
 
+Attributes PasswordsApp::codePlace(const Login &login)
+{
+    return login.site.isEmpty() ? codeAttributes(login.issuer, login.user) : codeAttributes(QString(), login.site, login.user);
+}
+
+const Entry *PasswordsApp::codeAt(const Login &login) const
+{
+    if (!login.site.isEmpty())
+        return codeOf(QString(), login.site, login.user);
+    const auto it = std::find_if(m_entries.cbegin(), m_entries.cend(), [&](const Entry &entry) { return entry.kind == kCode && entry.site.isEmpty() && entry.issuer == login.issuer && entry.user == login.user; });
+    return it == m_entries.cend() ? nullptr : &*it;
+}
+
+void PasswordsApp::applyCode(int at)
+{
+    const Change &change = m_changes.at(at);
+    if (!change.code) {
+        applyNext(at + 1);
+        return;
+    }
+    // An item with the same names would be written over, with the key it holds.
+    const Attributes names = codePlace(change.login);
+    m_vault->list({names}, [this, at, names, turn = m_turn](Result result, const Vault::Contents &contents) {
+        if (turn != m_turn)
+            return;
+        if (result != Result::Ok || contents.locked) {
+            applied(contents.locked ? Result::Locked : result);
+            return;
+        }
+        if (!contents.items.isEmpty()) {
+            ++m_left;
+            applyNext(at + 1);
+            return;
+        }
+        m_vault->add(codeLabel(names), names, m_changes.at(at).login.code.toUtf8(), [this, at, turn](Result result) {
+            if (result == Result::Ok && (turn == m_turn || m_stopped))
+                ++m_coded;
+            if (turn != m_turn)
+                return;
+            if (result == Result::Ok)
+                applyNext(at + 1);
+            else
+                applied(result);
+        });
+    });
+}
+
 void PasswordsApp::applied(Result result)
 {
     wipePlan();
@@ -863,15 +1086,17 @@ void PasswordsApp::applied(Result result)
     refresh();
     // The file is offered to the Trash only when the Vault took everything it was given.
     if (result == Result::Ok)
-        emit imported(m_added, m_altered, m_left);
+        emit imported(m_added, m_altered, m_left, m_coded);
     else
         emit failed(tr("The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.").arg(m_added).arg(m_altered));
 }
 
 void PasswordsApp::wipePlan()
 {
-    for (Change &change : m_changes)
+    for (Change &change : m_changes) {
         wipe(change.login.password);
+        wipe(change.login.code);
+    }
     m_changes.clear();
     m_planRows.setRows({});
 }
@@ -887,9 +1112,9 @@ void PasswordsApp::trashFile()
     if (m_file.isEmpty())
         return;
     if (QFile::moveToTrash(m_file))
-        emit told(tr("The file is in the Trash. Empty the Trash to delete the passwords it holds."));
+        emit told(tr("The file is in the Trash. Empty the Trash to delete what it holds."));
     else
-        emit failed(tr("The file could not be moved to Trash. It still holds your passwords in clear."));
+        emit failed(tr("The file could not be moved to Trash. It still holds your secrets in clear."));
     m_file.clear();
 }
 
@@ -910,7 +1135,7 @@ void PasswordsApp::exportTo(const QUrl &file)
             ids,
             [this, logins](const QString &id, QByteArray &secret) {
                 if (const Entry *entry = find(id))
-                    logins->append({entry->site, entry->user, textOf(secret)});
+                    logins->append({entry->site, entry->user, textOf(secret), {}, false, {}});
             },
             [this, logins, path](Result result) {
                 setWorking(false);

@@ -4,6 +4,7 @@
 #  1 what is listed: the logins of both profiles and the network place, none of Sanaga's own secrets, nothing of another program
 #  2 a password is read, changed in its item with the attributes as they were, added, renamed and removed through the app's code
 #  3 what the app adds, Sanaga finds: `secret-tool lookup` with its four attributes, and the item it lists
+#  6 the key of a one-time code is an item that Sanaga's words never find, and a password saved again leaves it there
 #  4 a locked Vault says so and gives nothing; no prompt is asked for
 #  5 without a Secret Service the answer is "absent"
 # Needs gnome-keyring-daemon, secret-tool, dbus-run-session, gdbus and the gtest headers; SKIPs without them.
@@ -57,6 +58,14 @@ ok "one of the two profiles has the new password, the other its own" bash -c '
   a=$(secret-tool lookup -- application sanaga profile "" site https://example.com user ana); b=$(secret-tool lookup -- application sanaga profile work site https://example.com user ana)
   [[ "$a|$b" == "changed ☀|work-secret" || "$a|$b" == "main-secret ☀|changed ☀" ]]'
 ok "Sanaga's own secrets are as they were" found phrase application sanaga profile "" site sanaga://sync user ""
+
+ok "the key of a one-time code is an item of its own" gtest ACodeIsAnItemOfItsOwn
+code() { [[ $(secret-tool lookup -- xdg:schema org.grassfield.OneTimeCode profile "" site https://example.com user ana) == otpauth://totp/* ]]; }
+ok "Sanaga finds the password, not the key" bash -c '[[ $(secret-tool lookup -- application sanaga profile "" site https://example.com user ana) == *☀ ]]'
+ok "nor does a list of all that is Sanaga’s name it" bash -c '! secret-tool search --all -- application sanaga 2>&1 | grep -q "OneTimeCode\|otpauth\|one-time code"'
+sanaga "" https://example.com ana 'saved again'
+ok "a password that Sanaga saves again leaves the key" code
+ok "and is saved" found 'saved again' application sanaga profile "" site https://example.com user ana
 
 gdbus call --session --dest org.freedesktop.secrets --object-path /org/freedesktop/secrets --method org.freedesktop.Secret.Service.Lock \
   "['/org/freedesktop/secrets/collection/login']" >/dev/null

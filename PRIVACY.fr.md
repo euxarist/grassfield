@@ -73,6 +73,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Mots de passe** : l'app montre et modifie ceux que votre navigateur Sanaga et vos emplacements réseau gardent dans le Coffre, que chiffre le mot de passe
   de votre session. Elle n'en garde aucune copie et n'envoie rien : elle ne demande à personne si l'un d'eux a fuité. Un fichier que vous exportez contient vos mots
   de passe en clair, jusqu'à ce que vous le supprimiez ; celui que vous importez aussi, et l'app propose de le mettre à la corbeille.
+  Les clés de vos codes à usage unique sont dans le Coffre aussi : elles ne sont envoyées nulle part, restent sur cet ordinateur et ne sont pas dans un fichier
+  que vous exportez. L'image que vous donnez pour en ajouter un est lue ici, et l'app propose de la mettre à la corbeille.
   Si vous activez « Entre vos appareils » (éteint d'origine), un fichier KeePass, dans le dossier que vous choisissez, contient aussi les mots de passe de vos sites,
   chiffrés avec un mot de passe que vous choisissez. Grassfield ne l'envoie nulle part : c'est le programme qui transporte ce dossier qui le fait, et qui obtient le
   fichier ne l'ouvre qu'avec son mot de passe. Ce dernier reste dans le Coffre. L'app retient où sont le fichier et les copies laissées à côté, et quand les

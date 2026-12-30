@@ -33,11 +33,11 @@ protected:
         if (qgetenv("GF_TEST_KEYRING") != "1")
             GTEST_SKIP() << "run by tests/integration/passwords_vault.sh";
     }
-    QList<Entry> list(bool *locked = nullptr)
+    QList<Entry> list(bool *locked = nullptr, const QList<Attributes> &what = searches())
     {
         QList<Entry> out;
         bool done = false;
-        vault.list(searches(), [&](Result result, const Vault::Contents &contents) {
+        vault.list(what, [&](Result result, const Vault::Contents &contents) {
             EXPECT_EQ(result, Result::Ok);
             for (const Item &item : contents.items) {
                 Entry entry;
@@ -142,6 +142,43 @@ TEST_F(RealVault, ListsReadsChangesAddsAndRemoves)
     EXPECT_EQ(run([&](auto done) { vault.remove(made.id, done); }), Result::Ok);
     EXPECT_TRUE(find("https://added.example", "-bob").id.isEmpty());
     EXPECT_EQ(four(find("https://added.example", "bob").attributes), four(renamed));
+}
+
+// The key of a one-time code, beside the login that it is of (ADR-0121): neither is found, read or written over with the other's names.
+TEST_F(RealVault, ACodeIsAnItemOfItsOwn)
+{
+    const auto logins = [this] {
+        QStringList out;
+        for (const Entry &entry : list())
+            out.append(entry.id + QLatin1Char(' ') + entry.kind);
+        out.sort();
+        return out;
+    };
+    const QStringList before = logins();
+    const QByteArray password = secret(find("https://example.com", "ana").id);
+    const Attributes of = codeAttributes(QString(), s("https://example.com"), s("ana")), alone = codeAttributes(s("Forge"), s("ana@example.org"));
+    const QByteArray key = "otpauth://totp/?secret=GEZDGNBVGY3TQOJQ", other = "otpauth://totp/Forge:ana?secret=JBSWY3DPEHPK3PXP&issuer=Forge";
+    EXPECT_EQ(run([&](auto done) { vault.add(codeLabel(of), of, key, done); }), Result::Ok);
+    EXPECT_EQ(run([&](auto done) { vault.add(codeLabel(alone), alone, other, done); }), Result::Ok);
+    EXPECT_EQ(logins(), before);
+    EXPECT_EQ(secret(find("https://example.com", "ana").id), password);
+    // (what the window looks for before it adds one)
+    EXPECT_EQ(list(nullptr, {of}).size(), 1);
+    EXPECT_EQ(list(nullptr, {codeAttributes(s("work"), s("https://example.com"), s("ana"))}).size(), 0);
+    QHash<QString, Entry> codes;
+    for (const Entry &entry : list(nullptr, {codeSearch()})) {
+        EXPECT_EQ(entry.kind, s("code"));
+        codes.insert(entry.issuer, entry);
+    }
+    ASSERT_EQ(codes.size(), 2);
+    EXPECT_EQ(codes.value(QString()).site, s("https://example.com"));
+    EXPECT_EQ(codes.value(QString()).attributes, of);
+    EXPECT_EQ(secret(codes.value(QString()).id), key);
+    EXPECT_EQ(codes.value(s("Forge")).user, s("ana@example.org"));
+    EXPECT_EQ(secret(codes.value(s("Forge")).id), other);
+    EXPECT_EQ(run([&](auto done) { vault.remove(codes.value(s("Forge")).id, done); }), Result::Ok);
+    EXPECT_EQ(list(nullptr, {codeSearch()}).size(), 1);
+    EXPECT_EQ(logins(), before);
 }
 
 TEST_F(RealVault, ALockedVaultGivesNothing)

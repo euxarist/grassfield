@@ -4,6 +4,7 @@
 #pragma once
 
 #include "appearance.h"
+#include "codes.h"
 #include "confirmation.h"
 #include "csv.h"
 #include "devices.h"
@@ -33,11 +34,12 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(QString state READ state NOTIFY changed)
     // Part of the Vault is locked, though something of it is listed.
     Q_PROPERTY(bool partly READ partly NOTIFY changed)
-    // The list, without any password: rows {key, kind, title, user, first, easy, uses}. `total`: before the search and the filter.
+    // The list, without any password or key: rows {key, kind, title, user, first, easy, uses, code}. `total`: before the search and the filter. `code`: the account has
+    // one-time codes.
     Q_PROPERTY(messages::RowModel *entries READ entries CONSTANT)
     Q_PROPERTY(int total READ total NOTIFY changed)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY changed)
-    // The one chosen: {key, kind, site, title, user, profile, changed, easy, uses}; empty when there is none.
+    // The one chosen: {key, kind, site, title, user, profile, changed, easy, uses, code}; empty when there is none.
     Q_PROPERTY(QString current READ current WRITE setCurrent NOTIFY changed)
     Q_PROPERTY(QVariantMap entry READ entry NOTIFY changed)
     // Its password while it is shown (kShownMs at most), else "".
@@ -51,7 +53,8 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(bool checked READ checked NOTIFY changed)
     Q_PROPERTY(int flagged READ flagged NOTIFY changed)
     Q_PROPERTY(bool onlyFlagged READ onlyFlagged WRITE setOnlyFlagged NOTIFY changed)
-    // What an import would do: rows {key, site, user, what} with what = "added", "changed", or why it is skipped (csv.h, or "same").
+    // What an import would do: rows {key, site, user, what, code}. `what`: "added", "changed", "none" (the line only has a code), or why it is skipped (csv.h, or
+    // "same"). `code`: "added", "there" (the account has one, which stays), "other" (one that cannot be kept), or "".
     Q_PROPERTY(messages::RowModel *plan READ plan CONSTANT)
     // The window has the keyboard (Main.qml): a password shows only then.
     Q_PROPERTY(bool front READ front WRITE setFront NOTIFY changed)
@@ -59,6 +62,8 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(passwords::Passkeys *passkeys READ passkeys CONSTANT)
     // The file that carries the logins between the person's devices.
     Q_PROPERTY(passwords::Devices *devices READ devices CONSTANT)
+    // The one-time codes: of the account chosen, and one that is being added.
+    Q_PROPERTY(passwords::Codes *codes READ codes CONSTANT)
 
 public:
     static constexpr int kShownMs = 30 * 1000;
@@ -101,6 +106,7 @@ public:
     void setFront(bool front);
     Passkeys *passkeys() { return &m_passkeys; }
     Devices *devices() { return &m_devices; }
+    Codes *codes() { return &m_codes; }
 
     // The session's lock (logind's LockedHint, which the shell sets): everything read is let go, and the sheets close.
     void followLock(const QDBusConnection &system);
@@ -111,6 +117,8 @@ public:
     // After the confirmation.
     Q_INVOKABLE void reveal();
     Q_INVOKABLE void conceal();
+    // The password and the code: something else is chosen, or shows.
+    Q_INVOKABLE void concealAll();
     Q_INVOKABLE void copyPassword();
     Q_INVOKABLE void check();
     // The confirmation, then editable(): save() is refused without it. An empty password stays the one there is.
@@ -118,7 +126,9 @@ public:
     // The sheet was closed: what the confirmation allowed is over.
     Q_INVOKABLE void leaveEdit() { m_editing.clear(); }
     Q_INVOKABLE void save(const QString &user, const QString &password);
+    // The login or the account chosen, with its code; or its code alone.
     Q_INVOKABLE void remove();
+    Q_INVOKABLE void removeCode();
     // What is wrong with a login that would be added, "" when nothing is; then add() keeps it.
     Q_INVOKABLE QString problem(const QString &site, const QString &user) const;
     Q_INVOKABLE void add(const QString &site, const QString &user, const QString &password);
@@ -147,9 +157,12 @@ signals:
     void editable();
     // A login was added or saved.
     void kept();
-    void planned(int added, int changed, int skipped);
+    // A code was. `fromFile`: the picture that it came from still holds its key, and trashFile() moves it.
+    void codeKept(bool fromFile);
+    // `codes`: the one-time codes that are added, with a password or not.
+    void planned(int added, int changed, int skipped, int codes);
     // `left`: what the Vault holds of these changed after the plan was made, and stays as it is.
-    void imported(int added, int changed, int left);
+    void imported(int added, int changed, int left, int codes);
     // The session locks: the window closes its sheets.
     void lockedAway();
 
@@ -169,6 +182,9 @@ private:
         QString id; // "": added
         qint64 changed; // the item's date when the plan was made
         Login login;
+        // What of it is written.
+        bool password = true;
+        bool code = false;
     };
 
     void confirmed(Next next, Confirmation::What what = Confirmation::What::Passwords);
@@ -179,34 +195,48 @@ private:
     void take(const Vault::Contents &contents);
     const Entry *find(const QString &id) const;
     const Entry *find(const QString &profile, const QString &site, const QString &user) const;
+    // Where the code of a line of a file goes, and the one that is there.
+    static Attributes codePlace(const Login &login);
+    const Entry *codeAt(const Login &login) const;
+    // This item is in the list, and holds a password: not the key of a code.
+    bool isPassword(const QString &id) const;
+    // The code of this login, whether the login is there or not.
+    const Entry *codeOf(const QString &profile, const QString &site, const QString &user) const;
+    // The code of the one chosen, an empty one when it has none.
+    Entry chosenCode() const;
     void say(Result result);
     // The passwords of these entries, one after the other; `each` takes one and may keep it; `done` at the end, or at the first failure.
     void read(const QStringList &ids, std::function<void(const QString &id, QByteArray &secret)> each, std::function<void(Result)> done, int at = 0);
     void compare(const std::shared_ptr<CsvLogins> &file);
     void applyNext(int at);
+    void applyCode(int at);
     void applied(Result result);
     void wipePlan();
     QString dateText(qint64 seconds) const;
     QString momentText(qint64 seconds) const;
-    void copy(const QString &text, bool secret);
+    void copy(const QString &text, bool secret, const QString &said);
     void uncopy();
 
     Vault *m_vault;
     Confirmation *m_confirmation;
     QString m_state = QStringLiteral("opening");
     bool m_partly = false;
+    // The logins, the codes that stand alone, the network places; and the codes of the logins, by the login's item.
     QList<Entry> m_entries;
+    QHash<QString, Entry> m_loginCodes;
     QHash<QString, Check> m_checks;
     RowModel m_rows;
     RowModel m_planRows;
     Passkeys m_passkeys;
     Devices m_devices;
+    Codes m_codes;
     QString m_query;
     QString m_current;
     QString m_shown;
     QString m_editing;
-    // The attributes of a login just kept: the next list chooses it.
+    // The attributes of a login, or of a code, just kept: the next list chooses it.
     Attributes m_wanted;
+    Attributes m_wantedCode;
     // The item it was before its user name changed.
     QString m_renamed;
     bool m_front = false;
@@ -232,6 +262,7 @@ private:
     int m_added = 0;
     int m_altered = 0;
     int m_left = 0;
+    int m_coded = 0;
     QString m_file;
 };
 

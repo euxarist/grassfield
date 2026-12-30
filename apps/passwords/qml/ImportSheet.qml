@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// What an import will do, line by line, before anything is written: the site, the user name, and what happens to them. Never a password.
+// What an import will do, line by line, before anything is written: the site, the user name, and what happens to them. Never a password, nor a key.
 Sheet {
     id: root
 
@@ -10,22 +10,33 @@ Sheet {
     property int added: 0
     property int changed: 0
     property int skipped: 0
+    // The one-time codes, of these passwords or of others.
+    property int codes: 0
     readonly property int count: root.added + root.changed
 
-    title: root.count === 1 ? qsTr("Import 1 Password?") : root.count > 1 ? qsTr("Import %n Passwords?", "", root.count) : qsTr("Nothing to Import")
+    title: root.count === 1 ? qsTr("Import 1 Password?") : root.count > 1 ? qsTr("Import %n Passwords?", "", root.count) : root.codes === 1 ? qsTr("Import 1 One-Time Code?") : root.codes > 1 ? qsTr("Import %n One-Time Codes?", "", root.codes)
+        : qsTr("Nothing to Import")
     message: [root.added > 0 ? qsTr("%n added.", "", root.added) : "", root.changed > 0 ? qsTr("%n changed: the file’s password takes the place of the Vault’s.", "", root.changed) : "",
+        root.codes === 0 ? "" : root.codes === 1 ? qsTr("1 one-time code added.") : qsTr("%n one-time codes added.", "", root.codes),
         root.skipped > 0 ? qsTr("%n left out.", "", root.skipped) : ""].filter(text => text !== "").join(" ")
     panelWidth: Tokens.passwordsPlanWidth
-    confirmText: root.count > 0 ? qsTr("Import") : qsTr("Continue")
+    confirmText: root.count + root.codes > 0 ? qsTr("Import") : qsTr("Continue")
     confirmEnabled: !root.backend.working
     onAccepted: root.backend.applyPlan()
     onCanceled: root.backend.dropPlan()
 
-    function openFor(added: int, changed: int, skipped: int): void {
+    function openFor(added: int, changed: int, skipped: int, codes: int): void {
+        root.codes = codes;
         root.added = added;
         root.changed = changed;
         root.skipped = skipped;
         root.open();
+    }
+
+    // The password and the one-time code of a line: two things, that may be one.
+    function both(row: var): string {
+        const code = row.code === "added" ? qsTr("code added") : row.code === "there" ? qsTr("code already there") : row.code === "other" ? qsTr("code cannot be kept") : "";
+        return row.what === "none" ? code.charAt(0).toLocaleUpperCase() + code.slice(1) : code === "" ? root.said(row.what) : root.said(row.what) + ", " + code;
     }
 
     function said(what: string): string {
@@ -44,6 +55,8 @@ Sheet {
             return qsTr("Too many addresses");
         case "password":
             return qsTr("No password to keep");
+        case "code":
+            return qsTr("Code cannot be kept");
         }
         return qsTr("Not a website");
     }
@@ -114,9 +127,9 @@ Sheet {
                     objectName: "what"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.said(line.row.what)
+                    text: root.both(line.row)
                     textFormat: Text.PlainText
-                    color: line.row.what === "added" || line.row.what === "changed" ? Appearance.colors.text : Appearance.windowSecondary
+                    color: line.row.what === "added" || line.row.what === "changed" || line.row.code === "added" ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
                     font.weight: Tokens.typographySmallWeight

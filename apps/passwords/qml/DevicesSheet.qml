@@ -66,7 +66,7 @@ Sheet {
         Words {
             objectName: "devicesLimits"
             width: parent.width
-            text: qsTr("Your network places and your passkeys stay here. Grassfield has no server and sends nothing itself.")
+            text: qsTr("Your network places, your passkeys and your one-time codes stay here. Grassfield has no server and sends nothing itself.")
             color: Appearance.windowSecondary
         }
         Flow {
@@ -155,6 +155,14 @@ Sheet {
             }
         }
 
+        // (whoever loses this computer loses them: it is said where one could believe the contrary)
+        Words {
+            objectName: "devicesCodes"
+            visible: root.win.backend.codes.count > 0
+            width: parent.width
+            text: qsTr("Your one-time codes are not in the file: they stay on this computer.")
+            color: Appearance.windowSecondary
+        }
         Notice {
             objectName: "devicesTrouble"
             text: on.question === "file" ? (on.one ? qsTr("1 password is no longer in the file. Nothing was deleted here: was it you, on another device?")

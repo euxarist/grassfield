@@ -21,6 +21,11 @@ Platform.MenuBar {
             enabled: bar.win.ready && !bar.win.asking
             onTriggered: bar.win.compose()
         }
+        Platform.MenuItem {
+            text: qsTr("New One-Time Code…")
+            enabled: bar.win.ready && !bar.win.asking
+            onTriggered: bar.win.composeCode(true)
+        }
         Platform.MenuSeparator {}
         Platform.MenuItem {
             text: qsTr("Import…")
@@ -100,14 +105,25 @@ Platform.MenuBar {
 
         Platform.MenuItem {
             text: bar.win.backend.shown !== "" ? qsTr("Hide Password") : qsTr("Show Password")
-            enabled: bar.win.chosen
+            enabled: bar.win.passworded
             onTriggered: bar.win.act(() => bar.win.backend.shown !== "" ? bar.win.backend.conceal() : bar.win.backend.reveal())
         }
         Platform.MenuItem {
             text: qsTr("Copy Password")
             shortcut: "Ctrl+Shift+C"
-            enabled: bar.win.chosen
+            enabled: bar.win.passworded
             onTriggered: bar.win.act(() => bar.win.backend.copyPassword())
+        }
+        Platform.MenuItem {
+            text: bar.win.backend.codes.shown !== "" ? qsTr("Hide One-Time Code") : qsTr("Show One-Time Code")
+            enabled: bar.win.coded
+            onTriggered: bar.win.act(() => bar.win.backend.codes.shown !== "" ? bar.win.backend.codes.conceal() : bar.win.backend.codes.reveal())
+        }
+        Platform.MenuItem {
+            text: qsTr("Copy One-Time Code")
+            shortcut: "Ctrl+Shift+O"
+            enabled: bar.win.coded
+            onTriggered: bar.win.act(() => bar.win.backend.codes.copy())
         }
         Platform.MenuItem {
             text: qsTr("Copy User Name")

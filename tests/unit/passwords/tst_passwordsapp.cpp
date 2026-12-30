@@ -1,5 +1,6 @@
 // Grassfield Passwords' backend against a pretend Vault and a pretend confirmation (docs/specs/passwords.md): nothing is read from the Vault without
 // the person's answer, a password shows only in a window that has the keyboard, an edit keeps the attributes, and what an import and an export do.
+#include "fakeconfirmation.h"
 #include "fakevault.h"
 #include "passwordsapp.h"
 
@@ -13,27 +14,6 @@
 #include <memory>
 
 using namespace passwords;
-
-namespace {
-
-class FakeConfirmation : public Confirmation
-{
-public:
-    std::function<void(Answer)> waiting;
-    int asked = 0;
-    What what = What::Passwords; // of the last question
-
-    void ask(What about, std::function<void(Answer)> done) override
-    {
-        EXPECT_FALSE(waiting) << "two questions at a time";
-        ++asked;
-        what = about;
-        waiting = std::move(done);
-    }
-    void answer(Answer answer) { std::exchange(waiting, nullptr)(answer); }
-};
-
-} // namespace
 
 using Answer = Confirmation::Answer;
 
@@ -124,7 +104,7 @@ TEST_F(PasswordsAppTest, TheListHoldsNoPasswordAndNoneOfSanagasSecrets)
     EXPECT_EQ(titles(), (QStringList{s("mail.example"), s("mail.example"), s("www.shop.example"), s("smb://nas.local")}));
     for (int i = 0; i < app->entries()->count(); ++i) {
         const QVariantMap row = app->entries()->at(i);
-        EXPECT_EQ(row.keys(), (QStringList{s("easy"), s("first"), s("key"), s("kind"), s("title"), s("user"), s("uses")}));
+        EXPECT_EQ(row.keys(), (QStringList{s("code"), s("easy"), s("first"), s("key"), s("kind"), s("title"), s("user"), s("uses")}));
         EXPECT_EQ(row.value(s("first")).toBool(), i == 3);
     }
     EXPECT_TRUE(vault.log.isEmpty());
@@ -479,7 +459,7 @@ TEST_F(PasswordsAppTest, AnImportSaysWhatItWillDoThenDoesIt)
     QStringList rows;
     for (int i = 0; i < app->plan()->count(); ++i) {
         const QVariantMap row = app->plan()->at(i);
-        EXPECT_EQ(row.keys(), (QStringList{s("key"), s("site"), s("user"), s("what")}));
+        EXPECT_EQ(row.keys(), (QStringList{s("code"), s("key"), s("site"), s("user"), s("what")}));
         rows.append(row.value(s("what")).toString() + QLatin1Char(' ') + row.value(s("site")).toString());
     }
     EXPECT_EQ(rows, (QStringList{s("changed https://www.shop.example"), s("added https://new.example"), s("same https://mail.example"), s("site android://x")}));

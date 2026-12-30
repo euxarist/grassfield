@@ -43,7 +43,7 @@ constexpr int kMaxOtpPeriod = 300;
 
 // A key as a site writes it (spaces, dashes, small letters, with or without its padding), or an otpauth:// address. `out` is whole when the answer is None.
 OtpError readOtp(const QString &text, Otp *out);
-// The same bounds for one that came in another form (otpmigration.h).
+// The same bounds, for one that was read otherwise.
 OtpError checkOtp(const Otp &otp);
 // The one form that is kept: what is not said has its usual value (SHA-1, six digits, 30 s).
 QString otpAddress(const Otp &otp);
