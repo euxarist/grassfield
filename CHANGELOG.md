@@ -32,7 +32,6 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
   there. Off at first: More › Between Devices… (Q-174, R-6.20.7, ADR-0120).
 - **Passkeys** in Chromium, Firefox and the browsers made from them, without an extension. Your computer keeps them in the Vault. For each new passkey and each sign-in, an alert says which site and which
   account, and you prove that it's you with your password or your fingerprint. Off until you turn it on, in Passwords, where you also see them and remove one. Keep another way to sign in to each site; a security key or your phone still work beside it (Q-174, R-6.21.1 to R-6.21.10, ADR-0117).
-- **Terminal**: Find takes « été » and « ÉTÉ » for the same word. Open Link…, Copy Link…, Move Tab to New Window, Close Tab and Close Other Tabs are in the command palette, for the keyboard alone (UT-08, UT-09).
 - **At rest, a slow computer rests.** With widgets on the desktop, the menu bar and the widgets could draw each other again without end, with nothing to draw. Now a widget is drawn when its figure changes, and nothing else is (Q-164, ADR-0006).
 - **Files**: an item with a "$" in its name goes whole to LocalSend. Settings › Connect says how files go to an iPhone or to a computer of any system.
 - **Wireless Display.** Show this computer's picture on a television that speaks Google Cast: as one more display, or the same picture. From Settings › Displays, Search ("Connect a Wireless Display") or Quick
