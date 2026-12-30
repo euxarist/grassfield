@@ -1269,6 +1269,7 @@
  {"path": "tests/unit/passwords/tst_csv.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_passwordsapp.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_confirmation.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_passkeys.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_secretvault.cpp", "layer": "logic"},
  {"path": "tests/integration/passwords_vault.sh", "layer": "logic", "runner": "test.sh"},
  {"path": "tests/visual/connect-pane.sh", "layer": "nested", "runner": "bare"},

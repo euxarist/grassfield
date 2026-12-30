@@ -15,7 +15,7 @@ The owner asked for "a password manager built in, passkeys, automatic filling an
 - **Files** saves the passwords of the network places there (`org.grassfield.NetworkPassword`).
 - Nothing makes a password, says which ones are weak or used twice, takes them out, or shows the browser's and the network's in one place.
 
-Passkeys are studied apart. This decision is about the passwords, and leaves room for a second kind of entry.
+Passkeys are studied apart (ADR-0117). This decision is about the passwords.
 
 Ways looked at:
 
@@ -68,4 +68,5 @@ Ways looked at:
 - A session without an authentication agent cannot show a password: the window says so.
 - The desktop portal must have seen the process before it stops being dumpable, or it refuses it the Open and Save panels: `main.cpp` keeps that order. If the portal restarts while the app is open, import and export wait for the next start of the app.
 - Sanaga reads the password in the Vault each time it fills it: one changed here is filled at once. It reads which logins there are when it starts and when its page of passwords opens: one added here is filled from then on.
-- Passkeys, notes and one-time codes can become other kinds of entry; none is begun here.
+- The passkeys (ADR-0117) have a part of the same window: their list, Remove and the switch. Their program keeps them; the app only asks it.
+- Notes and one-time codes can become other kinds of entry; none is begun here.

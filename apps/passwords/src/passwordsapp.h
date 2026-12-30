@@ -6,6 +6,7 @@
 #include "appearance.h"
 #include "confirmation.h"
 #include "csv.h"
+#include "passkeys.h"
 #include "rowmodel.h"
 #include "vault.h"
 
@@ -53,12 +54,14 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(messages::RowModel *plan READ plan CONSTANT)
     // The window has the keyboard (Main.qml): a password shows only then.
     Q_PROPERTY(bool front READ front WRITE setFront NOTIFY changed)
+    // The other part of the window.
+    Q_PROPERTY(passwords::Passkeys *passkeys READ passkeys CONSTANT)
 
 public:
     static constexpr int kShownMs = 30 * 1000;
     static constexpr int kCopiedMs = 60 * 1000;
 
-    PasswordsApp(Vault *vault, Confirmation *confirmation, QObject *parent = nullptr);
+    PasswordsApp(Vault *vault, Confirmation *confirmation, const QString &passkeys = QString::fromLatin1(Passkeys::kProgram), QObject *parent = nullptr);
     ~PasswordsApp() override;
 
     QString state() const { return m_state; }
@@ -81,6 +84,7 @@ public:
     RowModel *plan() { return &m_planRows; }
     bool front() const { return m_front; }
     void setFront(bool front);
+    Passkeys *passkeys() { return &m_passkeys; }
 
     // The session's lock (logind's LockedHint, which the shell sets): everything read is let go, and the sheets close.
     void followLock(const QDBusConnection &system);
@@ -166,6 +170,7 @@ private:
     void applyNext(int at);
     void applied(Result result);
     void wipePlan();
+    QString dateText(qint64 seconds) const;
     void copy(const QString &text, bool secret);
     void uncopy();
 
@@ -177,6 +182,7 @@ private:
     QHash<QString, Check> m_checks;
     RowModel m_rows;
     RowModel m_planRows;
+    Passkeys m_passkeys;
     QString m_query;
     QString m_current;
     QString m_shown;

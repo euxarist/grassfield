@@ -93,7 +93,8 @@ int main(int argc, char *argv[])
     const QDBusConnection system = QDBusConnection::systemBus();
     passwords::SecretVault vault;
     passwords::PolkitConfirmation confirmation(system);
-    passwords::PasswordsApp backend(&vault, &confirmation);
+    const QString passkeys = runmode::devValue("PASSWORDS_PASSKEYS");
+    passwords::PasswordsApp backend(&vault, &confirmation, passkeys.isEmpty() ? QString::fromLatin1(passwords::Passkeys::kProgram) : passkeys);
     backend.followLock(system);
 
     QQmlApplicationEngine engine;

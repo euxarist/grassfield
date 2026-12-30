@@ -53,6 +53,7 @@ TestCase {
             property bool onlyFlagged: false
             property var plan: null
             property bool front: false
+            property var passkeys: null
             property var asked: []
             property string siteProblem: ""
             property string appearanceMode: "light"
@@ -92,6 +93,27 @@ TestCase {
         }
     }
     Component {
+        id: fakePasskeys
+        QtObject {
+            id: keys
+            // As apps/passwords/src/passkeys.h.
+            property string state: "ready"
+            property var entries: null
+            property int total: 1
+            property string query: ""
+            property string current: ""
+            property var entry: ({})
+            property bool on: false
+            property bool known: true
+            property bool broken: false
+            property bool busy: false
+            property var asked: []
+            function refresh(): void { keys.asked.push("refresh"); }
+            function turn(on: bool): void { keys.asked.push("turn " + on); }
+            function forget(): void { keys.asked.push("forget"); }
+        }
+    }
+    Component {
         id: mainWindow
         Passwords.Main {
             globalMenu: false
@@ -101,6 +123,8 @@ TestCase {
     readonly property var ana: ({key: "1", kind: "login", title: "example.com", user: "ana <b>x</b>", first: false, easy: false, uses: 0})
     readonly property var alone: ({key: "2", kind: "login", title: "router.example", user: "", first: false, easy: true, uses: 3})
     readonly property var place: ({key: "3", kind: "network", title: "smb://nas/photos", user: "guest", first: true, easy: false, uses: 0})
+
+    readonly property var key: ({key: "k1", kind: "passkey", title: "bank.example", user: "", first: false, easy: false, uses: 1})
 
     function put(model: var, rows: var): void {
         model.clear();
@@ -113,6 +137,9 @@ TestCase {
         testCase.backend = createTemporaryObject(fakeBackend, testCase);
         testCase.backend.entries = createTemporaryObject(rowsModel, testCase);
         testCase.backend.plan = createTemporaryObject(rowsModel, testCase);
+        testCase.backend.passkeys = createTemporaryObject(fakePasskeys, testCase);
+        testCase.backend.passkeys.entries = createTemporaryObject(rowsModel, testCase);
+        put(testCase.backend.passkeys.entries, [testCase.key]);
         put(testCase.backend.entries, [testCase.ana, testCase.alone, testCase.place]);
         testCase.backend.total = 3;
         testCase.win = createTemporaryObject(mainWindow, testCase, {backend: testCase.backend});
@@ -460,5 +487,103 @@ TestCase {
         verify(said.visible);
         mouseClick(findChild(said, "stateAction"));
         compare(testCase.backend.asked, ["unlock"]);
+    }
+
+    // The passkeys are another part of the same window: nothing is asked of their program before it shows.
+    function test_the_passkeys_part(): void {
+        const keys = testCase.backend.passkeys;
+        const list = testCase.find("passwords");
+        compare(keys.asked, []);
+        compare(testCase.find("passkeys").visible, false);
+        choose(testCase.ana);
+        testCase.backend.shown = "secret";
+
+        testCase.find("part").picked("passkeys");
+        compare(testCase.win.keys, true);
+        compare(keys.asked, ["refresh"]);
+        compare(testCase.backend.shown, "", "a password does not stay shown behind the other part");
+        compare(list.count, 1);
+        compare(testCase.find("search").accessibleName, "Search passkeys");
+        verify(testCase.find("passkeys").visible);
+        verify(!testCase.find("detail").visible);
+        compare(testCase.win.chosen, false, "no command of the passwords acts here");
+        verify(!testCase.find("add").visible && !testCase.find("check").visible);
+
+        // The search is one, for both parts.
+        testCase.find("search").forceActiveFocus();
+        type("ba");
+        compare(keys.query, "ba");
+        keyClick(Qt.Key_Return);
+        compare(keys.current, "k1");
+        keys.entry = {key: "k1", site: "bank.example <b>x</b>", account: "", added: "30 December 2026"};
+        waitForRendering(testCase.win.contentItem);
+        compare(testCase.find("passkeyTitle").textFormat, Text.PlainText);
+        compare(testCase.find("passkeyTitle").text, "bank.example <b>x</b>");
+        compare(testCase.find("passkeyAdded").value, "30 December 2026");
+
+        // Remove asks, and Return does not say yes.
+        mouseClick(testCase.find("removePasskey"));
+        const sheet = opened("forgetSheet");
+        verify(sheet.message.includes("another way in"));
+        compare(keys.asked.includes("forget"), false);
+        press(sheet, "Remove");
+        tryVerify(() => keys.asked.includes("forget"));
+        compare(testCase.backend.asked.includes("remove"), false, "a password was not deleted in its place");
+
+        testCase.find("part").picked("passwords");
+        compare(testCase.win.keys, false);
+        verify(testCase.find("detail").visible);
+    }
+
+    function test_the_passkeys_switch(): void {
+        const keys = testCase.backend.passkeys;
+        testCase.win.showPart(true);
+        const use = testCase.find("usePasskeys");
+        compare(use.checked, false);
+        // What it does, for whom, and what is not there.
+        for (const word of ["Chromium", "Firefox", "Sanaga", "synced", "another way"])
+            verify(testCase.find("aboutPasskeys").text.includes(word), word);
+        use.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        verify(keys.asked.includes("turn true"));
+        compare(use.checked, false, "the switch shows what is, not what was asked");
+        keys.busy = true;
+        compare(use.enabled, false);
+        keys.on = true;
+        keys.busy = false;
+        compare(use.checked, true);
+        compare(testCase.find("broken").visible, false);
+        keys.broken = true;
+        compare(testCase.find("broken").visible, true);
+        keys.known = false;
+        compare(use.enabled, false, "not read yet: nothing to turn");
+        compare(testCase.find("broken").visible, false);
+    }
+
+    function test_the_passkeys_states(): void {
+        const keys = testCase.backend.passkeys;
+        testCase.win.showPart(true);
+        const state = testCase.find("passkeyState");
+        compare(state.text, "Choose a passkey");
+        keys.entries.clear();
+        keys.total = 0;
+        compare(state.text, "No passkeys yet");
+        verify(testCase.find("search").enabled);
+        keys.state = "opening";
+        compare(state.busy, true);
+        keys.state = "failed";
+        compare(state.text, "The passkeys could not be read");
+        keys.asked = [];
+        state.actionTriggered();
+        compare(keys.asked, ["refresh"]);
+        keys.state = "locked";
+        compare(state.text, "The Vault is locked");
+        verify(!testCase.find("search").enabled);
+        state.actionTriggered();
+        verify(testCase.backend.asked.includes("unlock"));
+        // The commands of the passwords bring their part back.
+        testCase.win.compose();
+        opened("editSheet");
+        compare(testCase.win.keys, false);
     }
 }

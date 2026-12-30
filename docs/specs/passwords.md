@@ -1,7 +1,8 @@
 # Grassfield Passwords (`apps/passwords`)
 
 Cahier des charges section 6.20 (Q-174), ADR-0114. The passwords that Sanaga keeps in the Vault, and those of the network places: seen, copied, changed, made,
-checked, brought in and taken out. The Vault is the Secret Service (gnome-keyring in a Grassfield session): the app keeps nothing of its own.
+checked, brought in and taken out. The Vault is the Secret Service (gnome-keyring in a Grassfield session): the app keeps nothing of its own. A second part of the window is for the
+passkeys of the browsers (section 6.21, ADR-0117).
 
 ## Goals
 
@@ -52,6 +53,18 @@ After a check the list can show only the passwords to change, each with a sign a
 
 Keys: Up, Down, Home and End in the list, Ctrl+F to search, Ctrl+N for a new password, Ctrl+Shift+C to copy the password chosen, Delete to delete it (it asks), Ctrl+W to close. Return never shows a password.
 
+## Passkeys
+
+"Passwords" and "Passkeys", above the search, are the two parts of the window. The second is a view of `grassfield-passkeys` (`docs/specs/passkeys.md`, "The commands"), which keeps the keys and never gives one; the app reads none of its items in the Vault.
+
+- The switch **Use Grassfield for passkeys in the browsers** (off by default: `--status`, `--on`, `--off`), always at the top, with what it does: which browsers, that each use asks for the password or the fingerprint, that Sanaga
+  cannot yet, that passkeys are not synced, and to keep another way to sign in. It shows what the program answers, not what was asked. On with nothing running behind it, the window says so.
+- The list (`--list`): the site and the account, the newest first; the one search serves both parts. On the right the site, the account and the date it was added, then Remove… (`--forget`), which asks first and says that the site keeps
+  its half. There is no Copy and no confirmation by polkit: nothing secret is there.
+- The program is named by its whole path (`/usr/bin/grassfield-passkeys`), without a shell, 20 s to read and 60 s to change, 1 MiB of answer; the one thing it is given is the passkey's identifier, a random number. It runs when the part is
+  opened, when the window comes back to it and after a change, never before. What it says of a site is shown as plain text without control or direction characters.
+- `locked` offers Unlock…; an answer that is none is "The passkeys could not be read", with Try Again.
+
 ## The confirmation
 
 Two polkit actions (`packaging/passwords/org.grassfield.passwords.policy`), never for a remote or an inactive session: `org.grassfield.passwords.reveal` to show, copy, change, check or compare (`auth_self_keep`), and
@@ -94,7 +107,8 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 - `org.freedesktop.PolicyKit1.Authority.CheckAuthorization` on the system bus; `org.freedesktop.login1`: the session's `LockedHint`, which the shell sets.
 - The session bus name `org.grassfield.Passwords` (`Activate(token)`): a second launch brings the window forward.
 - The global menu: File, Edit and Password.
-- `GRASSFIELD_PASSWORDS_QML` in a development run, which is refused on any bus but a private test one.
+- `/usr/bin/grassfield-passkeys`, for the passkeys' part.
+- `GRASSFIELD_PASSWORDS_QML` and `GRASSFIELD_PASSWORDS_PASSKEYS` (another program in the place of that one) in a development run, which is refused on any bus but a private test one.
 
 ## The process
 
@@ -103,9 +117,9 @@ Not dumpable, so without a core file (once the desktop portal has seen it, befor
 
 ## Non-goals
 
-Passkeys (studied apart: an entry has a `kind`, so that a second one can be listed), a synchronisation of its own, notes, cards and one-time codes, filling in other browsers, sharing with somebody, a check against leaks.
+A synchronisation of its own, notes, cards and one-time codes, filling in other browsers, sharing with somebody, a check against leaks.
 
 ## Tests
 
-`tests/unit/passwords` (the rules, hostile CSV files, the backend with a pretend Vault and a pretend confirmation, polkit's answers on a private bus), `tests/integration/passwords_vault.sh` (the real gnome-keyring, with items made as Sanaga makes them),
+`tests/unit/passwords` (the rules, hostile CSV files, the backend with a pretend Vault and a pretend confirmation, a pretend `grassfield-passkeys`, polkit's answers on a private bus), `tests/integration/passwords_vault.sh` (the real gnome-keyring, with items made as Sanaga makes them),
 `tests/unit/tst_passwords.qml` (the window), `tests/unit/tst_clipboard.qml` and `tests/security/screenshare_rules.sh` (the protected class).

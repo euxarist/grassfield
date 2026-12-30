@@ -4,7 +4,7 @@ import QtQuick.Dialogs
 import Grassfield.Ui
 
 // Grassfield Passwords (docs/specs/passwords.md; ADR-0114): the passwords that Sanaga and the network places keep in the Vault. The list on the left, without any
-// password; the one chosen on the right, hidden until the person confirmed that it is them.
+// password; the one chosen on the right, hidden until the person confirmed that it is them. A second part lists the passkeys of the browsers.
 Window {
     id: root
 
@@ -16,10 +16,14 @@ Window {
     property string gfChromeRole: "passwords"
 
     readonly property bool ready: root.backend.state === "ready"
-    readonly property bool asking: editSheet.shown || importSheet.shown || doneSheet.shown || deleteSheet.shown || exportSheet.shown
-    readonly property bool chosen: root.ready && root.backend.current !== "" && !root.asking && !root.backend.waiting
+    // The part that shows: the passwords, or the passkeys.
+    property bool keys: false
+    readonly property var part: root.keys ? root.backend.passkeys : root.backend
+    readonly property bool listed: root.keys ? root.part.state === "ready" : root.ready
+    readonly property bool asking: editSheet.shown || importSheet.shown || doneSheet.shown || deleteSheet.shown || forgetSheet.shown || exportSheet.shown
+    readonly property bool chosen: !root.keys && root.ready && root.backend.current !== "" && !root.asking && !root.backend.waiting
     readonly property bool canCheck: root.ready && root.backend.total > 0 && !root.backend.waiting && !root.backend.working
-    readonly property bool filtered: search.text !== "" || root.backend.onlyFlagged
+    readonly property bool filtered: search.text !== "" || !root.keys && root.backend.onlyFlagged
     // The text that has the keyboard, or had it before the menu bar took it (the global menu's Edit acts on it). Never a password's field.
     property var lastEditor: null
     readonly property var editor: root.lastEditor !== null && root.lastEditor.visible ? root.lastEditor : null
@@ -84,23 +88,44 @@ Window {
     }
 
     function choose(key: string): void {
-        root.act(() => root.backend.current = key);
+        root.act(() => root.part.current = key);
     }
 
+    // The passkeys are asked for when their part shows, and each time the window comes back to it: another program keeps them.
+    function showPart(keys: bool): void {
+        if (keys === root.keys)
+            return;
+        root.backend.conceal();
+        root.act(() => root.keys = keys);
+        if (keys)
+            root.backend.passkeys.refresh();
+    }
+    onActiveChanged: if (root.active && root.keys && !root.backend.passkeys.busy)
+        root.backend.passkeys.refresh()
+
     function compose(): void {
-        if (root.ready && !root.asking)
-            root.act(() => editSheet.openFor(true));
+        if (!root.ready || root.asking)
+            return;
+        root.showPart(false);
+        root.act(() => editSheet.openFor(true));
+    }
+
+    function check(): void {
+        root.showPart(false);
+        root.act(() => root.backend.check());
     }
 
     function askDelete(): void {
-        root.act(() => deleteSheet.open());
+        root.act(() => root.keys ? forgetSheet.open() : deleteSheet.open());
     }
 
     function chooseImport(): void {
+        root.showPart(false);
         root.act(() => importFile.open());
     }
 
     function askExport(): void {
+        root.showPart(false);
         root.act(() => exportSheet.open());
     }
 
@@ -142,7 +167,7 @@ Window {
         }
         // (the question about the imported file stays: no password is in it, and the file still is there)
         function onLockedAway(): void {
-            for (const sheet of [editSheet, importSheet, deleteSheet, exportSheet]) {
+            for (const sheet of [editSheet, importSheet, deleteSheet, forgetSheet, exportSheet]) {
                 if (sheet.shown)
                     sheet.cancel();
             }
@@ -200,23 +225,35 @@ Window {
             width: parent.width - x - Tokens.spacingLg
             spacing: Tokens.spacingSm
 
+            SegmentedControl {
+                objectName: "part"
+                width: parent.width
+                fill: true
+                accessibleName: qsTr("What the window shows")
+                model: [{id: "passwords", text: qsTr("Passwords")}, {id: "passkeys", text: qsTr("Passkeys")}]
+                value: root.keys ? "passkeys" : "passwords"
+                onPicked: id => root.showPart(id === "passkeys")
+            }
             SearchField {
                 id: search
                 objectName: "search"
                 width: parent.width
-                enabled: root.ready
+                enabled: root.listed
                 activeFocusOnTab: true
-                accessibleName: qsTr("Search passwords")
-                onTextChanged: root.backend.query = text
+                accessibleName: root.keys ? qsTr("Search passkeys") : qsTr("Search passwords")
+                onTextChanged: {
+                    root.backend.query = text;
+                    root.backend.passkeys.query = text;
+                }
                 Keys.onDownPressed: list.forceActiveFocus(Qt.TabFocusReason)
                 Keys.onReturnPressed: if (list.count > 0) {
-                    root.choose(root.backend.entries.at(0).key);
+                    root.choose(root.part.entries.at(0).key);
                     list.forceActiveFocus(Qt.TabFocusReason);
                 }
             }
             SegmentedControl {
                 objectName: "filter"
-                visible: root.ready && root.backend.checked && root.backend.flagged > 0
+                visible: !root.keys && root.ready && root.backend.checked && root.backend.flagged > 0
                 width: parent.width
                 fill: true
                 accessibleName: qsTr("Passwords shown")
@@ -241,7 +278,7 @@ Window {
                 bottom: partly.visible ? partly.top : parent.bottom
                 bottomMargin: partly.visible ? Tokens.spacingSm : Tokens.windowSidebarPanelInset
             }
-            visible: root.ready
+            visible: root.listed
             clip: true
 
             ListView {
@@ -251,7 +288,7 @@ Window {
                 anchors.leftMargin: rows.ring
                 topMargin: rows.ring
                 bottomMargin: rows.ring
-                model: root.backend.entries
+                model: root.part.entries
                 acceptedButtons: Qt.NoButton
                 boundsBehavior: Flickable.StopAtBounds
                 keyNavigationEnabled: false
@@ -260,7 +297,7 @@ Window {
                 focus: true
                 currentIndex: -1
                 Accessible.role: Accessible.List
-                Accessible.name: qsTr("Passwords")
+                Accessible.name: root.keys ? qsTr("Passkeys") : qsTr("Passwords")
                 ScrollBar.vertical: ScrollBar {}
 
                 KeyFocus {
@@ -268,16 +305,16 @@ Window {
                 }
 
                 function step(by: int): void {
-                    const at = root.backend.entries.indexOf(root.backend.current);
+                    const at = root.part.entries.indexOf(root.part.current);
                     const next = at < 0 ? 0 : Math.max(0, Math.min(list.count - 1, at + by));
                     if (list.count === 0)
                         return;
-                    root.choose(root.backend.entries.at(next).key);
+                    root.choose(root.part.entries.at(next).key);
                     list.positionViewAtIndex(next, ListView.Contain);
                 }
                 Keys.onDownPressed: list.step(1)
                 Keys.onUpPressed: list.step(-1)
-                Keys.onDeletePressed: if (root.chosen)
+                Keys.onDeletePressed: if (root.chosen || root.keys && root.part.current !== "" && !root.asking && !root.part.busy)
                     root.askDelete()
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
@@ -288,7 +325,7 @@ Window {
 
                 delegate: PasswordRow {
                     width: ListView.view.width - Tokens.spacingSm
-                    selected: row.key === root.backend.current
+                    selected: row.key === root.part.current
                     keyboardFocus: selected && listKeys.active
                     onClicked: {
                         root.choose(row.key);
@@ -301,16 +338,16 @@ Window {
         StateMessage {
             objectName: "listState"
             anchors.fill: rows
-            visible: root.ready && list.count === 0 && root.filtered
+            visible: root.listed && list.count === 0 && root.filtered
             glyph: "search"
-            text: qsTr("No password found")
+            text: root.keys ? qsTr("No passkey found") : qsTr("No password found")
         }
 
         // Another keyring of the Vault is still closed: what is in it is not in the list.
         StateMessage {
             id: partly
             objectName: "partly"
-            visible: root.ready && root.backend.partly
+            visible: !root.keys && root.ready && root.backend.partly
             leading: true
             x: head.x
             width: head.width
@@ -328,7 +365,7 @@ Window {
         width: parent.width - x
         edges: "right"
         window: root
-        title: qsTr("Passwords")
+        title: root.keys ? qsTr("Passkeys") : qsTr("Passwords")
         canMinimize: root.backend.canMinimize
         doubleClickAction: root.backend.titlebarDoubleClick
 
@@ -337,14 +374,16 @@ Window {
 
             ToolButton {
                 objectName: "check"
+                visible: !root.keys
                 capsule: true
                 enabled: root.canCheck
                 iconName: "shield"
                 accessibleName: qsTr("Check for easy and reused passwords")
-                onClicked: root.act(() => root.backend.check())
+                onClicked: root.check()
             }
             ToolButton {
                 objectName: "add"
+                visible: !root.keys
                 capsule: true
                 enabled: root.ready
                 iconName: "plus"
@@ -379,14 +418,22 @@ Window {
             objectName: "detail"
             width: parent.width
             height: foot.y - (foot.height > 0 ? Tokens.spacingSm : 0)
-            visible: root.ready && root.backend.current !== ""
+            visible: !root.keys && root.ready && root.backend.current !== ""
+            win: root
+        }
+
+        PasskeyPane {
+            objectName: "passkeys"
+            width: parent.width
+            height: foot.y - (foot.height > 0 ? Tokens.spacingSm : 0)
+            visible: root.keys
             win: root
         }
 
         StateMessage {
             objectName: "paneState"
             anchors.fill: parent
-            visible: root.ready && root.backend.current === "" && root.backend.total > 0
+            visible: !root.keys && root.ready && root.backend.current === "" && root.backend.total > 0
             glyph: "key"
             text: qsTr("Choose a password")
             detail: qsTr("It stays hidden until you confirm that it is you.")
@@ -395,7 +442,7 @@ Window {
         StateMessage {
             objectName: "empty"
             anchors.fill: parent
-            visible: root.ready && root.backend.total === 0
+            visible: !root.keys && root.ready && root.backend.total === 0
             glyph: "key"
             text: qsTr("No passwords yet")
             detail: qsTr("Those you save in Sanaga appear here, and those you add here are filled by Sanaga. You can also bring the ones of another browser, from the CSV file it exports.")
@@ -406,7 +453,7 @@ Window {
         StateMessage {
             objectName: "vaultState"
             anchors.fill: parent
-            visible: !root.ready
+            visible: !root.keys && !root.ready
             busy: root.backend.state === "opening" || root.backend.working
             glyph: root.backend.state === "locked" ? "lock" : "key"
             text: root.backend.state === "locked" ? qsTr("The Vault is locked") : root.backend.state === "absent" ? qsTr("The Vault does not answer") : qsTr("Opening the Vault…")
@@ -470,6 +517,17 @@ Window {
         destructive: true
         confirmText: qsTr("Delete")
         onAccepted: root.backend.remove()
+    }
+
+    Sheet {
+        id: forgetSheet
+        objectName: "forgetSheet"
+        focusBack: list
+        title: qsTr("Remove the passkey of “%1”?").arg((root.backend.passkeys.entry.site ?? "").slice(0, 100))
+        message: qsTr("You can no longer sign in with it. Check first that you have another way in, then remove this passkey on the site too. This can’t be undone.")
+        destructive: true
+        confirmText: qsTr("Remove")
+        onAccepted: root.backend.passkeys.forget()
     }
 
     ImportSheet {

@@ -82,9 +82,9 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         Platform.MenuItem {
-            text: qsTr("Find a Password")
+            text: bar.win.keys ? qsTr("Find a Passkey") : qsTr("Find a Password")
             shortcut: "Ctrl+F"
-            enabled: bar.win.ready && !bar.win.asking
+            enabled: bar.win.listed && !bar.win.asking
             onTriggered: bar.win.find()
         }
     }
@@ -128,7 +128,7 @@ Platform.MenuBar {
         Platform.MenuItem {
             text: qsTr("Check Passwords")
             enabled: bar.win.canCheck && !bar.win.asking
-            onTriggered: bar.win.act(() => bar.win.backend.check())
+            onTriggered: bar.win.check()
         }
     }
 }

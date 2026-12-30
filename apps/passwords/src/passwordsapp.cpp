@@ -60,12 +60,16 @@ QString textOf(const QByteArray &secret)
 }
 } // namespace
 
-PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, QObject *parent)
+PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const QString &passkeys, QObject *parent)
     : AppearanceSettings(parent)
     , start(&grassfield::apps::startApplication)
     , m_vault(vault)
     , m_confirmation(confirmation)
+    , m_passkeys(passkeys)
 {
+    m_passkeys.dateText = [this](qint64 seconds) { return dateText(seconds); };
+    connect(&m_passkeys, &Passkeys::failed, this, &PasswordsApp::failed);
+    connect(&m_passkeys, &Passkeys::told, this, &PasswordsApp::told);
     m_grantTimer.setSingleShot(true);
     m_grantTimer.setInterval(kGrantMs);
     connect(&m_grantTimer, &QTimer::timeout, this, [this] {
@@ -216,16 +220,21 @@ QVariantMap PasswordsApp::entry() const
     if (!entry)
         return {};
     const Check check = m_checks.value(entry->id);
-    const QLocale locale = grassfield::i18n::formatsLocale(grassfield::i18n::systemLanguage(), formats());
     return {{QStringLiteral("key"), entry->id},
             {QStringLiteral("kind"), entry->kind},
             {QStringLiteral("site"), entry->site},
             {QStringLiteral("title"), titleOf(*entry)},
             {QStringLiteral("user"), entry->user},
             {QStringLiteral("profile"), entry->profile},
-            {QStringLiteral("changed"), entry->changed > 0 ? locale.toString(QDateTime::fromSecsSinceEpoch(entry->changed).date(), QLocale::LongFormat) : QString()},
+            {QStringLiteral("changed"), entry->changed > 0 ? dateText(entry->changed) : QString()},
             {QStringLiteral("easy"), check.easy},
             {QStringLiteral("uses"), check.uses}};
+}
+
+QString PasswordsApp::dateText(qint64 seconds) const
+{
+    const QLocale locale = grassfield::i18n::formatsLocale(grassfield::i18n::systemLanguage(), formats());
+    return locale.toString(QDateTime::fromSecsSinceEpoch(seconds).date(), QLocale::LongFormat);
 }
 
 void PasswordsApp::say(Result result)
@@ -256,6 +265,8 @@ void PasswordsApp::unlock()
         if (result != Result::Locked)
             say(result);
         refresh();
+        if (m_passkeys.state() != QLatin1String("opening"))
+            m_passkeys.refresh();
     });
 }
 

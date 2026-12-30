@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 
 // A password in the list, without the password: its site over its user name, and after a check, why it is to be changed. The first of the
-// network places stands under the name of their group.
+// network places stands under the name of their group. A passkey is a row of the same form.
 Item {
     id: root
 
@@ -75,7 +75,7 @@ Item {
             host: plate
             hostHovered: plate.hovered
             // A site that has only a password says so: an empty line would read as something missing.
-            text: root.warning !== "" ? root.warning : root.row.user !== "" ? root.row.user : qsTr("No user name")
+            text: root.warning !== "" ? root.warning : root.row.user !== "" ? root.row.user : root.row.kind === "passkey" ? qsTr("An account without a name") : qsTr("No user name")
             textFormat: Text.PlainText
             maximumLineCount: 1
             color: plate.secondaryColor

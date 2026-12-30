@@ -69,7 +69,7 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 
 ## The commands
 
-For the Passwords app and for a terminal. Each prints one line of JSON and never a key. `state` is always there, and the exit code goes with it: `done` 0, `failed` 1, `usage` 2, `refused` 3 (a development session, root), `not-found` 4, `locked` 5.
+For the Passwords app, whose Passkeys part has the switch, the list and Remove… (`docs/specs/passwords.md`, "Passkeys"), and for a terminal. Each prints one line of JSON and never a key. `state` is always there, and the exit code goes with it: `done` 0, `failed` 1, `usage` 2, `refused` 3 (a development session, root), `not-found` 4, `locked` 5.
 
 | Command | Answer |
 |---|---|

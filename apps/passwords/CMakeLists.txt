@@ -23,6 +23,8 @@ add_library(grassfield-passwords-core STATIC
     src/csv.cpp src/csv.h
     src/vault.h src/secretvault.cpp src/secretvault.h
     src/confirmation.cpp src/confirmation.h
+    src/tool.cpp src/tool.h
+    src/passkeys.cpp src/passkeys.h
     src/passwordsapp.cpp src/passwordsapp.h
     ../messages/src/rowmodel.cpp ../messages/src/rowmodel.h
     ../screenshot/src/appearance.cpp ../screenshot/src/appearance.h)
@@ -53,6 +55,7 @@ if(GTest_FOUND)
         ../../tests/unit/passwords/tst_csv.cpp
         ../../tests/unit/passwords/tst_passwordsapp.cpp
         ../../tests/unit/passwords/tst_confirmation.cpp
+        ../../tests/unit/passwords/tst_passkeys.cpp
         ../../tests/unit/passwords/tst_secretvault.cpp)
     target_link_libraries(passwords-unit-tests PRIVATE grassfield-passwords-core GTest::gtest)
     add_test(NAME passwords-unit-tests COMMAND passwords-unit-tests)
