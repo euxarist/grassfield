@@ -32,8 +32,8 @@
 #     that draws, so a UI that hangs does not answer (verified on Quickshell 0.3.2).
 # Either one answered and then does not for WATCH_MISSES looks in a row (a minute and a half with the questions' own
 # bounds): it hangs. The compositor answered WATCH_FIRST times (90 s) and no layer of the UI was ever there, and the UI never
-# answered: it did not come up. Then Hyprland gets SIGTERM, SIGKILL five seconds later, and the journal
-# says why. greetd ends and is started again, as after any other end of its greeter, with the same fallback at the third
+# answered: it did not come up. Then the UI gets SIGKILL (one that hangs does not see its compositor leave: it stayed
+# in memory, beside the next login screen's), Hyprland SIGTERM and SIGKILL five seconds later, and the journal says why. greetd ends and is started again, as after any other end of its greeter, with the same fallback at the third
 # start: the bounds leave room for three starts in its 300 s.
 # What never answered is never judged by its silence (a question that does not work on this computer ends no login screen),
 # so a compositor that hangs before its first answer is still watched by nobody. The watcher counts its own looks, never
@@ -115,6 +115,8 @@ watch_greeter() {
     read -r comm <"/proc/$pid/comm" 2>/dev/null
     [[ $comm == Hyprland ]] || return 0
     watch_say "the login screen hangs ($why, asked every $WATCH_PERIOD s): ending it, so that greetd starts one again"
+    # First, since this watcher ends with Hyprland. Only the quickshell that still runs in this instance.
+    [[ -n $ui ]] && grep -qzxF "HYPRLAND_INSTANCE_SIGNATURE=$instance" "/proc/$ui/environ" 2>/dev/null && kill -KILL "$ui" 2>/dev/null
     kill -TERM "$pid" 2>/dev/null
     sleep 5
     kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null

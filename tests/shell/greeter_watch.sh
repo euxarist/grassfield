@@ -26,6 +26,7 @@ chmod 700 "$tmp/rt"
 # $tmp/play, one word a line:
 #   lock           write the instance's lock, as Hyprland does (its PID on the first line)
 #   ui             start the UI
+#   apart          leave the UI behind at its own end, as Hyprland does with one that hangs
 #   idle N         stay N tenths of a second
 #   deaf           ignore SIGTERM from here on (what it starts ignores it too)
 #   exit N         end with that status
@@ -38,6 +39,7 @@ while read -r word arg; do
   case $word in
     lock) mkdir -p "$XDG_RUNTIME_DIR/hypr/$FAKE_SIG" && printf '%s\nwayland-1\n' "$$" >"$XDG_RUNTIME_DIR/hypr/$FAKE_SIG/hyprland.lock" ;;
     ui) HYPRLAND_INSTANCE_SIGNATURE=$FAKE_SIG "$FAKE_DIR/bin/quickshell" --path /usr/share/grassfield/greeter/ui/shell.qml & ui=$!; echo "$ui" >"$FAKE_DIR/uipid" ;;
+    apart) trap - EXIT ;;
     idle) for ((i = 0; i < arg; i++)); do sleep 0.1; done ;;
     deaf) trap '' TERM ;;
     exit) exit "$arg" ;;
@@ -128,6 +130,13 @@ state up "up:2 hang"
 play lock ui "idle 800" "exit 0"
 screen
 check bash -c '[[ $1 == 143 && $2 -ge 30 ]] && grep -q "the login screen hangs (its screen did not answer 4 times in a row" "$3/journal" && [[ $(cat "$3/ui.n") == 6 ]]' _ "$status" "$took" "$tmp"
+
+desc="a UI that hangs does not outlive its login screen: it is ended with it"
+state up "up:2 gone"
+play lock ui apart "idle 300" "exit 0"
+screen
+check bash -c '[[ $1 == 143 ]] && ! kill -0 "$(cat "$2/uipid")" 2>/dev/null' _ "$status" "$tmp"
+kill -KILL "$(cat "$tmp/uipid")" 2>/dev/null || true
 
 desc="its UI answered, then is gone while Hyprland stays: ended at the fourth silence"
 state up "up:2 gone"

@@ -2086,8 +2086,8 @@ exactly when grassfield-desktop is removed.
   (`greeter --watch <pid>`, ended with it). Every 15 s it asks the compositor (`hyprctl --instance <its instance> layers`)
   and the UI (`quickshell ipc --pid <its quickshell> show`, answered by the thread that draws); neither question writes
   anything, and the UI still writes no file. One that answered and then does not four times in a row, or a compositor that
-  answered six times while no layer of the UI was ever there and the UI never answered, ends the login screen (SIGTERM,
-  SIGKILL 5 s later, one journal line): greetd ends and starts again as after any other end of its greeter, and the third
+  answered six times while no layer of the UI was ever there and the UI never answered, ends the login screen (SIGKILL
+  for its UI, which would outlive it; SIGTERM for Hyprland, SIGKILL 5 s later; one journal line): greetd ends and starts again as after any other end of its greeter, and the third
   start within 300 s still gives Omarchy's. What never answered is never judged by its silence, so a compositor that hangs
   before its first answer is still not seen.
 - **The greeter.** greetd runs `greeter <user>` as the `greeter` user (no home): it validates the user (else the first
