@@ -832,12 +832,26 @@ void PasswordsApp::applyNext(int at)
         else
             applied(result);
     };
-    if (change.id.isEmpty()) {
-        const Attributes attributes = loginAttributes(change.login.site, change.login.user);
-        m_vault->add(loginLabel(attributes), attributes, change.login.password.toUtf8(), next);
-    } else {
-        m_vault->setSecret(change.id, change.login.password.toUtf8(), next);
-    }
+    // The list was read before the first one: this one may be another since.
+    loginsNow(m_vault, QString(), change.login.site, change.login.user, [this, at, next, turn = m_turn](Result result, const QList<Entry> &found) {
+        if (turn != m_turn)
+            return;
+        if (result != Result::Ok) {
+            next(result);
+            return;
+        }
+        const Change &change = m_changes.at(at);
+        const bool same = change.id.isEmpty() ? found.isEmpty() : std::any_of(found.cbegin(), found.cend(), [&](const Entry &entry) { return entry.id == change.id && entry.changed == change.changed; });
+        if (!same) {
+            ++m_left;
+            applyNext(at + 1);
+        } else if (change.id.isEmpty()) {
+            const Attributes attributes = loginAttributes(change.login.site, change.login.user);
+            m_vault->add(loginLabel(attributes), attributes, change.login.password.toUtf8(), next);
+        } else {
+            m_vault->setSecret(change.id, change.login.password.toUtf8(), next);
+        }
+    });
 }
 
 void PasswordsApp::applied(Result result)

@@ -65,6 +65,7 @@ Item itemOf(SecretItem *item)
     Item out;
     out.id = QString::fromUtf8(g_dbus_proxy_get_object_path(G_DBUS_PROXY(item)));
     out.changed = qint64(secret_item_get_modified(item));
+    out.made = qint64(secret_item_get_created(item));
     out.locked = secret_item_get_locked(item);
     if (gchar *label = secret_item_get_label(item)) {
         out.label = QString::fromUtf8(label);

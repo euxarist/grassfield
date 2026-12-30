@@ -21,6 +21,7 @@ struct Item
     QString label;
     qint64 changed = 0; // seconds since 1970
     bool locked = false;
+    qint64 made = 0; // the same; 0 when the Vault does not say
 };
 
 // An item this app lists. `kind` is open: "login" (a website's, the one Sanaga fills) and "network" (a network place's, read and delete only).
@@ -33,6 +34,7 @@ struct Entry
     QString profile; // the browser's profile, "" for the main one
     Attributes attributes;
     qint64 changed = 0;
+    qint64 made = 0;
 };
 
 // The searches that find what this app may list, and nothing else.

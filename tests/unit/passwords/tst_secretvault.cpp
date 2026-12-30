@@ -100,6 +100,7 @@ TEST_F(RealVault, ListsReadsChangesAddsAndRemoves)
     for (const Entry &entry : list(&locked)) {
         sites.append(entry.kind + QLatin1Char(' ') + entry.site + QLatin1Char(' ') + entry.user + QLatin1Char(' ') + entry.profile);
         EXPECT_GT(entry.changed, 1700000000);
+        EXPECT_GT(entry.made, 1700000000);
     }
     sites.sort();
     EXPECT_FALSE(locked);
@@ -115,6 +116,19 @@ TEST_F(RealVault, ListsReadsChangesAddsAndRemoves)
     EXPECT_EQ(four(after.attributes), four(before.attributes));
     EXPECT_EQ(four(after.attributes).size(), 4);
     EXPECT_EQ(secret(before.id), QByteArray("changed ☀"));
+    EXPECT_EQ(after.made, before.made);
+    // As a browser saves it, by its attributes: still the item that was made then.
+    EXPECT_EQ(run([&](auto done) { vault.add(loginLabel(before.attributes), before.attributes, "changed ☀", done); }), Result::Ok);
+    bool looked = false;
+    loginsNow(&vault, before.profile, before.site, before.user, [&](Result result, const QList<Entry> &found) {
+        EXPECT_EQ(result, Result::Ok);
+        ASSERT_EQ(found.size(), 1);
+        EXPECT_EQ(found.at(0).id, before.id);
+        EXPECT_EQ(found.at(0).made, before.made);
+        EXPECT_GE(found.at(0).changed, after.changed);
+        looked = true;
+    });
+    wait(looked);
 
     // One that is added is found by the script as Sanaga looks for it.
     const Attributes added = loginAttributes(s("https://added.example"), s("-bob"));

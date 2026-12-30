@@ -555,6 +555,31 @@ TEST_F(PasswordsAppTest, WhatTheBrowserSavedMeanwhileStays)
     EXPECT_EQ(titles().filter(s("new.example")).size(), 1);
 }
 
+// Many are written one after the other: what the browser saves in the middle stays too.
+TEST_F(PasswordsAppTest, WhatTheBrowserSavedInTheMiddleStays)
+{
+    vault.login("https://old.example", "ana", "old");
+    app->refresh();
+    settle();
+    app->readFile(QUrl::fromLocalFile(file("in.csv", "url,username,password\nhttps://first.example,zoe,file\nhttps://www.shop.example,ana,file\nhttps://saved.example,zoe,file\nhttps://old.example,ana,file\n")));
+    answer(Answer::Granted);
+    EXPECT_EQ(planned, (QList<QList<int>>{{2, 2, 0}}));
+    QString saved;
+    vault.meanwhile = [&] {
+        vault.meanwhile = nullptr;
+        saved = vault.login("https://saved.example", "zoe", "browser");
+        vault.kept[shop].secret = "browser";
+        vault.kept[shop].item.changed = ++vault.last;
+    };
+    app->applyPlan();
+    settle();
+    settle();
+    EXPECT_EQ(imported, (QList<QList<int>>{{1, 1, 2}}));
+    EXPECT_EQ(vault.kept.value(saved).secret, QByteArray("browser"));
+    EXPECT_EQ(vault.kept.value(shop).secret, QByteArray("browser"));
+    EXPECT_EQ(titles().filter(s("first.example")).size(), 1);
+}
+
 TEST_F(PasswordsAppTest, AnImportThatALockStoppedIsSaidAfterIt)
 {
     const auto start = [&] {

@@ -96,7 +96,8 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
   10 000 lines, 64 columns, 16 384 characters a field and 20 000 addresses at most: past a bound nothing is taken. Bitwarden's several addresses make several logins, 100 at most: a line with more is left.
 - **Said before anything is written**, line by line: added, password changed (the same site and user name are in the Vault's main profile with another password), or left, and why: the same password is there already, not a website's address,
   no password that can be kept, a user name that cannot be kept, too many addresses, twice in the file (the first is taken).
-- **What changed meanwhile stays.** The Vault is listed again before the first password is written: a login to add that is there now, and one to change whose date is no longer that of the plan, stay as they are, and the result says how many.
+- **What changed meanwhile stays.** The Vault is listed again before the first password is written, and each login is looked at again just before its own is: one to add that is there now, and one to change whose date is no longer that of the plan, stay as they
+  are, and the result says how many.
 - **It is not left halfway without a word.** Closing the window while it writes says so first; a second time closes it. A lock stops it: once the session is open again the window says how many were kept, and that the file is still there, in clear.
 - **Then** the app offers to move the file to Trash: it holds the passwords in clear, and so does the Trash until it is emptied.
 - **Written**: `name,url,username,password`, for its owner alone (mode 0600), after a warning and the confirmation. The logins of every profile are in it; the network places are not. A spreadsheet may read a field that begins with `=` as a formula: the
