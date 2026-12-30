@@ -11213,6 +11213,10 @@
         <source>Copy the password of the file</source>
         <translation>Copier le mot de passe du fichier</translation>
     </message>
+    <message>
+        <source>1 password is no longer in the file. Nothing was deleted here: was it you, on another device?</source>
+        <translation>1 mot de passe n’est plus dans le fichier. Rien n’a été supprimé ici&#xa0;: était-ce vous, sur un autre appareil&#xa0;?</translation>
+    </message>
     <message numerus="yes">
         <source>%n passwords are no longer in the file. Nothing was deleted here: was it you, on another device?</source>
         <translation>
@@ -11220,12 +11224,20 @@
             <numerusform>%n mots de passe ne sont plus dans le fichier. Rien n’a été supprimé ici&#xa0;: était-ce vous, sur un autre appareil&#xa0;?</numerusform>
         </translation>
     </message>
+    <message>
+        <source>1 password of the file is no longer in the Vault of this computer. Nothing was deleted in the file: was it you?</source>
+        <translation>1 mot de passe du fichier n’est plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</translation>
+    </message>
     <message numerus="yes">
         <source>%n passwords of the file are no longer in the Vault of this computer. Nothing was deleted in the file: was it you?</source>
         <translation>
             <numerusform>%n mot de passe du fichier n’est plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</numerusform>
             <numerusform>%n mots de passe du fichier ne sont plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The password of this file is easy to guess, and whoever has the file can try for as long as they like. Give the file a longer one in the app that made it, then type it here.</source>
+        <translation>Le mot de passe de ce fichier est facile à deviner, et qui a le fichier peut essayer aussi longtemps qu’il veut. Donnez-en un plus long au fichier dans l’app qui l’a créé, puis tapez-le ici.</translation>
     </message>
     <message>
         <source>Put Them Back in the File</source>
@@ -11236,12 +11248,28 @@
         <translation>Les faire revenir ici</translation>
     </message>
     <message>
+        <source>Put It Back in the File</source>
+        <translation>Le remettre dans le fichier</translation>
+    </message>
+    <message>
+        <source>Bring It Back Here</source>
+        <translation>Le faire revenir ici</translation>
+    </message>
+    <message>
         <source>Delete Them Here Too</source>
         <translation>Les supprimer ici aussi</translation>
     </message>
     <message>
         <source>Delete Them in the File Too</source>
         <translation>Les supprimer aussi du fichier</translation>
+    </message>
+    <message>
+        <source>Delete It Here Too</source>
+        <translation>Le supprimer ici aussi</translation>
+    </message>
+    <message>
+        <source>Delete It in the File Too</source>
+        <translation>Le supprimer aussi du fichier</translation>
     </message>
     <message>
         <source>Type Its New Password…</source>
@@ -44133,8 +44161,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le Coffre n’a pas pu le faire.</translation>
     </message>
     <message>
-        <source>Beside the file is a copy that another device left, which has another password: it was not brought in.</source>
-        <translation>À côté du fichier se trouve une copie laissée par un autre appareil, qui a un autre mot de passe&#xa0;: elle n’a pas été reprise.</translation>
+        <source>Beside the file is a copy that another device left, which could not be brought in: it has another password, takes longer to open than the file, or is damaged.</source>
+        <translation>À côté du fichier se trouve une copie laissée par un autre appareil, qui n’a pas pu être reprise&#xa0;: elle a un autre mot de passe, est plus longue à ouvrir que le fichier, ou est endommagée.</translation>
+    </message>
+    <message>
+        <source>An older version of the file keeps coming back, so what you delete on another device may stay here. Look at the program that carries the file.</source>
+        <translation>Une version plus ancienne du fichier revient sans cesse&#xa0;: ce que vous supprimez sur un autre appareil peut donc rester ici. Regardez du côté du programme qui transporte le fichier.</translation>
+    </message>
+    <message>
+        <source>Opening the file took too long. Its folder may be on a server that does not answer, or the settings of its key are too high.</source>
+        <translation>Le fichier a mis trop de temps à s’ouvrir. Son dossier est peut-être sur un serveur qui ne répond pas, ou les réglages de sa clé sont trop élevés.</translation>
     </message>
     <message>
         <source>This password is easy to guess, and the file goes to other places: choose a longer one.</source>
@@ -44187,14 +44223,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le navigateur n’a pas pu être ouvert.</translation>
     </message>
     <message>
-        <source>You closed the confirmation. Nothing was changed.</source>
-        <translation>Vous avez fermé la confirmation. Rien n’a été changé.</translation>
-    </message>
-    <message>
-        <source>Grassfield could not confirm that it is you. Nothing was changed.</source>
-        <translation>Grassfield n’a pas pu confirmer que c’est vous. Rien n’a été changé.</translation>
-    </message>
-    <message>
         <source>You closed the confirmation. The passwords stay hidden.</source>
         <translation>Vous avez fermé la confirmation. Les mots de passe restent masqués.</translation>
     </message>
@@ -44241,6 +44269,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The password is too long, or holds a line break.</source>
         <translation>Le mot de passe est trop long, ou contient un saut de ligne.</translation>
+    </message>
+    <message>
+        <source>You closed the confirmation. Nothing was shown, and nothing was changed.</source>
+        <translation>Vous avez fermé la confirmation. Rien n’a été affiché ni changé.</translation>
+    </message>
+    <message>
+        <source>Grassfield could not confirm that it is you. Nothing was shown, and nothing was changed.</source>
+        <translation>Grassfield n’a pas pu confirmer que c’est vous. Rien n’a été affiché ni changé.</translation>
     </message>
     <message>
         <source>No password is easy to guess or used for several sites.</source>
