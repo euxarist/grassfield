@@ -19,7 +19,8 @@ QString fileBeginning(const QString &name);
 // does. Empty when it could not be made.
 QByteArray pdfOf(const QList<QByteArray> &pictures, bool letter);
 
-// `bytes` in a new file of `folder`: `name` + `suffix`, or with " (2)", " (3)"… when it is taken. Its name; "" when it could not be written.
+// `bytes` in a new file of `folder`: `name` + `suffix`, or with " (2)", " (3)"… when it is taken. Its name; "" when it could not be written, or
+// would leave less than limits::kFreeBytes on the disk.
 QString writeNew(const QString &folder, const QString &name, const QString &suffix, const QByteArray &bytes);
 
 class Documents {
@@ -45,6 +46,9 @@ private:
     QString m_beginning;
     QList<Page> m_pages;
     qint64 m_bytes = 0;
+    // Since the program began (limits::kWrittenBytes, kWrittenFiles).
+    qint64 m_writtenBytes = 0;
+    int m_writtenFiles = 0;
 };
 
 } // namespace grassfield::phonecamera

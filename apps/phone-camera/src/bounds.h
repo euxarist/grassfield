@@ -42,6 +42,11 @@ inline constexpr qint64 kPagesBytes = 150 * 1024 * 1024;
 inline constexpr int kScans = 32;
 inline constexpr int kReadingSeconds = 10;
 
+// What one start of the program writes in Downloads, and what it leaves free there.
+inline constexpr qint64 kWrittenBytes = 2LL * 1024 * 1024 * 1024;
+inline constexpr int kWrittenFiles = 500;
+inline constexpr qint64 kFreeBytes = 256 * 1024 * 1024;
+
 // The picture the apps get.
 inline constexpr int kWidth = 1280;
 inline constexpr int kHeight = 720;
