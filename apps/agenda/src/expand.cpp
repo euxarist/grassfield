@@ -29,6 +29,7 @@ constexpr int kMostSearch = 20000;          // the seconds, minutes, hours or da
 constexpr int kMostTimesADay = 288;         // that one rule names, every five minutes: libical makes them all before it gives the first
 constexpr qsizetype kMostZonesMade = 64, kMostZonesText = 64 * 1024; // at once: what libical makes of one takes a hundred times its text and more
 constexpr int kFirstYear = 1970, kMostChanges = 2000; // of hour, in a zone that a text describes; one since then has 120
+constexpr int kOldest = 1900, kLatest = 2500; // years: what is written in another one is no time, but for bringForward()
 constexpr double kLeastMs = 50;             // of a long share: enough for any event that a person writes
 constexpr qsizetype kMostFound = 10 * kMostOccurrences; // in memory at once, before the ones there is no room for go
 
@@ -71,6 +72,7 @@ struct Event {
     bool cancelled = false;
     Moment start, end, instance; // instance: RECURRENCE-ID, the occurrence this one takes the place of
     bool isChange = false;       // it takes the place of one, even when nobody can read which
+    bool saysNoInstance = false; // its RECURRENCE-ID is empty: some programs write that for an event which takes the place of none
     bool forTheNextOnes = false; // it changes the ones after that too (RANGE=THISANDFUTURE)
     bool damaged = false;        // nobody can read when it ends, or lines of it are missing: it is not shown
     qint64 lastsMs = -1;         // DURATION
@@ -83,12 +85,13 @@ bool isDay(const Line &line)
     return line.param("VALUE") == "DATE";
 }
 
-Moment momentOf(const QByteArray &text, const QByteArray &tzid, bool day)
+// `oldest`: the first year that it may be of.
+Moment momentOf(const QByteArray &text, const QByteArray &tzid, bool day, int oldest = kOldest)
 {
     const QByteArray value = text.trimmed().toUpper();
     Moment m;
     m.date = QDate::fromString(QString::fromLatin1(value.left(8)), QStringLiteral("yyyyMMdd"));
-    if (m.date.year() < 1900 || m.date.year() > 2500)
+    if (m.date.year() < oldest || m.date.year() > kLatest)
         return {};
     if (value.size() < 15 || value.at(8) != 'T' || day) {
         m.allDay = true;
@@ -103,9 +106,38 @@ Moment momentOf(const QByteArray &text, const QByteArray &tzid, bool day)
         m.tzid = value.size() > 15 ? QByteArray("?") : tzid; // "+0200" behind it: nobody says how to read that
     return m;
 }
-Moment momentOf(const Line &line)
+Moment momentOf(const Line &line, int oldest = kOldest)
 {
-    return momentOf(line.value, line.param("TZID"), isDay(line));
+    return momentOf(line.value, line.param("TZID"), isDay(line), oldest);
+}
+
+// A birthday whose year nobody said is often written in 1604. An event that comes back each year, or every so many years, and begins before kOldest
+// begins in one of its years since then, where its day has the same number and the same name: its rule names the same days. False when there is
+// none, or when the rule is another one or counts its times.
+bool bringForward(Event *e)
+{
+    int every = 1;
+    bool isYearly = false;
+    for (const QByteArray &part : e->rules.value(0).trimmed().toUpper().split(';')) {
+        if (part.startsWith("COUNT="))
+            return false;
+        if (part.startsWith("INTERVAL="))
+            every = part.mid(9).toInt();
+        isYearly = isYearly || part == "FREQ=YEARLY";
+    }
+    if (!isYearly || e->rules.size() > 1 || every < 1 || every > 100)
+        return false;
+    const QDate old = e->start.date;
+    for (int year = old.year() + (kOldest - old.year() + every - 1) / every * every; year < kOldest + 100; year += every) {
+        const QDate date(year, old.month(), old.day());
+        if (!date.isValid() || date.dayOfWeek() != old.dayOfWeek())
+            continue;
+        if (e->end.isValid())
+            e->end.date = e->end.date.addDays(old.daysTo(date));
+        e->start.date = date;
+        return true;
+    }
+    return false;
 }
 
 // "P1DT2H30M", "PT15M", "P2W"; -1 for anything else.
@@ -313,13 +345,15 @@ void readLine(Event *e, const Line &line)
     else if (line.name == "LOCATION")
         e->place = plainText(line.value, 300);
     else if (line.name == "DTSTART")
-        e->start = momentOf(line);
+        e->start = momentOf(line, 1);
     else if (line.name == "DTEND") {
-        e->end = momentOf(line);
+        e->end = momentOf(line, 1);
         e->damaged = e->damaged || !e->end.isValid();
     } else if (line.name == "DURATION") {
         e->lastsMs = durationOf(line.value);
         e->damaged = e->damaged || e->lastsMs < 0;
+    } else if (line.name == "RECURRENCE-ID" && line.value.trimmed().isEmpty()) {
+        e->saysNoInstance = true;
     } else if (line.name == "RECURRENCE-ID") {
         e->isChange = true;
         e->instance = momentOf(line);
@@ -427,14 +461,24 @@ private:
                 event = Event();
             } else if (line.name == "END" && line.value == "VEVENT") {
                 inEvent = false;
-                if (!event.start.isValid() || event.damaged) {
+                if (event.start.isValid() && event.start.date.year() < kOldest) {
+                    if (!event.isChange && event.rules.isEmpty() && event.more.isEmpty())
+                        return true; // it is over
+                    if (!bringForward(&event))
+                        event.start = {};
+                }
+                event.damaged = event.damaged || (event.end.isValid() && event.end.date.year() < kOldest);
+                if (!event.start.isValid()) {
                     m_budget->cut();
                     if (!event.isChange) // else the time that it takes the place of is no longer one
                         return true;
                 }
+                // One that is damaged does not take the place of the event of its name.
                 const QByteArray name = event.uid + '\n' + nameOf(event.instance);
-                const bool isNamed = !event.uid.isEmpty() && event.isChange == event.instance.isValid();
+                const bool isNamed = !event.uid.isEmpty() && (event.isChange ? event.instance.isValid() : !event.damaged);
                 if (const auto there = places.constFind(name); there != places.constEnd() && isNamed) {
+                    if (event.saysNoInstance || m_events.at(*there).saysNoInstance)
+                        m_budget->cut(); // one of them may take the place of a time of the other
                     if (event.sequence >= m_events.at(*there).sequence)
                         m_events[*there] = event;
                 } else {
@@ -516,6 +560,7 @@ private:
         const bool lost = e.damaged || (!e.start.allDay && (m_zones.isLost(e.start) || m_zones.isLost(e.end)));
         QSet<qint64> done, exceptDays;
         QList<qint64> unsure; // times that are left out, on a clock that is lost
+        bool isDoubtful = false; // a time that is taken away cannot be read: it may be any of them
         const auto leave = [&](const Moment &m) {
             if (!e.start.allDay && !lost && m_zones.isLost(m)) {
                 unsure << m_zones.msOf(m);
@@ -547,9 +592,10 @@ private:
             }
             // One that nobody can read takes nothing away: a date that comes back is better than an event that is missing.
             const auto except = [&](const Moment &m) {
-                if (!m.isValid())
-                    return m_budget->cut();
-                leave(m);
+                if (m.isValid())
+                    leave(m);
+                else
+                    isDoubtful = true;
             };
             if (!each(e.except, except))
                 return;
@@ -566,12 +612,18 @@ private:
                 return m_budget->cut();
             // No clock is more than 14 hours before the one of UTC, nor 12 after.
             isSure = isSure && k < changed && std::none_of(unsure.begin(), unsure.end(), [k](qint64 u) { return k >= u - 14 * kHourMs && k <= u + 12 * kHourMs; });
-            if (add(e, k, date, isSure))
+            if (add(e, k, date, isSure)) {
                 ++count;
+                if (isDoubtful)
+                    m_budget->cut();
+            }
         };
         put(e.start, e.start.date, e.start.time, !lost);
-        if (e.isChange)
-            return; // one occurrence, whatever it says of the others
+        if (e.isChange) { // one occurrence: when it says others, they are missing
+            if (!e.more.isEmpty() || (!e.rules.isEmpty() && e.start.date <= m_window.to))
+                m_budget->cut();
+            return;
+        }
         const auto another = [&](const Moment &m) {
             if (!m.isValid())
                 return m_budget->cut();

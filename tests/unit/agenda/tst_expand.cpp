@@ -259,6 +259,53 @@ TEST(Rules, TheirEndOnAClockThatIsLost)
     EXPECT_TRUE(whole("20270116T075959", QDate(2027, 1, 16)));
 }
 
+TEST(Rules, OfAYearLongAgo)
+{
+    // A birthday whose year nobody said: 1604, or another one before 1900.
+    bool whole = false;
+    const auto shown = [&whole](const QByteArray &lines, const QDate &from = QDate(2027, 3, 14), int days = 3) {
+        Budget budget;
+        const Kept kept = reduce(calendar(event(lines)), {}, from);
+        const QStringList all = said(occurrences({{kept.text, QStringLiteral("x"), {}}}, kParis, from, days, &budget));
+        whole = budget.isWhole() && !kept.cut;
+        return all;
+    };
+    const QStringList ides{QStringLiteral("15/03+0")};
+    for (int year : {1, 1583, 1604, 1628, 1700, 1890, 1899, 1900}) {
+        const QByteArray start = "DTSTART;VALUE=DATE:" + QByteArray::number(year).rightJustified(4, '0');
+        for (const QByteArray &end : {QByteArray(), "DTEND;VALUE=DATE:" + QByteArray::number(year).rightJustified(4, '0') + "0316\r\n", QByteArray("DURATION:P1D\r\n")}) {
+            EXPECT_EQ(shown(start + "0315\r\nRRULE:FREQ=YEARLY\r\n" + end), ides) << year << end.constData();
+            EXPECT_TRUE(whole) << year << end.constData();
+        }
+        shown(start + "0615\r\nRRULE:FREQ=YEARLY\r\n");
+        EXPECT_TRUE(whole) << year;
+        // Without a rule it is over.
+        EXPECT_EQ(shown(start + "0315\r\nDURATION:P1D\r\n"), QStringList()) << year;
+        EXPECT_TRUE(whole) << year;
+    }
+    // The 29th of February, on its own days.
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16040229\r\nRRULE:FREQ=YEARLY\r\n", QDate(2028, 2, 28)), QStringList{QStringLiteral("29/02+0")});
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16040229\r\nRRULE:FREQ=YEARLY\r\n", QDate(2027, 2, 28)), QStringList());
+    // At an hour, on the clock of a place; for two days; on the second Tuesday; every three years, from 1605: 2025, 2028; until a day.
+    EXPECT_EQ(shown("DTSTART;TZID=Europe/Paris:16010315T090000\r\nDTEND;TZID=Europe/Paris:16010315T100000\r\nRRULE:FREQ=YEARLY\r\n"), QStringList{QStringLiteral("15/03 09:00-10:00")});
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16040315\r\nDTEND;VALUE=DATE:16040317\r\nRRULE:FREQ=YEARLY\r\n"), QStringList{QStringLiteral("15/03+1")});
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16040309\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2TU\r\n", QDate(2027, 3, 1), 31), QStringList{QStringLiteral("09/03+0")});
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16040315\r\nRRULE:FREQ=YEARLY;BYWEEKNO=11\r\n", QDate(2027, 3, 14), 7), ides); // a Monday, as in 1604
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16050315\r\nRRULE:FREQ=YEARLY;INTERVAL=3\r\n", QDate(2028, 3, 14)), ides);
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16050315\r\nRRULE:FREQ=YEARLY;INTERVAL=3\r\n"), QStringList());
+    EXPECT_EQ(shown("DTSTART;VALUE=DATE:16040315\r\nRRULE:FREQ=YEARLY;UNTIL=20270314\r\n"), QStringList());
+    EXPECT_TRUE(whole);
+    // Nobody works out the others, which is said, nor a time that is changed to such a day.
+    for (const char *other : {"RRULE:FREQ=MONTHLY\r\n", "RRULE:FREQ=YEARLY;COUNT=500\r\n", "RRULE:FREQ=YEARLY;INTERVAL=0\r\n", "RRULE:FREQ=YEARLY;INTERVAL=2147483647\r\n", "RRULE:FREQ=YEARLY\r\nRRULE:FREQ=DAILY\r\n", "RDATE;VALUE=DATE:20270315\r\n",
+                              "RECURRENCE-ID;VALUE=DATE:20270315\r\n"}) {
+        EXPECT_EQ(shown(QByteArray("DTSTART;VALUE=DATE:16040315\r\n") + other), QStringList()) << other;
+        EXPECT_FALSE(whole) << other;
+    }
+    // An end of that time is not the end of an event of today.
+    EXPECT_EQ(shown("DTSTART:20270315T090000Z\r\nDTEND:00010101T000000\r\n"), QStringList());
+    EXPECT_FALSE(whole);
+}
+
 TEST(Rules, DaysOfTheMonthAndOfTheYear)
 {
     EXPECT_EQ(of("DTSTART;VALUE=DATE:20260131\r\nRRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1\r\n", kToday, 62), (L{"31/12+0", "29/01+0", "26/02+0"}));
@@ -862,6 +909,13 @@ TEST(Hours, OfWhatIsDamaged)
     EXPECT_EQ(everywhere(calendar(series + "BEGIN:VEVENT\r\nUID:1\r\nRECURRENCE-ID:20270103T090000Z\r\nDTSTART:20270103T150000Z\r\nBEGIN:VALARM\r\nEND:VEVENT\r\n" + good), day, 4, &whole),
               (QStringList{QStringLiteral("02 09:00-09:00"), shown.first(), QStringLiteral("04 09:00-09:00")}));
     EXPECT_FALSE(whole);
+    // Only near its day.
+    for (const QByteArray &year : {QByteArray("2015"), QByteArray("2026"), QByteArray("2028")}) {
+        for (const char *more : {"", "DURATION:PT1H\r\n", "BEGIN:VALARM\r\n", "DTEND:garbage\r\nEND:VEVENT\r\n", "DURATION:garbage\r\nEND:VEVENT\r\n", "RRULE:FREQ=DAILY;COUNT=3\r\n"}) {
+            EXPECT_EQ(everywhere(calendar(QByteArray(start).replace("2027", year) + more + good), day, 1, &whole), shown) << year.constData() << more;
+            EXPECT_TRUE(whole) << year.constData() << more;
+        }
+    }
     // An event that has lost its end does not take the place of the one of its name.
     EXPECT_EQ(everywhere(calendar(series + "BEGIN:VEVENT\r\nUID:1\r\nSEQUENCE:1\r\nDTSTART:20270103T150000Z\r\n"), day, 1, &whole), QStringList{QStringLiteral("02 09:00-09:00")});
     EXPECT_FALSE(whole);
@@ -891,8 +945,14 @@ TEST(Hours, OfLinesThatNobodyReads)
         EXPECT_EQ(shown(event(start + no) + other), alone) << no;
         EXPECT_FALSE(whole) << no;
     }
+    // It has no end when its line says nothing.
+    for (const char *none : {"DTEND:\r\n", "DTEND;TZID=Nowhere: \r\n", "DURATION:\r\n", "DURATION: \r\n"}) {
+        EXPECT_EQ(shown(event(start + none)), first) << none;
+        EXPECT_TRUE(whole) << none;
+        EXPECT_EQ(of("DTSTART;VALUE=DATE:20270102\r\n" + QByteArray(none), day, 1), QStringList{QStringLiteral("02/01+0")}) << none;
+    }
     // Which one it takes the place of: it may be any of them, and of no other event.
-    for (const char *no : {"garbage", "", "00010101T000000", "20270231T090000Z", "20270103T250000Z"}) {
+    for (const char *no : {"garbage", "00010101T000000", "20270231T090000Z", "20270103T250000Z"}) {
         const QByteArray moved = "SUMMARY:b\r\nDTSTART:20270103T150000Z\r\nRECURRENCE-ID";
         const QStringList changed{alone.first(), QStringLiteral("03 15:00-15:00 b")};
         EXPECT_EQ(shown(series + event(moved + ":" + no + "\r\n") + other), changed) << no;
@@ -907,6 +967,31 @@ TEST(Hours, OfLinesThatNobodyReads)
         EXPECT_FALSE(whole) << no;
     }
     EXPECT_EQ(shown(event("DTSTART:20270103T150000Z\r\nRECURRENCE-ID:?\r\n") + event("DTSTART:20270104T150000Z\r\nRECURRENCE-ID:?\r\n")), (QStringList{QStringLiteral("03 15:00-15:00"), QStringLiteral("04 15:00-15:00")}));
+    // Of none, when its line says nothing: it is an event like another.
+    for (const char *none : {"RECURRENCE-ID:\r\n", "RECURRENCE-ID: \r\n", "RECURRENCE-ID;TZID=Europe/Paris:\r\n", "RECURRENCE-ID;RANGE=THISANDFUTURE:\r\n"}) {
+        EXPECT_EQ(shown(event(none + start + "RRULE:FREQ=DAILY\r\n") + event(none + start, "2")), (QStringList{four.at(0), four.at(0), four.at(1), four.at(2), four.at(3)})) << none;
+        EXPECT_TRUE(whole) << none;
+        EXPECT_EQ(shown(event(start + "RDATE:20270104T090000Z\r\n" + none)), (QStringList{four.at(0), four.at(2)})) << none;
+        EXPECT_TRUE(whole) << none;
+        EXPECT_EQ(shown(event(none + start + "RRULE:FREQ=DAILY\r\n") + event("RECURRENCE-ID:20270103T090000Z\r\nDTSTART:20270103T150000Z\r\n")), (QStringList{four.at(0), QStringLiteral("03 15:00-15:00"), four.at(2), four.at(3)})) << none;
+        EXPECT_TRUE(whole) << none;
+        // Two of one name: it may be a time of the other.
+        shown(series + event(start + none));
+        EXPECT_FALSE(whole) << none;
+        shown(event(start + none) + series);
+        EXPECT_FALSE(whole) << none;
+    }
+    // A changed one is one time: when it says others, they are missing.
+    for (const char *id : {"20270102T090000Z", "garbage"}) {
+        for (const char *others : {"RRULE:FREQ=DAILY\r\n", "RDATE:20270104T090000Z\r\n"}) {
+            EXPECT_EQ(shown(event(start + others + "RECURRENCE-ID:" + id + "\r\n")), first) << id << others;
+            EXPECT_FALSE(whole) << id << others;
+        }
+        shown(event("DTSTART:20261201T090000Z\r\nRRULE:FREQ=DAILY\r\nRECURRENCE-ID:" + QByteArray(id) + "\r\n"));
+        EXPECT_FALSE(whole) << id;
+        shown(event("DTSTART:20270201T090000Z\r\nRRULE:FREQ=DAILY\r\nRECURRENCE-ID:" + QByteArray(id) + "\r\n"));
+        EXPECT_TRUE(whole) << id; // not yet
+    }
     // One that is taken away: the others are there, and that one too when nobody can read which it is.
     for (const char *no : {"garbage", "00010101T000000", "20270231T090000Z", "20270103T250000Z", "?"}) {
         EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\nEXDATE:" + no + "\r\n")), four) << no;
@@ -914,6 +999,8 @@ TEST(Hours, OfLinesThatNobodyReads)
         EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\nEXDATE:20270103T090000Z," + no + ",20270105T090000Z\r\n")), (QStringList{four.at(0), four.at(2)})) << no;
         EXPECT_FALSE(whole) << no;
     }
+    shown(event("DTSTART:20150102T090000Z\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEXDATE:garbage\r\n"));
+    EXPECT_TRUE(whole); // it is over
     // Nothing is not a time, on whatever clock.
     for (const char *nothing : {":", ": ", ":,", ": , ", ";TZID=Europe/Paris:", ";TZID=Nowhere: ", ";TZID=:", ";VALUE=DATE:", ";VALUE=DATE: ,"}) {
         for (const char *name : {"EXDATE", "RDATE"}) {

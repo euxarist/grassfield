@@ -67,7 +67,8 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
 - A change made to "this event and the next ones" by the old way of RFC 5545 (`RANGE=THISANDFUTURE`) is not worked out for the next ones: they are left out, which is said. A program that
   ends the event and makes another one instead is read whole.
 - Not handled: `RANGE=THISANDPRIOR`, which RFC 5545 took away, read as a change of that one; the length of a time added as a period (`RDATE;VALUE=PERIOD`), which has
-  the event's; Digest sign-in; a server with
+  the event's; a text that ends between two events, which is read as a whole one; a time without its seconds, which is read as a whole day; an event that says twice when it begins, of which the last
+  one counts; Digest sign-in; a server with
   its own certificate, which has to be one the system trusts.
 - Settings › Users no longer says that Grassfield reads no calendar; mail stays Thunderbird's.
 

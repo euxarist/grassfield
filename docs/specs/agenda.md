@@ -50,6 +50,8 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
 - AG10. **Times.** A `TZID` is the computer's own zone of that name, whatever the text says of it: an IANA name with a `/`, the same behind a prefix (`/mozilla.org/20050126_1/Europe/Paris`), `UTC`,
   `GMT`, or Windows' name of it. An IANA name of one word (`EST`, `CET`, `Israel`) may be a program's own: it is the zone the text describes, and the computer's only
   when the text says nothing of it. Any other is the zone the text describes. A time without a zone is on the computer's clock, as RFC 5545 has it. A repetition keeps its hour through a change of hour; an hour that does not exist that day moves by the change.
+  An event that comes back each year and begins before 1900, such as a birthday written in 1604 because nobody said its year, is worked out from a year since then in which its day is the same day of the
+  week. Without a repetition, an event that old is over.
 - AG11. **Meetings**: `link` is found in `CONFERENCE`, `X-GOOGLE-CONFERENCE`, `URL`, `LOCATION`, then `DESCRIPTION`, among the first 20 addresses of an event, and only for these services: Google Meet, Zoom, Teams, Webex, FaceTime, Jitsi (meet.jit.si, 8x8.vc),
   Whereby, GoTo, Chime, Proton Meet, visio.numerique.gouv.fr, Framatalk. The whole path has the shape of a meeting of that service (`ical.cpp`), once every `%` is resolved, and no `..`. What follows a `#` is kept for FaceTime and
   Proton Meet only. Any other address is not given.
@@ -73,9 +75,11 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   known is shown; an added one (`RDATE`) is left out. A whole day needs no zone.
   "This event and the next ones", in the old way of RFC 5545 (`RANGE=THISANDFUTURE`): the changed one is shown, and the next ones are left out, since they are no longer at their old hour. `partial` says so.
 - AG16. **What is damaged costs only itself**, and `partial` says so. An event or a zone that has lost its end, or a part of it, ends where the next one begins: the event is left out, and the zone
-  gives no hour. An event whose beginning or end cannot be read is left out too. When it is a changed time, the one that it takes the place of is not shown either. When nobody can read which time of
+  gives no hour. An event whose beginning or end cannot be read is left out too. When its day is known, `partial` says so for the days near it only, and no longer once it is over. When it is a changed time, the one that it takes the place of is not shown either. When nobody can read which time of
   an event is replaced, it may be any of them: none is shown, except the changed one. When nobody can read which one is taken away (`EXDATE`) or added (`RDATE`), the event is shown with its other times:
-  a date that comes back is better than an event that is missing. An empty `EXDATE` or `RDATE`, which some programs write, says nothing, and nothing is missing. When a repetition is not understood (or its last day does not exist, it is longer than 2,048 bytes, or
+  a date that comes back is better than an event that is missing. An empty `EXDATE`, `RDATE`, `DTEND`, `DURATION` or `RECURRENCE-ID`, which some programs write, is as if it was not there; when two
+  events have the same name and one of them has such a `RECURRENCE-ID`, the last revision counts, as for any two, and `partial` says so. A changed time is one time: a repetition of its own is not worked
+  out, which `partial` says. When a repetition is not understood (or its last day does not exist, it is longer than 2,048 bytes, or
   four others come before it), the first time is shown and the next ones are not.
 
 ## Settings › Agenda
