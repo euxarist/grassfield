@@ -64,6 +64,19 @@ TEST(Network, TheOneInUse)
     EXPECT_EQ(defaultInterface("a b c\n"), "");
 }
 
+// A modem's card has an address that looks like a home's.
+TEST(Network, NotTheMobileOne)
+{
+    QTemporaryDir sys;
+    put(sys.filePath("wwan0/uevent"), "DEVTYPE=wwan\nINTERFACE=wwan0\nIFINDEX=5\n");
+    put(sys.filePath("wlan0/uevent"), "DEVTYPE=wlan\nINTERFACE=wlan0\nIFINDEX=3\n");
+    put(sys.filePath("eth0/uevent"), "INTERFACE=eth0\nIFINDEX=2\n");
+    EXPECT_TRUE(isMobile(sys.filePath("wwan0")));
+    EXPECT_FALSE(isMobile(sys.filePath("wlan0")));
+    EXPECT_FALSE(isMobile(sys.filePath("eth0")));
+    EXPECT_FALSE(isMobile(sys.filePath("none")));
+}
+
 TEST(Camera, TheDevicesOfTheModule)
 {
     QTemporaryDir sys;
