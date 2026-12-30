@@ -687,7 +687,10 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   Down and Shift+Tab to the tier in front, Home and End to the ends; Return or Space brings the group forward, Shift+Return
   merges it into the current group; Escape gives the keyboard back. The plugin applies the swap at once and gives the group's
   front window the keyboard when the layer lets go (ST23). Refused over the lock (GF-116); the mode ends at the lock, a click,
-  Plateaus turning off or no group left. SUPER+ALT+1..4 (`stages activate n`: the group of the n-th tier, 1 = the front
+  Plateaus turning off or no group left; and, so that the keyboard of the session is never held by tiers nobody is looking at
+  (the stability audit of 2026-12-30, ST-V05), at a press anywhere else, which goes where it was aimed (`KeyboardGrab`, the
+  compositor's focus grab on the plateaus' surface), when another surface takes the keyboard (`FocusReturn.surfaceOpened`: Search,
+  a menu, the Overview) and after `keyboardIdleMs` (60 s) without a key (`tests/unit/tst_keyboardmodes.qml`). SUPER+ALT+1..4 (`stages activate n`: the group of the n-th tier, 1 = the front
   tier) and SUPER+ALT+S (`stages newStage`: the focused window becomes a group of its own) stay; the app switcher, the Dock
   and Search focus an app's window, which brings its group forward (ST10). Each tier is an `Accessible.Button` named by its
   group's name, described "2 windows, plateau 1 of 3" (fr « 2 fenêtres, plateau 1 sur 3 »), with a press action; the surface

@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -138,4 +139,69 @@ TEST(MonitorReapply, EachDrmDeviceIsRecheckedOnceAndOnlyForAnOutputThatNeedsIt) 
     EXPECT_TRUE(recheckDevices(std::vector<SOutput>{on(fine, 12), on(fine, 15)}).empty());
     EXPECT_TRUE(recheckDevices(std::vector<SOutput>{lost}).empty());
     EXPECT_TRUE(recheckDevices({}).empty());
+}
+
+// Stability audit of 2026-12-30, ST-P04: a reapply is a mode set that blocks Hyprland's thread; one monitor at most once a
+// second, whoever asks and however often.
+TEST(MonitorReapplyPace, AMonitorIsReappliedAtMostOnceASecond) {
+    using gf::monitorReapply::CPace;
+    using gf::monitorReapply::kMinIntervalMs;
+    EXPECT_EQ(kMinIntervalMs, 1000U);
+    CPace pace;
+    EXPECT_TRUE(pace.allows("DP-1", 0)) << "never reapplied: at once, even at the clock's start";
+    pace.note("DP-1", 5'000);
+    EXPECT_FALSE(pace.allows("DP-1", 5'000));
+    EXPECT_FALSE(pace.allows("DP-1", 5'000 + kMinIntervalMs - 1));
+    EXPECT_TRUE(pace.allows("DP-1", 5'000 + kMinIntervalMs));
+    EXPECT_FALSE(pace.allows("DP-1", 4'000)) << "a clock that went back is no time passed";
+}
+
+// The shell asks once per failing display, in a burst (shell/platform/Displays.qml, shell/security/idle/DisplayCheck.qml):
+// the second display's request is never held back by the first one's reapply.
+TEST(MonitorReapplyPace, EachMonitorHasItsOwnPace) {
+    using gf::monitorReapply::CPace;
+    CPace pace;
+    pace.note("DP-1", 5'000);
+    EXPECT_TRUE(pace.allows("HDMI-A-1", 5'001));
+    pace.note("HDMI-A-1", 5'001);
+    EXPECT_FALSE(pace.allows("DP-1", 5'500));
+    EXPECT_FALSE(pace.allows("HDMI-A-1", 5'500));
+    EXPECT_TRUE(pace.allows("DP-1", 6'000));
+    EXPECT_FALSE(pace.allows("HDMI-A-1", 6'000));
+    EXPECT_TRUE(pace.allows("HDMI-A-1", 6'001));
+}
+
+// The shell's recovery looks again 2.5 s after a reapply (shell/lib/MonitorRecovery.js DPMS_CYCLE_MS + LOOK_AGAIN_MS): its
+// three attempts all pass.
+TEST(MonitorReapplyPace, TheShellsOwnCadenceIsNeverHeldBack) {
+    using gf::monitorReapply::CPace;
+    constexpr uint64_t kShellLooksAgainMs = 2500;
+    EXPECT_GE(kShellLooksAgainMs, gf::monitorReapply::kMinIntervalMs);
+    CPace    pace;
+    uint64_t now = 10'000;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        EXPECT_TRUE(pace.allows("eDP-1", now)) << attempt;
+        pace.note("eDP-1", now);
+        now += kShellLooksAgainMs;
+    }
+}
+
+TEST(MonitorReapplyPace, TheRecordNeverOutgrowsTheMonitorsOfOneInterval) {
+    using gf::monitorReapply::CPace;
+    CPace pace;
+    for (uint64_t i = 0; i < 1000; ++i)
+        pace.note("DP-" + std::to_string(i % 7), i * 400); // seven names, one every 400 ms
+    EXPECT_LE(pace.size(), 3U);
+    for (uint64_t i = 0; i < 1000; ++i)
+        pace.note("DP-1", 500'000 + i); // one name, a thousand times within a second
+    EXPECT_EQ(pace.size(), 1U);
+}
+
+TEST(MonitorReapplyPace, ARequestThatAlreadyWaitsIsNotQueuedAgain) {
+    using gf::monitorReapply::waitingAlready;
+    const std::vector<std::string> waiting{"DP-1", ""};
+    EXPECT_TRUE(waitingAlready(waiting, "DP-1"));
+    EXPECT_TRUE(waitingAlready(waiting, "")) << "every monitor";
+    EXPECT_FALSE(waitingAlready(waiting, "DP-2"));
+    EXPECT_FALSE(waitingAlready({}, ""));
 }

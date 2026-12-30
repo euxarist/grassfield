@@ -13,6 +13,7 @@
 #include "DeferredFocus.hpp"
 #include "Tiling.hpp"
 #include "TopClamp.hpp"
+#include "core/EventThrottle.hpp"
 #include "core/TitlebarLayout.hpp"
 #include "core/ToplevelDrag.hpp"
 
@@ -45,6 +46,7 @@
 #include <sys/types.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <optional>
@@ -192,6 +194,39 @@ namespace {
         if (client)
             wl_client_get_credentials(client, &pid, nullptr, nullptr);
         return pid;
+    }
+
+    // A monotonic clock in milliseconds (core release(), releaseWaitOver()).
+    uint64_t nowMs() {
+        return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+
+    bool pinLibrary();
+
+    // The objects (or the manager's bindings) of `client` in `list`.
+    template <typename T>
+    size_t heldBy(const std::vector<UP<T>>& list, const wl_client* client) {
+        return static_cast<size_t>(std::ranges::count_if(list, [client](const UP<T>& e) { return e->resource && e->resource->client() == client; }));
+    }
+
+    // What `client` gets when it asks for one more object or binding (core/EventThrottle.hpp admit, core kObjectLimit; ST-P03).
+    // `serving`: it would be a live one. An inert one is kept in retired(), as those an unload leaves; its callbacks are code of
+    // this library, so the first one made while serving pins the library (an unload then leaves it mapped, as with live client
+    // objects). Without the pin nothing is turned away: an inert object must never outlive the code its destroy callback
+    // runs. One line for the first one turned away, then at 10, 100, ... (a client that floods is not answered with a flood).
+    gf::events::Admission admit(bool serving, size_t live, size_t inert, std::string_view what, wl_client* client) {
+        const auto verdict = gf::events::admit(serving, live, inert, td::kObjectLimit);
+        if (!serving || verdict == gf::events::Admission::Live)
+            return verdict;
+        static bool     pinned     = false; // plain data, as `turnedAway`: nothing of this library is called through them
+        static uint64_t turnedAway = 0;
+        pinned = pinned || pinLibrary();
+        if (!pinned)
+            return gf::events::Admission::Live;
+        if (gf::events::isLogMilestone(++turnedAway))
+            gf::logRequest(Log::WARN, "toplevel drag: pid {} holds {} {} already: the next one is {} ({} turned away so far)", clientPid(client), live, what,
+                           verdict == gf::events::Admission::Inert ? "inert" : "refused (out of memory)", turnedAway);
+        return verdict;
     }
 
     PHLWINDOW windowOf(const SObject& o) {
@@ -655,6 +690,23 @@ namespace {
         }
     }
 
+    // A drag released but not finished: Hyprland keeps its drag until the target's wl_data_offer.finish, which a client that
+    // hangs never sends. The window stays out of the target's selection for core kReleasedWaitMs, then Hyprland's own
+    // pointer-focus pass runs again (ST-P02: the pass was held back, and no client saw a pointer motion, for as long as that
+    // client hung). The clock is read only while a released drag waits.
+    void endReleaseWaits() {
+        std::optional<uint64_t> now;
+        for (const auto& o : st().live.objects) {
+            if (!o->live || o->drag.phase() != td::Phase::Dragging || !o->drag.released())
+                continue;
+            if (!now)
+                now = nowMs();
+            if (o->drag.releaseWaitOver(*now))
+                gf::logRequest(Log::WARN, "toplevel drag: released {} ms ago and its target has not finished: the pointer is Hyprland's own again (window {:x})",
+                               td::kReleasedWaitMs, o->windowId);
+        }
+    }
+
     // From the plugin's input.mouse.move listener (registered at load: before the data-device listener Hyprland registers at
     // each drag start, CWLDataDeviceProtocol::initiateDrag). Cancelling the event makes CInputManager::mouseMoveUnified return
     // right after the bus (Hyprland 0.56.2, read from the binary): its own pointer-focus pass, which would pick the dragged
@@ -664,6 +716,7 @@ namespace {
         if (!s.ready || s.live.objects.empty())
             return;
         endAllIfHyprlandIdle(); // never a motion held back for a drag Hyprland no longer runs
+        endReleaseWaits();      // nor for a released drag whose target does not finish (ST-P02)
         auto* o = excluding();
         if (!o)
             return;
@@ -692,7 +745,7 @@ namespace {
             if (!o->live)
                 continue;
             const auto w   = windowOf(*o);
-            const auto end = o->drag.release();
+            const auto end = o->drag.release(nowMs());
             if (!end)
                 continue;
             o->windowCommit.reset();
@@ -851,13 +904,20 @@ namespace {
         gf::guarded("toplevel drag get_xdg_toplevel_drag", [&] {
             auto&      s      = st();
             wl_client* client = m->resource->client();
-            auto       o      = makeUnique<SObject>();
-            o->resource       = makeUnique<CXdgToplevelDragV1>(client, m->resource->version(), id);
+            // ST-P03: a client past its number of live objects gets an inert one, which is in no list a pointer motion walks;
+            // past its number of inert ones too, none (core kObjectLimit).
+            const auto admission = admit(m->live && s.ready, heldBy(s.live.objects, client), heldBy(retired().objects, client), "toplevel-drag objects", client);
+            if (admission == gf::events::Admission::Refused) {
+                m->resource->noMemory();
+                return;
+            }
+            auto o      = makeUnique<SObject>();
+            o->resource = makeUnique<CXdgToplevelDragV1>(client, m->resource->version(), id);
             if (!o->resource->resource()) {
                 m->resource->noMemory();
                 return;
             }
-            o->live   = m->live && s.ready;
+            o->live   = admission == gf::events::Admission::Live;
             auto* raw = o.get();
             raw->resource->setAttach([raw](CXdgToplevelDragV1* /*r*/, wl_resource* toplevel, int32_t x, int32_t y) { onAttach(raw, toplevel, x, y); });
             raw->resource->setDestroy([raw](CXdgToplevelDragV1* /*r*/) { onDestroy(raw); });
@@ -895,6 +955,13 @@ namespace {
 
     void bindManager(wl_client* client, void* /*data*/, uint32_t version, uint32_t id) {
         gf::guarded("toplevel drag bind", [&] {
+            // ST-P03: as for the objects; what an inert binding makes is inert too.
+            const auto admission =
+                admit(st().ready, heldBy(st().live.managers, client), heldBy(retired().managers, client), "bindings of xdg_toplevel_drag_manager_v1", client);
+            if (admission == gf::events::Admission::Refused) {
+                wl_client_post_no_memory(client);
+                return;
+            }
             auto m      = makeUnique<SManager>();
             m->resource = makeUnique<CXdgToplevelDragManagerV1>(client, version, id);
             if (!m->resource->resource()) {
@@ -902,7 +969,7 @@ namespace {
                 return;
             }
             m->raw    = m->resource->resource();
-            m->live   = st().ready;
+            m->live   = admission == gf::events::Admission::Live;
             auto* raw = m.get();
             raw->resource->setGetXdgToplevelDrag([raw](CXdgToplevelDragManagerV1* /*r*/, uint32_t newId, wl_resource* source) { onGetDrag(raw, newId, source); });
             raw->resource->setDestroy([raw](CXdgToplevelDragManagerV1* /*r*/) { onManagerDestroy(raw); });

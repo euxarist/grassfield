@@ -15,6 +15,9 @@
 #include <aquamarine/backend/DRM.hpp>
 #include <aquamarine/backend/Session.hpp>
 
+#include <algorithm>
+#include <chrono>
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <utility>
@@ -24,8 +27,10 @@ namespace {
     namespace mr = gf::monitorReapply;
 
     struct SState {
-        bool                      ready = false;
+        bool                      ready   = false;
+        bool                      running = false; // run() is at work: one reapply at a time (ST-P04)
         std::vector<std::string>  requests; // waiting for the event loop ("" = every monitor), each posts its event
+        mr::CPace                 pace;     // one monitor at most once per core kMinIntervalMs (ST-P04)
         gf::deferredFocus::CLater later;    // runs them (its callback is code of this library: cancelled by stop())
     };
 
@@ -33,6 +38,11 @@ namespace {
     SState& st() {
         static SState s;
         return s;
+    }
+
+    // A monotonic clock in milliseconds (core CPace).
+    uint64_t nowMs() {
+        return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
     }
 
     // Hyprland's monitors as core/MonitorReapply sees them (allMonitors: what ensureMonitorStatus walks).
@@ -113,7 +123,47 @@ namespace {
         }
     }
 
+    void run();
+
+    void schedule() {
+        st().later.schedule([] { gf::guarded("monitors reapply", [] { run(); }); });
+    }
+
+    // run() is at work until this goes, whichever way it leaves.
+    class CRunning {
+      public:
+        explicit CRunning(SState& s) : m_state(s) {
+            m_state.running = true;
+        }
+        ~CRunning() {
+            m_state.running = false;
+        }
+        CRunning(const CRunning&)            = delete;
+        CRunning& operator=(const CRunning&) = delete;
+        CRunning(CRunning&&)                 = delete;
+        CRunning& operator=(CRunning&&)      = delete;
+
+      private:
+        SState& m_state;
+    };
+
+    void runWaiting();
+
     void run() {
+        auto& s = st();
+        // One at a time (ST-P04): a call that comes while one is at work (Hyprland's event loop run from inside a mode set)
+        // leaves the requests where they are, for the run scheduled below.
+        if (s.running)
+            return;
+        {
+            const CRunning running(s);
+            runWaiting();
+        }
+        if (!s.requests.empty())
+            schedule();
+    }
+
+    void runWaiting() {
         auto&      s        = st();
         const auto requests = std::exchange(s.requests, {});
         if (requests.empty())
@@ -128,9 +178,14 @@ namespace {
         const std::vector<PHLMONITOR> monitors = state->allMonitors();
         const auto                    view     = listed(monitors);
         std::vector<bool>             chosen(monitors.size(), false);
+        const auto                    now = nowMs();
         for (const auto& r : requests) {
             for (const auto i : mr::select(r, view).monitors)
-                chosen[i] = true;
+                chosen[i] = chosen[i] || s.pace.allows(view[i].name, now); // never twice within core kMinIntervalMs (ST-P04)
+        }
+        for (size_t i = 0; i < monitors.size(); ++i) {
+            if (chosen[i])
+                s.pace.note(view[i].name, now);
         }
         // Before the commits: a lost CRTC is given back only by this re-check (a monitor it disconnects loses its output and
         // is skipped below).
@@ -167,7 +222,8 @@ namespace gf::monitorReapply {
         auto& s = st();
         s.later.clear(); // a previous stop() cancelled it
         s.requests.clear();
-        s.ready = State::monitorState() != nullptr && Config::monitorRuleMgr() != nullptr;
+        s.running = false;
+        s.ready   = State::monitorState() != nullptr && Config::monitorRuleMgr() != nullptr;
         if (!s.ready)
             gf::log(Log::WARN, "monitors reapply: Hyprland's monitor state or rule manager is missing: monitor-reapply not advertised");
         return s.ready;
@@ -191,7 +247,9 @@ namespace gf::monitorReapply {
         const auto& state = State::monitorState();
         if (!state)
             return false;
-        const auto selection = select(request, listed(state->allMonitors()));
+        const std::vector<PHLMONITOR> monitors  = state->allMonitors();
+        const auto                    view      = listed(monitors);
+        const auto                    selection = select(request, view);
         if (selection.refusal == Refusal::InvalidName) {
             gf::logRequest(Log::WARN, "monitors reapply: rejected: the name is not 1-64 characters of [A-Za-z0-9._-]");
             return false;
@@ -204,8 +262,16 @@ namespace gf::monitorReapply {
             gf::logRequest(Log::INFO, "monitors reapply: Hyprland's session is inactive (another VT): nothing done, its return reapplies every monitor");
             return false;
         }
-        s.requests.emplace_back(request);
-        s.later.schedule([] { gf::guarded("monitors reapply", [] { run(); }); });
+        // ST-P04: a mode set blocks Hyprland's thread, so a monitor is reapplied at most once per core kMinIntervalMs, and a
+        // request that already waits is not added again (a caller in a loop grows nothing and costs one reapply a second).
+        const auto now = nowMs();
+        if (std::ranges::none_of(selection.monitors, [&](size_t i) { return s.pace.allows(view[i].name, now); })) {
+            gf::logRequest(Log::INFO, "monitors reapply: '{}' was applied again less than {} ms ago: nothing done", request, kMinIntervalMs);
+            return false;
+        }
+        if (!waitingAlready(s.requests, request))
+            s.requests.emplace_back(request);
+        schedule();
         return true;
     }
 

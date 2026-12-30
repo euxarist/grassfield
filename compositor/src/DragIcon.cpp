@@ -13,6 +13,7 @@
 #include <cstring>
 #include <map>
 #include <optional>
+#include <vector>
 
 namespace gf::dragIcon {
 
@@ -21,6 +22,7 @@ namespace gf::dragIcon {
         struct SWatch {
             WP<CWLSurfaceResource> surface;
             wl_resource*           resource = nullptr; // compared only, never read
+            wl_client*             client   = nullptr; // its client, compared only (core kMaxWatchedPerClient)
             CHyprSignalListener    commit;
             dragicon::COffset      offset;
             std::optional<dragicon::COffset::SPoint> asked; // wl_surface.offset since the last commit
@@ -103,9 +105,20 @@ namespace gf::dragIcon {
             std::erase_if(s.watches, [](const auto& entry) { return entry.second.done || entry.second.surface.expired(); });
             if (!surface)
                 return;
+            // ST-P03: one client's watches are bounded, the oldest go first (the map is in the order they were made). Never a
+            // drag's picture: Hyprland marked it at a start_drag, which takes an input serial, and its offsets are in use.
+            wl_client*            client = surface->client();
+            std::vector<uint64_t> held;
+            for (const auto& [watched, w] : s.watches) {
+                if (w.client == client && !w.picture)
+                    held.push_back(watched);
+            }
+            for (const auto dropped : dragicon::dropsForOneMore(held))
+                s.watches.erase(dropped);
             const uint64_t id = ++s.next;
             auto&          w  = s.watches[id];
             w.surface         = surface;
+            w.client          = client;
             w.resource        = surface->getResource() ? surface->getResource()->resource() : nullptr;
             w.commit          = surface->m_events.commit.listen([id] { guarded("drag picture commit", [id] { onCommit(id); }); });
         }

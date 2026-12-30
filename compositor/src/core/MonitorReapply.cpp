@@ -38,4 +38,20 @@ namespace gf::monitorReapply {
         return out;
     }
 
+    bool CPace::allows(std::string_view monitor, uint64_t nowMs) const {
+        return std::ranges::none_of(m_last, [&](const SLast& l) {
+            // A clock that went back (never a monotonic one) counts as no time passed.
+            return l.name == monitor && (nowMs < l.atMs || nowMs - l.atMs < kMinIntervalMs);
+        });
+    }
+
+    void CPace::note(std::string_view monitor, uint64_t nowMs) {
+        std::erase_if(m_last, [&](const SLast& l) { return l.name == monitor || (nowMs >= l.atMs && nowMs - l.atMs >= kMinIntervalMs); });
+        m_last.push_back(SLast{.name = std::string{monitor}, .atMs = nowMs});
+    }
+
+    bool waitingAlready(std::span<const std::string> waiting, std::string_view request) {
+        return std::ranges::any_of(waiting, [request](const std::string& w) { return w == request; });
+    }
+
 } // namespace gf::monitorReapply

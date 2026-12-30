@@ -545,7 +545,7 @@ namespace gf::compat {
             const auto hit = [&](const auto& head) -> std::pair<SP<CWLSurfaceResource>, Vector2D> {
                 if constexpr (requires { head->surfaceAt(pos); })
                     return head->surfaceAt(pos);
-                else if (const auto at = head->at(pos, true))
+                else if (const auto at = head->at(pos, true); at && at->wlSurface())
                     return {at->wlSurface()->resource(), pos - at->coordsGlobal()};
                 else
                     return {};
@@ -1144,7 +1144,9 @@ namespace gf::compat {
         }
         // Not while a window is drawn for a capture of its own (windowCapture): Hyprland 0.57 then draws a window that has a transformer
         // through the window's place on the display, and cut away what of it lies above and left of there. Hyprland drops the inactive
-        // ones when a window moves, never while it draws one.
+        // ones of a window (CWindowTransformerList::removeInactive) when the window moves and when its own effects end; 0.57.2 does
+        // neither while it draws one, but nothing here may depend on that: a pointer kept to a transformer is compared, never
+        // followed (detachTransformer asks the window's list for the object).
         bool active() const override {
             return m_active && !windowCapture();
         }
@@ -1188,11 +1190,27 @@ namespace gf::compat {
 #endif
     }
 
-    inline void detachTransformer(const PHLWINDOW& w, CTransformerBase* transformer) {
-        transformer->deactivate();
+    // Detaches the plugin's transformer of type T from `w` (`transformer`: what attachTransformer<T> returned for it).
+    // 0.57: the list owns the object and frees it in removeInactive(), which Hyprland also calls on its own; active() answers
+    // false during a window capture, so a transformer the plugin still counts on may be gone (ST-P01). The kept pointer is
+    // therefore never followed: the window's list is asked for its T (the plugin attaches one T per window), which is alive
+    // when the list returns it, and nothing runs between that answer and the calls on it. The capture mark is put aside for
+    // the plugin's own removeInactive(): it removes what was detached here and nothing else of the plugin's.
+    // 0.56: only this function and the window's end free a transformer, so the kept pointer of a live window is valid.
+    template <typename T>
+    void detachTransformer(const PHLWINDOW& w, [[maybe_unused]] T* transformer) {
 #if GF_HYPRLAND_057
-        w->effects().transformers()->removeInactive();
+        const auto& list = w->effects().transformers();
+        if (!list)
+            return;
+        while (T* live = list->template get<T>()) {
+            live->deactivate();
+            const bool capture = std::exchange(windowCapture(), false);
+            list->removeInactive(); // frees `live`: its own flag is off
+            windowCapture() = capture;
+        }
 #else
+        transformer->deactivate();
         std::erase_if(w->m_transformers, [transformer](const UP<Render::IWindowTransformer>& t) { return t.get() == transformer; });
 #endif
     }

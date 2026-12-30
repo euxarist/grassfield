@@ -6,8 +6,12 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace gf::tiling;
@@ -2186,4 +2190,30 @@ TEST(TilingEdgePacing, NoFrameWithoutMovementDuringASteadyDrag) {
         }
     }
     EXPECT_EQ(stillFrames, 0);
+}
+
+namespace {
+    // The text of the plugin's source `file` from `from` to the first `to` after it ("" when either is missing).
+    std::string sourceBetween(const char* file, std::string_view from, std::string_view to) {
+        std::ifstream     in(std::filesystem::path{GF_PLUGIN_SOURCE_DIR} / file);
+        std::stringstream ss;
+        ss << in.rdbuf();
+        const std::string text  = ss.str();
+        const auto        start = text.find(from);
+        if (start == std::string::npos)
+            return {};
+        const auto end = text.find(to, start + from.size());
+        return end == std::string::npos ? std::string{} : text.substr(start, end - start);
+    }
+} // namespace
+
+// Stability audit of 2026-12-30, ST-P08: the stray windows were gathered while Hyprland's own list of windows was walked by
+// reference, and placing a window may make Hyprland change that list. A copy is walked, as holdUnderMenuBars does.
+TEST(TilingSource, StrayWindowsAreGatheredOverACopyOfHyprlandsList) {
+    const auto gather = sourceBetween("Tiling.cpp", "        void gatherStrays() {", "\n        }\n");
+    ASSERT_FALSE(gather.empty()) << GF_PLUGIN_SOURCE_DIR;
+    EXPECT_NE(gather.find("setTargetGeom("), std::string::npos) << "the function that places windows";
+    EXPECT_NE(gather.find("const auto windows = Desktop::windowState()->windows();"), std::string::npos);
+    EXPECT_NE(gather.find("for (const auto& w : windows)"), std::string::npos);
+    EXPECT_EQ(gather.find(": Desktop::windowState()->windows())"), std::string::npos) << "never the live list";
 }
