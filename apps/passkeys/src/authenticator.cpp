@@ -3,6 +3,7 @@
 #include "keys.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace grassfield::passkeys {
 
@@ -246,7 +247,7 @@ void Authenticator::request(std::uint32_t channel, const Bytes &message)
         if (emptyPin && !unknown)
             choose(channel, message, Ctap::PinNotSet);
         else if (begin(channel, message))
-            m_current->phase = Phase::Silent;
+            silence();
         return;
     }
     case GetAssertion:
@@ -326,26 +327,59 @@ void Authenticator::whenOpen(std::function<void()> then)
     }));
 }
 
-void Authenticator::ask(Question question, std::function<void(std::optional<std::size_t>)> decided)
+void Authenticator::inTurn(bool unlocks, std::function<void()> then)
 {
-    m_current->question = std::move(question);
-    m_current->decided = std::move(decided);
-    if (delay() == 0)
-        show();
-    else
-        m_current->phase = Phase::Paced;
+    m_current->unlocks = unlocks;
+    m_current->then = std::move(then);
+    m_current->phase = Phase::Paced;
+    takeTurn();
 }
 
-void Authenticator::show()
+void Authenticator::takeTurn()
 {
-    m_current->phase = Phase::Asking;
-    m_current->shown = true;
-    m_host.ask(m_current->question, during([this](std::optional<std::size_t> choice) {
-        if (m_current->phase != Phase::Asking)
+    if (delay() > 0 || (m_current->unlocks && *m_unlocking > 0))
+        return; // tick() comes back
+    m_current->phase = Phase::Working;
+    m_host.sessionOpen(during([this](bool open) {
+        if (!open) {
+            silence(); // locked during the wait: as when nothing is here
             return;
-        m_current->phase = Phase::Working;
-        const auto decided = std::move(m_current->decided);
-        decided(choice);
+        }
+        const auto then = std::move(m_current->then);
+        then();
+    }));
+}
+
+void Authenticator::ask(Question question, std::function<void(std::optional<std::size_t>)> decided)
+{
+    inTurn(false, [this, question = std::move(question), decided = std::move(decided)] {
+        m_current->phase = Phase::Asking;
+        m_current->shown = m_current->asked = true;
+        m_host.ask(question, during([this, decided](std::optional<std::size_t> choice) {
+            if (m_current->phase != Phase::Asking)
+                return;
+            m_current->phase = Phase::Working;
+            decided(choice);
+        }));
+    });
+}
+
+void Authenticator::withAccounts(std::function<void(std::vector<Account>)> then)
+{
+    m_host.accounts(m_current->site, false, during([this, then = std::move(then)](std::optional<std::vector<Account>> all) {
+        if (all) {
+            then(std::move(*all));
+            return;
+        }
+        // Closed: the Vault's own prompt comes, a question like the window.
+        inTurn(true, [this, then] {
+            m_current->asked = true;
+            m_host.accounts(m_current->site, true, unlocking(during([this, then](std::optional<std::vector<Account>> opened) {
+                if (opened)
+                    m_current->asked = false; // it was answered
+                then(opened ? std::move(*opened) : std::vector<Account>());
+            })));
+        });
     }));
 }
 
@@ -416,21 +450,20 @@ void Authenticator::makeCredential(std::uint32_t channel, const Bytes &message)
 void Authenticator::alreadyHere(const Bytes &credential)
 {
     // The window names the account of the passkey that is here, which may not be the one the site makes now.
-    m_host.accounts(m_current->site, during([this, credential](std::optional<std::vector<Account>> all) {
-        if (all)
-            std::erase_if(*all, [&](const Account &account) { return account.credential != credential; });
-        if (!all || all->empty()) {
+    withAccounts([this, credential](std::vector<Account> all) {
+        std::erase_if(all, [&](const Account &account) { return account.credential != credential; });
+        if (all.empty()) {
             refuse(); // the Vault stayed closed
             return;
         }
         // The site learns that this computer has the passkey only once the person has seen it.
-        ask({Question::Kind::Exists, m_current->site, {all->front()}}, [this](std::optional<std::size_t> read) {
+        ask({Question::Kind::Exists, m_current->site, {all.front()}}, [this](std::optional<std::size_t> read) {
             if (read)
                 finish(Ctap::CredentialExcluded);
             else
                 refuse();
         });
-    }));
+    });
 }
 
 void Authenticator::create(Account account, bool replaces)
@@ -454,7 +487,7 @@ void Authenticator::create(Account account, bool replaces)
     w.map(3).number(1).text("none").number(2).bytes(data).number(3).map(0);
 
     const std::string site = m_current->site;
-    m_host.save(site, account, std::move(pair->key), [this, serial = m_current->serial, site, account, replaces, body = w.data()](bool saved) {
+    m_host.save(site, account, std::move(pair->key), unlocking([this, serial = m_current->serial, site, account, replaces, body = w.data()](bool saved) {
         if (!m_current || m_current->serial != serial) {
             // The browser gave up meanwhile: a passkey that no site knows would stay in the Vault.
             if (saved)
@@ -469,15 +502,15 @@ void Authenticator::create(Account account, bool replaces)
         finish(Ctap::Ok, body);
         if (!replaces)
             return;
-        // The one it takes the place of goes only now that the new one is kept.
-        m_host.accounts(site, [this, account](std::optional<std::vector<Account>> all) {
+        // The one it takes the place of goes only now that the new one is kept. The Vault is open: it just kept it.
+        m_host.accounts(site, false, [this, account](std::optional<std::vector<Account>> all) {
             if (!all)
                 return;
             for (const Account &other : *all)
                 if (other.user == account.user && other.credential != account.credential)
                     m_host.remove(other.credential);
         });
-    });
+    }));
 }
 
 void Authenticator::getAssertion(std::uint32_t channel, const Bytes &message)
@@ -505,14 +538,14 @@ void Authenticator::getAssertion(std::uint32_t channel, const Bytes &message)
     m_current->clientDataHash = request.clientDataHash;
     m_current->listed = request.listed;
 
-    const auto offer = [this, allowed = request.allowed](std::optional<std::vector<Account>> all) {
-        if (all && m_current->listed)
-            std::erase_if(*all, [&](const Account &account) { return std::find(allowed.begin(), allowed.end(), account.credential) == allowed.end(); });
-        if (!all || all->empty()) {
-            refuse(); // the Vault stayed closed
+    const auto offer = [this, allowed = request.allowed](std::vector<Account> accounts) {
+        if (m_current->listed)
+            std::erase_if(accounts, [&](const Account &account) { return std::find(allowed.begin(), allowed.end(), account.credential) == allowed.end(); });
+        if (accounts.empty()) {
+            // The Vault stayed closed. The person has not read which site asks: it learns no more than when nothing is here.
+            silence();
             return;
         }
-        const std::vector<Account> accounts = std::move(*all);
         ask({Question::Kind::SignIn, m_current->site, accounts}, [this, accounts](std::optional<std::size_t> choice) {
             if (!choice || *choice >= accounts.size())
                 refuse();
@@ -524,10 +557,10 @@ void Authenticator::getAssertion(std::uint32_t channel, const Bytes &message)
         if (!here) {
             // As a key that nobody touches: the browser offers the person's phone or another key meanwhile. "No passkey" would end
             // the whole request in Chromium.
-            m_current->phase = Phase::Silent;
+            silence();
             return;
         }
-        m_host.accounts(m_current->site, during(offer));
+        withAccounts(offer);
     };
     // Open first: in a locked session the answer is the same whether something is here or not.
     whenOpen([this, allowed = std::move(request.allowed), found] {
@@ -571,7 +604,7 @@ void Authenticator::probe(std::uint32_t channel, const std::string &site, std::v
 
 void Authenticator::sign(const Account &account)
 {
-    m_host.key(m_current->site, account.credential, during([this, account](SecretBytes key) {
+    m_host.key(m_current->site, account.credential, unlocking(during([this, account](SecretBytes key) {
         const Bytes data = authenticatorData(m_current->site, kPresent | kVerified);
         Bytes message = data;
         message.insert(message.end(), m_current->clientDataHash.begin(), m_current->clientDataHash.end());
@@ -597,12 +630,18 @@ void Authenticator::sign(const Account &account)
             w.number(6).boolean(true); // chosen here: the browser does not ask again
         m_failures = 0;
         finish(Ctap::Ok, w.data());
-    }));
+    })));
+}
+
+void Authenticator::silence()
+{
+    failed();
+    m_current->phase = Phase::Silent;
 }
 
 void Authenticator::failed()
 {
-    if (!m_current->shown)
+    if (!std::exchange(m_current->asked, false))
         return;
     const std::uint64_t now = m_host.now();
     if (now - m_failedAt >= kForgetFailuresMs)
@@ -657,15 +696,8 @@ void Authenticator::tick()
         finish(Ctap::ActionTimeout);
         return;
     }
-    if (m_current->phase == Phase::Paced && delay() == 0) {
-        m_current->phase = Phase::Working;
-        m_host.sessionOpen(during([this](bool open) {
-            if (open)
-                show();
-            else
-                m_current->phase = Phase::Silent; // locked during the wait: as when nothing is here
-        }));
-    }
+    if (m_current->phase == Phase::Paced)
+        takeTurn();
     if (m_current)
         m_host.keepAlive(m_current->channel, m_current->phase == Phase::Working ? CtapHid::Status::Processing : CtapHid::Status::WaitingForPerson);
 }

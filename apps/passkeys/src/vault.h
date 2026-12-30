@@ -5,7 +5,8 @@
 // then one line of JSON.
 //
 // Every call answers later, on this thread's main context. None is ever cancelled: one may hold the Vault's unlock prompt, which a cancel would
-// close under the person's hands (bridges/prompter, KioServer). A caller that no longer waits drops the answer.
+// close under the person's hands (bridges/prompter, KioServer). A caller that no longer waits drops the answer. One that waits for a prompt gets
+// none when the Secret Service goes (libsecret 0.21.8): watch() says it.
 #pragma once
 
 #include "passkey.h"
@@ -41,6 +42,8 @@ void read(const Bytes &credential, std::function<void(std::optional<Item>)> done
 // Kept, in the place of the item of the same site, account and credential when there is one.
 void write(const Item &item, std::function<void(bool)> done);
 void remove(const Bytes &credential, std::function<void(bool)> done);
+// `gone` each time the Secret Service leaves the bus, for as long as this process runs.
+void watch(std::function<void()> gone);
 
 // The text of a secret, and back; for the unit tests too. Each makes one copy of the key, the one it gives: whoever holds it wipes it.
 QByteArray pack(const Item &item);

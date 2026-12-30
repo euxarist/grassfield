@@ -78,6 +78,7 @@ XML = """<node>
   <method name="OpenSession"><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="v" direction="out"/><arg type="o" direction="out"/></method>
   <method name="SearchItems"><arg type="a{ss}" direction="in"/><arg type="ao" direction="out"/><arg type="ao" direction="out"/></method>
   <method name="Unlock"><arg type="ao" direction="in"/><arg type="ao" direction="out"/><arg type="o" direction="out"/></method>
+  <method name="Lock"><arg type="ao" direction="in"/><arg type="ao" direction="out"/><arg type="o" direction="out"/></method>
   <method name="GetSecrets"><arg type="ao" direction="in"/><arg type="o" direction="in"/><arg type="a{o(oayays)}" direction="out"/></method>
   <method name="ReadAlias"><arg type="s" direction="in"/><arg type="o" direction="out"/></method>
   <method name="CreateCollection"><arg type="a{sv}" direction="in"/><arg type="s" direction="in"/><arg type="o" direction="out"/><arg type="o" direction="out"/></method>
@@ -242,6 +243,11 @@ class World:
                     return V("ao", targets)
 
                 return invocation.return_value(V("(aoo)", ([], self.prompt(accept, V("ao", [])))))
+            if method == "Lock":
+                targets = [p for p in map(self.real, args[0]) if p in self.collections]
+                for p in targets:
+                    self.collections[p]["locked"] = True
+                return invocation.return_value(V("(aoo)", (targets, "/")))
             if method == "ReadAlias":
                 return invocation.return_value(V("(o)", (self.aliases.get(args[0], "/"),)))
             if method == "CreateCollection":
