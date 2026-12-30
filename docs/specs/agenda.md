@@ -47,15 +47,16 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   are shown (`$XDG_STATE_HOME/grassfield/agenda`, 0700, files 0600; ADR-0020).
 - AG9. **The person's own answer** is found by their addresses: the ones the CalDAV server gives, the user name when it is one, the address inside Google's secret address, or the calendar's name when
   it is one.
-- AG10. **Times.** A `TZID` is the computer's own zone of that name (Windows' names too), else the one the text describes. A time without a zone is the computer's. A repetition keeps its hour
-  through a change of hour; an hour that does not exist that day moves by the change.
+- AG10. **Times.** A `TZID` is the computer's own zone of that name, whatever the text says of it: an IANA name, the same behind a prefix (`/mozilla.org/20050126_1/Europe/Paris`), or Windows' name of
+  it. Any other is the zone the text describes. A time without a zone is on the computer's clock, as RFC 5545 has it. A repetition keeps its hour through a change of hour; an hour that does not exist
+  that day moves by the change.
 - AG11. **Meetings**: `link` is found in `CONFERENCE`, `X-GOOGLE-CONFERENCE`, `URL`, `LOCATION`, then `DESCRIPTION`, among the first 20 addresses of an event, and only for these services: Google Meet, Zoom, Teams, Webex, FaceTime, Jitsi (meet.jit.si, 8x8.vc),
   Whereby, GoTo, Chime, Proton Meet, visio.numerique.gouv.fr, Framatalk. The whole path has the shape of a meeting of that service (`ical.cpp`), once every `%` is resolved, and no `..`. What follows a `#` is kept for FaceTime and
   Proton Meet only. Any other address is not given.
 - AG12. **Bounds.** 20 accounts of 50 calendars; an answer of a server 8 MiB, an address or a file 32 MiB; 20 s for a request, 60 s for an account; 5,000 objects in an answer, 20,000 events in a text,
   64 KiB for a line, 256 KiB for an event, 16 MiB kept of an account; 254 characters for a person's address there, 4,096 for a calendar's; 62 days, 2,000 events in an answer. XML without entities. A
   process: 10 s of processor, 512 MiB of memory. The events of an account: 2 s of processor. A time zone that a text describes: a name of 200 bytes, 16 KiB, 50 parts, 2,000 changes of hour, rules that come once a year on a day
-  that exists; 100 of them. A rule names 288 times a day at most.
+  that exists, at one time; 100 of them. A rule names 288 times a day at most.
 - AG13. **A damaged `accounts.json`** is no accounts; the next change puts it aside (`accounts-damaged-….json`), and never writes over it.
 
 - AG14. **One account never costs another.** Each is read, and its events worked out, by a process of its own (`child.cpp`), which ends with the one that waits for it. One that ends too soon leaves
@@ -65,6 +66,11 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   repeat is worked out once: the time zones that the text describes, by what they say and not by their name, from 1970 to the year after the days asked for. A rule by the day or by the week starts
   near those days, not when the event began. A calendar of 3,000 events takes 0.2 s of processor. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not
   be read." in the day of the Calendar widget and in Your Day, for the whole month asked for, and never that a day is empty.
+- AG15. **An hour is never guessed.** A zone that the computer does not know, and that the text does not describe, describes in two ways, or not as a zone (a part without its `DTSTART`, `TZOFFSETFROM` or
+  `TZOFFSETTO`, a rule with several hours or months, a line that is not understood, a bound of AG12), gives no hour. An event that begins or ends there is left out, with its repetitions, and `partial`
+  says so when it may be of the days asked for. One time of an event costs that time only: a changed one (`RECURRENCE-ID`) whose own hour is not known is left out, and the one it takes the place of is
+  not shown; when the time that is replaced or taken away (`EXDATE`) is not known, the times of the event that it may be are left out, 14 hours before and 12 after, and a changed one whose own hour is
+  known is shown; an added one (`RDATE`) is left out. A whole day needs no zone.
 
 ## Settings › Agenda
 - A page of the third group of the sidebar, with its own symbol (`calendar`). Nothing set up: what it is for, and Add an Account….
@@ -76,7 +82,7 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
 - The page follows `accounts.json`: a refresh of the shell shows at once.
 
 ## Tests
-- `tests/unit/agenda/` (C++, also with ASan and UBSan): the calendars of Google, Outlook, iCloud and Nextcloud as they write them, hostile ones, the changes of hour in Paris and New York, exceptions,
+- `tests/unit/agenda/` (C++, also with ASan and UBSan): the calendars of Google, Outlook, iCloud and Nextcloud as they write them, hostile ones, the changes of hour in Paris and New York, exceptions, zones that are described, damaged or missing, wherever the computer is,
   rules without end; many events, on a processor whose work is counted rather than timed; rules near the days asked for against the same ones from their beginning; the XML; where a password may go;
   where an address may lead, over TLS to a server of the test (`tst_web.cpp`); the meetings' addresses.
 - `tests/integration/agenda.sh`: the program against a small server on the loopback (`tests/fixtures/calendar-server.py`) and a Vault in a file (`GRASSFIELD_AGENDA_VAULT`, development processes only);

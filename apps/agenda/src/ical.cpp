@@ -19,10 +19,11 @@ constexpr char kAnswerLine[] = "X-GRASSFIELD-ANSWER";
 constexpr qsizetype kMostName = 100; // characters of a calendar's name
 constexpr qsizetype kMostEventText = 256 * 1024; // bytes of the lines of one event
 constexpr qsizetype kMostZoneName = 200; // bytes: as many as knownZone() looks at
+constexpr char kNoZone[] = "?"; // the name of a zone whose name is too long: it is never described
 // What the zones of a text may be: real ones have a few parts, and a text a few zones.
 constexpr qsizetype kMostZone = 16 * 1024; // bytes
 constexpr int kMostZoneParts = 50;
-constexpr int kMostZonesKept = 100, kMostZonesSeen = 1000;
+constexpr int kMostZonesKept = 100, kMostZonesSeen = 1000; // names
 
 Line lineOf(const QByteArray &bytes)
 {
@@ -60,7 +61,6 @@ struct Event {
     int linkRank = 99; // of the line it came from: a line made for it before one a person wrote
     int linksLeft = kMostLinks;
     QByteArray description; // looked at last, and only when no other line has the meeting
-    QByteArray zone; // of its beginning, as named
     QByteArray answer;
     QDate last; // the last day the text names, so that what is over can be told from what is not
     bool endless = false;
@@ -68,17 +68,22 @@ struct Event {
     bool cut = false;
 };
 
-// A line as it was, with the only two parameters that say how to read a time. False when its zone's name is too long to be one, and is left out.
-bool put(QByteArray *to, const Line &line)
+// The name of a zone, the same where it is described and where it is used: there it is a text, with its escapes ("Paris\\, Madrid"), here a parameter.
+QByteArray zoneName(const QByteArray &said)
+{
+    const QByteArray name = QByteArray(said).replace('\\', "").replace('"', "").trimmed();
+    return name.size() > kMostZoneName ? QByteArray(kNoZone) : name;
+}
+
+// A line as it was, with the only two parameters that say how to read a time.
+void put(QByteArray *to, const Line &line)
 {
     *to += line.name;
-    const QByteArray tzid = line.param("TZID");
-    if (!tzid.isEmpty() && tzid.size() <= kMostZoneName)
-        *to += ";TZID=\"" + tzid + '"';
+    if (const QByteArray zone = zoneName(line.param("TZID")); !zone.isEmpty())
+        *to += ";TZID=\"" + zone + '"';
     if (line.param("VALUE").compare("DATE", Qt::CaseInsensitive) == 0)
         *to += ";VALUE=DATE";
     *to += ':' + line.value + "\r\n";
-    return tzid.size() <= kMostZoneName;
 }
 
 int linkRank(const QByteArray &name)
@@ -94,7 +99,7 @@ void take(Event *event, const Line &line, const QStringList &me)
     if (kept.contains(line.name)) {
         event->cut = event->cut || event->lines.size() > kMostEventText;
         if (!event->cut)
-            event->cut = !put(&event->lines, line);
+            put(&event->lines, line);
     }
     if (const int rank = linkRank(line.name); rank >= 0 && rank < event->linkRank) {
         if (const QString link = meetingLink(plainText(line.value, int(kMostLine)), &event->linksLeft); !link.isEmpty()) {
@@ -105,10 +110,7 @@ void take(Event *event, const Line &line, const QStringList &me)
         event->description = line.value;
     }
     if (line.name == "DTSTART" || line.name == "DTEND" || line.name == "RECURRENCE-ID") {
-        if (line.name == "DTSTART") {
-            event->start = true;
-            event->zone = line.param("TZID").trimmed();
-        }
+        event->start = event->start || line.name == "DTSTART";
         event->last = std::max(event->last, dayOf(line.value));
     } else if (line.name == "RRULE" || line.name == "RDATE" || line.name == "DURATION") {
         // The end of a rule that says it (UNTIL); the others are kept, whatever they are.
@@ -173,19 +175,24 @@ std::optional<QString> pathOf(const QUrl &url)
     return std::nullopt;
 }
 
-// The rule of a zone's change of hour, as it is written everywhere: once a year, in one month, on a day that comes back. A rule without a day
-// is looked for through the centuries.
+// The rule of a zone's change of hour, as it is written everywhere: once a year, in one month, on a day that comes back, at one time. A rule
+// without a day is looked for through the centuries.
 bool isZoneRule(const QByteArray &rule)
 {
     static const QRegularExpression known(QRegularExpression::anchoredPattern(QStringLiteral(
-        "FREQ=YEARLY|INTERVAL=1|COUNT=[0-9]{1,4}|UNTIL=[0-9]{8}(T[0-9]{6}Z?)?|WKST=[A-Z]{2}|BYMONTH=(0?[1-9]|1[0-2])|BYDAY=[+-]?[1-5]?[A-Z]{2}|BYMONTHDAY=-?[0-9]{1,2}(,-?[0-9]{1,2}){0,6}")));
+        "FREQ=YEARLY|INTERVAL=1|COUNT=[1-9][0-9]{0,3}|UNTIL=[0-9]{8}(T[0-9]{6}Z?)?|WKST=(MO|TU|WE|TH|FR|SA|SU)|BYMONTH=(0?[1-9]|1[0-2])|BYDAY=([+-]?[1-5])?(MO|TU|WE|TH|FR|SA|SU)|"
+        "BYMONTHDAY=-?(0?[1-9]|[12][0-9]|3[01])(,-?(0?[1-9]|[12][0-9]|3[01])){0,6}|BYHOUR=([01]?[0-9]|2[0-3])|BY(MINUTE|SECOND)=[0-5]?[0-9]")));
     static const QRegularExpression rare(QStringLiteral("29|3[0-9]")); // days of the month that a month may not have
     bool yearly = false, month = false, day = false, weekday = false, counted = false;
-    const QList<QByteArray> parts = rule.trimmed().toUpper().split(';');
-    for (const QByteArray &part : parts) {
+    QSet<QByteArray> names;
+    for (const QByteArray &part : rule.trimmed().toUpper().split(';')) {
         const QString text = QString::fromLatin1(part);
-        if (!text.isEmpty() && !known.match(text).hasMatch())
+        if (text.isEmpty())
+            continue;
+        const QByteArray name = part.left(part.indexOf('='));
+        if (!known.match(text).hasMatch() || names.contains(name) || (name == "UNTIL" && !dayOf(part.mid(6)).isValid()))
             return false;
+        names << name;
         yearly = yearly || part == "FREQ=YEARLY";
         month = month || part.startsWith("BYMONTH=");
         weekday = weekday || part.startsWith("BYDAY=");
@@ -196,7 +203,21 @@ bool isZoneRule(const QByteArray &rule)
                 return false;
         }
     }
-    return yearly && parts.size() <= 8 && (month || !(day || weekday)) && !(day && counted);
+    return yearly && (month || !(day || weekday)) && !(day && counted);
+}
+
+// One time or more of a change of hour, on the clock that it changes.
+bool areZoneTimes(const Line &line)
+{
+    static const QRegularExpression shape(QRegularExpression::anchoredPattern(QStringLiteral("[0-9]{8}T([01][0-9]|2[0-3])[0-5][0-9][0-5][0-9]")));
+    const QList<QByteArray> times = line.value.trimmed().split(',');
+    return (times.size() == 1 || line.name == "RDATE")
+        && std::all_of(times.begin(), times.end(), [](const QByteArray &one) { return shape.match(QString::fromLatin1(one)).hasMatch() && dayOf(one).isValid(); });
+}
+bool isOffset(const QByteArray &value)
+{
+    static const QRegularExpression shape(QRegularExpression::anchoredPattern(QStringLiteral("[+-]([01][0-9]|2[0-3])[0-5][0-9]([0-5][0-9])?")));
+    return shape.match(QString::fromLatin1(value.trimmed())).hasMatch();
 }
 
 } // namespace
@@ -344,8 +365,8 @@ QTimeZone knownZone(const QByteArray &tzid)
             zone = system(iana);
     }
     const QList<QByteArray> parts = id.split('/');
-    for (qsizetype count = 3; !zone.isValid() && id.startsWith('/') && count >= 2; --count) {
-        if (parts.size() > count)
+    for (qsizetype count = 3; !zone.isValid() && id.startsWith('/') && count >= 1; --count) {
+        if (parts.size() > count && (count > 1 || parts.last() == "UTC"))
             zone = system(parts.mid(parts.size() - count).join('/'));
     }
     if (found.size() < 1000)
@@ -358,10 +379,13 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
     // One day more than what is shown: a day ends at another time elsewhere.
     const QDate since = today.addDays(-kKeptPastDays - 1);
     Kept kept;
-    QByteArray zones, events, zone, zoneName, part; // part: STANDARD or DAYLIGHT, in a zone
-    int zoneParts = 0, zonesSeen = 0, zonesKept = 0;
+    QByteArray events, zone, name, part; // name: of the zone; part: STANDARD or DAYLIGHT, in it
+    int zoneParts = 0;
+    QHash<QByteArray, int> said; // the lines that the part has to have, and has
     bool zoneIsOne = true; // what is described may be a time zone
-    QSet<QByteArray> zonesLeft, zonesWanted; // that nobody knows and that are left out; named by an event that is kept
+    QHash<QByteArray, QByteArray> zones; // what the text says of each that this computer does not know; "" when that is no zone, or not always the same
+    QSet<QByteArray> zonesSeen;
+    qsizetype zonesSize = 0;
     Event event;
     enum { Outside, InEvent, InZone } where = Outside;
     int depth = 0; // of the components in that one
@@ -375,21 +399,41 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             } else if (kept.calendar && value == "VTIMEZONE") {
                 where = InZone;
                 zone.clear();
-                zoneName.clear();
+                name.clear();
                 zoneParts = 0;
-                zoneIsOne = ++zonesSeen <= kMostZonesSeen;
+                zoneIsOne = true;
             }
         } else if (line.name == "BEGIN") {
             ++depth;
             if (where == InZone && depth == 1) {
                 part = value == "STANDARD" || value == "DAYLIGHT" ? value : QByteArray();
                 zoneIsOne = zoneIsOne && ++zoneParts <= kMostZoneParts;
+                said.clear();
                 if (!part.isEmpty() && zoneIsOne)
                     zone += "BEGIN:" + part + "\r\n";
             }
+        } else if (line.name == "END" && where == InZone && value == "VTIMEZONE") {
+            // Whatever is missing before: the events that follow are not of it.
+            zoneIsOne = zoneIsOne && depth == 0;
+            where = Outside;
+            depth = 0;
+            const bool isNew = !zonesSeen.contains(name);
+            if (name.isEmpty() || name == kNoZone || (isNew && zonesSeen.size() >= kMostZonesSeen))
+                return true;
+            zonesSeen << name;
+            const QByteArray text = zoneIsOne ? zone : QByteArray();
+            if (const auto there = zones.find(name); there != zones.end()) {
+                if (*there != text)
+                    there->clear();
+            } else if (isNew && zones.size() < kMostZonesKept && !knownZone(name).isValid()) {
+                zones.insert(name, text);
+                zonesSize += text.size() + 300;
+            }
         } else if (line.name == "END" && depth > 0) {
-            if (where == InZone && depth == 1 && !part.isEmpty() && zoneIsOne)
+            if (where == InZone && depth == 1 && !part.isEmpty()) {
+                zoneIsOne = zoneIsOne && value == part && said.value("DTSTART") == 1 && said.value("TZOFFSETFROM") == 1 && said.value("TZOFFSETTO") == 1;
                 zone += "END:" + part + "\r\n";
+            }
             --depth;
         } else if (line.name == "END" && where == InEvent) {
             where = Outside;
@@ -403,30 +447,25 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             if (event.answer == "ACCEPTED" || event.answer == "DECLINED" || event.answer == "TENTATIVE")
                 events += QByteArray(kAnswerLine) + ':' + event.answer + "\r\n";
             events += "END:VEVENT\r\n";
-            zonesWanted << event.zone;
             ++kept.events;
             kept.cut = kept.cut || event.cut;
-            if (kept.events < kMostEvents && events.size() + zones.size() < kMostKept - 2 * kMostEventText)
+            if (kept.events < kMostEvents && events.size() + zonesSize < kMostKept - 2 * kMostEventText)
                 return true;
             kept.cut = true;
             return false;
         } else if (line.name == "END" && where == InZone) {
-            where = Outside;
-            if (zonesSeen <= kMostZonesSeen && knownZone(zoneName).isValid())
-                return true;
-            if (zoneIsOne && ++zonesKept <= kMostZonesKept)
-                zones += "BEGIN:VTIMEZONE\r\n" + zone + "END:VTIMEZONE\r\n";
-            else
-                zonesLeft << zoneName.trimmed();
+            zoneIsOne = false; // the end of nothing
         } else if (where == InEvent && depth == 0) {
             take(&event, line, me);
         } else if (where == InZone && (depth == 0 || (depth == 1 && !part.isEmpty()))) {
             if (line.name == "TZID" && depth == 0)
-                zoneName = line.value;
-            static const QList<QByteArray> known{"TZID", "X-LIC-LOCATION", "DTSTART", "RRULE", "RDATE", "TZOFFSETFROM", "TZOFFSETTO", "TZNAME"};
-            if (!known.contains(line.name))
+                name = zoneName(line.value);
+            static const QList<QByteArray> known{"DTSTART", "RRULE", "RDATE", "TZOFFSETFROM", "TZOFFSETTO"};
+            if (depth == 0 || !known.contains(line.name))
                 return true;
-            zoneIsOne = zoneIsOne && zone.size() + line.value.size() <= kMostZone && (line.name != "RRULE" || isZoneRule(line.value));
+            ++said[line.name];
+            zoneIsOne = zoneIsOne && zone.size() + line.value.size() <= kMostZone
+                && (line.name == "RRULE" ? isZoneRule(line.value) : line.name.startsWith("TZ") ? isOffset(line.value) : areZoneTimes(line));
             if (zoneIsOne)
                 put(&zone, line);
         } else if (where == Outside && kept.calendar && kept.name.isEmpty() && (line.name == "X-WR-CALNAME" || line.name == "NAME")) {
@@ -434,9 +473,15 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
         }
         return true;
     });
-    kept.cut = kept.cut || zonesLeft.intersects(zonesWanted);
-    if (kept.events > 0)
-        kept.text = "BEGIN:VCALENDAR\r\n" + zones + events + "END:VCALENDAR\r\n";
+    kept.cut = kept.cut || where != Outside; // it ends before its end
+    if (kept.events == 0)
+        return kept;
+    kept.text = "BEGIN:VCALENDAR\r\n";
+    for (auto one = zones.cbegin(); one != zones.cend(); ++one) {
+        if (!one->isEmpty())
+            kept.text += "BEGIN:VTIMEZONE\r\nTZID:" + one.key() + "\r\n" + *one + "END:VTIMEZONE\r\n";
+    }
+    kept.text += events + "END:VCALENDAR\r\n";
     return kept;
 }
 

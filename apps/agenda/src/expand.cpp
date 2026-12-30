@@ -20,7 +20,7 @@ namespace grassfield::agenda {
 
 namespace {
 
-constexpr qint64 kDayMs = 24 * 3600 * 1000LL;
+constexpr qint64 kHourMs = 3600 * 1000LL, kDayMs = 24 * kHourMs;
 constexpr qint64 kLongestMs = 366 * kDayMs; // of one occurrence
 constexpr int kMostSearch = 20000;          // the seconds, minutes, hours or days libical looks at for the next time of a rule
 constexpr int kMostTimesADay = 288;         // that one rule names, every five minutes: libical makes them all before it gives the first
@@ -90,7 +90,7 @@ Moment momentOf(const QByteArray &text, const QByteArray &tzid, bool day)
         return {};
     m.utc = value.size() > 15 && value.at(15) == 'Z';
     if (!m.utc)
-        m.tzid = tzid;
+        m.tzid = value.size() > 15 ? QByteArray("?") : tzid; // "+0200" behind it: nobody says how to read that
     return m;
 }
 Moment momentOf(const Line &line)
@@ -154,14 +154,18 @@ icaltimetype icalOf(const QDate &date, const QTime &time, bool allDay)
 }
 
 // Takes away the changes of hour of the centuries before the calendars, which many programs write ("since 1601") and libical would work out one by
-// one: a change that comes back each year is said from kFirstYear on, or from the year before its last one. False when there are still more
-// changes than a zone has.
+// one: a change that comes back each year is said from kFirstYear on, or from the year before its last one. False when it is no zone: nothing says
+// its hour, a line of it is not understood, or there are still more changes than a zone has.
 bool shorten(icalcomponent *zone)
 {
+    if (icalcomponent_count_errors(zone) > 0)
+        return false;
     const int now = QDate::currentDate().year();
     qint64 changes = 0;
     for (icalcomponent *part = icalcomponent_get_first_component(zone, ICAL_ANY_COMPONENT); part; part = icalcomponent_get_next_component(zone, ICAL_ANY_COMPONENT)) {
         icaltimetype start = icalcomponent_get_dtstart(part);
+        if (icaltime_is_null_time(start))
+            return false;
         const int rules = icalcomponent_count_properties(part, ICAL_RRULE_PROPERTY);
         int last = now;
         if (icalproperty *line = icalcomponent_get_first_property(part, ICAL_RRULE_PROPERTY); line && rules == 1) {
@@ -176,7 +180,7 @@ bool shorten(icalcomponent *zone)
         }
         changes += 1 + icalcomponent_count_properties(part, ICAL_RDATE_PROPERTY) + rules * std::max<qint64>(last - start.year, 0);
     }
-    return changes <= kMostChanges;
+    return changes > 0 && changes <= kMostChanges;
 }
 
 // The zones that the texts describe, as libical made them: once for all the events whose zone says the same, whatever its name. A calendar has
@@ -186,7 +190,7 @@ class MadeZones
 public:
     explicit MadeZones(Budget *budget) : m_budget(budget) {}
 
-    // Null when libical could not read it, or when there is no time left to make it.
+    // Null when it is no zone, or when there is no time left to make it (the budget is late, then).
     icaltimezone *of(const QByteArray &text)
     {
         if (const auto made = m_made.constFind(text); made != m_made.constEnd())
@@ -203,7 +207,6 @@ public:
             if (icalcomponent_isa(component) != ICAL_VTIMEZONE_COMPONENT || !shorten(component) || !icaltimezone_set_component(zone.get(), component)) {
                 icalcomponent_free(component); // else the zone has it now
                 zone.reset();
-                m_budget->cut();
             }
         }
         m_size += text.size();
@@ -212,11 +215,11 @@ public:
 
 private:
     Budget *m_budget;
-    QHash<QByteArray, std::shared_ptr<icaltimezone>> m_made; // null: libical could not read it
+    QHash<QByteArray, std::shared_ptr<icaltimezone>> m_made; // null: it is no zone
     qsizetype m_size = 0; // of their texts
 };
 
-// The zones of one text: those this computer knows, then those the text describes, then the one the person is in.
+// The zones of one text: those this computer knows, then those the text describes. Only a time that names no zone is on the clock of the person.
 class Zones
 {
 public:
@@ -225,11 +228,18 @@ public:
 
     void add(const QByteArray &tzid, const QByteArray &text)
     {
-        if (!tzid.isEmpty() && !m_texts.contains(tzid))
+        if (const auto there = m_texts.find(tzid); there == m_texts.end())
             m_texts.insert(tzid, text);
+        else if (*there != text)
+            there->clear(); // two of one name: nobody says which
     }
     // Whether only the text says what it is.
     bool isOwn(const QByteArray &tzid) const { return m_texts.contains(tzid) && !knownZone(tzid).isValid(); }
+    // Whether this computer knows the clock, without the text.
+    static bool isKnown(const Moment &m) { return m.utc || m.tzid.isEmpty() || knownZone(m.tzid).isValid(); }
+    // Whether nobody can say what hour it is there: the text does not describe the zone, or not as one. Its time is then only good to be compared
+    // with another of the same clock, and is never shown. (True as well once there is no time left to look: the budget is late, then.)
+    bool isLost(const Moment &m) const { return !isKnown(m) && !m_made->of(m_texts.value(m.tzid)); }
     // How long what the text says of it is; 0 when it does not have to be read.
     qsizetype sizeOf(const QByteArray &tzid) const { return isOwn(tzid) ? m_texts.value(tzid).size() : 0; }
 
@@ -242,12 +252,11 @@ public:
         if (!like.tzid.isEmpty()) {
             if (const QTimeZone known = knownZone(like.tzid); known.isValid())
                 return at(date, time, known);
-            if (icaltimezone *zone = own(like.tzid, date)) {
-                icaltimetype t = icalOf(date, time, false);
-                int daylight = 0;
-                const int offset = icaltimezone_get_utc_offset(zone, &t, &daylight);
-                return QDateTime(date, time, QTimeZone::UTC).toMSecsSinceEpoch() - offset * 1000LL;
-            }
+            icaltimetype t = icalOf(date, time, false);
+            int daylight = 0;
+            icaltimezone *zone = own(like.tzid, date);
+            const int offset = zone ? icaltimezone_get_utc_offset(zone, &t, &daylight) : 0;
+            return QDateTime(date, time, QTimeZone::UTC).toMSecsSinceEpoch() - offset * 1000LL;
         }
         return at(date, time, m_here);
     }
@@ -257,14 +266,14 @@ public:
         const QDateTime utc = QDateTime::fromMSecsSinceEpoch(ms, QTimeZone::UTC);
         if (like.utc)
             return utc;
+        if (like.tzid.isEmpty())
+            return utc.toTimeZone(m_here);
         if (const QTimeZone known = knownZone(like.tzid); known.isValid())
             return utc.toTimeZone(known);
-        if (icaltimezone *zone = own(like.tzid, utc.date())) {
-            icaltimetype t = icalOf(utc.date(), utc.time(), false);
-            int daylight = 0;
-            return utc.addSecs(icaltimezone_get_utc_offset_of_utc_time(zone, &t, &daylight));
-        }
-        return utc.toTimeZone(m_here);
+        icaltimetype t = icalOf(utc.date(), utc.time(), false);
+        int daylight = 0;
+        icaltimezone *zone = own(like.tzid, utc.date());
+        return zone ? utc.addSecs(icaltimezone_get_utc_offset_of_utc_time(zone, &t, &daylight)) : utc;
     }
 
 private:
@@ -274,12 +283,8 @@ private:
         return QDateTime(date, time, zone, QDateTime::TransitionResolution::RelativeToBefore).toMSecsSinceEpoch();
     }
 
-    // For a day; null when it is so far away that its hour does not matter: libical would work out all the changes until then.
-    icaltimezone *own(const QByteArray &tzid, const QDate &day) const
-    {
-        const auto text = m_texts.constFind(tzid);
-        return text == m_texts.constEnd() || day.year() > m_last + 1 ? nullptr : m_made->of(*text);
-    }
+    // For a day; null when the zone is lost, or the day so far away that its hour does not matter: libical would work out all the changes until then.
+    icaltimezone *own(const QByteArray &tzid, const QDate &day) const { return day.year() > m_last + 1 ? nullptr : m_made->of(m_texts.value(tzid)); }
 
     QTimeZone m_here;
     int m_last;
@@ -449,7 +454,7 @@ private:
     {
         if (!m.isValid())
             return {};
-        return m_zones.isOwn(m.tzid) ? m.tzid + '\n' + QByteArray::number(m.date.toJulianDay() * kDayMs + m.time.msecsSinceStartOfDay()) : QByteArray::number(key(m));
+        return !Zones::isKnown(m) ? m.tzid + '\n' + QByteArray::number(m.date.toJulianDay() * kDayMs + m.time.msecsSinceStartOfDay()) : QByteArray::number(key(m));
     }
 
     // Each time of these lines; false once there is no time left.
@@ -481,8 +486,14 @@ private:
     // `moved`: the times of it that another event of the same name takes the place of.
     void expand(const Event &e, const QList<Moment> &moved)
     {
+        const bool lost = !e.start.allDay && (m_zones.isLost(e.start) || m_zones.isLost(e.end));
         QSet<qint64> done, exceptDays;
+        QList<qint64> unsure; // times that are left out, on a clock that is lost
         const auto leave = [&](const Moment &m) {
+            if (!e.start.allDay && !lost && m_zones.isLost(m)) {
+                unsure << m_zones.msOf(m);
+                return;
+            }
             done << (e.start.allDay ? m.date.toJulianDay() * kDayMs : key(m));
             if (m.allDay && !e.start.allDay)
                 exceptDays << m.date.toJulianDay();
@@ -497,25 +508,29 @@ private:
                 return;
         }
         int count = 0;
-        const auto put = [&](const Moment &like, const QDate &date, const QTime &time) {
+        const auto put = [&](const Moment &like, const QDate &date, const QTime &time, bool isSure) {
             const qint64 k = e.start.allDay ? date.toJulianDay() * kDayMs : m_zones.msOf(like, date, time);
-            if (done.contains(k) || exceptDays.contains(date.toJulianDay()))
-                return;
+            if (isSure || lost) { // else it is compared with nothing
+                if (done.contains(k) || exceptDays.contains(date.toJulianDay()))
+                    return;
+                done << k;
+            }
             if (count >= kMostOfOneEvent)
                 return m_budget->cut();
-            done << k;
-            if (add(e, k, date))
+            // No clock is more than 14 hours before the one of UTC, nor 12 after.
+            isSure = isSure && std::none_of(unsure.begin(), unsure.end(), [k](qint64 u) { return k >= u - 14 * kHourMs && k <= u + 12 * kHourMs; });
+            if (add(e, k, date, isSure))
                 ++count;
         };
         if (!m_budget->spend())
             return;
-        put(e.start, e.start.date, e.start.time);
+        put(e.start, e.start.date, e.start.time, !lost);
         if (e.instance.isValid())
             return; // one occurrence, whatever it says of the others
-        if (!each(e.more, [&put](const Moment &m) { put(m, m.date, m.time); }))
+        if (!each(e.more, [&](const Moment &m) { put(m, m.date, m.time, !lost && (e.start.allDay || !m_zones.isLost(m))); }))
             return;
         for (const QByteArray &rule : e.rules)
-            repeat(e, rule, put);
+            repeat(e, rule, [&](const QDate &date, const QTime &time) { put(e.start, date, time, !lost); });
     }
 
     template<typename Put> void repeat(const Event &e, const QByteArray &text, const Put &put)
@@ -580,7 +595,7 @@ private:
                 continue;
             if (++found > kMostOfOneEvent * 2)
                 return m_budget->cut();
-            put(e.start, date, e.start.allDay ? QTime() : QTime(t.hour, t.minute, t.second));
+            put(date, e.start.allDay ? QTime() : QTime(t.hour, t.minute, t.second));
         }
     }
 
@@ -594,9 +609,11 @@ private:
         return std::clamp<qint64>(ms, 0, kLongestMs);
     }
 
-    // `at`: its key. True when it is in the window.
-    bool add(const Event &e, qint64 at, const QDate &date)
+    // `at`: its key. True when it is in the window. When nobody can say its hour, or whether it is there at all, it is not shown, and that is said
+    // when it may be of these days.
+    bool add(const Event &e, qint64 at, const QDate &date, bool isSure)
     {
+        const qint64 around = isSure ? 0 : kDayMs + 2 * kHourMs;
         Occurrence o;
         o.allDay = e.start.allDay;
         if (o.allDay) {
@@ -609,13 +626,17 @@ private:
         } else {
             o.start = at;
             o.end = at + lasts(e);
-            if (o.start >= m_window.toMs || (o.end <= m_window.fromMs && o.start < m_window.fromMs))
+            if (o.start - around >= m_window.toMs || (o.end + around <= m_window.fromMs && o.start + around < m_window.fromMs))
                 return false;
             o.firstDay = QDateTime::fromMSecsSinceEpoch(o.start, m_here).date();
             o.lastDay = QDateTime::fromMSecsSinceEpoch(std::max(o.start, o.end - 1), m_here).date(); // until midnight is not the next day
         }
         if (m_budget->isLate()) // a zone was not asked: the time is not the right one
             return false;
+        if (!isSure) {
+            m_budget->cut();
+            return true;
+        }
         const QByteArray name = m_source.toUtf8() + '\n' + e.uid + '\n' + QByteArray::number(e.instance.isValid() ? key(e.instance) : at) + (e.uid.isEmpty() ? '\n' + e.title.toUtf8() : QByteArray());
         o.id = QString::fromLatin1(QCryptographicHash::hash(name, QCryptographicHash::Sha256).toHex().left(16));
         o.title = e.title;

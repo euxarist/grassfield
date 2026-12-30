@@ -228,7 +228,7 @@ def event(uid, start, more="", title="x"):
 
 
 part = "BEGIN:STANDARD\r\nDTSTART:19000101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY\r\nEND:STANDARD\r\n"
-write("zone", "BEGIN:VTIMEZONE\r\nTZID:Nowhere/X\r\n" + part * 20000 + "END:VTIMEZONE\r\n" + event(1, ";TZID=Nowhere/X:25000101T090000"))
+write("zone", "BEGIN:VTIMEZONE\r\nTZID:Nowhere/X\r\n" + part * 20000 + "END:VTIMEZONE\r\n" + event(1, f";TZID=Nowhere/X:{tomorrow}T090000"))
 write("never", "".join(event(i, ":20200101T090000Z", "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30\r\n" * 4) for i in range(250)) + event("own", f":{tomorrow}T110000Z", title="Beside"))
 times = "BYHOUR=" + ",".join(map(str, range(24))) + ";BYMINUTE=" + ",".join(map(str, range(60))) + ";BYSECOND=" + ",".join(map(str, range(60)))
 write("costly", event(1, ":20200101T090000Z", f"RRULE:FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU;{times};BYSETPOS=-1\r\n"))
@@ -274,6 +274,21 @@ PY
 is "each is there, beside an object that holds two thousand" "$(home=$t/crowd/state vault=$t/crowd/vault.json
   add caldav "http://127.0.0.1:$port" ewa@example.test right | jq -c .ok
   agenda events --from "$(date +%F)" --days 7 | jq -c '[(.events | length), ([.events[].title] | map(select(. == "Own")) | length), ([.events[].title] | map(select(. == "Daily")) | length), (.partial | length)]')" $'true\n[2000,400,400,1]'
+
+echo "an hour is never guessed"
+python3 -I - "$t/hours.ics" "$(day tomorrow)" <<'PY'
+import sys
+part = lambda kind, start, end, day: f"BEGIN:{kind}\r\nDTSTART:19700101T020000\r\nTZOFFSETFROM:{start}\r\nTZOFFSETTO:{end}\r\nRRULE:FREQ=YEARLY;BYMINUTE=0;BYHOUR=2;BYDAY={day}\r\nEND:{kind}\r\n"
+event = lambda title, start, more="": f"BEGIN:VEVENT\r\nUID:{title}\r\nSUMMARY:{title}\r\nDTSTART{start}\r\n{more}END:VEVENT\r\n"
+at, tz = f"{sys.argv[2]}T100000", ";TZID=Kolkata Office:"
+with open(sys.argv[1], "w", newline="") as f:
+    f.write("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VTIMEZONE\r\nTZID:Kolkata Office\r\n" + part("STANDARD", "+0530", "+0530", "1SU;BYMONTH=11") + "END:VTIMEZONE\r\n"
+            + event("Described", tz + at) + event("Nobody", ";TZID=Head Office:" + at) + event("System", ";TZID=Asia/Kolkata:" + at)
+            + event("Exception", tz + at, "RRULE:FREQ=DAILY;COUNT=2\r\nEXDATE;TZID=Head Office:" + at + "\r\n") + "END:VCALENDAR\r\n")
+PY
+is "what nobody can say the hour of is not shown, and that is said" "$(home=$t/hours vault=$t/hours.json
+  add file "$t/hours.ics" >/dev/null
+  agenda events --from "$(date +%F)" --days 7 | jq -c '[([.events[] | .title + (.start / 1000 | todate | .[10:16])] | sort), (.partial | length)]')" '[["DescribedT04:30","ExceptionT04:30","SystemT04:30"],1]'
 
 echo "each account has a reader of its own"
 : >"$t/one/mode"

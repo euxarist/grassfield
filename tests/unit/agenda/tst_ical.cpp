@@ -164,7 +164,11 @@ TEST(Zones, NamesOfHereAndOfElsewhere)
     EXPECT_EQ(knownZone("/freeassociation.sourceforge.net/Tzfile/Europe/Paris").id(), "Europe/Paris");
     EXPECT_EQ(knownZone("/mozilla.org/20050126_1/America/Argentina/Buenos_Aires").id(), "America/Argentina/Buenos_Aires");
     EXPECT_EQ(knownZone("Romance Standard Time").id(), "Europe/Paris");
+    EXPECT_EQ(knownZone("/freeassociation.sourceforge.net/UTC").id(), "UTC");
     EXPECT_FALSE(knownZone("Customized Time Zone").isValid());
+    EXPECT_FALSE(knownZone("/example.test/Paris").isValid());
+    EXPECT_FALSE(knownZone("/example.test/Europe/Paris/2").isValid());
+    EXPECT_FALSE(knownZone("/example.test/EST").isValid()); // a word that a program may have chosen: its text says what it is
     EXPECT_FALSE(knownZone("../../../etc/passwd").isValid());
     EXPECT_FALSE(knownZone("/etc/localtime").isValid());
     EXPECT_FALSE(knownZone("").isValid());
@@ -217,7 +221,7 @@ TEST(Reduce, OnlyTheZonesNobodyKnows)
     EXPECT_TRUE(text.contains("TZID:Custom\r\nBEGIN:STANDARD\r\nDTSTART:16010101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\n")) << text.constData();
 }
 
-TEST(Reduce, WhatIsNotAZoneGoesAndIsSaid)
+TEST(Reduce, WhatIsNotAZoneGoes)
 {
     const QByteArray offsets = "TZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\n";
     const auto part = [&offsets](const QByteArray &rule) { return "BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n" + offsets + (rule.isEmpty() ? "" : "RRULE:" + rule + "\r\n") + "END:STANDARD\r\n"; };
@@ -225,22 +229,27 @@ TEST(Reduce, WhatIsNotAZoneGoesAndIsSaid)
         return reduce("BEGIN:VCALENDAR\r\nBEGIN:VTIMEZONE\r\nTZID:" + name + "\r\n" + parts + "END:VTIMEZONE\r\nBEGIN:VEVENT\r\nDTSTART;TZID=" + used + ":20270101T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n", {}, kToday);
     };
     for (const char *yes : {"", "FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "FREQ=YEARLY;INTERVAL=1;BYDAY=2SU;BYMONTH=3", "FREQ=YEARLY;BYMONTH=9;BYMONTHDAY=8,9,10,11,12,13,14;BYDAY=SU;UNTIL=20301231T000000Z", "FREQ=YEARLY",
-                            "FREQ=YEARLY;WKST=MO;BYMONTH=10;BYMONTHDAY=-7"}) {
+                            "FREQ=YEARLY;WKST=MO;BYMONTH=10;BYMONTHDAY=-7", "FREQ=YEARLY;BYMINUTE=0;BYHOUR=2;BYDAY=1SU;BYMONTH=11", "FREQ=YEARLY;INTERVAL=1;WKST=SU;UNTIL=20301231T000000Z;BYMONTH=11;BYDAY=1SU;BYHOUR=2;BYMINUTE=0;BYSECOND=0"}) {
         const Kept k = read(part(yes).repeated(50));
         EXPECT_TRUE(k.text.contains("TZID:Mine\r\nBEGIN:STANDARD")) << yes;
         EXPECT_FALSE(k.cut) << yes;
     }
-    // Too many parts, too long, and rules that no zone has: the event stays, on this computer's clock.
-    for (const QByteArray &no : {part("").repeated(51), "BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n" + offsets + QByteArray("RDATE:19710101T000000\r\n").repeated(800) + "END:STANDARD\r\n", part("FREQ=SECONDLY"),
+    // Too many parts, too long, rules that no zone has, what is not whole, and what may be read in two ways. The event stays, with the name of its
+    // zone: who works it out sees that nobody says what it is.
+    const QByteArray whole = part("");
+    const auto with = [&whole](const char *from, const char *to) { return QByteArray(whole).replace(from, to); };
+    for (const QByteArray &no : {QByteArray(), QByteArray("BEGIN:OTHER\r\nEND:OTHER\r\n"), with("DTSTART:19700101T000000\r\n", ""), with("TZOFFSETFROM:+0100\r\n", ""), with("TZOFFSETTO:+0200\r\n", ""),
+                                 whole + with("DTSTART:19700101T000000\r\n", ""), with("T000000", ""), with("T000000", "T000000Z"), with("T000000", "T250000"), with("19700101", "19701301"),
+                                 with("+0200", "0200"), with("+0200", "+2"), with("+0200", "+0275"), with("TZOFFSETTO:+0200", "TZOFFSETTO:+0200\r\nTZOFFSETTO:+0300"), with("END:", "RDATE:19710101\r\nEND:"),
+                                 with("END:", "RDATE:19710101T000000,\r\nEND:"), part("FREQ=YEARLY;BYMONTH=3;BYDAY=1SU;BYHOUR=2,3"), part("FREQ=YEARLY;BYMONTH=3;BYDAY=1SU;BYMINUTE=0,30"),
+                                 part("FREQ=YEARLY;BYMONTH=3;BYDAY=1SU;BYHOUR=24"), part("FREQ=YEARLY;BYMONTH=3;BYDAY=1SU;BYHOUR=2;BYHOUR=3"), part("FREQ=YEARLY;BYMONTH=3,11;BYDAY=1SU"),
+                                 part("FREQ=YEARLY;BYMONTH=3;BYDAY=1XX"), part("FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=0"), part("FREQ=YEARLY;UNTIL=20301399"), part("").repeated(51), "BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n" + offsets + QByteArray("RDATE:19710101T000000\r\n").repeated(800) + "END:STANDARD\r\n", part("FREQ=SECONDLY"),
                                  part("FREQ=DAILY"), part("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30"), part("FREQ=YEARLY;BYDAY=SU"), part("FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=1;BYDAY=2SU"), part("FREQ=YEARLY;BYSETPOS=1;BYMONTH=3"),
                                  part("FREQ=YEARLY;INTERVAL=100"), part("BYMONTH=3")}) {
         const Kept k = read(no);
         EXPECT_FALSE(k.text.contains("VTIMEZONE")) << no.left(200).constData();
         EXPECT_EQ(k.events, 1);
-        EXPECT_TRUE(k.cut) << no.left(200).constData();
-        // Nothing is missing when no event is on its clock, or when this computer knows the zone.
-        EXPECT_FALSE(read(no, "Mine", "Other").cut);
-        EXPECT_FALSE(read(no, "Europe/Paris", "Europe/Paris").cut);
+        EXPECT_TRUE(k.text.contains("DTSTART;TZID=\"Mine\":2027")) << no.left(200).constData();
     }
     // More zones than a text has.
     QByteArray many;
@@ -248,17 +257,60 @@ TEST(Reduce, WhatIsNotAZoneGoesAndIsSaid)
         many += "BEGIN:VTIMEZONE\r\nTZID:Z" + QByteArray::number(i) + "\r\n" + part("") + "END:VTIMEZONE\r\n";
     const Kept k = reduce("BEGIN:VCALENDAR\r\n" + many + "BEGIN:VEVENT\r\nDTSTART;TZID=Z149:20270101T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n", {}, kToday);
     EXPECT_EQ(k.text.count("BEGIN:VTIMEZONE"), 100);
-    EXPECT_TRUE(k.cut);
+    // The same one with each event is one.
+    EXPECT_EQ(read(whole + "END:VTIMEZONE\r\n" + ("BEGIN:VTIMEZONE\r\nTZID:Mine\r\n" + whole + "END:VTIMEZONE\r\n").repeated(3000) + "BEGIN:VTIMEZONE\r\n").text.count("BEGIN:VTIMEZONE\r\nTZID:Mine"), 1);
+    // Two of one name are none, whichever is the good one, unless this computer knows the name.
+    const auto twice = [&read](const QByteArray &one, const QByteArray &two, const QByteArray &name = "Mine") {
+        return read(one + "END:VTIMEZONE\r\nBEGIN:VTIMEZONE\r\nTZID:" + name + "\r\n" + two, name, name).text.contains("VTIMEZONE");
+    };
+    EXPECT_TRUE(twice(whole, whole));
+    EXPECT_FALSE(twice(whole, with("+0200", "+0300")));
+    EXPECT_FALSE(twice(whole, ""));
+    EXPECT_FALSE(twice("", whole));
+    EXPECT_FALSE(twice(whole, with("+0200", "+0300"), "Europe/Paris"));
+}
+
+TEST(Reduce, WhatFollowsADamagedZone)
+{
+    const QByteArray zone = "BEGIN:VTIMEZONE\r\nTZID:Mine\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+    const auto read = [&zone](const char *from, const char *to, const char *end = "END:VCALENDAR\r\n") {
+        return reduce("BEGIN:VCALENDAR\r\n" + QByteArray(zone).replace(from, to) + "BEGIN:VEVENT\r\nDTSTART:20270101T100000Z\r\nEND:VEVENT\r\n" + end, {}, kToday);
+    };
+    EXPECT_TRUE(read("", "").text.contains("VTIMEZONE"));
+    for (const char *to : {"", "END:DAYLIGHT\r\n", "END:STANDARD\r\nEND:STANDARD\r\n", "BEGIN:DAYLIGHT\r\n"}) {
+        const Kept k = read("END:STANDARD\r\n", to);
+        EXPECT_EQ(k.events, 1) << to;
+        EXPECT_FALSE(k.text.contains("VTIMEZONE")) << to;
+    }
+    // A text that ends too soon.
+    EXPECT_FALSE(read("", "").cut);
+    EXPECT_TRUE(read("", "", "BEGIN:VEVENT\r\nDTSTART:20270101T100000Z\r\n").cut);
+    EXPECT_TRUE(read("END:VTIMEZONE\r\n", "", "").cut);
+}
+
+TEST(Reduce, AZoneHasTheSameNameEverywhere)
+{
+    // A text has escapes, a parameter has quotes.
+    const QByteArray zone = "BEGIN:VTIMEZONE\r\nTZID:(GMT+01.00) Paris\\, Madrid\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+    for (const char *used : {"\"(GMT+01.00) Paris, Madrid\"", "\"(GMT+01.00) Paris\\, Madrid\"", "(GMT+01.00) Paris, Madrid", "\" (GMT+01.00) Paris, Madrid \""}) {
+        const QByteArray text = reduce("BEGIN:VCALENDAR\r\n" + zone + "BEGIN:VEVENT\r\nDTSTART;TZID=" + used + ":20270101T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n", {}, kToday).text;
+        EXPECT_TRUE(text.contains("TZID:(GMT+01.00) Paris, Madrid\r\n")) << text.constData();
+        EXPECT_TRUE(text.contains("DTSTART;TZID=\"(GMT+01.00) Paris, Madrid\":2027")) << text.constData();
+    }
 }
 
 TEST(Reduce, AZoneHasAShortName)
 {
     const auto read = [](qsizetype size) { return reduce(event("DTSTART:20270101T100000Z\r\nEXDATE;TZID=" + QByteArray(size, 'A') + ":" + QByteArray("20270101T100000,").repeated(2000) + "\r\n"), {}, kToday); };
     EXPECT_TRUE(read(200).text.contains("EXDATE;TZID=\"" + QByteArray(200, 'A') + "\":2027"));
-    EXPECT_FALSE(read(200).cut);
-    const Kept k = read(201);
-    EXPECT_TRUE(k.text.contains("EXDATE:2027"));
-    EXPECT_TRUE(k.cut);
+    // A longer one is still a name, that nobody describes.
+    EXPECT_TRUE(read(201).text.contains("EXDATE;TZID=\"?\":2027"));
+    for (const QByteArray &name : {QByteArray(201, 'A'), QByteArray("?")}) {
+        const QByteArray text = reduce("BEGIN:VCALENDAR\r\nBEGIN:VTIMEZONE\r\nTZID:" + name + "\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n"
+                                       "BEGIN:VEVENT\r\nDTSTART;TZID=" + QByteArray(300, 'B') + ":20270101T100000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n", {}, kToday).text;
+        EXPECT_FALSE(text.contains("VTIMEZONE"));
+        EXPECT_TRUE(text.contains("DTSTART;TZID=\"?\":2027"));
+    }
 }
 
 TEST(Reduce, WhatDoesNotFitIsSaid)

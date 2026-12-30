@@ -39,7 +39,7 @@ QString meetingLink(const QString &text, int *left);
 bool isMeetingLink(const QString &address);
 
 // The time zone a TZID names for this computer: "Europe/Paris", the same behind a prefix ("/mozilla.org/20050126_1/Europe/Paris"), or
-// Windows' name of it ("Romance Standard Time"). Not valid for any other: the text itself then says what the zone is (VTIMEZONE).
+// Windows' name of it ("Romance Standard Time"). Not valid for any other: the text itself then says what the zone is (VTIMEZONE), or nobody.
 QTimeZone knownZone(const QByteArray &tzid);
 
 struct Kept {
@@ -47,7 +47,7 @@ struct Kept {
     QString name;          // the name it gives itself
     QByteArray text;       // iCalendar again, with the events' titles, places, times, rules, own answer and meeting link. "" without an event
     int events = 0;
-    bool cut = false;      // something is missing: more events than are kept, or a time zone that is not one (its events are on this computer's clock)
+    bool cut = false;      // something is missing: more events than are kept, or more of one
 };
 // What is kept of a text: no description, no other person's address, no attachment, no alarm, nothing over for more than kKeptPastDays.
 // `me`: the person's own addresses, in small letters.
