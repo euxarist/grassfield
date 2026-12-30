@@ -40,6 +40,7 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : préparer l'IA à tous les niveaux du système avec les abonnements Claude et Codex de la personne, sans attendre les deux sociétés ; un refus désactive le service concerné.
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-175)** : l'IA du système s'appelle « José » (§ 6.15).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -449,6 +450,7 @@ Fichiers est le gestionnaire de fichiers de la session. Regard montre un éléme
 
 ### 6.15 Demander, Dire et Agir (ADR-0094)
 Grassfield utilise les modèles et les agents que la personne a déjà : Ollama, Claude Code, Codex. Il n'en installe aucun et ne garde aucune clé. **Le modèle propose, seule la personne lance** (Q-81).
+- **José** est le nom de l'IA du système (Q-175), le même dans toutes les langues : « Demander à José », « Dire à José ». C'est un nom, pas un personnage : ni visage, ni phrase à la première personne. Une réponse parlée n'est pas décidée. José n'est pas un modèle : la ligne dit toujours lequel répond et où part le texte (« Sur cet ordinateur, avec qwen3.5:4b », « Envoyé à Anthropic, avec Claude »). Un agent de la personne (Agir) garde son propre nom.
 - **Demander** : une ligne de la Recherche. Un texte part, un texte revient. Il n'est jamais lu comme une action.
 - **Dire** : la personne écrit ce qu'elle veut (« mode travail : sombre, Calme, Fichiers à gauche »). Le modèle choisit dans une liste fermée, Grassfield vérifie et affiche les actions, Retour les exécute, **Tout annuler** les défait. Ce qui ne s'annule pas est signalé avant Retour. Seulement avec un modèle de l'ordinateur, et seulement s'il propose la bonne action au moins 95 fois sur 100.
 - **Pourquoi** : « pourquoi ça rame ? ». Un diagnostic mesuré, qui marche sans modèle ; un modèle de l'ordinateur peut le mettre en mots.
@@ -817,6 +819,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-172 | 30 déc. | Neuf idées de plus | Notées pour après la 1.0, avec ce qui existe déjà : `docs/release/1.0-plan.md`, § 5 (Q-163). Le propriétaire choisira lesquelles, et l'ordre. |
 | Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
 | Q-174 | 30 déc. | L'IA à tous les niveaux du système, avec les abonnements Claude et Codex de la personne | **On la prépare sans attendre la réponse d'Anthropic ni celle d'OpenAI**, sous réserve : un refus **désactive** le service concerné, et rien d'autre. Il faut donc que chaque service s'éteigne d'un seul endroit, et que tout le reste marche sans lui. Prolonge Q-140 et Q-157. Après la 1.0, comme toute nouveauté (Q-163) : `docs/release/1.0-plan.md`, § 5. |
+| Q-175 | 30 déc. | Le nom de l'IA du système | **« José »**, dans toutes les langues. Demande du propriétaire. Demander et Dire restent les verbes ; la forme ne change pas (§ 6.15) : un nom, sans visage ni personnage. Le modèle qui répond et la destination restent écrits. Sans recherche d'antériorité, comme les autres noms (Q-156). |
 
 Toutes les questions de direction sont tranchées.
 

@@ -22825,6 +22825,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>presse-papiers historique éléments copiés copier coller</translation>
     </message>
     <message>
+        <source>José</source>
+        <translation>José</translation>
+    </message>
+    <message>
         <source>Change My Password</source>
         <translation>Changer mon mot de passe</translation>
     </message>
@@ -23786,10 +23790,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>privacy agents model claude code codex mcp allow</source>
         <translation>confidentialité agents modèle claude code codex mcp autoriser</translation>
-    </message>
-    <message>
-        <source>Ask a Model</source>
-        <translation>Demander à un modèle</translation>
     </message>
     <message>
         <source>ask question model on this computer ollama claude codex</source>
@@ -29808,6 +29808,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce script ne peut pas s’exécuter&#xa0;: l’exécuteur de scripts n’est pas connecté</translation>
     </message>
     <message>
+        <source>Tell José</source>
+        <comment>the results&apos; group whose row turns a sentence into actions; José is the name of the system&apos;s AI</comment>
+        <translation>Dire à José</translation>
+    </message>
+    <message>
+        <source>Ask José</source>
+        <comment>the results&apos; group whose row asks a model; José is the name of the system&apos;s AI</comment>
+        <translation>Demander à José</translation>
+    </message>
+    <message>
         <source>This script can’t run: its sandbox isn’t installed</source>
         <translation>Ce script ne peut pas s’exécuter&#xa0;: son bac à sable n’est pas installé</translation>
     </message>
@@ -29903,11 +29913,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
-        <source>Ask</source>
-        <comment>the results&apos; group whose row asks a model</comment>
-        <translation>Demander</translation>
-    </message>
-    <message>
         <source>This Text</source>
         <comment>the results&apos; group while the field asks about a text read on the screen</comment>
         <translation>Ce texte</translation>
@@ -29936,11 +29941,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Through a program that can’t be named, with %1</source>
         <comment>where a question goes; %1 is a model&apos;s name</comment>
         <translation>Par un programme impossible à nommer, avec %1</translation>
-    </message>
-    <message>
-        <source>Say</source>
-        <comment>the results&apos; group whose row turns a sentence into actions</comment>
-        <translation>Dire</translation>
     </message>
     <message>
         <source>contains “%1”</source>
@@ -30367,8 +30367,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Commandes système</translation>
     </message>
     <message>
-        <source>When you choose it, Search puts what you typed, or what it shows you, to a model that Ollama runs, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.</source>
-        <translation>Quand vous le choisissez, la Recherche transmet ce que vous avez tapé, ou ce qu’elle vous montre, à un modèle qu’Ollama fait fonctionner, et n’envoie rien d’autre. Cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: chaque résultat dit où cela va.</translation>
+        <source>José</source>
+        <comment>the name of the system&apos;s AI</comment>
+        <translation>José</translation>
+    </message>
+    <message>
+        <source>José answers with a model that Ollama runs. When you choose it, Search gives that model what you typed, or what it shows you, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.</source>
+        <translation>José répond avec un modèle qu’Ollama fait fonctionner. Quand vous le choisissez, la Recherche transmet à ce modèle ce que vous avez tapé, ou ce qu’elle vous montre, et n’envoie rien d’autre. Cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: chaque résultat dit où cela va.</translation>
+    </message>
+    <message>
+        <source>Ask José from Search</source>
+        <translation>Demander à José depuis la Recherche</translation>
     </message>
     <message>
         <source>Your questions go through %1, a program that may send them to another computer.</source>
@@ -30410,6 +30419,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Copy the line for the terminal</source>
         <translation>Copier la ligne pour le terminal</translation>
+    </message>
+    <message>
+        <source>José With a Service on the Internet</source>
+        <comment>above the services, such as Claude, that can answer in the place of a model of this computer</comment>
+        <translation>José avec un service sur Internet</translation>
     </message>
     <message>
         <source>Results from Clipboard</source>
@@ -30520,15 +30534,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Depuis l’AUR (non vérifié)</translation>
     </message>
     <message>
-        <source>Ask</source>
-        <comment>the results&apos; group whose row asks a model</comment>
-        <translation>Demander</translation>
-    </message>
-    <message>
-        <source>Ask a model from Search</source>
-        <translation>Demander à un modèle depuis la Recherche</translation>
-    </message>
-    <message>
         <source>Model</source>
         <translation>Modèle</translation>
     </message>
@@ -30604,11 +30609,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Signed in with %1</source>
         <comment>%1: a service&apos;s name, for example ChatGPT</comment>
         <translation>Connecté avec %1</translation>
-    </message>
-    <message>
-        <source>Ask a Service on the Internet</source>
-        <comment>the results&apos; group whose rows send a question to a service</comment>
-        <translation>Demander à un service sur Internet</translation>
     </message>
     <message>
         <source>Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.</source>

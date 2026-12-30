@@ -338,7 +338,7 @@ visual tests open it over the fixtures' IPC `search detail`.
 Puts what was typed to the person's own Ollama and shows the answer in the detail view. `Ask.js` (pure: the question a query makes, how an
 answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
 processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
-- **The row.** Group "Ask", always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
+- **The row.** Group "Ask José" (José is the name of the system's AI, Q-175; the id stays `ask`), always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
   will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
@@ -354,7 +354,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
 - **What is sent:** the model's name, the text, and `think: false` (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
   `think: false` is Ollama's option for a model that reasons before it answers: it answers at once. Left out, such a model kept the person waiting without a word, 217 s for "what
   is a lake?" on four cores (`docs/testing/ai-fluidity-audit-2026-12-30.md`, IA-01). A model that never reasons takes the option too; one that reasons all the same is waited for.
-- **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
+- **Settings > Search > José** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
   (`search.localModel.model`; empty, or removed since, means the first by name that passed Say's measure, `docs/specs/say.md` section 3, else the first by name) among those found; and the memory it takes, at least the
   size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
   (`search localModels`, which looks and answers `{state, models, sayWith}`) when it is shown, when its window is active again and when the
@@ -658,7 +658,7 @@ looked for in the log and in the shell's folders).
 | E1b | `CommandStore.qml`, the one writer of `commands.json` (atomic, 0600, `write-private.sh`), and the `search` IPC item functions for the Settings app (`addItem`, `updateItem`, `removeItem`, `importFile`), refused while locked; `docs/specs/security.md` IPC surface. | E1a | Unit: validation through the IPC path, the 64 KiB cap, refusal under the lock, the file's mode, two quick requests both kept; `tests/security/ipc_inventory.sh`. Review note (X1/E1a): a commands.json that fails validation is kept aside and never overwritten; the store keeps serving the last good copy and writes only after the person agrees. |
 | E2 | Settings > Search: Scripts folders (Add Folder…, Open Folder), show Menu Items, show System State, Links list entry. | E1a | `tst_settingssearch.qml` extended; L1 screenshot. |
 | E3 | Settings > Keyboard > Text Replacements (macOS pane: table Replace / With, +, −). | E1b, T4 | Unit for the model; L1 screenshot en and fr. |
-| E4 | **Built** without the conversations (section 3.8). Settings > Search > Ask (on/off, model, memory). | E1a, A1 | Unit; L1. |
+| E4 | **Built** without the conversations (section 3.8). Settings > Search > José (on/off, model, memory). | E1a, A1 | Unit; L1. |
 | E5 | Export Commands… / Import… (and Raycast snippet and quicklink JSON import). | E1b, T2, T4 | Unit: round trip; Raycast fixtures map; approvals and history never exported. |
 
 **The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus seven optional lists (the seventh, `kept`: `docs/specs/keep.md`), each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):

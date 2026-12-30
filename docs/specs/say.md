@@ -65,7 +65,7 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
   alone is long, and a graphics card should bring it down.
 
 ## 4. In Search (`shell/search/Say.qml`)
-- **The row.** Group "Say", just before Ask, only with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
+- **The row.** Group "Tell José" (Q-175; the id stays `say`), just before Ask, only with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
   person's, one that passed is the model Search uses) and while Settings >
   Search shows System Commands. The query has two words or more, does not end with a question mark, and is not already a text command or the
   diagnosis. Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
@@ -83,7 +83,7 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
   look there: section 5. None did.)
 - **It ends** like Ask, with Stop, a new query, its view closed, Search closed and the lock; a list that already runs goes on. Nothing is kept,
   and no sentence is in the journal.
-- **Settings > Search > Ask** says whether the chosen model does this, and names one that passed when it does not.
+- **Settings > Search > José** says whether the chosen model does this, and names one that passed when it does not.
 
 Tests: `tests/unit/tst_searchsay.qml`; `tests/shell/search_say.sh` (the real Search, curl and services against a stand-in for Ollama: the list, Run,
 Undo All, Keep, what is refused, and what was sent); `tests/unit/tst_settingssearch.qml`.

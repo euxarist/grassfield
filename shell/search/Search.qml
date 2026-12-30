@@ -901,9 +901,9 @@ Scope {
         const local = localModel.model !== "";
         const said = showCommands && diagnosis === null && text === null && countdown === null ? saying.row(sentence) : null;
         if (said !== null)
-            g.push({id: "say", title: qsTr("Say", "the results' group whose row turns a sentence into actions"), items: [said]});
+            g.push({id: "say", title: qsTr("Tell José", "the results' group whose row turns a sentence into actions; José is the name of the system's AI"), items: [said]});
         if (sentence !== "")
-            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
+            g.push({id: "ask", title: qsTr("Ask José", "the results' group whose row asks a model; José is the name of the system's AI"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
 
         const flat = [];
         const rowList = [];

@@ -292,15 +292,15 @@ SettingsPage {
     }
 
     SettingsGroup {
-        caption: qsTr("Ask", "the results' group whose row asks a model")
-        captionDetail: qsTr("When you choose it, Search puts what you typed, or what it shows you, to a model that Ollama runs, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.")
+        caption: qsTr("José", "the name of the system's AI")
+        captionDetail: qsTr("José answers with a model that Ollama runs. When you choose it, Search gives that model what you typed, or what it shows you, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.")
 
         SettingsRow {
             place: "ask"
-            title: qsTr("Ask a model from Search")
+            title: qsTr("Ask José from Search")
 
             Toggle {
-                accessibleName: qsTr("Ask a model from Search")
+                accessibleName: qsTr("Ask José from Search")
                 checked: root.askOn
                 onToggled: c => root.store.set("search.localModel.enabled", c)
             }
@@ -353,7 +353,7 @@ SettingsPage {
     // The services on the internet (ADR-0094 D-2, docs/specs/ask-services.md): for each, its switch, then its account.
     SettingsGroup {
         visible: root.services.some(s => root.serviceShown(s.id))
-        caption: qsTr("Ask a Service on the Internet", "the results' group whose rows send a question to a service")
+        caption: qsTr("José With a Service on the Internet", "above the services, such as Claude, that can answer in the place of a model of this computer")
         captionDetail: qsTr("Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.")
 
         Repeater {

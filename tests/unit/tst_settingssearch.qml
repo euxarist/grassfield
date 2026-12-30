@@ -129,7 +129,7 @@ TestCase {
     function test_askSwitch() {
         const t = make([twoModels]);
         tryVerify(() => row(t, "Model").visible);
-        const toggle = named(t.page.contentItem, "Ask a model from Search");
+        const toggle = named(t.page.contentItem, "Ask José from Search");
         verify(toggle.checked, "on by default: it does nothing without a model");
         toggle.toggled(false);
         compare(last(t.store), {"search.localModel.enabled": false});

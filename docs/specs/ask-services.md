@@ -12,7 +12,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings
 ## 1. What the person sees
 - **Off until they turn it on** in Settings › Search, service by service. Off, the agent is never run; Settings only looks whether its file is
   there, to offer the switch.
-- **A row of its own**, one for each service that is on, in the group "Ask", under the one of the model of this computer: the text that will be sent,
+- **A row of its own**, one for each service that is on, in the group "Ask José", under the one of the model of this computer: the text that will be sent,
   word for word, and "Sent to Anthropic, with Claude" or "Sent to OpenAI, with Codex". It is there when the agent is signed in and can be limited to a question. As the other Ask rows, it is never chosen for
   the person: Return right after typing sends nothing.
 - **A text that the row does not show whole is shown whole first**, a long one or one of several lines: choosing the row opens it in the detail view, with

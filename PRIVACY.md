@@ -31,10 +31,10 @@ there keeps no log of its own.
 - **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in.
 - **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
-- **Ask, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
+- **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
   and your own account there. That program adds facts about your system and a number that identifies your installation. Grassfield keeps
   neither the question nor the answer. Their own privacy rules apply.
-- **Ask, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
+- **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
   computer, the question goes through it: Search then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
   reads the sign-ins and keys these services' tools keep on your computer, and sends each to its own service.

@@ -1096,6 +1096,7 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 
 | Thing | French | English | Not |
 |---|---|---|---|
+| The system's AI (Q-175) | José ; Demander à José, Dire à José | José; Ask José, Tell José | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
 | A program | app | app | application (but the folder « Applications » of the disk keeps its name) |
 | Sleep | mettre en veille, la veille, la mise en veille | sleep | suspendre l’activité, suspension |
 | Open and close a session | ouvrir / fermer la session, l’ouverture de session | log in, log out | se connecter, déconnexion |

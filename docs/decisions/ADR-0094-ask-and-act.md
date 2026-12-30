@@ -183,7 +183,9 @@ question goes to a service (`docs/specs/ask-services.md` section 1). Each new ki
 Act does not depend on it: the person runs their own agent. "Claude Code" is never a feature name; the feature is Ask / « Demander ».
 
 ### D-9. Delegated choices (integrator, R-0.2)
-- **The names**: Ask / « Demander ». One row in Search, the Mist, the horizon line while waiting (Q-53). No sparkle, rainbow
+- **The names** (amended on 2026-12-30, Q-175): the system's AI is **José**, in every language; the rows' groups are Ask José / « Demander à José » and
+  Tell José / « Dire à José ». It is a name and nothing more: no face, no sentence in the first person (a spoken answer is not decided), and the row still says which model answers
+  and where the text goes. Ids, settings keys and this ADR keep Ask and Say. An agent (Act) keeps its own name. Before that: Ask / « Demander ». One row in Search, the Mist, the horizon line while waiting (Q-53). No sparkle, rainbow
   gradient or character.
 - **The default agent** comes from Omarchy when its command exists (`omarchy default agent`, not verified), else the only agent
   signed in, else the choice in Settings (OC-0).
