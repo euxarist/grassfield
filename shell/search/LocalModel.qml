@@ -60,7 +60,7 @@ Scope {
         };
     }
 
-    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), brief (a question of the person's: with the fixed instruction), turns (what was said before),
+    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), brief (a question of the person's: with the fixed instruction), terminal (asked over a terminal), turns (what was said before),
     // picture (it goes to `reader`), by (what the person was told)}. "moved" is told once `by` is the new one,
     // so that the person reads where the model is now.
     function ask(request: var, on: var): var {

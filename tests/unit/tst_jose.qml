@@ -75,6 +75,60 @@ TestCase {
         verify(Jose.start("x".repeat(200)).endsWith("x…"));
     }
 
+    function test_carriedOfAFile() {
+        // A file's question goes on without its passages, and its answer without their numbers.
+        const e = said({sent: "what is the rent", text: "640 € [1], on the fifth [2, 3].", given: {name: "a.pdf", words: 3, text: "", passages: {passages: []}}});
+        compare(Jose.carried([e], "local"), [{asked: "what is the rent", answered: "640 €, on the fifth."}]);
+        compare(Jose.carried([said({text: "see [1]", given: {name: "Selected text", words: 1, text: "x"}})], "local")[0].answered, "see [1]", "only a file's");
+    }
+
+    function test_kindOf() {
+        compare(Jose.kindOf("org.grassfield.Memos"), "own");
+        compare(Jose.kindOf("org.grassfield.Messages"), "own");
+        compare(Jose.kindOf("org.grassfield.Files"), "given");
+        compare(Jose.kindOf(""), "given");
+    }
+
+    function test_commands() {
+        const ids = (text, locale, terminal) => Jose.commands(text, locale, terminal).map(c => c.what + ":" + c.to).join(" ");
+        const en = "the lake is in the hills and it is not for you";
+        compare(ids(en, "fr_FR", false), "summarize:fr improve:fr translate:fr explain:fr");
+        compare(ids(en, "en_US", false), "summarize:en improve:en explain:en", "not into the language it is in");
+        compare(ids(en, "en_US", true), "explain:en summarize:en", "an error is explained first");
+    }
+
+    function test_path() {
+        compare(Jose.path("/home/x/a b.pdf"), "/home/x/a b.pdf");
+        for (const bad of ["a.pdf", "", "/a\nb.pdf", "/a\u0007.pdf", "/" + "x".repeat(5000), 4, null, "~/a.pdf", "file:///a.pdf"])
+            compare(Jose.path(bad), "", JSON.stringify(bad));
+    }
+
+    function test_command_data() {
+        return [
+            {tag: "block", answer: "```bash\nfind ~ -size +100M\n```\nIt lists them.", command: "find ~ -size +100M"},
+            {tag: "prompt", answer: "Do this:\n```\n$ ls -l\n\n```", command: "ls -l"},
+            {tag: "alone", answer: "`lsof -i :8080`\nIt says which.", command: "lsof -i :8080"},
+            {tag: "in a sentence", answer: "Use `ls` to see them.", command: ""},
+            {tag: "two", answer: "```\na\n```\nor\n```\nb\n```", command: ""},
+            {tag: "never closed", answer: "```\nrm x", command: ""},
+            {tag: "several lines", answer: "~~~\ncd /tmp\nls\n~~~", command: "cd /tmp\nls"},
+            {tag: "what does not show", answer: "```\nls \u202ex\u0007\n```", command: "ls x"},
+            {tag: "a variable", answer: "```\n$HOME/run\n```", command: "$HOME/run"},
+            {tag: "none", answer: "Yaoundé.", command: ""}
+        ];
+    }
+
+    function test_command(data) {
+        compare(Jose.command(data.answer), data.command);
+    }
+
+    // What a terminal would run by itself is not pasted there.
+    function test_oneLine() {
+        verify(Jose.oneLine("ls -l"));
+        for (const bad of ["", "ls\n", "a\nb", "a\rb", "a\u0003", "a\u2028b", "a\u0085b", "a\tb"])
+            verify(!Jose.oneLine(bad), JSON.stringify(bad));
+    }
+
     function test_shown() {
         compare(Jose.shown([1], null), [1]);
         compare(Jose.shown([1], 2), [1, 2]);

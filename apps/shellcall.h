@@ -4,16 +4,19 @@
 
 #include "runmode.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 
 namespace grassfield::apps
 {
 
-// `qs ipc ... call <target> <function>`. False when there is no shell to ask (a development session that names none) or no `qs`.
-inline bool askShell(const QString &target, const QString &function)
+// `qs ipc ... call <target> <function> <argument>...`. False when there is no shell to ask (a development session that names none) or no `qs`.
+inline bool askShell(const QString &target, const QString &function, const QStringList &arguments = {})
 {
     const QStringList ipc = runmode::shellIpcArgs();
     if (ipc.isEmpty()) {
@@ -28,7 +31,7 @@ inline bool askShell(const QString &target, const QString &function)
     }
     process.setProcessEnvironment(env);
     process.setProgram(QStringLiteral("qs"));
-    process.setArguments(ipc + QStringList{target, function});
+    process.setArguments(ipc + QStringList{target, function} + arguments);
     process.setStandardInputFile(QProcess::nullDevice());
     process.setStandardOutputFile(QProcess::nullDevice());
     process.setStandardErrorFile(QProcess::nullDevice());
@@ -40,6 +43,34 @@ inline bool askShell(const QString &target, const QString &function)
 inline void openEmojiPanel()
 {
     askShell(QStringLiteral("emoji"), QStringLiteral("toggle"));
+}
+
+// Ask José… (ADR-0113 D-7, docs/specs/jose.md section 7): José's panel opens over the app's window, with a file or with a text the person
+// selected. The app learns nothing from it, and nothing is put to a model before the person asks.
+
+// Whether José can read a file, by the end of its name: the same list as shell/search/Passages.js NAMES (tests/shell/jose_apps.sh).
+inline bool joseReads(const QString &path)
+{
+    static const QRegularExpression names(
+        QStringLiteral("\\.(pdf|docx|odt|txt|text|md|markdown|rst|org|tex|csv|tsv|log|srt|vtt|html?|xml|json|ya?ml|toml|ini|conf|cfg)$"), QRegularExpression::CaseInsensitiveOption);
+    return names.match(path).hasMatch();
+}
+
+inline void askJoseAbout(const QString &path)
+{
+    if (joseReads(path))
+        askShell(QStringLiteral("jose"), QStringLiteral("about"), {path});
+}
+
+// The text goes by the selection the middle button pastes, as any selected text does, and never in the arguments of a process, which other
+// programs can read.
+inline void askJoseOf(const QString &selected)
+{
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    if (selected.isEmpty() || !clipboard->supportsSelection())
+        return;
+    clipboard->setText(selected, QClipboard::Selection);
+    askShell(QStringLiteral("jose"), QStringLiteral("selected"));
 }
 
 } // namespace grassfield::apps

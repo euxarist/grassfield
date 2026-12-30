@@ -15,6 +15,9 @@ import "../search/Ask.js" as Ask
 import "../search/Details.js" as Details
 import "../search/Menus.js" as MenusJs
 import "../search/Models.js" as ModelsJs
+import "../search/Passages.js" as Passages
+import "../search/TextCommands.js" as Texts
+import "../services/ClipboardLogic.js" as ClipboardLogic
 
 // José, the system's AI (Q-175, ADR-0113; docs/specs/jose.md): a question, a request and their answers, whether his panel is open or folded in the menu bar. JosePanel.qml
 // draws this, the menu bar says its `phase`. Everything is in memory: New Conversation and the end of the session erase it, and the lock stops the answer that is being
@@ -31,8 +34,30 @@ Singleton {
     // The exchanges (Jose.js), the last one apart: only it changes and has buttons. null when nothing was asked yet.
     property var past: []
     property var last: null
-    // A text that goes with the next question, null for none: {kind (Models.js), text, name, words, start}.
+    // A text that goes with the next question, null for none: {kind (Models.js), text, name, words, start}, and for a file {path, file (its passages, Passages.js; null while it is read)}.
     property var given: null
+    onGivenChanged: {
+        if (root.given === null || root.given.path === undefined)
+            fileText.stop();
+    }
+    readonly property bool ofFile: root.given !== null && root.given.path !== undefined
+    readonly property bool reading: root.ofFile && root.given.file === null
+    // The passages of the file that go with what is typed (Passages.choose), null without a file that is read.
+    readonly property var chosen: {
+        const file = root.ofFile ? root.given.file : null;
+        const typed = Details.cleanText(root.draft).trim();
+        return file === null ? null : typed === "" && file.length > Texts.MAX_TEXT ? {passages: [], how: "someFirst", more: false} : Passages.choose(file, typed, root.turn);
+    }
+    // How many times the person asked for the passages that come after the first ones.
+    property int turn: 0
+    onDraftChanged: root.turn = 0
+    readonly property string chosenTitle: root.chosen === null ? "" : fileText.told(root.given.file, root.chosen.how, root.words)
+    // What stands under it: nothing for a file that goes whole, whose name says it all.
+    readonly property var chosenQuotes: root.chosen === null || root.chosen.how === "all" ? [] : fileText.quotes(root.chosen, null)
+    // The whole of what was given, when a text command takes it, "" otherwise.
+    readonly property string givenText: root.given === null ? "" : !root.ofFile ? root.given.text
+        : root.chosen !== null && root.chosen.how === "all" && root.given.file.whole ? Passages.text(root.given.file) : ""
+    readonly property var commands: root.givenText === "" ? [] : Logic.commands(root.givenText, Qt.locale().name, root.terminal).map(c => Object.assign({title: TextWords.title(c.what, c.to)}, c))
     // A selected text that was there the last time already: it goes along only when the person says so. null for none.
     property var offered: null
     // Why the selected text is not there, "" for nothing to say.
@@ -45,6 +70,7 @@ Singleton {
     readonly property string phase: Logic.phase(root.waiting, root.unseen)
     // "Copied" stands on the copy button for a moment.
     property bool copied: false
+    property string copiedBy: ""
 
     // ---- where a question goes ---------------------------------------------------------------------------------------------------------
 
@@ -89,7 +115,12 @@ Singleton {
             locked: qsTr("Stopped when the screen was locked"),
             selected: qsTr("Selected text"),
             tooLong: qsTr("The selected text is too long: a model gets %1 characters at most."),
-            secret: qsTr("The selected text is marked as a password: it is not read.")
+            secret: qsTr("The selected text is marked as a password: it is not read."),
+            nothing: qsTr("No text is selected, or this app does not let it be read. Copy it, then paste it here."),
+            pasteCommand: qsTr("Paste the Command", "a button: writes the command in the terminal, without running it"),
+            copyCommand: qsTr("Copy the Command"),
+            all: qsTr("The whole file goes with your question."),
+            someFirst: qsTr("Type a question: what the file says about it shows here, and goes with it.")
         })
 
     // ---- opening and folding -----------------------------------------------------------------------------------------------------------
@@ -105,16 +136,15 @@ Singleton {
     }
 
     function toggle(): void {
-        if (root.open)
-            Popups.close();
-        else
-            root.show();
+        root.press();
+        root.release();
     }
 
     onOpenChanged: {
         if (!root.open) {
             root.offered = null;
             root.note = "";
+            root.frontAppId = "";
             selected.drop();
             return;
         }
@@ -128,11 +158,15 @@ Singleton {
 
     // The window the panel opened over: Paste goes there and nowhere else, and "this window" is that one.
     property string front: ""
+    // It is a terminal: a command can be pasted there, never run (ADR-0113 D-7).
+    readonly property bool terminal: root.front !== "" && ClipboardLogic.isTerminalClass(root.frontAppId)
+    property string frontAppId: ""
     function opened(): void {
         if (!root.open)
             return;
         const target = FocusReturn.previous;
         root.front = target ? Minimized.normalizeAddress(target.address) : "";
+        root.frontAppId = Compositor.toplevelByAddress(root.front)?.appId ?? root.frontAppId;
         Clipboard.watchTarget(target ? target.address : "");
     }
 
@@ -149,8 +183,46 @@ Singleton {
         if (root.open)
             return;
         // Before the panel takes the keyboard: some apps drop their selection with it.
-        selected.read();
+        root.frontAppId = Compositor.focusedAppId;
+        selected.read(false);
         root.show();
+    }
+
+    // Ask José… in the menu of an app (ADR-0113 D-7): about what is selected there, or about the file it shows. The panel opens; nothing is asked and nothing is answered to the app.
+    function askSelected(): void {
+        if (SessionState.refuses("jose selected"))
+            return;
+        root.frontAppId = Compositor.focusedAppId;
+        selected.read(true);
+        root.show();
+    }
+
+    function askAbout(path: string): void {
+        const file = Logic.path(path);
+        if (file === "" || SessionState.refuses("jose about"))
+            return;
+        root.frontAppId = Compositor.focusedAppId;
+        root.show();
+        root.offered = null;
+        if (!fileText.reads(file)) {
+            root.note = fileText.words.kind;
+            return;
+        }
+        root.note = "";
+        root.given = {kind: "given", name: Details.cleanText(file.slice(file.lastIndexOf("/") + 1)), path: file, file: null, text: "", words: 0, start: fileText.words.reading};
+        fileText.read(file);
+    }
+
+    FileText {
+        id: fileText
+        onOpened: file => {
+            if (root.reading)
+                root.given = Object.assign({}, root.given, {file: file, words: file.words, start: Logic.start(file.passages[0]?.text ?? "")});
+        }
+        onRefused: why => {
+            root.given = null;
+            root.note = fileText.words[why];
+        }
     }
 
     function release(): void {
@@ -180,15 +252,15 @@ Singleton {
         onCame: (text, isNew) => {
             if (!root.open)
                 return;
-            const given = {kind: "given", text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
-            if (isNew && root.given === null)
+            const given = {kind: Logic.kindOf(root.frontAppId), text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
+            if (selected.asked || isNew && root.given === null)
                 root.given = given;
             else if (root.given === null || root.given.text !== text)
                 root.offered = given;
         }
         onMissed: why => {
             if (root.open)
-                root.note = why === "long" ? root.words.tooLong.arg(Number(Details.MAX_TEXT).toLocaleString(Qt.locale(), "f", 0)) : root.words.secret;
+                root.note = why === "long" ? root.words.tooLong.arg(Number(Texts.MAX_TEXT).toLocaleString(Qt.locale(), "f", 0)) : why === "secret" ? root.words.secret : root.words.nothing;
         }
     }
 
@@ -197,7 +269,8 @@ Singleton {
         root.offered = null;
     }
 
-    // qs ipc call jose <press|release|toggle>: Super+Shift+Space (bindings.lua), `toggle` where Hyprland has no event dispatcher. None of them sends anything.
+    // qs ipc call jose <press|release|toggle>: Super+Shift+Space (bindings.lua), `toggle` where Hyprland has no event dispatcher; <selected|about PATH>: Ask José… in the menus of the
+    // apps (apps/shellcall.h). They open the panel. None of them sends anything to a model, and none answers.
     IpcHandler {
         target: "jose"
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
@@ -213,6 +286,14 @@ Singleton {
 
         function toggle(): void {
             root.toggle();
+        }
+
+        function selected(): void {
+            root.askSelected();
+        }
+
+        function about(path: string): void {
+            root.askAbout(path);
         }
     }
 
@@ -252,23 +333,52 @@ Singleton {
     }
 
     function refused(): bool {
-        return !root.able || root.waiting || root.tooSoon(root.placeSince) || SessionState.refuses(root.kind);
+        return !root.able || root.waiting || root.reading || root.tooSoon(root.placeSince) || SessionState.refuses(root.kind);
     }
 
     function ask(): void {
         const asked = Ask.question(root.draft);
         if (asked === "" || root.refused())
             return;
-        const given = root.given;
+        const given = root.given, chosen = root.chosen;
         const e = root.exchange(asked, false);
-        e.body = given !== null ? Logic.about(asked, given.text) : asked;
         e.kind = root.subject;
-        e.given = given !== null ? {name: given.name, words: given.words, text: given.text} : null;
+        if (chosen !== null) {
+            // The request as it was measured (docs/specs/text-commands.md section 7), without the fixed instruction. A later question chooses its own passages.
+            e.body = Passages.request(asked, chosen.passages, Texts.own(Qt.locale().name));
+            e.given = {name: given.name, words: given.words, text: fileText.quotes(chosen, null).map(q => q.head + "\n" + q.text).join("\n\n"), passages: chosen};
+            e.brief = false;
+        } else if (given !== null) {
+            e.body = Logic.about(asked, given.text);
+            e.given = {name: given.name, words: given.words, text: given.text};
+        }
+        root.leave(e);
+    }
+
+    // One of `commands` on the whole of the given text (ADR-0094 D-12), with the request that was measured. What was said before does not go with it.
+    function command(what: string, to: string): void {
+        const text = root.givenText;
+        if (text === "" || root.refused())
+            return;
+        const e = root.exchange(TextWords.title(what, to), false);
+        e.kind = root.subject;
+        e.body = Texts.request(what, to, text);
+        e.given = {name: root.given.name, words: root.given.words, text: text};
+        e.room = Texts.room(what, text);
+        e.brief = false;
+        e.alone = true;
+        root.leave(e);
+    }
+
+    // `e` goes where it says, or is shown first.
+    function leave(e: var): void {
         root.draft = "";
-        root.given = null;
+        // A file stays beside the field: the next question is about it too, until the person takes it away.
+        if (!root.ofFile)
+            root.given = null;
         root.offered = null;
         // A text that is not the person's own typing is read whole before a company gets it (Q-179).
-        if (ModelsJs.shownFirst(e.kind, e.to, e.by, given === null)) {
+        if (ModelsJs.shownFirst(e.kind, e.to, e.by, e.given === null)) {
             root.begin(Object.assign(e, root.review(e)));
             return;
         }
@@ -285,7 +395,7 @@ Singleton {
 
     function exchange(asked: string, act: bool): var {
         return {asked: asked, given: null, act: act, to: root.to, at: root.at, by: Models.local.by, place: root.place, state: "waiting", text: "", message: root.words.waiting,
-            actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked};
+            actions: [{id: "stop", text: root.words.stop}], sent: "", kind: "typed", body: asked, brief: true, alone: false, room: 0, terminal: root.terminal, quotesTitle: "", quotes: [], command: ""};
     }
 
     function begin(e: var): void {
@@ -313,27 +423,37 @@ Singleton {
     function put(): void {
         const e = root.last;
         const service = Models.serviceOf(e.to);
-        const turns = Logic.carried(root.past, e.at);
+        const turns = e.alone ? [] : Logic.carried(root.past, e.at);
         const sent = service !== null ? Logic.asText(turns, e.body) : e.body;
-        root.patch({state: "waiting", text: "", message: root.words.waiting, actions: [{id: "stop", text: root.words.stop}], sent: e.body, turns: turns.length});
-        const room = Logic.room(turns, e.body);
-        asker.put(Object.assign({kind: e.kind, service: service, text: sent, by: e.by, quick: true, brief: true, turns: turns}, room > 0 ? {room: room} : {}),
-            text => root.patch({text: text, message: ""}), (why, text) => root.ended(why, text, service));
+        root.patch({state: "waiting", text: "", message: root.words.waiting, actions: [{id: "stop", text: root.words.stop}], sent: e.given?.passages ? e.asked : e.body, turns: turns.length, quotes: [], command: ""});
+        const room = Math.max(Logic.room(turns, e.body), e.room);
+        asker.put(Object.assign({kind: e.kind, service: service, text: sent, by: e.by, quick: true, brief: e.brief, terminal: e.terminal, turns: turns}, room > 0 ? {room: room} : {}),
+            text => root.patch({text: Details.cleanText(text), message: ""}), (why, text, answer) => root.ended(why, Details.cleanText(text), answer, service));
     }
 
     // The answer ended. What came is kept, whatever the end.
-    function ended(why: string, text: string, service: var): void {
+    function ended(why: string, text: string, answer: string, service: var): void {
         const whole = (why === "done" || why === "long") && text !== "";
         const actions = [];
+        // In a terminal, what would run there by itself is not pasted: only one line, and Return stays the person's.
+        const pastes = t => Clipboard.pasteReady && (!root.last.terminal || Logic.oneLine(t));
+        const command = root.last.terminal && why === "done" ? Logic.command(answer) : "";
+        if (command !== "" && command !== text) {
+            if (pastes(command))
+                actions.push({id: "pasteCommand", text: root.words.pasteCommand});
+            actions.push({id: "copyCommand", text: root.words.copyCommand});
+        }
         if (text !== "") {
             actions.push({id: "copy", text: root.words.copy});
-            if (Clipboard.pasteReady)
+            if (pastes(text))
                 actions.push({id: "paste", text: root.words.paste});
         }
+        const cited = whole && root.last.given?.passages ? fileText.cited(text, root.last.given.passages) : {title: "", quotes: []};
         if (!whole)
             actions.push({id: "again", text: root.words.again});
         const told = service !== null ? Models.serviceEndText(why, text === "", service.service) : Models.endText(why, text === "", Models.localPlace);
-        root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong.arg(root.last.place), actions: actions});
+        root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong.arg(root.last.place), actions: actions, command: command,
+            quotesTitle: cited.title, quotes: cited.quotes});
     }
 
     Asking {
@@ -401,7 +521,13 @@ Singleton {
             return;
         }
         if (id === "copy" || id === "paste") {
-            root.copy(id === "paste");
+            root.copiedBy = "copy";
+            root.copy(e.text, id === "paste");
+            return;
+        }
+        if (id === "copyCommand" || id === "pasteCommand") {
+            root.copiedBy = "copyCommand";
+            root.copy(e.command, id === "pasteCommand");
             return;
         }
         if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
@@ -463,11 +589,11 @@ Singleton {
 
     // The text goes to wl-copy on its standard input: the arguments of a process can be read by others. `paste`: the panel then folds, and it is pasted into the window it
     // opened over (ADR-0034 section 4).
-    function copy(paste: bool): void {
-        if (root.last === null || root.last.text === "" || copier.running)
+    function copy(text: string, paste: bool): void {
+        if (text === "" || copier.running)
             return;
         copier.paste = paste;
-        copier.pending = root.last.text;
+        copier.pending = text;
         copier.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Jose copy");
         copier.stdinEnabled = true;
         copier.running = true;

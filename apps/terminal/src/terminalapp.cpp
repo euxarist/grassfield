@@ -8,6 +8,7 @@
 #include "links.h"
 #include "printdocument.h"
 #include "runmode.h"
+#include "shellcall.h"
 #include "shortcutstyle.h"
 #include "themefile.h"
 
@@ -355,6 +356,12 @@ bool TerminalApp::copy(Session *session, bool styled)
         data->setHtml(session->selectedHtml());
     QGuiApplication::clipboard()->setMimeData(data);
     return true;
+}
+
+void TerminalApp::askJose(Session *session) const
+{
+    if (session)
+        apps::askJoseOf(session->selectedText());
 }
 
 bool TerminalApp::canPaste() const

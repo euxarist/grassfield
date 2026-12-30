@@ -17,6 +17,7 @@ const all = [
     {id: "paste", name: QT_TRANSLATE_NOOP("Commands", "Paste"), keys: ["Ctrl+Shift+V", "Shift+Ins"]},
     {id: "select-all", name: QT_TRANSLATE_NOOP("Commands", "Select All"), keys: ["Ctrl+Shift+A", "Meta+A"]},
     {id: "select-output", name: QT_TRANSLATE_NOOP("Commands", "Select Command Output"), keys: []},
+    {id: "ask-jose", name: QT_TRANSLATE_NOOP("Commands", "Ask José…"), keys: []},
     {id: "find", name: QT_TRANSLATE_NOOP("Commands", "Find…"), keys: ["Ctrl+Shift+F", "Meta+F"]},
     {id: "find-next", name: QT_TRANSLATE_NOOP("Commands", "Find Next"), keys: ["Ctrl+Shift+G", "Meta+G"], repeats: true},
     {id: "find-previous", name: QT_TRANSLATE_NOOP("Commands", "Find Previous"), keys: ["Ctrl+Shift+H", "Meta+Shift+G"], repeats: true},

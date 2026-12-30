@@ -47,8 +47,12 @@ Item {
     // The backend acts on the file (the tests' doubles may not).
     readonly property bool actionable: root.backend !== null && typeof root.backend.copyImage === "function"
 
+    function selectedText(): string {
+        return textLayer.selectedText();
+    }
+
     function copy(): void {
-        const text = textLayer.selectedText();
+        const text = root.selectedText();
         if (!root.backend)
             return;
         if (text !== "")

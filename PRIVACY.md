@@ -54,6 +54,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
 - **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
   shows it before anything is asked. A text that a password manager marks as secret is not read.
+- **Ask José… in Files, Preview, Terminal and Memos**: gives him the file or the text you selected, and nothing leaves before you ask. A file is read
+  on this computer; its name and its place are given to no model. A text taken from Memos or Messages goes only to a model of this computer.
 - **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
   what it hears is written in its own rules.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never

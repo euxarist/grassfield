@@ -4,7 +4,7 @@
 
 One line of JSON in LOG for each thing seen: {"at": "ollama" | "proxy" | "elsewhere", "path", "body"}, and {"at": "closed"} when the
 asker went away before the end of an answer. What the question holds chooses the answer: "turn into NAME" gives this program that name, "slow" says one word then waits, "redirect"
-answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle, "cite it" cites a passage that there is and one that there is not. A question that
+answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle, "cite it" cites a passage that there is and one that there is not, "port 8080" says a command and what it does. A question that
 starts with "reason" is put to a model that reasons first, unless it is told not to, and has no room left for its answer; one that starts with "never stops" to a model that
 reasons whatever it is told; one that starts with "a tale" fills the room with its answer. The words of Explain (tests/shell/search_explain.sh) hold "slow" without starting with
 it: only "Snail" makes those wait, and "Sphinx" gives them no answer. `lo` brings the loopback up first (a new network namespace starts without it). Prints "ready" once the three listen.
@@ -94,6 +94,12 @@ def handler(name):
             if "cite it" in body:
                 self.chunk("1 280 € [1], ")
                 self.chunk("as [77] says.")
+                self.chunk("", True)
+                self.wfile.write(b"0\r\n\r\n")
+                return
+            if "port 8080" in body:
+                for piece in ("```bash\n$ lsof", " -i :8080\n```\n", "It says which\u202e program", " has that port."):
+                    self.chunk(piece)
                 self.chunk("", True)
                 self.wfile.write(b"0\r\n\r\n")
                 return

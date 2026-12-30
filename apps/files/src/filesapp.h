@@ -602,6 +602,9 @@ public:
     // "Use as Wallpaper": for one picture on this computer.
     Q_INVOKABLE bool isPicture(const QUrl &url) const;
     Q_INVOKABLE void useAsWallpaper(const QUrl &url) const;
+    // Ask José… (apps/shellcall.h): whether he can read this file, and his panel over it.
+    Q_INVOKABLE bool joseReads(const QUrl &url) const;
+    Q_INVOKABLE void askJose(const QUrl &url) const;
     // Compress As…: `making` is {name, format, password} (ArchiveLogic::formatOf; the name without its extension). "" once it has started, else why
     // it can't. compressName: a free name for it, without the extension.
     Q_INVOKABLE QString compressAs(const QList<QUrl> &urls, const QVariantMap &making, QObject *folder);

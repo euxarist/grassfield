@@ -378,6 +378,11 @@ Platform.MenuBar {
             enabled: bar.selectionKeysHere && bar.count > 0 && !bar.inTrash && !bar.inApplications
             onTriggered: bar.tab.glance()
         }
+        Platform.MenuItem {
+            text: qsTr("Ask José…")
+            enabled: bar.selectionKeysHere && bar.count === 1 && !bar.inTrash && !bar.inApplications && bar.tab.joseTarget(bar.folder) !== ""
+            onTriggered: bar.app.askJose(bar.tab.joseTarget(bar.folder))
+        }
         Platform.Menu {
             id: quickMenu
             title: qsTr("Quick Actions")

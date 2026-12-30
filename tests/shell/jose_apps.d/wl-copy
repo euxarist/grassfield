@@ -1,0 +1,3 @@
+#!/bin/sh
+# A stand-in for wl-copy (tests/shell/jose_apps.sh): what it is given, byte for byte.
+cat >"$GF_CLIP/copied"

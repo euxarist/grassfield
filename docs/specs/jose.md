@@ -100,13 +100,45 @@ tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone 
 **Where the selection cannot be read.** It comes from the primary selection of Wayland (`wl-paste --primary`): an app that does not offer one gives nothing, and the panel opens empty. No app was tried on a real
 Hyprland session yet (**not verified**: Files, Preview, Terminal, Memos, Firefox, Chromium, an Electron app, LibreOffice). The list of those that give nothing goes here once it is measured.
 
-## 7. Tests
+## 7. From an app: Ask José… (ADR-0113 D-7)
+Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **Ask José…**. The panel opens over the app's window; nothing is asked before Return, and the app learns nothing back.
+
+| App | What José gets |
+|---|---|
+| Files | the one file that is selected, when he can read it |
+| Preview | the text that is selected, in a text or in a picture; else the file |
+| Terminal | what is selected; else what the last command said, which gets selected so that the person sees it (it needs the shell's marks, `docs/specs/terminal.md` TM19) |
+| Memos | what is selected; else the whole memo, selected |
+
+- `apps/shellcall.h` is the one way: `qs ipc … call jose about PATH` for a file, `call jose selected` for a text. **The text itself is never in the arguments of a process**, which other programs can read: it goes
+  by the primary selection, as any selected text.
+- **A file** is read by the confined reader that Search uses (`shell/search/FileText.qml`, `docs/specs/text-commands.md` section 7): PDF, .docx, .odt and texts. The same names are offered in the apps
+  (`joseReads`). Its name and place go to no model.
+  - A short one (`TextCommands.MAX_TEXT`) goes whole. Of a longer one, the passages that go with the question are chosen on this computer, without a model, and stand in the panel while the person types; Next Passages
+    shows those that come after.
+  - The answer stands over the passages it cites. A file stays beside the field for the next question until it is taken away; an earlier question goes on without its passages and without their numbers.
+- **What can be done with a text, without a word to type**: Summarize, Improve, Translate to…, Explain, on a selected text or a short file, with the requests that were measured (`docs/specs/text-commands.md`). From a terminal,
+  Explain comes first. Nothing said before goes with one of them.
+- **A memo or a message is the person's own** (Q-180): a text taken while Memos or Messages is in front has the kind `own` and goes only to a model of this computer. When there is none, or when another program holds
+  Ollama's port, it goes nowhere and the panel says why. Limit: a text selected in a memo and taken over another app is a selected text like any other; a service still gets it only once it was shown whole.
+
+**A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Paste the Command, Copy the Command.
+- **José never runs it.** It is pasted without its last line break, so Return stays the person's.
+- Over a terminal, only one line without any control character can be pasted, a command as well as a whole answer: a terminal runs each line it is given. The rest can be copied.
+- What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted.
+- Two commands in one answer, or a block that never ends: only the whole answer can be copied.
+
+Measured with `qwen3.5:4b` on 2026-12-30, five questions, by hand: 4 of the 5 were commands; 3 of them stood apart, one came without its marks and can only be copied with its sentence.
+
+## 8. Tests
 - `tests/unit/tst_jose.qml` (what goes with a question), `tests/unit/tst_models.qml` (the table, every pair of kind and destination).
 - `tests/shell/search_ask.sh`, `search_ask_service.sh`, `search_say.sh`, `search_say_menu.sh`: the real Search, José and curl against stand-ins: the way from a row to the panel, whole request bodies, the follow-up, the lock,
   the port held by another program, Run, Undo All, Keep.
 - `tests/shell/jose_panel`: the panel in every state, at 1366 × 768; `JOSE_SHOTS=DIR` writes a picture of each.
 - `tests/shell/jose_key.sh`: the key, against stand-ins for wl-paste, the dictation tool and Ollama: a tap, a long press, a text that is new, one that is not, a password, and that nothing of them is in the log.
   `tests/shell/bindings_inprocess.sh`: what the binds send, with the shipped keys and with the person's own.
+- `tests/shell/jose_apps.sh`: a file, the passages that go with a question and those an answer cites, a text command, what cannot be read, a command over a terminal, a memo; whole request bodies.
+  The menus: `tests/unit/tst_filesbrowser.qml`, `tst_previewedit.qml`, `tst_terminalwindow.qml`, `tst_memos.qml`.
 - `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_overlayblur.qml`, `tst_popupkinds.qml`: the popup's own rules.
 
-**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Superwhisper, Hex and voxtype themselves, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
+**Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.

@@ -6305,6 +6305,10 @@
         <translation>Compresser sous…</translation>
     </message>
     <message>
+        <source>Ask José…</source>
+        <translation>Interroger José…</translation>
+    </message>
+    <message>
         <source>Quick Actions</source>
         <translation>Actions rapides</translation>
     </message>
@@ -7848,6 +7852,10 @@
     <message>
         <source>Select Command Output</source>
         <translation>Sélectionner le résultat de la commande</translation>
+    </message>
+    <message>
+        <source>Ask José…</source>
+        <translation>Interroger José…</translation>
     </message>
     <message>
         <source>Find…</source>
@@ -11718,10 +11726,6 @@
 <context>
     <name>FileAbout</name>
     <message>
-        <source>Reading the file…</source>
-        <translation>Lecture du fichier…</translation>
-    </message>
-    <message>
         <source>Type a question about this file</source>
         <translation>Écrivez une question sur ce fichier</translation>
     </message>
@@ -11754,63 +11758,6 @@
     <message>
         <source>Type a question: what the file says about it shows here, and goes with it. Nothing is sent before you ask.</source>
         <translation>Écrivez une question&#xa0;: ce que le fichier en dit s’affiche ici et l’accompagne. Rien n’est envoyé avant votre demande.</translation>
-    </message>
-    <message>
-        <source>The whole file goes with the question:</source>
-        <translation>Le fichier entier accompagne la question&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Goes with the question, chosen among %1 passages:</source>
-        <comment>above the passages of a file that are put to a model with the question</comment>
-        <translation>Accompagnent la question, choisis parmi %1 passages&#xa0;:</translation>
-    </message>
-    <message>
-        <source>The file has none of these words. Its start goes with the question:</source>
-        <translation>Le fichier ne contient aucun de ces mots. Son début accompagne la question&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Only the start of this file was read.</source>
-        <translation>Seul le début de ce fichier a été lu.</translation>
-    </message>
-    <message>
-        <source>What the answer cites:</source>
-        <comment>above passages of a file</comment>
-        <translation>Ce que cite la réponse&#xa0;:</translation>
-    </message>
-    <message>
-        <source>The answer cites nothing. What the model was given:</source>
-        <comment>above passages of a file</comment>
-        <translation>La réponse ne cite rien. Ce que le modèle a reçu&#xa0;:</translation>
-    </message>
-    <message>
-        <source>%1 · Page %2</source>
-        <comment>above a passage of a file: its number, and its page</comment>
-        <translation>%1 · Page %2</translation>
-    </message>
-    <message>
-        <source>%1 · Line %2</source>
-        <comment>above a passage of a file: its number, and its first line</comment>
-        <translation>%1 · Ligne %2</translation>
-    </message>
-    <message>
-        <source>This file is protected by a password.</source>
-        <translation>Ce fichier est protégé par un mot de passe.</translation>
-    </message>
-    <message>
-        <source>This file holds no text that can be read here.</source>
-        <translation>Ce fichier ne contient pas de texte lisible ici.</translation>
-    </message>
-    <message>
-        <source>No text was found in this file: its pages may be pictures. Open it, then use Ask About Text on the Screen.</source>
-        <translation>Aucun texte trouvé dans ce fichier&#xa0;: ses pages sont peut-être des images. Ouvrez-le, puis utilisez Demander à propos d’un texte à l’écran.</translation>
-    </message>
-    <message>
-        <source>This file isn’t there any more.</source>
-        <translation>Ce fichier n’est plus là.</translation>
-    </message>
-    <message>
-        <source>This file could not be read.</source>
-        <translation>Ce fichier n’a pas pu être lu.</translation>
     </message>
 </context>
 <context>
@@ -12554,6 +12501,70 @@
     <message>
         <source>Create</source>
         <translation>Créer</translation>
+    </message>
+</context>
+<context>
+    <name>FileText</name>
+    <message>
+        <source>Reading the file…</source>
+        <translation>Lecture du fichier…</translation>
+    </message>
+    <message>
+        <source>The whole file goes with the question:</source>
+        <translation>Le fichier entier accompagne la question&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Goes with the question, chosen among %1 passages:</source>
+        <comment>above the passages of a file that are put to a model with the question</comment>
+        <translation>Accompagnent la question, choisis parmi %1 passages&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The file has none of these words. Its start goes with the question:</source>
+        <translation>Le fichier ne contient aucun de ces mots. Son début accompagne la question&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Only the start of this file was read.</source>
+        <translation>Seul le début de ce fichier a été lu.</translation>
+    </message>
+    <message>
+        <source>What the answer cites:</source>
+        <comment>above passages of a file</comment>
+        <translation>Ce que cite la réponse&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The answer cites nothing. What the model was given:</source>
+        <comment>above passages of a file</comment>
+        <translation>La réponse ne cite rien. Ce que le modèle a reçu&#xa0;:</translation>
+    </message>
+    <message>
+        <source>%1 · Page %2</source>
+        <comment>above a passage of a file: its number, and its page</comment>
+        <translation>%1 · Page %2</translation>
+    </message>
+    <message>
+        <source>%1 · Line %2</source>
+        <comment>above a passage of a file: its number, and its first line</comment>
+        <translation>%1 · Ligne %2</translation>
+    </message>
+    <message>
+        <source>This file is protected by a password.</source>
+        <translation>Ce fichier est protégé par un mot de passe.</translation>
+    </message>
+    <message>
+        <source>This file holds no text that can be read here.</source>
+        <translation>Ce fichier ne contient pas de texte lisible ici.</translation>
+    </message>
+    <message>
+        <source>No text was found in this file: its pages may be pictures. Open it, then use Ask About Text on the Screen.</source>
+        <translation>Aucun texte trouvé dans ce fichier&#xa0;: ses pages sont peut-être des images. Ouvrez-le, puis utilisez Demander à propos d’un texte à l’écran.</translation>
+    </message>
+    <message>
+        <source>This file isn’t there any more.</source>
+        <translation>Ce fichier n’est plus là.</translation>
+    </message>
+    <message>
+        <source>This file could not be read.</source>
+        <translation>Ce fichier n’a pas pu être lu.</translation>
     </message>
 </context>
 <context>
@@ -15561,6 +15572,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
             <numerusform>Couper %n élément</numerusform>
             <numerusform>Couper %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Ask José…</source>
+        <translation>Interroger José…</translation>
     </message>
     <message>
         <source>Delete…</source>
@@ -20602,6 +20617,27 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>The selected text is marked as a password: it is not read.</source>
         <translation>Le texte sélectionné est marqué comme un mot de passe&#xa0;: il n’est pas lu.</translation>
     </message>
+    <message>
+        <source>No text is selected, or this app does not let it be read. Copy it, then paste it here.</source>
+        <translation>Aucun texte n’est sélectionné, ou cette app ne le laisse pas lire. Copiez-le, puis collez-le ici.</translation>
+    </message>
+    <message>
+        <source>Paste the Command</source>
+        <comment>a button: writes the command in the terminal, without running it</comment>
+        <translation>Coller la commande</translation>
+    </message>
+    <message>
+        <source>Copy the Command</source>
+        <translation>Copier la commande</translation>
+    </message>
+    <message>
+        <source>The whole file goes with your question.</source>
+        <translation>Le fichier entier part avec votre question.</translation>
+    </message>
+    <message>
+        <source>Type a question: what the file says about it shows here, and goes with it.</source>
+        <translation>Tapez une question&#xa0;: ce que le fichier en dit s’affiche ici, et part avec elle.</translation>
+    </message>
 </context>
 <context>
     <name>JosePanel</name>
@@ -20634,6 +20670,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Réduire dans la barre des menus</translation>
     </message>
     <message>
+        <source>Next Passages</source>
+        <comment>a button: shows the passages of a file that come after these for the same question</comment>
+        <translation>Passages suivants</translation>
+    </message>
+    <message>
         <source>Looking for a model on this computer…</source>
         <translation>Recherche d’un modèle sur cet ordinateur…</translation>
     </message>
@@ -20647,8 +20688,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 (%2)&#xa0;: %3</translation>
     </message>
     <message>
+        <source>%1: %2</source>
+        <comment>%1: the name of a file; %2: what is done with it, for example Reading the file…</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
         <source>Don’t Use This Text</source>
         <translation>Ne pas utiliser ce texte</translation>
+    </message>
+    <message>
+        <source>A memo or a message goes only to a model of this computer, and there is none now. Take it away to ask something else.</source>
+        <translation>Un mémo ou un message ne va qu’à un modèle de cet ordinateur, et il n’y en a pas pour l’instant. Retirez-le pour demander autre chose.</translation>
     </message>
     <message>
         <source>Use the Selected Text (%1)</source>
@@ -36663,91 +36713,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>sens</translation>
     </message>
     <message>
-        <source>English</source>
-        <comment>in: Translate to English</comment>
-        <translation>anglais</translation>
-    </message>
-    <message>
-        <source>French</source>
-        <comment>in: Translate to French</comment>
-        <translation>français</translation>
-    </message>
-    <message>
-        <source>Spanish</source>
-        <comment>in: Translate to Spanish</comment>
-        <translation>espagnol</translation>
-    </message>
-    <message>
-        <source>German</source>
-        <comment>in: Translate to German</comment>
-        <translation>allemand</translation>
-    </message>
-    <message>
-        <source>Italian</source>
-        <comment>in: Translate to Italian</comment>
-        <translation>italien</translation>
-    </message>
-    <message>
-        <source>Portuguese</source>
-        <comment>in: Translate to Portuguese</comment>
-        <translation>portugais</translation>
-    </message>
-    <message>
-        <source>Dutch</source>
-        <comment>in: Translate to Dutch</comment>
-        <translation>néerlandais</translation>
-    </message>
-    <message>
-        <source>Polish</source>
-        <comment>in: Translate to Polish</comment>
-        <translation>polonais</translation>
-    </message>
-    <message>
-        <source>Swedish</source>
-        <comment>in: Translate to Swedish</comment>
-        <translation>suédois</translation>
-    </message>
-    <message>
-        <source>Turkish</source>
-        <comment>in: Translate to Turkish</comment>
-        <translation>turc</translation>
-    </message>
-    <message>
-        <source>Russian</source>
-        <comment>in: Translate to Russian</comment>
-        <translation>russe</translation>
-    </message>
-    <message>
-        <source>Ukrainian</source>
-        <comment>in: Translate to Ukrainian</comment>
-        <translation>ukrainien</translation>
-    </message>
-    <message>
-        <source>Arabic</source>
-        <comment>in: Translate to Arabic</comment>
-        <translation>arabe</translation>
-    </message>
-    <message>
-        <source>Hindi</source>
-        <comment>in: Translate to Hindi</comment>
-        <translation>hindi</translation>
-    </message>
-    <message>
-        <source>Chinese</source>
-        <comment>in: Translate to Chinese</comment>
-        <translation>chinois</translation>
-    </message>
-    <message>
-        <source>Japanese</source>
-        <comment>in: Translate to Japanese</comment>
-        <translation>japonais</translation>
-    </message>
-    <message>
-        <source>Korean</source>
-        <comment>in: Translate to Korean</comment>
-        <translation>coréen</translation>
-    </message>
-    <message>
         <source>Translate Copied Text to %1</source>
         <comment>a language</comment>
         <translation>Traduire le texte copié en %1</translation>
@@ -36767,23 +36732,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Explain Copied Text</source>
         <translation>Expliquer le texte copié</translation>
-    </message>
-    <message>
-        <source>Summarize</source>
-        <translation>Résumer</translation>
-    </message>
-    <message>
-        <source>Improve</source>
-        <translation>Améliorer</translation>
-    </message>
-    <message>
-        <source>Translate to %1</source>
-        <comment>a language</comment>
-        <translation>Traduire en %1</translation>
-    </message>
-    <message>
-        <source>Explain</source>
-        <translation>Expliquer</translation>
     </message>
     <message>
         <source>There is no copied text. Copy a text, then try again.</source>
@@ -36901,6 +36849,111 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Text %1</source>
         <translation>Texte %1</translation>
+    </message>
+</context>
+<context>
+    <name>TextWords</name>
+    <message>
+        <source>English</source>
+        <comment>in: Translate to English</comment>
+        <translation>anglais</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <comment>in: Translate to French</comment>
+        <translation>français</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <comment>in: Translate to Spanish</comment>
+        <translation>espagnol</translation>
+    </message>
+    <message>
+        <source>German</source>
+        <comment>in: Translate to German</comment>
+        <translation>allemand</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <comment>in: Translate to Italian</comment>
+        <translation>italien</translation>
+    </message>
+    <message>
+        <source>Portuguese</source>
+        <comment>in: Translate to Portuguese</comment>
+        <translation>portugais</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <comment>in: Translate to Dutch</comment>
+        <translation>néerlandais</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <comment>in: Translate to Polish</comment>
+        <translation>polonais</translation>
+    </message>
+    <message>
+        <source>Swedish</source>
+        <comment>in: Translate to Swedish</comment>
+        <translation>suédois</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <comment>in: Translate to Turkish</comment>
+        <translation>turc</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <comment>in: Translate to Russian</comment>
+        <translation>russe</translation>
+    </message>
+    <message>
+        <source>Ukrainian</source>
+        <comment>in: Translate to Ukrainian</comment>
+        <translation>ukrainien</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>in: Translate to Arabic</comment>
+        <translation>arabe</translation>
+    </message>
+    <message>
+        <source>Hindi</source>
+        <comment>in: Translate to Hindi</comment>
+        <translation>hindi</translation>
+    </message>
+    <message>
+        <source>Chinese</source>
+        <comment>in: Translate to Chinese</comment>
+        <translation>chinois</translation>
+    </message>
+    <message>
+        <source>Japanese</source>
+        <comment>in: Translate to Japanese</comment>
+        <translation>japonais</translation>
+    </message>
+    <message>
+        <source>Korean</source>
+        <comment>in: Translate to Korean</comment>
+        <translation>coréen</translation>
+    </message>
+    <message>
+        <source>Summarize</source>
+        <translation>Résumer</translation>
+    </message>
+    <message>
+        <source>Improve</source>
+        <translation>Améliorer</translation>
+    </message>
+    <message>
+        <source>Translate to %1</source>
+        <comment>a language</comment>
+        <translation>Traduire en %1</translation>
+    </message>
+    <message>
+        <source>Explain</source>
+        <translation>Expliquer</translation>
     </message>
 </context>
 <context>

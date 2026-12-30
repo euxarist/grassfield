@@ -66,6 +66,11 @@ FocusScope {
         talk.contentY = Math.max(0, Math.min(current.y, talk.contentHeight - talk.height));
     }
 
+    function toPassages(): void {
+        if (passages.visible)
+            talk.contentY = Math.max(0, Math.min(passages.y, talk.contentHeight - talk.height));
+    }
+
     // The notification banners come under the panel.
     Binding {
         target: Popups
@@ -88,6 +93,11 @@ FocusScope {
 
         function onPastChanged(): void {
             Qt.callLater(root.toLast);
+        }
+
+        // What the file says about the words that are typed comes into view.
+        function onChosenQuotesChanged(): void {
+            Qt.callLater(root.toPassages);
         }
     }
 
@@ -213,6 +223,23 @@ FocusScope {
                 live: true
             }
 
+            // The passages of the file that go with the question that is typed.
+            Quotes {
+                id: passages
+                objectName: "josePassages"
+                width: said.width
+                visible: Jose.chosenQuotes.length > 0
+                title: Jose.chosenTitle
+                quotes: Jose.chosenQuotes
+
+                Button {
+                    objectName: "joseMore"
+                    visible: Jose.chosen !== null && Jose.chosen.more
+                    text: qsTr("Next Passages", "a button: shows the passages of a file that come after these for the same question")
+                    onClicked: Jose.turn++
+                }
+            }
+
             // Nobody to ask: why, and where to change it.
             Words {
                 objectName: "joseNobody"
@@ -266,7 +293,7 @@ FocusScope {
                     readonly property var entry: root.buttons[index] ?? null
 
                     objectName: "joseButton" + index
-                    text: entry === null ? "" : Jose.copied && entry.id === "copy" ? qsTr("Copied") : entry.text
+                    text: entry === null ? "" : Jose.copied && entry.id === Jose.copiedBy ? qsTr("Copied") : entry.text
                     // What Return presses while nothing is typed.
                     primary: index === 0 && !Jose.waiting && field.text.trim() === ""
                     onClicked: if (entry !== null)
@@ -291,7 +318,7 @@ FocusScope {
             Words {
                 width: parent.width - givenIcon.width - dropGiven.width - 2 * parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
-                text: Jose.given === null ? "" : qsTr("%1 (%2): %3", "the text that goes with the question; %1: where it comes from, for example Selected text; %2: how long, for example 52 words; %3: its start")
+                text: Jose.given === null ? "" : Jose.reading ? qsTr("%1: %2", "%1: the name of a file; %2: what is done with it, for example Reading the file…").arg(Jose.given.name).arg(Jose.given.start) : qsTr("%1 (%2): %3", "the text that goes with the question; %1: where it comes from, for example Selected text; %2: how long, for example 52 words; %3: its start")
                     .arg(Jose.given.name).arg(root.counted(Jose.given.words)).arg(Jose.given.start)
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap
@@ -312,6 +339,39 @@ FocusScope {
             }
         }
 
+        Words {
+            objectName: "joseGivenNote"
+            width: parent.width
+            visible: text !== ""
+            size: Tokens.typographyCalloutSize
+            lineHeight: Tokens.typographyCalloutLineHeight
+            color: Appearance.colors.textSecondary
+            // The person's own affairs, with nobody on this computer to read them.
+            text: Jose.given === null || Models.looking ? "" : !Jose.able && Jose.given.kind === "own" ? qsTr("A memo or a message goes only to a model of this computer, and there is none now. Take it away to ask something else.")
+                : Jose.chosenQuotes.length === 0 ? Jose.chosenTitle : ""
+        }
+
+        // What can be done with the whole of it, without a word to type.
+        Flow {
+            objectName: "joseCommands"
+            width: parent.width
+            visible: Jose.able && Jose.commands.length > 0 && field.text.trim() === ""
+            spacing: Tokens.spacingSm
+
+            Repeater {
+                model: Jose.commands
+
+                Button {
+                    required property var modelData
+
+                    objectName: "joseCommand_" + modelData.what
+                    text: modelData.title
+                    enabled: !Jose.waiting
+                    onClicked: Jose.command(modelData.what, modelData.to)
+                }
+            }
+        }
+
         // A selection that was there before: beside the question only when the person says so.
         Button {
             objectName: "joseOffered"
@@ -328,7 +388,7 @@ FocusScope {
             objectName: "joseField"
             width: parent.width
             acceptsReturn: true
-            enabled: Jose.able || Models.looking
+            enabled: Jose.able || Models.looking || Jose.given !== null
             maximumHeight: Tokens.joseFieldMaxHeight
             placeholderText: root.last === null ? qsTr("Ask José, or say what to do") : qsTr("Ask something else")
             accessibleName: qsTr("Ask José")
@@ -404,7 +464,7 @@ FocusScope {
                 Button {
                     objectName: "joseAsk"
                     visible: Jose.able
-                    enabled: field.text.trim() !== "" && !Jose.waiting
+                    enabled: field.text.trim() !== "" && !Jose.waiting && !Jose.reading
                     primary: enabled && (!Jose.acts || Jose.given !== null)
                     text: qsTr("Ask", "a button: puts the sentence to the model as a question")
                     onClicked: Jose.ask()
@@ -439,6 +499,48 @@ FocusScope {
         font.letterSpacing: Appearance.tracking(words.size)
         Accessible.role: Accessible.StaticText
         Accessible.name: text
+    }
+
+    component Quotes: Column {
+        id: group
+
+        property string title: ""
+        property var quotes: []
+
+        spacing: Tokens.spacingSm
+
+        Words {
+            width: parent.width
+            text: group.title
+            color: Appearance.colors.textSecondary
+        }
+
+        Repeater {
+            model: group.quotes
+
+            Column {
+                id: quote
+
+                required property var modelData
+
+                width: group.width
+                spacing: Tokens.spacingXs
+
+                Words {
+                    width: parent.width
+                    text: quote.modelData.head
+                    size: Tokens.typographyCalloutSize
+                    lineHeight: Tokens.typographyCalloutLineHeight
+                    font.weight: Tokens.typographyTitleWeight
+                    color: Appearance.colors.textSecondary
+                }
+
+                Words {
+                    width: parent.width
+                    text: quote.modelData.text
+                }
+            }
+        }
     }
 
     component Exchange: Column {
@@ -484,6 +586,15 @@ FocusScope {
             width: parent.width
             visible: text !== ""
             text: one.exchange !== null ? one.exchange.text : ""
+        }
+
+        // The passages of a file that it cites.
+        Quotes {
+            objectName: one.live ? "joseCited" : ""
+            width: parent.width
+            visible: quotes.length > 0
+            title: one.exchange?.quotesTitle ?? ""
+            quotes: one.exchange?.quotes ?? []
         }
 
         // The last one says it with its buttons, which do not scroll away (above the field).

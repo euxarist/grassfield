@@ -93,7 +93,7 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | 8c | **Réduire et reprendre** : la réponse continue, les bannières passent dessous, plein écran, plusieurs écrans | chaque cas du § 2 a son essai | construit ; plein écran et plusieurs écrans restent à voir sur une vraie session |
 | 8d | **La question de suite**, en mémoire seulement | un bouton l'efface, et la fin de la session aussi ; les questions d'avant partent avec la nouvelle, et c'est écrit | construit et essayé |
 | 9 | **Le texte sélectionné et la touche pour parler** | la liste des apps essayées est écrite, avec celles où cela ne marche pas | construit et essayé contre des outils factices (`docs/specs/jose.md` § 6) ; la liste des apps reste à faire sur une vraie session, et la relecture R12 |
-| 10 | **Fichiers, la Visionneuse, le Terminal** : interroger, résumer, expliquer une erreur, écrire une commande sans la lancer | aucune commande n'est lancée sans la personne | |
+| 10 | **Fichiers, la Visionneuse, le Terminal** : interroger, résumer, expliquer une erreur, écrire une commande sans la lancer | aucune commande n'est lancée sans la personne | construit et essayé contre des outils factices, Mémos compris (`docs/specs/jose.md` § 7) ; reste à le voir dans les vraies apps, et la relecture R12 |
 | 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle | |
 | 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête | |
 | 13 | **La réponse à voix haute** | une voix française et une anglaise, locales | |

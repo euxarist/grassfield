@@ -1,7 +1,7 @@
 # Text commands: summarize, improve, translate, explain
 
 ADR-0094 D-12 and D-13 (slices 4.1 to 4.3 and 5.3, built): `shell/search/TextCommands.js`, `TextCommands.qml`, `copied-text.sh`; `About.qml` for sections 5 and 6;
-`Passages.js`, `FileAbout.qml` and `apps/portal/src/documenttext.cpp` for section 7. They need the local model of Ask
+`Passages.js`, `FileText.qml` (the reader and the passages, which José uses too: `docs/specs/jose.md` section 7), `FileAbout.qml` and `apps/portal/src/documenttext.cpp` for section 7. They need the local model of Ask
 (`docs/specs/command-palette.md` A2) and go with it: no model, or Ask turned off in Settings › Search, and they are not offered.
 
 ## 1. Two ways in

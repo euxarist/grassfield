@@ -104,6 +104,19 @@ TestCase {
 
     // ---- MemoLogic.js ----
 
+    // Ask José… (docs/specs/jose.md section 7): about what is selected, else about the whole memo, selected so that the person sees it.
+    function test_askJose() {
+        const t = makeMemo({});
+        t.win.editor.text = "";
+        t.win.editor.insert(0, "milk, bread");
+        t.win.editor.select(0, 4);
+        t.win.askJose();
+        t.win.editor.deselect();
+        t.win.askJose();
+        compare(t.backend.askedJose, ["milk", "milk, bread"]);
+        compare(t.win.editor.selectedText, "milk, bread");
+    }
+
     function test_logicColours() {
         // Six papers drawn from the palette (owner decision Q-33), in their own order.
         compare(MemoLogic.colors, ["gold", "sage", "lichen", "lake", "earth", "light"]);

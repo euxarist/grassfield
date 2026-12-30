@@ -12,6 +12,7 @@ Menus 1.0 Menus.qml
 singleton Models 1.0 Models.qml
 Dictation 1.0 Dictation.qml
 FileAbout 1.0 FileAbout.qml
+FileText 1.0 FileText.qml
 FilesFrame 1.0 FilesFrame.qml
 Say 1.0 Say.qml
 Scripts 1.0 Scripts.qml
@@ -20,4 +21,5 @@ singleton StepWords 1.0 StepWords.qml
 Search 1.0 Search.qml
 SearchPanel 1.0 SearchPanel.qml
 TextCommands 1.0 TextCommands.qml
+singleton TextWords 1.0 TextWords.qml
 Why 1.0 Why.qml

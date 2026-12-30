@@ -5,6 +5,7 @@ import Quickshell
 import qs.jose
 import qs.search
 import qs.services
+import "search/Passages.js" as Passages
 
 // José's panel (docs/specs/jose.md, "The panel"), offscreen, at the size it has on a 1366 x 768 display (scripts/dev/test.sh: `qs -p tests/shell/jose_panel`,
 // `dev-session` marker; prints "jose-panel: PASS" or the failures). The models are said to be there, none is asked: what the panel shows of an exchange is put in Jose
@@ -124,8 +125,47 @@ ShellRoot {
             Jose.last = root.exchange({state: "failed", text: "", message: "Ollama isn’t running on this computer any more", actions: [{id: "again", text: "Try Again"}]});
         }, look: () => {
             root.check("a failure is an alert", root.named("joseMessage", null).Accessible.role === Accessible.AlertMessage);
+        }},
+        {name: "file", set: () => {
+            Jose.last = null;
+            Jose.given = {kind: "given", name: "Lease of the house.pdf", path: "/x/Lease of the house.pdf", file: root.lease(), text: "", words: 4210, start: "This lease is made between the owner and the tenant, for the house…"};
+            Jose.draft = "when is the deposit paid";
+        }, look: () => {
+            root.check("what the file says about the question is shown: " + Jose.chosenTitle, root.named("josePassages", null).visible && Jose.chosenQuotes.length > 0 && Jose.chosenQuotes[0].text.indexOf("deposit") >= 0);
+            root.check("and the panel stays on the display", panel.height + Tokens.menubarHeight <= 768);
+        }},
+        {name: "cited", set: () => {
+            Jose.draft = "";
+            Jose.last = root.exchange({asked: "When is the deposit paid?", given: {name: "Lease of the house.pdf", words: 4210, text: "", passages: {passages: []}}, text: "On the first day of the lease [1].", quotesTitle: "What the answer cites:",
+                quotes: [{head: "1 · Page 7", text: "A deposit of 1 280 € is paid on the first day, and given back within a month of the last one."}]});
+        }, look: () => {
+            root.check("the passage it cites is under the answer", root.named("joseCited", null).visible);
+            root.check("a later question does not carry its number", Jose.turns[0].answered === "On the first day of the lease.");
+        }},
+        {name: "commands", set: () => {
+            Jose.last = null;
+            Jose.given = {kind: "given", text: root.long, name: "Selected text", words: 252, start: "A lake is a large body of still water with land around it. Rain, rivers and…"};
+        }, look: () => {
+            root.check("what can be done with a text, without a word to type: " + JSON.stringify(Jose.commands), root.named("joseCommands", null).visible && root.named("joseCommand_summarize", null).visible);
+        }},
+        {name: "listening", set: () => {
+            Jose.given = null;
+            Jose.voice.phase = "listening";
+        }, look: () => {
+            root.check("the microphone is open, in words and with the line", root.named("joseVoiceLine", null).visible && root.visibleText("joseVoice").startsWith("Listening"));
         }}
     ]
+
+    // A file of thirty pages, as FileText gives it.
+    function lease(): var {
+        const pages = [];
+        for (let n = 1; n <= 30; n++)
+            pages.push(Array.from({length: 8}, (x, i) => "Clause " + n + "." + (i + 1) + " says that the party of the first part keeps the lawn, the hedge and the shed of the house in good order.").join("\n"));
+        pages[6] += "\n\nThe deposit\nA deposit of 1 280 € is paid on the first day, and given back within a month of the last one.";
+        const file = Passages.open({kind: "pdf", pages: pages, whole: true});
+        while (!Passages.read(file, 100)) {}
+        return file;
+    }
 
     function said(): Item {
         return root.named("joseLast", null);

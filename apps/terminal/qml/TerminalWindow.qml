@@ -292,6 +292,8 @@ Window {
         case "copy":
         case "copy-colors":
             return session?.hasSelection ?? false;
+        case "ask-jose":
+            return session !== null && (session.hasSelection || session.marked);
         case "select-output":
         case "previous-prompt":
         case "next-prompt":
@@ -367,6 +369,12 @@ Window {
             break;
         case "select-output":
             session.selectOutput();
+            break;
+        // About what is selected, else about what the last command said, which is selected so that the person sees it (docs/specs/jose.md section 7).
+        case "ask-jose":
+            if (!session.hasSelection)
+                session.selectOutput();
+            root.backend.askJose(session);
             break;
         case "find":
             findField.forceActiveFocus(Qt.ShortcutFocusReason);

@@ -81,6 +81,8 @@ public:
     Q_INVOKABLE static QString linkText(const QString &address);
     Q_INVOKABLE void copyText(const QString &text);
     Q_INVOKABLE bool copy(terminal::Session *session, bool styled);
+    // Ask José… about what is selected (apps/shellcall.h). He never runs anything here.
+    Q_INVOKABLE void askJose(terminal::Session *session) const;
     Q_INVOKABLE bool canPaste() const;
     // What a paste gives a program: the text, or the paths of copied files, quoted for the shell in front in `into`.
     Q_INVOKABLE QString clipboardText(terminal::Session *into = nullptr) const;
