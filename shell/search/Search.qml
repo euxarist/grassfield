@@ -1299,7 +1299,8 @@ Scope {
                 saying.start(item.title);
             return;
         case "about":
-            askAbout();
+            if (!tooSoon())
+                askAbout();
             return;
         case "ask":
             askModel(item.text, item.to, false);
@@ -1595,14 +1596,19 @@ Scope {
         return true;
     }
 
-    // When the view on top was opened, or got what it waited for.
+    // When the view on top was opened, came back, or got what it waited for.
     property double detailSince: 0
 
-    // An action that the person chose in the view, by a key or a click. What sends a text shown there to be read does nothing until it has been there for that:
-    // the second of two quick Returns, or clicks, was meant for the row, or came before the text.
-    function chooseDetailAction(id: string): void {
+    // What sends a text shown in the view to be read does nothing until it has been there for that: the second of two quick Returns, or clicks, was meant for
+    // the row, or came before the text.
+    function tooSoon(): bool {
         const shownFor = Date.now() - detailSince;
-        if (/^(send|again|explain|summarize|translate|describe)(-|$)/.test(id) && shownFor >= 0 && shownFor < Tokens.panelAlertArmMs)
+        return shownFor >= 0 && shownFor < Tokens.panelAlertArmMs;
+    }
+
+    // An action that the person chose in the view, by a key or a click.
+    function chooseDetailAction(id: string): void {
+        if (/^(ask|send|again|explain|summarize|translate|describe)(-|$)/.test(id) && tooSoon())
             return;
         runDetailAction(id);
     }
@@ -1654,6 +1660,7 @@ Scope {
         }
         const from = details.length === 1 ? fileAbout.from : "";
         showDetails(Details.pop(details));
+        detailSince = Date.now();
         if (from !== "")
             showQuestion(from);
     }

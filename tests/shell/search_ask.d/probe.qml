@@ -176,6 +176,7 @@ ShellRoot {
         about.text = "Words of the screen";
         about.shown({id: about.textId, title: "Text on the Screen", subtitle: about.place, text: about.text, message: "", actions: about.actions()});
         search.setQuery(root.long);
+        search.detailSince = 0; // the text was read
         search.activate(search.items.find(i => i.kind === "about"), false);
         check("a long question about the screen is shown whole first: " + JSON.stringify(search.detail), search.detail.text === root.long && ids() === "send");
         turned("socat", () => {

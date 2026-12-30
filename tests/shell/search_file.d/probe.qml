@@ -77,6 +77,7 @@ ShellRoot {
             search.runAction("ask");
             check("Search stays, its field empty, and says that it reads", search.open && search.query === "" && search.askingFile && search.details.length === 1 && search.detail.title === name && search.detail.subtitle === place
                 && search.detail.state === "waiting" && search.detail.message === "Reading the file…" && ids() === "");
+            search.detailSince = 0; // as after a long wait
             when(name + " read", () => search.detail !== null && search.detail.state !== "waiting", then);
         });
     }
@@ -101,11 +102,21 @@ ShellRoot {
             && search.detail.quotesTitle === "The whole file goes with your question. Nothing is sent before you ask." && ids() === "summarize explain" && search.question === null);
         search.chooseDetailAction("summarize");
         check("a Return that was on its way sends nothing: the text has just come", search.question === null && search.details.length === 1);
+        search.setQuery("how much is the rent");
+        search.chooseDetailAction("ask");
+        search.activateSelected(false);
+        check("nor does a question that was typed while it was read, by its button or its row", ids() === "ask" && search.question === null && search.details.length === 1);
+        search.setQuery("");
         check("one row, not chosen", search.items.length === 1 && search.items[0].title === "Type a question about this file" && search.items[0].subtitle === place && search.selected === -1);
         search.setQuery("how much is the rent");
         check("the question is the row, and what Return does", search.items.length === 1 && search.items[0].title === "how much is the rent" && search.selected === 0 && ids() === "ask"
             && search.detail.quotesTitle === "The whole file goes with the question:" && search.detail.quotes[0].text === rent);
         check("typing sends nothing", search.question === null);
+        const from = Date.now();
+        when("the time to read", () => Date.now() - from > Tokens.panelAlertArmMs + 50, asked);
+    }
+
+    function asked(): void {
         search.activateSelected(false);
         check("the answer covers it", search.details.length === 2 && search.detail.id === "file-answer" && search.detail.title === "how much is the rent" && search.detail.subtitle === place && ids() === "stop" && search.detail.quotes.length === 0);
         when("the answer", () => search.detail.state !== "waiting", () => {
@@ -115,6 +126,8 @@ ShellRoot {
             check("Escape: back to the file", search.detail.id === "file" && search.query === "how much is the rent");
             search.leaveDetail();
             check("Escape: the question goes", search.query === "" && search.askingFile && ids() === "summarize explain");
+            search.chooseDetailAction("summarize");
+            check("what comes back is there to be read too", search.question === null && search.details.length === 1);
             const from = Date.now();
             when("the time to read", () => Date.now() - from > Tokens.panelAlertArmMs + 50, () => {
                 search.chooseDetailAction("summarize");
