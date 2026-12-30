@@ -30415,6 +30415,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un autre compte de cet ordinateur, ou un conteneur, fait fonctionner Ollama. La Recherche n’interroge que le vôtre ou celui du système.</translation>
     </message>
     <message>
+        <source>The local models of Omarchy are running, but José can’t use them yet.</source>
+        <translation>Les modèles locaux d’Omarchy tournent, mais José ne peut pas encore les utiliser.</translation>
+    </message>
+    <message>
         <source>Copied</source>
         <translation>Copié</translation>
     </message>

@@ -86,7 +86,7 @@ if python3 -I - "$tmp/seen" "$tmp/answers.json" shell/search/Say.js <<'PY'; then
 import json, re, sys
 seen = open(sys.argv[1], encoding="utf-8").read().splitlines()
 bodies = [json.loads(line) for line in seen if line != "closed"]
-says = [b for b in bodies if "system" in b]
+says = [b for b in bodies if "format" in b]
 known = set(json.load(open(sys.argv[2], encoding="utf-8"))) | {"never answered"}
 start = re.search(r"INSTRUCTIONS = `([^$]*)", open(sys.argv[3], encoding="utf-8").read()).group(1)
 problems = []
@@ -98,7 +98,8 @@ if not says[0]["system"].startswith(start) or says[0]["model"] != "qwen3.5:4b" o
     problems.append("not the request of Say.js")
 if re.search("papaya|a1|a2|/home|org[.]test", json.dumps([{k: v for k, v in b.items()} for b in says]), re.I):
     problems.append("something of this computer is in it")
-if [b for b in bodies if "system" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "stream": True, "truncate": False, "shift": False, "think": False}]:
+brief = next(l for l in open("shell/search/LocalModel.js", encoding="utf-8") if l.startswith("const BRIEF = ")).split('"')[1]
+if [b for b in bodies if "format" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "system": brief, "stream": True, "truncate": False, "shift": False, "think": False}]:
     problems.append("a question asked by itself")
 if seen.count("closed") != 1:
     problems.append("Stop did not close the connection")

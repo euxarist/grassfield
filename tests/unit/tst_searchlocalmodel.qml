@@ -552,6 +552,58 @@ TestCase {
         compare(LocalModel.askFailure("request (15204 tokens) exceeds the available context size (512 tokens), try increasing it"), "room");
     }
 
+    // The model stays loaded with the room it was given: a question right after a long text keeps it, a later one does not (audit IA-08).
+    function test_askKeepsTheRoomLoaded() {
+        const d = detector();
+        detectNow(d);
+        const ask = r => {
+            d.ask(Object.assign({model: "llama3.2:3b", text: "t", quick: true}, r), {piece: () => {}, end: () => {}});
+            const s = streams[streams.length - 1];
+            s.line(JSON.stringify({response: "x", done: true}));
+            return JSON.parse(s.input).options;
+        };
+        compare(ask({room: 8192}), {num_ctx: 8192});
+        compare(ask({}), {num_ctx: 8192});
+        compare(ask({room: 4096}), {num_ctx: 8192}, "less is needed: nothing is loaded again");
+        compare(ask({room: 16384}), {num_ctx: 16384});
+        compare(ask({body: JSON.stringify({model: "llama3.2:3b", prompt: "t", options: {seed: 1}})}), {seed: 1, num_ctx: 16384}, "a request of another form too");
+        clock += LocalModel.LOADED_MS;
+        compare(ask({}), undefined, "Ollama let it go");
+    }
+
+    // The fixed instruction goes with a question of the person's, and with nothing else (Q-181).
+    function test_askBrief() {
+        const plain = JSON.parse(LocalModel.askBody({model: "m", text: "t"}, 0));
+        verify(!("system" in plain));
+        compare(JSON.parse(LocalModel.askBody({model: "m", text: "t", brief: true}, 0)).system, LocalModel.BRIEF);
+    }
+
+    // What was said before goes with the question, in its order, to the other path (ADR-0113 D-3).
+    function test_askFollows() {
+        const d = detector();
+        detectNow(d);
+        let text = "";
+        const ends = [];
+        d.ask({model: "llama3.2:3b", text: "and there?", quick: true, brief: true, turns: [{asked: "a", answered: "b"}]}, {piece: t => text += t, end: why => ends.push(why)});
+        const argv = streams[0].argv;
+        compare(argv[argv.length - 1], "http://127.0.0.1:11434/api/chat");
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", messages: [{role: "system", content: LocalModel.BRIEF}, {role: "user", content: "a"}, {role: "assistant", content: "b"},
+            {role: "user", content: "and there?"}], stream: true, truncate: false, shift: false, think: false});
+        streams[0].line(JSON.stringify({message: {role: "assistant", content: "yes"}, done: false}));
+        streams[0].line(JSON.stringify({message: {role: "assistant", content: ""}, done: true}));
+        compare(text, "yes");
+        compare(ends, ["done"]);
+        compare(LocalModel.askCommand("http://127.0.0.1:11434", "/api/pull"), null, "these two paths, and no other");
+    }
+
+    // Omarchy's own models are seen, and only a program of the person's counts (audit IA-10).
+    function test_omarchyServes() {
+        const at = (port, uid) => ({tcp: head + row("0100007F:" + port.toString(16).toUpperCase(), "0A", uid), tcp6: head, uid: 1000});
+        verify(LocalModel.omarchyServes(at(11435, 1000)));
+        verify(!LocalModel.omarchyServes(at(11435, 1001)));
+        verify(!LocalModel.omarchyServes(at(11434, 1000)));
+    }
+
     function test_askChecksTheListenerAgain() {
         const reads = () => identityReads;
         let a = asked("llama3.2:3b", "hi", () => identity = {tcp: head + row(v4Loop, "0A", 1001), tcp6: head, passwd: passwd, uid: 1000});

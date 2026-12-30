@@ -59,7 +59,9 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
 - **The account's folder is the real one and can be written**, because the agent renews its sign-in there by replacing a file, under a lock that the person's
   other agents share. With the file shown alone, Codex asked for a renewal 23 times and could not keep one, which can sign the person out.
 - **The environment is chosen, not inherited:** a home folder that does not hold the person's name, a fixed PATH, the language. `CLAUDE_CONFIG_DIR` and
-  `CODEX_HOME` say which folder of the account is shown. `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and the like do not pass: they would change who pays or who receives.
+  `CODEX_HOME` say which folder of the account is shown; without them, Omarchy does when an account was chosen in its panel (`omarchy-agent-account-home`, audit IA-05). Only a
+  folder of its own accounts is taken (`~/.local/state/omarchy/agents/accounts/`, the person's, closed to others). One that is chosen and cannot be found ends the question: no other account is used in its place.
+  Settings then names it after Codex's own words: "ChatGPT · work". `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and the like do not pass: they would change who pays or who receives.
 - **Claude Code's options:** `-p --restricted --tools "" --strict-mcp-config --no-session-persistence --disable-slash-commands`. No tool, no server, no hook, no
   settings nor instructions of the person or of a project, nothing kept.
 - **Codex's options:** `exec --ephemeral --ignore-user-config --ignore-rules --sandbox read-only --web-search disabled --no-subagents --no-read-memories`; 23

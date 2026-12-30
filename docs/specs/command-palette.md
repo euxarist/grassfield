@@ -343,7 +343,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
-  typing therefore never sends anything: ↓ then Return does, or a click.
+  typing therefore never sends anything: ↑ then Return does (Ask is the last row, and ↑ from the first one goes to the last), or a click.
 - **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when Search opened over a window
   (the targeted paste of ADR-0034, after Search closed), and Try Again when it did not end by itself. What came before a stop or a
   failure is kept. Under a whole answer: "A model can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
@@ -352,7 +352,9 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
 - **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
   kept: the question and its answer go with the view.
-- **What is sent:** the model's name, the text, and `think: false` (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
+- **What is sent:** the model's name, the text, `think: false`, and one fixed instruction, `LocalModel.js` `BRIEF`: answer briefly, in the language of the question, in plain text (Q-181, ADR-0113 D-12; measured on
+  "C'est quoi un lac ?": 42 tokens in 8 s with it, 332 in a minute without). Say's request is another one, with its closed list. No date, language, name, file, window or clipboard is added.
+- **The model stays loaded with its room.** After a text that needed 8,192 tokens of room, the next question asks for as much for 4 min 30: another room would load the model again (2.9 s, audit IA-08).
   `think: false` is Ollama's option for a model that reasons before it answers: it answers at once. Left out, such a model kept the person waiting without a word, 217 s for "what
   is a lake?" on four cores (`docs/testing/ai-fluidity-audit-2026-12-30.md`, IA-01). A model that never reasons takes the option too; one that reasons all the same is waited for.
 - **Settings > Search > José** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model

@@ -215,7 +215,7 @@ ShellRoot {
 
     function offered(): void {
         check("the local model, not the cloud one", search.localModel.model === "test:1b");
-        check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b","other":false,"by":""}');
+        check("Settings hears which models: " + search.ipc.localModels(), search.ipc.localModels() === '{"state":"present","models":[{"name":"test:1b","size":2000000000,"say":false},{"name":"vision:1b","size":2000000000,"say":false}],"sayWith":"qwen3.5:4b","other":false,"omarchy":false,"by":""}');
         const row = root.rows[0];
         check("the row joins the results", root.rows.length === 1 && row.kind === "ask" && row.title === "zqx lake");
         check("the row says where it goes", row.subtitle.startsWith("On this computer") && row.subtitle.indexOf("test:1b") >= 0);
@@ -306,7 +306,7 @@ ShellRoot {
         search.localModel.enabled = false;
         search.setQuery("zqx off");
         check("turned off: no row", root.rows.length === 0);
-        check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b","other":false,"by":""}');
+        check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b","other":false,"omarchy":false,"by":""}');
         finish();
     }
 

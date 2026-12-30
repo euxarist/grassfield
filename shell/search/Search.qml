@@ -1931,7 +1931,7 @@ Scope {
         askedTo = to;
         askedThen = null;
         // `quick`: a model that reasons first would leave the person without a word, for minutes on a computer without a graphics card.
-        putQuestion({text: text, quick: true, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
+        putQuestion({text: text, quick: true, brief: true, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
     }
 
     // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer, or its text alone to `request.service`; its answer goes to the

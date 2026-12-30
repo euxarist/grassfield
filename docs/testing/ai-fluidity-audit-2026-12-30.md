@@ -8,7 +8,7 @@
 | **Périmètre** | Demander, Dire, Agir, Pourquoi, les commandes de texte, l'écran, les fichiers, Garder, la dictée, Agent Usage, les réglages |
 | **Référentiel** | Cahier § 6.15, ADR-0094, `docs/specs/command-palette.md` § 3.8, `say.md`, `ask-services.md`, `act.md`, `text-commands.md` ; Omarchy 4.6.3 |
 | **Statut** | Constat et recommandation. Aucun code n'est modifié. |
-| **Suites** | IA-02 corrigé ensuite, pour la touche, Réglages et le collage de Hex ; restent l'essai avec un micro et la garde de Retour pour Superwhisper. Corrigés le même jour, après l'audit : IA-01, IA-03 et IA-04 (`tests/shell/search_ask.sh`, `search_explain.sh`, `search_say.sh`). La décision Q-174 ouvre la suite, après la 1.0 (`docs/release/1.0-plan.md` § 5). Le reste est ouvert. |
+| **Suites** | IA-02 corrigé ensuite, pour la touche, Réglages et le collage de Hex ; restent l'essai avec un micro et la garde de Retour pour Superwhisper. Corrigés le même jour, après l'audit : IA-01, IA-03 et IA-04 (`tests/shell/search_ask.sh`, `search_explain.sh`, `search_say.sh`). IA-05, IA-07 (Q-181), IA-08, IA-09 et la phrase d'IA-10 aussi (`ask_agent.sh`, `tst_searchlocalmodel`) ; IA-05 n'est pas essayé avec un vrai compte. La suite est le lot 14 (Q-176, `docs/release/jose-plan.md`). |
 
 ## 1. Verdict
 

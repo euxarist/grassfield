@@ -18,7 +18,7 @@ SettingsPage {
     // Asks the shell for the models (backend.h askShellForModels); null in a test that does not need them.
     property var backend: null
 
-    // The models Search can ask: {state, models: [{name, size, say}], sayWith, other, by} as the shell says it (LocalModel.qml `summary`); state ""
+    // The models Search can ask: {state, models: [{name, size, say}], sayWith, other, omarchy, by} as the shell says it (LocalModel.qml `summary`); state ""
     // while it has not answered, or when no shell can be asked.
     property var found: ({state: "", models: [], sayWith: "", other: false, by: ""})
     // Ollama's program is on this computer.
@@ -333,12 +333,12 @@ SettingsPage {
         SettingsRow {
             visible: root.missing !== ""
             title: qsTr("No model found")
-            subtitle: ({
+            subtitle: (({
                     program: qsTr("Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1"),
                     running: qsTr("Ollama isn’t running. To start it, now and with the computer, paste this line in a terminal: %1"),
                     model: qsTr("Ollama has no model that runs on this computer. To get one, of a few gigabytes, paste this line in a terminal: %1"),
                     other: qsTr("Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.")
-                })[root.missing]?.replace("%1", root.remedy) ?? ""
+                })[root.missing] ?? "").replace("%1", root.remedy) + (root.found.omarchy === true ? " " + qsTr("The local models of Omarchy are running, but José can’t use them yet.") : "")
 
             Button {
                 visible: root.remedy !== ""
