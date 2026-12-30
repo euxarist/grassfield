@@ -375,9 +375,10 @@ package_grassfield-desktop() {
   # ghostty-terminfo: the description of the terminal its programs look up (TERM=xterm-ghostty). ghostty-shell-integration: the scripts
   # that tell it where prompts, commands and folders are; the bash and zsh ones are GPL-3.0-or-later, run by the person's
   # shell from their own package, never copied here. Not on Omarchy.
+  # zlib: Grassfield Passwords packs the KeePass file shared between devices with it (ADR-0120); there with qt6-base, declared because our binary links it.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice karchive kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs 'libghostty-vt>=1' 'libghostty-vt<2' ghostty-terminfo ghostty-shell-integration libei libxkbcommon sshfs bluez-obex restic libical)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice karchive kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs 'libghostty-vt>=1' 'libghostty-vt<2' ghostty-terminfo ghostty-shell-integration libei libxkbcommon sshfs bluez-obex restic libical zlib)
   # restic (owner decision Q-129, ADR-0104): the backups of the home folder; run by grassfield-backup only.
   # libical (owner decision Q-174, ADR-0113): the rules that repeat an event, linked by grassfield-agenda only; already there with bluez-obex.
   # No bound on its version: with another soname the agenda shows nothing until it is built again, and nothing else is touched.
@@ -691,10 +692,12 @@ package_grassfield-desktop() {
   # Grassfield Messages (ADR-0103 lot C6; no service of its own, it talks to grassfield-connect).
   DESTDIR="$pkgdir" cmake --install "$srcdir/messages-build"
   DESTDIR="$pkgdir" cmake --install "$srcdir/phone-build"
-  # Grassfield Passwords (ADR-0114; SECURITY REVIEW, R12; no root part, no service): its polkit action runs nothing, it asks the person to confirm
-  # that it is them before a password shows.
+  # Grassfield Passwords (ADR-0114, ADR-0120; SECURITY REVIEW, R12; no root part): its polkit actions run nothing, they ask the person to confirm
+  # that it is them before a password shows. The three units of its synchronisation, which nothing enables but the person in the app.
   DESTDIR="$pkgdir" cmake --install "$srcdir/passwords-build"
   install -Dm644 "$root/packaging/passwords/org.grassfield.passwords.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.passwords.policy"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user/" "$root/packaging/systemd/grassfield-passwords-sync.service" \
+    "$root/packaging/systemd/grassfield-passwords-sync.timer" "$root/packaging/systemd/grassfield-passwords-sync.path"
   # Passkeys (ADR-0117; SECURITY REVIEW, R12): /usr/bin/grassfield-passkeys and its user unit, off until the person turns it on; its window; the
   # broker, a system service without a right of its own that systemd starts for one connection (its socket is systemd's, and waits on every
   # machine: nothing runs behind it before); the polkit action that proves the person is there.

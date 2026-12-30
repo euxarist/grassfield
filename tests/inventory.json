@@ -1384,6 +1384,7 @@
  {"path": "tests/unit/passkeys/tst_session.cpp", "layer": "logic"},
  {"path": "tests/unit/tst_passkeyalert.qml", "layer": "headless"},
  {"path": "tests/integration/passkeys.sh", "layer": "logic", "runner": "test.sh"},
- {"path": "tests/ci/passkeys_off.py", "layer": "data"}
+ {"path": "tests/ci/passkeys_off.py", "layer": "data"},
+ {"path": "tests/ci/passwords_sync_off.py", "layer": "data"}
 ]
 }
