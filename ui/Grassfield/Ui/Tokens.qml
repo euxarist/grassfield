@@ -2240,6 +2240,8 @@ QtObject {
     readonly property int widgetWeatherHourSymbolSize: 16
     // the location glyph before the place at the foot of the Weather widget when wttr.in found the place from the IP address: as tall as the caption line it stands in (typography.captionSize 11) (UI audit 2026-12-09, 5.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetWeatherArrowSize: 11
+    // the large System widget lists this many disks under the processor and the memory, the system's first: a computer with a separate home shows both, and the network and the uptime still fit under them [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetSystemDisks: 2
     // the medium Weather widget's list of forecast slots right of the current weather: five rows of wttr.in's three-hour slots fill the tile's inner height (164 less two 16 paddings) at about the body line and a half each (UI audit 2026-12-09, 5.3); the sampler keeps as many [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherHours: 5
     // ADR-0045 OC-14: the weather is fetched again every 30 minutes while a Weather widget is placed and shown [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
@@ -4423,6 +4425,8 @@ QtObject {
     readonly property int statsProcessRows: 9
     // the System Stats popover's process list is measured over this many seconds (top's delay), and only while the popover is open [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int statsProcessSeconds: 2
+    // a large System widget reads the disks' space and the uptime once in this many seconds: neither moves faster, and a widget stays on screen all day (P1) [ref: docs/cahier-des-charges.md; docs/specs/widgets.md; ADR-0106]
+    readonly property int statsSpaceSeconds: 60
     // the line of a System Stats graph, px: the stroke of the Grassfield line glyphs (tiling.glyphStroke, files.viewGlyphStroke), so the bar graph reads as one more status glyph at menubar.iconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property real statsGraphStroke: 1.5
     // the full height of a System Stats rate graph (network, disks) is at least this many bytes per second, 100 KB/s: an idle link or disk draws a flat floor instead of magnifying its background noise into peaks [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]

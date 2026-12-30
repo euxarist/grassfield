@@ -4837,6 +4837,10 @@
         <translation>Pas de batterie</translation>
     </message>
     <message>
+        <source>Low Power Mode</source>
+        <translation>Mode économie d’énergie</translation>
+    </message>
+    <message>
         <source>Power Adapter</source>
         <translation>Adaptateur secteur</translation>
     </message>
@@ -36423,6 +36427,46 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Système</translation>
     </message>
     <message>
+        <source>%1 TB</source>
+        <translation>%1&#xa0;To</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1&#xa0;Go</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1&#xa0;Mo</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1&#xa0;ko</translation>
+    </message>
+    <message>
+        <source>Storage</source>
+        <translation>Stockage</translation>
+    </message>
+    <message>
+        <source>%1 free of %2</source>
+        <comment>a disk</comment>
+        <translation>%1 libres sur %2</translation>
+    </message>
+    <message>
+        <source>Up %1 h %2 min</source>
+        <translation>Allumé depuis %1&#xa0;h %2&#xa0;min</translation>
+    </message>
+    <message>
+        <source>Up 1 day, %1 h</source>
+        <translation>Allumé depuis 1 jour et %1&#xa0;h</translation>
+    </message>
+    <message numerus="yes">
+        <source>Up %n days, %1 h</source>
+        <translation>
+            <numerusform>Allumé depuis %n jour et %1&#xa0;h</numerusform>
+            <numerusform>Allumé depuis %n jours et %1&#xa0;h</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
@@ -37113,6 +37157,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Yesterday</source>
         <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Late, yesterday</source>
+        <comment>a task</comment>
+        <translation>En retard, hier</translation>
     </message>
     <message>
         <source>first</source>

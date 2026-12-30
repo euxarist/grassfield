@@ -397,6 +397,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 ### 6.12 Bureau et widgets
 - Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.
 - Les widgets sont en Brume (classe panneau), en trois tailles.
+- Un widget répond là où il est (Q-174) : les tâches se cochent, le calendrier ouvre un jour, la batterie allume le mode économie d’énergie, la météo passe des heures aux jours suivants, le système en grande taille montre aussi le stockage et mène à Activité (R-6.19.9).
 - Les widgets tiers ne sont pas dans la v1.
 
 ### 6.13 Fichiers et Regard

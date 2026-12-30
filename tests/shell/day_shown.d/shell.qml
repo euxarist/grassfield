@@ -76,6 +76,8 @@ ShellRoot {
                 root.again();
             else if (root.part === "agenda")
                 root.agenda();
+            else if (root.part === "widgets")
+                root.widgets();
             else if (root.part === "day" && Tasks.loaded && Day.loaded)
                 root.day();
             if (root.step > 40) {
@@ -87,6 +89,54 @@ ShellRoot {
     function end(): void {
         console.info("part done");
         Qt.quit();
+    }
+
+    // ---- the widgets that answer where they are: Weather, System, Battery ----
+    property var tiles: ({})
+    function widgets(): void {
+        switch (root.turn++) {
+        case 0: {
+            const half = {c: 14, f: 57};
+            const day = date => ({date: date, code: 113, high: {c: 15, f: 59}, low: {c: 6, f: 43}});
+            root.tiles = {weather: root.host("weather", "medium"), system: root.host("system", "large"), battery: root.host("battery", "medium")};
+            WeatherSampler.report = {current: {code: 113, night: false, tempC: 14, tempF: 57}, high: half, low: {c: 7, f: 45}, area: "Yaoundé",
+                hours: [{minutes: 720, code: 113, night: false, c: 14, f: 57}], days: [day("2026-12-31"), day("2027-01-01")]};
+            return;
+        }
+        case 1: {
+            const tile = root.tiles.weather, w = tile.widget;
+            root.same("Weather shows the hours first", [root.named(w, "weatherSlots").visible, root.named(w, "weatherDaysBeside").visible], [true, false]);
+            root.check("a click on it does something", tile.opens && tile.opensByKey);
+            w.openRequested();
+            root.same("then the next days in their place, said too", [root.named(w, "weatherSlots").visible, root.named(w, "weatherDaysBeside").visible, w.Accessible.name.indexOf("Tomorrow") > 0], [false, true, true]);
+            w.openRequested();
+            root.check("and the hours again", root.named(w, "weatherSlots").visible && !root.named(w, "weatherDaysBeside").visible);
+            w.openRequested();
+            tile.entry = {uid: "t", id: "weather", size: "large"};
+            root.check("large has both, and a click there does nothing", root.named(w, "weatherSlots").visible && root.named(w, "weatherDays").visible && !root.named(w, "weatherDaysBeside").visible && !tile.opens);
+            tile.entry = {uid: "t", id: "weather", size: "small"};
+            root.check("nor on a small one", !tile.opens);
+            return;
+        }
+        case 4: {
+            const w = root.tiles.system.widget;
+            root.same("the large System widget asks for the disks", [SystemSampler.users, SystemSampler.spaceUsers], [1, 1]);
+            root.check("the time since the start is said", StatsSampler.uptimeSeconds > 60 && /^Up /.test(w.upText));
+            root.check("and no program of the popover runs for it", StatsSampler.detailUsers === 0 && StatsSampler.topProcesses.length === 0 && StatsSampler.loadAverage.length === 0);
+            root.same("a disk is named by its place", [w.diskName("/"), w.diskName("/home"), w.diskName("/run/media/ewa/Photos")], ["Storage", "home", "Photos"]);
+            root.same("what is free is said in words", w.freeText({mount: "/", size: 512e9, used: 300e9, free: 212e9}), "212 GB free of 512 GB");
+            root.tiles.system.entry = {uid: "t", id: "system", size: "medium"};
+            root.same("medium asks for them no more", [SystemSampler.users, SystemSampler.spaceUsers, StatsSampler.uptimeSeconds], [1, 0, 0]);
+            // No battery here: nothing to turn on, nowhere to go.
+            const b = root.tiles.battery;
+            root.check("without a battery the widget has no switch and leads nowhere", b.widget.present || (!root.named(b.widget, "batteryLowPower").visible && !b.opensByKey));
+            root.tiles.system.destroy();
+            return;
+        }
+        case 5:
+            root.same("the last one gone, nothing is read", [SystemSampler.users, StatsSampler.sampling], [0, false]);
+            root.end();
+        }
     }
 
     // ---- the tasks ----

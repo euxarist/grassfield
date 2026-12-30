@@ -14,10 +14,10 @@ const PERMISSIONS = ["media", "battery", "system", "weather", "agenda", "tasks"]
 const MANIFESTS = [
     {id: "clock", name: "Clock", version: "1.0.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: []},
     {id: "calendar", name: "Calendar", version: "1.1.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["agenda", "tasks"]},
-    {id: "battery", name: "Battery", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["battery"]},
+    {id: "battery", name: "Battery", version: "1.1.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["battery"]},
     {id: "nowplaying", name: "Now Playing", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["media"]},
-    {id: "system", name: "System", version: "1.0.0", sizes: ["small", "medium"], contract: CONTRACT, permissions: ["system"]},
-    {id: "weather", name: "Weather", version: "1.1.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["weather"]},
+    {id: "system", name: "System", version: "1.1.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["system"]},
+    {id: "weather", name: "Weather", version: "1.2.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["weather"]},
     {id: "tasks", name: "Tasks", version: "1.0.0", sizes: ["small", "medium", "large"], contract: CONTRACT, permissions: ["tasks"]}
 ];
 

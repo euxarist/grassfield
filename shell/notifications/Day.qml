@@ -131,7 +131,7 @@ Singleton {
         if (events.length > 0)
             parts.push(qsTr("Agenda") + "\n" + events.map(e => qsTr("%1: %2", "the hours of an event; its title").arg(Agenda.hoursText(e)).arg([Agenda.titleOf(e), e.place].filter(w => w !== "").join(", "))).join("\n"));
         if (Tasks.open.length > 0)
-            parts.push(qsTr("Tasks") + "\n" + Tasks.open.slice(0, Tokens.dayTasksInText).map(t => [t.text, Tasks.late(t) ? qsTranslate("Tasks", "Late, %1", "a task; its day").arg(Tasks.dayText(t.day)) : Tasks.dayText(t.day)].filter(w => w !== "").join(", ")).join("\n"));
+            parts.push(qsTr("Tasks") + "\n" + Tasks.open.slice(0, Tokens.dayTasksInText).map(t => [t.text, Tasks.late(t) ? Tasks.lateText(t) : Tasks.dayText(t.day)].filter(w => w !== "").join(", ")).join("\n"));
         if (root.recent.length > 0)
             parts.push(qsTr("Opened Last") + "\n" + root.recent.map(d => root.fileName(d.path)).join("\n"));
         return parts.join("\n\n");

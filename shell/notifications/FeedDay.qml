@@ -158,6 +158,7 @@ Item {
             width: parent.width
             visible: root.open
             text: Day.summary
+            bottomPadding: Tokens.spacingXs
         }
 
         Item {

@@ -51,6 +51,10 @@ Singleton {
         return away === 0 ? qsTr("Today") : away === 1 ? qsTr("Tomorrow") : away === -1 ? qsTr("Yesterday") : away > 1 && away < 7 ? Qt.locale().toString(date, "dddd")
             : Qt.locale().toString(date, date.getFullYear() === clock.date.getFullYear() ? "d MMMM" : "d MMMM yyyy");
     }
+    // A late task's day: "Late, yesterday", "Late, 12 December".
+    function lateText(task: var): string {
+        return Logic.between(root.today, task.day) === -1 ? qsTr("Late, yesterday", "a task") : qsTr("Late, %1", "a task; its day").arg(root.dayText(task.day));
+    }
     // What Search and the editor say of what was typed: "Today, first".
     function askedText(asked: var): string {
         return [root.dayText(asked.day), asked.first ? qsTr("first", "a task that comes before the others") : ""].filter(w => w !== "").join(", ");

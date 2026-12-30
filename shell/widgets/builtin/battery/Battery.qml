@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.widgets
+import qs.services as Services
 import QtQuick
 import QtQuick.Shapes
 import Quickshell.Services.UPower
@@ -7,6 +8,7 @@ import Grassfield.Ui
 
 // Battery widget: charge ring and state from UPower (small: ring; medium: ring, state and time), in the words the menu bar,
 // Quick Settings and Settings use (BatteryLogic: one wording, one duration, the shared low threshold).
+// Medium also turns Low Power Mode on and off (R-6.19.9); a click anywhere else, or Return, opens Settings > Battery.
 // Honest when the machine has no battery: "No Battery".
 WidgetBase {
     id: root
@@ -28,6 +30,26 @@ WidgetBase {
         return low !== "" ? low : BatteryLogic.stateWord(root.status.kind, UPower.onBattery);
     }
     readonly property string timeText: present ? BatteryLogic.timeText(root.status.kind, root.status.time) : ""
+    // The power that goes into the battery while it charges ("45 W", Q-173), beside the time that is left.
+    readonly property string powerText: present ? BatteryLogic.chargePower(root.powerState, device.changeRate) : ""
+
+    // The host's own click would also answer one on the switch: the tile takes it below, under the switch.
+    opensByKey: root.present
+    onOpenRequested: {
+        if (!root.devSession)
+            Services.SettingsApp.openSection("battery");
+    }
+
+    Item {
+        anchors.fill: parent
+
+        TapHandler {
+            enabled: root.opensByKey && !root.preview
+            acceptedButtons: Qt.LeftButton
+            gesturePolicy: TapHandler.DragThreshold
+            onTapped: root.openRequested()
+        }
+    }
 
     Accessible.role: Accessible.StaticText
     Accessible.name: present ? BatteryLogic.spoken(root.percent, root.powerState, device.timeToEmpty, device.timeToFull, UPower.onBattery, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent) : qsTr("No Battery")
@@ -127,9 +149,42 @@ WidgetBase {
 
         WidgetLabel {
             width: parent.width
-            visible: root.timeText !== ""
-            text: root.timeText
+            visible: text !== ""
+            text: [root.timeText, root.powerText].filter(t => t !== "").join(" · ")
             color: Appearance.colors.textSecondary
+        }
+
+        Item {
+            visible: root.present
+            width: parent.width
+            height: Math.max(lowPowerLabel.height, lowPower.height)
+
+            WidgetLabel {
+                id: lowPowerLabel
+
+                anchors.left: parent.left
+                anchors.right: lowPower.left
+                anchors.rightMargin: Tokens.spacingSm
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Low Power Mode")
+                size: Tokens.typographyCalloutSize
+                // French "Mode économie d’énergie" takes two lines.
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                Accessible.ignored: true
+            }
+
+            Toggle {
+                id: lowPower
+
+                objectName: "batteryLowPower"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                enabled: !root.preview
+                checked: Services.Battery.lowPower
+                accessibleName: lowPowerLabel.text
+                onToggled: Services.Battery.setLowPower(!Services.Battery.lowPower)
+            }
         }
     }
 }

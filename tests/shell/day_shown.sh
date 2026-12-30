@@ -45,6 +45,7 @@ run tasks
 [[ $(stat -c %a "$tmp/state/tasks.json") == 600 ]]; check "the tasks' file is the person's alone" $?
 grep -q '"text":"Call Ewa"' "$tmp/state/tasks.json"; check "the file holds what was added" $?
 run again
+run widgets
 run agenda
 [[ $(grep -c "^events --from $(date +%Y-%m)-01" "$tmp/said") == 2 ]]; check "this month is asked for once, and once more when the accounts were read again" $?
 echo "Stand-up" >"$tmp/title"

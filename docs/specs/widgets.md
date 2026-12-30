@@ -44,6 +44,11 @@ Built-in widgets may additionally read the shell services they declared a permis
 - `editorRequested(kind, subject, x, y)`: the widget asks its host for a popover at that point, because the desktop's layer never takes the keyboard. `WidgetEditor.qml` makes it, on the desktop
   in the widget menu's window, in the Feed in the panel: `location` (Weather's Edit Location…), `task` ({task, day}: `TaskEditor.qml`), `tasks` and `day` (`TaskSheet.qml`: every task, or a day with its events
   and its tasks, and a field that adds one). Esc or a click outside closes it. None opens while the session is locked.
+- Battery (medium): a switch for Low Power Mode, the one of Quick Settings and the battery's menu (`Battery.setLowPower`). A click anywhere else on the tile, or Return,
+  opens Settings › Battery; under the state, the time that is left and the power that goes in while it charges ("1 h 10 min left · 45 W").
+- Weather (medium): a click, or Return, puts the next days in the place of the hours; the next one brings the hours back. Large already shows both.
+- System: a click, or Return, opens Activity. Large (1.1.0) adds the first `widget.systemDisks` disks (the system's first: its name, what is free of it, a bar) and the time
+  since the start. The disks and the uptime are read once in `stats.spaceSeconds`, only while a large one is on screen (`StatsSampler.spaceUsers`).
 - A widget keeps no state of its own: the tasks are the shell's (`Tasks`), the events the agenda's (`Agenda`).
 - A gallery preview does nothing and reads nothing new.
 

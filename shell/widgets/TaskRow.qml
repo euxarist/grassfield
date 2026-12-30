@@ -16,7 +16,7 @@ Item {
     property bool showDay: true
     property bool acts: true
     readonly property string words: root.item !== null ? root.item.text : ""
-    readonly property string when: root.item === null || root.done || !root.showDay ? "" : root.late ? qsTranslate("Tasks", "Late, %1", "a task; its day").arg(Tasks.dayText(root.item.day)) : Tasks.dayText(root.item.day)
+    readonly property string when: root.item === null || root.done || !root.showDay ? "" : root.late ? Tasks.lateText(root.item) : Tasks.dayText(root.item.day)
 
     signal opened
 

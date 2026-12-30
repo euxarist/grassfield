@@ -12,6 +12,10 @@ Item {
     property int users: 0
     onUsersChanged: StatsSampler.widgetUsers = Math.max(0, root.users)
 
+    // Of these, the large ones, which show the disks' space and the uptime too.
+    property int spaceUsers: 0
+    onSpaceUsersChanged: StatsSampler.spaceUsers = Math.max(0, root.spaceUsers)
+
     readonly property bool haveSample: StatsSampler.haveSample
     readonly property real cpu: Math.round(StatsSampler.cpu * 100) / 100
     readonly property real memory: Math.round(StatsSampler.memoryShare * 100) / 100
@@ -20,4 +24,7 @@ Item {
     // Bytes a second on the computer's network cards, received and sent.
     readonly property real netDown: StatsSampler.netIn
     readonly property real netUp: StatsSampler.netOut
+    // The disks of this computer: {mount, size, used, free}, bytes; the system's first. And the time since its start, in whole minutes.
+    readonly property var disks: StatsSampler.diskSpace
+    readonly property int upMinutes: Math.floor(StatsSampler.uptimeSeconds / 60)
 }
