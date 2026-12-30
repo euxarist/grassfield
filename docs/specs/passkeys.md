@@ -25,12 +25,13 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
   `GF_TEST_BUS_DIR`); `--on` and `--off` need `GRASSFIELD_PASSKEYS_SYSTEMCTL`.
 
 ### The broker
-- PK4. One device for one connection, one connection at a time, for the person whose session is on `seat0`. Never root.
+- PK4. One device for one connection, for the person whose session is on `seat0`. Never root. Each person has one connection at a time and takes nobody else's: 16 in all, and the brokers of whoever is not on the screen end at once.
 - PK5. The device never changes: 34 bytes of descriptor (usage page 0xF1D0, one input and one output report of 64 bytes, no number), "Grassfield Passkeys", bus virtual, vendor and product 0.
 - PK6. From the client, a packet of 64 bytes is a report, and any other size ends the link. To the client, a packet of 64 bytes is a report, and one byte is a notice: 1 the device is there, 2 a program has opened it, 3 nobody has it open
-  any more (`apps/passkeys/src/wire.h`).
+  any more (`apps/passkeys/src/wire.h`). A packet that carries a file descriptor is refused to whoever sends it (`EPERM`; Linux 6.16 and later), from the first one on.
 - PK7. A request to get or set a report is answered "no" by the broker itself.
 - PK8. The device goes when the client goes, and when another session comes to the screen. The service then waits for logind to say that its session is back.
+  An upgrade of the package stops the broker that runs: the service comes back to the new one after 2 s, and a request on the screen ends without an answer.
 
 ### The security key
 - PK9. CTAPHID: `INIT`, `PING`, `CBOR`, `CANCEL`, `KEEPALIVE`; 64 channels, messages of 4096 bytes at most, half a second between the packets of one. No U2F (`MSG`), no `WINK`.
@@ -43,10 +44,10 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 |---|---|---|
 | A creation | the window, then the proof | the passkey |
 | A creation, and the account has a passkey here | "Replace", then the proof | the new one; the older one goes |
-| A creation, and the site says it knows one that is here | "You already have a passkey", OK | `CREDENTIAL_EXCLUDED`, only after OK |
+| A creation, and the site says it knows one that is here | "You already have a passkey", with the account of the one that is here, OK | `CREDENTIAL_EXCLUDED`, only after OK |
 | A sign-in | the window, with the choice of an account when there are several, then the proof | the signature |
 | A sign-in for which nothing is here | nothing | keepalives, until it gives up: it can offer another way meanwhile |
-| "Is this one here?" (`up` false) | nothing | yes, without a signature or a flag of the person; or `NO_CREDENTIALS` |
+| "Is this one here?" (`up` false) | nothing | yes, without a signature or a flag of the person; or `NO_CREDENTIALS`, always in a locked session |
 | "Which key?", when a browser finds several | "Use a passkey of this computer?" | the browser goes on with this one |
 | No, a window closed, no proof, a locked session, a Vault that stays closed | | `OPERATION_DENIED` |
 | The same request again within two minutes of a no | nothing | `USER_ACTION_TIMEOUT`, at once |
@@ -57,15 +58,19 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 ### The consent and the proof
 - PK14. The window is the permission alert (`docs/specs/system-dialogs.md`, section 2): its delay before an answer counts, no default button, Esc and the window closed say no. It names the site alone on its line, whole, in ASCII, and the account.
 - PK15. Then polkit, each time: the person's password or fingerprint, in the sheet of the session. A system that lets the action through without asking is refused, and the journal says so.
-- PK16. The session must be the active one and unlocked, before the window and after the proof (`Active` and `LockedHint` of logind). What cannot be read counts as locked.
+- PK16. The session must be the active one and unlocked (`Active` and `LockedHint` of logind): before anything is looked for, again when a window had to wait (PK17), and again after the proof. What cannot be read counts as locked.
+  Locked, every request gets the same answer whether something is here for the site or not.
 - PK17. After three questions within ten minutes that did not end in a yes, the next window waits 10 s, then 20, 40, 80 and 120. A yes, or ten minutes, clears it.
-- PK18. Text of a site is shown as plain text, on one line, 64 characters, without control, invisible or direction characters (`shown.cpp`).
+- PK18. Text of a site is shown as plain text, on one line, 64 characters, without control, invisible or direction characters; the letters and signs that are drawn as nothing (the fillers of
+  Hangul, the empty Braille pattern) count as spaces (`shown.cpp`).
 
 ### The Vault
 - PK19. One item for each passkey: schema `org.grassfield.Passkey`; attributes `rpId`, `credential`, `user` (base64url); label "site (account)". The secret has two lines: the private key (PKCS#8, base64url), then JSON with the site, the
   identifiers, the names, the person's own name for it and the date. A secret that does not read so is no passkey.
 - PK20. A sign-in may ask to unlock the Vault; a list never does. A call to the Vault is never cancelled: the answer that comes too late is dropped, and a passkey that was saved too late is removed.
-- PK21. Private keys are in memory for one signature, in a buffer that is wiped; the process has no core file, no swap, and no other program of the person can read its memory (`PR_SET_DUMPABLE`). None is ever printed, logged or shown.
+- PK21. Private keys are in memory for one signature, in buffers that are wiped, the ones they pass through too; the process has no core file and no other program of the person can read its memory (`PR_SET_DUMPABLE`). None is ever printed, logged or
+  shown. This holds for `--rename` too, which writes the whole secret again with the key in it; the service alone is kept out of the swap (`MemorySwapMax=0`), as a command of a terminal has no such limit.
+- PK22. The answer to a probe given up, or of a channel that began again, goes nowhere: a channel never gets the answer of an earlier request. "Nothing here" is remembered for 64 channels, as many as there are.
 
 ## The commands
 
@@ -74,12 +79,14 @@ For the Passwords app and for a terminal. Each prints one line of JSON and never
 | Command | Answer |
 |---|---|
 | `grassfield-passkeys --status` | `{"state":"done","on":true,"running":true,"device":true}` |
-| `grassfield-passkeys --on`, `--off` | the same, once systemd has done it (30 s at most) |
+| `grassfield-passkeys --on`, `--off` | the same, once systemd has done it; `failed` with the same three when what is there is not what was asked |
 | `grassfield-passkeys --list` | `{"state":"done","passkeys":[{"id":"…","site":"example.org","account":"ewa@example.org (Ewa)","name":"","created":1767090000}]}` |
 | `grassfield-passkeys --forget ID` | `{"state":"done"}` |
 | `grassfield-passkeys --rename ID`, the name on standard input | `{"state":"done"}` |
 
 - `on`: the person turned it on. `running`: the service runs. `device`: the browsers see it; false for a moment at the start, and while another session is on the screen. `on` without `running` is a failure to show.
+- `--on` enables the unit, then starts it; `--off` disables it, then stops it. Each step waits 30 s at most, and the answer is what systemd shows afterwards, not what the steps said: on a slow computer the first one can outlast its wait and be done all the
+  same. Count two minutes at most before giving up on the command. `failed` without `on`, `running` and `device`: systemd did not answer, and nobody knows; `--status` later tells.
 - `--list` has the newest first. `account` is ready to show: the person's own name for it, else what the site calls it, else empty ("An account without a name"). `name` is the person's own, or empty. `created` is in seconds since 1970.
   With `locked`, the Vault is closed: `passkeys` holds what could be read, often nothing, and nothing asked to open it. Offer a button that unlocks the Vault.
 - `--rename` with an empty name gives back the site's. It may ask to unlock the Vault. Names are cut at 64 characters. The name is never an argument: arguments are seen by every program.

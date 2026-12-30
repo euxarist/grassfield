@@ -15,6 +15,7 @@
 #include <poll.h>
 #include <sys/eventfd.h>
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 using namespace grassfield::passkeys;
@@ -121,6 +122,33 @@ uhid_event output(std::size_t size, std::uint8_t first = 0, std::uint8_t type = 
     return event;
 }
 
+// A packet of one report with a descriptor in it: 0, or why it is not sent.
+int give(int to, int descriptor)
+{
+    std::vector<std::uint8_t> report(64, 1);
+    iovec data{report.data(), report.size()};
+    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))]{};
+    msghdr message{};
+    message.msg_iov = &data;
+    message.msg_iovlen = 1;
+    message.msg_control = control;
+    message.msg_controllen = sizeof control;
+    cmsghdr *c = CMSG_FIRSTHDR(&message);
+    c->cmsg_level = SOL_SOCKET;
+    c->cmsg_type = SCM_RIGHTS;
+    c->cmsg_len = CMSG_LEN(sizeof(int));
+    std::memcpy(CMSG_DATA(c), &descriptor, sizeof(int));
+    return ::sendmsg(to, &message, MSG_NOSIGNAL) == 64 ? 0 : errno;
+}
+
+// Linux 6.16 and later.
+bool kernelCanRefuse(int socket)
+{
+    int value = 0;
+    socklen_t size = sizeof value;
+    return ::getsockopt(socket, SOL_SOCKET, SO_PASSRIGHTS, &value, &size) == 0;
+}
+
 } // namespace
 
 TEST(Broker, MakesOneDeviceThatIsOnlyASecurityKey)
@@ -214,33 +242,44 @@ TEST(Broker, AClientThatSendsAnythingElseIsLetGo)
     }
 }
 
-TEST(Broker, ADescriptorSentAlongIsNotTaken)
+TEST(Broker, ADescriptorIsRefusedToWhoSendsIt)
 {
     World w;
+    if (!kernelCanRefuse(w.client[1]))
+        GTEST_SKIP() << "this kernel has no SO_PASSRIGHTS";
     w.ready();
-    int passed[2];
-    ASSERT_EQ(::pipe(passed), 0);
-    std::vector<std::uint8_t> report(64, 1);
-    iovec data{report.data(), report.size()};
-    alignas(cmsghdr) char control[CMSG_SPACE(sizeof(int))]{};
-    msghdr message{};
-    message.msg_iov = &data;
-    message.msg_iovlen = 1;
-    message.msg_control = control;
-    message.msg_controllen = sizeof control;
-    cmsghdr *c = CMSG_FIRSTHDR(&message);
-    c->cmsg_level = SOL_SOCKET;
-    c->cmsg_type = SCM_RIGHTS;
-    c->cmsg_len = CMSG_LEN(sizeof(int));
-    std::memcpy(CMSG_DATA(c), &passed[1], sizeof(int));
-    ASSERT_EQ(::sendmsg(w.client[0], &message, 0), 64);
-    ::close(passed[1]);
-    EXPECT_EQ(w.toKernel().type, unsigned(UHID_INPUT2));
-    // The other end is closed everywhere: the pipe is at its end.
-    pollfd p{passed[0], POLLIN, 0};
-    EXPECT_EQ(::poll(&p, 1, 5000), 1);
-    EXPECT_TRUE(p.revents & POLLHUP);
-    ::close(passed[0]);
+    EXPECT_EQ(give(w.client[0], STDERR_FILENO), EPERM);
+    w.quiet();
+    w.fromClient(std::vector<std::uint8_t>(64, 1));
+    EXPECT_EQ(w.toKernel().type, unsigned(UHID_INPUT2)) << "the link goes on";
+}
+
+// What the unit counts on (AcceptFileDescriptors=no, set by systemd on the socket that listens): it holds for a client before anybody has
+// taken its connection, so before the broker runs.
+TEST(Broker, TheSocketThatListensRefusesForEveryClient)
+{
+    const int listener = ::socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+    const int client = ::socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
+    if (!kernelCanRefuse(listener)) {
+        ::close(listener);
+        ::close(client);
+        GTEST_SKIP() << "this kernel has no SO_PASSRIGHTS";
+    }
+    const int no = 0;
+    ASSERT_EQ(::setsockopt(listener, SOL_SOCKET, SO_PASSRIGHTS, &no, sizeof no), 0);
+    sockaddr_un address{};
+    address.sun_family = AF_UNIX; // and no name: the kernel gives one
+    ASSERT_EQ(::bind(listener, reinterpret_cast<const sockaddr *>(&address), sizeof(sa_family_t)), 0);
+    ASSERT_EQ(::listen(listener, 1), 0);
+    socklen_t size = sizeof address;
+    ASSERT_EQ(::getsockname(listener, reinterpret_cast<sockaddr *>(&address), &size), 0);
+    ASSERT_EQ(::connect(client, reinterpret_cast<const sockaddr *>(&address), size), 0);
+    EXPECT_EQ(give(client, STDERR_FILENO), EPERM) << "before accept";
+    const int accepted = ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
+    ASSERT_GE(accepted, 0);
+    EXPECT_EQ(give(client, STDERR_FILENO), EPERM);
+    for (const int fd : {listener, client, accepted})
+        ::close(fd);
 }
 
 TEST(Broker, WhatIsNoReportOfThisDeviceIsNotPassedOn)

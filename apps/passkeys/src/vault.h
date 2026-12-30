@@ -42,7 +42,7 @@ void read(const Bytes &credential, std::function<void(std::optional<Item>)> done
 void write(const Item &item, std::function<void(bool)> done);
 void remove(const Bytes &credential, std::function<void(bool)> done);
 
-// The text of a secret, and back; for the unit tests too.
+// The text of a secret, and back; for the unit tests too. Each makes one copy of the key, the one it gives: whoever holds it wipes it.
 QByteArray pack(const Item &item);
 std::optional<Item> unpack(const QByteArray &secret, bool withKey);
 QByteArray encoded(const Bytes &bytes);

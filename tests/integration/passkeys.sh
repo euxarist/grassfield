@@ -66,10 +66,25 @@ fi
 printf '%s\n' "$answer"
 Y
 chmod +x "$tmp/window"
+# The two things systemd knows of a unit, apart. "slow": the change is made, and the call outlasts the wait, as a reload does; "stuck": the unit does not
+# come up in time; "broken": nothing is changed; "mute": no answer at all.
 cat >"$tmp/systemctl" <<'Y'
 #!/usr/bin/env bash
-printf '%s\n' "$*" >>"$GF_TEST_BUS_DIR/systemctl.log"
-[[ $2 == show ]] && cat "$GF_TEST_BUS_DIR/unit"
+d=$GF_TEST_BUS_DIR
+is() { [[ " $(cat "$d/systemd" 2>/dev/null) " == *" $1 "* ]]; }
+printf '%s\n' "$*" >>"$d/systemctl.log"
+is mute && exec sleep 30
+case $2 in
+  enable | disable)
+    is broken && exit 1
+    [[ $2 == enable ]] && echo enabled >"$d/unit.file" || echo disabled >"$d/unit.file"
+    # As the real one does with --now, where the wait has not ended before.
+    is slow && exec sleep 30
+    [[ $* == *--now* ]] && { [[ $2 == enable ]] && echo active >"$d/unit.active" || echo inactive >"$d/unit.active"; } ;;
+  start) is stuck && exec sleep 30; echo active >"$d/unit.active" ;;
+  stop) echo inactive >"$d/unit.active" ;;
+  show) printf 'UnitFileState=%s\nActiveState=%s\nStatusText=%s\n' "$(cat "$d/unit.file")" "$(cat "$d/unit.active")" "$([[ $(cat "$d/unit.active") == active ]] && echo device)" ;;
+esac
 exit 0
 Y
 chmod +x "$tmp/systemctl"

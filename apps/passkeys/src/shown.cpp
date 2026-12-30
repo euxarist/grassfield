@@ -4,6 +4,17 @@
 
 namespace grassfield::passkeys {
 
+namespace {
+
+// Letters and signs by their category, and drawn as nothing: the fillers of Hangul, the empty Braille pattern. A name made of them would be a
+// name that nobody sees.
+bool isBlank(char32_t c)
+{
+    return c == 0x115f || c == 0x1160 || c == 0x2800 || c == 0x3164 || c == 0xffa0;
+}
+
+} // namespace
+
 QString shownText(const std::string &text, qsizetype longest)
 {
     const QString given = QString::fromStdString(text);
@@ -11,6 +22,10 @@ QString shownText(const std::string &text, qsizetype longest)
     bool space = false;
     qsizetype count = 0;
     for (const char32_t c : given.toUcs4()) {
+        if (isBlank(c)) {
+            space = true;
+            continue;
+        }
         switch (QChar::category(c)) {
         case QChar::Other_Control:
         case QChar::Separator_Line:

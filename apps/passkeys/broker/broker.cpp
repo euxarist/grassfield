@@ -46,6 +46,14 @@ bool tell(int client, const void *data, std::size_t size)
     return ::send(client, data, size, MSG_DONTWAIT | MSG_NOSIGNAL) == ssize_t(size);
 }
 
+// No descriptor comes in with a packet: the kernel refuses it to whoever sends one, so there is never one here to close. The unit asks the
+// same of the socket that listens (AcceptFileDescriptors=no), which holds from before the first packet; a kernel older than 6.16 has neither.
+void refuseDescriptors(int client)
+{
+    const int no = 0;
+    (void)::setsockopt(client, SOL_SOCKET, SO_PASSRIGHTS, &no, sizeof no);
+}
+
 bool notice(int client, Notice what)
 {
     return tell(client, &what, sizeof what);
@@ -55,6 +63,7 @@ bool notice(int client, Notice what)
 
 End serve(int client, int uhid, const Watch &watch)
 {
+    refuseDescriptors(client);
     if (!watch.active())
         return End::NotActive;
     if (!create(uhid))
@@ -77,7 +86,7 @@ End serve(int client, int uhid, const Watch &watch)
 
         if (fds[0].revents) {
             std::array<std::uint8_t, kReportSize> report{};
-            // The true size, even of a packet longer than a report. A descriptor sent along is dropped: nothing here asks for one.
+            // The true size, even of a packet longer than a report.
             const ssize_t size = ::recv(client, report.data(), report.size(), MSG_DONTWAIT | MSG_TRUNC);
             if (size == 0 || (size < 0 && errno != EAGAIN && errno != EINTR))
                 return End::ClientGone;

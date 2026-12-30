@@ -10,6 +10,47 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <cstdlib>
+#include <cstring>
+
+#include <malloc.h>
+
+#ifndef __SANITIZE_ADDRESS__
+// Memory as the next program to have it would find it: every block that is given back is searched first, whoever gives it (the C++ library, Qt).
+namespace freed {
+thread_local const grassfield::passkeys::Bytes *wanted = nullptr;
+thread_local int found = 0;
+
+void search(const void *block)
+{
+    if (block && wanted && memmem(block, malloc_usable_size(const_cast<void *>(block)), wanted->data(), wanted->size()))
+        ++found;
+}
+} // namespace freed
+
+extern "C" {
+void __libc_free(void *);
+void *__libc_malloc(std::size_t);
+
+void free(void *block) noexcept
+{
+    freed::search(block);
+    __libc_free(block);
+}
+
+// Always another block: whether this one could have grown where it was is luck.
+void *realloc(void *block, std::size_t size) noexcept
+{
+    void *other = __libc_malloc(size);
+    if (block && other) {
+        std::memcpy(other, block, std::min(size, malloc_usable_size(block)));
+        free(block);
+    }
+    return other;
+}
+}
+#endif
+
 using namespace grassfield::passkeys;
 
 namespace {
@@ -43,6 +84,44 @@ TEST(Vault, ReadsBackWhatItKeeps)
     EXPECT_TRUE(vault::unpack(secret, false)->key.empty()) << "a list has no key in it";
 }
 
+// The private key goes from the Vault to one signature, or from its making to the Vault, and no copy of it stays behind.
+TEST(Vault, LeavesNoCopyOfTheKeyInMemoryThatIsGivenBack)
+{
+#ifdef __SANITIZE_ADDRESS__
+    GTEST_SKIP() << "the sanitizer has free() for itself";
+#else
+    Bytes key(138);
+    for (std::size_t i = 0; i < key.size(); ++i)
+        key[i] = std::uint8_t(31 * i + 7);
+    vault::Item made = item();
+    made.key = SecretBytes(Bytes(key));
+    const QByteArray text = vault::encoded(key);
+    // A part of it from the middle: the first bytes of a free block are the allocator's.
+    const Bytes raw(key.begin() + 48, key.begin() + 80);
+    const Bytes written(text.begin() + 64, text.begin() + 96);
+    const auto copies = [](const Bytes &wanted, auto &&work) {
+        freed::found = 0;
+        freed::wanted = &wanted;
+        work();
+        freed::wanted = nullptr;
+        return freed::found;
+    };
+    // The search finds what is there, in the memory of the C++ library and in Qt's.
+    const auto used = [](const void *data) { asm volatile("" : : "g"(data) : "memory"); }; // or the compiler makes no copy at all
+    ASSERT_EQ(copies(raw, [&] { used(Bytes(key).data()); }), 1);
+    ASSERT_EQ(copies(written, [&] { used(QByteArray(text.constData(), text.size()).constData()); }), 1);
+    for (const Bytes &wanted : {raw, written}) {
+        QByteArray secret;
+        std::optional<vault::Item> back;
+        EXPECT_EQ(copies(wanted, [&] { secret = vault::pack(made); }), 0);
+        EXPECT_EQ(copies(wanted, [&] { back = vault::unpack(secret, true); }), 0);
+        ASSERT_TRUE(back);
+        EXPECT_EQ(back->key.get(), key);
+        EXPECT_EQ(copies(wanted, [&] { back.reset(); }), 0);
+    }
+#endif
+}
+
 TEST(Vault, WhatIsNotOursIsNoPasskey)
 {
     const QByteArray good = vault::pack(item());
@@ -69,6 +148,12 @@ TEST(Shown, OneLineWithNothingInvisible)
     EXPECT_EQ(shownText(std::string(1000, 'a')).size(), kLongestShown);
     EXPECT_TRUE(shownText(std::string(1000, 'a')).endsWith(QChar(0x2026)));
     EXPECT_EQ(shownText("\n\t"), QString());
+    // Letters and signs that are drawn as nothing.
+    for (const char *blank : {"\u115f", "\u1160", "\u2800", "\u3164", "\uffa0"}) {
+        EXPECT_EQ(shownText(std::string(blank) + blank), QString()) << blank;
+        EXPECT_EQ(shownText(std::string("Ewa") + blank + blank + "Nowak" + blank), QStringLiteral("Ewa Nowak")) << blank;
+    }
+    EXPECT_EQ(shownText("\ud55c\uae00 \u2801"), QString::fromUtf8("\ud55c\uae00 \u2801")) << "the same scripts, written";
     std::string tower = "e";
     for (int i = 0; i < 50; ++i)
         tower += "\u0301";

@@ -14,7 +14,7 @@ warnings.simplefilter("ignore", DeprecationWarning)  # of python-fido2 3, about 
 from fido2.client import ClientError, DefaultClientDataCollector, Fido2Client
 from fido2.ctap import CtapError
 from fido2.ctap2 import ClientPin, Ctap2
-from fido2.hid import CtapHidDevice
+from fido2.hid import ConnectionFailure, CtapHidDevice
 from fido2.hid.base import CtapHidConnection, HidDescriptor
 from fido2.server import Fido2Server
 from fido2.webauthn import (AuthenticatorData, PublicKeyCredentialRpEntity, PublicKeyCredentialUserEntity, ResidentKeyRequirement,
@@ -163,6 +163,15 @@ def command(*arguments, text=None, **env):
     return done.returncode, json.loads(out[0]) if len(out) == 1 else out
 
 
+def unreadable(file):
+    try:
+        with open(file, "rb") as f:
+            f.read(1)
+    except PermissionError:
+        return True
+    return False
+
+
 def questions():
     return [json.loads(q) for q in lines("questions")]
 
@@ -302,7 +311,7 @@ def main():
     def left():
         try:
             Ctap2(device(broker)).get_assertion(SITE, b"\x05" * 32)
-        except (OSError, CtapError):
+        except (OSError, CtapError, ConnectionFailure):  # the link ends under it
             pass
     threading.Thread(target=left, daemon=True).start()
     until(lambda: lines("window.pid"))
@@ -310,9 +319,18 @@ def main():
     broker.closed()
     check("the browser closed: the window goes", True, until(lambda: not os.path.exists("/proc/%d" % window)))
 
-    # The link ends, and comes back.
-    person()
+    # The link ends, and comes back: as when an update of the package stops the broker, the second time in the middle of a request.
     broker.end()
+    broker.serve()
+    os.unlink(path("window.pid"))
+    kept = len(lines("store"))
+    threading.Thread(target=left, daemon=True).start()
+    check("the broker came back", True, until(lambda: lines("window.pid")))
+    window = int(lines("window.pid")[0])
+    broker.end()
+    check("the broker is gone: the window goes", True, until(lambda: not os.path.exists("/proc/%d" % window)))
+    check("and nothing came of it", kept, len(lines("store")))
+    person()
     broker.serve()
     key = device(broker)
     for s in (site, other):
@@ -331,6 +349,12 @@ def main():
     check("the window has the person's", ["jan@example.org (Jan)", "Work account"], questions()[-1]["accounts"])
     command("--rename", ewa, text="")
     check("without a name, the site's again", "ewa@example.org (Ewa)", command("--list")[1]["passkeys"][1]["account"])
+    waits = subprocess.Popen([BIN, "--rename", ewa], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)  # for the name, on its standard input
+    check("a program that renames has no core file", True,
+          until(lambda: "Max core file size 0 0 bytes" in " ".join(open("/proc/%d/limits" % waits.pid, encoding="utf-8").read().split())))
+    check("and no other program of the person reads its memory", True, unreadable("/proc/%d/environ" % waits.pid))
+    waits.kill()
+    waits.wait()
     check("one is forgotten", (0, {"state": "done"}), command("--forget", ewa))
     check("only that one", ["jan@example.org (Jan)"], [p["account"] for p in command("--list")[1]["passkeys"]])
     check("forgetting it twice", (4, {"state": "not-found"}), command("--forget", ewa))
@@ -409,14 +433,28 @@ def main():
         print("SKIP passkeys: the real keyring is not installed")
 
     # Turned on and off, with a stand-in for systemctl.
-    unit = {"GRASSFIELD_PASSKEYS_SYSTEMCTL": path("systemctl")}
-    write("unit", "UnitFileState=disabled\nActiveState=inactive\nStatusText=\n")
-    check("off", (0, {"state": "done", "on": False, "running": False, "device": False}), command("--status", **unit))
-    write("unit", "UnitFileState=enabled\nActiveState=active\nStatusText=device\n")
-    check("on", (0, {"state": "done", "on": True, "running": True, "device": True}), command("--on", **unit))
+    unit = {"GRASSFIELD_PASSKEYS_SYSTEMCTL": path("systemctl"), "GRASSFIELD_PASSKEYS_SYSTEMCTL_MS": "800"}
+    off, on = ({"on": False, "running": False, "device": False}, {"on": True, "running": True, "device": True})
+    write("unit.file", "disabled\n")
+    write("unit.active", "inactive\n")
+    check("off", (0, {"state": "done", **off}), command("--status", **unit))
+    check("on", (0, {"state": "done", **on}), command("--on", **unit))
+    check("off again", (0, {"state": "done", **off}), command("--off", **unit))
+    write("systemd", "slow")
+    check("on, on a computer where systemd is slow", (0, {"state": "done", **on}), command("--on", **unit))
+    check("off, there too", (0, {"state": "done", **off}), command("--off", **unit))
+    write("systemd", "stuck")
+    check("on, and the service does not come up: said as it is", (1, {"state": "failed", **off, "on": True}), command("--on", **unit))
+    write("systemd", "broken")
     command("--off", **unit)
-    check("what systemd was told", ["--user enable --now --quiet grassfield-passkeys.service", "--user disable --now --quiet grassfield-passkeys.service"],
-          [l for l in lines("systemctl.log") if "show" not in l])
+    check("it could not be turned off: said too", (1, {"state": "failed", **off, "on": True}), command("--off", **unit))
+    write("unit.file", "disabled\n")
+    check("it could not be turned on, so nothing is started", (1, {"state": "failed", **off}), command("--on", **unit))
+    write("systemd", "mute")
+    check("systemd says nothing: neither on nor off is claimed", (1, {"state": "failed"}), command("--status", **unit))
+    write("systemd", "")
+    check("what systemd was told", ["--user enable", "--user start", "--user disable", "--user stop"],
+          [" ".join(l.split()[:2]) for l in lines("systemctl.log") if "show" not in l][:4])
     check("a development session turns nothing on", (3, {"state": "refused"}), command("--on"))
     check("nor off", (3, {"state": "refused"}), command("--off"))
     check("and says that it is off", False, command("--status")[1]["on"])

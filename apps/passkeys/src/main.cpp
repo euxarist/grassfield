@@ -10,7 +10,7 @@
 // written out.
 //
 // A development run (ADR-0019) works only on private test buses, never reaches the system's broker, and turns nothing on or off, but with stand-ins:
-// GRASSFIELD_PASSKEYS_BROKER, GRASSFIELD_PASSKEYS_WINDOW, GRASSFIELD_PASSKEYS_SYSTEMCTL.
+// GRASSFIELD_PASSKEYS_BROKER, GRASSFIELD_PASSKEYS_WINDOW, GRASSFIELD_PASSKEYS_SYSTEMCTL (and GRASSFIELD_PASSKEYS_SYSTEMCTL_MS, how long it is waited for).
 #include "control.h"
 #include "daemon.h"
 #include "runmode.h"
@@ -23,6 +23,7 @@
 #include <cstdio>
 
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 namespace {
@@ -56,8 +57,11 @@ bool testBus(const char *variable)
 
 int main(int argc, char **argv)
 {
-    // Private keys pass through this process: no core file, and no other program of the person may read its memory.
+    // Private keys pass through this process, the service or --rename in a terminal: no core file, and no other program of the person may read
+    // its memory.
     ::prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
+    const rlimit none{0, 0};
+    ::setrlimit(RLIMIT_CORE, &none);
     // These print D-Bus messages with their arguments.
     for (const char *name : {"G_DBUS_DEBUG", "G_MESSAGES_DEBUG", "QDBUS_DEBUG", "SECRET_DEBUG"})
         ::unsetenv(name);
@@ -74,7 +78,8 @@ int main(int argc, char **argv)
     };
 
     if (args.size() == 1 && isOne({"--status", "--on", "--off"}))
-        return control::unit(command, dev ? runmode::devValue("PASSKEYS_SYSTEMCTL") : QStringLiteral("/usr/bin/systemctl"));
+        return dev ? control::unit(command, runmode::devValue("PASSKEYS_SYSTEMCTL"), runmode::devValue("PASSKEYS_SYSTEMCTL_MS").toInt() ?: control::kSystemctlMs)
+                   : control::unit(command, QStringLiteral("/usr/bin/systemctl"));
 
     const bool list = args.size() == 1 && command == QLatin1String("--list");
     const bool one = args.size() == 2 && isOne({"--forget", "--rename"});

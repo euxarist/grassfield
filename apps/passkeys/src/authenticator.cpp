@@ -225,7 +225,7 @@ void Authenticator::reply(std::uint32_t channel, Ctap status, ByteView body)
 
 void Authenticator::request(std::uint32_t channel, const Bytes &message)
 {
-    const bool unknown = m_unknown.erase(channel) > 0;
+    const bool unknown = std::erase(m_unknown, channel) > 0;
     switch (message.empty() ? 0 : message[0]) {
     case GetInfo:
         getInfo(channel);
@@ -398,13 +398,7 @@ void Authenticator::makeCredential(std::uint32_t channel, const Bytes &message)
     m_current->clientDataHash = request.clientDataHash;
     const auto afterExcluded = [this, account = request.account](std::optional<Bytes> excluded) {
         if (excluded) {
-            // The site learns that this computer has the passkey only once the person has seen it.
-            ask({Question::Kind::Exists, m_current->site, {account}}, [this](std::optional<std::size_t> read) {
-                if (read)
-                    finish(Ctap::CredentialExcluded);
-                else
-                    refuse();
-            });
+            alreadyHere(*excluded);
             return;
         }
         m_host.exists({m_current->site, std::nullopt, account.user}, during([this, account](bool found) {
@@ -417,6 +411,26 @@ void Authenticator::makeCredential(std::uint32_t channel, const Bytes &message)
         }));
     };
     whenOpen([this, excluded = std::move(request.excluded), afterExcluded] { findAny(m_current->site, excluded, 0, during(afterExcluded)); });
+}
+
+void Authenticator::alreadyHere(const Bytes &credential)
+{
+    // The window names the account of the passkey that is here, which may not be the one the site makes now.
+    m_host.accounts(m_current->site, during([this, credential](std::optional<std::vector<Account>> all) {
+        if (all)
+            std::erase_if(*all, [&](const Account &account) { return account.credential != credential; });
+        if (!all || all->empty()) {
+            refuse(); // the Vault stayed closed
+            return;
+        }
+        // The site learns that this computer has the passkey only once the person has seen it.
+        ask({Question::Kind::Exists, m_current->site, {all->front()}}, [this](std::optional<std::size_t> read) {
+            if (read)
+                finish(Ctap::CredentialExcluded);
+            else
+                refuse();
+        });
+    }));
 }
 
 void Authenticator::create(Account account, bool replaces)
@@ -513,23 +527,32 @@ void Authenticator::getAssertion(std::uint32_t channel, const Bytes &message)
             m_current->phase = Phase::Silent;
             return;
         }
-        whenOpen([this, offer] { m_host.accounts(m_current->site, during(offer)); });
+        m_host.accounts(m_current->site, during(offer));
     };
-    if (request.listed)
-        findAny(request.site, request.allowed, 0, during([found](std::optional<Bytes> id) { found(id.has_value()); }));
-    else
-        m_host.exists({request.site, std::nullopt, std::nullopt}, during(found));
+    // Open first: in a locked session the answer is the same whether something is here or not.
+    whenOpen([this, allowed = std::move(request.allowed), found] {
+        if (m_current->listed)
+            findAny(m_current->site, allowed, 0, during([found](std::optional<Bytes> id) { found(id.has_value()); }));
+        else
+            m_host.exists({m_current->site, std::nullopt, std::nullopt}, during(found));
+    });
 }
 
 void Authenticator::probe(std::uint32_t channel, const std::string &site, std::vector<Bytes> ids)
 {
     // "Is one of these here?", asked without the person. Said from the attributes, with no signature and neither flag of the person: nobody
-    // can sign in with it.
-    findAny(site, std::move(ids), 0, [this, channel, site, opening = m_opening](std::optional<Bytes> id) {
-        if (opening != m_opening)
+    // can sign in with it. In a locked session, none is.
+    const std::uint64_t serial = m_probes[channel] = ++m_serial;
+    const auto say = [this, channel, site, serial](std::optional<Bytes> id) {
+        // Over: its channel has begun something else since, and would take this for the answer.
+        const auto mine = m_probes.find(channel);
+        if (mine == m_probes.end() || mine->second != serial)
             return;
+        m_probes.erase(mine);
         if (!id) {
-            m_unknown[channel] = true;
+            m_unknown.push_back(channel);
+            if (m_unknown.size() > CtapHid::kMaxChannels)
+                m_unknown.pop_front();
             reply(channel, Ctap::NoCredentials);
             return;
         }
@@ -537,6 +560,12 @@ void Authenticator::probe(std::uint32_t channel, const std::string &site, std::v
         w.map(3).number(1).map(2).text("id").bytes(*id).text("type").text(kPublicKey);
         w.number(2).bytes(authenticatorData(site, 0)).number(3).bytes({});
         reply(channel, Ctap::Ok, w.data());
+    };
+    m_host.sessionOpen([this, site, ids = std::move(ids), say](bool open) {
+        if (open)
+            findAny(site, ids, 0, say);
+        else
+            say(std::nullopt);
     });
 }
 
@@ -611,6 +640,8 @@ void Authenticator::finish(Ctap status, ByteView body)
 
 void Authenticator::cancel(std::uint32_t channel)
 {
+    if (m_probes.erase(channel) > 0)
+        reply(channel, Ctap::Cancelled); // goes nowhere when the channel began again
     if (!m_current || m_current->channel != channel)
         return;
     failed();
@@ -626,15 +657,17 @@ void Authenticator::tick()
         finish(Ctap::ActionTimeout);
         return;
     }
-    if (m_current->phase == Phase::Paced && delay() == 0)
-        show();
+    if (m_current->phase == Phase::Paced && delay() == 0) {
+        m_current->phase = Phase::Working;
+        whenOpen([this] { show(); }); // locked during the wait: no window
+    }
     if (m_current)
         m_host.keepAlive(m_current->channel, m_current->phase == Phase::Working ? CtapHid::Status::Processing : CtapHid::Status::WaitingForPerson);
 }
 
 void Authenticator::reset()
 {
-    ++m_opening;
+    m_probes.clear();
     m_unknown.clear();
     if (!m_current)
         return;
