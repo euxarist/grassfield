@@ -1,5 +1,6 @@
 // Where a subscribed address may lead (apps/agenda/src/web.cpp, ADR-0113, section 4): the real requests, over TLS, to a server of this test.
-// This program answers for the names itself and sees every connection: getaddrinfo() and connect() below take the place of the system's.
+// This program answers for the names and for the computer's networks itself, and sees every connection: getaddrinfo(), getifaddrs() and
+// connect() below take the place of the system's.
 #include "web.h"
 
 #include <QCoreApplication>
@@ -17,6 +18,7 @@
 
 #include <arpa/inet.h>
 #include <dlfcn.h>
+#include <ifaddrs.h>
 #include <mutex>
 #include <netdb.h>
 #include <sys/socket.h>
@@ -30,8 +32,43 @@ std::mutex guard;
 QHash<QByteArray, QList<QByteArray>> names; // what a name gives, each time it is asked; the last one stays
 QList<QByteArray> asked, connected;         // names; "address port"
 quint16 serverPort = 0;                     // where a connection to 8.8.8.8 goes
+QByteArray network;                         // "address mask" of the only interface; "" for those of this computer
+
+struct Interface {
+    ifaddrs entry = {};
+    sockaddr_storage address = {}, mask = {};
+} interface;
+
+void put(sockaddr_storage *to, const QByteArray &address)
+{
+    if (auto *six = reinterpret_cast<sockaddr_in6 *>(to); ::inet_pton(AF_INET6, address.constData(), &six->sin6_addr) == 1)
+        six->sin6_family = AF_INET6;
+    else if (auto *four = reinterpret_cast<sockaddr_in *>(to); ::inet_pton(AF_INET, address.constData(), &four->sin_addr) == 1)
+        four->sin_family = AF_INET;
+}
 
 } // namespace
+
+extern "C" int getifaddrs(ifaddrs **result)
+{
+    static const auto real = reinterpret_cast<decltype(&::getifaddrs)>(::dlsym(RTLD_NEXT, "getifaddrs"));
+    if (network.isEmpty())
+        return real(result);
+    interface = {};
+    put(&interface.address, network.split(' ').at(0));
+    put(&interface.mask, network.split(' ').at(1));
+    interface.entry.ifa_addr = reinterpret_cast<sockaddr *>(&interface.address);
+    interface.entry.ifa_netmask = reinterpret_cast<sockaddr *>(&interface.mask);
+    *result = &interface.entry;
+    return 0;
+}
+
+extern "C" void freeifaddrs(ifaddrs *all)
+{
+    static const auto real = reinterpret_cast<decltype(&::freeifaddrs)>(::dlsym(RTLD_NEXT, "freeifaddrs"));
+    if (all != &interface.entry)
+        real(all);
+}
 
 extern "C" int getaddrinfo(const char *node, const char *service, const addrinfo *hints, addrinfo **result)
 {
@@ -143,6 +180,7 @@ protected:
         names = {{"home.test", {"127.0.0.1"}}, {"away.test", {"8.8.8.8"}}};
         asked.clear();
         connected.clear();
+        network.clear();
     }
 
     void TearDown() override
@@ -237,6 +275,24 @@ TEST_F(Redirections, NotToTheNetworkOfTheComputer)
     EXPECT_EQ(follow("https://away.test/one").said, Said::Gone);
 }
 
+TEST_F(Redirections, NotToANeighbourWithAnAddressOfTheInternet)
+{
+    // A network may have such addresses for its devices; with IPv6 it always does.
+    network = "8.8.8.1 255.255.255.0";
+    for (const char *target : {"https://away.test/one", "https://8.8.8.8/one"}) {
+        connected.clear();
+        EXPECT_EQ(follow(target).said, Said::Gone) << target;
+        EXPECT_EQ(then(), QList<QByteArray>()) << target;
+    }
+    network = "8.8.4.1 255.255.255.0";
+    EXPECT_EQ(follow("https://away.test/one").said, Said::Ok);
+    names["away.test"] = {"2606:4700::1"};
+    network = "2606:4700::5 ffff:ffff:ffff:ffff::";
+    EXPECT_EQ(follow("https://away.test/one").said, Said::Gone);
+    network = "2606:4700:0:1::5 ffff:ffff:ffff:ffff::";
+    EXPECT_EQ(follow("https://away.test/one").said, Said::Unreachable); // it was asked: connect() refuses it, if there is IPv6 at all
+}
+
 TEST_F(Redirections, TheServerThePersonNamedStaysAllowed)
 {
     // It is on their network, and on a port of its own.
@@ -256,7 +312,7 @@ TEST_F(Redirections, ANameThatIsNotThereOrACertificateOfAnother)
 
 TEST_F(Redirections, BehindAProxy)
 {
-    // It looks the names up and connects; the port is still the one of https.
+    // It looks the names up and connects; the port is still the one of https, and an address that is written is still looked at.
     QTcpServer proxy;
     QByteArray heard;
     ASSERT_TRUE(proxy.listen(QHostAddress::LocalHost));
@@ -267,9 +323,22 @@ TEST_F(Redirections, BehindAProxy)
             socket->close();
         });
     });
-    Web web(5000);
-    QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, QStringLiteral("127.0.0.1"), proxy.serverPort()));
-    web.get(QUrl(QStringLiteral("https://away.test/one")), {}, 1000);
+    struct Elsewhere : QNetworkProxyFactory { // for all but the server of the person
+        quint16 port;
+        explicit Elsewhere(quint16 p) : port(p) {}
+        QList<QNetworkProxy> queryProxy(const QNetworkProxyQuery &query) override
+        {
+            return {query.peerHostName() == QLatin1String("home.test") ? QNetworkProxy(QNetworkProxy::NoProxy) : QNetworkProxy(QNetworkProxy::HttpProxy, QStringLiteral("127.0.0.1"), port)};
+        }
+    };
+    QNetworkProxyFactory::setApplicationProxyFactory(new Elsewhere(proxy.serverPort()));
+    follow("https://away.test/one");
     EXPECT_TRUE(heard.startsWith("CONNECT away.test:443")) << heard.constData();
-    EXPECT_EQ(asked, QList<QByteArray>());
+    EXPECT_EQ(asked.count("away.test"), 0);
+    heard.clear();
+    for (const char *target : {"https://192.168.1.1/", "https://192.168.1.1./", "https://[::1]/", "https://[fd00::1]/", "https://2130706433/", "https://0x7f.1/", "https://localhost/", "https://localhost./",
+                               "https://a.localhost/", "https://away.test:8443/"}) {
+        EXPECT_EQ(follow(target).said, Said::Gone) << target;
+        EXPECT_EQ(heard, QByteArray()) << target;
+    }
 }

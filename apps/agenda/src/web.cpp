@@ -4,6 +4,7 @@
 
 #include <QEventLoop>
 #include <QHostInfo>
+#include <QNetworkInterface>
 #include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -12,11 +13,26 @@
 
 #include <algorithm>
 
+#include <ifaddrs.h>
+
 namespace grassfield::agenda {
 
 namespace {
 constexpr int kMostRedirections = 5;
 constexpr int kOneRequestMs = 20000;
+
+// "::ffff:192.168.1.1" is "192.168.1.1".
+QHostAddress plain(const QHostAddress &address)
+{
+    bool four = false;
+    const quint32 v4 = address.toIPv4Address(&four);
+    return four ? QHostAddress(v4) : address;
+}
+
+bool isOfTheInternet(const QHostAddress &address)
+{
+    return isPublic(address) && !isNear(address);
+}
 } // namespace
 
 bool isAllowed(const QUrl &url)
@@ -47,9 +63,7 @@ bool mayCarry(const QUrl &given, const QUrl &target)
 
 bool isPublic(const QHostAddress &address)
 {
-    bool four = false;
-    const quint32 v4 = address.toIPv4Address(&four);
-    const QHostAddress a = four ? QHostAddress(v4) : address; // "::ffff:192.168.1.1" too
+    const QHostAddress a = plain(address);
     // What Qt calls global and is not, or holds another address: carriers' networks, tests of equipment, protocols, the ways from IPv6 to IPv4.
     static const QList<std::pair<QHostAddress, int>> others = [] {
         QList<std::pair<QHostAddress, int>> list;
@@ -58,6 +72,26 @@ bool isPublic(const QHostAddress &address)
         return list;
     }();
     return a.isGlobal() && !a.isPrivateUse() && std::none_of(others.begin(), others.end(), [&a](const auto &net) { return a.isInSubnet(net.first, net.second); });
+}
+
+bool isNear(const QHostAddress &address)
+{
+    ifaddrs *all = nullptr;
+    if (::getifaddrs(&all) != 0)
+        return true; // nobody can tell
+    const QHostAddress a = plain(address);
+    bool near = false;
+    for (const ifaddrs *i = all; i && !near; i = i->ifa_next) {
+        if (!i->ifa_addr)
+            continue;
+        QNetworkAddressEntry own;
+        own.setIp(QHostAddress(i->ifa_addr));
+        if (i->ifa_netmask)
+            own.setNetmask(QHostAddress(i->ifa_netmask));
+        near = a == own.ip() || (own.prefixLength() > 0 && a.isInSubnet(own.ip(), own.prefixLength()));
+    }
+    ::freeifaddrs(all);
+    return near;
 }
 
 Web::Web(int budgetMs)
@@ -107,13 +141,18 @@ Web::Answer Web::send(const QByteArray &verb, QUrl url, const QByteArray &etag, 
 
 Web::Said Web::findPublic(const QUrl &url, const QDeadlineTimer &until, QHostAddress *at)
 {
-    if (url.port(443) != 443)
+    QString name = url.host();
+    while (name.endsWith(QLatin1Char('.')))
+        name.chop(1);
+    const QHostAddress written(name);
+    const bool here = name == QLatin1String("localhost") || name.endsWith(QLatin1String(".localhost"));
+    if (url.port(443) != 443 || here || (!written.isNull() && !isOfTheInternet(written)))
         return Said::Gone;
     // A proxy looks the name up and connects: this computer has no say in where.
     if (QNetworkProxyFactory::proxyForQuery(QNetworkProxyQuery(url)).value(0).type() != QNetworkProxy::NoProxy)
         return Said::Ok;
     QList<QHostAddress> addresses;
-    if (const QHostAddress written(url.host()); !written.isNull()) {
+    if (!written.isNull()) {
         addresses << written;
     } else {
         QEventLoop loop;
@@ -127,7 +166,7 @@ Web::Said Web::findPublic(const QUrl &url, const QDeadlineTimer &until, QHostAdd
         if (addresses.isEmpty())
             return Said::Unreachable;
     }
-    if (!std::all_of(addresses.begin(), addresses.end(), isPublic))
+    if (!std::all_of(addresses.begin(), addresses.end(), isOfTheInternet))
         return Said::Gone;
     const auto four = std::find_if(addresses.begin(), addresses.end(), [](const QHostAddress &a) { return a.protocol() == QAbstractSocket::IPv4Protocol; });
     *at = four == addresses.end() ? addresses.first() : *four;

@@ -19,8 +19,10 @@ bool isSameServer(const QUrl &a, const QUrl &b); // scheme, name and port
 // Whether what `target` asks may carry the password given for `given`: the same server. iCloud alone names the numbered server that
 // has a person's calendars (p12-caldav.icloud.com for caldav.icloud.com).
 bool mayCarry(const QUrl &given, const QUrl &target);
-// Whether an address is one of the internet, for anyone: not of this computer, of its network, nor a way to write one of those.
+// Whether an address is one of the internet, for anyone: not one that every network has for itself, nor a way to write one of those.
 bool isPublic(const QHostAddress &address);
+// Whether it is in a network that this computer is on, as its interfaces say: with IPv6, those have addresses of the internet too.
+bool isNear(const QHostAddress &address);
 
 class Web
 {
@@ -48,7 +50,7 @@ public:
     void signIn(const QUrl &server, const QString &user, const QString &password);
 
     // A subscribed address. It carries nothing of the person, so another https server may answer for it, if it is one of the internet
-    // (isPublic): who writes a calendar does not choose what this computer asks of the network it is in.
+    // (isPublic, and not isNear): who writes a calendar does not choose what this computer asks of the network it is in.
     Answer get(const QUrl &url, const QByteArray &etag, qint64 most);
     // PROPFIND or REPORT, to the server of signIn() only.
     Answer dav(const QByteArray &verb, const QUrl &url, int depth, const QByteArray &body, qint64 most);
