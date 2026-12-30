@@ -258,12 +258,14 @@ Item {
 
         // Double click toggles between Zoom to Fit and Actual Size.
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.LeftButton
             enabled: !root.cropping
             onDoubleTapped: root.toggleActualSize()
         }
         // A right click on the picture, where no word of it takes it (TextLayer): the same menu.
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.RightButton
             enabled: !root.cropping
             onTapped: point => {

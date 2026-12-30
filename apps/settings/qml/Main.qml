@@ -776,11 +776,13 @@ Window {
         z: 1
 
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.BackButton
             acceptedDevices: PointerDevice.Mouse
             onTapped: root.navBack()
         }
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.ForwardButton
             acceptedDevices: PointerDevice.Mouse
             onTapped: root.navForward()

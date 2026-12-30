@@ -112,6 +112,7 @@ Item {
         }
 
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.LeftButton
             onDoubleTapped: eventPoint => {
                 if (!root.onControls(eventPoint.position.x, eventPoint.position.y))
@@ -121,6 +122,7 @@ Item {
 
         // The other button on the empty space: the window's menu, as on a titlebar the compositor plugin draws (docs/specs/compositor.md FR4d).
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.RightButton
             gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: eventPoint => root.openWindowMenu(eventPoint.position.x, eventPoint.position.y)

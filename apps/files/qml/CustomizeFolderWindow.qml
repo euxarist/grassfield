@@ -334,6 +334,7 @@ Window {
                                 }
 
                                 TapHandler {
+                                    longPressThreshold: 0
                                     onTapped: {
                                         // A second click on the chosen symbol takes it off, as a toggle.
                                         root.glyph = cell.chosen ? "" : cell.modelData;

@@ -722,6 +722,7 @@ FocusScope {
                             }
 
                             TapHandler {
+                                longPressThreshold: 0
                                 onTapped: root.choose(miniature.index)
                             }
 

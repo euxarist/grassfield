@@ -65,7 +65,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   application's last used window forward, on its own Desktop; without a default action (other actions, which are its buttons, or
   none, or a card whose sender let it go) it leads to the application all the same: its last used window, or the application started
   when it has none. The windows are the ones the Dock counts for that application (`Apps.windowsOf`: a window's id may differ from
-  its launcher's), so an open application is never started a second time. From the Feed, the Feed closes first and the window comes
+  its launcher's), so an open application is never started a second time. The click counts however long the button is held (`longPressThreshold: 0`,
+  here and at every tap of the shell and the apps, `tests/ci/tap_handlers.py`): a busy shell reads the release late, and Qt made a long press of it. From the Feed, the Feed closes first and the window comes
   forward once its layer is gone (`Compositor.activateAfterLayer`): while that layer holds the keyboard Hyprland gives a window
   neither the focus nor its Desktop. The click clears the card; a card from no application anyone knows, with nothing to run, stays.
 - **What came and went unseen**: a bell stands before the clock (the control that opens the Feed) while a banner left by itself, or

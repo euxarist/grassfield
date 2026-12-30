@@ -150,6 +150,8 @@ check-literals:
     python3 -I tests/ci/rings.py
     python3 -I tests/ci/drop_rings.py --selftest
     python3 -I tests/ci/drop_rings.py
+    python3 -I tests/ci/tap_handlers.py --selftest
+    python3 -I tests/ci/tap_handlers.py
     python3 -I tests/ci/pixel_grid.py --selftest
     python3 -I tests/ci/pixel_grid.py
     python3 -I tests/ci/components.py --selftest

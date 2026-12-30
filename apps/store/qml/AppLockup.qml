@@ -129,6 +129,7 @@ FocusScope {
     }
 
     TapHandler {
+        longPressThreshold: 0
         onTapped: {
             root.clicked = true;
             root.forceActiveFocus(Qt.MouseFocusReason);
@@ -140,6 +141,7 @@ FocusScope {
     // and with the keyboard the Menu key or Shift+F10, under the app (audit of 2026-12-26, A8-29).
     readonly property var host: root.Window.window
     TapHandler {
+        longPressThreshold: 0
         acceptedButtons: Qt.RightButton
         onTapped: eventPoint => {
             if (root.host && root.host.showAppMenu !== undefined)

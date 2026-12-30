@@ -101,6 +101,7 @@ FocusScope {
     }
 
     TapHandler {
+        longPressThreshold: 0
         onTapped: root.opened(root.app.id)
     }
 }
