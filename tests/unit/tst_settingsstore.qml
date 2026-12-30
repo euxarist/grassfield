@@ -445,6 +445,82 @@ TestCase {
         compare(JSON.parse(backend.text).material.transparency, 0.7);
     }
 
+    // Stability audit 2026-12-30, ST-F08: the shell writes the file too, and what it wrote between this store's read and its
+    // write was lost. The Backend refuses a text made from a file that has changed since (replaceText answers staleText); the
+    // change is then made again on the file as it is.
+    Component {
+        id: sharedBackend
+        QtObject {
+            property string configFile: "/fake/grassfield.json"
+            property string text: '{"version":1}'
+            readonly property string staleText: "\x1fstale"
+            // What the shell writes right after the store's next reads: one text per read, then nothing.
+            property var shellWrites: []
+            property int reads: 0
+            property int replaces: 0
+            property int plainWrites: 0
+            signal fileChanged(string path)
+            function readText(path: string): var {
+                reads++;
+                const out = {exists: true, ok: true, text: text};
+                if (path === configFile && shellWrites.length > 0)
+                    text = shellWrites.shift();
+                return out;
+            }
+            function replaceText(path: string, existed: bool, expected: string, t: string): string {
+                replaces++;
+                if (!existed || expected !== text)
+                    return staleText;
+                text = t;
+                return "";
+            }
+            function writeText(path: string, t: string): string {
+                plainWrites++;
+                shellWrites = []; // the test's flood ends with the write it forced
+                text = t;
+                return "";
+            }
+            function watch(path: string): bool {
+                return true;
+            }
+        }
+    }
+
+    function test_storeKeepsWhatTheShellWroteMeanwhile() {
+        const backend = createTemporaryObject(sharedBackend, testCase);
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ConfigStore.qml"));
+        compare(comp.status, Component.Ready, comp.errorString());
+        const store = createTemporaryObject(comp, testCase, {backend: backend});
+        // The shell pins an app between the read and the write of a change made here.
+        backend.shellWrites = ['{"version":1,"dock":{"size":64}}'];
+        verify(store.set("appearance", "dark"));
+        const both = JSON.parse(backend.text);
+        compare(both.appearance, "dark");
+        compare(both.dock.size, 64, "the shell's change was written over");
+        compare(backend.replaces, 2);
+        compare(backend.plainWrites, 0);
+        compare(store.writeError, "");
+        compare(store.value("dock.size"), 64);
+        // Several keys in one write, the same.
+        backend.shellWrites = ['{"version":1,"appearance":"dark","dock":{"size":70}}'];
+        verify(store.setMany({"dock.autohide": true, "material.transparency": 0.4}));
+        const many = JSON.parse(backend.text);
+        compare(many.dock.size, 70);
+        compare(many.dock.autohide, true);
+        compare(many.material.transparency, 0.4);
+        // A shell that writes at every read: after changeTries the change is written as it stands, never dropped and never tried for ever.
+        const flood = [];
+        for (let i = 0; i < 50; i++)
+            flood.push('{"version":1,"dock":{"size":' + (40 + i) + '}}');
+        backend.shellWrites = flood;
+        backend.replaces = 0;
+        verify(store.set("appearance", "light"));
+        compare(backend.replaces, store.changeTries);
+        compare(backend.plainWrites, 1);
+        compare(JSON.parse(backend.text).appearance, "light");
+        compare(store.writeError, "");
+    }
+
     function test_storePicksUpExternalChange() {
         const t = makeStore('{"version":1}');
         compare(t.store.value("dock.autohide"), false);

@@ -1,6 +1,7 @@
 #include "busjobs.h"
 
 #include <QCoreApplication>
+#include <QEventLoopLocker>
 #include <QMetaObject>
 #include <QTimer>
 
@@ -31,6 +32,10 @@ struct BusJobs::State {
     QObject *mailbox = nullptr;
     CallerFactory factory;
     std::mutex factoryMutex; // one connect at a time
+    // The jobs that must end before the application quits by itself, and the quit lock they share. The owner's thread only
+    // (start, `done` and ~BusJobs all run there): never held by a functor, which a worker could destroy after the application.
+    int finishing = 0;
+    std::unique_ptr<QEventLoopLocker> stay;
 };
 
 BusJobs::BusJobs(CallerFactory factory, int shutdownWaitMs, std::function<void()> onAbandon)
@@ -49,6 +54,7 @@ BusJobs::~BusJobs()
 {
     std::unique_lock<std::mutex> lock(m_state->mutex);
     m_state->alive = false;
+    m_state->stay.reset(); // the owner goes: nothing is waited for past shutdownWaitMs
     delete m_state->mailbox; // its pending events go with it and its timers are disabled: no `done` runs after this
     m_state->mailbox = nullptr;
     const bool finished = m_state->idle.wait_for(lock, std::chrono::milliseconds(m_shutdownWaitMs), [this] { return m_state->inFlight == 0; });
@@ -57,13 +63,21 @@ BusJobs::~BusJobs()
         m_onAbandon();
 }
 
-void BusJobs::start(Job job, Done done, int timeoutMs)
+void BusJobs::start(Job job, Done done, int timeoutMs, Finish finish)
 {
     const auto doneShared = std::make_shared<Done>(std::move(done));
     const auto settled = std::make_shared<std::atomic<bool>>(false);
-    const auto settle = [doneShared, settled](const QString &reason, const QString &output) {
-        if (!settled->exchange(true))
-            (*doneShared)(reason, output);
+    // The quit lock is taken here and given back by `settle`, which runs once and on this thread: with the job's result, or at
+    // timeoutMs, which bounds how long a closed window keeps the process.
+    const bool finishing = finish == Finish::BeforeQuit && QCoreApplication::instance();
+    if (finishing && m_state->finishing++ == 0)
+        m_state->stay = std::make_unique<QEventLoopLocker>();
+    const auto settle = [doneShared, settled, finishing, state = m_state](const QString &reason, const QString &output) {
+        if (settled->exchange(true))
+            return;
+        (*doneShared)(reason, output);
+        if (finishing && --state->finishing == 0)
+            state->stay.reset(); // after `done`: the page heard the result before the application may quit
     };
     const QString timedOut = QCoreApplication::translate("SystemBus", "timed out");
     {

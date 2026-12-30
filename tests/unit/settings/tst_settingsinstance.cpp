@@ -2,7 +2,8 @@
 // name, which keeps a dev or isolated run away from the owner's live Settings; the cleaning of what a second launch hands
 // over; and the hand-over itself on a private session bus (dbus-daemon --session, as tests/unit/activity/window/
 // tst_activityapp.cpp): a launch takes the name, or hands its request over and leaves, also while the running Settings is
-// still starting; it runs only once the name has no owner left. No test touches the session's own bus.
+// still starting; it runs only once the name has no owner left; and a Settings that has been running for a while and says
+// nothing is told apart within the wait given (stability audit 2026-12-30, ST-A03). No test touches the session's own bus.
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
@@ -232,9 +233,11 @@ TEST(SettingsInstance, ALaunchTakesTheNameOrHandsItsRequestOverAndLeaves)
     SettingsInstance a, b;
     const QVariantList wifi{QStringLiteral("wifi"), QStringLiteral("token-1")};
     EXPECT_EQ(claimOrHandOver(first, &a, QStringLiteral("Open"), wifi, 1000), Launch::Run);
-    // The running Settings is still starting (its thread does not run its event loop): the launch leaves anyway, its request
+    // The running Settings is still starting (its thread does not run its event loop, and it was started less than the
+    // starting time ago: this test's process, whatever the suites before it took): the launch leaves anyway, its request
     // queued for that Settings, and never opens a second one.
-    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("Open"), wifi, 300), Launch::Leave);
+    constexpr int kStarting = 24 * 3600 * 1000;
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("Open"), wifi, 300, kStarting), Launch::Leave);
 
     // The running Settings answers: the requests reach it, and each launch leaves.
     release(first);
@@ -257,6 +260,52 @@ TEST(SettingsInstance, ALaunchTakesTheNameOrHandsItsRequestOverAndLeaves)
     delete c;
     EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("About"), QVariantList{QString()}, 1000), Launch::Run);
     release(second);
+}
+
+// A Settings that has been running for a while and says nothing (stability audit 2026-12-30, ST-A03: the launch waited 25 s
+// and left without a word): the launch is told so within the wait given, and never takes the name or opens a second Settings;
+// main() then tells the person (secondstart.h). The request stays queued: the Settings that answers again acts on it.
+TEST(SettingsInstance, ASettingsThatSaysNothingIsToldApartWithinTheWaitGiven)
+{
+    app();
+    RunModeGuard guard;
+    PrivateBus pb;
+    if (pb.address.isEmpty())
+        GTEST_SKIP() << "no dbus-daemon here";
+    QDBusConnection first = QDBusConnection::connectToBus(pb.address, QStringLiteral("settings-hung"));
+    QDBusConnection second = QDBusConnection::connectToBus(pb.address, QStringLiteral("settings-asks"));
+    ASSERT_TRUE(first.isConnected() && second.isConnected());
+
+    // The owner's object lives on a thread whose event loop does not run yet: a call reaches it and is not answered.
+    QThread owner;
+    auto *hung = new SettingsInstance;
+    hung->moveToThread(&owner);
+    Requests requests;
+    requests.listen(hung);
+    SettingsInstance b;
+    constexpr int kWaitMs = 300, kRunningForLong = 0, kStarting = 24 * 3600 * 1000;
+    ASSERT_EQ(claimOrHandOver(first, hung, QStringLiteral("Open"), QVariantList{QString(), QString()}, 1000), Launch::Run);
+    QElapsedTimer t;
+    t.start();
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("Open"), QVariantList{QStringLiteral("sound"), QStringLiteral("token-4")}, kWaitMs, kRunningForLong),
+              Launch::Silent);
+    EXPECT_GE(t.elapsed(), kWaitMs - 50);
+    EXPECT_LT(t.elapsed(), 5000); // the wait given, not the bus's 25 s
+    // The same silence from a Settings that has only just started is not said: the launch leaves as before.
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("About"), QVariantList{QStringLiteral("token-5")}, kWaitMs, kStarting), Launch::Leave);
+    // The name is still the first one's: nothing was taken, no second Settings.
+    EXPECT_FALSE(second.registerService(SettingsInstance::serviceName()));
+
+    // It answers again: what was asked meanwhile reaches it, in order, and the next launch is answered at once. This is also a
+    // Settings whose window is closed while a change ends (ST-F06): its loop runs, so it is never Silent.
+    owner.start();
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("About"), QVariantList{QStringLiteral("token-6")}, 3000, kRunningForLong), Launch::Leave);
+    EXPECT_EQ(requests.list(), (QStringList{QStringLiteral("open sound token-4"), QStringLiteral("about token-5"), QStringLiteral("about token-6")}));
+
+    release(first);
+    owner.quit();
+    owner.wait();
+    delete hung;
 }
 
 // The running Settings dies while a launch waits on it (the re-review of 85c2c10: the bus answers NoReply, not "no owner",

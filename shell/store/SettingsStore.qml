@@ -73,6 +73,11 @@ Scope {
     // A directory searched before PATH for the tools the bounded read runs (head, stat, ...): tests put a stalled or a failing
     // `head` there. Empty in the shell (never taken from the environment); a relative path is ignored.
     property string toolDir: ""
+    // The longest a bounded read may take as a whole (s): its checks and its stats are outside the `timeout 5` of the read itself,
+    // and one that never returned (a link into a folder on a network that stopped answering) kept the reader running for good:
+    // `loaded` stayed false, and every later read and write waited behind it (stability audit ST-C07). Two reads of 5 s at
+    // most, and room. A read cut here gives no status at all, which is read as "incomplete".
+    property int readLimit: 15
     readonly property var toolEnvironment: root.toolDir.charAt(0) !== "/" ? ({}) : ({"PATH": root.toolDir + ":" + Quickshell.env("PATH")})
     // grassfield.json has been read at least once (also when it was malformed, too large, not a regular file or missing).
     property bool loaded: false
@@ -931,7 +936,7 @@ Scope {
             saveTimer.restart();
             return;
         }
-        diskRead.command = ["sh", "-c", root.readScript, "sh", root.filePath, String(root.maxFileBytes)];
+        diskRead.command = root.readCommand();
         diskRead.running = true;
     }
 
@@ -1013,7 +1018,8 @@ Scope {
         root.inFlight = dirty;
         dirty = ({});
         writer.text = JSON.stringify(obj, null, 2) + "\n";
-        writer.command = ["sh", "-c", root.writeScript, "sh", root.filePath];
+        // With the signature of the file this text was merged into ("-": there was none): the write is refused when it changed since.
+        writer.command = ["sh", "-c", root.writeScript, "sh", root.filePath, read.status === "missing" ? "-" : read.signature];
         writer.stdinEnabled = true; // closed after the previous text: open it again
         writer.running = true;
     }
@@ -1028,6 +1034,11 @@ Scope {
     // "incomplete" (it would otherwise look like an empty file, whose defaults a write would put over the user's settings).
     // A read that returned another size than the stat said is tried once more (an atomic replacement between the two); a cut or failed read is not.
     // The text is held in a shell variable (at most maxFileBytes): no temporary file, so a full or unwritable $TMPDIR cannot make every read fail.
+    // The whole script runs under `timeout` (readCommand, readLimit): once the file is read, the script no longer ends on that
+    // signal (`trap "" TERM`), so an answer is whole or absent, never an "ok" with half the text.
+    function readCommand(): var {
+        return ["timeout", String(root.readLimit), "sh", "-c", root.readScript, "sh", root.filePath, String(root.maxFileBytes)];
+    }
     readonly property string readScript: 'f=$1; max=$2\n'
         + 'if [ ! -e "$f" ]; then echo missing; exit 0; fi\n'
         + 'if [ ! -f "$f" ]; then echo bad; exit 0; fi\n'
@@ -1051,6 +1062,7 @@ Scope {
         + '      done\n'
         + '      case $hops in *"$nl"*) hops= ;; esac\n'
         + '    fi\n'
+        + '    trap "" TERM\n'
         + '    echo ok; echo "$sig"; printf "%s\\n" "$hops"; printf "%s" "$data"; exit 0\n'
         + '  fi\n'
         + 'done\n'
@@ -1062,13 +1074,25 @@ Scope {
     // followed to its target (the link is kept, the file it names is replaced). The mode of the file that is replaced is kept (a
     // new file gets 0666 minus the umask). `mv -T` refuses a target that became a directory. Exit 1 when anything fails; nothing
     // is half written, and a crash after the rename leaves the synced file, never an empty one.
+    // The Settings app writes the same file (apps/settings/qml/ConfigStore.qml), and a change it wrote between this write's read
+    // and its rename was lost: the rename put back what had been read (stability audit 2026-12-30, ST-F08). $2 is the signature
+    // of the file the text was merged into (readScript's, "-" for no file; empty: no check, a test's write). The rename is done
+    // only while the file still has it, and both are one step under the lock the two writers take on the file's folder (flock; no
+    // lock file is left, Settings: Backend::replaceText). Exit 3 when the file changed: nothing is written, and the change is
+    // merged again into the file as it is now (writer). Without flock, or when the lock is not had in 5 s, the check alone remains.
     readonly property string writeScript: 'f=$(realpath -m -- "$1") || exit 1\n'
         + 'd=$(dirname -- "$f")\n'
         + 't=$(mktemp -- "$d/.grassfield.json.XXXXXX") || exit 1\n'
         + 'm=$(stat -c %a -- "$f" 2>/dev/null) || m=$(printf "%03o" $((0666 & ~0$(umask))))\n'
-        + 'if chmod "$m" "$t" && cat > "$t" && sync -- "$t" && mv -fT -- "$t" "$f"; then exit 0; fi\n'
+        + 'swap() { [ -z "$2" ] || [ "$(stat -L -c "%d:%i:%s:%y" -- "$1" 2>/dev/null || echo -)" = "$2" ] || return 3; mv -fT -- "$t" "$f" || return 1; }\n'
+        + 'r=1\n'
+        + 'if chmod "$m" "$t" && cat > "$t" && sync -- "$t"; then\n'
+        + '  if command -v flock >/dev/null 2>&1 && [ -r "$d" ]; then { flock -w 5 9 2>/dev/null; swap "$@"; } 9<"$d"; else swap "$@"; fi\n'
+        + '  r=$?\n'
+        + '  [ "$r" -eq 0 ] && exit 0\n'
+        + 'fi\n'
         + 'rm -f -- "$t"\n'
-        + 'exit 1\n'
+        + 'exit "$r"\n'
 
     // A file that was just read: kept when it is one Settings could write (validRead, not empty, the contract's version).
     function keepLast(text: string): void {
@@ -1131,6 +1155,10 @@ Scope {
     // The change being written (restored to `dirty` when the write fails) and how many writes failed in a row.
     property var inFlight: ({})
     property int writeFailures: 0
+    // Writes refused in a row because the file had changed since their read (writeScript's exit 3). Each is merged again at once;
+    // past maxWriteConflicts something keeps changing the file, and the write waits as a failed one does.
+    property int writeConflicts: 0
+    readonly property int maxWriteConflicts: 8
 
     // Reads the file again now (a test, or a watch that is known to have missed something).
     function reload(): void {
@@ -1177,7 +1205,8 @@ Scope {
             return;
         }
         probe.ticked = ticked;
-        probe.command = ["sh", "-c", root.signatureScript, "sh", root.filePath];
+        // Bounded as the read is; cut, it says nothing ("" below) and the next event or poll asks again.
+        probe.command = ["timeout", "-k", "1", "5", "sh", "-c", root.signatureScript, "sh", root.filePath];
         root.probes++;
         probe.running = true;
     }
@@ -1204,7 +1233,7 @@ Scope {
             root.rereadPending = true;
             return;
         }
-        loader.command = ["sh", "-c", root.readScript, "sh", root.filePath, String(root.maxFileBytes)];
+        loader.command = root.readCommand();
         // The signature the poll saw just before this read (empty for a read the poll did not start): a file found unusable is
         // remembered at that signature, so a change after it cannot be missed.
         loader.startSignature = root.probedSignature;
@@ -1244,6 +1273,8 @@ Scope {
         case "unreadable":
             return "not readable";
         case "incomplete":
+        case "":
+            // "": the whole read was cut (readLimit).
             return "not read completely (cut after 5 s, a read error, or changed while it was read)";
         }
         return "not a regular file or larger than " + root.maxFileBytes + " bytes";
@@ -1383,6 +1414,7 @@ Scope {
         onExited: exitCode => {
             if (exitCode === 0) {
                 root.writeFailures = 0;
+                root.writeConflicts = 0;
                 root.inFlight = ({});
                 root.saved();
                 // Read back once, so the document is what is on disk: the events of the rename (the watch) fall in the same
@@ -1398,6 +1430,14 @@ Scope {
             }
             root.dirty = d;
             root.inFlight = ({});
+            // The file changed between the read and the rename (the Settings app wrote): nothing was written, and nothing is
+            // wrong. The changes are merged into the file as it is now, at once.
+            if (exitCode === 3 && root.writeConflicts < root.maxWriteConflicts) {
+                root.writeConflicts++;
+                saveTimer.restart();
+                return;
+            }
+            root.writeConflicts = 0;
             root.writeFailures++;
             if (root.writeFailures === 1)
                 console.warn("settings: " + root.filePath + " could not be written; the change stays pending and is retried");
@@ -1440,7 +1480,7 @@ Scope {
             onStreamFinished: {
                 const now = text.trim();
                 // "-" is a path that leads to nothing (read as missing); "!" is the sentinel of a file that could not be used.
-                if (root.pollWantsRead(now, probe.ticked)) {
+                if (now !== "" && root.pollWantsRead(now, probe.ticked)) {
                     root.probedSignature = now;
                     root.readFile();
                 }

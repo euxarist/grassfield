@@ -18,7 +18,7 @@ computer() {
 gb() {
   env -i PATH="$PATH" HOME="$home" XDG_RUNTIME_DIR="$c/run" LANG=C.UTF-8 GRASSFIELD_DEV=1 GRASSFIELD_LANG=en \
     GRASSFIELD_BACKUP_VAULT="$c/vault.json" GRASSFIELD_BACKUP_RESTIC="$restic" GRASSFIELD_POWER_SUPPLY="$c/power" \
-    GRASSFIELD_BACKUP_MACHINE_ID="$c/machine-id" GRASSFIELD_BACKUP_METERED="${metered:-}" GRASSFIELD_BACKUP_MOUNTINFO="${mountinfo:-}" ${preload:+LD_PRELOAD="$preload" RENAMES="${renames:-}"} "$bin" "$@"
+    GRASSFIELD_BACKUP_MACHINE_ID="$c/machine-id" GRASSFIELD_BACKUP_METERED="${metered:-}" GRASSFIELD_BACKUP_MOUNTINFO="${mountinfo:-}" GRASSFIELD_BACKUP_RUN_LIMIT="${limit:-}" ${preload:+LD_PRELOAD="$preload" RENAMES="${renames:-}"} "$bin" "$@"
 }
 json() { jq -r "$1" "$home/.local/state/grassfield/backup.json"; }
 mode() { stat -c %a "$1"; }

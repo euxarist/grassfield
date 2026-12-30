@@ -13,6 +13,7 @@
 #pragma once
 
 #include "runmode.h"
+#include "secondstart.h"
 
 #include <QCryptographicHash>
 #include <QDBusConnection>
@@ -89,17 +90,27 @@ signals:
     void aboutRequested(const QString &token);
 };
 
-enum class Launch { Run, Leave };
+enum class Launch {
+    Run,    // the name is this process's
+    Leave,  // the running Settings has the request, or is still starting and will have it
+    Silent, // the running Settings did not answer in time (secondstart.h, ST-A03): main() says so and leaves
+};
 
-// A launch takes the bus name (Run), or hands its request over to the Settings that holds it and leaves (Leave): `method` is
-// "Open" or "About", `arguments` its arguments. The running Settings answers from its event loop, once its windows exist,
-// which a slow start delays (the re-review of c6cf328: a launch that gave up after 2 s opened a second Settings while the
-// first was still starting; Activity Monitor's claimOrHandOver, ADR-0038, for the same race): a launch leaves whatever the
-// answer, and runs only when the name has no owner left, after taking it. `answerMs` bounds the wait for the delivery; a
-// request that waited past it is still queued for the running Settings, which acts on it once it runs its loop.
+// A launch takes the bus name (Run), or hands its request over to the Settings that holds it and leaves: `method` is
+// "Open", "Font" or "About", `arguments` its arguments. The running Settings answers from its event loop, once its windows
+// exist, which a slow start delays (the re-review of c6cf328: a launch that gave up after 2 s opened a second Settings while
+// the first was still starting; Activity Monitor's claimOrHandOver, ADR-0038, for the same race): a launch never opens a
+// second Settings whatever the answer, and runs only when the name has no owner left, after taking it (the bus said so, or,
+// whatever the error, it has none now: the running Settings died while it was asked, the re-review of 85c2c10, whose click
+// was lost). `answerMs` bounds the wait for the answer; a request that waited past it is still queued for the running
+// Settings, which acts on it once it runs its loop. A Settings started less than `startingMs` ago that says nothing is still
+// starting, and the launch leaves as if it had answered; one that has been running longer is Silent (stability audit
+// 2026-12-30, ST-A03: the wait was 25 s and ended without a word). A Settings whose window is closed while a change ends
+// (busjobs.h, ST-F06) runs its event loop and answers: it is never taken for a silent one.
 inline Launch claimOrHandOver(QDBusConnection &bus, SettingsInstance *instance, const QString &method, const QVariantList &arguments,
-                              int answerMs = 25000)
+                              int answerMs = grassfield::apps::secondstart::kAnswerMs, int startingMs = grassfield::apps::secondstart::kStartingMs)
 {
+    namespace secondstart = grassfield::apps::secondstart;
     bus.registerObject(SettingsInstance::objectPath(), instance, QDBusConnection::ExportScriptableSlots);
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (bus.registerService(SettingsInstance::serviceName()))
@@ -107,18 +118,10 @@ inline Launch claimOrHandOver(QDBusConnection &bus, SettingsInstance *instance, 
         QDBusMessage call = QDBusMessage::createMethodCall(SettingsInstance::serviceName(), SettingsInstance::objectPath(),
                                                            SettingsInstance::interfaceName(), method);
         call.setArguments(arguments);
-        const QDBusMessage reply = bus.call(call, QDBus::Block, answerMs);
-        if (reply.type() == QDBusMessage::ReplyMessage)
-            return Launch::Leave;
-        // Only a name left meanwhile is taken: the bus said it has no owner, or, whatever the error, it has none now (the
-        // running Settings died while it was asked: the bus answers NoReply; the re-review of 85c2c10, whose click was lost).
-        // A running Settings that answers late (still starting) or not at all keeps its one window: a busy app
-        // opens nothing more.
-        const QString error = reply.errorName();
-        const bool noOwner = error == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
-            || error == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner")
-            || (bus.interface() && !bus.interface()->isServiceRegistered(SettingsInstance::serviceName()).value());
-        if (!noOwner)
+        const secondstart::Answer answer = secondstart::handOver(bus, call, answerMs, startingMs);
+        if (answer == secondstart::Answer::Silent)
+            return Launch::Silent;
+        if (answer != secondstart::Answer::NoOwner)
             return Launch::Leave;
     }
     return Launch::Leave;

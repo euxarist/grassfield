@@ -3,8 +3,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
+#include <unistd.h>
 #include <numeric>
 
 #include "runmode.h"
@@ -849,7 +853,7 @@ void Backend::runUpdateChecker(const QString &tag)
 // nothing a job holds outlives the Backend: busjobs.h). `job` returns "" on success, else the reason; its second argument
 // receives the output (JSON) of a query.
 void Backend::runBus(const QString &tag, std::function<QString(grassfield::settings::BusCaller &, QString *)> job, int timeoutMs, bool session,
-                     bool action)
+                     bool action, bool finish)
 {
     const bool dev = m_dev;
     (session ? m_bus->sessionJobs : m_bus->jobs).start(
@@ -870,7 +874,7 @@ void Backend::runBus(const QString &tag, std::function<QString(grassfield::setti
                 emit finished(tag, true, output);
             }
         },
-        timeoutMs);
+        timeoutMs, finish ? grassfield::settings::BusJobs::Finish::BeforeQuit : grassfield::settings::BusJobs::Finish::Droppable);
 }
 
 namespace {
@@ -1097,7 +1101,7 @@ bool Backend::busAct(const QString &what, const QVariantMap &op, const QString &
         runBus(tag, [finger, stop, post, emitProgress](BusCaller &bus, QString *) {
             return enrollFinger(bus, finger, [post, emitProgress](const QString &status) { post([emitProgress, status] { emitProgress(status); }); },
                                 [stop] { return stop->load(); }, kEnrollIdleMs, kEnrollTotalMs);
-        }, kEnrollJobMs, false, true);
+        }, kEnrollJobMs, false, true); // not a change to finish: the window going stops it (stopEnroll)
         return true;
     }
     // One's own password (ADR-0077 section 1b): passwd(1) through PAM, then the Vault on the session bus; the page learns
@@ -1108,17 +1112,20 @@ bool Backend::busAct(const QString &what, const QVariantMap &op, const QString &
             const QString reason = runOwnPassword(bus, op, systemAccountsHost(), &vault);
             *output = vault;
             return reason;
-        }, kPrivilegedJobMs, true, true);
+        }, kPrivilegedJobMs, true, true, true);
         return true;
     }
     // An address of one's own (A2a-10): the answer says when the internet no longer answers with it.
     if (op.value(QStringLiteral("op")).toString() == QLatin1String("net.configure")) {
-        runBus(tag, [op](BusCaller &bus, QString *output) { return configureNetwork(bus, op, output, kNetworkPollMs); }, kJoinJobMs, false, true);
+        runBus(tag, [op](BusCaller &bus, QString *output) { return configureNetwork(bus, op, output, kNetworkPollMs); }, kJoinJobMs, false, true, true);
         return true;
     }
+    // Every change ends before the application quits by itself (stability audit 2026-12-30, ST-F06): several are more than one
+    // call, each after its own password dialog (Remote Login: enabled, then started; a name: the written one, then the host's;
+    // a login item: enabled, reloaded, started), and a window closed between two left the first done alone.
     const QStringList own = userUnitDirs();
     runBus(tag, [op, own](BusCaller &bus, QString *) { return runAction(bus, op, own); }, joins ? kJoinJobMs : latch ? kPrivilegedJobMs : kActionJobMs,
-           sessionAction(op), latch);
+           sessionAction(op), latch, true);
     return true;
 }
 
@@ -1803,10 +1810,57 @@ QString Backend::writeText(const QString &path, const QString &text) const
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly))
         return f.errorString();
-    f.write(text.toUtf8());
+    // All of the text, or the file as it was (stability audit 2026-12-30, ST-F10): a disk that takes only a part of a text larger
+    // than Qt's buffer (16 KiB) reports no error, and commit() then put the cut file in place of the whole one (seen with Qt 6.12).
+    const QByteArray bytes = text.toUtf8();
+    if (f.write(bytes) != bytes.size()) {
+        f.cancelWriting();
+        return QCoreApplication::translate("SystemBus", "the file cannot be written");
+    }
     if (!f.commit())
         return f.errorString();
     return QString();
+}
+
+namespace {
+constexpr int kFolderLockMs = 2000;   // the other writer holds it for one look at the file and one rename
+constexpr int kFolderLockPollMs = 5;
+
+// The lock the writers of a shared file take on its folder, the folder of what the path leads to (a link is followed, as the
+// shell's writeScript does). The descriptor that holds it, or -1 when it cannot be had within kFolderLockMs: the window never
+// waits longer for a setting, and the check of replaceText alone remains.
+int lockFolderOf(const QString &path)
+{
+    const QString real = QFileInfo(path).canonicalFilePath();
+    const QString folder = QFileInfo(real.isEmpty() ? path : real).absolutePath();
+    const int fd = ::open(QFile::encodeName(folder).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0)
+        return -1;
+    QElapsedTimer waited;
+    waited.start();
+    while (::flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        if ((errno != EWOULDBLOCK && errno != EINTR) || waited.elapsed() >= kFolderLockMs) {
+            ::close(fd);
+            return -1;
+        }
+        QThread::msleep(kFolderLockPollMs);
+    }
+    return fd;
+}
+} // namespace
+
+QString Backend::replaceText(const QString &path, bool existed, const QString &expected, const QString &text) const
+{
+    if (!QDir().mkpath(QFileInfo(path).absolutePath()))
+        return QCoreApplication::translate("SystemBus", "cannot create the directory of %1").arg(path);
+    const int lock = lockFolderOf(path);
+    const QVariantMap now = readText(path);
+    const bool same = now.value(QStringLiteral("exists")).toBool() == existed
+        && (!existed || (now.value(QStringLiteral("ok")).toBool() && now.value(QStringLiteral("text")).toString() == expected));
+    const QString failure = same ? writeText(path, text) : staleText();
+    if (lock >= 0)
+        ::close(lock); // the lock goes with its descriptor
+    return failure;
 }
 
 namespace {

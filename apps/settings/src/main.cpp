@@ -93,14 +93,18 @@ int main(int argc, char *argv[])
     else if (startSection == QLatin1String("keyboard") && !startShortcut.isEmpty())
         startSection = SettingsInstance::cleanSection(startSection + QLatin1Char('=') + startShortcut);
     // One Settings per user (settingsinstance.h): a second launch hands its request and its activation token to the running
-    // one and leaves, however late that one answers (still starting); without a session bus it runs itself.
+    // one and leaves, also while that one is still starting; without a session bus it runs itself.
     SettingsInstance instance;
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (bus.isConnected()) {
         const QString token = qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
         const QString method = about ? QStringLiteral("About") : font.isEmpty() ? QStringLiteral("Open") : QStringLiteral("Font"); // i18n-ignore: D-Bus methods
         const QVariantList arguments = about ? QVariantList{token} : QVariantList{font.isEmpty() ? startSection : font, token};
-        if (grassfield::settings::claimOrHandOver(bus, &instance, method, arguments) == grassfield::settings::Launch::Leave)
+        const grassfield::settings::Launch launch = grassfield::settings::claimOrHandOver(bus, &instance, method, arguments);
+        // The running Settings says nothing (ST-A03): the person is told, within two seconds.
+        if (launch == grassfield::settings::Launch::Silent)
+            return grassfield::apps::secondstart::sayNotAnswering(bus, QCoreApplication::translate("SecondStart", "Settings"), QStringLiteral("org.grassfield.Settings"));
+        if (launch == grassfield::settings::Launch::Leave)
             return 0;
     }
 

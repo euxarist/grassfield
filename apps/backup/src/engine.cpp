@@ -23,6 +23,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
@@ -56,6 +57,11 @@ constexpr int kReadMs = 5 * 60 * 1000;      // listing and searching
 constexpr qint64 kLate = 7 * kDay;          // no backup for that long: said once
 constexpr int kRoomRounds = 8;              // a quarter of the backups each: a tenth of them is left after the last
 constexpr int kCapsuleAfterMs = 10 * 1000;  // a short backup shows nothing in the menu bar
+// A run that lasts longer is ended (stability audit 2026-12-30, ST-B09): restic can hang for good (a file system that no longer answers,
+// a server that keeps a dead connection open), and the hourly timer starts nothing while the unit still runs. A first backup larger than
+// what twelve hours carry is not lost by it: restic ends as if interrupted, what it saved stays, and the next hour's run goes on from there.
+// The unit's own TimeoutStartSec is the same limit and half an hour, for a program that cannot even end by itself (session_services.sh).
+constexpr int kRunLimitMs = 12 * 3600 * 1000;
 
 constexpr qint64 kOldLock = 30 * 60 * 1000LL; // restic renews the lock of a program at work every five minutes
 constexpr qint64 kNoSpace = 16 * 1024 * 1024; // less than that free on a disk that something could not be written to: it is that disk
@@ -135,6 +141,13 @@ bool batteryIsLow()
             return true;
     }
     return false;
+}
+
+// A test's own limit (ADR-0019, BACKUP_RUN_LIMIT, in milliseconds).
+int runLimitMs()
+{
+    const int test = testing() ? apps::runmode::devValue("BACKUP_RUN_LIMIT").toInt() : 0;
+    return test > 0 ? test : kRunLimitMs;
 }
 
 // NetworkManager's own word for it: 1 yes, 3 guessed yes.
@@ -1539,6 +1552,15 @@ int Engine::run(bool scheduled)
     m_operation = QStringLiteral("backup");
     m_began.start();
     progress(QStringLiteral("prepare"), {}, -1);
+    // The run's time limit (kRunLimitMs): it fires while restic is waited for, or as the next restic starts.
+    QTimer limit;
+    limit.setSingleShot(true);
+    connect(&limit, &QTimer::timeout, this, [this] {
+        std::fprintf(stderr, "grassfield-backup: the backup is stopped at its time limit\n");
+        m_overtime = true;
+        m_restic.cancel();
+    });
+    limit.start(runLimitMs());
     const bool metered = scheduled && connectionIsMetered();
 
     QList<Destination> order = state->destinations;
@@ -1657,6 +1679,9 @@ int Engine::run(bool scheduled)
                 }
             }
         }
+        // Stopped by the run's time limit, not by the person: a failure of this place, which says so.
+        if (m_overtime && reason == QLatin1String("stopped"))
+            reason = QStringLiteral("timeout");
         // Pulled out while it worked: what restic says of it then does not matter.
         if (!reason.isEmpty() && reason != QLatin1String("stopped") && d.local() && places::find(d).presence == places::Presence::Absent)
             reason = QStringLiteral("absent");
@@ -1699,7 +1724,7 @@ int Engine::run(bool scheduled)
     }
     updateState([&](State &s) { s.waiting = made > 0 ? QString() : waiting; });
     endProgress(made > 0);
-    if (m_restic.cancelled())
+    if (m_restic.cancelled() && !m_overtime)
         return 0;
     warnWhenLate();
     return made > 0 || wrong == 0 ? 0 : 1;

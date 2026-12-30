@@ -10,6 +10,12 @@ import Quickshell.Io
 //
 // Every write starts on the next turn of the event loop, never inside a call: FileView forgets, once it has said `loaded` or `saved`, whatever
 // was started while it said so (FileView::operationFinished), and the end of that write would never be known.
+//
+// A write the disk refuses is not lost (stability audit ST-C09). FileView then holds the refused text as if the file had it, and starts no
+// write for that text again: a full disk at the wrong moment dropped the state for the rest of the session, without a word. Here the text
+// stays in memory (`refusedText`), the log says so once, and it is written again later (after retryFirstMs, then twice as long each time, up to
+// retryMaxMs) by a second FileView of this file, which reads what the disk has first: the readers of this one hear no `loaded` for it and
+// keep what they have in memory. A newer text takes the refused one's place.
 FileView {
     id: root
 
@@ -18,7 +24,16 @@ FileView {
     property var current: null
     property var next: null
     // The disk has all that was asked for (or refused it). `next` and `writing` change hands so that this is never true in between.
-    readonly property bool settled: !root.writing && root.next === null
+    // A text written again after a refusal does not unsettle it: who waits for `settled` waited for the refusal already.
+    readonly property bool settled: (!root.writing || root.retrying) && root.next === null
+    // The text of the last write the disk refused (null: none), the refusals in a row, and whether the write under way is one made again.
+    property var refusedText: null
+    property int refusals: 0
+    property bool retrying: false
+    // That write waits for the second FileView to have read the file.
+    property bool retryReading: false
+    property int retryFirstMs: 2000
+    property int retryMaxMs: 60000
 
     printErrors: false
     atomicWrites: true
@@ -37,6 +52,9 @@ FileView {
             root.next = null;
             return;
         }
+        // It takes the place of a text the disk refused.
+        root.refusedText = null;
+        root.retryTimer.stop();
         root.current = text;
         root.writing = true;
         root.next = null;
@@ -44,9 +62,63 @@ FileView {
     }
 
     function ended(): void {
+        if (root.refusals > 0)
+            console.info("state file: " + root.path + " is written again");
+        root.refusals = 0;
+        root.refusedText = null;
+        root.retryTimer.stop();
         root.writing = false;
+        root.retrying = false;
+        root.retryReading = false;
         root.current = null;
         root.flush();
+    }
+
+    // The disk refused `current`. With a newer text waiting, that one is written now; else this one stays, and is written again later.
+    function saveRefused(): void {
+        if (!root.writing)
+            return;
+        const text = root.current;
+        root.writing = false;
+        root.retrying = false;
+        root.retryReading = false;
+        root.current = null;
+        root.refusals++;
+        if (root.refusals === 1)
+            console.warn("state file: " + root.path + " could not be written; its text is kept in memory and written again later");
+        if (root.next === null && text !== null) {
+            root.refusedText = text;
+            root.retryTimer.interval = Math.min(root.retryMaxMs, root.retryFirstMs * Math.pow(2, Math.min(root.refusals - 1, 16)));
+            root.retryTimer.restart();
+        }
+        root.flush();
+    }
+
+    // The refused text once more. FileView would start nothing for it (it holds it already): the second one reads the file, then writes.
+    function retry(): void {
+        if (root.refusedText === null || root.writing || root.next !== null || String(root.path) === "")
+            return;
+        root.current = root.refusedText;
+        root.writing = true;
+        root.retrying = true;
+        root.retryReading = true;
+        // A path it has already is read again; a new one is read as it is set.
+        if (root.retryView.path === root.path)
+            root.retryView.reload();
+        else
+            root.retryView.path = root.path;
+    }
+
+    // The file is read (or is not there): once, then only the end of the write counts.
+    function retryWrite(): void {
+        if (!root.retrying || !root.retryReading)
+            return;
+        root.retryReading = false;
+        // The disk has it after all.
+        if (root.retryView.text() === root.current)
+            root.ended();
+        else
+            root.retryView.setText(root.current);
     }
 
     // FileView reads nothing while it writes: a read that ends under `writing` says that the write never began, for want of a path. It is made
@@ -62,7 +134,7 @@ FileView {
     }
 
     onSaved: Qt.callLater(root.ended)
-    onSaveFailed: Qt.callLater(root.ended)
+    onSaveFailed: Qt.callLater(root.saveRefused)
     onLoaded: root.reread()
     onLoadFailed: root.reread()
     // An object that goes while the shell runs writes what waited. A shell that is stopped does not come here: the file then keeps its last
@@ -70,5 +142,19 @@ FileView {
     Component.onDestruction: {
         if (root.next !== null)
             root.setText(root.next);
+    }
+
+    // Not children: a FileView's children are its adapter.
+    property Timer retryTimer: Timer {
+        onTriggered: root.retry()
+    }
+    property FileView retryView: FileView {
+        printErrors: false
+        atomicWrites: true
+        // Read (or found missing): the write starts on the next turn, as every write here.
+        onLoaded: Qt.callLater(root.retryWrite)
+        onLoadFailed: Qt.callLater(root.retryWrite)
+        onSaved: Qt.callLater(root.ended)
+        onSaveFailed: Qt.callLater(root.saveRefused)
     }
 }
