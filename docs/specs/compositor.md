@@ -1800,8 +1800,10 @@ Manual (L1, nested only):
   100 ms, and draws it again in full when the compositor does. Where the compositor's own frame takes longer (a computer that draws with
   the processor), each window's new picture made the next slow frame, without end. Seen on the bench on 2026-12-30: 360 % of a processor
   with nothing moving on the screen, and `hyprctl` without an answer. The session (`packaging/uwsm/env-grassfield`) and the login screen
-  (`packaging/greetd/greeter`) set `QT_WAYLAND_FRAME_CALLBACK_TIMEOUT` to 5000: under 5 % at rest, an answer in 0.3 s. It is a timer in
-  Qt, nothing waits for it. Test: `tests/shell/greetd_start.sh`. An app in a Flatpak sandbox keeps Qt's own limit.
+  (`packaging/greetd/greeter`) set `QT_WAYLAND_FRAME_CALLBACK_TIMEOUT` to 1000, ten times Qt's own; a value already set is kept. Not
+  more: a Qt app that draws with Vulkan waits this long, once, when it is hidden. The bench without KVM needs a longer one, because its
+  frames take seconds (`docs/testing/vm-bench.md`): with it, under 5 % at rest and an answer in 0.3 s. Test:
+  `tests/shell/greetd_start.sh`. An app in a Flatpak sandbox keeps Qt's own limit.
 - C1: soak script `tests/compositor/soak.sh` (nested only). 2026-10-17, plugin 0.2.0-m2 (minimize, config,
   drag threshold / un-zoom): `tests/compositor/soak.sh 600` → PASS, exit 0 (600 s, 352 rounds: 352
   short-lived + 352 churn windows, 88 drags, 44 abandoned drags, 88 zoom pairs, 44 cancelled and 44 real close

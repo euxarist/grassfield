@@ -241,7 +241,7 @@ if [[ -e $root/run/omarchy-splash-hold/adopt ]]; then
 fi
 
 # A login screen that draws with the processor must not redraw for ever (packaging/uwsm/env-grassfield says how it would).
-export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=5000
+export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT="${QT_WAYLAND_FRAME_CALLBACK_TIMEOUT:-1000}"
 
 cmd=(Hyprland --config /usr/share/grassfield/greeter/greeter.lua)
 if [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]]; then

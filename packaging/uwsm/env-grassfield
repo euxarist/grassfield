@@ -148,7 +148,8 @@ fi
 export QSG_DISTANCEFIELD_ANTIALIASING=gray
 
 # A window Qt has drawn counts as hidden when the compositor has not asked for its next picture within this time, 100 ms by default
-# (qwaylandwindow.cpp, qtwayland 6.9: a timer, nothing waits for it). It is drawn again in full as soon as the compositor asks. Where the
-# compositor's own frame takes longer than that, as on a computer that draws with the processor, each such picture made the next slow
-# frame, for ever: the bench stayed at 360 % of a processor with nothing moving, and under 5 % with this (stability audit, bench replay).
-export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT="${QT_WAYLAND_FRAME_CALLBACK_TIMEOUT:-5000}"
+# (qwaylandwindow.cpp, qtwayland 6.9). It is drawn again in full as soon as the compositor asks. Where the compositor's own frame takes
+# longer than that, as on a computer that draws with the processor, each such picture made the next slow frame, for ever (stability
+# audit, bench replay: 360 % of a processor with nothing moving). One second: no real frame takes that long, and an app that draws with
+# Vulkan waits this long once when it is hidden, so not more.
+export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT="${QT_WAYLAND_FRAME_CALLBACK_TIMEOUT:-1000}"

@@ -29,8 +29,10 @@ On the host: `qemu-system-x86_64`, `qemu-img`, `sshpass`, an OpenSSH client, pyt
 that re-signs TLS, put its CA bundle under `.dev/` and name it in `GRASSFIELD_TEST_CA`, as for the other container gates. `build --photos
 placeholder` draws the wallpaper photographs instead of downloading them (Wikimedia Commons refuses some networks).
 
-The packages are built from `HEAD`: commit, then build. A changed file of the shell or of the configuration can also be copied into the
-running machine (`scp -P 2222`, then `systemctl --user restart grassfield-shell` in `session`); the extension and the apps need a build.
+The packages are built from `HEAD`: commit, then build. A changed script, unit or configuration file can also be copied into the
+running machine (`scp -P 2222`); the extension and the apps need a build. A changed QML or JavaScript file of the shell must go through the
+two steps of the package first, or the shell does not load: `scripts/dev/migrate-qs-imports.py` on a copy of the tree, then
+`packaging/arch/compile-qml.sh` for its compiled form beside it; then `systemctl --user restart grassfield-shell` in `session`.
 
 ## What it is not
 
@@ -42,6 +44,9 @@ running machine (`scp -P 2222`, then `systemctl --user restart grassfield-shell`
   to the user's folder. The first-run steps of Omarchy's installer did not run.
 - **Not the published packages.** `grassfield-keyring`, `grassfield-sanaga` and `grassfield-notes` come from the `[grassfield]` repository:
   they are assumed, not installed, so the Dock's first two tiles and Software Update's catalog are not there.
+- **A frame can take seconds without KVM.** Qt takes a window for hidden when a frame is late and draws it again, so everything would
+  redraw for ever (`docs/specs/compositor.md`, "A slow frame must not feed itself"): the image gives Qt a minute then, in
+  `/etc/environment`. `top` in `session` must show the compositor near 0 % once nothing moves; if it does not, no run means anything.
 - **Emulation has its own faults.** With a processor model that offers AVX2, QEMU's emulation faults inside Mesa's compiled code and every
   compositor dies at its first frame; the script chooses a model without it. A crash whose stack ends in `libgallium` with no symbol is the
   bench's, not Grassfield's.

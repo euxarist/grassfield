@@ -184,7 +184,12 @@ inside() { # <channel> <photos: download|placeholder>
   sed -i 's/^#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config
   quiet systemd-machine-id-setup
   quiet systemctl mask systemd-firstboot.service systemd-homed-firstboot.service NetworkManager-wait-online.service
-  quiet systemctl enable sshd.service systemd-resolved.service NetworkManager.service power-profiles-daemon.service systemd-oomd.service \
+  # An emulated processor (no KVM) needs seconds for a frame: Qt's limit, and the one Grassfield sets, would have every window redraw for
+  # ever (docs/specs/compositor.md, "A slow frame must not feed itself"). Written at the first boot, and only there.
+  printf '%s\n' '[Unit]' 'Description=A longer frame limit for an emulated processor' 'ConditionVirtualization=qemu' 'Before=greetd.service' \
+    '[Service]' 'Type=oneshot' "ExecStart=/bin/sh -c 'grep -q FRAME_CALLBACK /etc/environment || echo QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=60000 >>/etc/environment'" \
+    '[Install]' 'WantedBy=multi-user.target' >/etc/systemd/system/vm-bench-frames.service
+  quiet systemctl enable vm-bench-frames.service sshd.service systemd-resolved.service NetworkManager.service power-profiles-daemon.service systemd-oomd.service \
     greetd.service getty@tty2.service || fail "systemctl enable"
   PATH=/usr/share/omarchy/bin:$PATH quiet omarchy-system-login "$VM_USER" --autologin || fail "omarchy-system-login"
   PATH=/usr/share/omarchy/bin:$PATH quiet omarchy-apply-lock || fail "omarchy-apply-lock"
