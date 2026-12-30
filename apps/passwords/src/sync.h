@@ -129,6 +129,7 @@ private:
     static Problem replace(const QString &path, const QByteArray &bytes, Stamp *stamp, const std::function<void()> &before, bool *kept);
     void load();
     bool save() const;
+    void uncount(const QString &mark);
     QString statePath() const;
     void work(std::function<void()> job, std::function<void()> then);
     void keep(const QString &path, const QByteArray &password, Done done);

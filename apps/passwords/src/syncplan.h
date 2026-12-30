@@ -1,11 +1,14 @@
-// What a synchronisation does, without a Vault and without a disk (docs/specs/passwords.md section "Between devices"; ADR-0120): the logins of the
-// Vault and the entries of the file are brought together, and what is to be written in the Vault is given back.
+// What a synchronisation does, without a Vault and without a disk (docs/specs/passwords.md section "Between devices"; ADR-0120): what changed in the Vault
+// since the last time goes to the file, then the file says what the Vault has. Every device draws the same from the same file, so that they are the same
+// once they have the same file, whatever happened before.
 #pragma once
 
 #include "kdbx.h"
 #include "passwordlogic.h"
 
 #include <QHash>
+#include <QMap>
+#include <QSet>
 
 #include <optional>
 
@@ -81,26 +84,49 @@ public:
     int goneFromVault = 0;
 
 private:
-    struct Meeting
+    // A login of the Vault, and what is known of it from the last time.
+    struct Here
     {
+        enum Fate {
+            Compare, // its password is read
+            Quiet, // nothing changed on either side
+            Keep, // neither side follows the other: the pair stays as it is
+            Wait, // gone from the file with many others: the person is asked
+            Leave, // the Vault does not give its password, or no file could hold it
+            Go, // deleted there
+        };
         Entry item;
-        FileLogin login;
-        bool itemMoved = true; // changed since the last time, or never met
-        bool entryMoved = true;
-        qint64 known = 0; // the date the entry had then
+        Pair pair;
+        bool known = false; // there is a pair
+        bool moved = true; // changed since, or never met
+        bool old = false; // older than it was: a Vault from before
+        bool deleted = false; // the entry of the pair was, up to what is known of it
+        bool elsewhere = false; // the entry of the pair has another name now
+        bool needsFile = false;
+        Fate fate = Compare;
     };
 
-    void send(const Meeting &meeting, const QByteArray &secret);
-    void receive(const Meeting &meeting, const QByteArray &secret, bool both);
+    void read();
+    static bool isLater(const FileLogin &a, const FileLogin &b);
+    void meet(Here &here, const QByteArray &secret);
+    void edit(kdbx::Node &entry, const Entry &item, const QByteArray &secret, qint64 when);
+    void leaveFile();
+    void fold();
+    void follow(const QHash<QString, QByteArray> &secrets);
 
     kdbx::File &m_file;
     qint64 m_now;
-    QList<Meeting> m_meetings;
-    QList<Entry> m_new; // only in the Vault
-    QList<FileLogin> m_others; // only in the file
-    QList<Entry> m_leaveVault;
-    QStringList m_leaveFile;
-    QHash<QString, QString> m_items; // key -> the item of the Vault that has it
+    bool m_older;
+    QMap<QString, Here> m_here; // by item
+    QHash<QString, QString> m_items; // name -> the item that has it
+    QMultiHash<QString, QString> m_same; // item -> older ones of the same name
+    // The file, as it is now.
+    QHash<QString, FileLogin> m_logins; // by entry
+    QMap<QString, QString> m_newest; // name -> the entry that stands for all that have it
+    QSet<QString> m_there; // every entry that is not in the recycle bin
+    QSet<QString> m_written; // the entries that have something of the Vault that the file on the disk does not
+    QList<Pair> m_leaveFile, m_traces;
+    QSet<QString> m_held; // the names that wait for an answer
 };
 
 } // namespace passwords

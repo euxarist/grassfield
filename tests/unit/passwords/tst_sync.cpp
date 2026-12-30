@@ -776,6 +776,31 @@ TEST_F(SyncTest, AFileFromBeforeDeletesNothing)
     }
 }
 
+// The clock of the other device is far ahead of this one: what it dates is still to come here, and does not make the file one from before. What it deletes
+// goes here too, and the program that carries the file is not said to be at fault.
+TEST_F(SyncTest, ADeviceWhoseClockIsAhead)
+{
+    const auto one = device("one");
+    for (int i = 0; i < 6; ++i)
+        one->login(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x");
+    ASSERT_EQ(one->create(file), Problem::None);
+    one->tick();
+    elsewhere(file, [](kdbx::File &in) { kdbx::touch(in, g_clock); });
+    EXPECT_EQ(one->go().problem, Problem::None);
+    for (int i = 0; i < 4; ++i) {
+        one->tick();
+        elsewhere(file, [&](kdbx::File &in) {
+            const kdbx::Place place = kdbx::places(in).at(0);
+            kdbx::removeEntry(in, place, std::max(kdbx::changedAt(*place.entry), kdbx::placedAt(*place.entry)) + 1);
+            kdbx::touch(in, g_clock + 3600 + i);
+        });
+        const Sync::Report report = one->go();
+        EXPECT_EQ(report.problem, Problem::None) << i;
+        EXPECT_EQ(report.removed, 1) << i;
+        EXPECT_EQ(one->logins().size(), 5 - i);
+    }
+}
+
 // Anybody who writes in the folder can leave files there that have the name of a copy.
 TEST_F(SyncTest, ACopyThatDoesNotOpenIsLookedAtOnce)
 {
@@ -822,8 +847,8 @@ TEST_F(SyncTest, ACopyThatDoesNotOpenIsLookedAtOnce)
     EXPECT_EQ(one->go().problem, Problem::None);
 }
 
-// What the file and the Vault have to say to each other is done and kept before any copy is looked at: the short run may be ended at any time.
-TEST_F(SyncTest, WhatIsDoneIsKeptBeforeTheCopies)
+// A copy is counted, and that is kept, before it is looked at: one that ends the process does so three times, then the rest goes on without it.
+TEST_F(SyncTest, ACopyThatEndsTheProcess)
 {
     const QString copy = dir.filePath(s("cloud/Passwords_conflict-20260103-030405.kdbx")), state = dir.filePath(s("state-one/sync.json"));
     auto one = device("one");
@@ -833,28 +858,26 @@ TEST_F(SyncTest, WhatIsDoneIsKeptBeforeTheCopies)
     elsewhere(copy, [](kdbx::File &in) { add(in, "https://copy.example", "c1"); });
     one->login("https://b.example", "ana", "b1");
     int looks = 0;
-    QByteArray then, sent;
-    QMap<QString, FakeVault::Kept> kept;
+    const QByteArray sent = bytes(file);
+    const QMap<QString, FakeVault::Kept> kept = one->vault.kept;
+    QByteArray then;
     const auto look = [&] {
         ++looks;
         then = bytes(state);
-        sent = bytes(file);
-        kept = one->vault.kept;
+        EXPECT_EQ(bytes(file), sent) << "nothing is written that does not know what the copies say";
     };
     // The process ends while it looks at the copy: what is left is the state of that moment. A third time is the last one.
     for (int i = 1; i <= 4; ++i) {
         one->sync.beforeCopy = look;
         one->sync.moveToTrashFails = 1;
-        EXPECT_EQ(one->go().problem, i < 4 ? Problem::None : Problem::Copy) << i;
+        const Sync::Report report = one->go();
+        EXPECT_EQ(report.problem, i < 4 ? Problem::None : Problem::Copy) << i;
+        EXPECT_EQ(report.sent, 1);
+        EXPECT_EQ(one->logins().size(), i < 4 ? 3 : 2);
         EXPECT_EQ(looks, std::min(i, 3));
-        if (i == 1) {
-            const QJsonObject left = QJsonDocument::fromJson(then).object();
-            EXPECT_EQ(left.value(s("pairs")).toArray().size(), 2);
-            EXPECT_EQ(left.value(s("last")).toInteger(), g_clock);
-            EXPECT_EQ(left.value(s("problem")).toString(), s("None"));
-            write(dir.filePath(s("sent.kdbx")), sent);
-            elsewhere(dir.filePath(s("sent.kdbx")), [](kdbx::File &in) { EXPECT_EQ(passwordsOf(in).size(), 2); });
-        }
+        const QJsonObject tried = QJsonDocument::fromJson(then).object().value(s("tried")).toObject();
+        ASSERT_EQ(tried.size(), 1);
+        EXPECT_EQ(tried.begin().value().toInt(), std::min(i, 3));
         one.reset();
         write(state, then);
         write(file, sent);
@@ -1071,6 +1094,29 @@ TEST_F(SyncTest, ARunThatTakesTooLongIsSaid)
     EXPECT_EQ(one->sync.problem(), Problem::Slow);
     EXPECT_EQ(one->go().sent, 1);
     EXPECT_EQ(one->sync.problem(), Problem::None);
+
+    // The Vault was slow, not the copies: none of them is counted as one that took the time.
+    const QString copy = dir.filePath(s("cloud/Passwords_conflict-20260103-030405.kdbx"));
+    QFile::copy(file, copy);
+    elsewhere(copy, [](kdbx::File &in) { add(in, "https://c.example", "c1"); });
+    one->login("https://b.example", "ana", "b2");
+    one->vault.slow = true;
+    one->vault.held = nullptr;
+    int looks = 0;
+    one->sync.beforeCopy = [&] { ++looks; };
+    one->sync.moveToTrashFails = 1;
+    one->sync.run();
+    ASSERT_TRUE(until([&] { return bool(one->vault.held); }));
+    // (the first one is the file's password)
+    one->vault.slow = false;
+    std::exchange(one->vault.held, nullptr)();
+    one->vault.slow = true;
+    ASSERT_TRUE(until([&] { return bool(one->vault.held); }));
+    EXPECT_EQ(looks, 1);
+    one->sync.giveUp();
+    const QJsonObject left = QJsonDocument::fromJson(bytes(dir.filePath(s("state-one/sync.json")))).object();
+    EXPECT_EQ(left.value(s("problem")).toString(), s("Slow"));
+    EXPECT_TRUE(left.value(s("tried")).toObject().isEmpty());
 }
 
 // Three devices, each doing anything at any time, on one folder: they end with the same logins, and what was written last anywhere is what they have.

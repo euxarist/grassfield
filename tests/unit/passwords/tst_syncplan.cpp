@@ -36,7 +36,7 @@ protected:
     {
         kdbx::Kdf kdf;
         kdf.memory = 16 * 1024, kdf.passes = 1, kdf.lanes = 1;
-        file = kdbx::File::make("word", s("x"), kdf);
+        file = kdbx::File::make("word", s("x"), kdf, 1); // (long before what these tests say)
     }
     QString put(const char *url, const char *user, const char *password, qint64 changed)
     {
@@ -123,10 +123,17 @@ TEST_F(SyncPlanTest, AChangeGoesTheWayItCame)
     EXPECT_EQ(done->received, 1);
     ASSERT_EQ(done->writes.size(), 1);
     EXPECT_EQ(done->writes.at(0).item, s("2"));
-    EXPECT_FALSE(done->writes.at(0).needsFile) << "the Vault's did not change: the other device has its history";
+    EXPECT_TRUE(done->writes.at(0).needsFile) << "whoever wrote it there kept nothing of what it was";
+    EXPECT_TRUE(kdbx::holds(*at(b), "old b"));
     // What did not move is not read.
     ASSERT_EQ(done->settled.size(), 1);
     EXPECT_EQ(done->settled.at(0).uuid, c);
+    // The history has it: nothing is to be written for the Vault to follow.
+    kdbx::setChanged(*at(b), 800);
+    const auto again = plan({login("2", "https://b.example", "ana", 100)}, {{s("2"), "old b"}}, {{b, s("2"), 100, 100}});
+    ASSERT_EQ(again->writes.size(), 3);
+    EXPECT_FALSE(again->fileChanged);
+    EXPECT_FALSE(std::any_of(again->writes.cbegin(), again->writes.cend(), [](const SyncPlan::Write &write) { return write.needsFile; }));
 }
 
 // The clock of this computer is an hour late: what it changes since the last time still goes, with a date after the one it replaces.
@@ -166,6 +173,187 @@ TEST_F(SyncPlanTest, WhatWasDeleted)
     }
     EXPECT_EQ(done->sent, 2) << "the one that was changed here, and the one that is only missing there";
     EXPECT_EQ(done->removed, 2);
+    // What this one deletes is what it knew, whenever it says so; what comes back has its own number.
+    EXPECT_EQ(kdbx::gone(*file).value(here), 101);
+    EXPECT_NE(at(missing), nullptr);
+    EXPECT_NE(at(back), nullptr);
+}
+
+// The entry that was known is missing, and another one has its login: another device deletes the one that it knows, so that one comes back, and stays.
+TEST_F(SyncPlanTest, AMissingEntryWithATwin)
+{
+    const QString known = put("https://a.example", "ana", "known", 200), twin = put("https://a.example", "ana", "older", 100);
+    const auto all = file->write();
+    kdbx::Node *group = file->root->child(L("Root"))->child(L("Group"));
+    group->children.erase(std::find_if(group->children.begin(), group->children.end(), [&](const auto &one) { return one->value(L("UUID")) == known; }));
+    const auto done = plan({login("1", "https://a.example", "ana", 210)}, {{s("1"), "known"}}, {{known, s("1"), 210, 200, 50, 200}});
+    EXPECT_TRUE(done->writes.isEmpty());
+    ASSERT_EQ(kdbx::places(*file).size(), 1);
+    ASSERT_NE(at(known), nullptr);
+    EXPECT_EQ(changedAt(*at(known)), 200);
+    EXPECT_TRUE(kdbx::holds(*at(known), "older"));
+    EXPECT_EQ(done->waiting.value(0).uuid, known);
+    // Deleted here now: nothing of it is left anywhere, whichever of the two the other device has.
+    plan({login("2", "https://b.example", "ana", 100)}, {{s("2"), "b"}}, done->waiting + QList<Pair>{{s("bbbb"), s("2"), 100, 100}});
+    EXPECT_EQ(at(known), nullptr);
+    kdbx::Error error = kdbx::Error::None;
+    const auto other = kdbx::File::read(all, "word", &error);
+    kdbx::absorb(*other, *file);
+    const QList<kdbx::Place> left = kdbx::places(*other);
+    EXPECT_FALSE(std::any_of(left.cbegin(), left.cend(), [&](const kdbx::Place &place) { return place.uuid == known || place.uuid == twin; }));
+}
+
+// It was deleted there by somebody who had not seen the last change of it.
+TEST_F(SyncPlanTest, ADeletionOlderThanTheLastChange)
+{
+    const QString a = put("https://a.example", "ana", "x", 100);
+    kdbx::removeEntry(*file, kdbx::places(*file).at(0), 500);
+    auto done = plan({login("1", "https://a.example", "ana", 610)}, {{s("1"), "changed at 600"}}, {{a, s("1"), 610, 600, 50, 100}});
+    EXPECT_TRUE(done->writes.isEmpty()) << "nothing is deleted here";
+    ASSERT_NE(at(a), nullptr);
+    EXPECT_EQ(kdbx::field(*at(a), kdbx::kPassword), "changed at 600");
+    EXPECT_EQ(changedAt(*at(a)), 600);
+    // One who had seen it.
+    kdbx::removeEntry(*file, kdbx::places(*file).at(0), 601);
+    done = plan({login("1", "https://a.example", "ana", 610)}, {}, {{a, s("1"), 610, 600, 50, 100}});
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_TRUE(done->writes.at(0).removes());
+}
+
+// The keyring of an earlier day was put back: a login is older than it was. The file has the last word, and what is not in the Vault is asked about.
+TEST_F(SyncPlanTest, AnOldVault)
+{
+    const QString a = put("https://a.example", "ana", "today's", 400), b = put("https://b.example", "ana", "saved since", 500);
+    auto before = kdbx::version(*at(a));
+    kdbx::setField(*before, kdbx::kPassword, "last week's");
+    kdbx::setChanged(*before, 100);
+    kdbx::remember(*file, *at(a), std::move(before));
+    QList<Pair> pairs{{a, s("1"), 410, 400}, {b, s("2"), 510, 500}};
+    for (int i = 0; i < 6; ++i)
+        pairs.append({put(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x", 100), s("s%1").arg(i), 100, 100});
+    QList<Entry> items{login("1", "https://a.example", "ana", 110)};
+    for (int i = 0; i < 6; ++i)
+        items.append(login(qPrintable(s("s%1").arg(i)), qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", 100));
+    auto done = plan(items, {{s("1"), "last week's"}}, pairs);
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).item, s("1"));
+    EXPECT_EQ(done->writes.at(0).secret, "today's");
+    EXPECT_EQ(done->goneFromVault, 1) << "one of eight, and it is asked all the same";
+    done = plan(items, {{s("1"), "last week's"}}, pairs, SyncPlan::Gone::Restore);
+    EXPECT_EQ(done->received, 2);
+    // A clock that was ahead, and is right again: the password that nobody has seen is the new one, whatever its date.
+    items[0] = login("1", "https://a.example", "ana", 300);
+    pairs.removeAt(1);
+    kdbx::removeEntry(*file, kdbx::places(*file).at(0).uuid == b ? kdbx::places(*file).at(0) : kdbx::places(*file).at(1), 500);
+    done = plan(items, {{s("1"), "just saved"}}, pairs);
+    EXPECT_TRUE(done->writes.isEmpty());
+    EXPECT_EQ(kdbx::field(*at(a), kdbx::kPassword), "just saved");
+    EXPECT_EQ(changedAt(*at(a)), 401);
+}
+
+// Two devices saved the same login with the same password in the same second: nothing tells their entries apart but their numbers, and those decide. (Were it
+// anything else, each device could keep one and delete the other.)
+TEST_F(SyncPlanTest, TwoEntriesThatSayTheSame)
+{
+    QStringList stay;
+    QList<Entry> items;
+    QHash<QString, QByteArray> secrets;
+    for (int i = 0; i < 20; ++i) {
+        const QByteArray site = "https://s" + QByteArray::number(i) + ".example", id = QByteArray::number(i);
+        const QString a = put(site.constData(), "ana", "same", 100), b = put(site.constData(), "ana", "same", 100);
+        stay.append(std::max(a, b));
+        items.append(login(id.constData(), site.constData(), "ana", 100));
+        secrets.insert(QString::fromLatin1(id), "same");
+    }
+    plan(items, secrets);
+    QStringList left;
+    for (const kdbx::Place &place : kdbx::places(*file))
+        left.append(place.uuid);
+    left.sort();
+    stay.sort();
+    EXPECT_EQ(left, stay);
+}
+
+// Deleted here, and an older copy of the file, without it, is there now: the deletion is written, or the copy that arrives next would bring it back.
+TEST_F(SyncPlanTest, WhatIsDeletedAndIsNotInTheFile)
+{
+    const QString other = put("https://b.example", "ana", "b", 100);
+    const auto done = plan({login("2", "https://b.example", "ana", 100)}, {{s("2"), "b"}}, {{other, s("2"), 100, 100}, {s("aaaa"), s("1"), 200, 200, 50, 300}});
+    EXPECT_TRUE(done->fileChanged);
+    EXPECT_EQ(kdbx::gone(*file).value(s("aaaa")), 301);
+    // The file is of this moment: the one before it, put back, is seen as one from before.
+    EXPECT_EQ(kdbx::newest(*file, 10000), 9000);
+    EXPECT_EQ(done->goneFromVault, 0);
+}
+
+// Changed there in the second of the version that is known: the date is the same, the password is not.
+TEST_F(SyncPlanTest, TwoVersionsOfOneSecond)
+{
+    const QString here = put("https://a.example", "ana", "known", 200);
+    kdbx::remember(*file, *at(here), kdbx::version(*at(here)));
+    kdbx::setField(*at(here), kdbx::kPassword, "changed", true);
+    const Pair pair{here, s("1"), 200, 200, 50, 200};
+    auto done = plan({login("1", "https://a.example", "ana", 200)}, {{s("1"), "known"}}, {pair});
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).secret, "changed");
+    EXPECT_EQ(done->sent, 0);
+    // Once it is here nothing moves any more.
+    done = plan({login("1", "https://a.example", "ana", 210)}, {{s("1"), "changed"}}, {{here, s("1"), 210, 200, 50, 200}});
+    EXPECT_FALSE(done->fileChanged);
+    EXPECT_TRUE(done->writes.isEmpty());
+    EXPECT_EQ(done->settled.size(), 1);
+}
+
+// Each of two devices had saved the same login before they met: one entry stays, the same one on every device, and it has the newest password.
+TEST_F(SyncPlanTest, TwoEntriesOfOneLogin)
+{
+    const QString first = put("https://a.example", "ana", "first", 100), last = put("https://a.example/login", "ana", "last", 300), middle = put("https://a.example", "ana", "middle", 200);
+    const QList<Entry> items{login("1", "https://a.example", "ana", 100)};
+    auto done = plan(items, {{s("1"), "first"}}, {{first, s("1"), 100, 100}});
+    ASSERT_EQ(kdbx::places(*file).size(), 1);
+    ASSERT_NE(at(last), nullptr);
+    EXPECT_EQ(kdbx::field(*at(last), kdbx::kPassword), "last");
+    EXPECT_TRUE(kdbx::holds(*at(last), "first") && kdbx::holds(*at(last), "middle"));
+    EXPECT_TRUE(kdbx::gone(*file).contains(first) && kdbx::gone(*file).contains(middle));
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).uuid, last);
+    EXPECT_EQ(done->writes.at(0).secret, "last");
+    EXPECT_FALSE(plan({login("1", "https://a.example", "ana", 310)}, {}, {{last, s("1"), 310, 300}})->fileChanged);
+
+    // The one with a note stays, and takes the newer password.
+    const QString newer = put("https://a.example", "ana", "newer", 400);
+    kdbx::setField(*at(last), kdbx::kNotes, "the answer to the secret question");
+    done = plan({login("1", "https://a.example", "ana", 310)}, {{s("1"), "last"}}, {{last, s("1"), 310, 300}});
+    ASSERT_EQ(kdbx::places(*file).size(), 1);
+    EXPECT_EQ(kdbx::field(*at(last), kdbx::kPassword), "newer");
+    EXPECT_EQ(changedAt(*at(last)), 400);
+    EXPECT_TRUE(kdbx::holds(*at(last), "last"));
+    EXPECT_TRUE(kdbx::gone(*file).contains(newer));
+    EXPECT_EQ(done->writes.at(0).secret, "newer");
+
+    // So does the one that has a title of its own, where the other one has the name of the site, or none.
+    const QString named = put("https://b.example", "ana", "older", 100), ours = put("https://b.example", "ana", "newer", 200);
+    kdbx::setField(*at(named), kdbx::kTitle, "My bank");
+    kdbx::setField(*at(ours), kdbx::kTitle, "b.example");
+    plan({}, {});
+    EXPECT_EQ(at(ours), nullptr);
+    ASSERT_NE(at(named), nullptr);
+    EXPECT_EQ(kdbx::field(*at(named), kdbx::kPassword), "newer");
+    EXPECT_TRUE(kdbx::holds(*at(named), "older"));
+    kdbx::removeEntry(*file, kdbx::places(*file).at(0).uuid == named ? kdbx::places(*file).at(0) : kdbx::places(*file).at(1), 200);
+
+    // Two that somebody told apart stay two; the newest is what the Vault has, and a deletion is of both.
+    const QString own = put("https://a.example", "ana", "own", 500);
+    kdbx::setField(*at(own), kdbx::kTitle, "The shop, at work");
+    done = plan({login("1", "https://a.example", "ana", 410)}, {{s("1"), "newer"}}, {{last, s("1"), 410, 400}});
+    EXPECT_EQ(kdbx::places(*file).size(), 2);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).uuid, own);
+    done = plan({login("2", "https://b.example", "ana", 100)}, {{s("2"), "b"}}, {{own, s("1"), 510, 500}, {put("https://b.example", "ana", "b", 100), s("2"), 100, 100}});
+    EXPECT_EQ(at(last), nullptr);
+    EXPECT_EQ(at(own), nullptr);
 }
 
 // Whoever carries the file puts back the one of last week, whole and with the right password: what it says is older than what was known.
@@ -173,12 +361,15 @@ TEST_F(SyncPlanTest, AFileFromBeforeChangesNothingHere)
 {
     const QString there = put("https://a.example", "ana", "last week's", 100), also = put("https://b.example", "ana", "last week's too", 100);
     const auto done = plan({login("1", "https://a.example", "ana", 410), login("2", "https://b.example", "ana", 450)}, {{s("1"), "today's"}, {s("2"), "just changed"}},
-                           {{there, s("1"), 410, 400}, {also, s("2"), 410, 400}});
+                           {{there, s("1"), 410, 400}, {also, s("2"), 410, 400}}, SyncPlan::Gone::Ask, true);
     EXPECT_TRUE(done->writes.isEmpty());
     EXPECT_EQ(done->sent, 2);
+    // It is right again, and says so: what is deleted in it from now on is not from before.
+    EXPECT_EQ(kdbx::newest(*file, 10000), 9000);
     EXPECT_EQ(kdbx::field(*at(there), kdbx::kPassword), "today's");
     EXPECT_EQ(kdbx::field(*at(also), kdbx::kPassword), "just changed");
-    EXPECT_GE(changedAt(*at(there)), 400) << "the other devices do not take it for an old one";
+    EXPECT_EQ(changedAt(*at(there)), 400) << "the date that it had: neither older than another device's, nor newer than what somebody changed since";
+    EXPECT_GT(changedAt(*at(also)), 400);
     // What it said is in the history, in case it was a wish.
     ASSERT_NE(at(there)->child(L("History")), nullptr);
     EXPECT_EQ(kdbx::field(*at(there)->child(L("History"))->children.at(0), kdbx::kPassword), "last week's");
@@ -328,7 +519,7 @@ TEST_F(SyncPlanTest, ADeletionThatWasTakenBack)
 TEST_F(SyncPlanTest, WhatIsNoLoginStaysWhereItIs)
 {
     put("", "ana", "no address", 100);
-    put("https://empty.example", "ana", "", 100);
+    const QString empty = put("https://empty.example", "ana", "", 100);
     put("sftp://nas.example", "ana", "x", 100);
     put("https://two.example", "ana", "on two\nlines", 100);
     put("https://ref.example", "ana", "{REF:P@I:46C9B1FFBD4ABC4BBB260C6190BAD20C}", 100);
@@ -347,6 +538,17 @@ TEST_F(SyncPlanTest, WhatIsNoLoginStaysWhereItIs)
     EXPECT_FALSE(done->fileChanged);
     EXPECT_TRUE(done->writes.isEmpty());
     EXPECT_EQ(done->sent + done->received + done->removed, 0);
+
+    // One whose password is saved here gets it where it is, in the group that somebody chose.
+    kdbx::Node *other = top->add(s("Group"));
+    other->add(s("UUID"), s("AAAAAAAAAAAAAAAAAAAADA=="));
+    std::unique_ptr<kdbx::Node> moved = at(empty)->clone();
+    top->children.erase(std::find_if(top->children.begin(), top->children.end(), [&](const auto &one) { return one->value(L("UUID")) == empty; }));
+    other->add(std::move(moved));
+    plan({login("3", "https://empty.example", "ana", 300)}, {{s("3"), "saved"}}, {{empty, s("3"), 100, 100}});
+    EXPECT_EQ(kdbx::field(*at(empty), kdbx::kPassword), "saved");
+    const QList<kdbx::Place> all = kdbx::places(*file);
+    EXPECT_EQ(std::find_if(all.cbegin(), all.cend(), [&](const kdbx::Place &one) { return one.uuid == empty; })->group, other);
 }
 
 TEST_F(SyncPlanTest, OneNameSeveralTimes)
@@ -396,11 +598,15 @@ TEST_F(SyncPlanTest, AProfileAndANameThatChanges)
     EXPECT_EQ(after->writes.at(0).attributes, attributes);
     EXPECT_FALSE(after->writes.at(0).removes());
 
-    // To a name that another login has here: neither is written over.
+    // To a name that another login has: they are one login now, with the password that was written last, and the other one is in its history.
     kdbx::setField(*at(work.uuid), kdbx::kUser, "ana");
     kdbx::setField(*at(work.uuid), kdbx::kProfile, "");
     kdbx::setChanged(*at(work.uuid), 950);
-    const auto taken = plan({login("1", "https://a.example", "ana", 100), login("2", "https://a.example", "ana", 100, "work")}, {{s("2"), "theirs"}}, {main, work});
-    EXPECT_TRUE(taken->writes.isEmpty());
-    EXPECT_FALSE(taken->fileChanged);
+    const auto taken = plan({login("1", "https://a.example", "ana", 100), login("2", "https://a.example", "ana", 100, "work")}, {{s("1"), "mine"}, {s("2"), "theirs"}}, {main, work});
+    ASSERT_EQ(taken->writes.size(), 2);
+    EXPECT_EQ(taken->writes.at(0).item, s("1"));
+    EXPECT_EQ(taken->writes.at(0).secret, "theirs");
+    EXPECT_EQ(taken->writes.at(1).item, s("2"));
+    EXPECT_TRUE(taken->writes.at(1).removes());
+    EXPECT_TRUE(kdbx::holds(*at(work.uuid), "mine"));
 }

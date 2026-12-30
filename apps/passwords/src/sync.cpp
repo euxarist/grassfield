@@ -20,10 +20,12 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <condition_variable>
 #include <cstdio>
 #include <fcntl.h>
+#include <limits>
 #include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
@@ -108,7 +110,7 @@ Attributes filePasswordAttributes()
     return {{QStringLiteral("xdg:schema"), QStringLiteral("org.grassfield.PasswordsFile")}, {QStringLiteral("application"), QStringLiteral("grassfield-passwords")}};
 }
 
-// One run: what was read, and what is to be done. It has a second part when there are copies beside the file.
+// One run: what was read, and what is to be done.
 struct Sync::Run
 {
     int turn = 0;
@@ -117,11 +119,11 @@ struct Sync::Run
     QString path;
     QByteArray password;
     QList<Copy> copies; // beside the file when the run began
-    QList<Copy> waiting; // those that were not looked at yet
+    QList<Copy> waiting; // those that this run looks at
     QSet<QString> settled; // of the state: the marks of the others
+    QSet<QString> counted; // those that `tried` of the state has once more
+    std::atomic<int> at = -1; // the one of `waiting` that is being looked at
     bool still = false; // nothing moved since the last run
-    bool second = false; // the file and the Vault are in step, and that is kept: now the copies
-    bool counted = false;
     QList<Entry> items;
 
     // By the other thread.
@@ -130,10 +132,12 @@ struct Sync::Run
     QByteArray bytes;
     Stamp read, stamp; // of the file that was read, and of the one that is there
     qint64 newest = 0;
+    bool ahead = false; // something in it has a date that is still to come: nothing says how old it is
     QList<Copy> brought; // the copies whose changes are in `file`
     QHash<QString, int> tried; // the others that were looked at, and how many times that counts for (0: once)
     bool absorbed = false;
     bool wrote = false;
+    bool kept = false; // a version that nobody read is beside the file now
 
     bool older = false;
     std::unique_ptr<SyncPlan> plan;
@@ -408,13 +412,13 @@ void Sync::create(const QString &path, const QByteArray &password, Done done)
     const auto making = std::make_shared<Making>();
     making->password = QByteArray(password.constData(), password.size());
     work(
-        [making, path, kdf = kdf] {
+        [making, path, kdf = kdf, now = now()] {
             const auto there = [&path] { return QFileInfo::exists(path) || QFileInfo(path).isSymLink(); };
             if (there()) {
                 making->problem = Problem::Exists;
                 return;
             }
-            const auto file = kdbx::File::make(making->password, QFileInfo(path).completeBaseName(), kdf);
+            const auto file = kdbx::File::make(making->password, QFileInfo(path).completeBaseName(), kdf, now);
             const QByteArray bytes = file ? file->write() : QByteArray();
             if (!bytes.isEmpty())
                 making->problem = there() ? Problem::Exists : writeAll(path, bytes, true);
@@ -590,12 +594,27 @@ void Sync::stop()
 void Sync::giveUp()
 {
     stop();
-    // (the copies are looked at once the rest is kept)
-    if (m_run && !m_run->second && on())
-        keepResult(Problem::Slow);
+    if (!m_run || !on())
+        return;
+    // The copy that was being looked at is the one that may have taken the time.
+    const int at = m_run->at;
+    const QString mark = at >= 0 ? m_run->waiting.at(at).mark : QString();
+    for (const QString &one : std::as_const(m_run->counted)) {
+        if (one != mark)
+            uncount(one);
+    }
+    keepResult(Problem::Slow);
 }
 
-// What a run ends with, or its first part. A locked Vault, or a locked session, is no trouble to keep: the next run is.
+// A copy that was not looked at after all, or that is in the file now, was not tried.
+void Sync::uncount(const QString &mark)
+{
+    const auto it = m_state.tried.find(mark);
+    if (it != m_state.tried.end() && --*it <= 0)
+        m_state.tried.erase(it);
+}
+
+// What a run ends with. A locked Vault, or a locked session, is no trouble to keep: the next run is.
 void Sync::keepResult(Problem problem)
 {
     if (problem != Problem::VaultLocked) {
@@ -647,10 +666,6 @@ void Sync::list(const std::shared_ptr<Run> &run)
             if (entryOf(item, &entry))
                 run->items.append(entry);
         }
-        if (run->second) {
-            open(run);
-            return;
-        }
         // Nothing changed on either side since the last time that all went well: the file is not even opened. (Its folder may be on a server that does
         // not answer: it is looked at by the other thread.)
         const Problem last = m_state.problem;
@@ -668,8 +683,10 @@ void Sync::list(const std::shared_ptr<Run> &run)
                     end(run, last);
                     return;
                 }
-                run->second = run->still;
-                unseal(run);
+                if (run->password.isEmpty())
+                    unseal(run);
+                else
+                    open(run);
             });
     });
 }
@@ -700,38 +717,37 @@ void Sync::unseal(const std::shared_ptr<Run> &run)
 void Sync::open(const std::shared_ptr<Run> &run)
 {
     // Counted, and kept, before they are looked at: a copy that ends the process is not looked at for ever.
-    if (run->second && !std::exchange(run->counted, true)) {
-        for (const Copy &copy : std::as_const(run->waiting))
+    bool counts = false;
+    for (const Copy &copy : std::as_const(run->waiting)) {
+        if (!run->counted.contains(copy.mark)) {
+            run->counted.insert(copy.mark);
             ++m_state.tried[copy.mark];
-        save();
+            counts = true;
+        }
     }
+    if (counts)
+        save();
     work(
         [run, until = now() + kClockSlack, most = copiesMs, before = beforeCopy] {
             run->brought.clear();
-            run->tried.clear();
             run->absorbed = false;
             run->problem = Problem::None;
             kdbx::Error error = kdbx::Error::None;
-            // (what the first part read, or wrote, is still open)
-            if (!run->file || !(run->stamp == stampOf(run->path))) {
-                run->file.reset();
-                run->read = run->stamp = stampOf(run->path);
-                run->bytes = readAll(run->path, &run->problem);
-                if (run->problem != Problem::None)
-                    return;
-                run->file = kdbx::File::read(run->bytes, run->password, &error);
-                run->problem = problemOf(error);
-                if (!run->file)
-                    return;
-            }
-            run->newest = kdbx::newest(*run->file, until);
-            if (!run->second || run->file->readOnly())
+            run->read = run->stamp = stampOf(run->path);
+            run->bytes = readAll(run->path, &run->problem);
+            if (run->problem != Problem::None)
                 return;
-            // The copies that another program made because two devices wrote at once. The others go on with the next run once the time is up.
+            run->file = kdbx::File::read(run->bytes, run->password, &error);
+            run->problem = problemOf(error);
+            if (!run->file)
+                return;
+            // First the copies that another program made because two devices wrote at once: together they are what the devices know, and only that is
+            // compared with the Vault. The others go on with the next run once the time is up.
             QElapsedTimer clock;
             clock.start();
-            for (int i = 0; i < run->waiting.size() && (i == 0 || clock.elapsed() < most); ++i) {
+            for (int i = 0; i < run->waiting.size() && !run->file->readOnly() && (i == 0 || clock.elapsed() < most); ++i) {
                 const Copy &one = run->waiting.at(i);
+                run->at = i;
                 if (before)
                     before();
                 Problem problem = Problem::None;
@@ -744,6 +760,9 @@ void Sync::open(const std::shared_ptr<Run> &run)
                     run->tried.insert(one.mark, problem == Problem::Unreadable ? 0 : kGivenUp);
                 }
             }
+            run->at = -1;
+            run->newest = kdbx::newest(*run->file, until);
+            run->ahead = kdbx::newest(*run->file, std::numeric_limits<qint64>::max()) > until;
         },
         [this, run] { opened(run); });
 }
@@ -756,8 +775,8 @@ void Sync::opened(const std::shared_ptr<Run> &run)
         end(run, run->problem);
         return;
     }
-    // (a date that is still to come was a clock that was wrong)
-    run->older = m_state.newest <= now() + kClockSlack && run->newest < m_state.newest;
+    // (a date that is still to come was a clock that was wrong, here or there)
+    run->older = !run->ahead && m_state.newest <= now() + kClockSlack && run->newest < m_state.newest;
     run->plan = std::make_unique<SyncPlan>(*run->file, run->items, m_state.pairs, now(), run->gone, run->older);
     run->needed = run->plan->needed();
     readNext(run, 0);
@@ -808,17 +827,10 @@ void Sync::write(const std::shared_ptr<Run> &run)
             if (run->problem != Problem::None)
                 return;
             // Changing: another program wrote it while this one was thinking, and it is read again.
-            bool kept = false;
-            run->problem = replace(run->path, bytes, &run->stamp, last, &kept);
+            run->problem = replace(run->path, bytes, &run->stamp, last, &run->kept);
             run->wrote = run->problem == Problem::None;
-            if (!run->wrote)
-                return;
-            run->bytes = bytes;
-            run->newest = kdbx::newest(*run->file, until);
-            if (kept && !run->second) {
-                run->copies = copiesOf(run->path);
-                run->choose();
-            }
+            if (run->wrote)
+                run->newest = kdbx::newest(*run->file, until);
         },
         [this, run] {
             if (run->problem == Problem::Changing && ++run->tries < kMaxTries && run->turn == m_turn) {
@@ -906,7 +918,7 @@ void Sync::change(const std::shared_ptr<Run> &run, int at)
              [item = *item](const QList<Entry> &found) { return std::any_of(found.cbegin(), found.cend(), [&](const Entry &entry) { return entry.id == item.id && entry.changed == item.changed; }); }, name);
 }
 
-// The dates that the Vault gave to what was written there, the state, then the copies.
+// The dates that the Vault gave to what was written there, then the state.
 void Sync::settle(const std::shared_ptr<Run> &run)
 {
     m_vault->list(searches(), [this, run](Result result, const Vault::Contents &contents) {
@@ -1013,7 +1025,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
             marks.insert(copy.mark);
         m_state.merged.removeIf([&](const QString &mark) { return !marks.contains(mark); });
         m_state.tried.removeIf([&](const auto &one) { return !marks.contains(one.key()); });
-        if (!(run->read == m_state.stamp) && !run->second)
+        if (!(run->read == m_state.stamp))
             m_state.older = run->older ? m_state.older + 1 : 0;
         m_state.newest = std::max(run->newest, m_state.newest <= now() + kClockSlack ? m_state.newest : 0);
         m_state.stamp = run->stamp;
@@ -1040,42 +1052,36 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         : run->file->readOnly()                       ? Problem::ReadOnly
         : m_state.older >= kOften                     ? Problem::Behind
                                                       : Problem::None;
-    if (run->second || run->waiting.isEmpty() || run->problem != Problem::None || run->vaultProblem != Problem::None || run->file->readOnly()) {
+    // Another program wrote the file at the last moment: what it wrote is a copy now, and is brought in at once.
+    if (!std::exchange(run->kept, false) || run->problem != Problem::None || run->vaultProblem != Problem::None || ++run->tries >= kMaxTries) {
         end(run, done);
         return;
     }
-    // Then the copies, whatever happens with them: what was done so far is kept.
     keepResult(done);
     run->count();
     run->plan.reset();
+    run->file.reset();
     run->doneWrites.clear();
     run->overtaken.clear();
     run->wrote = false;
-    run->tries = 0;
     run->gone = SyncPlan::Gone::Ask;
-    run->second = true;
     list(run);
 }
 
 void Sync::end(const std::shared_ptr<Run> &run, Problem problem)
 {
     if (on()) {
-        // A copy that was not looked at after all was not tried.
-        const bool counted = std::exchange(run->counted, false);
-        for (int i = 0; counted && i < run->waiting.size(); ++i) {
-            const auto it = m_state.tried.find(run->waiting.at(i).mark);
-            if (it == m_state.tried.end())
-                continue;
-            if (run->tried.contains(it.key()))
-                *it = std::max(*it, run->tried.value(it.key()));
-            else if (--*it <= 0)
-                m_state.tried.erase(it);
+        for (const QString &mark : std::as_const(run->counted)) {
+            if (const auto it = m_state.tried.find(mark); it != m_state.tried.end() && run->tried.contains(mark))
+                *it = std::max(*it, run->tried.value(mark));
+            else
+                uncount(mark);
         }
         if (problem == Problem::None || problem == Problem::Copy) {
             const bool left = std::any_of(run->copies.cbegin(), run->copies.cend(), [this](const Copy &copy) { return m_state.tried.value(copy.mark) >= kGivenUp; });
             problem = left ? Problem::Copy : Problem::None;
         }
-        if (counted || problem != Problem::VaultLocked)
+        if (!run->counted.isEmpty() || problem != Problem::VaultLocked)
             keepResult(problem);
     }
     run->count();

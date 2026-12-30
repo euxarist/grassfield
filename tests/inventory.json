@@ -1285,6 +1285,7 @@
  {"path": "tests/unit/passwords/tst_kdbx.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_syncplan.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_sync.cpp", "layer": "logic"},
+ {"path": "tests/unit/passwords/tst_syncsimulation.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_devices.cpp", "layer": "logic"},
  {"path": "tests/unit/passwords/tst_secretvault.cpp", "layer": "logic"},
  {"path": "tests/integration/passwords_vault.sh", "layer": "logic", "runner": "test.sh"},
