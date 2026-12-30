@@ -89,6 +89,10 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   and sends it to the device you chose; it is written nowhere here. A browser that answers too late leaves it on the clipboard, as something
   you copied. The page of a private window does not leave when the browser says that it is one: Chromium, Firefox and Sanaga do, others do
   not.
+- **Your phone as a camera or a scanner**: while you use it, and only then, this computer shows a page to the one phone of your network that
+  has its code, and receives its pictures, encrypted, without the internet. The camera's go to your apps and are written nowhere. The
+  documents you send are written in Downloads, the photos without the place and the date your phone adds to them. A certificate made on this
+  computer is kept for a year, and names neither you nor it.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 - **What you made for Search**: your own commands, links and text replacements, with the names you gave them, until you delete them.

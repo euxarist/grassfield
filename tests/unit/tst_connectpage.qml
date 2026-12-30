@@ -49,6 +49,9 @@ TestCase {
                 ops.push(op);
                 return true;
             }
+            function askShellForPhoneCamera(use: string, tag: string): void {
+                acts.push([use, tag]);
+            }
         }
     }
 
@@ -888,6 +891,22 @@ TestCase {
         tryCompare(sheet, "holdInput", false);
         sheet.handleKey(Qt.Key_Return, false);
         compare(yes.signalArguments[0][0], phone);
+    }
+
+    // Any phone can be the camera (docs/specs/phone-camera.md): with Connect off too, the shell's panel says what it needs.
+    function test_thePhoneAsACamera() {
+        const t = make("off missing", null);
+        for (const [name, use] of [["phoneCamera", "camera"], ["phoneScan", "documents"]]) {
+            const way = findChild(t.page, name);
+            verify(way !== null && way.visible && way.enabled, name);
+            verify(way.Accessible.name.length > way.text.length, "a name that says what it opens");
+            t.backend.acts = [];
+            way.clicked();
+            compare(t.backend.acts, [[use, "connect.camera.act"]]);
+        }
+        t.backend.failed("connect.camera.act", "shell");
+        t.backend.finished("connect.camera.act", false, "");
+        verify(t.system.errors["connect.camera.act"], "a shell that does not answer is said");
     }
 
     // The question and the switch that keeps its answer say the same of a phone, and the same of a computer.

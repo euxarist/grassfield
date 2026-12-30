@@ -177,8 +177,8 @@ Singleton {
         send(Ongoing.lockLine(SessionState.locked));
     }
 
-    // An agent the person lets change things (ADR-0094 D-5), a display connected without wires (ADR-0118): entries that end with the shell's
-    // word alone. {id: what its button does}.
+    // An agent the person lets change things (ADR-0094 D-5), a display connected without wires (ADR-0118), the phone as a camera (ADR-0119):
+    // entries that end with the shell's word alone. {id: what its button does}.
     property var own: ({})
     property int ownCount: 0
 
@@ -193,6 +193,14 @@ Singleton {
             [item.id]: act
         });
         return item.id;
+    }
+
+    // Other words for the entry `id`, which stays where it is.
+    function changeOwn(id: string, entry: var): void {
+        if (root.own[id] !== undefined)
+            root.receiveOngoing(Ongoing.agreementItem(Object.assign({
+                n: Ongoing.agreementNumber(id)
+            }, entry)));
     }
 
     function endOwn(id: string): void {

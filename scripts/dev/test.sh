@@ -294,8 +294,8 @@ done
 # gtest_suite LABEL GTEST_HEADER_NEEDED_NOTE BUILD_CMD BINARY...: builds, runs every binary, records one result.
 # The shard (of 4) of each suite, balanced by the wall time of the first CI run (2026-11-24, build plus both runs, minutes):
 # files 20, store 18, activity 18, portal 10, settings 8, menu-bridge 7, prompter ~5 (cut off), stack-helper 4, wallpaper-tool 3,
-# memos 2, clipboard-helper 2, the rest 1 each (screenshot, timezones, terminal, connect, messages, phone, passwords, passkeys and agenda, not
-# measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
+# memos 2, clipboard-helper 2, the rest 1 each (screenshot, timezones, terminal, connect, messages, phone, passwords, passkeys, agenda and
+# phone-camera, not measured yet): about 25 minutes a shard. To rebalance, move a suite to another number here
 # (every suite should be listed; one that is not goes to its position K mod N) and keep the sums even.
 declare -A gtest_shard4=(
   [tests/unit/files]=0 [tests/unit/preview]=0 [tests/unit/secrets-handover]=0 [tests/unit/backup]=0 [tests/unit/portal-settings]=0 [tests/unit/memos]=0 [tests/unit/agenda]=0
@@ -304,7 +304,7 @@ declare -A gtest_shard4=(
   [tests/unit/activity]=2 [tests/unit/prompter]=2 [tests/unit/stack-helper]=2 [tests/unit/messages]=2 [tests/unit/phone]=2
   [tests/unit/passwords]=2 [tests/unit/passkeys]=1
   [tests/unit/portal]=3 [tests/unit/settings]=3 [tests/unit/wallpaper-tool]=3 [tests/unit/clipboard-helper]=3 [tests/unit/screenshot]=3
-  [tests/unit/grassland]=3
+  [tests/unit/grassland]=3 [tests/unit/phone-camera]=3
 )
 gtest_position=0
 gtest_ran=0
@@ -381,6 +381,11 @@ gtest_suite tests/unit/backup "apps/backup/build-direct.sh --tests >/dev/null &&
 # server on the loopback is tests/integration/agenda.sh.
 gtest_suite tests/unit/agenda "apps/agenda/build-direct.sh --tests >/dev/null && apps/agenda/build-direct.sh --tests --asan" \
   ".dev/build/agenda-unit-tests --gtest_brief=1" ".dev/build/agenda-unit-tests-asan --gtest_brief=1"
+# grassfield-phone-camera (ADR-0119) logic: hostile requests, who gets in and for how long, a phone's pictures and pages, the certificate, what the
+# program gives up before it listens, the colours of its page: built here, then again with ASan and UBSan. The program with a pretend phone is
+# tests/integration/phone_camera.sh.
+gtest_suite tests/unit/phone-camera "apps/phone-camera/build-direct.sh --tests >/dev/null && apps/phone-camera/build-direct.sh --tests --asan" \
+  ".dev/build/phone-camera-unit-tests --gtest_brief=1" ".dev/build/phone-camera-unit-tests-asan --gtest_brief=1"
 # grassfield-portal-settings (ADR-0035 D-8): the values it publishes, the namespace filter, the backend on a scratch settings
 # file (changes, atomic replace, the auto schedule, the announcement at start): built here, then again with ASan and UBSan. With the real portal frontend
 # on a private bus: tests/integration/portal_settings.sh.

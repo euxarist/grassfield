@@ -959,6 +959,8 @@ QtObject {
     readonly property int panelWirelessDisplayRowsMin: 3
     // rows of panel.wirelessDisplayWidth's list before it scrolls, so that the panel, its choice and its words stay smaller than a laptop's display (1366 × 768) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0118]
     readonly property int panelWirelessDisplayRows: 6
+    // the width of the panel that shows the phone's code (Use My Phone as a Camera), px: a version 4 QR code with its quiet zone (41 modules of settings.qrModule, 164) beside its three steps at about fifty characters a line, in French too; inside 1366 x 768 [ref: docs/cahier-des-charges.md § 6.24 Le téléphone comme caméra; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/phone-camera.md § The panel; ADR-0119]
+    readonly property int panelPhoneCameraWidth: 560
     // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelForceQuitIconSize: 18
     // estimate: three tiles of panel.sharePickerTileWidth with their gaps inside a sheet's padding (the system screen-sharing picker shows its displays and windows as a grid of thumbnails); no measured value yet, F1 sign-off pending (ADR-0035 D-6, step 7a)

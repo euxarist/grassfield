@@ -256,6 +256,8 @@ public:
     // Displays › Wireless display (docs/specs/wireless-display.md): the shell opens its panel (`wirelessDisplay open`), or ends the connection
     // (`wirelessDisplay disconnect`). finished() answers as above.
     Q_INVOKABLE void askShellForWirelessDisplay(bool on, const QString &tag);
+    // The shell's panel of the phone's camera (docs/specs/phone-camera.md). `use`: "camera" or "documents".
+    Q_INVOKABLE void askShellForPhoneCamera(const QString &use, const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is

@@ -653,6 +653,8 @@ Variants {
                     return wirelessDisplay;
                 case "agentRequest":
                     return agentRequest;
+                case "phoneCamera":
+                    return phoneCamera;
                 case "confirm":
                     return confirmDialog;
                 case "power":
@@ -848,6 +850,11 @@ Variants {
         Component {
             id: wirelessDisplay
             WirelessDisplayPanel {}
+        }
+
+        Component {
+            id: phoneCamera
+            PhoneCameraPanel {}
         }
 
         Component {

@@ -1170,6 +1170,21 @@ the broker, a system service that has `/dev/uhid` from systemd and nothing else 
 answer without a question is refused; the private keys, in the Vault, read after the proof and never printed. A locked session signs nothing. The threat model, with what is not protected, is in ADR-0117; the
 rules and the tests, in `docs/specs/passkeys.md`.
 
+## The phone as a camera (ADR-0119; R12 review required)
+
+`apps/phone-camera` opens a port to the local network while the person uses their phone as a camera or a scanner. The rules are in `docs/specs/phone-camera.md`; what a reader of the code should hold it to:
+
+- **When it listens.** From the person's request to its end (`main.cpp`, `desk.cpp`): the shell holds its standard input, and the lock closes it (`shell/services/PhoneCamera.qml`). No unit, no autostart.
+- **Where.** The private and link-local IPv4 addresses of physical cards and of the one in use (`network.cpp`), a port of Connect's range. It changes no rule of the firewall.
+- **Before a request is believed.** `server.cpp` and `request.cpp` read bytes of anybody: TLS by Qt and OpenSSL, then a parser that takes `GET` and `POST` with a length, bounded in size, headers, time and connections (`bounds.h`). `gate.cpp` compares the token
+  and the session word in constant time, and ties the session to one address.
+- **What is decoded.** JPEG by libjpeg through Qt, after its size was read from its header; a PDF is not opened, only recognised (`picture.cpp`, `documents.cpp`).
+- **What a flaw could reach.** `sandbox.cpp`: Landlock, no new privileges, no core, a memory limit, before the first connection. What stays: the system's files to read, Downloads and the loopback devices to write, PipeWire's socket.
+- **What it writes.** `documents.cpp`: names of ours, `O_EXCL` in Downloads; the key of the certificate, 0600 in a 0700 folder (`certificate.cpp`).
+- **What the certificate is worth** against somebody who takes this computer's place on the network: ADR-0119. The panel says to use a network one trusts.
+
+Tests: `tests/unit/phone-camera` (hostile requests, the gate, the limits, the sandbox), `tests/integration/phone_camera.sh` (strangers, a second phone, what is too big or too slow), `tests/shell/phone_camera.sh` (the lock).
+
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
 package since 2026-11-03 (4.0.6-1; previously 4.0.4 = `c668141e9c42b13c80c9ca4ea108e11708c5e8a5`), and against

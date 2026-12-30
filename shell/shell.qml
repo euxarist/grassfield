@@ -1272,6 +1272,20 @@ ShellRoot {
                 early.opened();
         }
     }
+    // The phone as a camera (docs/specs/phone-camera.md), asked by Settings › Connect.
+    IpcHandler {
+        target: "phonecamera"
+
+        function open(use: string): string {
+            if (SessionState.refuses("phonecamera open"))
+                return "refused";
+            PhoneCamera.open(use === "documents" ? "documents" : "camera");
+            return "ok";
+        }
+    }
+
+    PhoneCameraNotices {}
+
     // A keyboard launch key (packaging/bin/grassfield-launch-key): an app that is open comes forward, any other is started, as from
     // Apps, Search and the Dock (Apps.open, audit of 2026-12-24, T7). `id`: an installed desktop entry's; "unknown" for anything else, and the
     // key's own program then starts it.

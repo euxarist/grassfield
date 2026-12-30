@@ -31,7 +31,9 @@ var symbols = {
     // The clock, as a timer's: the bell of the menu bar says that a notification came unseen.
     reminder: "clock",
     // A display connected without wires (shell/services/WirelessDisplay.qml).
-    display: "display"
+    display: "display",
+    // The phone as a camera (shell/services/PhoneCamera.qml), never an application's either.
+    camera: "camera"
 };
 
 function symbolOf(kind) {
@@ -61,11 +63,15 @@ function ownItem(o) {
         ends: o.ends, actions: o.actions, redacted: false, own: true};
 }
 
-// {n, title, subtitle, actions, kind}: an agent that may change this desktop (shell/agent/Agreement.qml), or a display connected without wires
-// (kind "display"). It has a Stop that must stay at hand.
+// {n, title, subtitle, actions, kind}: an agent that may change this desktop (shell/agent/Agreement.qml), a display connected without wires
+// (kind "display"), or the phone as a camera (kind "camera", shell/services/PhoneCamera.qml). It has a Stop that must stay at hand.
 function agreementItem(o) {
-    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: o.kind === "display" ? "display" : "progress", title: Bridge.plainText(o.title, limits.title),
+    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: ["display", "camera"].includes(o.kind) ? o.kind : "progress", title: Bridge.plainText(o.title, limits.title),
         subtitle: Bridge.plainText(o.subtitle, limits.subtitle), progress: null, started: null, ends: null, actions: o.actions, redacted: false, own: true, stays: true};
+}
+
+function agreementNumber(id) {
+    return parseInt(id.slice(-4), 16);
 }
 
 // The state with exactly these timers and reminders of the shell's own (what the applications publish and an agreement stay).

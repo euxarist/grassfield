@@ -148,6 +148,8 @@ Scope {
             trashOpen: qsTr("Open Trash"), trashOpenWords: [qsTr("trash"), qsTr("bin")],
             showDesktop: qsTr("Show Desktop"), showDesktopWords: [qsTr("desktop"), qsTr("hide all windows")],
             emoji: qsTr("Emoji & Characters"), emojiWords: [qsTr("emoji"), qsTr("smiley"), qsTr("symbol"), qsTr("special characters")],
+            phoneCamera: qsTr("Use My Phone as a Camera"), phoneCameraWords: [qsTr("webcam"), qsTr("phone camera")],
+            phoneScan: qsTr("Scan with My Phone"), phoneScanWords: [qsTr("scanner"), qsTr("scan a document")],
             shortcuts: qsTr("Keyboard Shortcuts"), shortcutsWords: [qsTr("shortcuts"), qsTr("keys")],
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
@@ -236,6 +238,7 @@ Scope {
             // and Emoji & Characters (the panel opens at the pointer, over the window Search opened over).
             showDesktop: () => Shortcuts.deliver({target: "windows", fn: "showDesktop", args: []}),
             emoji: () => Shortcuts.deliver({target: "emoji", fn: "toggle", args: []}),
+            phone: use => PhoneCamera.open(use),
             shortcuts: () => Popups.openCentered("shortcuts", {}, root.screenName),
             volumeKey: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []})
         };
