@@ -441,17 +441,29 @@ bool remember(File &file, Node &entry, std::unique_ptr<Node> version)
     return kept;
 }
 
-bool holds(const Node &entry, const QByteArray &password)
+bool holds(const Node &entry, const QByteArray &password, qint64 changed)
 {
     const Node *history = entry.child(L("History"));
-    return field(entry, kPassword) == password
-        || (history && std::any_of(history->children.cbegin(), history->children.cend(), [&](const auto &one) { return field(*one, kPassword) == password; }));
+    const auto is = [&](const Node &one) { return (changed == 0 || changedAt(one) == changed) && field(one, kPassword) == password; };
+    return is(entry) || (history && std::any_of(history->children.cbegin(), history->children.cend(), [&](const auto &one) { return is(*one); }));
 }
 
 bool isOfOneSecond(const Node &entry)
 {
     const Node *history = entry.child(L("History"));
     return history && std::any_of(history->children.cbegin(), history->children.cend(), [&](const auto &one) { return changedAt(*one) == changedAt(entry); });
+}
+
+// The last thing that is known of it. A program whose clock is behind dates its change before the version that it took the place of, which is in the history: a
+// deletion of one from before that one is no deletion of it.
+qint64 lastOf(const Node &entry)
+{
+    qint64 last = std::max(changedAt(entry), placedAt(entry));
+    if (const Node *history = entry.child(L("History"))) {
+        for (const auto &one : history->children)
+            last = std::max(last, changedAt(*one));
+    }
+    return last;
 }
 
 int compare(const Node &a, const Node &b)
@@ -484,17 +496,10 @@ Node *addEntry(File &file, qint64 changed)
     return top->add(std::move(entry), firstGroup(*top));
 }
 
-Node *putBack(File &file, const QString &uuid, qint64 changed, qint64 placed)
+Node *putBack(File &file, const QString &uuid, const Place &was, qint64 changed, qint64 placed)
 {
-    // (a deletion that another copy still tells of covers what was there before its date)
-    const qint64 went = gone(file).value(uuid);
-    placed = went > std::max(changed, placed) ? went : placed;
-    for (const Place &place : places(file)) {
-        if (place.uuid != uuid)
-            continue;
-        if (!place.binned)
-            return place.entry;
-        std::unique_ptr<Node> entry = takeOut(*place.group, place.entry);
+    if (was.entry) {
+        std::unique_ptr<Node> entry = takeOut(*was.group, was.entry);
         setPlaced(*entry, placed);
         return topOf(file)->add(std::move(entry), firstGroup(*topOf(file)));
     }
@@ -522,6 +527,13 @@ bool isPlain(const Node &entry)
 
 void removeEntry(File &file, const Place &place, qint64 when)
 {
+    Deletions deleted;
+    removeEntry(file, place, when, &deleted);
+    markDeleted(file, deleted);
+}
+
+void removeEntry(File &file, const Place &place, qint64 when, Deletions *deleted)
+{
     Node *bin = isPlain(*place.entry) ? nullptr : binOf(file, when);
     if (bin) {
         std::unique_ptr<Node> entry = takeOut(*place.group, place.entry);
@@ -530,32 +542,38 @@ void removeEntry(File &file, const Place &place, qint64 when)
         return;
     }
     drop(*place.group, place.entry);
-    markDeleted(file, place.uuid, when);
+    deleted->insert(place.uuid, std::max(when, deleted->value(place.uuid)));
 }
 
-void markDeleted(File &file, const QString &uuid, qint64 when)
+void markDeleted(File &file, const Deletions &all)
 {
+    if (all.isEmpty())
+        return;
     Node *content = contentOf(file);
     Node *list = content->child(L("DeletedObjects"));
     if (!list)
         list = content->add(QStringLiteral("DeletedObjects"));
+    Deletions left = all;
     for (const auto &one : list->children) {
-        if (one->value(L("UUID")) == uuid) {
-            one->set(L("DeletionTime"), writeDate(std::max(when, readDate(one->value(L("DeletionTime"))))));
-            return;
+        // (the first one of a number; it may be there twice)
+        if (const auto it = left.constFind(one->value(L("UUID"))); it != left.constEnd()) {
+            one->set(L("DeletionTime"), writeDate(std::max(*it, readDate(one->value(L("DeletionTime"))))));
+            left.erase(it);
         }
     }
-    Node *one = list->add(QStringLiteral("DeletedObject"));
-    one->add(QStringLiteral("UUID"), uuid);
-    one->add(QStringLiteral("DeletionTime"), writeDate(when));
+    for (auto it = left.cbegin(); it != left.cend(); ++it) {
+        Node *one = list->add(QStringLiteral("DeletedObject"));
+        one->add(QStringLiteral("UUID"), it.key());
+        one->add(QStringLiteral("DeletionTime"), writeDate(*it));
+    }
 }
 
-void fold(File &file, Node &into, const Place &place)
+void fold(File &file, Node &into, const Place &place, Deletions *deleted)
 {
     inherit(file, into, *place.entry);
-    const qint64 after = std::max(changedAt(*place.entry), placedAt(*place.entry)) + 1;
+    const qint64 after = lastOf(*place.entry) + 1;
     drop(*place.group, place.entry);
-    markDeleted(file, place.uuid, after);
+    deleted->insert(place.uuid, std::max(after, deleted->value(place.uuid)));
 }
 
 bool absorb(File &into, const File &from)
@@ -641,7 +659,7 @@ bool absorb(File &into, const File &from)
         Node *group = twin.value(theirs.group, top);
         const auto it = ours.find(theirs.uuid);
         if (it == ours.end()) {
-            if (goneHere.value(theirs.uuid) > std::max(changedAt(*entry), placedAt(*entry))) {
+            if (goneHere.value(theirs.uuid) > lastOf(*entry)) {
                 if (theirs.usable)
                     left.push_back(entry->clone());
                 continue;
@@ -653,7 +671,8 @@ bool absorb(File &into, const File &from)
         }
         Node &here = *it->entry;
         const Node *old = entry->child(L("History"));
-        const qint64 placedHere = placedAt(here), placedThere = placedAt(*entry), aliveHere = std::max(changedAt(here), placedHere), aliveThere = std::max(changedAt(*entry), placedThere);
+        const qint64 placedHere = placedAt(here), placedThere = placedAt(*entry), changedHere = changedAt(here), changedThere = changedAt(*entry);
+        const qint64 aliveHere = std::max(changedHere, placedHere), aliveThere = std::max(changedThere, placedThere);
         if (!alike(here, *entry)) {
             const int newer = compare(here, *entry);
             // Two versions of one second: one of them stays, a second later, so that the devices that know the other one see a change.
@@ -680,8 +699,8 @@ bool absorb(File &into, const File &from)
             for (const auto &one : old->children)
                 brought = remember(into, here, one->clone()) || brought;
         }
-        // Where it was put last; in the recycle bin, unless it was changed or put back after.
-        const bool moves = it->binned != theirs.binned ? (it->binned ? aliveThere >= placedHere : placedThere > aliveHere) : placedThere > placedHere;
+        // Where it was put last; in the recycle bin, unless it was changed or put back after, or whoever put it there had an earlier version than the other one.
+        const bool moves = it->binned != theirs.binned ? (it->binned ? aliveThere >= placedHere || changedThere > changedHere : placedThere > aliveHere && changedThere >= changedHere) : placedThere > placedHere;
         const qint64 placed = moves ? placedThere : placedHere;
         if (placedAt(here) != placed)
             setPlaced(here, placed);
@@ -697,23 +716,25 @@ bool absorb(File &into, const File &from)
     // What was deleted there, and was neither changed here since nor put back in its place. (What is there is not deleted there, whatever its list says.)
     const Node *list = contentOf(from) ? contentOf(from)->child(L("DeletedObjects")) : nullptr;
     if (list) {
+        Deletions deleted;
         for (const auto &one : list->children) {
             const QString uuid = one->value(L("UUID"));
             const qint64 when = readDate(one->value(L("DeletionTime")));
             if (there.contains(uuid))
                 continue;
             const auto it = ours.constFind(uuid);
-            if (it != ours.constEnd() ? std::max(changedAt(*it->entry), placedAt(*it->entry)) < when : !groups.contains(uuid) && (!goneHere.contains(uuid) || goneHere.value(uuid) < when)) {
+            if (it != ours.constEnd() ? lastOf(*it->entry) < when : !groups.contains(uuid) && (!goneHere.contains(uuid) || goneHere.value(uuid) < when)) {
                 if (it != ours.constEnd()) {
                     std::unique_ptr<Node> entry = takeOut(*it->group, it->entry);
                     if (it->usable)
                         left.push_back(std::move(entry));
                     ours.erase(it);
                 }
-                markDeleted(into, uuid, when);
+                deleted.insert(uuid, std::max(when, deleted.value(uuid)));
                 brought = true;
             }
         }
+        markDeleted(into, deleted);
     }
     // Two entries of one login were made one, and the other device had changed the one that went: that password is an older one of the login too.
     QHash<QString, Node *> heirs;

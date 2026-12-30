@@ -122,12 +122,14 @@ password that was written last is the one that stays. A run does four things, in
    in the other's place: by entry, the later version stays and the other one is in its history. Two versions of one second: what they say decides, in the same way everywhere, and the one that stays is dated a second later, so that a device that had the other one sees a change.
 2. **What changed in the Vault** since the last time goes to the file.
 3. **One entry for each login.** Two devices that saved the same login before they met made two entries of it. The newest one stays, or the one that a person made something of (a title that is not the site's name, notes, an attachment): it takes the newest password. The
-   other's versions go to its history. Two that a person made something of stay two, the newest one stands for both, and a deletion is of both.
+   other's versions go to its history. Two that a person made something of stay two, the newest one stands for both, and a deletion is of both. **Two accounts of one site** under one user name, which only their addresses tell apart (`/photos` and `/mail`), stay two as well,
+   whatever their titles: only an entry with the same address, or with the site alone, is one login with another. (Beside two accounts, one with the site alone stays too: nothing says which of them it is.) The Vault knows the site only and has the newest of them: what is changed or deleted there is that one, and after a deletion the next one takes its place.
 4. **The Vault takes what the file says.** Every device draws the same from the same file.
 
 An entry that is known and is missing comes back under its own number and with its own date, never as a new one, so that it is not there twice when a copy brings it too. A deletion is dated a second after the version that whoever deleted it knew, not of the day: a password that
 another device had saved after that one survives it. An entry that was deleted because another one has its login leaves its versions to that one, those that another device had put in it meanwhile included.
-`tests/unit/passwords/tst_syncsimulation.cpp` plays this: two and three devices and another program, with conflicts, copies in any order, a device that is away, files and keyrings from before, clocks that differ.
+`tests/unit/passwords/tst_syncsimulation.cpp` plays this: two and three devices and another program, with conflicts, copies in any order, a device that is away, files from before, keyrings from before that lack from one to
+nearly all of tens of logins, runs that end between two writes, several accounts of one site, clocks that differ.
 
 **What is compared** (`syncplan.cpp`), entry by entry. The state remembers, for each login that is on both sides, the entry's UUID, the item of the Vault, the two dates at which they were the same, when the item was made and when the entry was put where it is.
 An item is a number, which a keyring that is made again gives to another login: a pair stands when the item was made at the date it remembers, or has the site, user name and profile of the entry. Else its item is taken as gone, and what has the number now is a
@@ -147,16 +149,22 @@ login of its own. The Vault does not hold the file's password when the file is j
 | Deleted in one place, unchanged in the other | Deleted there too: `DeletedObjects` in the file; its recycle bin when the entry holds more than a login (notes, attachments, other fields) and the file has one. Every entry of that login goes, up to the version that was known |
 | Deleted in one place, changed in the other | It stays, and comes back |
 | Missing from the file without a trace of a deletion (an older copy was put back) | It is added again |
-| Deleted there by somebody who had not seen its last version, or put back since, or the whole file is older than one that was seen | It stays: added again |
+| Deleted there up to a version that is not the last one (dated before it, or the recycle bin has an earlier version), or put back since, or the whole file is older than one that was seen | It stays: added again, or taken out of the bin |
 | Deleted here, then saved again with the same site, user name and profile | The same login: the later date wins |
 | Deleted on both sides, and there again in the file (an older copy was put back) | It comes back: delete it again |
-| More than five gone at once, and more than half of what both had; or, however few, when none of what both had is left in the Vault or when a login of it is older than it was | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too. The question waits for its answer, whatever is saved meanwhile |
+| Gone from the Vault: more than five at once; or, however few, when none of what both had is left, when a login is older than it was, or when two or more are missing and all of them were made after the last change known of what is left | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too. The question waits for its answer, whatever is saved meanwhile |
+| Gone from the file: more than five at once, and more than half of what both had | The same question |
 | A user name changed here, or there | The same entry, with its new name. When another login has that name, they are one login from then on |
 
-A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by another program whose clock is behind the date known is taken for an older copy. In both cases what lost is in the history. What this app changes is always dated later than the version it replaces.
+A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by another program whose clock is behind the date known is taken for an older copy. In both cases what lost goes to the history. Such an entry has a version in its history that is later than itself: a deletion from before that version is none. What this app changes is always dated later than the version it replaces.
 
-**A keyring from before** is seen when a login of it is older than it was. What was deleted on the other devices since comes back with it, as a login that was never met. One where logins are only missing, or where that login was saved again before
-the next run, cannot be told from one where they were deleted: up to five of them, and up to half, go from the file too; more are asked about.
+**The history** is the file's: how many versions an entry keeps is a setting of it (`HistoryMaxItems`), ten in a file that this app makes, and another program may put it at none. A version that lost is kept for as long as that lets it, and no longer. A deletion for good has no
+history: one that another program dates, by its own clock, after a password that it never saw takes that password with it.
+
+**A keyring from before** is seen when a login of it is older than it was, or has an item that is older than the one that was known; when a login that was gone the last time is there again as it was; and when it only lacks some, which it does without a trace: then all that is missing, those that the file lost too included, was made after the last change known of what is left. (A login
+that was saved again since the last run says of the keyring only when it was made.) Two or more are asked about then, however many logins there are, and more than five always are. So are two logins that somebody made last and deletes. One that lacks a single login, and where nothing
+else is older, cannot be told from one where that login was deleted: it goes from the file too. What such a keyring lacks and the file lacks as well is not taken for deleted
+either, and is asked about once the file has it again; when the person answered meanwhile that nothing was deleted, it comes back with the file, without another question. What was deleted on the other devices since comes back with an old keyring, as a login that was never met.
 
 **The age of the file** is the latest date that something in it was made, changed, moved or deleted. The state keeps the latest that was seen; a file whose own is earlier is one from before, and nothing is deleted here for what it says. It is put right by the
 same run: what it misses goes to it again, with the dates that it had, and the file is dated of that moment. A date more than ten minutes to come is a clock that is wrong, here or there: it is set aside, and nothing says how old such a file is, so that what is deleted in it is judged by the dates of each login. When the older file comes back three times in a row, the window says so: the program that carries it is at fault.
@@ -173,9 +181,13 @@ locked, is not on the screen, or does not answer, and when the Vault is closed: 
 **What a run costs.** Nothing new on either side (the file's size, date and number; the Vault's items and dates): neither the file nor a password is read. The file is written only when its content changes: a file beside it, flushed to the disk, then renamed over it, once it is
 checked that nobody wrote it meanwhile (three tries, then the next run). Between that look and the rename another program may still write: the two files change places in one step (`renameat2`), and a version that nobody read is kept beside as the copy of a conflict, which
 the same run brings in. On a folder that cannot do that (some servers'), the look is just before the rename. One run at a time, by a lock file. Each item of the Vault is looked at again just before it is written over, and what was written is
-read again at the end: what a browser saved meanwhile stays, and the next run finds that both sides changed.
+read again at the end: what a browser saved meanwhile stays, and the next run finds that both sides changed. The Secret Service dates its items to the second and has no call that writes an item only if it is still the one that was seen: a password that is saved between the look and
+the write is written over, and the second of two that are saved for one login in the second in which a run reads it may wait for the next change of that login.
 
-**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, the latest date seen in the file, the copies that were looked at (their place, size and date), the last time, the last trouble. No user name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
+**A run that ends too early.** Once something was written in the Vault, a run that is stopped (the session locks) writes nothing more, and says in the state what it wrote before it ends. For a process that ends between two writes, what is about to be written, and what the person is about to be asked, is kept in the state before the
+first one: the next run takes an item that says what the entry said at the date it noted for the file's, and not for a change made here. Where that cannot be kept, nothing is written in the Vault.
+
+**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, those that are being written in the Vault, the latest date seen in the file, the copies that were looked at (their place, size and date), the last time, the last trouble. No user name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
 before Grassfield last wrote it, for the day when something went wrong. Turned off, both go.
 
 **What stands in the way** is said in the window's list, with *See Why…*, and in the sheet: the file is gone; it cannot be read, or written; there is no room on the disk; its password changed (*Type Its New Password…*); it is damaged, too large, too heavy, of an older

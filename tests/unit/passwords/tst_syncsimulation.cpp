@@ -1,6 +1,7 @@
 // Several devices for a long time (docs/specs/passwords.md, "Between devices"; ADR-0120, "The same everywhere"): people save, change, rename and delete, a phone
 // writes the file too, a program carries the files as Syncthing does (the later or the other one of two versions wins, the loser stays beside it as a
-// copy, and what is carried arrives in any order), a device is away for long, and a file from before is put back. Once everything has been exchanged:
+// copy, and what is carried arrives in any order), a device is away for long, a file or a keyring from before is put back, and a run ends between two of its writes. Once everything has been
+// exchanged:
 //  - every device has the same logins with the same passwords, and the file has each of them once;
 //  - of each login the newest password is the one there is, unless whoever deleted it had seen it;
 //  - no run made a password vanish: it is in the Vault, in the file or in its history, or the login was deleted;
@@ -15,6 +16,10 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRandomGenerator>
 #include <QSet>
 #include <QTemporaryDir>
@@ -71,6 +76,9 @@ struct Kind
     bool away = false; // the last device is seldom there
     bool ties = false; // two devices write in the same second
     bool restores = false; // the keyring of an earlier day is put back
+    bool many = false; // tens of logins, which were made over some days: that keyring lacks some of them, and nothing else in it is old
+    bool accounts = false; // the phone keeps several accounts of one site, which only their addresses tell apart
+    bool ends = false; // a run is stopped, or its process ends, between two writes in the Vault
     bool brief = false; // the file keeps two versions of an entry
     bool trash = true; // a copy that was brought in goes to the Trash; else it stays where it is
 };
@@ -79,7 +87,7 @@ struct Kind
 class World
 {
 public:
-    World(quint32 seed, const QString &folder, bool told)
+    World(quint32 seed, const QString &folder, bool told, bool restores)
         : m_random(seed)
         , m_folder(folder)
         , m_told(told)
@@ -97,6 +105,11 @@ public:
         kind.trash = often(80);
         kind.restores = often(10);
         kind.brief = often(10);
+        kind.ends = often(25);
+        kind.accounts = kind.phone && often(30);
+        kind.many = restores;
+        kind.restores = kind.restores || restores;
+        kind.logins = kind.many ? 10 + m_random.bounded(30) : kind.logins;
         for (int i = 0; i < kind.devices + kind.phone; ++i) {
             auto one = std::make_unique<Device>();
             one->folder = QStringLiteral("%1/%2").arg(folder).arg(i);
@@ -112,7 +125,8 @@ public:
     Kind kind;
     // What went wrong; empty when nothing did.
     QStringList wrong;
-    int runs = 0, conflicts = 0, back = 0, turns = 0;
+    int runs = 0, conflicts = 0, back = 0, turns = 0, ends = 0, questions = 0;
+    QList<int> restored; // for each keyring of an earlier day, the part of the logins that it lacked, in percent
 
     void play()
     {
@@ -140,6 +154,15 @@ public:
             until([&] { return joined.has_value() && !m_all[i]->sync->running(); });
             tell(QStringLiteral("%1 joins: %2, %3").arg(i).arg(int(joined.value_or(Sync::Problem::Vault))).arg(int(m_all[i]->sync->problem())));
             saw(*m_all[i]);
+        }
+        for (int i = 0; kind.many && i < kind.logins; ++i) {
+            Device &one = *m_all[size_t(m_random.bounded(kind.devices))];
+            tick(one);
+            saveNow(one, QStringLiteral("https://s%1.example").arg(i));
+            if (m_random.bounded(5) == 0)
+                run(one);
+            if (m_random.bounded(8) == 0)
+                exchange(any(true), any(true), true);
         }
         for (int i = 0; i < kind.steps; ++i)
             step();
@@ -314,13 +337,13 @@ private:
         const int what = m_random.bounded(10);
         const qint64 now = m_time + phone.late;
         if (what < 2 || all.isEmpty()) {
-            const QString site = login();
-            const auto same = [&](const kdbx::Place &place) { return nameOf(*place.entry) == site + QStringLiteral(" ana"); };
+            const QString site = login(), address = site + (kind.accounts ? QStringList{QString(), QStringLiteral("/photos"), QStringLiteral("/mail")}.at(m_random.bounded(3)) : QString());
+            const auto same = [&](const kdbx::Place &place) { return nameOf(*place.entry) == site + QStringLiteral(" ana") && (!kind.accounts || kdbx::field(*place.entry, kdbx::kUrl) == address.toUtf8()); };
             if (std::any_of(all.cbegin(), all.cend(), same))
                 return;
             kdbx::Node *entry = kdbx::addEntry(*file, now);
             kdbx::setField(*entry, kdbx::kTitle, QUrl(site).host().toUtf8());
-            kdbx::setField(*entry, kdbx::kUrl, site.toUtf8());
+            kdbx::setField(*entry, kdbx::kUrl, address.toUtf8());
             kdbx::setField(*entry, kdbx::kUser, "ana");
             change(*entry, now, QStringLiteral("adds"));
         } else {
@@ -329,10 +352,14 @@ private:
                 kdbx::remember(*file, *place.entry, kdbx::version(*place.entry));
                 change(*place.entry, now, QStringLiteral("changes"));
             } else {
-                m_deletions[nameOf(*place.entry)].append({now, {}, true});
+                // (to the recycle bin, which says what was there; else the date alone says it)
+                Deletion deletion{now, {}, what != 8};
+                if (what == 8) {
+                    kdbx::setField(*place.entry, kdbx::kNotes, "a note");
+                    deletion.seen.insert(kdbx::field(*place.entry, kdbx::kPassword));
+                }
+                m_deletions[nameOf(*place.entry)].append(deletion);
                 tell(QStringLiteral("the phone deletes %1").arg(nameOf(*place.entry)));
-                if (what == 8)
-                    kdbx::setField(*place.entry, kdbx::kNotes, "a note"); // (to the recycle bin)
                 kdbx::removeEntry(*file, place, now);
             }
         }
@@ -424,6 +451,31 @@ private:
         out.sort();
         tell(QStringLiteral("    %1: %2").arg(what, out.join(QStringLiteral("; "))));
     }
+    // What is on the disk and in the Vault when a process ends.
+    struct Ended
+    {
+        QMap<QString, QByteArray> files;
+        QByteArray state;
+        QMap<QString, FakeVault::Kept> vault;
+    };
+    static Ended endOf(const Device &one)
+    {
+        Ended out{{}, bytesOf(one.folder + QStringLiteral("/state/sync.json")), one.vault.kept};
+        const QDir cloud(one.folder + QStringLiteral("/cloud"));
+        for (const QString &name : cloud.entryList(QDir::Files))
+            out.files.insert(name, bytesOf(cloud.filePath(name)));
+        return out;
+    }
+    void end(Device &one, const Ended &there)
+    {
+        for (auto it = there.files.cbegin(); it != there.files.cend(); ++it)
+            put(one.folder + QStringLiteral("/cloud/") + it.key(), *it);
+        put(one.folder + QStringLiteral("/state/sync.json"), there.state);
+        one.vault.kept = there.vault;
+        start(one);
+        ++ends;
+        tell(QStringLiteral("%1 ended before the run did").arg(numberOf(one)));
+    }
     // One run, and what it did to the passwords that were there.
     void run(Device &one)
     {
@@ -441,26 +493,46 @@ private:
             there.insert(said(bytesOf(cloud.filePath(name))).has);
         // The browser saves one while the Vault is being written.
         QString during;
-        if (!m_settling && m_random.bounded(6) == 0) {
-            one.vault.meanwhile = [this, &one, &during] {
-                if (!during.isEmpty())
-                    return;
+        const bool saves = !m_settling && m_random.bounded(6) == 0;
+        // It is stopped, or its process ends, after some of what it writes there.
+        const int stops = !m_settling && kind.ends ? m_random.bounded(3) : 0; // 1: stopped; 2: ended
+        int after = stops == 0 ? 0 : m_random.bounded(2);
+        bool stopped = false;
+        std::optional<Ended> ended;
+        one.vault.meanwhile = [&] {
+            if (saves && during.isEmpty()) {
                 during = login();
                 saveNow(one, during);
-            };
-        }
+            }
+            if (stops == 0 || after-- != 0)
+                return;
+            stopped = true;
+            if (stops == 1) {
+                tell(QStringLiteral("%1 is stopped").arg(numberOf(one)));
+                one.sync->stop();
+                ++ends;
+            } else {
+                ended = endOf(one);
+            }
+        };
         tell(QStringLiteral("%1 runs (%2 files)").arg(numberOf(one)).arg(cloud.entryList(QDir::Files).size()));
         for (const QString &name : cloud.entryList(QDir::Files))
             show(name.section(QLatin1Char('-'), 4, 4), bytesOf(cloud.filePath(name)));
         Sync::Report report = go(one, SyncPlan::Gone::Ask);
+        bool answered = false;
         if (report.problem == Sync::Problem::GoneFromFile || report.problem == Sync::Problem::GoneFromVault) {
             tell(QStringLiteral("%1 says that it was %2").arg(numberOf(one)).arg(one.restored ? QStringLiteral("not wanted") : QStringLiteral("wanted")));
+            ++questions;
+            answered = true;
             report = go(one, one.restored ? SyncPlan::Gone::Restore : SyncPlan::Gone::Delete);
         }
-        one.restored = false;
+        // (the answer is for a run that ends; and what is not in the file yet either is asked about once it comes)
+        one.restored = one.restored && (stopped || !answered);
         one.vault.meanwhile = nullptr;
+        if (ended)
+            end(one, *ended);
         show(QStringLiteral("then"), bytesOf(main(one)));
-        if (report.problem != Sync::Problem::None && !(kind.older && report.problem == Sync::Problem::Behind) && report.problem != Sync::Problem::GoneFromFile && report.problem != Sync::Problem::GoneFromVault)
+        if (report.problem != Sync::Problem::None && !stopped && !(kind.older && report.problem == Sync::Problem::Behind) && report.problem != Sync::Problem::GoneFromFile && report.problem != Sync::Problem::GoneFromVault)
             wrong.append(QStringLiteral("problem %1").arg(int(report.problem)));
         saw(one);
         ++runs;
@@ -477,7 +549,9 @@ private:
             }
         }
         one.before.append(bytesOf(main(one)));
-        one.vaults.append(one.vault.kept);
+        // (what a process that ended had just written, nobody knows of)
+        if (!ended)
+            one.vaults.append(one.vault.kept);
     }
     Sync::Report go(Device &one, SyncPlan::Gone gone)
     {
@@ -580,20 +654,46 @@ private:
         tell(QStringLiteral("%1 has the file of its run %2 again").arg(numberOf(one)).arg(at));
     }
 
-    // It is seen when a login of it is older than it was at the last run. (One where logins are only missing looks like logins that were deleted, and so does
-    // one where that login is saved again before the next run.)
+    // It is seen when a login of it is older than it was at the last run, or when it lacks two or more. (One that lacks a single one looks like a login that was
+    // deleted.)
     void restore(Device &one)
     {
         if (one.vaults.isEmpty())
             return;
         tick(one);
-        const QMap<QString, FakeVault::Kept> then = one.vaults.at(m_random.bounded(int(one.vaults.size()))), &last = one.vaults.constLast();
-        const bool seen = std::any_of(then.keyValueBegin(), then.keyValueEnd(), [&](const auto &kept) { return isLogin(kept.second) && last.contains(kept.first) && kept.second.item.changed < last.value(kept.first).item.changed; });
-        if (!seen)
-            return;
+        const QMap<QString, FakeVault::Kept> then = one.vaults.at(m_random.bounded(int(one.vaults.size()))), last = one.vaults.constLast(), now = one.vault.kept;
         one.vault.kept = then;
+        // (somebody may save a login in it before the next run)
+        const QString other = kind.many && m_random.bounded(3) == 0 ? login() : QString();
+        QMap<QString, Item> had; // by name
+        for (const FakeVault::Kept &kept : then) {
+            if (isLogin(kept))
+                had.insert(nameOf(kept.item.attributes), kept.item);
+        }
+        // (only what a run has ended with is known to the synchronisation: it can neither miss another login nor see that one is older than it was)
+        QHash<QString, QJsonArray> known;
+        for (const QJsonValue &pair : QJsonDocument::fromJson(bytesOf(one.folder + QStringLiteral("/state/sync.json"))).object().value(QStringLiteral("pairs")).toArray())
+            known.insert(pair.toArray().at(1).toString(), pair.toArray());
+        bool older = false;
+        qsizetype lacks = 0, all = 0;
+        for (const FakeVault::Kept &kept : last) {
+            const QString name = nameOf(kept.item.attributes);
+            if (!isLogin(kept) || name == other + QStringLiteral(" ana") || !known.contains(kept.item.id))
+                continue;
+            const Item &was = had.value(name);
+            ++all;
+            lacks += !had.contains(name);
+            older = older || (had.contains(name) && (was.id == kept.item.id ? was.changed < known.value(was.id).at(2).toInteger() : was.made < known.value(kept.item.id).at(4).toInteger()));
+        }
+        if (!older && lacks < 2) {
+            one.vault.kept = now;
+            return;
+        }
         one.restored = true;
-        tell(QStringLiteral("%1 has the keyring of an earlier day again").arg(numberOf(one)));
+        restored.append(int(lacks * 100 / all));
+        tell(QStringLiteral("%1 has the keyring of an earlier day again: %2 of %3 are missing").arg(numberOf(one)).arg(lacks).arg(all));
+        if (!other.isEmpty())
+            saveNow(one, other);
         run(one);
     }
 
@@ -627,7 +727,7 @@ private:
         } else if (what < 73) {
             if (kind.older)
                 older(one);
-        } else if (what < 75) {
+        } else if (what < (kind.many ? 80 : 75)) {
             if (kind.restores)
                 restore(one);
         } else {
@@ -678,12 +778,12 @@ private:
         }
         const auto file = opened(bytesOf(main(*m_all[0])));
         QMap<QString, QByteArrayList> there;
-        QMap<QString, int> own; // with a note: somebody made it
+        QMap<QString, int> own; // with a note, or an address that is more than the site: somebody made it
         for (const kdbx::Place &place : kdbx::places(*file)) {
             if (!place.usable)
                 continue;
             there[nameOf(*place.entry)].append(kdbx::field(*place.entry, kdbx::kPassword));
-            own[nameOf(*place.entry)] += !kdbx::field(*place.entry, kdbx::kNotes).isEmpty();
+            own[nameOf(*place.entry)] += !kdbx::field(*place.entry, kdbx::kNotes).isEmpty() || kind.accounts;
         }
         for (auto it = there.cbegin(); it != there.cend(); ++it) {
             if (it->size() > std::max(1, own.value(it.key())))
@@ -694,9 +794,9 @@ private:
             filed.insert(it.key(), it->first());
         if (wrong.isEmpty() && std::all_of(there.cbegin(), there.cend(), [](const QByteArrayList &one) { return one.size() == 1; }) && filed != end)
             wrong.append(QStringLiteral("differs: the file"));
-        // With clocks that differ the newest is what the dates say, a new name is another login, and a keyring from before has not what was saved since and
-        // has what was deleted: that they are the same everywhere, and that no run loses anything, is all.
-        if (kind.clocks || kind.renames || kind.restores)
+        // With clocks that differ the newest is what the dates say, a new name is another login, the second account of a site takes the place of the first one,
+        // and a keyring from before has not what was saved since and has what was deleted: that they are the same everywhere, and that no run loses anything, is all.
+        if (kind.clocks || kind.renames || kind.restores || kind.accounts)
             return;
         for (auto it = m_saves.cbegin(); it != m_saves.cend(); ++it) {
             qint64 newest = 0, inVault = 0;
@@ -740,12 +840,11 @@ private:
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
 constexpr quint32 kFound[] = {1, 1002878};
-constexpr int kRounds = 150, kFewest = 25;
+constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 
-} // namespace
-
-TEST(SyncSimulation, TheSameEverywhere)
+// `restores`: with tens of logins, and the keyring of an earlier day time and again.
+void simulate(const QList<quint32> &found, int usual, bool restores)
 {
     // (in memory where that can be: each run writes and flushes three files)
     const QString shared = QStringLiteral("/dev/shm");
@@ -756,17 +855,18 @@ TEST(SyncSimulation, TheSameEverywhere)
 
     const quint32 first = qEnvironmentVariableIsSet("GF_SYNC_SEED") ? qEnvironmentVariable("GF_SYNC_SEED").toUInt() : 20261230;
     const bool asked = qEnvironmentVariableIsSet("GF_SYNC_ROUNDS");
-    const int rounds = asked ? qEnvironmentVariableIntValue("GF_SYNC_ROUNDS") : kRounds;
+    const int rounds = asked ? qEnvironmentVariableIntValue("GF_SYNC_ROUNDS") : usual;
     ASSERT_GT(rounds, 0);
     QElapsedTimer clock;
     clock.start();
     const bool find = qEnvironmentVariableIsSet("GF_SYNC_FIND");
     QList<quint32> seeds;
     if (!qEnvironmentVariableIsSet("GF_SYNC_SEED"))
-        seeds.append(QList<quint32>(std::begin(kFound), std::end(kFound)));
+        seeds.append(found);
     for (int i = 0; i < rounds; ++i)
         seeds.append(first + quint32(i));
-    int played = 0, runs = 0, conflicts = 0, back = 0, turns = 0;
+    int played = 0, runs = 0, conflicts = 0, back = 0, turns = 0, ends = 0, questions = 0;
+    QList<int> restored;
     quint32 longest = 0;
     QMap<QString, int> kinds;
     QStringList bad;
@@ -775,9 +875,10 @@ TEST(SyncSimulation, TheSameEverywhere)
         const QString folder = dir.filePath(QString::number(i));
         QDir().mkpath(dir.filePath(QStringLiteral("data")));
         {
-            World world(seed, folder, rounds == 1);
+            World world(seed, folder, rounds == 1, restores);
             world.play();
-            runs += world.runs, conflicts += world.conflicts, back += world.back;
+            runs += world.runs, conflicts += world.conflicts, back += world.back, ends += world.ends, questions += world.questions;
+            restored += world.restored;
             if (world.turns > turns)
                 turns = world.turns, longest = seed;
             QSet<QString> of;
@@ -791,7 +892,9 @@ TEST(SyncSimulation, TheSameEverywhere)
         QDir(folder).removeRecursively();
         QDir(dir.filePath(QStringLiteral("data"))).removeRecursively();
     }
-    std::printf("%d of %d rounds from seed %u: %d runs, %d conflicts, %d deleted logins came back, quiet after %d turns at most (seed %u), %lld ms\n", played, int(seeds.size()), first, runs, conflicts, back, turns, longest, static_cast<long long>(clock.elapsed()));
+    std::printf("%d of %d rounds from seed %u: %d runs (%d that did not end), %d conflicts, %d keyrings of an earlier day, %d questions, %d deleted logins came back, quiet after %d turns at most (seed %u), %lld ms\n", played, int(seeds.size()), first, runs, ends, conflicts, int(restored.size()), questions, back, turns, longest, static_cast<long long>(clock.elapsed()));
+    if (restores && !restored.isEmpty())
+        std::printf("  those keyrings lacked %d to %d percent of the logins\n", *std::min_element(restored.cbegin(), restored.cend()), *std::max_element(restored.cbegin(), restored.cend()));
     for (auto it = kinds.cbegin(); it != kinds.cend(); ++it)
         std::printf("  %s: %d rounds\n", qPrintable(it.key()), *it);
     EXPECT_TRUE(bad.isEmpty()) << bad.size() << " rounds\n" << qPrintable(bad.mid(0, 12).join(QLatin1Char('\n')));
@@ -799,4 +902,16 @@ TEST(SyncSimulation, TheSameEverywhere)
         qunsetenv("XDG_DATA_HOME");
     else
         qputenv("XDG_DATA_HOME", data);
+}
+
+} // namespace
+
+TEST(SyncSimulation, TheSameEverywhere)
+{
+    simulate(QList<quint32>(std::begin(kFound), std::end(kFound)), kRounds, false);
+}
+
+TEST(SyncSimulation, TheKeyringOfAnEarlierDay)
+{
+    simulate({}, kRestores, true);
 }

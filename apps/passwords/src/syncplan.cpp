@@ -32,6 +32,19 @@ QString text(const kdbx::Node &entry, QLatin1StringView key)
     return QString::fromUtf8(kdbx::field(entry, key));
 }
 
+// What an address says after the site: "" for the site alone.
+QString pathOf(const kdbx::Node &entry)
+{
+    QString url = text(entry, kdbx::kUrl).trimmed();
+    const qsizetype scheme = url.indexOf(QLatin1String("://"));
+    url = url.mid(scheme < 0 ? 0 : scheme + 3);
+    const auto path = std::find_if(url.cbegin(), url.cend(), [](QChar c) { return c == QLatin1Char('/') || c == QLatin1Char('?') || c == QLatin1Char('#'); });
+    url = url.mid(path - url.cbegin());
+    while (url.endsWith(QLatin1Char('/')))
+        url.chop(1);
+    return url;
+}
+
 } // namespace
 
 std::optional<FileLogin> loginOf(const QString &uuid, kdbx::Node *entry)
@@ -47,7 +60,7 @@ std::optional<FileLogin> loginOf(const QString &uuid, kdbx::Node *entry)
     return usable ? std::optional(out) : std::nullopt;
 }
 
-SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone, bool older)
+SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair> &pairs, qint64 now, Gone gone, bool older, const QList<Pair> &begun)
     : m_file(file)
     , m_now(now)
     , m_older(older)
@@ -77,7 +90,7 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         m_same.insert(item, it.key());
     }
     read();
-    const QHash<QString, qint64> goneThere = kdbx::gone(file);
+    m_gone = kdbx::gone(file);
 
     // The item of a pair is the one it was made with, or it has the name of the entry, which makes them one login whatever its number was.
     const auto itself = [&](const Pair &pair) {
@@ -86,7 +99,22 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         return item != all.constEnd() && ((pair.itemMade > 0 && item->made == pair.itemMade) || (login != m_logins.constEnd() && keyOf(*item) == keyOf(*login)));
     };
 
-    QList<Pair> fromVault, traces;
+    // (an item is its number and when it was made)
+    const auto itemOf = [](const Pair &pair) { return pair.item + QLatin1Char(' ') + QString::number(pair.itemMade); };
+    QSet<QString> tookAway; // the items that a run that did not end removed for the file
+    for (const Pair &pair : begun) {
+        if (pair.uuid.isEmpty()) {
+            tookAway.insert(itemOf(pair));
+            continue;
+        }
+        m_begun.insert(pair.uuid, pair);
+        if (!pair.item.isEmpty())
+            m_begun.insert(pair.item, pair);
+    }
+
+    QList<Pair> fromVault, traces, doubtful; // `doubtful`: traces too, of a Vault that was taken for another one
+    QList<qint64> missing; // of the pairs, not in the Vault: when their items were made
+    qint64 latest = 0; // the last thing that is known to have happened in this Vault, of those that are there
     QSet<QString> met;
     int left = 0; // of the pairs, in the Vault
     bool fileAsked = false, vaultAsked = false;
@@ -107,22 +135,38 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             here->known = true;
             here->old = here->item.changed < pair.itemChanged;
             here->moved = here->item.changed > pair.itemChanged;
-            before = before || here->old;
+            // (the last time it was gone from here, and it is there again as it was: another keyring took the place of that one)
+            before = before || here->old || (asked && m_logins.contains(pair.uuid));
+            // (one that was saved again since proves nothing of its change, which may be of today in a keyring of an earlier day; but it was there when it was made)
+            latest = std::max(latest, !here->moved ? here->item.changed : here->item.made == pair.itemMade ? here->item.made : 0);
             pair.asked = asked;
             here->pair = pair;
             continue;
         }
         // Deleted here. What changed there since stays, and comes back; a login that was saved again under that name meets the entry below.
         const auto login = m_logins.constFind(pair.uuid);
+        if (login != m_logins.constEnd() && m_items.contains(keyOf(*login))) {
+            // (an item of that name which is older than the one that was known)
+            before = before || m_here.value(m_items.value(keyOf(*login))).item.made < pair.itemMade;
+            continue;
+        }
+        // (one that is gone there too tells as much of this Vault as the others: its entry may have become one with another)
+        missing.append(pair.itemMade);
+        if (tookAway.contains(itemOf(pair)) || (login == m_logins.constEnd() && (isThere(pair.uuid) || m_gone.contains(pair.uuid))))
+            continue;
         if (login == m_logins.constEnd()) {
-            if (!m_there.contains(pair.uuid) && !goneThere.contains(pair.uuid))
-                traces.append(pair);
-        } else if (const QString key = keyOf(*login); !m_items.contains(key) && m_logins.value(m_newest.value(key)).changed <= pair.entryChanged) {
+            (asked ? doubtful : traces).append(pair);
+        } else if (m_logins.value(m_newest.value(keyOf(*login))).changed <= pair.entryChanged) {
             fromVault.append(pair);
             vaultAsked = vaultAsked || asked;
         }
     }
 
+    // Deleted there, up to what is known of it: one in the recycle bin says which version somebody put there, and it may be one from before the last.
+    const auto isDeleted = [&](const Pair &pair) {
+        const kdbx::Node *binned = m_places.value(pair.uuid).entry;
+        return m_gone.value(pair.uuid) > std::max(pair.entryPlaced, pair.entryChanged) && (!binned || kdbx::changedAt(*binned) >= pair.entryChanged);
+    };
     QStringList fromFile;
     for (auto here = m_here.begin(); here != m_here.end(); ++here) {
         if (!here->known)
@@ -134,14 +178,14 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             here->elsewhere = keyOf(*login) != keyOf(here->item);
             if (!here->moved && !here->old && newest == pair.uuid && login->changed == pair.entryChanged && login->placed >= pair.entryPlaced && !kdbx::isOfOneSecond(*login->entry))
                 here->fate = Here::Quiet;
-        } else if (m_there.contains(pair.uuid)) {
+        } else if (isThere(pair.uuid)) {
             // Its entry has no address or no password any more.
             if (newest.isEmpty() && !here->moved)
                 here->fate = Here::Keep;
         } else {
             // Deleted there, and the login did not change here since. An entry that is only missing (an older copy of the file came back) was not deleted,
             // nor one that was seen there, or changed, after its deletion.
-            here->deleted = !older && !here->moved && goneThere.contains(pair.uuid) && goneThere.value(pair.uuid) > std::max(pair.entryPlaced, pair.entryChanged);
+            here->deleted = !older && !here->moved && isDeleted(pair);
             if (here->deleted && newest.isEmpty()) {
                 fromFile.append(here.key());
                 fileAsked = fileAsked || pair.asked;
@@ -149,10 +193,9 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         }
     }
 
-    // Most of them at once is more often a Vault that was made again, or a file that went wrong, than a wish. A question that waits still waits when
-    // other logins came meanwhile.
-    const auto many = [&](qsizetype count) { return count > kMany && count * 2 > pairs.size(); };
-    const bool askFile = gone == Gone::Ask && !fromFile.isEmpty() && (fileAsked || many(fromFile.size()));
+    // Most of them at once is more often a file that went wrong than a wish. A question that waits still waits when other logins came meanwhile.
+    const bool many = fromFile.size() > kMany && fromFile.size() * 2 > pairs.size();
+    const bool askFile = gone == Gone::Ask && !fromFile.isEmpty() && (fileAsked || many);
     goneFromFile = askFile ? int(fromFile.size()) : 0;
     for (const QString &item : std::as_const(fromFile)) {
         Here &here = m_here[item];
@@ -160,9 +203,12 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         here.deleted = gone != Gone::Restore;
         here.fate = askFile ? Here::Wait : here.deleted ? Here::Go : Here::Compare;
     }
-    // (nothing that was known is in the Vault, or a login is older than it was: it is another Vault, however few they were)
-    const bool other = left == 0 || before;
-    if (gone == Gone::Ask && !fromVault.isEmpty() && (vaultAsked || other || many(fromVault.size()))) {
+    // The Vault does not say what was deleted in it: a login is there or it is not, and one that is made again, or comes from an earlier day, lacks some too.
+    // It is taken for such a one, however few they are, when nothing that was known is in it, when a login is older than it was, or when all that is missing
+    // (two at least) was made after the last change of what is left. And many that are missing are asked about, whichever they are.
+    const bool since = missing.size() > 1 && std::all_of(missing.cbegin(), missing.cend(), [&](qint64 made) { return made > latest; });
+    const bool other = left == 0 || before || since || missing.size() > kMany;
+    if (gone == Gone::Ask && !fromVault.isEmpty() && (vaultAsked || other)) {
         goneFromVault = int(fromVault.size());
         for (Pair &pair : fromVault) {
             pair.asked = true;
@@ -172,10 +218,22 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
     } else if (gone != Gone::Restore) {
         m_leaveFile = fromVault;
     }
-    if (other || goneFromVault > 0)
-        settled += traces;
-    else if (gone != Gone::Restore)
+    // What is in neither of the two was deleted here all the same, unless the Vault is such a one: then it is asked about once the file has it again, though
+    // what told that Vault from the one before is put right by this run.
+    if (gone == Gone::Ask && (other || goneFromVault > 0))
+        doubtful += std::exchange(traces, {});
+    if (gone == Gone::Ask) {
+        for (Pair &pair : doubtful) {
+            pair.asked = true;
+            settled.append(pair);
+        }
         m_traces = traces;
+    } else if (gone == Gone::Delete) {
+        m_traces = traces + doubtful;
+    } else {
+        for (const Pair &pair : traces + doubtful)
+            letGo.insert(pair.uuid);
+    }
 }
 
 SyncPlan::~SyncPlan()
@@ -195,10 +253,13 @@ void SyncPlan::read()
 {
     m_logins.clear();
     m_newest.clear();
-    m_there.clear();
+    m_places.clear();
+    m_several.clear();
+    QHash<QString, QString> paths; // name -> what the addresses that have one say after the site
     for (const kdbx::Place &place : kdbx::places(m_file)) {
-        if (!place.binned)
-            m_there.insert(place.uuid);
+        // (a number that is there twice: the one that is not in the bin)
+        if (const auto known = m_places.constFind(place.uuid); known == m_places.constEnd() || (known->binned && !place.binned))
+            m_places.insert(place.uuid, place);
         const auto login = place.usable ? loginOf(place.uuid, place.entry) : std::nullopt;
         if (!login)
             continue;
@@ -206,7 +267,27 @@ void SyncPlan::read()
         if (newest.isEmpty() || isLater(*login, m_logins.value(newest)))
             newest = place.uuid;
         m_logins.insert(place.uuid, *login);
+        if (const QString path = pathOf(*place.entry); !path.isEmpty()) {
+            QString &known = paths[keyOf(*login)];
+            if (!known.isEmpty() && known != path)
+                m_several.insert(keyOf(*login));
+            known = path;
+        }
     }
+}
+
+bool SyncPlan::isThere(const QString &uuid) const
+{
+    const auto place = m_places.constFind(uuid);
+    return place != m_places.constEnd() && !place->binned;
+}
+
+// Two entries are one login when they have the same name. Where a person has several accounts of one site under one user name (/photos and /mail), only the
+// addresses tell them apart, and each address is a login of its own in the file. (The Vault, which knows the site only, has the newest one.)
+QString SyncPlan::accountOf(const FileLogin &login) const
+{
+    const QString name = keyOf(login);
+    return m_several.contains(name) ? name + QLatin1Char('\n') + pathOf(*login.entry) : name;
 }
 
 QStringList SyncPlan::needed() const
@@ -247,9 +328,23 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     const auto own = here.known ? m_logins.constFind(pair.uuid) : m_logins.constEnd();
     const QString newest = m_newest.value(keyOf(item));
     std::optional<FileLogin> login;
-    if (own != m_logins.constEnd() && (here.elsewhere || newest.isEmpty() || newest == pair.uuid))
+    // A run that did not end had begun to write an entry here, and what is here is what that entry said then: nothing changed here since. (The entry may have
+    // become one with another since: then that one has it in its history.)
+    for (const QString &uuid : {newest, here.known ? pair.uuid : QString()}) {
+        const auto entry = m_logins.constFind(uuid);
+        const QList<Pair> all = entry != m_logins.constEnd() ? m_begun.values(uuid) + m_begun.values(item.id) : QList<Pair>();
+        const auto begun = std::find_if(all.cbegin(), all.cend(), [&](const Pair &one) { return kdbx::holds(*entry->entry, secret, one.entryChanged); });
+        if (begun == all.cend())
+            continue;
+        login = *entry;
+        here.known = true, here.moved = false, here.old = false, here.deleted = false;
+        here.elsewhere = keyOf(*login) != keyOf(item);
+        here.pair = {uuid, item.id, item.changed, begun->entryChanged, item.made, begun->entryPlaced};
+        break;
+    }
+    if (!login && own != m_logins.constEnd() && (here.elsewhere || newest.isEmpty() || newest == pair.uuid))
         login = *own;
-    else if (!newest.isEmpty() && (!here.known || here.deleted || m_there.contains(pair.uuid)))
+    else if (!login && !newest.isEmpty() && (!here.known || here.deleted || isThere(pair.uuid)))
         login = m_logins.value(newest);
     // (an entry that is only missing comes back even when another one has its login: the other devices know it, and a deletion later on must reach them)
 
@@ -259,7 +354,9 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     const bool before = here.old && (!login || kdbx::holds(*login->entry, secret));
     const qint64 when = !here.known ? changed : before ? std::min(changed, pair.entryChanged - 1) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
     if (!login) {
-        kdbx::Node *entry = here.known ? kdbx::putBack(m_file, pair.uuid, when, pair.entryPlaced) : kdbx::addEntry(m_file, when);
+        // (a deletion that another copy still tells of covers what was there before its date)
+        const qint64 went = m_gone.value(pair.uuid), placed = went > std::max(when, pair.entryPlaced) ? went : pair.entryPlaced;
+        kdbx::Node *entry = !here.known ? kdbx::addEntry(m_file, when) : isThere(pair.uuid) ? m_places.value(pair.uuid).entry : kdbx::putBack(m_file, pair.uuid, m_places.value(pair.uuid), when, placed);
         if (!entry)
             return;
         // (one that comes out of the recycle bin has a password)
@@ -325,23 +422,35 @@ void SyncPlan::edit(kdbx::Node &entry, const Entry &item, const QByteArray &secr
     ++sent;
 }
 
-// What was deleted here: every entry that has its name, up to the version that was known.
+// What was deleted here: every entry of that login, up to the version that was known.
 void SyncPlan::leaveFile()
 {
-    for (const Pair &pair : std::as_const(m_leaveFile)) {
-        const QString key = keyOf(m_logins.value(pair.uuid));
-        for (const kdbx::Place &place : kdbx::places(m_file)) {
+    QHash<QString, QList<kdbx::Place>> places; // by login
+    for (const kdbx::Place &place : m_leaveFile.isEmpty() ? QList<kdbx::Place>() : kdbx::places(m_file)) {
+        if (const auto login = m_logins.constFind(place.uuid); login != m_logins.constEnd() && place.usable)
+            places[accountOf(*login)].append(place);
+    }
+    QStringList accounts; // (before anything is removed: they are read in the entries)
+    for (const Pair &pair : std::as_const(m_leaveFile))
+        accounts.append(accountOf(m_logins.value(pair.uuid)));
+    kdbx::Deletions deleted;
+    for (qsizetype i = 0; i < m_leaveFile.size(); ++i) {
+        const Pair &pair = m_leaveFile.at(i);
+        // (once: what is removed is not there any more)
+        const QList<kdbx::Place> all = places.take(accounts.at(i));
+        for (const kdbx::Place &place : all) {
             const auto login = m_logins.constFind(place.uuid);
-            if (login == m_logins.constEnd() || !place.usable || keyOf(*login) != key || login->changed > pair.entryChanged)
+            if (login->changed > pair.entryChanged)
                 continue;
             const qint64 known = place.uuid == pair.uuid ? std::max(pair.entryChanged, pair.entryPlaced) : 0;
-            kdbx::removeEntry(m_file, place, std::max({login->changed, login->placed, known}) + 1);
+            kdbx::removeEntry(m_file, place, std::max(kdbx::lastOf(*place.entry), known) + 1, &deleted);
         }
         ++removed;
     }
     // One that is not in the file either: another device may still have it, or a copy that arrives later.
     for (const Pair &pair : std::as_const(m_traces))
-        kdbx::markDeleted(m_file, pair.uuid, std::max(pair.entryChanged, pair.entryPlaced) + 1);
+        deleted.insert(pair.uuid, std::max(pair.entryChanged, pair.entryPlaced) + 1);
+    kdbx::markDeleted(m_file, deleted);
     if (!m_leaveFile.isEmpty() || !m_traces.isEmpty()) {
         kdbx::touch(m_file, m_now);
         fileChanged = true;
@@ -349,25 +458,25 @@ void SyncPlan::leaveFile()
 }
 
 // Two devices that saved the same login before they met made two entries of it: one stays, with the newest password. That is the newest one, or the one
-// that a person made something of (a title, a note, an attachment). Two such ones stay, unless one has nothing but the same title.
+// that a person made something of (a title, a note, an attachment). Two such ones stay, unless one has nothing but the same title; so do two accounts of a site.
 void SyncPlan::fold()
 {
     read();
     const auto title = [](const FileLogin &login) { return text(*login.entry, kdbx::kTitle); };
     const auto isBare = [&](const FileLogin &login) { return kdbx::isPlain(*login.entry) && (title(login).isEmpty() || title(login) == QUrl(login.site).host()); };
-    QHash<QString, FileLogin> stays; // by name
+    QHash<QString, FileLogin> stays; // by login
     const QHash<QString, FileLogin> logins = m_logins;
     for (const FileLogin &login : logins) {
-        const auto other = stays.constFind(keyOf(login));
+        const auto other = stays.constFind(accountOf(login));
         if (other == stays.constEnd() || (isBare(login) == isBare(*other) ? isLater(login, *other) : isBare(*other)))
-            stays.insert(keyOf(login), login);
+            stays.insert(accountOf(login), login);
     }
-    bool folded = false;
+    kdbx::Deletions folded;
     for (const kdbx::Place &place : kdbx::places(m_file)) {
         const auto login = logins.constFind(place.uuid);
         if (login == logins.constEnd() || !place.usable)
             continue;
-        const FileLogin into = stays.value(keyOf(*login));
+        const FileLogin into = stays.value(accountOf(*login));
         if (into.uuid == place.uuid || !(isBare(*login) || (kdbx::isPlain(*place.entry) && title(*login) == title(into))))
             continue;
         if (isLater(*login, into)) {
@@ -375,10 +484,10 @@ void SyncPlan::fold()
             kdbx::setField(*into.entry, kdbx::kPassword, kdbx::field(*place.entry, kdbx::kPassword), true);
             kdbx::setEdited(*into.entry, kdbx::changedAt(*place.entry));
         }
-        kdbx::fold(m_file, *into.entry, place);
-        folded = true;
+        kdbx::fold(m_file, *into.entry, place, &folded);
     }
-    if (folded) {
+    if (!folded.isEmpty()) {
+        kdbx::markDeleted(m_file, folded);
         fileChanged = true;
         read();
     }

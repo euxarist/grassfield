@@ -6,6 +6,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <ctime>
+#include <functional>
 
 using namespace passwords;
 using kdbx::changedAt;
@@ -54,12 +57,12 @@ protected:
         }
         return nullptr;
     }
-    std::unique_ptr<SyncPlan> plan(const QList<Entry> &items, const QHash<QString, QByteArray> &secrets, QList<Pair> pairs = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask, bool older = false)
+    std::unique_ptr<SyncPlan> plan(const QList<Entry> &items, const QHash<QString, QByteArray> &secrets, QList<Pair> pairs = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask, bool older = false, const QList<Pair> &begun = {})
     {
         // (what login() says of them)
         for (Pair &pair : pairs)
             pair.itemMade = pair.itemMade > 0 ? pair.itemMade : 50;
-        auto out = std::make_unique<SyncPlan>(*file, items, pairs, 9000, gone, older);
+        auto out = std::make_unique<SyncPlan>(*file, items, pairs, 9000, gone, older, begun);
         const QStringList needed = out->needed();
         EXPECT_TRUE(std::all_of(needed.cbegin(), needed.cend(), [&](const QString &id) { return secrets.contains(id); })) << qPrintable(needed.join(QLatin1Char(' ')));
         out->run(secrets);
@@ -357,6 +360,138 @@ TEST_F(SyncPlanTest, TwoEntriesOfOneLogin)
 }
 
 // Whoever carries the file puts back the one of last week, whole and with the right password: what it says is older than what was known.
+// What a run that did not end wrote in the Vault is what the file said then, whichever entry it was of: the one that was known may be gone, and another one has
+// its login; and that one may have become one with a third since.
+TEST_F(SyncPlanTest, WhatARunThatDidNotEndWrote)
+{
+    const QString known = put("https://a.example", "ana", "first", 100), written = put("https://a.example", "ana", "second", 200);
+    kdbx::removeEntry(*file, kdbx::places(*file).at(0).uuid == known ? kdbx::places(*file).at(0) : kdbx::places(*file).at(1), 101);
+    const QList<Pair> pairs{{known, s("1"), 110, 100}};
+    const Pair begun{written, s("1"), 0, 200, 50, 200};
+    // (written at 800, and the file has a later version, which is from before that)
+    const QList<Entry> items{login("1", "https://a.example", "ana", 800)};
+    kdbx::remember(*file, *at(written), kdbx::version(*at(written)));
+    kdbx::setField(*at(written), kdbx::kPassword, "third");
+    kdbx::setEdited(*at(written), 300);
+    auto done = plan(items, {{s("1"), "second"}}, pairs, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).secret, "third");
+    // One that nobody had begun to write is the person's.
+    done = plan(items, {{s("1"), "the person's"}}, pairs, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_EQ(done->sent, 1);
+    // In the history of another one.
+    SetUp();
+    const QString third = put("https://a.example", "ana", "third", 300);
+    auto version = kdbx::version(*at(third));
+    kdbx::setField(*version, kdbx::kPassword, "second");
+    kdbx::setChanged(*version, 200);
+    kdbx::remember(*file, *at(third), std::move(version));
+    done = plan(items, {{s("1"), "second"}}, pairs, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).secret, "third");
+}
+
+// A program whose clock is behind changed it last: what is deleted here is all that the entry says, and no copy brings it back.
+TEST_F(SyncPlanTest, WhatIsDeletedAfterAClockThatIsBehind)
+{
+    const QString a = put("https://a.example", "ana", "first", 400), b = put("https://b.example", "ana", "x", 500);
+    kdbx::remember(*file, *at(a), kdbx::version(*at(a)));
+    kdbx::setField(*at(a), kdbx::kPassword, "second");
+    kdbx::setChanged(*at(a), 120);
+    kdbx::setPlaced(*at(a), 100);
+    const auto done = plan({login("2", "https://b.example", "ana", 510)}, {}, {{a, s("1"), 600, 120}, {b, s("2"), 510, 500}});
+    EXPECT_EQ(done->removed, 1);
+    EXPECT_EQ(kdbx::gone(*file).value(a), 401);
+}
+
+// Two accounts of one site under one user name, which only their addresses tell apart: the Vault has one login for both, and the file keeps the two.
+TEST_F(SyncPlanTest, TwoAccountsOfOneSite)
+{
+    for (const char *title : {"", "nas.example"}) {
+        const auto entry = [&](const char *url, const char *password, qint64 changed) {
+            const QString uuid = put(url, "ana", password, changed);
+            kdbx::setField(*at(uuid), kdbx::kTitle, title);
+            return uuid;
+        };
+        SetUp();
+        const QString photos = entry("https://nas.example/photos", "of the photos", 100), mail = entry("https://nas.example/mail", "of the mail", 200), other = entry("https://other.example", "x", 200);
+        auto done = plan({}, {});
+        EXPECT_FALSE(done->fileChanged);
+        EXPECT_EQ(kdbx::places(*file).size(), 3);
+        ASSERT_EQ(done->writes.size(), 2);
+        EXPECT_TRUE(std::any_of(done->writes.cbegin(), done->writes.cend(), [](const SyncPlan::Write &one) { return one.secret == "of the mail"; })) << "the newest";
+        // Deleted in the Vault: the one it had, and not the other one.
+        done = plan({login("2", "https://other.example", "ana", 200)}, {}, {{mail, s("1"), 200, 200}, {other, s("2"), 200, 200}});
+        EXPECT_EQ(done->removed, 1);
+        EXPECT_EQ(at(mail), nullptr);
+        ASSERT_NE(at(photos), nullptr);
+        EXPECT_EQ(kdbx::field(*at(photos), kdbx::kPassword), "of the photos");
+        // The same address twice, or one of them the site alone, is one login.
+        for (const char *url : {"https://nas.example/photos", "https://nas.example/photos/", "https://nas.example", "nas.example/"}) {
+            SetUp();
+            const QString one = entry("https://nas.example/photos", "of the photos", 100), twin = entry(url, "a newer one", 300);
+            plan({}, {});
+            ASSERT_EQ(kdbx::places(*file).size(), 1) << url;
+            const kdbx::Node *left = at(one) ? at(one) : at(twin);
+            EXPECT_EQ(kdbx::field(*left, kdbx::kPassword), "a newer one") << url;
+            EXPECT_TRUE(kdbx::holds(*left, "of the photos")) << url;
+        }
+    }
+}
+
+// The work grows with the logins, not with their square: the window waits for it.
+TEST_F(SyncPlanTest, FourThousandLogins)
+{
+    constexpr int kAll = 4000;
+    constexpr int kTimes = 5; // the time of the first run, which looks at each of them once; two or three here, and ten or more where each looks for itself in the others
+    QList<Entry> items;
+    QHash<QString, QByteArray> secrets;
+    for (int i = 0; i < kAll; ++i) {
+        const QString id = QString::number(i);
+        items.append(login(qPrintable(id), qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", 100));
+        secrets.insert(id, "x");
+    }
+    // (of the processor: what else runs on the machine does not count)
+    std::clock_t start = 0;
+    const auto timed = [&](const char *what) {
+        const double ms = 1000.0 * double(std::clock() - start) / CLOCKS_PER_SEC;
+        std::printf("  %s: %.0f ms\n", what, ms);
+        return ms;
+    };
+    start = std::clock();
+    auto done = plan(items, secrets);
+    const double first = timed("the first time");
+    EXPECT_LT(first, 5000);
+    const auto took = [&](const char *what) { EXPECT_LT(timed(what), kTimes * std::max(first, 100.0)) << what; };
+    ASSERT_EQ(done->waiting.size(), kAll);
+    const QList<Pair> pairs = done->waiting;
+    // An older file came back, and none of them is in it.
+    SetUp();
+    start = std::clock();
+    done = plan(items, secrets, pairs, SyncPlan::Gone::Ask, true);
+    took("all of them missing in the file");
+    EXPECT_EQ(done->sent, kAll);
+    // Another device has them all too, and made its own entries.
+    for (int i = 0; i < kAll; ++i)
+        put(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x", 90);
+    start = std::clock();
+    plan(items, secrets, pairs);
+    took("two of each");
+    EXPECT_EQ(kdbx::places(*file).size(), kAll);
+    start = std::clock();
+    done = plan({}, {}, pairs, SyncPlan::Gone::Delete);
+    took("all of them deleted");
+    EXPECT_EQ(done->removed, kAll);
+    EXPECT_TRUE(kdbx::places(*file).isEmpty());
+    SetUp();
+    start = std::clock();
+    plan({}, {}, pairs, SyncPlan::Gone::Delete);
+    took("all of them deleted, and none in the file");
+    EXPECT_EQ(kdbx::gone(*file).size(), kAll);
+}
+
 TEST_F(SyncPlanTest, AFileFromBeforeChangesNothingHere)
 {
     const QString there = put("https://a.example", "ana", "last week's", 100), also = put("https://b.example", "ana", "last week's too", 100);
@@ -409,6 +544,153 @@ TEST_F(SyncPlanTest, MostOfThemAtOnce)
     done = plan(items, secrets, pairs, SyncPlan::Gone::Restore);
     EXPECT_EQ(done->sent, 9);
     EXPECT_EQ(kdbx::places(*file).size(), 10);
+}
+
+// The keyring of an earlier day: what is missing is what was made since. Nothing else tells it from logins that were deleted, so it is asked, however few they
+// are beside the others.
+TEST_F(SyncPlanTest, AVaultThatLacksWhatWasMadeSince)
+{
+    const auto numbered = [](int i) { return QString::number(i); };
+    // `all` logins, made one after the other; those that `isLeft` are in the Vault.
+    const auto with = [&](int all, const std::function<bool(int)> &isLeft, const std::function<void(QList<Entry> &)> &then = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask, const std::function<void(QList<Pair> &)> &known = {}) {
+        SetUp();
+        QList<Pair> pairs;
+        QList<Entry> items;
+        for (int i = 0; i < all; ++i) {
+            const QByteArray site = "https://s" + QByteArray::number(i) + ".example";
+            const qint64 made = 100 + i;
+            Pair pair{put(site.constData(), "ana", "x", made), numbered(i), made, made};
+            pair.itemMade = made;
+            pairs.append(pair);
+            if (isLeft(i))
+                items.append(login(qPrintable(numbered(i)), site.constData(), "ana", made, "", made));
+        }
+        if (then)
+            then(items);
+        if (known)
+            known(pairs);
+        return plan(items, {{s("new"), "y"}, {s("again"), "x"}, {numbered(0), "y"}}, pairs, gone);
+    };
+    const auto deletes = [&](const SyncPlan &done, int count) {
+        EXPECT_EQ(done.goneFromVault, 0);
+        EXPECT_EQ(done.removed, count);
+    };
+    const auto asks = [&](const SyncPlan &done, int count) {
+        EXPECT_EQ(done.goneFromVault, count);
+        EXPECT_EQ(done.removed, 0);
+        EXPECT_TRUE(done.writes.isEmpty());
+        EXPECT_EQ(kdbx::gone(*file).size(), 0);
+    };
+    // Half of them, and a few: what is left did not change since the first of those that are missing was made.
+    asks(*with(40, [](int i) { return i < 20; }), 20);
+    asks(*with(200, [](int i) { return i < 100; }), 100);
+    asks(*with(40, [](int i) { return i < 38; }), 2);
+    asks(*with(200, [](int i) { return i < 196; }), 4);
+    // More than five are asked whichever they are.
+    asks(*with(200, [](int i) { return i % 30 != 5; }), 7);
+    // Another login that was saved, or changed, before the next run says nothing of the others.
+    asks(*with(40, [](int i) { return i < 38; }, [&](QList<Entry> &items) { items.append(login("new", "https://new.example", "ana", 900, "", 900)); }), 2);
+    asks(*with(40, [](int i) { return i < 38; }, [&](QList<Entry> &items) { items[0] = login("0", "https://s0.example", "ana", 900, "", 100); }), 2);
+    // Five that somebody deleted, one of them older than something that is left; and the last one that was made.
+    deletes(*with(40, [](int i) { return i != 3 && i < 36; }), 5);
+    deletes(*with(40, [](int i) { return i < 39; }), 1);
+    // One whose item is older than the one that was known: the same keyring put back a second time, after the first time was put right.
+    asks(*with(40, [](int i) { return i < 39; }, [](QList<Entry> &items) { items[7] = login("again", "https://s7.example", "ana", 90, "", 90); }), 1);
+    // The question about an old keyring waits, and a better one is put back instead of an answer: what was saved in the one between was not deleted.
+    const auto waits = [](QList<Pair> &pairs) { pairs[3].asked = true; };
+    asks(*with(40, [](int i) { return i < 39; }, {}, SyncPlan::Gone::Ask, waits), 1);
+    // One of the two is gone from the file as well, which made one login of two entries: it says as much of the keyring.
+    const auto folded = [&](QList<Pair> &pairs) {
+        for (const kdbx::Place &place : kdbx::places(*file)) {
+            if (place.uuid == pairs[39].uuid)
+                kdbx::removeEntry(*file, place, 140);
+        }
+    };
+    const auto done = with(40, [](int i) { return i < 38; }, {}, SyncPlan::Gone::Ask, folded);
+    EXPECT_EQ(done->goneFromVault, 1);
+    EXPECT_EQ(done->removed, 0);
+    // The answer.
+    deletes(*with(40, [](int i) { return i < 20; }, {}, SyncPlan::Gone::Delete), 20);
+    EXPECT_EQ(kdbx::places(*file).size(), 20);
+    EXPECT_EQ(with(40, [](int i) { return i < 20; }, {}, SyncPlan::Gone::Restore)->received, 20);
+    EXPECT_EQ(kdbx::places(*file).size(), 40);
+}
+
+// What such a Vault lacks may not be in the file either, as when an older file is there too. It is not deleted, though the first run puts right what told the
+// Vault; and it is asked about once the file has it again.
+TEST_F(SyncPlanTest, WhatAnOldVaultLacksAndTheFileToo)
+{
+    const QString a = put("https://a.example", "ana", "today's", 400);
+    auto before = kdbx::version(*at(a));
+    kdbx::setField(*before, kdbx::kPassword, "last week's");
+    kdbx::setChanged(*before, 100);
+    kdbx::remember(*file, *at(a), std::move(before));
+    const QString b = QStringLiteral("AAAAAAAAAAAAAAAAAAAAAA==");
+    const QList<Pair> pairs{{a, s("1"), 410, 400}, {b, s("2"), 510, 500}};
+    auto done = plan({login("1", "https://a.example", "ana", 110)}, {{s("1"), "last week's"}}, pairs);
+    EXPECT_EQ(done->goneFromVault, 0) << "there is nothing to delete";
+    EXPECT_EQ(done->received, 1);
+    EXPECT_FALSE(kdbx::gone(*file).contains(b));
+    ASSERT_EQ(done->settled.size(), 1);
+    EXPECT_TRUE(done->settled.at(0).asked);
+    // The next one, where the Vault is right again.
+    const QList<Pair> next{{a, s("1"), 600, 400}, done->settled.at(0)};
+    const QList<Entry> items{login("1", "https://a.example", "ana", 600)};
+    done = plan(items, {}, next);
+    EXPECT_FALSE(done->fileChanged);
+    EXPECT_FALSE(kdbx::gone(*file).contains(b));
+    ASSERT_EQ(done->settled.size(), 2);
+    // Another login that is deleted then is deleted. (The other one says nothing of it.)
+    const QString c = put("https://c.example", "ana", "c", 300);
+    done = plan(items, {}, next + QList<Pair>{{c, s("3"), 300, 300}});
+    EXPECT_EQ(done->goneFromVault, 0);
+    EXPECT_EQ(at(c), nullptr);
+    // It is in the file again.
+    kdbx::Node *entry = at(put("https://b.example", "ana", "b", 500));
+    entry->set(L("UUID"), b);
+    done = plan(items, {}, next);
+    EXPECT_EQ(done->goneFromVault, 1);
+    ASSERT_NE(at(b), nullptr);
+    done = plan(items, {}, next, SyncPlan::Gone::Delete);
+    EXPECT_EQ(at(b), nullptr);
+    // The answer is for what is nowhere, too.
+    const QString d = QStringLiteral("BBBBBBBBBBBBBBBBBBBBBB==");
+    done = plan(items, {}, {{a, s("1"), 600, 400}, {d, s("4"), 510, 500, 0, 0, true}}, SyncPlan::Gone::Restore);
+    EXPECT_EQ(done->letGo, QSet<QString>{d});
+    EXPECT_FALSE(kdbx::gone(*file).contains(d));
+}
+
+// A program that had an older file put an entry in the recycle bin: it says which version it saw, and a later one was not deleted.
+TEST_F(SyncPlanTest, AnEarlierVersionInTheRecycleBin)
+{
+    const auto binned = [&](qint64 version) {
+        SetUp();
+        const QString uuid = put("https://a.example", "ana", "first", 100);
+        kdbx::setField(*at(uuid), kdbx::kNotes, "a note");
+        if (version > 100) {
+            kdbx::remember(*file, *at(uuid), kdbx::version(*at(uuid)));
+            kdbx::setField(*at(uuid), kdbx::kPassword, "second");
+            kdbx::setChanged(*at(uuid), version);
+        }
+        kdbx::removeEntry(*file, kdbx::places(*file).at(0), 700);
+        EXPECT_TRUE(kdbx::places(*file).at(0).binned);
+        return uuid;
+    };
+    // The Vault and the file were the same with the second one.
+    QString uuid = binned(100);
+    auto done = plan({login("1", "https://a.example", "ana", 300)}, {{s("1"), "second"}}, {{uuid, s("1"), 300, 300}});
+    EXPECT_TRUE(done->writes.isEmpty()) << "the login stays in the Vault";
+    ASSERT_NE(at(uuid), nullptr) << "and its entry is out of the bin";
+    EXPECT_EQ(kdbx::field(*at(uuid), kdbx::kPassword), "second");
+    EXPECT_EQ(changedAt(*at(uuid)), 300);
+    EXPECT_EQ(kdbx::field(*at(uuid), kdbx::kNotes), "a note");
+    EXPECT_TRUE(kdbx::holds(*at(uuid), "first"));
+    EXPECT_EQ(kdbx::places(*file).size(), 1);
+    // Whoever saw the last one deleted it.
+    uuid = binned(300);
+    done = plan({login("1", "https://a.example", "ana", 300)}, {}, {{uuid, s("1"), 300, 300}});
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_TRUE(done->writes.at(0).removes());
 }
 
 // The items of the Vault have numbers, and a keyring that is made again begins with the first one: the pairs of before are of nobody there.

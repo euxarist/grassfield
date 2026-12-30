@@ -35,7 +35,7 @@ public:
         Exists, // create(): there is a file there
         VaultLocked,
         Vault,
-        GoneFromFile, GoneFromVault, // most of the logins are gone from one side: the person is asked
+        GoneFromFile, GoneFromVault, // logins are gone from one side, and it may be no wish of the person's: they are asked
         Copy, // done, but a copy that another program made of the file could not be brought in
         Behind, // done, but whoever carries the file puts older ones in its place, again and again
         Slow, // it took more time than the run without a window has
@@ -73,7 +73,8 @@ public:
     void turnOff(Done done);
     // finished() always follows; asked for during a run, one more run follows it.
     void run(SyncPlan::Gone gone = SyncPlan::Gone::Ask);
-    // The session locks: the run ends before its next step.
+    // The session locks: the run ends before its next step. One that wrote in the Vault says first what it wrote, or that would be taken for a change of the
+    // person's.
     void stop();
     // The run without a window has no more time: what is known is kept.
     void giveUp();
@@ -105,6 +106,7 @@ private:
         Stamp stamp;
         QString items; // a digest of the Vault's items and dates
         QList<Pair> pairs;
+        QList<Pair> begun; // what is being written in the Vault (SyncPlan), until it is known to be there
         // The copies beside the file, by their place, size and date: those that were brought in and could not go to the Trash, and how many times the
         // others were tried (kGivenUp: not again).
         QStringList merged;
@@ -145,6 +147,7 @@ private:
     void compared(const std::shared_ptr<Run> &run);
     void write(const std::shared_ptr<Run> &run);
     void written(const std::shared_ptr<Run> &run);
+    bool note(const std::shared_ptr<Run> &run);
     void change(const std::shared_ptr<Run> &run, int at);
     void settle(const std::shared_ptr<Run> &run);
     void readBack(const std::shared_ptr<Run> &run, const QList<Entry> &all, int at);

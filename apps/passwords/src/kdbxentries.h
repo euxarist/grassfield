@@ -5,6 +5,7 @@
 #include "kdbx.h"
 
 #include <QHash>
+#include <QMap>
 
 namespace passwords::kdbx {
 
@@ -40,6 +41,7 @@ void setPlaced(Node &entry, qint64 seconds);
 void setEdited(Node &entry, qint64 seconds);
 // When it was put in the group it is in: made there, moved there, or taken back from the recycle bin.
 qint64 placedAt(const Node &entry);
+qint64 lastOf(const Node &entry); // of the two, and of what its history has
 // The latest date of what was made, changed, moved or deleted in the file; what is dated after `until` is a clock that is wrong, and is set aside.
 qint64 newest(const File &file, qint64 until);
 
@@ -52,8 +54,8 @@ std::unique_ptr<Node> version(const Node &entry);
 // One more version in the history, at its place by date; the oldest goes past the number the file asks for. False when nothing changed: it is there
 // already, or older than all that the history has room for.
 bool remember(File &file, Node &entry, std::unique_ptr<Node> version);
-// The entry has this password, or had it: it is in its history.
-bool holds(const Node &entry, const QByteArray &password);
+// The entry has this password, or had it: it is in its history. `changed`: in the version of that date only.
+bool holds(const Node &entry, const QByteArray &password, qint64 changed = 0);
 // It was changed twice in one second: its date does not say which of the two it is.
 bool isOfOneSecond(const Node &entry);
 // Which one of two entries stays when nothing else tells them apart: the later one, then the one that says more, then the one that comes first by
@@ -62,18 +64,19 @@ int compare(const Node &a, const Node &b);
 
 // In the first group; nullptr when the file has none.
 Node *addEntry(File &file, qint64 changed);
-// An entry that is known and is missing, or that is in the recycle bin: there again under its own number, later than what says that it went. One that
-// is in its place is as it is.
-// nullptr when the file has no group.
-Node *putBack(File &file, const QString &uuid, qint64 changed, qint64 placed);
+// An entry that is known and is missing (`was` has none), or that is in the recycle bin: there again under its own number. `placed`: later than what says that
+// it went. nullptr when the file has no group.
+Node *putBack(File &file, const QString &uuid, const Place &was, qint64 changed, qint64 placed);
 // To the recycle bin when it holds more than a login (notes, other fields, attachments) and the file has a bin; else it goes, and the file says so.
 // `when`: just after the version that is meant, so that one that another device changed since stays. (KeePassDX takes only a later date than the entry's
-// for a deletion.)
+// for a deletion.) `deleted`: for many of them, what markDeleted() is to be told at the end.
+using Deletions = QMap<QString, qint64>;
 void removeEntry(File &file, const Place &place, qint64 when);
-// An entry that is not there: so that no copy brings it back.
-void markDeleted(File &file, const QString &uuid, qint64 when);
+void removeEntry(File &file, const Place &place, qint64 when, Deletions *deleted);
+// Entries that are not there: so that no copy brings them back.
+void markDeleted(File &file, const Deletions &all);
 // Two entries for one login, the second one with nothing but it: what it says and what it said are in the history of the first one, and it goes.
-void fold(File &file, Node &into, const Place &place);
+void fold(File &file, Node &into, const Place &place, Deletions *deleted);
 bool isPlain(const Node &entry);
 
 // Another copy of the same file, whose changes are brought into this one: for each entry the newer version is the entry and the older one is in its

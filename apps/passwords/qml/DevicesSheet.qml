@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // The passwords between the person's devices (docs/specs/passwords.md, "Between devices"): off, what it is and the two ways to begin; on, the file, when both
-// sides were last the same, what stands in the way, and the question when most passwords are gone from one side.
+// sides were last the same, what stands in the way, and the question when passwords are gone from one side.
 Sheet {
     id: root
 
