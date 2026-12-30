@@ -74,6 +74,8 @@ or `confirming`: asked from here, accepted there, waiting for `AnswerPairing`, w
 again, at most every 100 ms. `RequestPairing` answers once what became of the question was read from the engine: the next `State` has it, or the
 refusal. The other methods act: `Refresh`, `RequestPairing`, `AnswerPairing`, `Unpair`, `SetPermission`, `Ring`, `AddAddress`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
+The list of devices, the name and the addresses that the engine does not answer for are asked again, 2 s after each failure and five times at most; until the addresses were
+read, `AddAddress` and `RemoveAddress` answer `Failed`, because the engine takes the list whole.
 
 `phones` lists the phones paired in Bluetooth that have calls to give, near or not, and neither the computers that offer the same profile nor a blocked phone: `address`, `name`, `calls` (shown here or
 not, on until the person says no; kept as `withoutCalls` in `connect.json`), and `link`, that of its calls: `away` (the phone is), `opening`, `closed` (the phone is there and its calls do not come: it refused, somebody closed it, or PipeWire does not serve them) and

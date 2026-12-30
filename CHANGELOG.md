@@ -44,6 +44,7 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
 - **Terminal, by the keyboard**: open or copy a link that is on the screen, and move or close a tab, from the File menu or
   the command palette. Find takes accented words in capitals and small letters alike (UT-08, UT-09).
 - **Connect** tells two devices of the same name apart, everywhere they are named (UC-10). A no to a pairing asked from the computer stands, in whatever order the phone's answer comes.
+  On a computer that is busy starting, Settings › Connect no longer shows an error in the place of the computer's name, and an address added then no longer takes the place of the others.
 - **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
 - **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
   over them.

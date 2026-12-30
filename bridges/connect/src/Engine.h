@@ -26,6 +26,8 @@ namespace gf::connect {
         // refused or did not answer).
         using Done = std::function<void(const QString& error)>;
 
+        static constexpr int kAskAgainMs = 2000; // after an answer that did not come
+
         Engine(const QDBusConnection& bus, const EngineConfig& config, Grants& grants, QObject* parent = nullptr);
 
         // Follows the engine from now on. Call it after the policy was written for the devices paired already.
@@ -145,7 +147,10 @@ namespace gf::connect {
 
         void connected();
         void lost();
-        void readList();
+        void again(int left, const std::function<void()>& ask);
+        void readList(int left);
+        void readName(int left);
+        void readAddresses(int left);
         void read(const QString& id);
         void stillListed(const QString& id);
         void take(const QString& id, const QVariantMap& properties);
@@ -184,6 +189,7 @@ namespace gf::connect {
         QSet<QString>          m_reading;
         QSet<QString>          m_readAgain;
         QStringList            m_addresses;
+        bool                   m_addressesRead = false;
         QString                m_computerName;
         QString                m_owner;
         qint64                 m_pid      = 0;
