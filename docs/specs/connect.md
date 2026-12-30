@@ -164,7 +164,7 @@ The sheet shows the switches in these two groups, and only those the device can 
 Settings › Connect (`docs/specs/settings.md`): `apps/settings/qml/ConnectPage.qml` and its sheets. In a dev session it reads a canned state,
 `GRASSFIELD_CONNECT_FIXTURE` (a file: `{"way": "on open", "state": {…}}`, ADR-0019), and changes nothing.
 
-**Adding a phone** (CN-24, owner decision Q-139; `ConnectAppSheet.qml`, `ConnectSteps.qml`, `ConnectPicture.qml`, `QrCode.qml`, `ConnectApp.js`): opening the guide looks for devices once, as Search Again does. Only phones and tablets show in it; one that was paired before
+**Adding a phone** (CN-24, owner decision Q-139; `ConnectAppSheet.qml`, `ConnectSteps.qml`, `ConnectPicture.qml`, Grassfield.Ui's `QrCode`, `ConnectApp.js`): opening the guide looks for devices once, as Search Again does. Only phones and tablets show in it; one that was paired before
 it opened does not, one paired meanwhile does. Add Phone… is off while the firewall is closed (the pane says so above it): no phone would show. The code to compare opens above it, then the clipboard's question or the phone's sheet, and the keyboard comes back to it.
 
 - **The codes** are written in `ConnectApp.js`: the three addresses never change with the person or the computer, so nothing makes a code here and nothing is asked of the network. A code holds the store's address and nothing else, neither this computer's name nor its
