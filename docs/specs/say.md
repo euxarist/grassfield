@@ -65,7 +65,8 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
   alone is long, and a graphics card should bring it down.
 
 ## 4. In Search (`shell/search/Say.qml`)
-- **The row.** Group "Say", just before Ask, only with a model that passed (`Say.PASSED`, by its name in Ollama's library) and while Settings >
+- **The row.** Group "Say", just before Ask, only with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
+  person's, one that passed is the model Search uses) and while Settings >
   Search shows System Commands. The query has two words or more, does not end with a question mark, and is not already a text command or the
   diagnosis. Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
   chosen for the person: ↓ then Return, or a click.

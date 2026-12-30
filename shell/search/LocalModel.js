@@ -219,11 +219,13 @@ function parseReaders(text) {
     return o && Array.isArray(o.models) ? o.models.filter(m => isLocalModel(m) && Array.isArray(m.capabilities) && m.capabilities.indexOf("vision") >= 0).map(m => m.name).sort() : [];
 }
 
-// The model to use: the setting when it is still installed, else the first one ("" without any).
-function chooseModel(models, wanted) {
+// The model to use: the setting when it is still installed, else the first of those that `passed` a measure (Say.js), else the first one ("" without any).
+function chooseModel(models, wanted, passed) {
     if (!Array.isArray(models) || models.length === 0)
         return "";
-    return typeof wanted === "string" && models.indexOf(wanted) >= 0 ? wanted : models[0];
+    if (typeof wanted === "string" && models.indexOf(wanted) >= 0)
+        return wanted;
+    return models.find(m => Array.isArray(passed) && passed.indexOf(m) >= 0) ?? models[0];
 }
 
 // ---- one question (POST /api/generate, answered as one JSON object a line) ---------------------------------------------------

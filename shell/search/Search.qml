@@ -1930,7 +1930,8 @@ Scope {
         askedText = text;
         askedTo = to;
         askedThen = null;
-        putQuestion({text: text, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
+        // `quick`: a model that reasons first would leave the person without a word, for minutes on a computer without a graphics card.
+        putQuestion({text: text, quick: true, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
     }
 
     // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer, or its text alone to `request.service`; its answer goes to the
@@ -1987,7 +1988,7 @@ Scope {
         const told = {
             done: empty ? qsTr("The model gave no answer") : "",
             stopped: qsTr("Stopped"),
-            long: qsTr("The answer is too long: this is its start"),
+            long: empty ? qsTr("The model gave no answer") : qsTr("The answer is too long: this is its start"),
             absent: qsTr("Ollama isn’t running on this computer any more"),
             moved: qsTr("Nothing was sent, because it would go another way than it was said: %1", "%1: for example Through ssh, with llama3.2").arg(place),
             model: qsTr("This model isn’t installed any more"),
@@ -2004,7 +2005,7 @@ Scope {
         const told = {
             done: empty ? qsTr("The model gave no answer") : "",
             stopped: qsTr("Stopped"),
-            long: qsTr("The answer is too long: this is its start"),
+            long: empty ? qsTr("The model gave no answer") : qsTr("The answer is too long: this is its start"),
             absent: qsTr("%1 isn’t installed on this computer any more", "%1: a program's name").arg(service.agent),
             shim: qsTr("%1 is here only through mise or asdf now, so nothing was sent", "%1: a program's name").arg(service.agent),
             "signed-out": qsTr("%1 is signed out: sign in to it, then try again", "%1: a program's name").arg(service.agent),
@@ -2032,7 +2033,7 @@ Scope {
             actions.push({id: "again", text: qsTr("Try Again")});
         updateDetail(level, {
             text: text,
-            state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
+            state: (why === "done" || why === "long") && text !== "" || why === "stopped" ? "done" : "failed",
             message: (service ? serviceEndText(why, text === "", service.service) : endText(why, text === "", place ?? localPlace)) || qsTr("A model can be wrong.", "under a whole answer"),
             actions: actions
         });

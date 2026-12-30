@@ -143,6 +143,12 @@ TestCase {
         compare(LocalModel.chooseModel(["a", "b"], "gone"), "a");
         compare(LocalModel.chooseModel(["a", "b"], ""), "a");
         compare(LocalModel.chooseModel([], "a"), "");
+        // Without a choice, one that passed a measure before the others, whatever its name; the person's choice before it.
+        compare(LocalModel.chooseModel(["a", "b", "c"], "", ["x", "c", "b"]), "b");
+        compare(LocalModel.chooseModel(["a", "b"], "gone", ["b"]), "b");
+        compare(LocalModel.chooseModel(["a", "b"], "a", ["b"]), "a");
+        compare(LocalModel.chooseModel(["a", "b"], "", ["x"]), "a");
+        compare(LocalModel.chooseModel([], "", ["b"]), "");
     }
 
     // ---- the detector with a fake responder ----

@@ -32,8 +32,9 @@ SettingsPage {
     property bool copied: false
     onRemedyChanged: root.copied = false
     readonly property bool askOn: root.store.value("search.localModel.enabled") === true
-    // The one a question goes to, chosen as the shell does: the setting while it is installed, else the first.
-    readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models[0] ?? null
+    // The one a question goes to, chosen as the shell does (LocalModel.js `chooseModel`): the setting while it is installed, else the first that passed
+    // Say's measure, else the first.
+    readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models.find(m => m.say === true) ?? root.found.models[0] ?? null
     property int asks: 0
 
     function findModels(): void {

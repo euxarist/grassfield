@@ -112,6 +112,9 @@ TestCase {
         const some = Object.assign({}, twoModels, {sayWith: "mistral:7b", models: twoModels.models.map(m => Object.assign({say: m.name === "mistral:7b"}, m))});
         const t = make([some]);
         tryVerify(() => row(t, "Say what you want done").visible);
+        compare(named(t.page.contentItem, "Model").value, "mistral:7b", "without a choice, the one that passed, as the shell does");
+        verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
+        t.store.set("search.localModel.model", "llama3.2:3b");
         verify(row(t, "Say what you want done").subtitle.indexOf("Not with this model") === 0, row(t, "Say what you want done").subtitle);
         verify(row(t, "Say what you want done").subtitle.indexOf("mistral:7b") > 0, "it names one that did");
         t.store.set("search.localModel.model", "mistral:7b");

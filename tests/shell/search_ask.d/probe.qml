@@ -201,6 +201,10 @@ ShellRoot {
             passedOn();
             return;
         }
+        if (Quickshell.env("ASK_PART") === "measured") {
+            measured();
+            return;
+        }
         check("no model before a look", search.localModel.model === "");
         check("Settings hears that it is looking", JSON.parse(search.ipc.localModels()).state === "looking");
         search.show("");
@@ -274,12 +278,50 @@ ShellRoot {
             ask("cut here");
             when("an interruption", ended, () => {
                 check("what came is kept", search.detail.state === "failed" && search.detail.text === "Un lac" && ids() === "copy again");
-                search.localModel.enabled = false;
-                search.setQuery("zqx off");
-                check("turned off: no row", root.rows.length === 0);
-                check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b","other":false,"by":""}');
-                finish();
+                reasoning();
             });
+        });
+    }
+
+    // A model that reasons before it answers: it is told not to (audit of 2026-12-30, IA-01), and one that filled its room without a word of an answer gave none (IA-03).
+    function reasoning(): void {
+        ask("reason about a lake");
+        when("an answer without a reasoning", ended, () => {
+            check("it answers at once: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === "Un lac est une étendue d’eau." && ids() === "copy");
+            ask("never stops reasoning");
+            when("the end of a reasoning", ended, () => {
+                check("no answer is said as none, not as the start of one: " + JSON.stringify(search.detail), search.detail.state === "failed" && search.detail.text === ""
+                    && search.detail.message === "The model gave no answer" && ids() === "again");
+                ask("a tale of a lake");
+                when("an answer that fills the room", ended, () => {
+                    check("the start of an answer is said as one: " + JSON.stringify(search.detail), search.detail.state === "done" && search.detail.text === "Un lac sans"
+                        && search.detail.message === "The answer is too long: this is its start" && ids() === "copy");
+                    turnedOff();
+                });
+            });
+        });
+    }
+
+    function turnedOff(): void {
+        search.localModel.enabled = false;
+        search.setQuery("zqx off");
+        check("turned off: no row", root.rows.length === 0);
+        check("Settings hears that it is off", search.ipc.localModels() === '{"state":"off","models":[],"sayWith":"qwen3.5:4b","other":false,"by":""}');
+        finish();
+    }
+
+    // Ollama has a model that passed Say's measure, after others by name (audit of 2026-12-30, IA-04).
+    function measured(): void {
+        search.show("");
+        when("the models", () => search.localModel.model !== "", () => {
+            check("without a choice, the one that passed Say's measure: " + search.localModel.model, search.localModel.model === "qwen3.5:4b");
+            search.setQuery("dark mode and Files on the left");
+            check("so Say is there: " + root.rows.map(i => i.kind).join(" "), root.rows.some(i => i.kind === "say"));
+            search.localModel.wanted = "able:1b";
+            check("the person's choice comes first: " + search.localModel.model, search.localModel.model === "able:1b");
+            search.localModel.wanted = "gone:1b";
+            check("a choice that was removed is none: " + search.localModel.model, search.localModel.model === "qwen3.5:4b");
+            finish();
         });
     }
 }

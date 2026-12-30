@@ -305,7 +305,7 @@ The one path by which a text typed in the shell reaches another program's model.
 - **To whom:** every listener on the port must belong to the user or to the system account `ollama`. Read for each look and **again right
   before each question**: another local user who took the port in between gets nothing. A listener that changes in the few milliseconds
   between that reading and the connection is not seen (residual).
-- **What:** the model's name and the text on the row; for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
+- **What:** the model's name and the text on the row, with the option that asks for no reasoning first (`think: false`, in each of these requests); for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
   the screen, with the names of programs they hold, and what to do with them; for a **text command** (`docs/specs/text-commands.md`, slice 4.1), the copied text once it was shown whole, or the text
   typed on the row, and what to do with it; for a **text on the screen** (section 5 there, slice 4.2), the text of the area the person drew, once it was
   shown whole, and their question; for a **picture on the screen** (section 6 there, slice 4.3), that picture once it was shown whole, and their question, to a

@@ -18,7 +18,7 @@ Scope {
     // The last look (LocalModel.js).
     property var found: Ollama.ABSENT
     // The model a question goes to, "" when none is offered.
-    readonly property string model: root.enabled && root.found.state === "present" ? Ollama.chooseModel(root.found.models, root.wanted) : ""
+    readonly property string model: root.enabled && root.found.state === "present" ? Ollama.chooseModel(root.found.models, root.wanted, Say.PASSED) : ""
 
     // The one a picture goes to: the same if it reads pictures, else the first that does.
     readonly property string reader: root.model !== "" ? Ollama.chooseModel(root.found.readers, root.model) : ""

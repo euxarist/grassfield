@@ -347,13 +347,15 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   (the targeted paste of ADR-0034, after Search closed), and Try Again when it did not end by itself. What came before a stop or a
   failure is kept. Under a whole answer: "A model can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
   become "•"; a reasoning (`thinking`, or `<think>` in the text) is not shown.
-- **Ends in words:** stopped, too long (64 KiB), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
+- **Ends in words:** stopped, too long (64 KiB, or no room left in the model; only over the start of an answer: without one, it is "no answer"), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
 - **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
   kept: the question and its answer go with the view.
-- **What is sent:** the model's name and the text (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
+- **What is sent:** the model's name, the text, and `think: false` (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
+  `think: false` is Ollama's option for a model that reasons before it answers: it answers at once. Left out, such a model kept the person waiting without a word, 217 s for "what
+  is a lake?" on four cores (`docs/testing/ai-fluidity-audit-2026-12-30.md`, IA-01). A model that never reasons takes the option too; one that reasons all the same is waited for.
 - **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
-  (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
+  (`search.localModel.model`; empty, or removed since, means the first by name that passed Say's measure, `docs/specs/say.md` section 3, else the first by name) among those found; and the memory it takes, at least the
   size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
   (`search localModels`, which looks and answers `{state, models, sayWith}`) when it is shown, when its window is active again and when the
   switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing, with the

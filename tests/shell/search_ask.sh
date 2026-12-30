@@ -2,10 +2,11 @@
 # Ask end to end (ADR-0094, docs/specs/command-palette.md A2): the real Search, its LocalModel and the real curl, offscreen, against
 # a stand-in for Ollama (search_ask.d/ollama.py) on the only port the shell knows, 11434. Then what the servers saw is read:
 #   1 the probe's own checks (the row, the answer as it comes, Stop, closing, a new query, a lock, errors: search_ask.d/probe.qml);
-#   2 each question reached Ollama as the model's name and the text, and nothing else;
+#   2 each question reached Ollama as the model's name, the text and that it answers without reasoning first, and nothing else;
 #   3 a proxy named by http_proxy, https_proxy, all_proxy and ~/.curlrc saw nothing;
 #   4 a redirect was not followed: the place it named saw nothing;
-#   5 Stop, closing, a new query and a lock each closed the connection, which is what makes Ollama stop.
+#   5 Stop, closing, a new query and a lock each closed the connection, which is what makes Ollama stop;
+#   9 without a choice of the person's, the model is one that passed Say's measure (docs/specs/say.md section 3), whatever its name.
 # In a network namespace of its own when the machine allows one, so that the owner's Ollama is never asked; else on the machine's
 # loopback when the port is free, else SKIP. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
@@ -73,13 +74,13 @@ desc="1 the probe: $(grep -o 'search-ask: .*' "$tmp/out" | head -n 1 || true)"
 check grep -q "search-ask: PASS" "$tmp/out"
 grep -q "search-ask: PASS" "$tmp/out" || tail -n 20 "$tmp/out"
 seen() { python3 -I - "$tmp/seen" "$1"; }
-desc="2 each question is the model's name and the text, nothing else"
+desc="2 each question is the model's name, the text and that it answers without reasoning first, nothing else"
 check seen questions <<'PY'
 import json, sys
 entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
-want = ["what is a lake?", "slow one", "slow one", "slow two", "slow three", "redirect me", "memory please", "cut here"]
-if bodies != [{"model": "test:1b", "prompt": t, "stream": True, "truncate": False, "shift": False} for t in want]:
+want = ["what is a lake?", "slow one", "slow one", "slow two", "slow three", "redirect me", "memory please", "cut here", "reason about a lake", "never stops reasoning", "a tale of a lake"]
+if bodies != [{"model": "test:1b", "prompt": t, "stream": True, "truncate": False, "shift": False, "think": False} for t in want]:
     sys.exit("seen: %r" % bodies)
 PY
 desc="3 the proxy saw nothing"
@@ -106,4 +107,10 @@ want = [long, "turn into socat", "a short one", "turn into ssh"]
 if seen[:4] != want or len(seen) != 7 or "x x x x" not in seen[4] or seen[5] != "turn into socat" or long not in seen[6] or "Words of the screen" not in seen[6]:
     sys.exit("seen: %r" % seen)
 PY
+kill "$server" && wait "$server" 2>/dev/null || true
+OLLAMA_STAND_IN_ALSO=able:1b,qwen3.5:4b stand_in ollama seen-measured
+probe measured out-measured
+desc="9 the model without a choice: $(grep -o 'search-ask: .*' "$tmp/out-measured" | head -n 1 || true)"
+check grep -q "search-ask: PASS" "$tmp/out-measured"
+grep -q "search-ask: PASS" "$tmp/out-measured" || tail -n 20 "$tmp/out-measured"
 exit $fail

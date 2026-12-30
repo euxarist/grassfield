@@ -98,7 +98,7 @@ if not says[0]["system"].startswith(start) or says[0]["model"] != "qwen3.5:4b" o
     problems.append("not the request of Say.js")
 if re.search("papaya|a1|a2|/home|org[.]test", json.dumps([{k: v for k, v in b.items()} for b in says]), re.I):
     problems.append("something of this computer is in it")
-if [b for b in bodies if "system" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "stream": True, "truncate": False, "shift": False}]:
+if [b for b in bodies if "system" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "stream": True, "truncate": False, "shift": False, "think": False}]:
     problems.append("a question asked by itself")
 if seen.count("closed") != 1:
     problems.append("Stop did not close the connection")

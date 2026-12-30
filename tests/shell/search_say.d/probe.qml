@@ -144,11 +144,13 @@ ShellRoot {
     }
 
     function offered(): void {
+        search.localModel.wanted = "other:1b";
         search.setQuery("dark and paper left");
         check("the model that was chosen did not pass: Ask only", search.localModel.model === "other:1b" && row("say") === null && row("ask") !== null);
         const told = JSON.parse(search.ipc.localModels());
         check("Settings hears which one passed: " + JSON.stringify(told), told.models.map(m => m.say).join() === "false,true" && told.sayWith === "qwen3.5:4b");
-        search.localModel.wanted = "qwen3.5:4b";
+        // Without a choice, the one that passed, though the other is first by name (audit of 2026-12-30, IA-04).
+        search.localModel.wanted = "";
         when("the row", () => row("say") !== null, () => {
             check("before Ask, under a word of its own", search.items.map(i => i.kind).slice(-2).join() === "say,ask" && search.groups.some(g => g.id === "say"));
             check("the row says where the sentence goes", row("say").title === "dark and paper left" && row("say").subtitle === "On this computer, with qwen3.5:4b. Shows the actions");

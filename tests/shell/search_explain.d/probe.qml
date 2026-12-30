@@ -93,6 +93,17 @@ ShellRoot {
         when("the words", () => search.detail.state === "done", () => {
             check("the words, whose they are, then every measure", search.detail.text === "In plain words, by test:1b (a model can be wrong)\nUn lac est une étendue d’eau.\n\n" + report);
             check("measure again", ids() === "again copy" && search.detail.message === "");
+            measure("sphinx", unanswered);
+        });
+    }
+
+    // The model filled its room without a word of an answer: that is said, over the measures, which stay.
+    function unanswered(): void {
+        report = search.detail.text;
+        search.runDetailAction("explain");
+        when("the end without an answer", () => search.detail.state !== "waiting", () => {
+            check("no answer is a failure, and the measures stay: " + JSON.stringify(search.detail), search.detail.state === "failed" && search.detail.text === report
+                && search.detail.message === "The model gave no answer" && ids() === "explain copy");
             measure("snail", stopped);
         });
     }
