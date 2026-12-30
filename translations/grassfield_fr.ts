@@ -4617,12 +4617,12 @@
     <message>
         <source>%1 W</source>
         <comment>a power in watts</comment>
-        <translation>%1 W</translation>
+        <translation>%1&#xa0;W</translation>
     </message>
     <message>
         <source>Charging: %1</source>
         <comment>the power that goes into the battery, in watts</comment>
-        <translation>En charge : %1</translation>
+        <translation>En charge&#xa0;: %1</translation>
     </message>
     <message>
         <source>Very low battery</source>
