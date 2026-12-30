@@ -24,6 +24,10 @@ namespace gf::connect {
             if (!m_state.isActive())
                 m_state.start();
         });
+        connect(&m_calls, &Calls::changed, this, [this] {
+            if (!m_state.isActive())
+                m_state.start();
+        });
         connect(&m_activities, &Activities::message, this, [this](const QJsonObject& line) {
             if (m_hello)
                 m_link.send(line);
@@ -83,6 +87,33 @@ namespace gf::connect {
             case Kind::SendClipboard: m_engine.sendClipboard(request.device, answer(request.seq)); break;
             case Kind::ChooseFiles: choose(request.device); break;
             case Kind::Continue: m_sessions.continueOn(request.device, request.window, answer(request.seq)); break;
+            case Kind::Page:
+                if (request.url.isEmpty()) {
+                    answer(request.seq)(QStringLiteral("address"));
+                    break;
+                }
+                m_engine.sharePage(request.device, request.url, [this, device = request.device, answered = answer(request.seq)](const QString& error) {
+                    const Device* to = m_engine.device(device);
+                    if (!error.isEmpty() && to)
+                        m_notices.say(tr("The page was not sent to “%1”").arg(to->name), to->reachable ? tr("It did not take it.") : tr("It is not connected."));
+                    answered(error);
+                });
+                break;
+            case Kind::People: {
+                QJsonArray people;
+                if (m_engine.unlocked()) {
+                    for (const Calls::Callee& callee : m_calls.callees(request.words))
+                        people.append(QJsonObject{{QStringLiteral("name"), callee.name}, {QStringLiteral("number"), callee.number}, {QStringLiteral("phone"), callee.address}});
+                }
+                m_link.send({{QStringLiteral("type"), QStringLiteral("people")}, {QStringLiteral("seq"), request.seq}, {QStringLiteral("people"), people}});
+                break;
+            }
+            case Kind::Call:
+                if (m_engine.unlocked())
+                    m_calls.place(request.phone, request.words, answer(request.seq));
+                else
+                    answer(request.seq)(QStringLiteral("unknown"));
+                break;
             case Kind::AskSession: m_sessions.ask(request.device, answer(request.seq)); break;
             case Kind::Take: m_sessions.take(request.device, request.id, request.items); break;
             case Kind::Windows: m_sessions.windows(request.id, request.desktops); break;
@@ -126,7 +157,10 @@ namespace gf::connect {
                                        {QStringLiteral("charging"), device.charging},
                                        {QStringLiteral("can"), can}});
         }
-        const QJsonObject state{{QStringLiteral("type"), QStringLiteral("state")}, {QStringLiteral("v"), QStringLiteral("connect/1")}, {QStringLiteral("devices"), devices}};
+        QJsonArray callers;
+        for (const Calls::Phone& phone : m_calls.callers())
+            callers.append(QJsonObject{{QStringLiteral("phone"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("contacts"), phone.contacts}});
+        const QJsonObject state{{QStringLiteral("type"), QStringLiteral("state")}, {QStringLiteral("v"), QStringLiteral("connect/1")}, {QStringLiteral("devices"), devices}, {QStringLiteral("callers"), callers}};
         if (state == m_told)
             return;
         m_told = state;

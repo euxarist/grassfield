@@ -2,6 +2,7 @@
 #include "thumbnail.h"
 
 #include <QDateTime>
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QProcess>
 #include <QFile>
@@ -448,6 +449,7 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
         return;
     }
     stopLeaving();
+    const bool asked = m_asked.is(offer ? offer->types : QList<QByteArray>(), QDeadlineTimer::current().deadline());
     if (!offer) {
         selectionEnded();
         if (!first && !m_leaving)
@@ -477,6 +479,14 @@ void Helper::selection(WaylandClipboard::Offer *offer, bool first)
             dropKept();
         m_wl->release(offer);
         m_recentId.clear();
+        return;
+    }
+    // The address of a page, asked for by Grassfield: the former copy comes back right after it. (Or what the person copied just before the
+    // keys left: it stays, and ours is older.)
+    if (asked) {
+        m_holder = Holder::Unknown;
+        dropKept();
+        m_wl->release(offer);
         return;
     }
     const Plan p = plan(offer->types, offer->tooMany);

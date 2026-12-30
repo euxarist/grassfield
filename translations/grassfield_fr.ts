@@ -5235,6 +5235,10 @@
         <translation>Suivant</translation>
     </message>
     <message>
+        <source>Continue the page on another device</source>
+        <translation>Continuer la page sur un autre appareil</translation>
+    </message>
+    <message>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
@@ -7315,6 +7319,14 @@
     <message>
         <source>Hash</source>
         <translation>Dièse</translation>
+    </message>
+</context>
+<context>
+    <name>Callees</name>
+    <message>
+        <source>Call %1</source>
+        <comment>a result of Search that places a phone call; %1 is a person&apos;s name or a number</comment>
+        <translation>Appeler %1</translation>
     </message>
 </context>
 <context>
@@ -9471,6 +9483,37 @@
     <message>
         <source>Getting a copy to show…</source>
         <translation>Récupération d’une copie à montrer…</translation>
+    </message>
+</context>
+<context>
+    <name>ContinuePage</name>
+    <message>
+        <source>No device to continue on</source>
+        <translation>Aucun appareil où continuer</translation>
+    </message>
+    <message>
+        <source>No web page in front</source>
+        <translation>Aucune page web au premier plan</translation>
+    </message>
+    <message>
+        <source>Choose a device in the Window menu</source>
+        <translation>Choisissez un appareil dans le menu Fenêtre</translation>
+    </message>
+    <message>
+        <source>The page was not sent</source>
+        <translation>La page n’a pas été envoyée</translation>
+    </message>
+    <message>
+        <source>A private page stays here</source>
+        <translation>Une page privée reste ici</translation>
+    </message>
+    <message>
+        <source>No page address here</source>
+        <translation>Pas d’adresse de page ici</translation>
+    </message>
+    <message>
+        <source>Sent to “%1”</source>
+        <translation>Envoyée à «&#xa0;%1&#xa0;»</translation>
     </message>
 </context>
 <context>
@@ -16112,6 +16155,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>New Message</source>
         <translation>Nouveau message</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>a verb: calls the person of the conversation shown</comment>
+        <translation>Appeler</translation>
     </message>
     <message>
         <source>Find a Conversation</source>
@@ -23466,6 +23514,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nouveau message</translation>
     </message>
     <message>
+        <source>Call %1</source>
+        <comment>%1 is the name or the number of the person a conversation is with</comment>
+        <translation>Appeler %1</translation>
+    </message>
+    <message>
         <source>To:</source>
         <extracomment>The label before the field that says who a new message goes to.</extracomment>
         <translation>À&#xa0;:</translation>
@@ -29703,6 +29756,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce fichier</translation>
     </message>
     <message>
+        <source>Calls</source>
+        <comment>the results&apos; group of the people and the numbers to call</comment>
+        <translation>Appels</translation>
+    </message>
+    <message>
         <source>Through %1, with %2</source>
         <comment>where a question goes; %1 is the name of a program that passes it on, perhaps to another computer; %2 a model&apos;s name</comment>
         <translation>Par %1, avec %2</translation>
@@ -29883,6 +29941,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Keyboard Shortcut…</source>
         <translation>Raccourci clavier…</translation>
+    </message>
+    <message>
+        <source>Call</source>
+        <comment>a verb: places a phone call</comment>
+        <translation>Appeler</translation>
     </message>
     <message>
         <source>The text could not be copied</source>
@@ -40160,6 +40223,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le son de l’appel est resté sur le téléphone</translation>
     </message>
     <message>
+        <source>The call could not be placed</source>
+        <translation>L’appel n’a pas pu être passé</translation>
+    </message>
+    <message>
+        <source>“%1” is not connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas connecté.</translation>
+    </message>
+    <message>
+        <source>“%1” is in another call.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans un autre appel.</translation>
+    </message>
+    <message>
         <source>The call could not be answered</source>
         <translation>Impossible de répondre à l’appel</translation>
     </message>
@@ -40399,6 +40474,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 </context>
 <context>
     <name>gf::connect::Shell</name>
+    <message>
+        <source>The page was not sent to “%1”</source>
+        <translation>La page n’a pas été envoyée à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>It did not take it.</source>
+        <translation>Il ne l’a pas acceptée.</translation>
+    </message>
     <message>
         <source>Send to “%1”</source>
         <translation>Envoyer à «&#xa0;%1&#xa0;»</translation>

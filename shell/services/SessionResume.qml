@@ -102,8 +102,10 @@ Singleton {
         };
     }
 
-    // The computers on which this window can go on, [{id, name}].
+    // The devices on which this window can go on, [{id, name}]: a browser's page on any of them (ContinuePage), the rest on Grassfield computers.
     function targetsFor(toplevel: var): var {
+        if (toplevel && ContinuePage.devices.length > 0 && ContinuePage.isBrowser(toplevel))
+            return ContinuePage.devices.map(d => ({id: d.id, name: d.name}));
         if (!toplevel || !Connect.devices.some(d => d.reachable && d.can.indexOf("session") >= 0))
             return [];
         const app = root.idOf(toplevel);
@@ -111,7 +113,9 @@ Singleton {
     }
 
     function continueOn(id: string, toplevel: var): void {
-        if (toplevel)
+        if (toplevel && ContinuePage.isBrowser(toplevel))
+            ContinuePage.start(id, toplevel, root.describe(toplevel));
+        else if (toplevel)
             Connect.continueOn(id, root.describe(toplevel));
     }
 

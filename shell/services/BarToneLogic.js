@@ -65,9 +65,10 @@ function toneSource(desc) {
     return s && s.all && typeof s.all.p5 === "number" && typeof s.all.p95 === "number" && typeof s.all.mean === "number" ? "strip" : "none";
 }
 
-// The band's glass tone for a text tone: light text sits on dark glass, dark text on light glass.
-function bandIsDark(tone) {
-    return tone === "light";
+// The band's Mist for a text tone: light text sits on the dark Mist, dark text on the light Mist. In the dark appearance
+// (`appearanceDark`) the band is dark over every strip: a bright wallpaper does not turn it into a light surface.
+function bandIsDark(tone, appearanceDark) {
+    return appearanceDark || tone === "light";
 }
 
 // {output: true} for the outputs whose band is on because of the wallpaper (the `bar` block of wallpaper-state.json).

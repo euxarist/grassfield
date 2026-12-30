@@ -51,6 +51,8 @@ TEST(Plan, TooManyTypes)
     for (int i = 0; i <= kMaxTypes; ++i)
         many << "x-type/" + QByteArray::number(i);
     EXPECT_EQ(plan(many, false).refusal, Refusal::TooManyTypes);
+    many << "x-kde-passwordManagerHint";
+    EXPECT_EQ(plan(many, true).refusal, Refusal::Secret) << "a password, however many types it has";
 }
 
 TEST(Plan, Kinds)
@@ -527,6 +529,28 @@ TEST(Keep, APictureAndHtmlAlone)
     const Kept html = keep(plan({"text/html"}, false), {{"text/html", ok("<b>x</b>")}});
     ASSERT_TRUE(html.ok);
     EXPECT_EQ(html.types(), QList<QByteArray>({"text/html"}));
+}
+
+// The copies Grassfield asks a browser for (kNextPassesType): the first after the loan, and those that a busy one makes right after it.
+TEST(Asked, TheFirstCopyAfterTheLoanAndThoseRightAfterIt)
+{
+    const QList<QByteArray> loan {"x-kde-passwordManagerHint", kPassingType, kNextPassesType}, copy {"text/plain"}, end {"text/plain", kPassingType};
+    Asked asked;
+    EXPECT_FALSE(asked.is(copy, 0)) << "nothing was lent";
+    EXPECT_FALSE(asked.is(loan, 10));
+    EXPECT_TRUE(asked.is(copy, 20'000)) << "however late";
+    EXPECT_TRUE(asked.is(copy, 20'000 + kAskedMs - 1));
+    EXPECT_FALSE(asked.is(copy, 20'000 + kAskedMs)) << "the time runs from the first one";
+    // Lent again, for the ones still to come.
+    EXPECT_FALSE(asked.is(loan, 30'000));
+    EXPECT_TRUE(asked.is(copy, 32'000));
+    // Given back: the next one is the person's, at once.
+    EXPECT_FALSE(asked.is(end, 32'010));
+    EXPECT_FALSE(asked.is(copy, 32'020));
+    // A clipboard that was emptied ends it too.
+    EXPECT_FALSE(asked.is(loan, 40'000));
+    EXPECT_FALSE(asked.is({}, 40'010));
+    EXPECT_FALSE(asked.is(copy, 40'020));
 }
 
 TEST(Keep, NothingWorthOffering)

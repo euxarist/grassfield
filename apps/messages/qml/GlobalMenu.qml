@@ -21,6 +21,11 @@ Platform.MenuBar {
             enabled: bar.win.ready
             onTriggered: bar.win.compose()
         }
+        Platform.MenuItem {
+            text: qsTr("Call", "a verb: calls the person of the conversation shown")
+            enabled: bar.win.callable
+            onTriggered: bar.win.backend.placeCall()
+        }
         Platform.MenuSeparator {}
         Platform.MenuItem {
             text: qsTr("Close Window")

@@ -36,6 +36,8 @@
 - **Décisions du propriétaire du 28 décembre 2026 (§ 13, Q-161 à Q-163)** : ce qu'est la 1.0, l'étude qui précède toute sortie d'Omarchy, et l'arrêt des nouveautés jusqu'à la 1.0 (§ 10, § 12).
 - **Décisions du propriétaire du 28 décembre 2026 (§ 13, Q-164 et Q-165)** : la même fluidité sur batterie que sur secteur ; « Changer d'utilisateur… » dans le menu Grassfield (§ 6.8).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-166)** : les seuils du démarrage, d'un clic et de la batterie (§ 10).
+- **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-167)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
+- **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -469,6 +471,8 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.6** L'interface dit ce qu'un appareil ne sait pas faire, au lieu de le laisser découvrir.
 - **R-6.16.7** On répond à un message du téléphone **dans la bulle**, sans ouvrir de fenêtre, dès que l'app du téléphone le permet. Quand elle ne le permet pas, aucun champ n'apparaît.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
+- **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-167, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page que le navigateur dit privée reste où elle est, et la personne le sait.
+- **R-6.16.10** **On appelle depuis l'ordinateur, avec son téléphone** : un nom ou un numéro dans la recherche, ou la personne d'une conversation de Messages (Q-168, ADR-0111). Rien n'appelle par surprise : Entrée ne lance un appel que si la personne l'a demandé par un mot (« appeler Ewa ») ou l'a choisi. Seul un numéro part, jamais un code. L'appel se voit dans la barre de menus dès que le téléphone l'annonce, et son son vient ici.
 
 ### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
 
@@ -798,8 +802,11 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-162 | 28 déc. | Sortir d'Omarchy | **Une étude de coût d'abord**, dans un ADR que le propriétaire accepte ou refuse. Aucun code avant sa réponse ; d'ici là, § 10 ne change pas. |
 | Q-163 | 28 déc. | Les nouveautés | **Aucune fonctionnalité nouvelle avant la 1.0.** Corriger, mesurer, tester, documenter et retirer restent permis ; une idée est notée pour après (`docs/release/1.0-plan.md`). |
 | Q-164 | 28 déc. | La fluidité sur batterie | **Le système est aussi fluide sur batterie que sur secteur**, le mode économie d'énergie compris : c'est un choix de la personne, il ne doit rien bloquer. Rien de Grassfield n'attend une limite de processeur, ne démarre un programme au moment du clic, ni ne redessine quand rien ne bouge (ADR-0006, modification du 28 décembre). |
-| Q-165 | 28 déc. | Changer d'utilisateur depuis sa session | **« Changer d'utilisateur… » dans le menu Grassfield**, avec plusieurs comptes. La session se verrouille d'abord, puis l'écran de connexion s'ouvre. Demande du propriétaire, seule exception à Q-163 à ce jour (ADR-0096, modification du 28 décembre). |
+| Q-165 | 28 déc. | Changer d'utilisateur depuis sa session | **« Changer d'utilisateur… » dans le menu Grassfield**, avec plusieurs comptes. La session se verrouille d'abord, puis l'écran de connexion s'ouvre. Demande du propriétaire, première exception à Q-163 (ADR-0096, modification du 28 décembre). |
 | Q-166 | 29 déc. | Les seuils de vitesse | **Démarrage (P5) : 4 s sur secteur, 6 s sur batterie en économie d'énergie. Un clic : 95 % des ouvertures d'Apps et de la recherche en 300 ms, sur les deux. Sur batterie, P3 garde les seuils du secteur et P1 passe à 1 point.** Une candidate dont la médiane dépasse d'un cinquième celle de la précédente se corrige avant la suite (ADR-0006, modification du 29 décembre). |
+| Q-167 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page que le navigateur dit privée ne part pas (R-6.16.9, ADR-0110). |
+| Q-168 | 29 déc. | Appeler depuis l'ordinateur | **Un appel se lance depuis l'ordinateur**, avec le téléphone relié : dans la recherche, par un nom ou un numéro, et dans Messages. Demande du propriétaire, troisième exception à Q-163. Les appels du téléphone lui-même ; ceux de WhatsApp ou de Telegram se prennent ici, et se lancent dans leur app (R-6.16.10, ADR-0111). |
+| Q-169 | 29 déc. | La barre de menus en apparence sombre | **La bande est sombre sur tout fond d'écran** quand l'apparence est sombre ; en apparence claire, son ton suit toujours le fond d'écran sous la barre. Un diaporama ne fait plus passer la barre du sombre au clair. La barre reste transparente par défaut (Q-19), et la bande apparaît dans les mêmes cas (§ 6.1, n° 285). |
 
 Toutes les questions de direction sont tranchées.
 

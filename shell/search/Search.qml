@@ -288,8 +288,9 @@ Scope {
             showQuery("");
         about.gone();
         if (!clipboardView) {
-            // The way back of a deleted command ended with Search (Kept.qml): opened again on the same text, its row would do nothing.
-            if (items.some(i => i.command === "kept.back"))
+            // The way back of a deleted command ended with Search (Kept.qml): opened again on the same text, its row would do nothing. And
+            // no name of the phone's contacts stays here.
+            if (items.some(i => i.command === "kept.back" || i.kind === "call"))
                 compute();
             return;
         }
@@ -411,6 +412,12 @@ Scope {
         id: menus
         on: root.open && root.showCommands
         window: builtins.windowAddress
+        onChanged: root.recompute()
+    }
+
+    Callees {
+        id: callees
+        on: root.open && root.showCommands
         onChanged: root.recompute()
     }
 
@@ -767,7 +774,8 @@ Scope {
         // What may have the very words of a sentence about a file (`finding`): a forgiven typo has not.
         otherResults = named || apps.length > 0 || help.length > 0;
         let inMenus = menus.rows(q);
-        const real = named || help.length > 0 || inMenus.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
+        let calls = callees.rows(q, calc !== null || unit !== null);
+        const real = named || help.length > 0 || inMenus.length > 0 || calls.length > 0 || Files.anyNamed((showDocuments ? fileHits : []).concat(showRecents ? recentList : []).map(f => f.path), lq);
         if (real) {
             cmds = cmds.filter(c => !c.typo);
             pages = pages.filter(p => !p.typo);
@@ -806,6 +814,14 @@ Scope {
         cmds = cmds.filter(c => ordered(c)).concat(cmds.filter(c => !ordered(c)));
         // Best Result: best app or command, else a command of the application's menus, else a document. Never when an inline answer exists.
         let top = copied ? mkText(text) : null;
+        // "Call Ewa": nothing else is asked for, unless something here begins with these very words ("Call of Duty").
+        const begins = title => Ranking.norm(title).startsWith(Ranking.norm(q));
+        if (calls.length > 0 && calls[0].ordered && (apps.some(a => begins(a.app.name)) || docs.concat(recents).some(d => begins(d.title))))
+            calls = calls.map(c => Object.assign({}, c, {ordered: false}));
+        if (top === null && calls.length > 0 && calls[0].ordered) {
+            top = calls[0];
+            calls = calls.slice(1);
+        }
         if (top === null && q !== "" && !calc && !unit && countdown === null) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
             const cmdScore = cmds.length > 0 && ordered(cmds[0]) ? cmds[0].score : 0;
@@ -851,6 +867,8 @@ Scope {
             g.push({id: "commands", title: qsTr("Commands"), items: cmds.map(c => mkCommand(c.cmd))});
         if (pages.length > 0)
             g.push({id: "settings", title: qsTr("Settings"), items: pages.map(h => mkSetting(h))});
+        if (calls.length > 0)
+            g.push({id: "calls", title: qsTr("Calls", "the results' group of the people and the numbers to call"), items: calls});
         if (help.length > 0)
             g.push({id: "help", title: qsTr("Help"), items: help.map(h => mkHelp(h))});
         if (inMenus.length > 0)
@@ -890,7 +908,11 @@ Scope {
         const flat = [];
         const rowList = [];
         let sel = -1;
-        const prevKey = selected >= 0 && selected < items.length ? items[selected].key : "";
+        const before = selected >= 0 && selected < items.length ? items[selected] : null;
+        // The call that came first by itself does no more: a file has these very words.
+        const passed = before !== null && before.kind === "call" && before.ordered && calls.length > 0 && !calls[0].ordered;
+        const prevKey = before !== null && !passed ? before.key : "";
+        const calling = prevKey !== "" && fileHitsOnly && before.kind === "call";
         for (const grp of g) {
             for (const it of grp.items) {
                 // The filters' row was first only until a file is found: then the file is.
@@ -903,8 +925,9 @@ Scope {
         groups = g;
         setResults(flat, rowList);
         // The first row Return may run: none when all that is left is a command nobody asked for. Say and Ask are never chosen for the
-        // person: Return right after typing opens a result, and sends nothing when there is none.
-        selected = sel >= 0 ? sel : flat.findIndex(it => it.ordered !== false && !isOffer(it));
+        // person: Return right after typing opens a result, and sends nothing when there is none. Whoever was about to be called is gone:
+        // Return does not call somebody else.
+        selected = sel >= 0 ? sel : calling ? -1 : flat.findIndex(it => it.ordered !== false && !isOffer(it));
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }
@@ -1222,6 +1245,10 @@ Scope {
             else
                 say(refused, false);
             return;
+        case "call":
+            hide();
+            Connect.call(item.phone, item.number);
+            return;
         case "setting":
             hide();
             if (SearchIndex.known(item.page))
@@ -1492,7 +1519,7 @@ Scope {
     // ---- the Actions panel (P3b) ----------------------------------------------------------
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
-    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"), shortcut: qsTr("Keyboard Shortcut…"),
+    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), call: qsTr("Call", "a verb: places a phone call"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"), shortcut: qsTr("Keyboard Shortcut…"),
         keyReturn: keyNames.enter, keyCtrlReturn: keyNames.ctrlEnter})
 
     // The one table of the key names Search shows (Actions, the Clipboard view's menu, the hint under an answer), translated like every

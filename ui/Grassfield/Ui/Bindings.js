@@ -64,7 +64,8 @@ const GROUPS = [
         "Actual size in the application",
         "Tab or view 1 to 9 in the application",
         QT_TRANSLATE_NOOP("Bindings", "Back"),
-        QT_TRANSLATE_NOOP("Bindings", "Forward")
+        QT_TRANSLATE_NOOP("Bindings", "Forward"),
+        QT_TRANSLATE_NOOP("Bindings", "Continue the page on another device")
     ]},
     {id: "windows", title: QT_TRANSLATE_NOOP("Bindings", "Windows"), items: [
         QT_TRANSLATE_NOOP("Bindings", "Close window"),

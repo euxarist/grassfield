@@ -71,6 +71,8 @@ namespace gf::connect {
 
     // An http or https address with a host and no password, "" otherwise.
     QString webAddress(const QString& text);
+    // The same for an address as a browser shows it, which leaves some signs as they are ("|" in Chromium).
+    QString pageAddress(const QString& text);
     bool    isAppId(const QString& text);
     // A path that stays in the home folder it is relative to: "Documents/a.pdf"; not "/etc", "../x" or "a//b".
     bool    isHomePath(const QString& path);

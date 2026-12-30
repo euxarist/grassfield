@@ -56,6 +56,22 @@ extern const char kKeptType[];
 // The type of what an insertion lends to the clipboard and of what it gives back (insertion.h): neither is a new copy, so the history
 // passes over them.
 extern const char kPassingType[];
+// Beside it: the next copy is asked for by Grassfield (the address of a page, insertion.h), and is no copy of the person's either.
+extern const char kNextPassesType[];
+// A busy application may make that copy several times, and the loan is not renewed yet when the second one comes: how long those that follow
+// the first are taken for it too.
+constexpr qint64 kAskedMs = 1000;
+
+// Which copies are those. Told of every selection, with its types (none: the clipboard is empty) and the time.
+class Asked
+{
+public:
+    bool is(const QList<QByteArray> &types, qint64 nowMs);
+
+private:
+    bool m_next = false;
+    qint64 m_until = 0;
+};
 
 enum class Kind { None, Text, Image, Files };
 // Why an offer is not read. Secret: a password-manager or nspasteboard.org hint (the data is never requested).
@@ -84,6 +100,8 @@ struct Plan {
 
 // `types`: the offer's types as the compositor sent them (the caller stops collecting past kMaxTypes and sets `tooMany`).
 Plan plan(const QList<QByteArray> &types, bool tooMany);
+// Whether it marks its copy as a password's.
+bool isSecretType(const QByteArray &type);
 // A MIME type as compared here: lower case, no spaces ("text/plain; charset=UTF-8" -> "text/plain;charset=utf-8").
 QByteArray normalizeType(const QByteArray &type);
 

@@ -23,7 +23,9 @@ TestCase {
         // Judged on the wallpaper only when nothing lies under the bar (the full-screen and overlap fallback).
         has(bar, "BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null", "band range");
         // The tone mapping and Reduce Transparency both live in the tested functions the bar must call.
-        has(bar, "Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName), win.outputName)", "band");
+        has(bar, "Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName), win.outputName, Screens.list.length > 1)", "band (its dimmed state only with several displays)");
+        // The dark appearance keeps the band dark over a bright strip.
+        has(source("shell/services/BarTone.qml"), "return Logic.bandIsDark(toneOf(output), Appearance.dark)", "band tone");
         // The text, hover tint and tint of the band are the band's own, not the appearance's.
         has(bar, "Appearance.barForeground(showBackground, band, darkTone)", "foreground");
         has(bar, "barText: foreground.text", "band text");

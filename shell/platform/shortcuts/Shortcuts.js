@@ -32,6 +32,7 @@ const requests = {
     layouts: {arrange: [], next: [], previous: []},
     search: {toggle: [], clipboard: [], run: ["command"]},
     emoji: {toggle: []},
+    page: {continueOn: []},
     apps: {toggle: [], open: [], close: []},
     overview: {toggle: [], open: [], close: []},
     notifications: {toggleCenter: []},

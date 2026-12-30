@@ -4,6 +4,16 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc20 (release candidate, 2026-12-29)
+
+The computer and the phone, further: two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-167 and Q-168, and one correction.
+
+- **Continue a page on your phone.** In any browser, Window › Continue on “Pixel 9”, or Super+Ctrl+B: the page opens in the phone's own browser. No extension, and what you had copied is still copied. A page that the browser says is private stays
+  here. From the phone, Share › KDE Connect does the other way, as before (Q-167, ADR-0110).
+- **Call from the computer.** Type a name or a number in Search, or open a conversation in Messages: your phone places the call, and you talk from here. Return calls nobody unless you asked for it ("call Ewa") or chose the row. The calls of
+  WhatsApp and Telegram are answered here, and begun in their own app (Q-168, ADR-0111).
+- **The menu bar stays dark in dark appearance**, whatever the wallpaper under it: a bright picture, or a slideshow, no longer turns its band light. In light appearance it follows the wallpaper as before (Q-169, by euxarist).
+
 ## 1.0.0-rc19 (release candidate, 2026-12-29)
 
 What the measures of rc18 and a usage audit of the parts that had none taught (docs/testing/usage-audit-2026-12-29.md). No new feature (Q-163).

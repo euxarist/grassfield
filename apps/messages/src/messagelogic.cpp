@@ -90,6 +90,7 @@ QList<Phone> phonesOf(const QByteArray &state)
         phone.name = plain(d.value(QLatin1String("name")).toString(), 128);
         phone.reachable = d.value(QLatin1String("reachable")).toBool();
         phone.usable = d.value(QLatin1String("usable")).toArray().contains(QStringLiteral("messages"));
+        phone.caller = d.value(QLatin1String("caller")).toString();
         phone.allowed = d.value(QLatin1String("allowed")).toObject().value(QLatin1String("messages")).toBool();
         if (phone.id.isEmpty() || phone.name.isEmpty() || d.value(QLatin1String("pairing")).toString() != QLatin1String("paired")
             || (d.value(QLatin1String("kind")).toString() != QLatin1String("phone") && !phone.usable))
@@ -102,7 +103,7 @@ QList<Phone> phonesOf(const QByteArray &state)
     for (const QJsonValue &value : near) {
         const QJsonObject d = value.toObject();
         const Phone phone{d.value(QLatin1String("address")).toString(), plain(d.value(QLatin1String("name")).toString(), 128), d.value(QLatin1String("connected")).toBool(), true,
-                          d.value(QLatin1String("messages")).toBool(), true};
+                          d.value(QLatin1String("messages")).toBool(), true, d.value(QLatin1String("caller")).toString()};
         if (phone.id.isEmpty() || phone.name.isEmpty())
             continue;
         // The same one with KDE Connect's app, which has no messages to give there.
@@ -117,6 +118,15 @@ QList<Phone> phonesOf(const QByteArray &state)
         return order != 0 ? order < 0 : a.id < b.id;
     });
     return out;
+}
+
+QString callable(const QString &number)
+{
+    static const QRegularExpression form(QRegularExpression::anchoredPattern(QStringLiteral("\\s*\\+?[0-9\\s./()-]{2,40}")), QRegularExpression::UseUnicodePropertiesOption);
+    const QString own = digits(number);
+    // As Grassfield Connect takes them (dialable(), bridges/connect/src/Calls.cpp).
+    const bool length = (own.size() >= 3 && own.size() <= 17) || (own.size() == 2 && own.startsWith(QLatin1Char('1')));
+    return form.match(number).hasMatch() && length ? number : QString();
 }
 
 QString titleOf(const QJsonArray &people)

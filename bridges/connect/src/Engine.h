@@ -85,6 +85,8 @@ namespace gf::connect {
         static constexpr int kSettleMs = 30;
         // Local files, each an absolute path that was checked.
         void shareFiles(const QString& id, const QStringList& paths, Done done);
+        // The page `url` (pageAddress), for the device's own browser.
+        void sharePage(const QString& id, const QString& url, Done done);
 
         // A message to another Grassfield computer (Peer.h). It goes the way of a link, so files must be allowed here.
         void say(const QString& id, const QString& peerAddress, Done done);

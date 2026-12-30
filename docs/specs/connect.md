@@ -36,6 +36,8 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-22 | **An iPhone's message is answered in its notification** (R-6.16.7), when it is certain who wrote it: the notification has a name and words only, so the message is looked for among the iPhone's own. Found, one person: a field. A group, two that could be it, or none: no field | C7 built |
 | CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
 | CN-24 | **A phone is added from a guide**: Add Phone… shows three drawn steps, the first one a QR code that opens KDE Connect in Google Play, F-Droid or the App Store; the phone shows under them as soon as it is found, with Pair…, and stays there for the last step, with What It May Do… once it is paired (its sheet, where its messages are allowed). When none has come after 30 s, the guide says what may keep it away. Add iPhone… has its three steps drawn too, and each guide leads to the other | after C7, built |
+| CN-25 | **A page goes on on another device** (R-6.16.9, ADR-0110): "Continue on “Pixel 9”" in the Window menu of any browser, one row for each device that may have files, and Super+Ctrl+B. The browser gives the address by its own keys, on the command only; a page that the browser says is private stays here, and that is said. On a phone it opens in its default browser. The other way is the phone's own "share", which opens the page in the browser chosen here | built |
+| CN-26 | **A call is placed from here** (R-6.16.10, ADR-0111), with a phone whose calls come here: a name or a number in Search, or the Call button of a conversation in Messages. The call shows in the menu bar as soon as the phone says it has begun, and its sound comes here. Return calls nobody unless it was asked for by its word ("call ewa") or chosen. Digits only, never a code; never while locked; one call at a time | C3 built |
 
 ## Parts
 
@@ -80,12 +82,13 @@ not, on until the person says no; kept as `withoutCalls` in `connect.json`), and
 that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
 `live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most. Each also has `connected`, `messages`
 (kept as `texts` in `connect.json`, changed by `SetTexts`) and `messagesState` (`away`, `waiting`, `refused`: not allowed on the phone, or no longer; `ready`). Its address stands for a
-device in `Conversations`, `Conversation`, `People`, `Answer` and `WriteTo`. A conversation says `answers`: whether it can be answered from here.
+device in `Conversations`, `Conversation`, `People`, `Answer` and `WriteTo`. A device and a phone of `alerts` have `caller`, the Bluetooth address of the phone that places
+their calls: itself, or the one of the same name, or the only one this computer knows; empty for none now, for two of the same name and for one whose calls stay on it. `Call(phone, number)` places one with it (CN-26). A conversation says `answers`: whether it can be answered from here.
 
 A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
 (`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
 
-`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo` and `MessageFile` are what Messages asks; `MessagesChanged(device, thread)` says to ask again. Their
+`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo`, `Call` and `MessageFile` are what Messages asks; `MessagesChanged(device, thread)` says to ask again. Their
 JSON is in the XML file. They answer `off` or `.Unknown` for a device that is not paired or not allowed.
 
 `SendFiles(id, paths)` takes absolute paths of files and folders that can be read, 500 at most, or refuses them all.
@@ -103,6 +106,9 @@ while the service listens: the shell watches that file and never polls.
 | `copied` (`pid`) | a copy that passed ADR-0034's filters: it goes to the devices that may have it, unless the engine itself made it |
 | `ring`, `send-clipboard`, `choose-files` (`seq`, `device`) | answered by `answer` (`seq`, `error`: empty, or a sentence for the person). `choose-files` opens the desktop's file chooser (the portal) |
 | `continue` (`seq`, `device`, `window`: `app`, `name`, `title`, `pid`, `url`) | offers what this window shows to another Grassfield computer |
+| `page` (`seq`, `device`, `url`) | the page `url` for the browser of that device: http or https, 4,096 characters at most, without a password in it. Answered by `answer`, with `address` for what is not one |
+| `people` (`seq`, `words`) | who can be called: `people` comes back (`seq`, `people`: [`name`, `number`, `phone`], five at most), empty while locked |
+| `call` (`seq`, `phone`: its Bluetooth address, `number`) | places a call; `answer`: empty, or `unknown`, `busy`, `failed`. The service tells the person why |
 | `ask-session` (`seq`, `device`) | asks what is open there: `session` comes, then `answer`; or `answer` alone with `closed`, `busy`, `silent` or `unknown` |
 | `take` (`device`, `id`, `items`) | the items of that session to open here, by their number: an `open` comes for each |
 | `windows` (`id`, `desktops`: `name`, `windows`) | the answer to the service's `windows` |
@@ -110,7 +116,8 @@ while the service listens: the shell watches that file and never polls.
 
 | From the service | |
 |---|---|
-| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`) |
+| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`); and `callers` (`phone`, `name`, `contacts`: how many people it told of), the phones a call can be placed with now |
+| `people` (`seq`, `people`) | who can be called, for the words of that number |
 | `windows` (`id`) | another computer that may ask, asks what is open here |
 | `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `host`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url` (`host`: where that page is). `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
 | `open` (`device`, `id`, `item`, `kind`, `app`, `path`, `url`, `page`, `safe`) | something to open now, that the person chose; `id` is empty and `item` −1 for an offer |
@@ -270,7 +277,16 @@ that service (`Telephony.cpp`), decides (`Calls.cpp`) and shows each call as an 
   of other apps), Keypad (also the keyboard's digits, `*` and `#`) and Sound (the output list), only while the sound is here. `shell/overlay/CallControls.qml`,
   `shell/services/Audio.qml` (`muteCall`). A microphone that was muted stays so until its call ends, also when Connect goes away in the middle of it and the sound goes on; the next
   call does not start muted. (A restart of the shell itself during a call forgets it: the microphone is then open, and shown so.)
-- **Not drawn**: placing a call, a list of contacts, voicemail, conferences. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).
+- **A call from here** (CN-26, ADR-0111). `Calls::place` checks the number (`dialable`: 3 to 17 digits, "+" first, or two that begin with 1; no `*`, no `#`; "(0)" after a country's code is not dialled, and two
+  numbers around a "/" are none), the phone (allowed here, its link open) and that no call goes on with any phone, lets the sound in and has the phone dial (PipeWire's `Dial`). The call then shows as those made on the phone do, with its name, and its sound is awaited as when one is answered here. Refused, not there within 12 s (`kPlacedMs`), or the phone gone before, it is said and the next sound
+  is refused again; a phone that has not answered yet is not asked for another number, and the same number asked twice is one call. Somebody who calls before it leaves rings as usual, and their sound does not come unasked. `Calls::callees` finds people by the beginning of the words of their name, accents and capitals apart, or by three digits
+  of a number. What it looks in is prepared at the first words and goes with the phone's contacts.
+  *Search* (`shell/search/Callees.qml`, `Callees.js`): a group "Calls", after the Settings pages. The rows carry `ordered: false` unless the query begins with a verb ("call", "dial", "appeler", "appelle", "appelez", "téléphoner", "téléphone à"), so Return runs
+  none; with one of these words the first is the best result, unless an app or a document begins with the whole query. A number that is asked for comes before the people whose number only holds its digits, and the row of
+  somebody who is gone leaves its place to nobody: Return does nothing then. A number without such a word needs eight digits, and is no date. *Messages*: the Call button of the window's bar and of the File menu.
+- **Known limit**: PipeWire (1.6.12) waits for the phone's answer to each of its commands. One that is lost leaves the call shown, and no other can be placed, until the link is closed and opened again (Settings › Bluetooth).
+  Seen once, with the pretend phone of the test machine under heavy load.
+- **Not drawn**: a list of contacts, a dial pad before a call, voicemail, conferences, the calls of another app (WhatsApp, Telegram) begun from here: the Hands-Free Profile has no word for them. While the session is locked a call shows as "In Progress", without a button (ADR-0052 D4).
 
 ### Between two Grassfield computers
 
@@ -283,7 +299,7 @@ no page of the web, so an engine writes no file for it and opens nothing, and th
 `session`, `no` (`closed`, `busy`, `gone`). An answer is waited for 6 s.
 
 **Continue on “Studio”** (CN-14) stands in the Window menu, before the app's windows, when the app in front can say what it shows, one row a computer: Files (its folder), Preview (its document and page), and any app whose player
-says an address over MPRIS. A browser says nothing more than that: its page does not go. The other computer shows "Continue “Report.pdf” from “Atelier”" with Open. Nothing
+says an address over MPRIS. A browser's page goes by the way of CN-25 (below). The other computer shows "Continue “Report.pdf” from “Atelier”" with Open. Nothing
 is copied before that click; the same document in the same place there (path from the home folder, size, time) opens without a copy. When it cannot be done, a notice says why.
 
 **Resume Its Session…** (CN-15), in Connect's detail of Quick Settings: a panel with what is open there by desktop, a check box for each thing, all that opens ticked. A line under each says what becomes of
@@ -301,6 +317,24 @@ the session is locked nothing opens: it waits for the unlock.
 
 `org.grassfield.Shown1` (session bus, `org.grassfield.Shown.p<pid>`, `/org/grassfield/Shown`): `Windows() → s`, a JSON list of `{title, url, page, key}`. Read-only, asked for and never watched, and there only while Connect runs. A window that
 means nothing elsewhere (the Trash, a search, a server) says an empty address; a Glance is not a document that is open.
+
+### A page, from the browser in front
+
+`shell/services/ContinuePage.qml`, CN-25, ADR-0110. No browser says which page it shows, so it is asked as a person would ask it.
+
+- **Where.** "Continue on “Pixel 9”" in the Window menu of a browser (an app whose desktop entry has the category `WebBrowser`), a row for each paired device in reach that may
+  have files. Super+Ctrl+B sends the page to the device the last one went to in this session; before that, to the only device, or to the only phone. Otherwise, and when the last one is away, it says
+  "Choose a device in the Window menu": a page never goes to another device than the one meant. A web app in a window of its own is no browser: it has no address to give.
+- **How.** Once the window has the keyboard (2 s at most), the clipboard's helper is started for this reading (`grassfield-clipboard-helper --address`, docs/specs/clipboard.md "A page's address"). The window then gets Ctrl+L and Ctrl+Insert
+  (copy, as Ctrl+C is; a terminal in a page, which keeps Ctrl+L, would stop what runs in it at Ctrl+C), sent to it alone and by the letters' places on the keyboard (`ResumeLogic.keysRequest`), then, once the address is read or refused, the keys that give the page its keyboard back, and its field too (`ResumeLogic.leaveAddress`): Ctrl+F6 for Chromium and the browsers made from it, Ctrl+F then Esc for Firefox and those made from it (a find bar left open closes), Esc for the others. Esc alone only closes the suggestions of the first two when they are open, and a second one would go to the page when they are not. The clipboard holds again what it held.
+  A row of the menu waits for its menu to be gone. A browser hands each key to its page first, so a busy page leaves the address unselected when the copy is asked for, and nothing is copied: that key alone is sent again after 0.5, 1.3, 2.5 and 4.2 s while no copy comes
+  and the window still has the keyboard (`ResumeLogic.COPY_AGAIN_MS`), and "No page address here" is said after 6 s. The other copies that a busy browser then makes are waited for, 0.8 s at most after each, before the clipboard is given back; after that, what is copied is the person's and stays.
+- **Where it goes.** A phone, or a computer with KDE Connect alone: the engine's "share a link" (`Engine::sharePage`), which its default browser opens. Another Grassfield computer: the notice of CN-14, "Continue “A recipe” from “Atelier”" with Open.
+- **What is said**, on the on-screen display with the phone's symbol: "Sent to “Pixel 9”" once the engine took it; "A private page stays here"; "No page address here" (a page of the browser itself, a file, a word typed in the address
+  field, a page that keeps Ctrl+L for itself); "No web page in front" and "No device to continue on" for the key; "The page was not sent" when the window did not come back in time or something else was copied at that moment. When the engine refuses it, a notice names the device and why.
+- **What is not known here**: whether the page opened. KDE Connect on Android opens it at once when it is in front, else its notification is to be tapped; on an iPhone it must be open.
+- **Never**: a page nobody asked to send, a page of a private window marked as one (Chromium, Firefox and Sanaga mark its copies as a password, and they are not read; a browser that does not cannot be told apart, ADR-0110), an address in the journal, in a file or in a notice. Nothing goes while the session is locked.
+- **From the phone**: Share › KDE Connect › this computer, in the phone's browser. The engine opens the page in the browser chosen here, while the session is unlocked and files are allowed.
 
 ### A phone's files
 

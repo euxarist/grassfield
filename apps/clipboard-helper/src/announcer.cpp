@@ -1,5 +1,7 @@
 #include "announcer.h"
 
+#include <QDeadlineTimer>
+
 #include <algorithm>
 #include <cerrno>
 #include <utility>
@@ -77,11 +79,13 @@ void Announcer::selection(WaylandClipboard::Offer *offer, bool first)
     m_settle.stop();
     // Whatever it is, what was announced before is no longer on the clipboard.
     emitLine({"C"});
+    const bool asked = m_asked.is(offer ? offer->types : QList<QByteArray>(), QDeadlineTimer::current().deadline());
     if (!offer)
         return;
     // An emoji on its way to a window, and the copy it replaced given back (insertion.h): neither is a copy made now, and nothing says
     // any more whether the second one came from a password manager.
-    const bool passing = offer->types.contains(QByteArray(kPassingType));
+    // The copies that follow a kNextPassesType are asked for by Grassfield too (the address of a page).
+    const bool passing = asked || offer->types.contains(QByteArray(kPassingType));
     const Plan p = plan(offer->types, offer->tooMany);
     // `first`: it may have been copied while the session was locked. Files are sent as files, never by a copy.
     if (first || passing || p.refusal != Refusal::None || (p.kind != Kind::Text && p.kind != Kind::Image)) {

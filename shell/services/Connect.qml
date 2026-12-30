@@ -24,6 +24,8 @@ Singleton {
     readonly property bool connected: socket.connected
     // [{id, name, kind, reachable, battery (-1 unknown), charging, can: [ring, clipboard, files, session]}]: the paired devices, connected first
     property var devices: []
+    // [{phone (its Bluetooth address), name}]: the phones a call can be placed with now
+    property var callers: []
     // The compositor's lock state as the announcing helper reads it, while it runs.
     property bool helperLocked: false
     // What is on the clipboard now passed the filters and was copied on this computer.
@@ -77,22 +79,43 @@ Singleton {
 
     // Asks what is open on `id`; `done(error)`: "" once sessionTold came, else why not. Nothing is asked while locked.
     function askSession(id: string, done: var): void {
-        if (SessionState.locked || !root.can(id, "session")) {
+        root.askFor("ask-session", id, "session", {}, done);
+    }
+    function askFor(type: string, id: string, ability: string, more: var, done: var): void {
+        if (SessionState.locked || !root.can(id, ability)) {
             done("unknown");
             return;
         }
         root.seq++;
         root.waiting = Object.assign({}, root.waiting, {[root.seq]: done});
-        root.send(Logic.deviceLine("ask-session", id, root.seq));
+        root.send(Logic.deviceLine(type, id, root.seq, more));
     }
     // Opens these items of the session `session` of `id` here: openAsked for each, when it is there.
     function take(id: string, session: string, items: var): void {
         root.send(Logic.deviceLine("take", id, 0, {id: session, items: items}));
     }
-    // Offers `window` ({app, name, title, pid, url}) to `id`. The service says it when that does not work.
-    function continueOn(id: string, window: var): void {
-        if (!SessionState.locked && root.can(id, "session"))
-            root.send(Logic.deviceLine("continue", id, 0, {window: window}));
+    // Offers `window` ({app, name, title, pid, url}) to `id`. The service says it when that does not work; `done(error)` as above.
+    function continueOn(id: string, window: var, done = error => {}): void {
+        root.askFor("continue", id, "session", {window: window}, done);
+    }
+    // The page `url` for the browser of `id` (ContinuePage.qml).
+    function sendPage(id: string, url: string, done: var): void {
+        root.askFor("page", id, "files", {url: url}, done);
+    }
+    // Who of the phones' contacts goes with the words: `done([{name, number, phone}])`, five at most.
+    function people(words: string, done: var): void {
+        if (SessionState.locked || root.callers.length === 0) {
+            done([]);
+            return;
+        }
+        root.seq++;
+        root.waiting = Object.assign({}, root.waiting, {[root.seq]: found => done(Array.isArray(found) ? found : [])});
+        root.send(Logic.line("people", {words: words, seq: root.seq}));
+    }
+    // `phone` calls `number`, and the call shows in the menu bar. The service says it when it does not take it.
+    function call(phone: string, number: string): void {
+        if (!SessionState.locked)
+            root.send(Logic.callLine(phone, number, 0));
     }
     // What is open here: [{name, windows: [{app, name, title, pid, url}]}], the answer to windowsAsked.
     function tellWindows(id: string, desktops: var): void {
@@ -102,9 +125,9 @@ Singleton {
     // ---- the socket ----
 
     property int seq: 0
-    // {seq: function(error)}: what waits for its answer.
+    // {seq: function(error)}: what waits for its answer (`people` gets the people).
     property var waiting: ({})
-    function answered(seq: int, error: string): void {
+    function answered(seq: int, error: var): void {
         const done = root.waiting[seq];
         if (!done)
             return;
@@ -144,6 +167,12 @@ Singleton {
         switch (msg.type) {
         case "state":
             root.devices = msg.devices;
+            // The same ones again are no change: Search makes its rows from them.
+            if (JSON.stringify(msg.callers) !== JSON.stringify(root.callers))
+                root.callers = msg.callers;
+            break;
+        case "people":
+            root.answered(msg.seq, msg.people);
             break;
         case "ongoing":
             root.activity(msg.msg);
@@ -218,6 +247,7 @@ Singleton {
                 return;
             }
             root.devices = [];
+            root.callers = [];
             root.last = null;
             Object.keys(root.waiting).forEach(seq => root.answered(Number(seq), "failed"));
             root.lost();

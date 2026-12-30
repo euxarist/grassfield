@@ -529,7 +529,7 @@ Scope {
             // The Mist band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
             // (BarHide.bandOnWallpaper); else the appearance's own Mist at the worst case (Appearance.barBand).
             readonly property var bandRange: BarHide.bandOnWallpaper(win.hideMode, win.fullscreen) ? BarTone.rangeOf(win.outputName) : null
-            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName), win.outputName)
+            readonly property var band: Appearance.barBand(bandRange, BarTone.bandDarkOf(win.outputName), win.outputName, Screens.list.length > 1)
             // Without a measured strip (the artwork, a colour, a picture the bar's tone was not measured on) the band is the
             // appearance's bar Mist over the wallpaper under the bar (Backdrop.wallpaperUnder): while the bar keeps its strip
             // nothing else lies behind it, windows open below it or not. It took Appearance's backdrop of the output before, which is
@@ -1663,9 +1663,9 @@ Scope {
                 // raised to keep the text at 4.5:1 over the wallpaper strip; the strip under the bar is what lies behind it.
                 mistClass: "bar"
                 backdropRect: Qt.rect(0, 0, win.width, Tokens.menubarHeight)
-                // The band's tone follows the strip under it (Appearance.mistBand), not the appearance; Reduce Transparency keeps the
-                // appearance's own Opaque Mist. Its alpha: the band's, else the bar class over the wallpaper under the bar. No dew
-                // rim along the screen's top edge; the hairline along the bottom is its edge.
+                // The band is dark in the dark appearance and follows the strip under it in the light one (BarTone.bandDarkOf);
+                // Reduce Transparency keeps the appearance's own Opaque Mist. Its alpha: the band's, else the bar class over the
+                // wallpaper under the bar. No dew rim along the screen's top edge; the hairline along the bottom is its edge.
                 tintAlphaOverride: win.bandAlpha
                 tintColor: win.band ? win.band.tint : Appearance.mistTintOn(win.outputName, Appearance.dark)
                 radius: Tokens.radiusMenuBar

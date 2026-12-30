@@ -171,6 +171,16 @@ TestCase {
         compare(Ongoing.symbolOf("nonsense"), "activity");
     }
 
+    // The menu bar draws the bold twin of a symbol: one that has none leaves an empty place.
+    function test_everyKindHasItsGlyph() {
+        for (const kind of Object.keys(Ongoing.symbols)) {
+            const request = new XMLHttpRequest();
+            request.open("GET", Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/" + Ongoing.symbolOf(kind) + ".svg"), false);
+            request.send();
+            verify(request.responseText.indexOf("<svg") === 0, kind);
+        }
+    }
+
     // The shell's own timers and reminders (docs/specs/notifications.md): beside the applications' activities, never one of them.
     function test_ownActivities() {
         const now = 1700000000000;

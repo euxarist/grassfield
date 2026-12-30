@@ -39,6 +39,8 @@ public:
     QList<QJsonObject> texts{textMessage(1, 1000, "hello", "received")};
     QString number = QStringLiteral("+33612345678");
     bool known = true;
+    // The phone that places its calls, over Bluetooth.
+    QString caller;
     QStringList asked;
 
     void refuse()
@@ -53,7 +55,7 @@ public slots:
         const QJsonObject phone{{QStringLiteral("id"), QStringLiteral("p1")}, {QStringLiteral("name"), QStringLiteral("Pixel 9")}, {QStringLiteral("kind"), QStringLiteral("phone")},
                                 {QStringLiteral("pairing"), QStringLiteral("paired")}, {QStringLiteral("reachable"), reachable},
                                 {QStringLiteral("usable"), usable ? QJsonArray{QStringLiteral("messages")} : QJsonArray()},
-                                {QStringLiteral("allowed"), QJsonObject{{QStringLiteral("messages"), allowed}}}};
+                                {QStringLiteral("allowed"), QJsonObject{{QStringLiteral("messages"), allowed}}}, {QStringLiteral("caller"), caller}};
         const QJsonObject iphone{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Ewa")}, {QStringLiteral("connected"), reachable},
                                  {QStringLiteral("messages"), allowed}};
         return text({{QStringLiteral("version"), 1}, {QStringLiteral("devices"), near ? QJsonArray() : QJsonArray{phone}},
@@ -94,6 +96,7 @@ public slots:
         asked.append(QStringLiteral("write %1 %2").arg(numbers.join(QLatin1Char(',')), words));
         refuse();
     }
+    void Call(const QString &phone, const QString &to) { asked.append(QStringLiteral("call %1 %2").arg(phone, to)); }
     QString MessageFile(const QString &, qlonglong part, const QString &file)
     {
         asked.append(QStringLiteral("file %1 %2").arg(part).arg(file));
@@ -275,6 +278,31 @@ TEST_F(MessagesAppTest, AThreadIsReadAndGrows)
     emit connect.MessagesChanged(QStringLiteral("p2"), 5);
     until([] { return false; }, 200);
     EXPECT_TRUE(connect.asked.isEmpty());
+}
+
+// ADR-0111: whom the conversation is with can be called, with a phone whose calls come here.
+TEST_F(MessagesAppTest, ThePersonOfAConversationCanBeCalled)
+{
+    open();
+    app->openThread(QStringLiteral("5"));
+    ASSERT_TRUE(until([&] { return count() == 1; }));
+    EXPECT_EQ(app->callee(), connect.number);
+    EXPECT_FALSE(app->calls());
+    app->placeCall();
+    connect.caller = QStringLiteral("AA:BB:CC:DD:EE:0F");
+    emit connect.Changed();
+    ASSERT_TRUE(until([&] { return app->calls(); }));
+    connect.asked.clear();
+    app->placeCall();
+    ASSERT_TRUE(until([&] { return !connect.asked.isEmpty(); }));
+    EXPECT_EQ(connect.asked, QStringList{QStringLiteral("call AA:BB:CC:DD:EE:0F +33612345678")});
+    app->compose();
+    EXPECT_EQ(app->callee(), QString());
+    // A company's name, an e-mail address.
+    connect.number = QStringLiteral("BANK24");
+    emit connect.MessagesChanged(QStringLiteral("p1"), -1);
+    app->openThread(QStringLiteral("5"));
+    EXPECT_TRUE(until([&] { return count() == 1 && app->callee().isEmpty(); }));
 }
 
 TEST_F(MessagesAppTest, AnAnswerStaysOnItsWayUntilThePhoneGivesItBack)

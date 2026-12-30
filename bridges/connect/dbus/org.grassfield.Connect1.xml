@@ -49,6 +49,8 @@
     <!-- JSON: [{"name", "number"}], the phone's contacts that can be written to. -->
     <method name="People"><arg name="device" type="s" direction="in"/><arg name="people" type="s" direction="out"/></method>
     <method name="Answer"><arg name="device" type="s" direction="in"/><arg name="thread" type="x" direction="in"/><arg name="text" type="s" direction="in"/></method>
+    <!-- The phone whose Bluetooth address this is (a device's "caller" in State) calls the number, and its sound comes here. -->
+    <method name="Call"><arg name="phone" type="s" direction="in"/><arg name="number" type="s" direction="in"/></method>
     <method name="WriteTo"><arg name="device" type="s" direction="in"/><arg name="numbers" type="as" direction="in"/><arg name="text" type="s" direction="in"/></method>
     <!-- A picture, a film or a sound of a message, by "part" and "file": where it is until the session ends. -->
     <method name="MessageFile"><arg name="device" type="s" direction="in"/><arg name="part" type="x" direction="in"/><arg name="file" type="s" direction="in"/><arg name="path" type="s" direction="out"/></method>

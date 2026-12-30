@@ -91,6 +91,9 @@ function forItem(item, t) {
     case "menu":
         list.push(primary("choose", t.choose));
         break;
+    case "call":
+        list.push(primary("call", t.call));
+        break;
     case "calc":
         list.push(primary("copy", t.copy));
         break;

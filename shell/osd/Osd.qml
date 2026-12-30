@@ -154,6 +154,15 @@ Singleton {
         }
     }
 
+    // A page that went to another device, or why it did not (ContinuePage).
+    Connections {
+        target: ContinuePage
+
+        function onSaid(text: string, symbol: string): void {
+            root.showNotice(text, symbol);
+        }
+    }
+
     // `symbol`: what the words are about.
     property string noticeSymbol: "desktop"
     function showNotice(text: string, symbol = "desktop"): void {

@@ -67,11 +67,15 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   fichiers qui n'ont pas pu être lus ou qui ne sont pas revenus (100 au plus), et où se trouve la fiche de récupération tant qu'elle est encore
   sur cet ordinateur. Les clés sont seulement dans le Coffre.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
-  ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là restent en mémoire et partent avec le téléphone. Connect
-  ouvre des ports aux réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. Un appareil que vous jumelez
-  reçoit le niveau de batterie de votre ordinateur et, sauf si vous le refusez, ce qui est en lecture ; puis, une fois que vous autorisez
-  chacun, ce que vous copiez, le texte des notifications de cet ordinateur et, pour un autre ordinateur Grassfield, les noms de vos bureaux,
-  apps et documents ouverts.
+  et trouver qui appeler quand vous tapez dans la recherche, ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là
+  restent en mémoire et partent avec le téléphone. Un appel lancé d'ici est passé par votre téléphone ; qui vous appelez n'est noté nulle
+  part ici. Connect ouvre des ports aux réseaux privés où vous êtes, et montre le nom de votre ordinateur aux appareils proches. Un appareil
+  que vous jumelez reçoit le niveau de batterie de votre ordinateur et, sauf si vous le refusez, ce qui est en lecture ; puis, une fois que
+  vous autorisez chacun, ce que vous copiez, le texte des notifications de cet ordinateur et, pour un autre ordinateur Grassfield, les noms
+  de vos bureaux, apps et documents ouverts. « Continuer sur » demande au navigateur l'adresse de la page, à ce moment-là seulement, et
+  l'envoie à l'appareil choisi ; elle n'est notée nulle part ici. Un navigateur qui répond trop tard la laisse dans le presse-papiers, comme
+  ce que vous copiez. La page d'une fenêtre privée ne part pas quand le navigateur la dit privée : Chromium, Firefox et Sanaga le font,
+  d'autres non.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 - **Ce que vous avez fait pour la Recherche** : vos propres commandes, liens et remplacements de texte, avec les noms que vous leur avez

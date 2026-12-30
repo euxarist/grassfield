@@ -44,6 +44,10 @@ class MessagesApp : public AppearanceSettings
     Q_PROPERTY(bool more READ more NOTIFY threadChanged)
     // The conversation shown can be answered from here.
     Q_PROPERTY(bool answers READ answers NOTIFY threadChanged)
+    // Whom a call of the conversation shown goes to, "" when it is with several people or has no number, and whether the phone can call from here
+    // (docs/specs/connect.md, ADR-0111).
+    Q_PROPERTY(QString callee READ callee NOTIFY threadChanged)
+    Q_PROPERTY(bool calls READ calls NOTIFY stateChanged)
     // A new message is being written (its recipient, then its messages until the conversation is there).
     Q_PROPERTY(bool composing READ composing NOTIFY threadChanged)
     // The part of a message on its way from the phone, "" for none.
@@ -66,6 +70,8 @@ public:
     QObject *messages() { return &m_messages; }
     bool more() const { return m_more; }
     bool answers() const { return m_answers; }
+    QString callee() const { return m_callee; }
+    bool calls() const;
     bool composing() const { return m_composing; }
     QString fetching() const { return m_fetching; }
 
@@ -88,6 +94,8 @@ public:
     Q_INVOKABLE void openPart(const QString &part, const QString &file);
     Q_INVOKABLE void allow();
     Q_INVOKABLE void openConnectSettings();
+    // The phone calls the person of the conversation shown. The menu bar shows the call, and grassfield-connect says it when it could not be placed.
+    Q_INVOKABLE void placeCall();
     Q_INVOKABLE void copy(const QString &text) const;
 
     // Messages of a conversation, asked at a time.
@@ -153,6 +161,7 @@ private:
     int m_count = kPage;
     bool m_more = false;
     bool m_answers = true;
+    QString m_callee;
     bool m_composing = false;
     // The message just written in New Message: its conversation opens once there is one.
     int m_writing = 0;

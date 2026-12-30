@@ -13,6 +13,8 @@
 //                                      (insertion.h), history on or off. stdout: READY (send the keys), then DONE read | unread |
 //                                      cancelled; or UNSUPPORTED, LOCKED, ERROR <why>. stdin: SENT <window's process> (the keys were sent), CANCEL.
 //                                      It then serves the former copy until another one is made, also once the shell is gone.
+//   grassfield-clipboard-helper --address --display <absolute socket>  lends the clipboard to the copy that a browser makes of its page's
+//                                      address (insertion.h). The same lines, but its end is ADDRESS <address> or DONE private | none | cancelled.
 //   grassfield-clipboard-helper --announce --display <absolute socket>  for Grassfield Connect (announcer.h, ADR-0103 D4): says that
 //                                      something was copied; records nothing. Its lines: S, L and O as below, C (the clipboard
 //                                      changed), P <pid> <kind> <kept or empty> (the approved copy is there, written by that
@@ -246,6 +248,7 @@ int usage()
                          "       grassfield-clipboard-helper --apply-clears --state <dir> [--cleared-at <ms>] [--pinned-cleared-at <ms>]\n"
                          "       grassfield-clipboard-helper --thumbnail <png|jpeg|webp> <max px>\n"
                          "       grassfield-clipboard-helper --insert <glyph> --display <absolute socket>\n"
+                         "       grassfield-clipboard-helper --address --display <absolute socket>\n"
                          "       grassfield-clipboard-helper --announce --display <absolute socket>\n");
     return 2;
 }
@@ -319,6 +322,7 @@ int main(int argc, char **argv)
     bool clearHistory = false;
     bool applyClears = false;
     QByteArray glyph;
+    bool address = false;
     // A clear time: digits only, 0 or more (the settings' milliseconds).
     const auto clearTime = [](const char *text, qint64 *out) {
         const QByteArray value(text);
@@ -346,6 +350,8 @@ int main(int argc, char **argv)
         }
         else if (arg == "--insert" && hasValue && argv[i + 1][0] != '\0')
             glyph = QByteArray(argv[++i]);
+        else if (arg == "--address")
+            address = true;
         else if (arg == "--display" && hasValue)
             options.display = QByteArray(argv[++i]);
         else if (arg == "--state" && hasValue)
@@ -359,8 +365,8 @@ int main(int argc, char **argv)
         else
             return usage();
     }
-    if (!glyph.isEmpty())
-        return options.display.isEmpty() || options.display.at(0) != '/' ? usage() : runInsertion(argc, argv, options.display, glyph);
+    if (address || !glyph.isEmpty())
+        return address && !glyph.isEmpty() ? usage() : options.display.isEmpty() || options.display.at(0) != '/' ? usage() : runInsertion(argc, argv, options.display, glyph);
     if (!options.stateDir.startsWith(QLatin1Char('/')))
         return usage();
     if (clearPinned)

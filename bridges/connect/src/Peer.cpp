@@ -104,6 +104,8 @@ namespace gf::connect {
         return url.isValid() && web && !url.host().isEmpty() && url.userInfo().isEmpty() ? QString::fromLatin1(url.toEncoded()) : QString();
     }
 
+    QString pageAddress(const QString& text) { return text.size() > 4096 ? QString() : webAddress(QString::fromLatin1(QUrl(text, QUrl::TolerantMode).toEncoded())); }
+
     QList<Item> flat(const QList<ItemDesktop>& desktops) {
         QList<Item> out;
         for (const ItemDesktop& desktop : desktops)

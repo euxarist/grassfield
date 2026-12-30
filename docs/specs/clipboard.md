@@ -339,6 +339,17 @@ file), `tests/shell/emoji_insert.sh` (the command chain on stubs), `tests/unit/t
 | Emoji list not available | Liste d’emojis indisponible |
 | Emoji grid · Categories (accessible names) | Grille d’emojis · Catégories |
 
+### A page's address (docs/specs/connect.md CN-25, ADR-0110)
+`grassfield-clipboard-helper --address` is the same loan the other way: the helper puts aside what is copied, as for a glyph (ES-7; 4 s at most), takes the clipboard with nothing in it, and says `READY`. The shell writes `SENT <process>` (`SENT <process> x11` for an X11 window) and sends the browser its keys. The copy that
+follows is the browser's when that process alone wrote it (the compositor, for an X11 window). It is the address when it is text of 4,096 bytes at most, one line that begins with `http://` or `https://`: the end is `ADDRESS <address>`, else `DONE private` (marked as a password: a private window) or `DONE none` (something else, or nothing within 6 s). The former copy is then given back; when there was none, or it was a password's, the clipboard is empty.
+**A copy that another program wrote is the person's, and stays**, as does one that never says who wrote it: the end is `DONE cancelled`, as for one made before the keys left, unless the browser had answered already. Of a copy marked as a password only the mark is asked for, which says who wrote it.
+Known limits: a mark `x-kde-passwordManagerHint` that is empty, as GTK 4 leaves it, or never handed over is taken for the browser's, so a password copied from such an app during the loan is replaced by the former copy; between two X11 programs the compositor writes for both, so another one's copy is taken for the browser's; and what stays is not in the history.
+`AGAIN`: the browser is asked for its copy once more, for none came. `COPIED`: the first one is there, and it need not be asked for again. A busy browser may then make several: the loan goes on, renewed after each, until as many came as were asked for, 0.8 s at most after the last one (0.1 s once none is missing, for one asked for at that very moment); then the answer is said and the former copy given back. **From then on nothing is taken back**: the same address copied by hand is a copy as any other. A browser that makes
+one of them later than that leaves it on the clipboard, as a copy. The data of a copy goes with it when the browser makes the next one: that one is read instead. A read that began before the 6 s are over may end within 3 s more.
+`CANCEL`, or the end of the shell, after the keys: the loan goes on in the same way, and nobody is told, for the browser's copy would take the place of the one given back.
+The loan carries `application/x-grassfield-clipboard-next-passes`: the history and Connect's announcer leave out the copy that follows it, and those that follow that one within 1 s, until the clipboard is lent again or given back (`ClipLogic::Asked`). A browser that never hands over its first copy and makes the next one later than that leaves the address in the history. Another clipboard manager would keep the address, as any copy.
+Tests: `tests/shell/clipboard_helper.sh` section 12b.
+
 ### Known limitations
 - A copy marked as a password is never read, so an insertion leaves the clipboard empty instead of giving it back; the same for a copy its
   application takes more than 1.5 s to hand over.

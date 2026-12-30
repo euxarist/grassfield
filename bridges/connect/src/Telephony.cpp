@@ -225,6 +225,7 @@ namespace gf::connect {
     void Telephony::holdAndAnswer(const QString& gateway, Done done) { act(gateway, kGateway, QStringLiteral("HoldAndAnswer"), {}, done); }
     void Telephony::swap(const QString& gateway, Done done) { act(gateway, kGateway, QStringLiteral("SwapCalls"), {}, done); }
     void Telephony::tone(const QString& gateway, QChar tone, Done done) { act(gateway, kGateway, QStringLiteral("SendTones"), {QString(tone)}, done); }
+    void Telephony::dial(const QString& gateway, const QString& number, Done done) { act(gateway, kGateway, QStringLiteral("Dial"), {number}, done); }
     void Telephony::bringSound(const QString& gateway, Done done) { act(gateway, kTransport, QStringLiteral("Activate"), {}, done); }
 
 } // namespace gf::connect

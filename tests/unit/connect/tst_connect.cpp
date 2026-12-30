@@ -623,6 +623,18 @@ namespace {
         void connects() {
             connected = true;
             added(kRoot, kGateway, gateway());
+            if (two)
+                added(kRoot, kSecond, gateway(QStringLiteral("AA:BB:CC:DD:EE:10")));
+        }
+        void secondLeaves() {
+            QDBusMessage gone = QDBusMessage::createSignal(kRoot, QStringLiteral("org.freedesktop.DBus.ObjectManager"), QStringLiteral("InterfacesRemoved"));
+            gone.setArguments({QVariant::fromValue(QDBusObjectPath(kSecond)), QStringList{QStringLiteral("org.pipewire.Telephony.AudioGateway1")}});
+            m_bus.send(gone);
+        }
+        // It answers what it held (`holds`).
+        void answers() {
+            for (const QDBusMessage& asked : std::exchange(m_held, {}))
+                m_bus.send(asked.createReply());
         }
         // A new call, or one that moves on.
         void call(const QString& number, const QString& state, const QString& name = QStringLiteral("call1")) {
@@ -650,10 +662,13 @@ namespace {
             const QString what = asked.member();
             if (what == QLatin1String("GetManagedObjects")) {
                 Objects objects;
-                if (asked.path() == QLatin1String("/"))
+                if (asked.path() == QLatin1String("/")) {
                     objects[QDBusObjectPath(QStringLiteral("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_0F"))][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), QStringLiteral("AA:BB:CC:DD:EE:0F")},
                                                                                                                              {QStringLiteral("Alias"), QStringLiteral("Pi\u202Exel")}};
-                else if (asked.path() == kRoot && connected)
+                    if (two)
+                        objects[QDBusObjectPath(QStringLiteral("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_10"))][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), QStringLiteral("AA:BB:CC:DD:EE:10")},
+                                                                                                                                 {QStringLiteral("Alias"), QStringLiteral("iPhone")}};
+                } else if (asked.path() == kRoot && connected)
                     objects[QDBusObjectPath(kGateway)] = gateway();
                 else if (asked.path() == kGateway)
                     for (auto it = calls.cbegin(); it != calls.cend(); ++it)
@@ -672,6 +687,10 @@ namespace {
             } else {
                 acts.append((asked.path().section(QLatin1Char('/'), -1) + QLatin1Char(' ') + what + QLatin1Char(' ') + asked.arguments().value(0).toString()).trimmed());
             }
+            if (holds == what) {
+                m_held.append(asked);
+                return true;
+            }
             if (fails.contains(what))
                 return bus.send(asked.createErrorReply(QStringLiteral("org.pipewire.Telephony.Error.Failed"), QString()));
             return bus.send(asked.createReply());
@@ -681,15 +700,16 @@ namespace {
         QSet<QString>              fails;
         QMap<QString, QVariantMap> calls;
         QString                    sound = QStringLiteral("idle"), playing = QStringLiteral("Playing");
-        bool                       connected = false, refuses = false;
+        QString                    holds; // the method that gets no answer until answers()
+        bool                       connected = false, refuses = false, two = false; // `two`: an iPhone is there as well
 
       private:
-        const QString kRoot = QStringLiteral("/org/pipewire/Telephony"), kGateway = kRoot + QStringLiteral("/ag0"), kCall = QStringLiteral("org.pipewire.Telephony.Call1"),
+        const QString kRoot = QStringLiteral("/org/pipewire/Telephony"), kGateway = kRoot + QStringLiteral("/ag0"), kSecond = kRoot + QStringLiteral("/ag1"), kCall = QStringLiteral("org.pipewire.Telephony.Call1"),
                       kTransport = QStringLiteral("org.pipewire.Telephony.AudioGatewayTransport1");
 
         QString    pathOf(const QString& name) const { return kGateway + QLatin1Char('/') + name; }
-        Interfaces gateway() const {
-            return {{QStringLiteral("org.pipewire.Telephony.AudioGateway1"), {{QStringLiteral("Address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}}},
+        Interfaces gateway(const QString& address = QStringLiteral("AA:BB:CC:DD:EE:0F")) const {
+            return {{QStringLiteral("org.pipewire.Telephony.AudioGateway1"), {{QStringLiteral("Address"), address}}},
                     {kTransport, {{QStringLiteral("State"), sound}, {QStringLiteral("RejectSCO"), refuses}}}};
         }
         void added(const QString& from, const QString& path, const Interfaces& interfaces) {
@@ -703,7 +723,8 @@ namespace {
             m_bus.send(signal);
         }
 
-        QDBusConnection m_bus;
+        QDBusConnection     m_bus;
+        QList<QDBusMessage> m_held;
     };
 
     class OnABus : public ::testing::Test {
@@ -1510,12 +1531,25 @@ namespace {
         ASSERT_TRUE(window);
         EXPECT_EQ(window->window.pid, 7);
         EXPECT_EQ(window->window.url, QStringLiteral("file:///a.mkv"));
+        // A page, as a browser's address bar gives it: "|" stays as it is there. Nothing but the web, and no password in it.
+        const auto page = [&id](const QByteArray& url) { return shellRequest("{\"type\":\"page\",\"device\":\"" + id + "\",\"url\":\"" + url + "\"}"); };
+        ASSERT_TRUE(page("https://example.org/a?f=A|B&c=caf%C3%A9#top"));
+        EXPECT_EQ(page("https://example.org/a?f=A|B&c=caf%C3%A9#top")->url, QStringLiteral("https://example.org/a?f=A%7CB&c=caf%C3%A9#top"));
+        EXPECT_EQ(page("http://caf\u00e9.example/")->url, QStringLiteral("http://xn--caf-dma.example/"));
+        for (const QByteArray& bad : {QByteArray("file:///etc/hosts"), QByteArray("javascript:alert(1)"), QByteArray("tel:112"), QByteArray("intent://x#Intent;end"), QByteArray("https://"),
+                                      QByteArray("https://me:secret@example.org/"), QByteArray("grassfield-connect:abc"), QByteArray(""), "https://example.org/" + QByteArray(4100, 'a')})
+            EXPECT_EQ(page(bad)->url, QString()) << bad.left(40).toStdString();
         const auto open = shellRequest(R"({"type":"windows","id":"0123456789abcdef","desktops":[{"name":"Work","windows":[{"app":"a","title":"t","pid":1},{"app":"b"}]},{"name":""}]})");
         ASSERT_TRUE(open);
         ASSERT_EQ(open->desktops.size(), 2);
         EXPECT_EQ(open->desktops.first().windows.size(), 2);
         EXPECT_FALSE(shellRequest(R"({"type":"windows","id":"x","desktops":[]})"));
         const QByteArray desktop = R"({"name":"","windows":[]},)";
+        EXPECT_EQ(shellRequest(R"({"type":"people","seq":4,"words":"ewa m"})")->words, QStringLiteral("ewa m"));
+        const auto placed = shellRequest(R"({"type":"call","seq":5,"phone":"AA:BB:CC:DD:EE:0F","number":"699"})");
+        ASSERT_TRUE(placed);
+        EXPECT_EQ(placed->phone + placed->words, QStringLiteral("AA:BB:CC:DD:EE:0F699"));
+        EXPECT_FALSE(shellRequest("{\"type\":\"call\",\"phone\":\"" + id + R"(","number":"699"})"));
         EXPECT_FALSE(shellRequest(R"({"type":"windows","id":"0123456789abcdef","desktops":[)" + desktop.repeated(kMaxPeerDesktops) + R"({"name":""}]})"));
     }
 
@@ -1758,6 +1792,42 @@ namespace {
         EXPECT_EQ(call(method, {kPhone, QStringList{folder}}), QString());
         ASSERT_TRUE(waitFor([this] { return !server.shown.isEmpty(); }));
         EXPECT_TRUE(QDir(m_dir.path() + QStringLiteral("/cache/outgoing")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty());
+    }
+
+    TEST_F(OnABus, APageGoesToThePhone) {
+        paired();
+        FakeShell shell(m_dir.path() + QStringLiteral("/run/connect.sock"));
+        ASSERT_TRUE(shell.hello());
+        ASSERT_TRUE(unlocked());
+        const auto say = [&shell](int seq) {
+            shell.say("{\"type\":\"page\",\"seq\":" + QByteArray::number(seq) + ",\"device\":\"" + kPhone.toLatin1() + R"(","url":"https://example.org/recette?a=1#haut"})");
+            return shell.last(QStringLiteral("answer"), [seq](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == seq; });
+        };
+        const auto error = [&shell] { return shell.lines.value(QStringLiteral("answer")).value(QLatin1String("error")).toString(); };
+        ASSERT_TRUE(say(1));
+        EXPECT_EQ(error(), QString());
+        ASSERT_EQ(engine->shared.size(), 1);
+        EXPECT_EQ(engine->shared.first(), QStringList{QStringLiteral("https://example.org/recette?a=1#haut")});
+        EXPECT_TRUE(server.shown.isEmpty()); // the shell says that it left
+        // What is no address of a page is answered too, and leaves nothing.
+        shell.say("{\"type\":\"page\",\"seq\":7,\"device\":\"" + kPhone.toLatin1() + R"(","url":"https://me:secret@example.org/"})");
+        ASSERT_TRUE(shell.last(QStringLiteral("answer"), [](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == 7; }));
+        EXPECT_EQ(error(), QStringLiteral("address"));
+        EXPECT_EQ(engine->shared.size(), 1);
+        // The engine does not take it: said, with the phone's name and not the page's.
+        engine->refuse.insert(QStringLiteral("shareUrls"));
+        ASSERT_TRUE(say(2));
+        EXPECT_NE(error(), QString());
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_FALSE(server.shown.first().value(3).toString().contains(QLatin1String("example.org")));
+        EXPECT_FALSE(server.shown.first().value(4).toString().contains(QLatin1String("example.org")));
+        // A phone that may not have files has no page either.
+        engine->refuse.clear();
+        const int before = int(engine->shared.size());
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("files"), false}), QString());
+        ASSERT_TRUE(say(3));
+        EXPECT_EQ(error(), QStringLiteral("unknown"));
+        EXPECT_EQ(engine->shared.size(), before);
     }
 
     TEST_F(OnABus, ATransferIsShownAndCanBeStopped) {
@@ -2345,6 +2415,18 @@ namespace {
         EXPECT_FALSE(phaseOf(QStringLiteral("disconnected")));
     }
 
+    // A call is all that is placed from here: a code that changes the line's settings is not a number.
+    TEST(Calls, OnlyANumberIsCalled) {
+        EXPECT_EQ(dialable(QStringLiteral(" +237 (6) 99-12.34 56 ")), QStringLiteral("+237699123456"));
+        EXPECT_EQ(dialable(QStringLiteral("+44 (0)20 7946 0958")), QStringLiteral("+442079460958"));
+        EXPECT_EQ(dialable(QStringLiteral("030 / 901820")), QStringLiteral("030901820"));
+        EXPECT_EQ(dialable(QStringLiteral("15")), QStringLiteral("15"));
+        EXPECT_EQ(dialable(QStringLiteral("06\u00A012\u202F34\u201156 78")), QStringLiteral("0612345678"));
+        EXPECT_EQ(dialable(QStringLiteral("112")), QStringLiteral("112"));
+        for (const char16_t* bad : {u"", u"7", u"*21*699123456#", u"#31#699123456", u"699123456,1", u"699;ATD112", u"699\r\nATD112", u"Ewa", u"12+34", u"+", u"\u0661\u0662\u0663", u"123456789012345678", u"21", u"+15", u"699 123 456 / 677 000 111"})
+            EXPECT_EQ(dialable(QString::fromUtf16(bad)), QString()) << QString::fromUtf16(bad).toStdString();
+    }
+
     class OnThePhone : public OnABus {
       protected:
         void ready() {
@@ -2515,6 +2597,138 @@ namespace {
         press("answer");
         phone->call(QStringLiteral("112"), QStringLiteral("active"));
         EXPECT_FALSE(waitFor([this] { return !phone->acts.isEmpty() || phone->playing != QStringLiteral("Playing"); }, 300));
+    }
+
+    TEST_F(OnThePhone, ACallIsPlacedFromHere) {
+        ready();
+        phone->acts.clear();
+        EXPECT_TRUE(shell->last(QStringLiteral("state"), [](const QJsonObject& line) {
+            return line.value(QLatin1String("callers")).toArray() == QJsonArray{QJsonObject{{QStringLiteral("phone"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Pixel")}, {QStringLiteral("contacts"), 0}}};
+        }));
+        const auto calls = [this](int seq, const QByteArray& number, const QString& error, const QByteArray& address = "AA:BB:CC:DD:EE:0F") {
+            shell->say("{\"type\":\"call\",\"seq\":" + QByteArray::number(seq) + ",\"phone\":\"" + address + "\",\"number\":\"" + number + "\"}");
+            return shell->last(QStringLiteral("answer"), [&](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == seq && a.value(QLatin1String("error")).toString() == error; });
+        };
+        // Never at a locked session, a code, or with a phone that is not one of these.
+        EXPECT_TRUE(calls(1, "699123456", QStringLiteral("unknown")));
+        shell->say(R"({"type":"lock","locked":false})");
+        EXPECT_TRUE(calls(2, "*21*699123456#", QStringLiteral("unknown")));
+        EXPECT_TRUE(calls(3, "699123456", QStringLiteral("unknown"), "AA:BB:CC:DD:EE:01"));
+        EXPECT_TRUE(phone->acts.isEmpty());
+
+        // The sound comes here with it.
+        EXPECT_TRUE(calls(4, "+237 699 12 34 56", QString()));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial +237699123456")}));
+        // A second click is no other call.
+        EXPECT_TRUE(calls(5, "+237699123456", QString()));
+        EXPECT_TRUE(calls(5, "112", QStringLiteral("busy")));
+        phone->call(QStringLiteral("+237699123456"), QStringLiteral("dialing"));
+        ASSERT_TRUE(shows(QStringLiteral("dialing"), kHere, true));
+        EXPECT_EQ(says("title"), QStringLiteral("+237699123456"));
+        phone->soundIs(QStringLiteral("active"));
+        EXPECT_TRUE(calls(6, "112", QStringLiteral("busy")));
+        phone->call(QStringLiteral("+237699123456"), QStringLiteral("active"));
+        ASSERT_TRUE(shows(QStringLiteral("active"), kHere, true));
+        EXPECT_TRUE(phone->acts.isEmpty());
+        phone->soundIs(QStringLiteral("idle"));
+        phone->ends();
+        EXPECT_TRUE(did({QStringLiteral("refuse")}));
+
+        const auto notices = [this] {
+            QStringList out;
+            for (const QVariantList& notice : std::as_const(server.shown))
+                out.append(notice.value(3).toString() + QLatin1Char(' ') + notice.value(4).toString());
+            return out;
+        };
+        const QString title = QStringLiteral("The call could not be placed "), another = title + QStringLiteral("“Pixel” is in another call.");
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 3; }));
+        EXPECT_EQ(notices(), (QStringList{title + QStringLiteral("“Phone” is not connected."), another, another}));
+        server.shown.clear();
+
+        // One that does not take it is said, and its next sound is not for here.
+        phone->fails.insert(QStringLiteral("Dial"));
+        EXPECT_TRUE(calls(7, "112", QStringLiteral("failed")));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_EQ(server.shown.first().value(3).toString(), QStringLiteral("The call could not be placed"));
+
+        // Somebody calls first: it rings, and nothing of it comes unasked.
+        phone->fails.clear();
+        EXPECT_TRUE(calls(8, "112", QString()));
+        phone->call(QStringLiteral("699000000"), QStringLiteral("incoming"));
+        ASSERT_TRUE(shows(QStringLiteral("ringing"), kRings));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
+        phone->ends();
+
+        // It said yes, and no call came. Asked by an app this time.
+        this->calls->setTimes(100);
+        EXPECT_EQ(call(QStringLiteral("Call"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), QStringLiteral("112")}), QString());
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
+        EXPECT_EQ(call(QStringLiteral("Call"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), QStringLiteral("*#06#")}), QStringLiteral("Unknown"));
+        EXPECT_EQ(state().value(QLatin1String("devices")).toArray().first().toObject().value(QLatin1String("caller")).toString(), QStringLiteral("AA:BB:CC:DD:EE:0F"));
+        // Cut to what a line may hold, it would be another number.
+        shell->say(R"({"type":"call","seq":10,"phone":"AA:BB:CC:DD:EE:0F","number":")" + QByteArray("112").leftJustified(70) + R"("})");
+        EXPECT_FALSE(waitFor([this] { return !phone->acts.isEmpty(); }, 200));
+        // Its calls stay on it: none is placed with it either.
+        EXPECT_EQ(call(QStringLiteral("SetCalls"), {QStringLiteral("AA:BB:CC:DD:EE:0F"), false}), QString());
+        EXPECT_TRUE(shell->last(QStringLiteral("state"), [](const QJsonObject& line) { return line.value(QLatin1String("callers")).toArray().isEmpty(); }));
+        EXPECT_TRUE(calls(9, "112", QStringLiteral("unknown")));
+    }
+
+    // Two phones: each places its own calls, one conversation goes on at a time, and one that leaves before it called is said.
+    TEST_F(OnThePhone, TwoPhonesCarryOneCall) {
+        paired();
+        phone->two = true;
+        phone->here();
+        phone->connects();
+        const QString pixel = QStringLiteral("AA:BB:CC:DD:EE:0F"), iphone = QStringLiteral("AA:BB:CC:DD:EE:10"), title = QStringLiteral("The call could not be placed");
+        ASSERT_TRUE(waitFor([this] { return phone->refuses && calls->callers().size() == 2 && calls->callers().first().name == QStringLiteral("Pixel"); }));
+        // KDE Connect gives no address: this name is neither of theirs, and none is guessed.
+        const auto caller = [this] { return state().value(QLatin1String("devices")).toArray().first().toObject().value(QLatin1String("caller")).toString(); };
+        EXPECT_EQ(caller(), QString());
+        EXPECT_EQ(call(QStringLiteral("SetCalls"), {iphone, false}), QString());
+        EXPECT_EQ(caller(), QString()) << "the one whose calls stay on it is still a phone";
+        EXPECT_EQ(call(QStringLiteral("SetCalls"), {iphone, true}), QString());
+        shell = std::make_unique<FakeShell>(m_dir.path() + QStringLiteral("/run/connect.sock"));
+        ASSERT_TRUE(shell->hello());
+        shell->say(R"({"type":"lock","locked":false})");
+        ASSERT_TRUE(waitFor([this] { return client->unlocked(); }));
+        phone->acts.clear();
+
+        EXPECT_EQ(call(QStringLiteral("Call"), {iphone, QStringLiteral("112")}), QString());
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag1 Dial 112")}));
+        EXPECT_EQ(call(QStringLiteral("Call"), {pixel, QStringLiteral("113")}), QStringLiteral("Failed"));
+        EXPECT_TRUE(phone->acts.isEmpty());
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_EQ(server.shown.first().value(4).toString(), QStringLiteral("“iPhone” is in another call."));
+        phone->secondLeaves();
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_EQ(server.shown.last().value(3).toString() + server.shown.last().value(4).toString(), title + QStringLiteral("“iPhone” did not take it. Use the phone."));
+        EXPECT_EQ(caller(), pixel) << "the only one there is";
+    }
+
+    // A phone that is slow to take a number: given up, it is not asked for another one before it has answered, and its late answer says nothing.
+    TEST_F(OnThePhone, ASlowPhoneIsAskedOnce) {
+        ready();
+        shell->say(R"({"type":"lock","locked":false})");
+        phone->acts.clear();
+        phone->holds = QStringLiteral("Dial");
+        calls->setTimes(100);
+        const auto asks = [this](const QByteArray& number) { shell->say("{\"type\":\"call\",\"seq\":1,\"phone\":\"AA:BB:CC:DD:EE:0F\",\"number\":\"" + number + "\"}"); };
+        asks("112");
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 1; }));
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 112"), QStringLiteral("refuse")}));
+        asks("113");
+        ASSERT_TRUE(waitFor([this] { return server.shown.size() == 2; }));
+        EXPECT_EQ(server.shown.last().value(4).toString(), QStringLiteral("“Pixel” did not take it. Use the phone."));
+        EXPECT_TRUE(phone->acts.isEmpty());
+        phone->holds.clear();
+        phone->answers();
+        EXPECT_FALSE(waitFor([this] { return server.shown.size() > 2 || !phone->acts.isEmpty(); }, 200));
+        calls->setTimes(Calls::kPlacedMs);
+        asks("113");
+        EXPECT_TRUE(did({QStringLiteral("allow"), QStringLiteral("ag0 Dial 113")}));
     }
 
     // Without Bluetooth, the phone's own word is a notification without buttons.

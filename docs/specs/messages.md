@@ -23,6 +23,7 @@ they are answered in their notification (CN-11), or on their maker's page for an
 | MS-8 | **New Message** (Ctrl+N): one recipient, a contact found by name or number, or a typed number, or an e-mail address on an iPhone. When there is a conversation with this number already, it opens instead. Several recipients: only in a conversation that exists; a new group is made on the phone. |
 | MS-9 | **Drafts** stay in their conversation, on their phone, while the window is open, and go with it. Another conversation, another phone or a phone that leaves never shows one that was written elsewhere. |
 | MS-10 | **New messages** arrive as the phone's notifications, answered there (CN-11); the window only follows. |
+| MS-11 | **Call**: a button in the window's bar, and in File, for a conversation with one person who has a number, while the phone's calls come here (`docs/specs/connect.md` CN-26, ADR-0111). The call shows in the menu bar. |
 
 ## The window
 

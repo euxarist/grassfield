@@ -81,7 +81,7 @@ TestCase {
         verify(!testCase.find("messageField").visible);
         if (data.action !== "") {
             state.actionTriggered();
-            compare(testCase.backend.calls, [data.action]);
+            compare(testCase.backend.asked, [data.action]);
         }
         // Neither Ctrl+N nor the button writes to a phone that is not there.
         keyClick(Qt.Key_N, Qt.ControlModifier);
@@ -125,12 +125,12 @@ TestCase {
     function test_return_sends_shift_return_does_not(): void {
         const composer = testCase.win.composer;
         testCase.win.openThread("1", true);
-        testCase.backend.calls = [];
+        testCase.backend.asked = [];
         const send = testCase.find("send");
         keyClick(Qt.Key_Return);
         keyClick(Qt.Key_Space);
         keyClick(Qt.Key_Return);
-        compare(testCase.backend.calls, [], "nothing to say, nothing sent");
+        compare(testCase.backend.asked, [], "nothing to say, nothing sent");
         verify(!send.enabled);
         composer.text = "";
         keyClick(Qt.Key_A);
@@ -139,11 +139,11 @@ TestCase {
         compare(composer.text, "a\nb");
         verify(send.enabled);
         keyClick(Qt.Key_Return);
-        compare(testCase.backend.calls, ["answer a\nb"]);
+        compare(testCase.backend.asked, ["answer a\nb"]);
         compare(composer.text, "");
         composer.text = "c";
         mouseClick(send);
-        compare(testCase.backend.calls, ["answer a\nb", "answer c"]);
+        compare(testCase.backend.asked, ["answer a\nb", "answer c"]);
         verify(composer.editor.activeFocus, "the next one can be typed");
         // Tab leaves the field.
         composer.text = "d";
@@ -166,6 +166,28 @@ TestCase {
         // A new message goes to somebody.
         testCase.win.compose();
         verify(field.visible && !mute.visible);
+    }
+
+    // The person of the conversation, with a phone whose calls come here (ADR-0111).
+    function test_a_call(): void {
+        const button = testCase.find("call");
+        testCase.win.openThread("1", true);
+        testCase.backend.callee = "+33612345678";
+        verify(!button.visible);
+        testCase.backend.calls = true;
+        verify(button.visible);
+        compare(button.accessibleName, "Call " + testCase.backend.title);
+        // The row makes room for it.
+        tryVerify(() => button.mapToItem(null, button.width, 0).x <= testCase.find("compose").mapToItem(null, 0, 0).x);
+        testCase.backend.asked = [];
+        mouseClick(button);
+        compare(testCase.backend.asked, ["call +33612345678"]);
+        // A group, a company's name, a new message: nobody to call.
+        testCase.backend.callee = "";
+        verify(!button.visible);
+        testCase.backend.callee = "+33612345678";
+        testCase.win.compose();
+        verify(!button.visible);
     }
 
     function test_an_iphone_is_near(): void {
@@ -259,10 +281,10 @@ TestCase {
         verify(theirs.Accessible.name.includes("Ana") && theirs.Accessible.description === "text m1");
         // What did not leave.
         verify(failed.Accessible.name.length > own.Accessible.name.length, failed.Accessible.name);
-        testCase.backend.calls = [];
+        testCase.backend.asked = [];
         mouseClick(findChild(failed, "again"));
         mouseClick(findChild(failed, "discard"));
-        compare(testCase.backend.calls, ["again 7", "discard 7"]);
+        compare(testCase.backend.asked, ["again 7", "discard 7"]);
         // On its way: the horizon line, and no button.
         testCase.backend.messages.setProperty(0, "row", testCase.message("p1", {mine: true, state: "sending", pending: 7}));
         verify(findChild(list.itemAtIndex(0), "sending").visible && !findChild(list.itemAtIndex(0), "again").visible);
@@ -297,14 +319,14 @@ TestCase {
         };
         collect(list.itemAtIndex(0));
         compare(parts.length, 2);
-        testCase.backend.calls = [];
+        testCase.backend.asked = [];
         mouseClick(parts[1]);
-        compare(testCase.backend.calls, [], "a file that is no picture stays on the phone");
+        compare(testCase.backend.asked, [], "a file that is no picture stays on the phone");
         mouseClick(parts[0]);
-        compare(testCase.backend.calls, ["part 9 PART"]);
+        compare(testCase.backend.asked, ["part 9 PART"]);
         testCase.backend.fetching = "9";
         mouseClick(parts[0]);
-        compare(testCase.backend.calls.length, 1, "asked once");
+        compare(testCase.backend.asked.length, 1, "asked once");
         verify(parts[0].Accessible.name !== "");
         testCase.backend.failed("It did not come.");
         compare(testCase.find("notice").text, "It did not come.");
@@ -327,7 +349,7 @@ TestCase {
         verify(testCase.win.composer.editor.activeFocus);
         keyClick(Qt.Key_H);
         keyClick(Qt.Key_Return);
-        compare(testCase.backend.calls, ["compose", "write +33 7 34 h"]);
+        compare(testCase.backend.asked, ["compose", "write +33 7 34 h"]);
     }
 
     function test_a_new_message_to_nobody(): void {

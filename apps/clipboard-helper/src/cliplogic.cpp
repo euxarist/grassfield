@@ -6,12 +6,14 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <utility>
 
 namespace ClipLogic
 {
 const char kMarkerType[] = "application/x-grassfield-clipboard-item";
 const char kKeptType[] = "application/x-grassfield-clipboard-kept";
 const char kPassingType[] = "application/x-grassfield-clipboard-passing";
+const char kNextPassesType[] = "application/x-grassfield-clipboard-next-passes";
 
 namespace
 {
@@ -228,9 +230,34 @@ qint64 Plan::cap(const QByteArray &type) const
     return kPlainCap;
 }
 
+bool Asked::is(const QList<QByteArray> &types, qint64 nowMs)
+{
+    // A loan, renewed or not, or its end.
+    if (types.isEmpty() || types.contains(QByteArray(kPassingType))) {
+        m_next = types.contains(QByteArray(kNextPassesType));
+        m_until = 0;
+        return false;
+    }
+    if (std::exchange(m_next, false)) {
+        m_until = nowMs + kAskedMs;
+        return true;
+    }
+    return nowMs < m_until;
+}
+
+bool isSecretType(const QByteArray &type)
+{
+    const QByteArray n = normalizeType(type);
+    return std::any_of(std::begin(kSecretTypes), std::end(kSecretTypes), [&n](const auto &s) { return n == s; });
+}
+
 Plan plan(const QList<QByteArray> &types, bool tooMany)
 {
     Plan p;
+    if (std::any_of(types.cbegin(), types.cend(), isSecretType)) {
+        p.refusal = Refusal::Secret;
+        return p;
+    }
     if (tooMany || types.size() > kMaxTypes) {
         p.refusal = Refusal::TooManyTypes;
         return p;
@@ -240,12 +267,6 @@ Plan plan(const QList<QByteArray> &types, bool tooMany)
         const QByteArray n = normalizeType(t);
         if (!offered.contains(n))
             offered.insert(n, t);
-    }
-    for (const QByteArray &s : kSecretTypes) {
-        if (offered.contains(s)) {
-            p.refusal = Refusal::Secret;
-            return p;
-        }
     }
     p.hasMarker = offered.contains(QByteArray(kMarkerType));
     for (const QByteArray &c : kPlainPriority) {
