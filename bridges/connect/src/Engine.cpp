@@ -212,7 +212,7 @@ namespace gf::connect {
         const Device before = m_devices.value(id);
         Device       now    = before;
         now.id              = id;
-        now.name            = cleanText(properties.value(QStringLiteral("name")).toString(), kNameLength);
+        now.ownName         = cleanText(properties.value(QStringLiteral("name")).toString(), kNameLength);
         now.kind            = kindOf(properties.value(QStringLiteral("type")).toString());
         now.reachable       = properties.value(QStringLiteral("isReachable")).toBool();
         now.pairing         = Pairing(std::clamp(properties.value(QStringLiteral("pairState")).toInt(), 0, 3));
@@ -238,6 +238,7 @@ namespace gf::connect {
         now.granted = m_grants.of(id);
 
         m_devices.insert(id, now);
+        const bool named = nameDevices();
         if (now.pairing == Pairing::Paired && now.reachable)
             readBattery(id);
         // A pairing that ended or never came leaves no choice behind.
@@ -270,8 +271,24 @@ namespace gf::connect {
         }
         if (before.pairing == Pairing::AskedByPeer && now.pairing != Pairing::AskedByPeer)
             emit pairingEnded(id);
-        if (now != before)
+        if (named || now != before)
             emit changed();
+    }
+
+    bool Engine::nameDevices() {
+        bool changed = false;
+        for (Device& device : m_devices) {
+            // A paired one is told from the other paired ones alone: a stranger that takes its name changes nothing to it, and is the one that is marked.
+            QStringList others;
+            for (const Device& other : std::as_const(m_devices)) {
+                if (other.id != device.id && (device.pairing != Pairing::Paired || other.pairing == Pairing::Paired) && other.ownName.compare(device.ownName, Qt::CaseInsensitive) == 0)
+                    others.append(other.id);
+            }
+            const QString name = nameAmong(device.ownName, device.id, others);
+            changed            = changed || name != device.name;
+            device.name        = name;
+        }
+        return changed;
     }
 
     // Says that a device asks to be paired. Not while our own question to it is on its way: that one may be taken for a yes, and the open sheet shows
@@ -306,6 +323,7 @@ namespace gf::connect {
         m_refusedAt.remove(id);
         const Device gone = m_devices.take(id);
         m_askedAt.remove(id);
+        nameDevices();
         if (gone.pairing == Pairing::AskedByPeer)
             emit pairingEnded(id);
     }
@@ -464,6 +482,7 @@ namespace gf::connect {
             if (known && known->pairing == Pairing::Confirming) {
                 m_devices[id].pairing = Pairing::Paired;
                 m_devices[id].code.clear();
+                nameDevices();
                 readBattery(id);
                 applyGrants(id, [](const QString&) {});
                 emit changed();

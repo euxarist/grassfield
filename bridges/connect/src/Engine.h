@@ -151,6 +151,8 @@ namespace gf::connect {
         void take(const QString& id, const QVariantMap& properties);
         void readBattery(const QString& id);
         void drop(const QString& id);
+        // The name each device is shown under, after one came, went, was renamed or was paired. True when one changed.
+        bool nameDevices();
         void announce(const QString& id);
         // Writes `states` through the engine, one plugin after the other.
         void write(const QString& id, const PluginStates& states, const Done& done);
