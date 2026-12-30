@@ -193,8 +193,9 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         }
     }
 
-    // Most of them at once is more often a file that went wrong than a wish. A question that waits still waits when other logins came meanwhile.
-    const bool many = fromFile.size() > kMany && fromFile.size() * 2 > pairs.size();
+    // Most of them at once is more often a file that went wrong than a wish. A question that waits still waits when other logins came meanwhile. (Those that are
+    // on neither side are none that both had.)
+    const bool many = fromFile.size() > kMany && fromFile.size() * 2 > pairs.size() - traces.size() - doubtful.size();
     const bool askFile = gone == Gone::Ask && !fromFile.isEmpty() && (fileAsked || many);
     goneFromFile = askFile ? int(fromFile.size()) : 0;
     for (const QString &item : std::as_const(fromFile)) {
@@ -204,9 +205,10 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         here.fate = askFile ? Here::Wait : here.deleted ? Here::Go : Here::Compare;
     }
     // The Vault does not say what was deleted in it: a login is there or it is not, and one that is made again, or comes from an earlier day, lacks some too.
-    // It is taken for such a one, however few they are, when nothing that was known is in it, when a login is older than it was, or when all that is missing
-    // (two at least) was made after the last change of what is left. And many that are missing are asked about, whichever they are.
-    const bool since = missing.size() > 1 && std::all_of(missing.cbegin(), missing.cend(), [&](qint64 made) { return made > latest; });
+    // It is taken for such a one, however few they are, when nothing that was known is in it, when a login is older than it was, or when two at least of those
+    // that are missing were made after the last change of what is left. (Another one may have been deleted since that keyring came.) And many that are missing
+    // are asked about, whichever they are.
+    const bool since = std::count_if(missing.cbegin(), missing.cend(), [&](qint64 made) { return made > latest; }) > 1;
     const bool other = left == 0 || before || since || missing.size() > kMany;
     if (gone == Gone::Ask && !fromVault.isEmpty() && (vaultAsked || other)) {
         goneFromVault = int(fromVault.size());
