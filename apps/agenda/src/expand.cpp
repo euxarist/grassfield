@@ -478,7 +478,7 @@ private:
         return !Zones::isKnown(m.tzid) ? m.tzid + '\n' + QByteArray::number(m.date.toJulianDay() * kDayMs + m.time.msecsSinceStartOfDay()) : QByteArray::number(key(m));
     }
 
-    // Each time of these lines, not valid when nobody can read it; false once there is no time left.
+    // Each time of these lines, not valid when nobody can read it, but not an empty one, which some programs write; false once there is no time left.
     template<typename Act> bool each(const QList<Line> &lines, const Act &act)
     {
         int left = kMostOfOneEvent * 5;
@@ -517,10 +517,6 @@ private:
         QSet<qint64> done, exceptDays;
         QList<qint64> unsure; // times that are left out, on a clock that is lost
         const auto leave = [&](const Moment &m) {
-            if (!m.isValid()) { // it may be any of them
-                changed = std::numeric_limits<qint64>::min();
-                return;
-            }
             if (!e.start.allDay && !lost && m_zones.isLost(m)) {
                 unsure << m_zones.msOf(m);
                 return;
@@ -534,7 +530,10 @@ private:
                 if (!m_budget->spend())
                     return;
                 const Moment &m = one->instance;
-                leave(m);
+                if (m.isValid())
+                    leave(m);
+                else
+                    changed = std::numeric_limits<qint64>::min(); // it may be any of them
                 if (!one->forTheNextOnes)
                     continue;
                 qint64 away = 366;
@@ -546,7 +545,13 @@ private:
                 }
                 m_away = std::max(m_away, away + lasts(*one) / kDayMs);
             }
-            if (!each(e.except, leave))
+            // One that nobody can read takes nothing away: a date that comes back is better than an event that is missing.
+            const auto except = [&](const Moment &m) {
+                if (!m.isValid())
+                    return m_budget->cut();
+                leave(m);
+            };
+            if (!each(e.except, except))
                 return;
         }
         int count = 0;

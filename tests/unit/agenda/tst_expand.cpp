@@ -724,7 +724,8 @@ TEST(Hours, AreNeverGuessed)
     // Nobody says what the zone is.
     const QByteArray many(201, 'E');
     for (const QByteArray &no : {event(start), none + event(start), eastern("BYMONTH=3;") + event(start), eastern() + none + event(start), none + eastern() + event(start),
-                                 eastern() + eastern().replace("-0500", "-0600") + event(start), eastern().replace("Eastern", many) + event(QByteArray(start).replace("Eastern", many)),
+                                 eastern() + eastern().replace("-0500", "-0600") + event(start),
+                                 eastern().replace("RRULE:FREQ=YEARLY;BYDAY=2SU;BYMONTH=3\r\nEND:DAYLIGHT\r\n", "END:DAYLIGHT\r\nRRULE:FREQ=YEARLY;BYDAY=2SU;BYMONTH=3\r\n") + event(start), eastern().replace("Eastern", many) + event(QByteArray(start).replace("Eastern", many)),
                                  event("DTSTART:20270102T100000-0500\r\n"), event("DTSTART:20270102T150000Z\r\nDTEND;TZID=Eastern:20270102T110000\r\n"), event(start + "RRULE:FREQ=DAILY\r\n"), event(start + "DTEND:20270102T160000Z\r\n")}) {
         EXPECT_EQ(shown(no), QStringList()) << no.constData();
         EXPECT_FALSE(whole) << no.constData();
@@ -890,15 +891,13 @@ TEST(Hours, OfLinesThatNobodyReads)
         EXPECT_EQ(shown(event(start + no) + other), alone) << no;
         EXPECT_FALSE(whole) << no;
     }
-    // Which one it takes the place of, or takes away: it may be any of them, and of no other event.
+    // Which one it takes the place of: it may be any of them, and of no other event.
     for (const char *no : {"garbage", "", "00010101T000000", "20270231T090000Z", "20270103T250000Z"}) {
         const QByteArray moved = "SUMMARY:b\r\nDTSTART:20270103T150000Z\r\nRECURRENCE-ID";
         const QStringList changed{alone.first(), QStringLiteral("03 15:00-15:00 b")};
         EXPECT_EQ(shown(series + event(moved + ":" + no + "\r\n") + other), changed) << no;
         EXPECT_FALSE(whole) << no;
         EXPECT_EQ(shown(event(moved + ":" + no + "\r\n") + series + other), changed) << no;
-        EXPECT_FALSE(whole) << no;
-        EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\nEXDATE:" + (*no ? no : "?") + "\r\n") + other), alone) << no;
         EXPECT_FALSE(whole) << no;
         // Nothing of these days is missing; with the next ones, it may be.
         const QByteArray yearly = event("DTSTART:20270601T090000Z\r\nRRULE:FREQ=YEARLY\r\n");
@@ -908,6 +907,20 @@ TEST(Hours, OfLinesThatNobodyReads)
         EXPECT_FALSE(whole) << no;
     }
     EXPECT_EQ(shown(event("DTSTART:20270103T150000Z\r\nRECURRENCE-ID:?\r\n") + event("DTSTART:20270104T150000Z\r\nRECURRENCE-ID:?\r\n")), (QStringList{QStringLiteral("03 15:00-15:00"), QStringLiteral("04 15:00-15:00")}));
+    // One that is taken away: the others are there, and that one too when nobody can read which it is.
+    for (const char *no : {"garbage", "00010101T000000", "20270231T090000Z", "20270103T250000Z", "?"}) {
+        EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\nEXDATE:" + no + "\r\n")), four) << no;
+        EXPECT_FALSE(whole) << no;
+        EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\nEXDATE:20270103T090000Z," + no + ",20270105T090000Z\r\n")), (QStringList{four.at(0), four.at(2)})) << no;
+        EXPECT_FALSE(whole) << no;
+    }
+    // Nothing is not a time, on whatever clock.
+    for (const char *nothing : {":", ": ", ":,", ": , ", ";TZID=Europe/Paris:", ";TZID=Nowhere: ", ";TZID=:", ";VALUE=DATE:", ";VALUE=DATE: ,"}) {
+        for (const char *name : {"EXDATE", "RDATE"}) {
+            EXPECT_EQ(shown(event(start + "RRULE:FREQ=DAILY\r\n" + name + nothing + "\r\n")), four) << name << nothing;
+            EXPECT_TRUE(whole) << name << nothing;
+        }
+    }
     // A time that is added.
     EXPECT_EQ(shown(event(start + "RDATE:20270103T090000Z,garbage,20270104T090000Z\r\n")), four.mid(0, 3));
     EXPECT_FALSE(whole);

@@ -67,14 +67,15 @@ It runs itself once for each account, with two verbs that nobody else uses: `ref
   near those days, not when the event began. A calendar of 3,000 events takes 0.2 s of processor. Whatever is left out, by any bound, is said in `partial`. The shell then says "Some events could not
   be read." in the day of the Calendar widget and in Your Day, for the whole month asked for, and never that a day is empty.
 - AG15. **An hour is never guessed.** A zone that the computer does not know, and that the text does not describe, describes in two ways, or not as a zone (a part without its `DTSTART`, `TZOFFSETFROM` or
-  `TZOFFSETTO`, a rule with several hours or months, a line that is not understood, no end, a bound of AG12), gives no hour. Nor does a `TZID` that is empty. An event that begins or ends there is left out, with its repetitions, and `partial`
-  says so when it may be of the days asked for. One time of an event costs that time only: a changed one (`RECURRENCE-ID`) whose own hour is not known is left out, and the one it takes the place of is
-  not shown; when the time that is replaced or taken away (`EXDATE`) is not known, the times of the event that it may be are left out, 14 hours before and 12 after, and a changed one whose own hour is
+  `TZOFFSETTO`, a rule with several hours or months, a line that is not understood, a repetition outside its parts, no end, a bound of AG12), gives no hour. Nor does a `TZID` that is empty. An event that begins or
+  ends there is left out, with its repetitions, and `partial` says so when it may be of the days asked for. One time of an event costs that time only: a changed one (`RECURRENCE-ID`) whose own hour is not known is left out, and the one it takes the place of is
+  not shown; when the time that is replaced or taken away (`EXDATE`) is on such a clock, the times of the event that it may be are left out, 14 hours before and 12 after, and a changed one whose own hour is
   known is shown; an added one (`RDATE`) is left out. A whole day needs no zone.
   "This event and the next ones", in the old way of RFC 5545 (`RANGE=THISANDFUTURE`): the changed one is shown, and the next ones are left out, since they are no longer at their old hour. `partial` says so.
 - AG16. **What is damaged costs only itself**, and `partial` says so. An event or a zone that has lost its end, or a part of it, ends where the next one begins: the event is left out, and the zone
   gives no hour. An event whose beginning or end cannot be read is left out too. When it is a changed time, the one that it takes the place of is not shown either. When nobody can read which time of
-  an event is replaced or taken away, it may be any of them: none is shown, except the changed one. When a repetition is not understood (or its last day does not exist, it is longer than 2,048 bytes, or
+  an event is replaced, it may be any of them: none is shown, except the changed one. When nobody can read which one is taken away (`EXDATE`) or added (`RDATE`), the event is shown with its other times:
+  a date that comes back is better than an event that is missing. An empty `EXDATE` or `RDATE`, which some programs write, says nothing, and nothing is missing. When a repetition is not understood (or its last day does not exist, it is longer than 2,048 bytes, or
   four others come before it), the first time is shown and the next ones are not.
 
 ## Settings › Agenda

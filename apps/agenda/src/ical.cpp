@@ -523,6 +523,8 @@ Kept reduce(const QByteArray &text, const QStringList &me, const QDate &today)
             event.damaged = true;
         } else if (where == InEvent && depth == 0) {
             take(&event, line, me);
+        } else if (where == InZone && (line.name == "RRULE" || line.name == "RDATE") && (depth != 1 || part.isEmpty())) {
+            zoneIsOne = false; // nobody says which change of hour comes back then
         } else if (where == InZone && (depth == 0 || (depth == 1 && !part.isEmpty()))) {
             if (line.name == "TZID" && depth == 0)
                 name = zoneName(line.value);

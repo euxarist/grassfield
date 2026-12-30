@@ -46,7 +46,8 @@ Server, no Akonadi, no reader of `.ics` files. People have their calendars at Go
    **An hour is never guessed** (chosen by delegation): a wrong hour is worse than a missing event. When nobody can say what a time zone is, what is on its clock is left out and `partial` says so,
    and nothing takes the clock of this computer or UTC in its place (AG15). The name of a place is used even when the text describes it otherwise: the system's zones are kept up to date, a
    calendar's text may be years old. A name of one word (`EST`) may be a program's own, so what the text says of it comes first, and the computer's zone is not used when that is not understood. The hour in a zone's rule is read.
-   A line that says when, and that cannot be read, is not passed over either: what it leaves unknown is left out (AG16).
+   A line that says when, and that cannot be read, is not passed over either: what it leaves unknown is left out (AG16). One exception: a date to take
+   away that cannot be read does not hide the event, which is shown with all its dates, and `partial` says so. Real meetings that are missing are worse than one date that comes back.
 7. **Little is kept.** Of an event: its title, place, times, repetitions, the person's own answer and the meeting's address. Never its description, the addresses of the
    others, an attachment or an alarm. Seven days back, sixty ahead, and only the calendars that are shown.
 8. **A meeting's address is offered only for known services** (a closed list, `ical.cpp`): anyone can send an invitation, and a button that joins is no place for

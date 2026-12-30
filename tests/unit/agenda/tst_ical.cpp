@@ -253,6 +253,8 @@ TEST(Reduce, WhatIsNotAZoneGoes)
         EXPECT_TRUE(k.text.contains("TZID:Mine\r\nBEGIN:STANDARD")) << yes;
         EXPECT_FALSE(k.cut) << yes;
     }
+    // What else a zone says of itself, and parts that nobody knows, change nothing.
+    EXPECT_TRUE(read("LAST-MODIFIED:20200101T000000Z\r\n" + part("FREQ=YEARLY") + "BEGIN:OTHER\r\nDTSTART:19700101T000000\r\nEND:OTHER\r\nX-LIC-LOCATION:Europe/Paris\r\n").text.contains("TZID:Mine\r\nBEGIN:STANDARD"));
     // Too many parts, too long, rules that no zone has, what is not whole, and what may be read in two ways. The event stays, with the name of its
     // zone: who works it out sees that nobody says what it is.
     const QByteArray whole = part("");
@@ -264,7 +266,8 @@ TEST(Reduce, WhatIsNotAZoneGoes)
                                  part("FREQ=YEARLY;BYMONTH=3;BYDAY=1SU;BYHOUR=24"), part("FREQ=YEARLY;BYMONTH=3;BYDAY=1SU;BYHOUR=2;BYHOUR=3"), part("FREQ=YEARLY;BYMONTH=3,11;BYDAY=1SU"),
                                  part("FREQ=YEARLY;BYMONTH=3;BYDAY=1XX"), part("FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=0"), part("FREQ=YEARLY;UNTIL=20301399"), part("").repeated(51), "BEGIN:STANDARD\r\nDTSTART:19700101T000000\r\n" + offsets + QByteArray("RDATE:19710101T000000\r\n").repeated(800) + "END:STANDARD\r\n", part("FREQ=SECONDLY"),
                                  part("FREQ=DAILY"), part("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30"), part("FREQ=YEARLY;BYDAY=SU"), part("FREQ=YEARLY;BYMONTH=3;BYMONTHDAY=1;BYDAY=2SU"), part("FREQ=YEARLY;BYSETPOS=1;BYMONTH=3"),
-                                 part("FREQ=YEARLY;INTERVAL=100"), part("BYMONTH=3")}) {
+                                 part("FREQ=YEARLY;INTERVAL=100"), part("BYMONTH=3"), whole + "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\n", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\n" + whole, whole + "RDATE:19710101T000000\r\n",
+                                 whole + "BEGIN:OTHER\r\nRRULE:FREQ=YEARLY\r\nEND:OTHER\r\n", with("END:", "BEGIN:OTHER\r\nRDATE:19710101T000000\r\nEND:OTHER\r\nEND:")}) {
         const Kept k = read(no);
         EXPECT_FALSE(k.text.contains("VTIMEZONE")) << no.left(200).constData();
         EXPECT_EQ(k.events, 1);
