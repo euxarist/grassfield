@@ -35,6 +35,7 @@ Daemon::Daemon(const Options &options, const QDBusConnection &systemBus, QObject
 
 void Daemon::start()
 {
+    vault::watch([this] { m_authenticator.vaultGone(); });
     sd_notify(0, "READY=1\nSTATUS=waiting");
     m_link.start();
 }
@@ -89,9 +90,10 @@ Authenticator::Host Daemon::authenticatorHost()
         .keepAlive = [this](std::uint32_t channel, CtapHid::Status status) { m_hid.keepAlive(channel, status); },
         .exists = [](const Authenticator::Query &q, std::function<void(bool)> done) { vault::exists(q.site, q.credential, q.user, std::move(done)); },
         .accounts =
-            [](const std::string &site, std::function<void(std::optional<std::vector<Account>>)> done) {
-                vault::list(site, true, [done = std::move(done)](vault::Found found) {
-                    if (found.items.empty()) {
+            [](const std::string &site, bool mayAsk, std::function<void(std::optional<std::vector<Account>>)> done) {
+                vault::list(site, mayAsk, [mayAsk, done = std::move(done)](vault::Found found) {
+                    // Something that stayed closed is a reason to ask; after that, what can be read is what there is.
+                    if (!found.answered || (found.locked && (!mayAsk || found.items.empty()))) {
                         done(std::nullopt);
                         return;
                     }

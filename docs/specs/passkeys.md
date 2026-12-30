@@ -49,7 +49,8 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 | A sign-in for which nothing is here | nothing | keepalives, until it gives up: it can offer another way meanwhile |
 | "Is this one here?" (`up` false) | nothing | yes, without a signature or a flag of the person; or `NO_CREDENTIALS`, always in a locked session |
 | "Which key?", when a browser finds several | "Use a passkey of this computer?" | the browser goes on with this one |
-| No, a window closed, no proof, a locked session, a Vault that stays closed | | `OPERATION_DENIED` |
+| A sign-in for which something is here, and the Vault stays closed | the Vault's own prompt | keepalives, until it gives up: the same as when nothing is here |
+| No, a window closed, no proof, a locked session, a creation whose Vault stays closed | | `OPERATION_DENIED` |
 | The same request again within two minutes of a no | nothing | `USER_ACTION_TIMEOUT`, at once |
 | Another request during one | nothing | busy |
 | Nobody answers for five minutes | the window goes | `USER_ACTION_TIMEOUT` |
@@ -58,16 +59,20 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 ### The consent and the proof
 - PK14. The window is the permission alert (`docs/specs/system-dialogs.md`, section 2): its delay before an answer counts, no default button, Esc and the window closed say no. It names the site alone on its line, whole, in ASCII, and the account.
 - PK15. Then polkit, each time: the person's password or fingerprint, in the sheet of the session. A system that lets the action through without asking is refused, and the journal says so.
-- PK16. The session must be the active one and unlocked (`Active` and `LockedHint` of logind): before anything is looked for, again when a window had to wait (PK17), and again after the proof. What cannot be read counts as locked.
-  Locked, every request gets the same answer whether something is here for the site or not.
-- PK17. After three questions within ten minutes that did not end in a yes, the next window waits 10 s, then 20, 40, 80 and 120. A yes, or ten minutes, clears it.
+- PK16. The session must be the active one and unlocked (`Active` and `LockedHint` of logind): before anything is looked for, again before each question (PK17), and again after the proof. What cannot be read counts as locked.
+  Locked, every request gets the same answer whether something is here for the site or not: `OPERATION_DENIED` when it comes; when it was locked while a question waited, keepalives until the browser
+  gives up, as when nothing is here.
+- PK17. After three questions within ten minutes that did not end in a yes, the next one waits 10 s, then 20, 40, 80 and 120. A yes, or ten minutes, clears it. A question is a window or the Vault's
+  prompt; refused, closed or given up by the browser, it counts, once for each request and when that request ends.
 - PK18. Text of a site is shown as plain text, on one line, 64 characters, without control, invisible or direction characters; the letters and signs that are drawn as nothing (the fillers of
   Hangul, the empty Braille pattern) count as spaces (`shown.cpp`).
 
 ### The Vault
 - PK19. One item for each passkey: schema `org.grassfield.Passkey`; attributes `rpId`, `credential`, `user` (base64url); label "site (account)". The secret has two lines: the private key (PKCS#8, base64url), then JSON with the site, the
   identifiers, the names, the person's own name for it and the date. A secret that does not read so is no passkey.
-- PK20. A sign-in may ask to unlock the Vault; a list never does. A call to the Vault is never cancelled: the answer that comes too late is dropped, and a passkey that was saved too late is removed.
+- PK20. A sign-in, or a creation whose passkey is here, may ask to unlock the Vault: in its turn (PK17), in an open session (PK16), and never while another call to the Vault may still have its prompt
+  on the screen, even one of a request that is over. A list never asks. A call to the Vault is never cancelled: the answer that comes too late is dropped, and a passkey that was saved too late is
+  removed. When the Secret Service goes, its prompt goes too, and the next request may ask again.
 - PK21. Private keys are in memory for one signature, in buffers that are wiped, the ones they pass through too; the process has no core file and no other program of the person can read its memory (`PR_SET_DUMPABLE`). None is ever printed, logged or
   shown. This holds for `--rename` too, which writes the whole secret again with the key in it; the service alone is kept out of the swap (`MemorySwapMax=0`), as a command of a terminal has no such limit.
 - PK22. The answer to a probe given up, or of a channel that began again, goes nowhere: a channel never gets the answer of an earlier request. "Nothing here" is remembered for 64 channels, as many as there are.

@@ -236,4 +236,13 @@ void remove(const Bytes &credential, std::function<void(bool)> done)
         new Answer(std::move(done)));
 }
 
+void watch(std::function<void()> gone)
+{
+    using Gone = std::function<void()>;
+    g_bus_watch_name(
+        G_BUS_TYPE_SESSION, "org.freedesktop.secrets", G_BUS_NAME_WATCHER_FLAGS_NONE, nullptr,
+        [](GDBusConnection *, const gchar *, gpointer data) { (*static_cast<Gone *>(data))(); }, new Gone(std::move(gone)),
+        [](gpointer data) { delete static_cast<Gone *>(data); });
+}
+
 } // namespace grassfield::passkeys::vault

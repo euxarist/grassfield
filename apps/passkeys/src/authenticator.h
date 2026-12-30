@@ -11,6 +11,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -66,8 +67,8 @@ public:
         std::function<void(std::uint32_t channel, CtapHid::Status status)> keepAlive;
 
         std::function<void(const Query &query, std::function<void(bool found)>)> exists;
-        // The accounts of a site, the newest first; the Vault may ask to be unlocked. Nothing: it stayed closed.
-        std::function<void(const std::string &site, std::function<void(std::optional<std::vector<Account>>)>)> accounts;
+        // The accounts of a site, the newest first. Nothing: the Vault is closed, or stayed so when it was let ask (`mayAsk`) to be unlocked.
+        std::function<void(const std::string &site, bool mayAsk, std::function<void(std::optional<std::vector<Account>>)>)> accounts;
         std::function<void(const std::string &site, const Bytes &credential, std::function<void(SecretBytes key)>)> key;
         std::function<void(const std::string &site, const Account &account, SecretBytes key, std::function<void(bool saved)>)> save;
         std::function<void(const Bytes &credential)> remove;
@@ -90,7 +91,7 @@ public:
     static constexpr std::uint64_t kPatienceMs = 5 * 60 * 1000;
     // The same request sent again after a refusal is refused again without a window.
     static constexpr std::uint64_t kRefusalMs = 2 * 60 * 1000;
-    // Windows that led to nothing: so many come at once, then each one waits longer.
+    // Questions that led to nothing, our window's and the Vault's: so many come at once, then each one waits longer.
     static constexpr int kFreeFailures = 3;
     static constexpr std::uint64_t kFirstDelayMs = 10 * 1000;
     static constexpr std::uint64_t kLongestDelayMs = 2 * 60 * 1000;
@@ -105,6 +106,8 @@ public:
     bool busy() const { return m_current.has_value(); }
     // Nobody has the device open any more: whatever was asked is over.
     void reset();
+    // The Vault's service went, and its prompt with it: what it was asked is never answered.
+    void vaultGone() { m_unlocking = std::make_shared<int>(0); }
 
     static const std::array<std::uint8_t, 16> &aaguid();
     // A name of a site as WebAuthn has them: a domain in its ASCII form (a name in another script reads xn--…, so it never passes for another).
@@ -119,12 +122,13 @@ private:
         std::uint64_t since = 0;
         Bytes digest;
         Phase phase = Phase::Working;
-        bool shown = false;
+        bool shown = false; // there is a window or a proof to take back
+        bool asked = false; // the person was asked something: a failure when the request ends without a yes
         std::string site;
         Bytes clientDataHash;
         bool listed = false; // the browser named the passkeys it takes
-        Question question;
-        std::function<void(std::optional<std::size_t>)> decided;
+        std::function<void()> then; // Paced: what comes with its turn
+        bool unlocks = false; // and that is the Vault's prompt
     };
 
     void getInfo(std::uint32_t channel);
@@ -137,14 +141,20 @@ private:
     // The first of `ids` that is here, from `at` on.
     void findAny(const std::string &site, std::vector<Bytes> ids, std::size_t at, std::function<void(std::optional<Bytes>)> done);
     void whenOpen(std::function<void()> then);
+    // What asks the person waits for its turn: the pace, one unlocking prompt at a time, and a session that is open. Locked by then: silence.
+    void inTurn(bool unlocks, std::function<void()> then);
+    void takeTurn();
     void ask(Question question, std::function<void(std::optional<std::size_t>)> decided);
-    void show();
+    // The accounts of the site, none when the Vault stays closed.
+    void withAccounts(std::function<void(std::vector<Account>)> then);
     void prove(std::function<void()> then);
     void alreadyHere(const Bytes &credential);
     void create(Account account, bool replaces);
     void sign(const Account &account);
 
     void refuse();
+    // As a key that nobody touches, until the browser gives up.
+    void silence();
     void finish(Ctap status, ByteView body = {});
     void reply(std::uint32_t channel, Ctap status, ByteView body = {});
     void failed();
@@ -160,12 +170,25 @@ private:
         };
     }
 
+    // The answer of a call that may bring the Vault's prompt. It is never cancelled and outlives a request given up: no request brings another
+    // one until it is answered. (What the person has just proved does not wait.)
+    template<typename F>
+    auto unlocking(F f)
+    {
+        ++*m_unlocking;
+        return [unlocking = m_unlocking, f = std::move(f)](auto &&...args) mutable {
+            --*unlocking;
+            f(std::forward<decltype(args)>(args)...);
+        };
+    }
+
     Host m_host;
     std::optional<Current> m_current;
     std::uint64_t m_serial = 0;
     std::map<std::uint32_t, std::uint64_t> m_probes; // "is this one here?", a channel's own: gone once answered or given up
     Bytes m_refused; // the digest of the last request refused
     std::uint64_t m_refusedAt = 0;
+    std::shared_ptr<int> m_unlocking = std::make_shared<int>(0); // calls that may have the Vault's prompt on the screen, of this request or of one given up
     int m_failures = 0;
     std::uint64_t m_failedAt = 0;
     std::deque<std::uint32_t> m_unknown; // channels whose last question was for passkeys that are not here; no more than there are channels

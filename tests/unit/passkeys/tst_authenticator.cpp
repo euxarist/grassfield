@@ -39,7 +39,11 @@ struct World {
     int keptAlive = 0;
     CtapHid::Status lastStatus = CtapHid::Status::Processing;
     bool open = true;
-    bool vaultOpens = true;
+    bool vaultClosed = false;
+    bool vaultOpens = true; // when it is let ask
+    bool holdUnlock = false;
+    int unlocks = 0; // prompts of the Vault
+    std::vector<std::function<void(bool)>> prompts; // the ones that nobody answered yet
     bool saves = true;
     int vaultOpened = 0;
     int searches = 0;
@@ -86,15 +90,25 @@ struct World {
                         done(found);
                 },
             .accounts =
-                [this](const std::string &site, std::function<void(std::optional<std::vector<Account>>)> done) {
+                [this](const std::string &site, bool mayAsk, std::function<void(std::optional<std::vector<Account>>)> done) {
                     ++vaultOpened;
-                    if (!vaultOpens)
-                        return done(std::nullopt);
-                    std::vector<Account> all;
-                    for (const Stored &s : vault)
-                        if (s.site == site)
-                            all.push_back(s.account);
-                    done(std::move(all));
+                    const auto answer = [this, site, done](bool opens) {
+                        vaultClosed = vaultClosed && !opens;
+                        if (vaultClosed)
+                            return done(std::nullopt);
+                        std::vector<Account> all;
+                        for (const Stored &s : vault)
+                            if (s.site == site)
+                                all.push_back(s.account);
+                        done(std::move(all));
+                    };
+                    if (!vaultClosed || !mayAsk)
+                        return answer(false);
+                    ++unlocks;
+                    if (holdUnlock)
+                        prompts.push_back(answer);
+                    else
+                        answer(vaultOpens);
                 },
             .key =
                 [this](const std::string &site, const Bytes &credential, std::function<void(SecretBytes)> done) {
@@ -528,8 +542,10 @@ TEST(Authenticator, SaysWhoseIsThePasskeyThatExists)
     w.click();
     EXPECT_EQ(w.last().status, Ctap::CredentialExcluded);
     const std::size_t asked = w.questions.size();
+    w.vaultClosed = true;
     w.vaultOpens = false;
     w.key.request(1, Create{.user = {5}, .excluded = {r.credential}}.wire());
+    EXPECT_EQ(w.unlocks, 1);
     EXPECT_EQ(w.last().status, Ctap::OperationDenied) << "nobody could read whose it is";
     EXPECT_EQ(w.questions.size(), asked);
 }
@@ -636,14 +652,153 @@ TEST(Authenticator, APasskeyThatNobodyWaitsForIsNotLeftBehind)
     EXPECT_TRUE(w.answers.empty());
 }
 
-TEST(Authenticator, AVaultThatStaysClosedSignsNothing)
+// The person has not read which site asks: it hears no more, and no sooner, than when nothing is here.
+TEST(Authenticator, AVaultThatStaysClosedSignsNothingAndSaysNothing)
+{
+    World w;
+    const Registered r = make(w);
+    w.vaultClosed = true;
+    w.vaultOpens = false;
+    std::uint8_t n = 0;
+    for (const std::string site : {"example.org", "nothing.example"})
+        for (const bool listed : {false, true}) {
+            w.key.request(1, Sign{.site = site, .allowed = listed ? std::vector<Bytes>{r.credential} : std::vector<Bytes>{}, .hash = Bytes(32, ++n)}.wire());
+            EXPECT_TRUE(w.key.busy()) << site;
+            w.wait(Authenticator::kPatienceMs - 100);
+            EXPECT_TRUE(w.answers.empty()) << site << " hears something";
+            EXPECT_EQ(w.lastStatus, CtapHid::Status::WaitingForPerson);
+            w.wait(100);
+            EXPECT_EQ(w.last().status, Ctap::ActionTimeout) << site;
+        }
+    EXPECT_EQ(w.unlocks, 2) << "only for the site that has one here";
+    EXPECT_EQ(w.questions.size(), 1u);
+    EXPECT_EQ(w.keysRead, 0);
+    // Opened when it asks, it goes on, and what is open is not asked for again.
+    w.vaultOpens = true;
+    w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+    w.click();
+    w.prove();
+    EXPECT_EQ(w.last().status, Ctap::Ok);
+    w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+    EXPECT_EQ(w.questions.size(), 3u);
+    EXPECT_EQ(w.unlocks, 3);
+}
+
+// The Vault's prompt is a question like the window: refused or given up, it counts, and the next one waits.
+TEST(Authenticator, TheVaultIsNotAskedToOpenAgainAndAgain)
+{
+    for (const bool creates : {false, true})
+        for (const bool givesUp : {false, true}) {
+            World w;
+            const Registered r = make(w);
+            w.vaultClosed = true;
+            w.vaultOpens = false;
+            w.holdUnlock = givesUp;
+            const auto ask = [&](std::uint8_t n) {
+                w.key.request(1, creates ? Create{.user = {n}, .excluded = {r.credential}, .hash = Bytes(32, n)}.wire() : Sign{.hash = Bytes(32, n)}.wire());
+            };
+            std::uint8_t n = 0;
+            for (int i = 0; i < 30; ++i) {
+                ask(++n);
+                w.key.cancel(1);
+                // The prompt outlives the request that wanted it; the person closes it then.
+                for (const auto &prompt : std::exchange(w.prompts, {}))
+                    prompt(false);
+            }
+            EXPECT_EQ(w.unlocks, Authenticator::kFreeFailures) << creates << givesUp;
+            EXPECT_EQ(w.questions.size(), 1u);
+            // The pace is the windows' own.
+            ask(++n);
+            w.wait(Authenticator::kFirstDelayMs - 100);
+            EXPECT_EQ(w.unlocks, Authenticator::kFreeFailures) << creates << givesUp;
+            w.wait(100);
+            EXPECT_EQ(w.unlocks, Authenticator::kFreeFailures + 1) << creates << givesUp;
+        }
+}
+
+TEST(Authenticator, TheVaultIsNotAskedToOpenBehindTheLock)
 {
     World w;
     make(w);
+    w.vaultClosed = true;
     w.vaultOpens = false;
+    std::uint8_t n = 0;
+    for (int i = 0; i < Authenticator::kFreeFailures; ++i) {
+        w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+        w.key.cancel(1);
+    }
+    w.answers.clear();
+    w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
+    w.open = false;
+    w.wait(Authenticator::kFirstDelayMs);
+    EXPECT_EQ(w.unlocks, Authenticator::kFreeFailures);
+    EXPECT_TRUE(w.answers.empty());
+    EXPECT_TRUE(w.key.busy());
+}
+
+// A passkey that is being kept may have the prompt too.
+TEST(Authenticator, ASavingVaultIsNotAskedToOpen)
+{
+    World w;
+    make(w);
+    w.holdSave = true;
+    w.key.request(1, Create{.user = {5}}.wire());
+    w.click();
+    w.prove();
+    w.key.cancel(1);
+    w.answers.clear();
+    w.vaultClosed = true;
     w.key.request(1, Sign{}.wire());
-    EXPECT_EQ(w.last().status, Ctap::OperationDenied);
+    w.wait(1000);
+    EXPECT_EQ(w.unlocks, 0);
+    w.saving(false);
+    w.wait(100);
+    EXPECT_EQ(w.unlocks, 1);
+    w.click();
+    w.prove();
+    EXPECT_EQ(w.last().status, Ctap::Ok);
+    EXPECT_EQ(w.vault.size(), 1u);
+}
+
+TEST(Authenticator, OnePromptOfTheVaultAtATime)
+{
+    World w;
+    make(w);
+    w.vaultClosed = true;
+    w.holdUnlock = true;
+    const Bytes request = Sign{}.wire();
+    for (int i = 0; i < 30; ++i) {
+        w.key.request(1, request);
+        w.now += Authenticator::kForgetFailuresMs; // the pace has nothing to do with it
+        w.key.cancel(1);
+        w.answers.clear();
+    }
+    EXPECT_EQ(w.unlocks, 1);
+    w.key.request(1, request);
+    w.wait(1000);
+    EXPECT_EQ(w.unlocks, 1) << "it is still there, for a request that is over";
+    // The Vault's service went, and its prompt with it; an answer of it says nothing of the next one.
+    w.key.vaultGone();
+    w.wait(100);
+    ASSERT_EQ(w.prompts.size(), 2u);
+    std::exchange(w.prompts, {w.prompts[1]})[0](false);
+    w.key.cancel(1);
+    w.answers.clear();
+    w.key.request(1, request);
+    w.wait(1000);
+    EXPECT_EQ(w.unlocks, 2);
+    // Opened after all: the one that waits needs no prompt of its own, and the late answer is nobody's.
+    ASSERT_EQ(w.prompts.size(), 1u);
+    w.holdUnlock = false;
+    std::exchange(w.prompts, {})[0](true);
+    EXPECT_TRUE(w.answers.empty());
     EXPECT_EQ(w.questions.size(), 1u);
+    w.wait(100);
+    EXPECT_EQ(w.questions.size(), 2u);
+    EXPECT_EQ(w.unlocks, 2);
+    w.click();
+    w.prove();
+    EXPECT_EQ(w.last().status, Ctap::Ok);
 }
 
 TEST(Authenticator, OneRequestAtATime)
@@ -743,9 +898,15 @@ TEST(Authenticator, AWindowThatHadToWaitNeedsAnOpenSessionToo)
     w.open = false;
     w.wait(Authenticator::kFirstDelayMs);
     EXPECT_TRUE(w.questions.empty()) << "locked meanwhile: no window";
-    EXPECT_EQ(w.last().status, Ctap::OperationDenied);
-    EXPECT_FALSE(w.key.busy());
+    EXPECT_TRUE(w.answers.empty()) << "and no word: a site that has nothing here gets none either";
+    w.wait(1000);
+    EXPECT_TRUE(w.answers.empty());
+    EXPECT_EQ(w.lastStatus, CtapHid::Status::WaitingForPerson);
     w.open = true;
+    w.wait(1000);
+    EXPECT_TRUE(w.questions.empty()) << "it stays so";
+    w.key.cancel(1);
+    EXPECT_EQ(w.last().status, Ctap::Cancelled);
     w.now += Authenticator::kForgetFailuresMs;
     refuseAll();
     w.key.request(1, Sign{.hash = Bytes(32, ++n)}.wire());
