@@ -253,6 +253,8 @@ public:
     // Windows › Edit Layouts… (docs/specs/tiling.md TL37): the shell opens the Layout Editor on the active display (`layouts edit`).
     // finished(tag, true, "ok") when it did; "locked" or "unavailable" when it did not, and finished(tag, false, ...) without a shell.
     Q_INVOKABLE void askShellForLayoutEditor(const QString &tag);
+    // The shell's panel of the phone's camera (docs/specs/phone-camera.md). `use`: "camera" or "documents".
+    Q_INVOKABLE void askShellForPhoneCamera(const QString &use, const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
