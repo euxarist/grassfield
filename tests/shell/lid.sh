@@ -107,6 +107,35 @@ desc="lid open with an external display: nothing to do"
 reset; setup open connected; lid reconcile
 check bash -c '! grep -q hyprctl "$1/calls.log"' _ "$tmp"
 
+# Stability audit of 2026-12-30, ST-L13: without XDG_RUNTIME_DIR the marker, the lock file and the stamp were kept in /tmp under
+# names anyone could guess. They are now in a directory of the account alone, and a marker that is a link names nothing.
+lid_bare() { # as lid, with no runtime directory: the fallback, under $tmp/t for /tmp
+  env -u GRASSFIELD_SESSION -u XDG_RUNTIME_DIR GRASSFIELD_DEV=1 GRASSFIELD_LID_SETTLE=0 TMPDIR=$tmp/t \
+  FAKE_DIR=$tmp PATH="$tmp/bin:$PATH" GRASSFIELD_LID_PROC=$tmp/proc GRASSFIELD_DRM=$tmp/drm \
+    GRASSFIELD_LID_USE=/nonexistent GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
+}
+own=$tmp/t/grassfield-lid-$(id -u)
+desc="ST-L13: with no runtime directory, a marker left under the guessable name in the temporary folder is neither read nor removed, and no file of ours is made beside it"
+rm -rf "$tmp/t"; mkdir -p "$tmp/t"; printf 'eDP-1\n' >"$tmp/t/grassfield-lid-internal-off"
+reset; setup open disconnected; lid_bare reconcile
+check bash -c '! grep -q hyprctl "$1/calls.log" && [[ $(cat "$1/t/grassfield-lid-internal-off") == eDP-1 && $(ls "$1/t" | grep -cv "^grassfield-lid-[0-9]*$") == 1 ]]' _ "$tmp"
+desc="ST-L13: with no runtime directory the state is kept in a directory of the account alone (0700), and clamshell mode works from it"
+reset; setup closed connected; lid_bare closed; setup closed disconnected; lid_bare reconcile
+check bash -c '[[ $(stat -c "%a %U" "$3") == "700 $(id -un)" ]] && grep -qxF "$2" "$1/calls.log" && grep -q "disabled = false" "$1/calls.log" && [ ! -e "$3/grassfield-lid-internal-off" ]' _ "$tmp" "$off_line" "$own"
+desc="ST-L13: a directory under that name that is not closed to the others (someone else made it first) is not used: nothing is written there, and the lid still asks for the lock"
+rm -rf "$tmp/t"; mkdir -p "$own"; chmod 777 "$own"
+reset; setup closed connected; lid_bare closed
+check bash -c 'grep -qx lock "$1/calls.log" && [[ -z $(ls -A "$2") ]]' _ "$tmp" "$own"
+desc="ST-L13: the same for a link under that name"
+rm -rf "$tmp/t"; mkdir -p "$tmp/t" "$tmp/elsewhere"; chmod 700 "$tmp/elsewhere"; ln -s "$tmp/elsewhere" "$own"
+reset; setup closed connected; lid_bare closed
+check bash -c 'grep -qx lock "$1/calls.log" && [[ -z $(ls -A "$1/elsewhere") ]]' _ "$tmp"
+desc="ST-L13: a marker that is a link names no panel (the panel is not switched on from it)"
+rm -rf "$tmp/t" "$tmp/elsewhere"; printf 'eDP-1\n' >"$tmp/marker-target"; ln -s "$tmp/marker-target" "$tmp/run/grassfield-lid-internal-off"
+reset; setup open disconnected; lid reconcile
+check bash -c '! grep -q hyprctl "$1/calls.log" && [[ $(cat "$1/marker-target") == eDP-1 ]]' _ "$tmp"
+rm -f "$tmp/run/grassfield-lid-internal-off" "$tmp/marker-target"
+
 desc="a marker that names no panel is removed and names nothing to Hyprland"
 reset; printf 'x"); os.exit(1) --\n' >"$tmp/run/grassfield-lid-internal-off"; lid reconcile
 check bash -c '! grep -q hyprctl "$1/calls.log" && [ ! -e "$1/run/grassfield-lid-internal-off" ]' _ "$tmp"

@@ -42,7 +42,11 @@
 # it a stray value is ignored: the lid always asks the installed shell, falls back to the installed stand-in and reads the
 # real lid and display state, so the session environment cannot redirect or drop the lock request (follow-up of the
 # re-review of bf9e280; a fake "external display connected" would have skipped the fallback). XDG_RUNTIME_DIR holds the
-# marker, the lock file and the stamp of the last reconcile.
+# marker, the lock file and the stamp of the last reconcile. Without that variable they were kept in /tmp under names anyone
+# could guess (stability audit of 2026-12-30, ST-L13: another account could leave a marker there, or a link where the lock
+# file is made). They are then in a directory of this account alone, <TMPDIR or /tmp>/grassfield-lid-<uid>, made 0700 here
+# and used only if it is a real directory of the user's with that mode; else nothing is kept, and the lid still asks for
+# the lock. A marker that is a link, or not the user's, names nothing.
 
 set -u
 # The lock request must not be defeatable by the session's environment: a stray QS_MANIFEST or QS_CONFIG_NAME made
@@ -52,7 +56,14 @@ unset QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST
 
 LID_PROC=/proc/acpi/button/lid
 DRM=/sys/class/drm
-RUNTIME=${XDG_RUNTIME_DIR:-/tmp}
+RUNTIME=${XDG_RUNTIME_DIR:-}
+if [[ -z $RUNTIME ]]; then
+  RUNTIME=${TMPDIR:-/tmp}/grassfield-lid-$(id -u)
+  mkdir -m 700 "$RUNTIME" 2>/dev/null
+  if [[ ! -d $RUNTIME || -L $RUNTIME || ! -O $RUNTIME || $(stat -c %a "$RUNTIME" 2>/dev/null) != 700 ]]; then
+    RUNTIME=/nonexistent/grassfield-lid
+  fi
+fi
 MARKER=$RUNTIME/grassfield-lid-internal-off
 LOCKFILE=$RUNTIME/grassfield-lid.lock
 STAMP=$RUNTIME/grassfield-lid.last
@@ -141,7 +152,7 @@ external_connected() {
 # The panel the marker names, when it names one (anything else in the file names nothing).
 marked_panel() {
   local name
-  [[ -r $MARKER ]] || return 1
+  [[ -f $MARKER && ! -L $MARKER && -O $MARKER && -r $MARKER ]] || return 1
   name=$(head -c 64 "$MARKER" 2>/dev/null | head -n 1)
   [[ $name =~ ^(eDP|LVDS|DSI)-[0-9A-Za-z]+$ ]] || return 1
   printf '%s\n' "$name"

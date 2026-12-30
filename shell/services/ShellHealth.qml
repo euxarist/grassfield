@@ -21,12 +21,21 @@ import "ProcessHealth.js" as Health
 // for 80 s (120 s on a loaded machine); before, it asked a `qs ipc` question every 30 s (16 processes and 46 ms of CPU each
 // time). A QML Timer: one that frames stretch (the animation clock of the threaded render loop) still beats every few
 // seconds, far inside the probe's bound. Never in a dev session: nothing of a nested shell may reach the session's probe.
+//
+// A beat that cannot be written (stability audit of 2026-12-30, ST-C02: with the runtime folder full the write failed, the
+// probe read a stopped beat and killed a shell that worked). Each beat is a new file renamed over the old one, which needs
+// room for a file. When that fails the shell says so once in the journal, drops what this service keeps in that folder
+// (its health record, not written again meanwhile) and writes the beat over the file that is there, which needs none; a new
+// file is tried again every minute, and the first that works ends it. The probe, for its part, kills nothing while the
+// folder takes no file (packaging/bin/grassfield-shell-watchdog).
 Singleton {
     id: root
 
     readonly property string recordPath: Health.recordPath(Quickshell.env("XDG_RUNTIME_DIR"))
     readonly property string beatPath: Mode.session ? Health.beatPath(Quickshell.env("XDG_RUNTIME_DIR")) : ""
     property int beats: 0
+    // The last beat could not be written as a new file: beats are written in place (ST-C02).
+    property bool noRoom: false
     // The last sample (ProcessHealth.parse), null before the first.
     property var last: null
     property string pendingWhy: ""
@@ -51,14 +60,15 @@ Singleton {
             root.rtWarned = true;
             console.warn("grassfield-shell: realtime thread(s) " + s.rt.map(t => t.name).join(", ") + " under a realtime CPU limit of " + s.rtHard + " us: the kernel kills the whole shell with SIGKILL, without a log line, if one of them runs that long without sleeping");
         }
-        if (root.recordPath !== "")
+        if (root.recordPath !== "" && !root.noRoom)
             recordFile.setText(Health.record(s, why, Date.now()) + "\n");
     }
 
     Process {
         id: probe
         property string why: ""
-        command: ["sh", Quickshell.shellPath("services/process-health.sh"), String(Quickshell.processId)]
+        // Bounded (stability audit of 2026-12-30, ST-C07): a sample that never ends would keep every later one waiting.
+        command: ["timeout", "-k", "1", "10", "sh", Quickshell.shellPath("services/process-health.sh"), String(Quickshell.processId)]
         stdout: StdioCollector {
             onStreamFinished: root.take(probe.why, text)
         }
@@ -85,6 +95,35 @@ Singleton {
         preload: false
         atomicWrites: true
         printErrors: false
+        onSaved: {
+            if (!root.noRoom)
+                return;
+            root.noRoom = false;
+            console.info("grassfield-shell: the liveness beat is written as a new file again");
+        }
+        onSaveFailed: error => {
+            if (!root.noRoom) {
+                root.noRoom = true;
+                console.warn("grassfield-shell: the liveness beat could not be written (" + FileViewError.toString(error) + "): no room for a new file in the session's temporary folder? The health record is dropped and the beat is written over the file that is there");
+                if (root.recordPath !== "")
+                    dropRecord.running = true;
+            }
+            beatInPlace.setText(Health.beatLine(Quickshell.processId, root.beats) + "\n");
+        }
+    }
+
+    // The same file, written over (no new file, no rename): only while a new file cannot be made.
+    FileView {
+        id: beatInPlace
+        path: root.beatPath
+        preload: false
+        atomicWrites: false
+        printErrors: false
+    }
+
+    Process {
+        id: dropRecord
+        command: ["timeout", "5", "rm", "-f", "--", root.recordPath]
     }
 
     Timer {
@@ -94,7 +133,11 @@ Singleton {
         running: root.beatPath !== ""
         onTriggered: {
             root.beats += 1;
-            beatFile.setText(Health.beatLine(Quickshell.processId, root.beats) + "\n");
+            const line = Health.beatLine(Quickshell.processId, root.beats) + "\n";
+            if (Health.beatWrite(root.noRoom, root.beats) === "inPlace")
+                beatInPlace.setText(line);
+            else
+                beatFile.setText(line);
         }
     }
 

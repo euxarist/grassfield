@@ -22,13 +22,39 @@
 #
 # STALE_MAX looks in a row without a beat (80 s; STALE_MAX_LOADED, 120 s, while the kernel's pressure files show a loaded
 # machine: cpu `some avg10` at 40 % or more, or memory's at 10 % or more; extended, never skipped) ask systemd, once, for the
-# unit's state: only an active/running unit whose MainPID is the beat's own writer is judged (a process that never wrote a
-# beat, a restarted one before its first beat, a dead writer's line left in the file: never), and that main process gets
+# unit's state: an active/running unit whose MainPID is the beat's own writer is judged, and that main process gets
 # SIGKILL through the user manager. It dies by a signal, so the unit fails: Restart=always brings it back, OnFailure= runs (the
 # shell's loop detector counts it: a hang that repeats ends in safe mode; the security process arms Omarchy's sleep lock), and
 # the compositor keeps any lock meanwhile (ext-session-lock; the restarted security process takes it back from its marker).
 # Timing, with beats every 2 or 3 s: a stall shorter than about 77 s is never killed, one longer than 90 s always is (130 s
 # loaded); the first probe's bounds were 65 and 95 s.
+#
+# A process that never beat (stability audit of 2026-12-30, ST-L04: a shell stopped one second after its start was still
+# stopped six minutes later, its unit "active", no menu bar and no Dock). An active/running unit whose MainPID is NOT the
+# beat's writer (a process before its first beat: no beat file, or a dead writer's line left in it) has FIRST_BEAT seconds
+# from its start to write one (60 s; FIRST_BEAT_LOADED, 120 s, under the same load rule): its age is systemd's
+# ActiveEnterTimestampMonotonic against CLOCK_MONOTONIC now (awake time, as the looks are; read with python3, a process
+# started only here, never while both beat). Past the bound it gets the same SIGKILL. A unit that is not running, or whose
+# age cannot be read, is never killed. The bound grows with each kill it caused: a machine that is only very slow (a first
+# start from a cold disk, software rendering) must not have a healthy shell killed start after start until safe mode, so
+# after such a kill the unit's next process has twice the time (60, 120, 240 s; 120, 240, 480 s loaded; FIRST_BEAT_MAX,
+# 480 s, at most), and the base bound again once that unit has beaten. So that this is found in time, systemd is asked at the FIRST_QUESTION-th look
+# without a beat (30 s) when the beat's writer is no longer a process (/proc/<pid>, a file test), and every NEW_ASK looks
+# (20 s) while the unit's process has not beaten yet.
+#
+# A beat that cannot be written is not a hang (ST-C02: with $XDG_RUNTIME_DIR full, "Write of grassfield-shell-beat failed"
+# every 3 s, then SIGKILL after 120 s for a shell that answered, again and again, to safe mode). Before any kill the probe
+# writes a few bytes to a file of its own beside the beats and removes it: when that fails (no room, no inode, a folder
+# that cannot be written) no process there can beat, so nothing is killed; the person is told once in plain words ("no
+# room"), and the question is asked again every minute. Once the folder can be written again, a process that still does
+# not beat is killed as above.
+#
+# The session's instance (ST-L11). The lock state's name holds the compositor's instance, which this process got from the
+# user manager's environment when it started; a probe started before the session's own values were imported (a user manager
+# that outlived an earlier session) would watch an earlier session's file for its whole life. Each time the security
+# process's beat is missing and systemd is about to be asked, the manager's environment is read again (`systemctl --user
+# show-environment`, one process, never while both beat): another instance there is watched from then on, and a manager
+# whose GRASSFIELD_SESSION is no longer 1 is no Grassfield session: the probe ends.
 #
 # The security process gives up at its start limit (5 starts in 300 s): systemd leaves the unit failed for the session, with
 # no lock client, no idle lock, no polkit agent (audit G2). The probe, finding it failed, tells the user and, after a delay
@@ -38,18 +64,43 @@
 # or reset: a stopped shell is its loop detector's decision (safe mode).
 #
 # The notices go through the notification server's public interface (org.freedesktop.Notifications.Notify, by `busctl --user
-# --auto-start=no`, which never starts a server); a notice that cannot be shown leaves the journal line. Its text is translated
-# below (tr, gate I1).
+# --auto-start=no`, which never starts a server). The server is the shell's: with no shell the notice was lost (ST-L02: both
+# processes unable to start left an empty screen and one journal line). When no server answers, the compositor shows it
+# (`hyprctl notify <icon> <time_ms> <color> <message>`, Hyprland's own notice, which needs neither process), with the key
+# that logs out without the shell (config/hypr/grassfield/bindings.lua, "Log out"); only a notice that the compositor cannot
+# show either leaves the journal line alone. Its text is translated below (tr, gate I1).
+#
+# Neither process (ST-L02). A security unit found failed while the shell's safe-mode state is there
+# ($XDG_RUNTIME_DIR/grassfield/shell-safe-mode, written by the loop detector, drawn by the security process only) leaves
+# nothing on the screen: the notice then says so and names the key. When that is found in the session's first
+# UNUSABLE_SECONDS (120 s: a session that never showed a desktop), $XDG_RUNTIME_DIR/grassfield/session-unusable is written
+# (empty, 0600); packaging/bin/grassfield-login, which outlives the session, reads it when the session ends and counts the
+# session as one that did not work, as it counts one that died at once: two in a row and the next login starts the other
+# session, once (its SS-11 rule). The file is removed as soon as the security process beats again. Nothing here ends the
+# session: the person does, with the key.
 #
 # Environment, for tests only, which run a scratch copy of this script on a private PATH: GRASSFIELD_WATCHDOG_PERIOD (seconds
 # between two looks, default 10), GRASSFIELD_WATCHDOG_LOOKS (stop after that many looks; default never),
 # GRASSFIELD_SHELL_WATCHDOG_PRESSURE (a directory holding `cpu` and `memory` in /proc/pressure's format). The unit clears all
 # three (UnsetEnvironment=), so in the session no variable moves a bound.
+# Security review (gate R12): this file kills and restarts the process that holds the lock; see docs/specs/security.md.
 set -u
 unset QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST
 me=grassfield-shell-watchdog
 STALE_MAX=8
 STALE_MAX_LOADED=12
+# A process that has not beaten yet: seconds from its unit's start to its first beat (ST-L04).
+FIRST_BEAT=60
+FIRST_BEAT_LOADED=120
+FIRST_BEAT_MAX=480
+# The look without a beat at which systemd is asked early when the beat's writer is no longer a process (30 s), and the looks
+# between two questions while a unit's process has not beaten yet (20 s).
+FIRST_QUESTION=3
+NEW_ASK=2
+# Neither process in the session's first seconds: grassfield-login counts a session that did not work (ST-L02).
+UNUSABLE_SECONDS=120
+# How long the compositor shows a notice that no notification server took (ms).
+COMPOSITOR_NOTICE_MS=30000
 # The security unit's state is asked after this many looks without a beat (30 s), to find it failed at its start limit.
 SECURITY_FIRST_QUESTION=3
 # The delays before starting a failed security process again, in looks: 30 s, doubled each time, at most 10 minutes.
@@ -73,6 +124,11 @@ tr() {
     fr:"They had stopped responding. If a password prompt was open, try again.") printf '%s' "Ils ne répondaient plus. Si une demande de mot de passe était ouverte, réessayez." ;;
     fr:"The lock screen and password prompts are not running") printf '%s' "L’écran de verrouillage et les demandes de mot de passe ne fonctionnent pas" ;;
     fr:"They stopped several times in a row. Grassfield starts them again in %s s; until then the screen does not lock by itself.") printf '%s' "Ils se sont arrêtés plusieurs fois de suite. Grassfield les relance dans %s s ; d’ici là, l’écran ne se verrouille pas tout seul." ;;
+    fr:"Grassfield could not start") printf '%s' "Grassfield n’a pas pu démarrer" ;;
+    fr:"The menu bar, the Dock and the lock screen are not running. Your open apps keep running. Grassfield keeps trying.") printf '%s' "La barre des menus, le Dock et l’écran de verrouillage ne fonctionnent pas. Vos apps ouvertes continuent de fonctionner. Grassfield continue d’essayer." ;;
+    fr:"No room left for the session’s temporary files") printf '%s' "Plus de place pour les fichiers temporaires de la session" ;;
+    fr:"Grassfield cannot check that the menu bar and the lock screen still answer, and some apps may stop working. Quit the apps you do not need, or restart the computer.") printf '%s' "Grassfield ne peut plus vérifier que la barre des menus et l’écran de verrouillage répondent, et certaines apps peuvent cesser de fonctionner. Quittez les apps dont vous n’avez pas besoin, ou redémarrez l’ordinateur." ;;
+    fr:"To log out, press Super+Shift+Q.") printf '%s' "Pour fermer la session, appuyez sur Super+Maj+Q." ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -87,8 +143,40 @@ digits "$looks_max" || looks_max=
 # The beats' files. The lock state's name is LockState.fileName: the compositor instance, else the display, else "default",
 # every character outside [A-Za-z0-9_.-] made "_".
 ui_beat=$XDG_RUNTIME_DIR/grassfield-shell-beat
-instance=${HYPRLAND_INSTANCE_SIGNATURE:-${WAYLAND_DISPLAY:-default}}
+instance_sig=${HYPRLAND_INSTANCE_SIGNATURE:-}
+instance_display=${WAYLAND_DISPLAY:-}
+instance=${instance_sig:-${instance_display:-default}}
 security_beat=$XDG_RUNTIME_DIR/grassfield-lock-state-${instance//[!A-Za-z0-9_.-]/_}
+# The loop detector's safe-mode state and the mark grassfield-login reads (ST-L02), in the units' shared runtime directory.
+safe_mode_flag=$XDG_RUNTIME_DIR/grassfield/shell-safe-mode
+unusable_mark=$XDG_RUNTIME_DIR/grassfield/session-unusable
+
+# The session's instance as the user manager has it now (ST-L11): one `systemctl --user show-environment`, called only when
+# the security process's beat is missing. Returns 0 when the lock state to watch changed. No answer changes nothing.
+refresh_instance() {
+  local key value sig="" display="" session="" any=0 now
+  while IFS='=' read -r key value; do
+    any=1
+    case $key in
+      HYPRLAND_INSTANCE_SIGNATURE) sig=$value ;;
+      WAYLAND_DISPLAY) display=$value ;;
+      GRASSFIELD_SESSION) session=$value ;;
+    esac
+  done < <(systemctl --user show-environment 2>/dev/null)
+  [ "$any" = 1 ] || return 1
+  if [ "$session" != 1 ]; then
+    say "the user manager's environment has no GRASSFIELD_SESSION=1 any more: this is not a Grassfield session: nothing more watched"
+    exit 0
+  fi
+  now=${sig:-${display:-default}}
+  [ "$now" != "$instance" ] || return 1
+  say "the session's instance changed in the user manager's environment (\"$instance\" when this probe started, \"$now\" now): watching the lock state of \"$now\""
+  instance_sig=$sig
+  instance_display=$display
+  instance=$now
+  security_beat=$XDG_RUNTIME_DIR/grassfield-lock-state-${instance//[!A-Za-z0-9_.-]/_}
+  return 0
+}
 
 # The wait between two looks: a read with a timeout on a pipe nobody writes to (this process holds its write end), so the
 # steady state starts no `sleep`; where that cannot be set up, `sleep` itself.
@@ -125,14 +213,23 @@ beat_line() {
   fi
   got=${got:0:4096}
 }
-# The writer's process id of a beat line: the shell's "<pid> <seq>", the lock state's "writer" field.
+# The writer's process id of a beat line into `writer` (empty when the line names none): the shell's "<pid> <seq>", the lock
+# state's "writer" field. No subshell.
+writer=""
 writer_of() {
   local line=$1
+  writer=""
   if [[ $line =~ ^([1-9][0-9]{0,9})\ [0-9]+$ ]]; then
-    printf '%s' "${BASH_REMATCH[1]}"
+    writer=${BASH_REMATCH[1]}
   elif [[ $line =~ \"writer\":([1-9][0-9]{0,9})[,}] ]]; then
-    printf '%s' "${BASH_REMATCH[1]}"
+    writer=${BASH_REMATCH[1]}
   fi
+}
+# Whether the beat line's writer is still a process (a file test). A line that names no writer has none. A process id used
+# again by another process reads as alive: the question is then asked at STALE_MAX, as before.
+writer_alive() {
+  writer_of "$1"
+  [ -n "$writer" ] && [ -d "/proc/$writer" ]
 }
 
 # The unit's state as "<ActiveState> <SubState> <MainPID>", from one `systemctl --user show`.
@@ -148,6 +245,31 @@ unit_state() {
   printf '%s %s %s' "${active:-unknown}" "${sub:-unknown}" "$pid"
 }
 
+# Seconds since UNIT became active, into `age` (empty when unknown): systemd's ActiveEnterTimestampMonotonic (microseconds of
+# CLOCK_MONOTONIC) against the same clock now, which bash cannot read by itself (/proc/uptime counts the time asleep).
+age=""
+unit_age() {
+  local entered now
+  age=""
+  entered=$(systemctl --user show -p ActiveEnterTimestampMonotonic --value "$1" 2>/dev/null) || entered=""
+  digits "$entered" && [ "$entered" != 0 ] || return 0
+  now=$(python3 -I -S -c 'import time; print(time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1000)' 2>/dev/null) || now=""
+  digits "$now" && [ "$now" -ge "$entered" ] || return 0
+  age=$(((now - entered) / 1000000))
+}
+
+# Whether a process can write a beat here (ST-C02): a few bytes to a file of this probe's own beside the beats, made new
+# (never through a link), then removed. Fails when the folder is full, has no inode left or cannot be written.
+room() {
+  local probe=$XDG_RUNTIME_DIR/grassfield-probe-room.$$ ok=1
+  rm -f -- "$probe" 2>/dev/null
+  if ! (set -o noclobber; printf '%s\n' "grassfield-shell-watchdog: is there room for a beat?" >"$probe") 2>/dev/null; then
+    ok=0
+  fi
+  rm -f -- "$probe" 2>/dev/null
+  [ "$ok" = 1 ]
+}
+
 notice_id=0
 # org.freedesktop.Notifications.Notify(app_name, replaces_id, app_icon, summary, body, actions, hints, timeout); the id the
 # server answered ("u <id>") replaces the notice next time and lets it be withdrawn.
@@ -157,9 +279,21 @@ notify() {
     org.freedesktop.Notifications Notify "susssasa{sv}i" Grassfield "$notice_id" "" "$1" "$2" 0 0 -1 2>/dev/null) || out=""
   if [[ $out =~ ^u\ ([0-9]{1,10})$ ]]; then
     notice_id=${BASH_REMATCH[1]}
+  elif compositor_notice "$1. $2"; then
+    say "no notification server answered (the shell owns it): the compositor shows the notice: $1"
   else
-    say "the notice could not be shown (no notification server answered); this line stands for it: $1"
+    say "the notice could not be shown (no notification server answered, nor the compositor); this line stands for it: $1"
   fi
+}
+# The last resort (ST-L02): Hyprland's own notice, `hyprctl notify <icon> <time_ms> <color> <message>` (icon 0: warning; colour
+# 0: the icon's own), bounded, to the session's instance. One line of text, which ends with the key that logs out without
+# the shell (said once: the "neither process" notice names it already).
+compositor_notice() {
+  local text=${1//[$'\n\r\t']/ } key
+  [ -n "$instance_sig" ] || return 1
+  key=$(tr "To log out, press Super+Shift+Q.")
+  case $text in *"$key") ;; *) text="$text $key" ;; esac
+  HYPRLAND_INSTANCE_SIGNATURE=$instance_sig timeout -k 1 5 hyprctl notify 0 "$COMPOSITOR_NOTICE_MS" 0 "$text" >/dev/null 2>&1
 }
 withdraw() {
   [ "$notice_id" != 0 ] || return 0
@@ -168,7 +302,32 @@ withdraw() {
   notice_id=0
 }
 
-session_gone() { "$here/session-gone"; }
+# The "no room" notice has an id of its own: it is told once while the folder stays full and withdrawn when a beat comes back.
+room_notice=0
+room_told=0
+tell_no_room() {
+  local keep=$notice_id
+  [ "$room_told" = 0 ] || return 0
+  room_told=1
+  say "no room in $XDG_RUNTIME_DIR: a beat cannot be written there, so a missing beat says nothing: nothing is killed while it lasts"
+  notice_id=$room_notice
+  notify "$(tr "No room left for the session’s temporary files")" "$(tr "Grassfield cannot check that the menu bar and the lock screen still answer, and some apps may stop working. Quit the apps you do not need, or restart the computer.")"
+  room_notice=$notice_id
+  notice_id=$keep
+}
+room_again() {
+  local keep=$notice_id
+  [ "$room_told" = 1 ] || return 0
+  room_told=0
+  say "a beat was written again: there is room in $XDG_RUNTIME_DIR"
+  notice_id=$room_notice
+  withdraw
+  room_notice=0
+  notice_id=$keep
+}
+
+# With the instance as it is now (ST-L11): session-gone reads it from its environment.
+session_gone() { HYPRLAND_INSTANCE_SIGNATURE=$instance_sig WAYLAND_DISPLAY=$instance_display "$here/session-gone"; }
 
 # The state of each watched process: the last line read, looks in a row without a beat, the stale count at which systemd is
 # asked next.
@@ -178,6 +337,9 @@ ui_ask=$STALE_MAX
 sec_last=""
 sec_stale=0
 sec_ask=$SECURITY_FIRST_QUESTION
+# How many kills for "no first beat" each unit has had since its last beat: the bound doubles with each (ST-L04).
+ui_grown=0
+sec_grown=0
 # The security process's recovery: the look at which a failed unit is started again (0: none planned), the delay to use
 # next, the looks with beats since the last recovery.
 recover_at=0
@@ -185,14 +347,17 @@ recover_delay=$RECOVER_FIRST
 sec_healthy=0
 look=0
 
-# judge NAME UNIT LINE STALE: asks systemd about UNIT and acts. Prints the next stale count at which to ask, and sets
-# `judged` to "killed", "failed" or "" (nothing done).
+# judge NAME UNIT LINE STALE GROWN: asks systemd about UNIT and acts. Sets `ask_next`, the next stale count at which to ask,
+# `judged` to "killed", "failed", "new" (a process before its first beat, inside its bound), "full" (no room for a beat:
+# nothing killed) or "" (nothing done), and `grown` to GROWN, one more after a kill for no first beat.
 judged=""
+grown=0
 judge() {
-  local name=$1 unit=$2 line=$3 stale=$4 active sub pid writer bound
+  local name=$1 unit=$2 line=$3 stale=$4 active sub pid bound first
   judged=""
+  grown=${5:-0}
   read -r active sub pid <<<"$(unit_state "$unit")"
-  writer=$(writer_of "$line")
+  writer_of "$line"
   bound=$STALE_MAX
   if [ "$stale" -ge "$STALE_MAX" ] && loaded; then
     bound=$STALE_MAX_LOADED
@@ -200,6 +365,12 @@ judge() {
   if [ "$active" = active ] && [ "$sub" = running ] && [ "$pid" != 0 ] && [ "$pid" = "$writer" ]; then
     if [ "$stale" -lt "$bound" ]; then
       ask_next=$bound
+      return 0
+    fi
+    if ! room; then
+      tell_no_room
+      judged=full
+      ask_next=$((stale + 6))
       return 0
     fi
     if session_gone; then
@@ -217,14 +388,64 @@ judge() {
     ask_next=$((stale + 6))
     return 0
   fi
-  # Not running, starting, or a process that has not beaten yet (a restart, a dead writer's line): ask again later; a new
-  # process is judged from its own first beat on.
-  if [ "$active" = active ] && [ "$sub" = running ]; then
-    judged=new
-    ask_next=$STALE_MAX
-  else
+  # Not running or starting: ask again later.
+  if [ "$active" != active ] || [ "$sub" != running ] || [ "$pid" = 0 ]; then
     ask_next=$((stale + 6))
+    return 0
   fi
+  # A process that has not beaten yet (a start, a restart; the line, if any, is a dead writer's): judged from its own first
+  # beat on, which it owes within FIRST_BEAT seconds of the unit's start (ST-L04). An age that cannot be read kills nothing.
+  judged=new
+  ask_next=$NEW_ASK
+  first=$FIRST_BEAT
+  if loaded; then
+    first=$FIRST_BEAT_LOADED
+  fi
+  # Twice the time after each kill for no first beat since this unit last beat (a slow machine, not a hang).
+  first=$((first << (grown > 3 ? 3 : grown)))
+  if [ "$first" -gt "$FIRST_BEAT_MAX" ]; then
+    first=$FIRST_BEAT_MAX
+  fi
+  unit_age "$unit"
+  if ! digits "$age"; then
+    # (asked no more often than a beat that stopped: nothing can be decided here)
+    ask_next=$STALE_MAX
+    return 0
+  fi
+  if [ "$age" -lt "$first" ]; then
+    return 0
+  fi
+  if ! room; then
+    tell_no_room
+    judged=full
+    ask_next=$((stale + 6))
+    return 0
+  fi
+  if session_gone; then
+    say "the session is ending: nothing more watched"
+    exit 0
+  fi
+  say "the $name (pid $pid) did not answer: no first beat $age s after its start (the bound is $first s): SIGKILL, so that its unit fails and restarts it"
+  systemctl --user kill --kill-whom=main --signal=SIGKILL "$unit" || say "the kill failed"
+  judged=killed
+  grown=$((grown + 1))
+  ask_next=$STALE_MAX
+}
+
+# Neither process (ST-L02): the security unit is failed; with the shell's safe-mode state there, nothing draws anything.
+both_down() { [ -f "$safe_mode_flag" ] && [ ! -L "$safe_mode_flag" ]; }
+# The mark for grassfield-login, only while the session is young (it never showed a desktop). Made new, never through a link.
+mark_unusable() {
+  [ ! -e "$unusable_mark" ] && [ ! -L "$unusable_mark" ] || return 0
+  unit_age graphical-session.target
+  digits "$age" && [ "$age" -le "$UNUSABLE_SECONDS" ] || return 0
+  if (set -o noclobber; umask 077; : >"$unusable_mark") 2>/dev/null; then
+    say "neither the shell nor the security process runs $age s after the session's start: marked for grassfield-login as a session that did not work (two in a row start the other session, once)"
+  fi
+}
+unmark_unusable() {
+  [ -e "$unusable_mark" ] || [ -L "$unusable_mark" ] || return 0
+  rm -f -- "$unusable_mark" 2>/dev/null
 }
 
 while :; do
@@ -241,11 +462,17 @@ while :; do
     ui_last=$line
     ui_stale=0
     ui_ask=$STALE_MAX
+    if [ -n "$line" ]; then
+      ui_grown=0
+    fi
+    room_again
   else
     ui_stale=$((ui_stale + 1))
-    if [ "$ui_stale" -ge "$ui_ask" ]; then
+    # Asked early when the beat's writer is gone: the unit's process, if there is one, has not beaten yet (ST-L04).
+    if [ "$ui_stale" -ge "$ui_ask" ] || { [ "$ui_stale" = "$FIRST_QUESTION" ] && ! writer_alive "$line"; }; then
       ask_next=$STALE_MAX
-      judge shell grassfield-shell.service "$line" "$ui_stale"
+      judge shell grassfield-shell.service "$line" "$ui_stale" "$ui_grown"
+      ui_grown=$grown
       if [ "$judged" = killed ] || [ "$judged" = new ]; then
         ui_stale=0
       fi
@@ -260,7 +487,12 @@ while :; do
     sec_last=$line
     sec_stale=0
     sec_ask=$SECURITY_FIRST_QUESTION
+    if [ -n "$line" ]; then
+      sec_grown=0
+    fi
     sec_healthy=$((sec_healthy + 1))
+    room_again
+    unmark_unusable
     if [ "$recover_at" != 0 ] || [ "$notice_id" != 0 ]; then
       say "the security process beats again"
       recover_at=0
@@ -271,9 +503,15 @@ while :; do
     fi
   else
     sec_stale=$((sec_stale + 1))
-    if [ "$sec_stale" -ge "$sec_ask" ]; then
+    if [ "$sec_stale" -ge "$sec_ask" ] && refresh_instance; then
+      # Another instance's lock state from now on (ST-L11): its first line is read at the next look.
+      sec_last=""
+      sec_stale=0
+      sec_ask=$SECURITY_FIRST_QUESTION
+    elif [ "$sec_stale" -ge "$sec_ask" ]; then
       ask_next=$STALE_MAX
-      judge "security process" grassfield-security.service "$line" "$sec_stale"
+      judge "security process" grassfield-security.service "$line" "$sec_stale" "$sec_grown"
+      sec_grown=$grown
       case $judged in
         killed)
           sec_stale=0
@@ -286,8 +524,15 @@ while :; do
           if [ "$recover_at" = 0 ]; then
             recover_at=$((look + recover_delay))
             say "grassfield-security.service stopped restarting (its start limit): no lock client, idle lock or polkit agent; starting it again in $((recover_delay * ${period%%.*})) s"
-            # shellcheck disable=SC2059  # the translated text is the format: its one %s is the delay
-            notify "$(tr "The lock screen and password prompts are not running")" "$(printf "$(tr "They stopped several times in a row. Grassfield starts them again in %s s; until then the screen does not lock by itself.")" "$((recover_delay * ${period%%.*}))")"
+            if both_down; then
+              # The shell is in safe mode and the process that draws its notice is down: nothing is on the screen (ST-L02).
+              say "the shell is stopped in safe mode as well: neither process runs"
+              mark_unusable
+              notify "$(tr "Grassfield could not start")" "$(tr "The menu bar, the Dock and the lock screen are not running. Your open apps keep running. Grassfield keeps trying.") $(tr "To log out, press Super+Shift+Q.")"
+            else
+              # shellcheck disable=SC2059  # the translated text is the format: its one %s is the delay
+              notify "$(tr "The lock screen and password prompts are not running")" "$(printf "$(tr "They stopped several times in a row. Grassfield starts them again in %s s; until then the screen does not lock by itself.")" "$((recover_delay * ${period%%.*}))")"
+            fi
           elif [ "$look" -ge "$recover_at" ]; then
             if session_gone; then
               say "the session is ending: nothing more watched"

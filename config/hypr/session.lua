@@ -16,6 +16,19 @@ package.path = config_dir .. "/?.lua;" .. package.path
 -- it runs this file, so a parse that stops at a missing module still leaves the watcher off. dev.lua keeps the watcher.
 hl.config({ misc = { disable_autoreload = true } })
 
+-- Stability audit of 2026-12-30, ST-L03: grassfield-login verifies this file before the session (Hyprland --verify-config) and
+-- leaves what Hyprland refused in login-config-error. The session then also says it in its own words (the notice further
+-- down). Hyprland's own bar stays, with the line of Lua: no Grassfield file sets debug.suppress_errors (ADR-0035, decision 3-15).
+local login_state = (os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")) .. "/grassfield"
+local config_refused = false
+do
+  local refused = io.open(login_state .. "/login-config-error", "r")
+  if refused then
+    refused:close()
+    config_refused = true
+  end
+end
+
 -- A parse starts with none of Grassfield's modules loaded, so each one runs again on a reload (should Hyprland keep
 -- package.loaded) and a module loaded before core.lua stays loaded for the rest of this parse: bindings.lua reads the
 -- Trackpad gestures from grassfield.input, which omarchy.lua loads.
@@ -27,6 +40,20 @@ end
 
 -- First: it reads the configuration again when Hyprland did not let it end.
 pcall(require, "grassfield.whole")
+
+-- ADR-0041 step 6b (ST-L01): this Hyprland's PID, for grassfield-login to find the report of a crash by. Before anything
+-- that could crash it, the extension's load included. `session_compositor` is that module where it loaded, and
+-- `verifying` says that this is Hyprland --verify-config (grassfield-login, `just check-config`): another process than the
+-- session's, which leaves nothing behind.
+local session_compositor, verifying = nil, false
+do
+  local ok, module = pcall(require, "grassfield.compositor")
+  if ok and type(module) == "table" and type(module.record_pid) == "function" then
+    session_compositor = module
+    verifying = select(2, pcall(module.verifying)) == true
+    pcall(module.record_pid)
+  end
+end
 
 -- Hardware/env from Omarchy (read-only). Grassfield defaults apply if it fails.
 local omarchy = require("grassfield.omarchy")
@@ -85,6 +112,23 @@ if not omarchy.ok or #omarchy.problems > 0 then
     "Certains de vos réglages Omarchy (clavier, écrans, environnement) n’ont pas pu être chargés. Grassfield utilise ses réglages par défaut.")
 end
 
+-- ADR-0041 step 6b (stability audit of 2026-12-30, ST-L01): the compositor of the last Grassfield session crashed, which
+-- ended it with every app in it, and the login screen came back with no word. Said once, at the login that follows
+-- (grassfield-login found Hyprland's report and removes its finding when this session ends without one). When the crash
+-- was in the window extension this session loads none (grassfield.compositor), and the shell's own notice says that and
+-- turns it on again at a click.
+local crash_read, crash_kind = pcall(function() return session_compositor.crashed() end)
+if crash_read and crash_kind then
+  notice("critical", "Grassfield stopped unexpectedly. Your apps were closed.",
+    "Grassfield s’est arrêté de façon inattendue. Vos apps ont été fermées.")
+end
+-- ST-L03 (above): what Hyprland's bar said, in the session's words. The lines Hyprland gave are in the journal
+-- (grassfield-login) and in login-config-error.
+if config_refused then
+  notice("critical", "Part of Grassfield’s configuration could not be read, so some shortcuts or settings may be missing. Updating Grassfield usually repairs it.",
+    "Une partie de la configuration de Grassfield n’a pas pu être lue : des raccourcis ou des réglages peuvent manquer. Une mise à jour de Grassfield règle le plus souvent le problème.")
+end
+
 -- Owner decision Q-39: the person's own Hyprland additions for this session go in ~/.config/grassfield/hypr/user.lua,
 -- loaded last so they win; a failure there costs only that file. The Omarchy files in ~/.config/hypr other than monitors.lua
 -- and input.lua (bindings, autostart, look and feel) are not read here: Grassfield has its own; the person is told once.
@@ -105,6 +149,9 @@ local told = state_dir .. "/hypr-user-notice"
 local tf = io.open(told, "r")
 if tf then
   tf:close()
+elseif verifying then
+  -- Hyprland --verify-config reads this file too (grassfield-login, before each session): it shows no notice, so it must not
+  -- write that the notice was shown.
 elseif (function()
       for _, name in ipairs({ "bindings.lua", "autostart.lua", "looknfeel.lua" }) do
         local h = io.open(home .. "/.config/hypr/" .. name, "r")
@@ -188,7 +235,8 @@ hl.config({ cursor = { sync_gsettings_theme = false } })
 -- the one the user built (grassfield-compositor-rebuild, vouched for by its --vetted check). With none, nothing is loaded:
 -- the shell runs in degraded mode (§5.6, gate C2) and tells the user, translated, with the Hyprland version and the
 -- recovery (it builds the extension itself when the user turned on Settings windows.rebuildExtension). A config reload in
--- the same Hyprland keeps the build its first parse loaded.
+-- the same Hyprland keeps the build its first parse loaded. After a crash of the compositor in the extension, the next
+-- session loads none ("crashed", ADR-0041 step 6b).
 local plugin, why = nil, "no choice"
 local chose, compositor = pcall(require, "grassfield.compositor")
 if chose then
@@ -223,4 +271,6 @@ elseif why == "no-match" then
   print("grassfield: no compositor extension built for this Hyprland: degraded mode (grassfield-compositor-rebuild --check)")
 elseif why == "updated" then
   print("grassfield: Hyprland was updated under this session: the compositor extension is reconsidered at the next login")
+elseif why == "crashed" then
+  print("grassfield: the last session's compositor crashed in the extension: none is loaded in this session (ADR-0041 step 6b)")
 end

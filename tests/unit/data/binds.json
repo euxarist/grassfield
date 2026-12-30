@@ -654,6 +654,18 @@
 "release": false,
 "repeat": false,
 "has_description": true,
+"modmask": 65,
+"submap": "",
+"key": "Q",
+"keycode": 0,
+"description": "Log out"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
 "modmask": 68,
 "submap": "",
 "key": "H",
@@ -3469,6 +3481,18 @@
 "key": "Q",
 "keycode": 0,
 "description": "Lock screen"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 65,
+"submap": "",
+"key": "Q",
+"keycode": 0,
+"description": "Log out"
 },
 {
 "locked": false,

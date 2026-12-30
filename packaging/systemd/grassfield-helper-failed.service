@@ -1,0 +1,34 @@
+[Unit]
+Description=Grassfield: tells that a helper of the session stopped for good
+Documentation=file:///usr/share/doc/grassfield/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+# Started only by OnFailure= of the units it tells about (stability audit of 2026-12-30, ST-L09): grassfield-automount,
+# grassfield-battery-watch, grassfield-crash-watch, grassfield-file-manager and grassfield-portal-settings. The program
+# looks at those five and no other, tells only about one that is still failed (its start limit; systemd also runs
+# OnFailure= at the failures it restarts from), and starts it again only at the person's click. It stays while a
+# notification waits for that click, and is gone with the session. No [Install]: nothing starts it at login.
+
+[Service]
+Type=simple
+Slice=session.slice
+ExecStart=/usr/lib/grassfield/grassfield-helper-failed
+TimeoutStopSec=5
+# The session bus (the notification) and the user manager's private socket (systemctl --user): AF_UNIX only.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+MemoryMax=64M
+TasksMax=32

@@ -908,12 +908,13 @@ expect("safe mode: the lock, the sheets and the displays read true until the hos
        and re.search(r"^\s*property bool displaysOff: true$", sm, re.M) is not None)
 expect("safe mode: the host binds the lock (any state but unlocked, the stranded-lock probe), the sheets (open, held, the key sink) and the displays idle turned off, of this process",
        re.search(r"SafeMode\s*\{\s*locked:\s*Lock\.locked\s*\|\|\s*Lock\.strandedProbing\s*\|\|\s*Lock\.publicState\s*!==\s*\"unlocked\"\s+sheetUp:\s*root\.sheets\s*!==\s*null\s*&&\s*\(root\.sheets\.authorizing\s*===\s*true\s*\|\|\s*root\.sheets\.securityKeyboard\s*===\s*true\)\s+displaysOff:\s*idle\.displayOff\s*\}", shost) is not None)
-for action in ("tryAgain", "logOut"):
+for action in ("tryAgain", "logOut", "openOther"):
     body = stmts(function(sm, action) or "")
     expect(f"safe mode: {action}() refuses first unless the notice is on screen and nothing runs",
            body[:1] == ["if (!Model.canAct(root.shown, root.busy, root.armed)) {"] and "return \"refused\";" in body[:4])
-expect("safe mode: the notice's buttons and Return reach the actions only through tryAgain() and logOut() (one Connections, no process started by the notice)",
-       re.search(r"Connections\s*\{\s*target:\s*notice\.item\s+ignoreUnknownSignals:\s*true\s+function onTryAgain\(\):\s*void\s*\{\s*root\.tryAgain\(\);\s*\}\s*function onLogOut\(\):\s*void\s*\{\s*root\.logOut\(\);\s*\}\s*\}", sm) is not None
+expect("safe mode: the notice's buttons and Return reach the actions only through tryAgain(), logOut() and, since ST-L05, openOther() (one Connections, no process started by the notice)",
+       re.search(r"Connections\s*\{\s*target:\s*notice\.item\s+ignoreUnknownSignals:\s*true\s+function onTryAgain\(\):\s*void\s*\{\s*root\.tryAgain\(\);\s*\}\s*function onLogOut\(\):\s*void\s*\{\s*root\.logOut\(\);\s*\}\s*function onOpenOther\(\):\s*void\s*\{\s*root\.openOther\(\);\s*\}\s*\}", sm) is not None
+       and len(re.findall(r"\bConnections\s*\{", sm)) == 1
        and "Process" not in snotice and "Process" not in code(read("shell/security/safemode/SafeModeCard.qml")))
 expect("safe mode: the notice's window takes the keyboard on demand only (never exclusive), on the overlay layer, not full screen",
        re.search(r"WlrLayershell\.keyboardFocus:\s*WlrKeyboardFocus\.OnDemand\s*\n", snotice) is not None

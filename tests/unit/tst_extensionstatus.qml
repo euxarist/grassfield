@@ -123,4 +123,29 @@ TestCase {
         compare(ExtensionStatus.outcome(ExtensionStatus.parse("")), "failed");
         compare(ExtensionStatus.outcome(undefined), "failed");
     }
+    // ADR-0041 step 6b (stability audit of 2026-12-30, ST-L01): after a crash of the compositor in the extension the session
+    // loads none though a build matches. The shell says so in its own notice, whose click turns the extension on again.
+    function test_anExtensionTurnedOffAfterACrashIsSaidAndComesBackAtAClick() {
+        const crashed = ExtensionStatus.parse("state=match\nversion=v0.57.2\nabi=abc_aq_0.16\npath=/usr/lib/grassfield/grassfield-compositor.so\nreason=crashed\n");
+        verify(ExtensionStatus.crashed(crashed));
+        compare(ExtensionStatus.degradedNotice(crashed, false, false), "crashed");
+        compare(ExtensionStatus.degradedNotice(crashed, true, false), "crashed", "the opt-in rebuild has nothing to build, and must not turn it on by itself");
+        verify(!ExtensionStatus.rebuilds(crashed, true, false));
+        verify(ExtensionStatus.manualAction("crashed"), "the click");
+        verify(!ExtensionStatus.namesHyprland("crashed"));
+        verify(ExtensionStatus.replaces(true, crashed), "the plain notice shown while the tool was late gives way to it");
+        // Once it is on again the same answer comes when pacman's database changes: nothing to say then.
+        compare(ExtensionStatus.early(crashed, false, ""), "");
+        compare(ExtensionStatus.early(crashed, true, ""), "");
+        // The click's outcome speaks of turning on, never of a rebuild or an update.
+        compare(ExtensionStatus.resultNotice(ExtensionStatus.parse("result=loaded\npath=/x\n"), false, true), "on-loaded");
+        compare(ExtensionStatus.resultNotice(ExtensionStatus.parse("result=built\npath=/x\n"), false, true), "on-built");
+        compare(ExtensionStatus.resultNotice(ExtensionStatus.parse("result=failed\nreason=build-failed\n"), false, true), "failed");
+        // Only that answer: a match without the reason is the plain notice, and the reason without a match is a mismatch.
+        verify(!ExtensionStatus.crashed(ExtensionStatus.parse("state=match\n")));
+        compare(ExtensionStatus.degradedNotice(ExtensionStatus.parse("state=match\n"), false, false), "absent");
+        verify(!ExtensionStatus.crashed(ExtensionStatus.parse("state=mismatch\nreason=crashed\n")));
+        verify(!ExtensionStatus.crashed(ExtensionStatus.parse("")));
+        verify(!ExtensionStatus.crashed(null));
+    }
 }

@@ -2,8 +2,8 @@
 # CIO-01: the shell's keys and gestures reach it in-process. config/hypr/grassfield/bindings.lua, run by a plain Lua
 # interpreter against a stub of Hyprland's `hl` table, binds every shell key to Hyprland's `event` dispatcher
 # (`gfkey/1 <target> <function> [argument...]` on socket2, read by shell/platform/shortcuts) and no shell key starts a
-# process any more; the lock key alone stays a `qs ipc` call to the security process with its stand-in (it must lock with the
-# UI process dead); the Overview and Apps gestures send their progress (begin, updates of at least 1 %, an end that says
+# process any more, but two that must work with the UI process dead: the lock key (a `qs ipc` call to the security process, with
+# its stand-in) and Log Out (the System menu, else the session's end; ADR-0112 decision 11); the Overview and Apps gestures send their progress (begin, updates of at least 1 %, an end that says
 # commit or back); a Hyprland without the event dispatcher gets the `qs ipc` path of before. Whether Hyprland delivers the
 # event is the owner's real-session check. Needs `lua`.
 set -euo pipefail
@@ -98,8 +98,9 @@ check bash -c 'for want in "SUPER + SPACE	dsp.event	gfkey/1 search toggle" "CTRL
     grep -qxF "bind	$want" <<<"$1" || { echo "missing: $want"; exit 1; }; done
   grep -qE "^bind	SUPER \+ TAB	dsp.event	gfkey/1 switcher next [0-9]+$" <<<"$1" &&
   grep -qxF "bind	SUPER + Q	dsp.event	gfkey/1 windows quit" <<<"$1" && grep -qxF "bind	SUPER + slash	dsp.event	gfkey/1 menubar panel shortcuts" <<<"$1"' _ "$on"
-desc="no shell key starts a process: the only qs ipc command of the bindings is the lock key's (security process, then its stand-in)"
-check bash -c '[[ $(grep -P "^bind\t" <<<"$1" | grep -c "qs ipc") == 1 ]] &&
+desc="no shell key starts a process: the only qs ipc commands of the bindings are the lock key's (security process, then its stand-in) and Log Out's (the System menu, then the session's end)"
+check bash -c '[[ $(grep -P "^bind\t" <<<"$1" | grep -c "qs ipc") == 2 ]] &&
+  grep -P "^bind\tSUPER \+ SHIFT \+ Q\tdsp.exec_cmd\ttimeout -k 1 5 " <<<"$1" | grep -q "qs ipc -p .* call menubar open system .*|| exec /usr/lib/grassfield/grassfield-session-end logout$" &&
   grep -P "^bind\tSUPER \+ CTRL \+ Q\tdsp.exec_cmd\t" <<<"$1" | grep -q "qs ipc -p .*security.qml.* call lock lock" &&
   grep -P "^bind\tSUPER \+ CTRL \+ Q\t" <<<"$1" | grep -q "omarchy-shell lock lock"' _ "$on"
 desc="Overview (3 fingers up/down) and Apps (4-finger pinch in/out) follow the fingers: begin at 0, updates, an end that commits after a full swipe"

@@ -24,6 +24,17 @@
 # Nothing here unlocks, starts or signals a process: the one state change is the stop of the shell unit, and the
 # compositor keeps the session locked across it.
 #
+# A slow loop (stability audit of 2026-12-30, ST-L05): a shell that fails every few minutes for an hour never has COUNT
+# failures inside WINDOW, so it restarted for ever. A second ledger beside the first, shell-failures-long, keeps the
+# failures of the last LONG_WINDOW seconds (one hour); the LONG_COUNT-th (6) within it ends the loop the same way. It is a
+# second chance to stop, never a condition: when it cannot be written the first ledger decides alone.
+#
+# Nothing on the screen (ST-L02): the safe-mode state is drawn by the security process; when that process cannot start
+# either, the screen stayed empty and said nothing. Once the restarts are stopped the compositor is asked to say it
+# (`hyprctl notify <icon> <time_ms> <color> <message>`, Hyprland's own notice, which needs neither process), with the key
+# that logs out without the shell (config/hypr/grassfield/bindings.lua, "Log out"). Bounded at 5 s; a notice that cannot be
+# shown changes nothing. Where the security process runs, its safe-mode notice follows a moment later with its buttons.
+#
 # Environment, for tests only, which run a scratch copy of this script: GRASSFIELD_SHELL_FAIL_WINDOW (seconds of the
 # window, default 600), GRASSFIELD_SHELL_FAIL_COUNT (the threshold, default 3), GRASSFIELD_SHELL_FAIL_NOW (the monotonic
 # time to use instead of /proc/uptime). The unit clears all three (UnsetEnvironment=), so in the session they are never
@@ -37,7 +48,10 @@ digits() { case ${1:-} in '' | *[!0-9]*) return 1 ;; *) return 0 ;; esac; }
 # argument). The flag stays until the shell is confirmed running (the opus review of a0df9c3e, MINOR-1: an interruption
 # must never leave the flag gone while the shell is down, or the notice goes and the user is back where 1a left them):
 #   1. the flag is made sure of: written when it is missing (a unit at its start limit with no flag, ADR-0056 D-10), its
-#      identity (inode) noted; the ledger is cleared (the next loop is counted from zero);
+#      identity (inode) noted; the ledgers are cleared (the next loop is counted from zero); shell-safe-mode-again is left
+#      beside the flag (empty, kept for the session): a safe mode that shows after a Try Again is one the same steps lead
+#      back to, and its notice then also offers the other session at the next login (ST-L05; the security process tests
+#      that the file exists, never reads it);
 #   2. the unit's failed state and start limit are reset (a unit at its limit refuses a start until then), bounded at 5 s;
 #   3. grassfield-shell.service is started with the user's own `systemctl --user`, bounded at 20 s (Type=simple: it returns
 #      once the shell runs, or fails: a dependency, the session ending);
@@ -59,7 +73,11 @@ if [ "${1:-}" = "--try-again" ]; then
     { printf 'try-again\n' >"$flag.new" && mv -f "$flag.new" "$flag"; } 2>/dev/null || { say "Try Again: cannot write the safe-mode flag: nothing done"; exit 1; }
   fi
   noted=$(stat -c %i -- "$flag" 2>/dev/null)
-  rm -f "$dir/shell-failures" "$dir/shell-failures.new"
+  rm -f "$dir/shell-failures" "$dir/shell-failures.new" "$dir/shell-failures-long" "$dir/shell-failures-long.new"
+  # (made new, never through a link; one that is there already stays)
+  if [ ! -e "$dir/shell-safe-mode-again" ] && [ ! -L "$dir/shell-safe-mode-again" ]; then
+    (set -C; : >"$dir/shell-safe-mode-again") 2>/dev/null || say "Try Again: cannot note that it was tried (the next safe mode offers no other session)"
+  fi
   /usr/bin/timeout -k 1 5 /usr/bin/systemctl --user reset-failed grassfield-shell.service >/dev/null 2>&1
   if ! /usr/bin/timeout -k 2 20 /usr/bin/systemctl --user start grassfield-shell.service; then
     say "Try Again: grassfield-shell did not start: the safe-mode flag stays"
@@ -93,6 +111,17 @@ window=${GRASSFIELD_SHELL_FAIL_WINDOW:-600}
 digits "$window" || window=600
 count_max=${GRASSFIELD_SHELL_FAIL_COUNT:-3}
 digits "$count_max" && [ "$count_max" -ge 1 ] || count_max=3
+# The slow loop's window and threshold (ST-L05): no variable moves them.
+LONG_WINDOW=3600
+LONG_COUNT=6
+lang=${GRASSFIELD_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}
+lang=${lang%%[_.@]*}
+words() { # <English>: the text in the session's language
+  case "$lang:$1" in
+    fr:"Grassfield stopped its menu bar and Dock after repeated problems. Your open apps keep running. To log out, press Super+Shift+Q.") printf '%s' "Grassfield a arrêté sa barre des menus et son Dock après des problèmes répétés. Vos apps ouvertes continuent de fonctionner. Pour fermer la session, appuyez sur Super+Maj+Q." ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
 # 1. A session that is ending: the compositor is certainly gone, so this exit is the logout's, not a crash.
 if "$(dirname "$0")/session-gone"; then
   exit 0
@@ -130,16 +159,44 @@ tmp=$ledger.new
 mv -f "$tmp" "$ledger" 2>/dev/null || { say "cannot write the ledger: this failure is not counted"; rm -f "$tmp"; exit 0; }
 count=$(wc -l <"$ledger" 2>/dev/null | tr -d ' ')
 digits "$count" || { say "cannot read the ledger back: this failure is not counted"; exit 0; }
+# 3b. The slow loop's ledger (ST-L05), kept the same way over LONG_WINDOW; unusable, it counts nothing.
+long=$dir/shell-failures-long
+count_long=0
+if {
+  if [ -f "$long" ] && [ ! -L "$long" ]; then
+    awk -v now="$now" -v w="$LONG_WINDOW" '$1 ~ /^[0-9]+$/ && now - $1 >= 0 && now - $1 <= w { print $1 }' "$long" 2>/dev/null
+  fi
+  echo "$now"
+} >"$long.new" 2>/dev/null && mv -f "$long.new" "$long" 2>/dev/null; then
+  count_long=$(wc -l <"$long" 2>/dev/null | tr -d ' ')
+  digits "$count_long" || count_long=0
+else
+  rm -f "$long.new"
+fi
 say "failure $count of $count_max within ${window} s"
 if [ "$count" -lt "$count_max" ]; then
-  exit 0
+  # (not a fast loop; a slow one has its own threshold)
+  [ "$count_long" -ge "$LONG_COUNT" ] || exit 0
 fi
 # 4. The loop ends: the state file first (written whole, then renamed), then the stop, then the journal line with the
 # stop's result (a stop that failed is said as well). The session stays locked if it was.
-printf 'loop %s %s\n' "$now" "$count" >"$dir/shell-safe-mode.new" && mv -f "$dir/shell-safe-mode.new" "$dir/shell-safe-mode"
-if /usr/bin/systemctl --user stop grassfield-shell.service; then
-  say "grassfield-shell failed $count times within ${window} s: its restarts stopped (safe mode state written); the compositor keeps any lock"
+if [ "$count" -ge "$count_max" ]; then
+  kind=loop
+  what="$count times within ${window} s"
 else
-  say "grassfield-shell failed $count times within ${window} s, but the stop of its unit failed (exit $?): the restarts go on"
+  kind=slow
+  count=$count_long
+  what="$count_long times within ${LONG_WINDOW} s (a slow loop)"
+fi
+printf '%s %s %s\n' "$kind" "$now" "$count" >"$dir/shell-safe-mode.new" && mv -f "$dir/shell-safe-mode.new" "$dir/shell-safe-mode"
+if /usr/bin/systemctl --user stop grassfield-shell.service; then
+  say "grassfield-shell failed $what: its restarts stopped (safe mode state written); the compositor keeps any lock"
+  # 5. Said by the compositor at once (ST-L02): it needs neither the shell nor the security process.
+  if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    /usr/bin/timeout -k 1 5 hyprctl notify 0 30000 0 "$(words "Grassfield stopped its menu bar and Dock after repeated problems. Your open apps keep running. To log out, press Super+Shift+Q.")" >/dev/null 2>&1 ||
+      say "the compositor could not show the notice either"
+  fi
+else
+  say "grassfield-shell failed $what, but the stop of its unit failed (exit $?): the restarts go on"
 fi
 exit 0

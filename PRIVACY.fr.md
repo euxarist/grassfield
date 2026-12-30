@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 29 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -80,6 +80,10 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 - **Ce que vous avez fait pour la Recherche** : vos propres commandes, liens et remplacements de texte, avec les noms que vous leur avez
   donnés, jusqu'à ce que vous les supprimiez.
+- **Petites copies des images à l'écran** : la session dessine les icônes des apps, les pochettes d'album et les aperçus de vos fichiers
+  à partir de petites copies qu'elle fabrique elle-même (256 pixels au plus), pour qu'aucune app ne puisse lui faire lire un fichier de
+  son choix. Elles sont dans votre dossier de cache (`~/.cache/grassfield`), 128 Mio au plus, et sont supprimées à chaque démarrage de
+  la session.
 
 ## Vos choix
 

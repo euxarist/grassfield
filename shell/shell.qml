@@ -443,6 +443,9 @@ ShellRoot {
     // The build that needs rebuilding was made from an older Grassfield (ExtensionStatus "stale"): its notices speak of an
     // update to finish, never of the Hyprland version.
     property bool extensionStale: false
+    // The session loaded none after a crash of the compositor in the extension (ExtensionStatus "crashed", ADR-0041 step 6b):
+    // the click on its notice turns it on again, and the answer speaks of that, not of a rebuild.
+    property bool extensionCrashed: false
 
     // The degraded notice is shown once the compositor extension is known to be absent (Capabilities.absent: not at the
     // first timeout, a loaded plugin can answer late at login) and withdrawn when it is present.
@@ -507,8 +510,14 @@ ShellRoot {
         console.info("grassfield: degraded notice posted (compositor extension absent: " + ExtensionStatus.notice(status) + ")");
         extensionVersion = ExtensionStatus.version(status);
         extensionStale = key.startsWith("stale");
+        extensionCrashed = key === "crashed";
         const rebuild = key.endsWith("-rebuilding");
         switch (key) {
+        case "crashed":
+            // Stability audit of 2026-12-30, ST-L01: the session's own notice said that Grassfield stopped (session.lua); this one
+            // says what that costs now and gives it back at a click. The next login loads the extension as before.
+            degradedNoticeKey = Notifications.postInternalAction(qsTr("Window extension turned off"), qsTr("Grassfield stopped unexpectedly while its window extension was at work, so the extension is off for now and windows have no title bar. Click to turn it on again. Otherwise it comes back at your next login. Meanwhile, Super+W closes a window."), () => root.startExtensionRebuild("the notice"));
+            break;
         case "stale-rebuilding":
             // GF-083's wording: an update finishes at the next login.
             degradedNoticeKey = Notifications.postInternal(qsTr("Updating the window extension"), qsTr("Grassfield was updated, and its window extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window."));
@@ -545,9 +554,13 @@ ShellRoot {
     // The notice for the --session answer.
     function postRebuildResult(text: string): void {
         const status = ExtensionStatus.parse(text);
-        const outcome = ExtensionStatus.resultNotice(status, extensionStale);
+        const outcome = ExtensionStatus.resultNotice(status, extensionStale, extensionCrashed);
         console.info("grassfield: compositor extension rebuild: " + ExtensionStatus.outcome(status));
-        if (outcome === "updated-loaded")
+        if (outcome === "on-loaded")
+            Notifications.postInternal(qsTr("Window extension turned on"), qsTr("Window title bars are back."));
+        else if (outcome === "on-built")
+            Notifications.postInternal(qsTr("Window extension turned on"), qsTr("Log out and back in to use it."));
+        else if (outcome === "updated-loaded")
             Notifications.postInternal(qsTr("Window extension updated"), qsTr("It is up to date and active."));
         else if (outcome === "updated-built")
             Notifications.postInternal(qsTr("Log out to finish updating"), qsTr("The window extension was updated. Log out and back in to use it."));
@@ -561,9 +574,11 @@ ShellRoot {
             Notifications.postInternalAction(qsTr("Window extension not rebuilt"), qsTr("The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made."), () => SettingsApp.openSection("windows"));
     }
 
+    // Bounded (stability audit ST-C07): a status that never ends would keep `running` true, and neither the degraded notice
+    // nor checkExtensionEarly would ask again in this run. Stopped, it answers nothing: read as "no answer" below.
     Process {
         id: extensionStatus
-        command: [root.extensionTool, "--status"]
+        command: ["timeout", "-k", "1", "20", root.extensionTool, "--status"]
         stdout: StdioCollector {
             onStreamFinished: root.takeExtensionStatus(text)
         }

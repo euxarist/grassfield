@@ -25,13 +25,35 @@
 #     so in the journal; the chosen session stays the user's choice;
 #   - that login sets the chosen session's count to QUICK_LIMIT - 1: the login after it tries the chosen session again, and
 #     one more quick exit falls back again (a session that stays broken alternates, a session that works again stays);
-#   - a session that lived longer than QUICK_SECONDS clears its own count; `grassfield-login set` clears both.
+#   - a session that lived longer than QUICK_SECONDS clears its own count, unless its compositor crashed (below);
+#     `grassfield-login set` clears both.
 # Nothing loops on its own: each start is a login (or greetd's autologin, once per boot). A logout within QUICK_SECONDS of the
 # login counts too: at worst one later login starts the other session, and the next one the chosen session again. The
 # clock is /proc/uptime (monotonic); unreadable, nothing is counted. TERM, HUP and INT are passed on to the session.
 #
+# A compositor that crashes (ADR-0041 step 6b, stability audit of 2026-12-30, ST-L01) ends the session with every app in it,
+# and the login screen comes back with no word. Hyprland writes a report as it dies:
+# ${XDG_CACHE_HOME:-~/.cache}/hyprland/hyprlandCrashReport<PID>.txt (0.57.2, CrashReporter::createAndSaveCrash; its
+# "Backtrace:" part, up to "Log tail:", names each frame's module). This script looks for the report of the Grassfield session
+# it started: session.lua leaves its compositor's PID in login-compositor-pid, and a report for that PID, newer than the
+# session's start (login-session-start, written here), is that session's crash. Without that PID any report newer than the
+# start counts (a session that died before its configuration ran). What it found is left in login-compositor-crash, first
+# line `extension` (a frame of the backtrace is in grassfield-compositor: the next session loads no extension, once, and says
+# so; config/hypr/grassfield/compositor.lua) or `other`; session.lua says in both cases that Grassfield stopped. The file
+# lasts until a Grassfield session ended without a crash. A crash counts as a quick exit does, however long the session lived:
+# two in a row start the other session once. Looked at when the session ends, and at the next start when this script did not
+# see that end (the marker is still there). Hyprland's report is the only evidence read: a compositor killed outright (out of
+# memory) or started with HYPRLAND_NO_CRASHREPORTER leaves none, and is not told from an ordinary end. A session in which
+# neither of the shell's processes could run (ST-L02: the liveness probe's mark, $XDG_RUNTIME_DIR/grassfield/session-unusable)
+# counts the same way.
+#
+# The session's configuration is verified before the session (ST-L03): `Hyprland --verify-config` on the --config file of the
+# Exec line, at most VERIFY_SECONDS. An error Hyprland names is left in login-config-error, and session.lua says it in the
+# session's words, beside Hyprland's own bar. A verify that cannot run, is cut off or gives no verdict says nothing and
+# never keeps the session from starting.
+#
 # Test hooks: GRASSFIELD_LOGIN_ROOT (prefix of /usr), GRASSFIELD_LOGIN_DRY_RUN=1 (print the Exec line instead of running it),
-# GRASSFIELD_LOGIN_QUICK_SECONDS (the threshold, default 20).
+# GRASSFIELD_LOGIN_QUICK_SECONDS (the threshold, default 20), GRASSFIELD_LOGIN_VERIFY_SECONDS (the verify's bound, default 5).
 
 set -eu
 
@@ -44,6 +66,14 @@ quick_state=${XDG_STATE_HOME:-$HOME/.local/state}/grassfield/login-quick-exits
 QUICK_LIMIT=2
 QUICK_SECONDS=${GRASSFIELD_LOGIN_QUICK_SECONDS:-20}
 case $QUICK_SECONDS in '' | *[!0-9]*) QUICK_SECONDS=20 ;; esac
+state_dir=${quick_state%/*}
+crash_marker=$state_dir/login-session-start
+crash_pid=$state_dir/login-compositor-pid
+crash_state=$state_dir/login-compositor-crash
+crash_dir=${XDG_CACHE_HOME:-$HOME/.cache}/hyprland
+config_state=$state_dir/login-config-error
+VERIFY_SECONDS=${GRASSFIELD_LOGIN_VERIFY_SECONDS:-5}
+case $VERIFY_SECONDS in '' | *[!0-9]*) VERIFY_SECONDS=5 ;; esac
 
 other_of() {
   if [ "$1" = grassfield ]; then echo omarchy; else echo grassfield; fi
@@ -73,6 +103,105 @@ uptime_seconds() {
   up=$(cut -d' ' -f1 /proc/uptime 2>/dev/null)
   up=${up%%.*}
   case $up in '' | *[!0-9]*) echo "" ;; *) echo "$up" ;; esac
+}
+
+plain_file() { [ -f "$1" ] && [ ! -L "$1" ]; }
+
+# A state file of one or two short lines: written whole, then renamed. A failure writes nothing.
+write_state() { # <file> <text>
+  mkdir -p "$state_dir" 2>/dev/null || return 0
+  if printf '%s\n' "$2" >"$1.new" 2>/dev/null; then
+    mv -f "$1.new" "$1" 2>/dev/null || rm -f "$1.new"
+  else
+    rm -f "$1.new"
+  fi
+}
+
+# Whether a report's backtrace has a frame in the extension. The frames only: the list of loaded plugins and the log's tail
+# name the extension in every report of a session that had it loaded.
+names_extension() { # <report>
+  head -c 1048576 "$1" 2>/dev/null | awk '
+    /^Backtrace:/ { frames = 1; next }
+    /^Log tail:/ { frames = 0 }
+    frames && /grassfield-compositor/ { found = 1; exit }
+    END { exit !found }'
+}
+
+# The Grassfield session this script started last (its marker is there): did its compositor crash? Exit 0 and
+# login-compositor-crash written when Hyprland left a report for it, 1 and that file removed when not. The marker and the PID
+# go in both cases: a session is judged once. Without a marker nothing is known and nothing changes (exit 1).
+settle_crash() {
+  plain_file "$crash_marker" || return 1
+  pid=
+  # The PID is this session's when its file is not older than the marker (the start removes the file, then writes the marker).
+  if plain_file "$crash_pid" && [ -z "$(find "$crash_marker" -newer "$crash_pid" 2>/dev/null)" ]; then
+    read -r pid <"$crash_pid" || true
+    case $pid in '' | *[!0-9]*) pid= ;; esac
+  fi
+  if [ -n "$pid" ]; then
+    reports=$(find "$crash_dir/hyprlandCrashReport$pid.txt" -maxdepth 0 -type f -newer "$crash_marker" 2>/dev/null)
+  else
+    reports=$(find "$crash_dir" -maxdepth 1 -type f -name 'hyprlandCrashReport*.txt' -newer "$crash_marker" 2>/dev/null | head -n 8)
+  fi
+  rm -f "$crash_marker" "$crash_pid"
+  if [ -z "$reports" ]; then
+    rm -f "$crash_state"
+    return 1
+  fi
+  kind=other
+  named=$(printf '%s\n' "$reports" | head -n 1)
+  # One path a line (a PID, or names find matched in one directory); a name with a newline in it names no file here.
+  for n in 1 2 3 4 5 6 7 8; do
+    report=$(printf '%s\n' "$reports" | sed -n "${n}p")
+    [ -n "$report" ] || break
+    if names_extension "$report"; then
+      kind=extension
+      named=$report
+      break
+    fi
+  done
+  write_state "$crash_state" "$kind
+$named"
+  echo "grassfield-login: the compositor of the last Grassfield session crashed ($named): $kind" >&2
+  return 0
+}
+
+# ST-L02: the mark the liveness probe leaves when a session never showed a desktop (packaging/bin/grassfield-shell-watchdog,
+# $XDG_RUNTIME_DIR/grassfield/session-unusable): this session's when it is there at its end. A runtime directory that is a
+# link is not read, as the probe refuses it.
+unusable=${XDG_RUNTIME_DIR:-/nonexistent}/grassfield/session-unusable
+unusable_mark() { [ ! -L "${unusable%/*}" ] && plain_file "$unusable"; }
+
+# The configuration file of a session line (`... Hyprland --config FILE`), or nothing.
+config_of() { printf '%s\n' "$1" | sed -n 's/^.*[[:space:]]--config[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*$/\1/p'; }
+
+# ST-L03: what `Hyprland --verify-config` says of the session's configuration, before the session. Only an error Hyprland
+# names is kept (login-config-error: its first lines, for the journal and the person who looks); every other outcome (no
+# Hyprland, no timeout, a verify cut off, no verdict) removes the file and says nothing. Never fails.
+verify_config() { # <session line>
+  rm -f "$config_state"
+  cfg=$(config_of "$1")
+  [ -n "$cfg" ] && [ -r "$root$cfg" ] || return 0
+  command -v Hyprland >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1 || return 0
+  mkdir -p "$state_dir" 2>/dev/null || return 0
+  # Its answer goes to a file, not through a pipe: a process the configuration started and that outlived the bound would
+  # keep a pipe open, and this script waiting on it. As the session's compositor will read the configuration: no instance,
+  # no display of a session this was typed in.
+  answer=$state_dir/login-config-verify
+  rm -f "$answer"
+  env -u HYPRLAND_INSTANCE_SIGNATURE -u WAYLAND_DISPLAY timeout -k 1 "$VERIFY_SECONDS" \
+    Hyprland --verify-config --config "$root$cfg" </dev/null >"$answer" 2>&1
+  case $? in
+    0 | 124 | 137) verdict= ;;
+    *) verdict=$(sed -n '/Config parsing result/,$p' "$answer" 2>/dev/null | sed -e 1d -e '/^[[:space:]]*$/d' | head -n 5 | cut -c 1-300) ;;
+  esac
+  rm -f "$answer"
+  [ -n "$verdict" ] || return 0
+  printf '%s\n' "$verdict" | grep -qx 'config ok' && return 0
+  write_state "$config_state" "$verdict"
+  echo "grassfield-login: $cfg has an error (Hyprland --verify-config); the session starts and says so:" >&2
+  printf '%s\n' "$verdict" | sed 's/^/grassfield-login:   /' >&2
+  return 0
 }
 
 chosen() {
@@ -204,6 +333,18 @@ case ${1:-start} in
     # Refused by uwsm (typed inside a session): it says so itself, and nothing is counted.
     counted=1
     session_runs && counted=0
+    if [ "$counted" = 1 ]; then
+      # A session whose end this script never saw (it was killed with the session): judged now, counted nowhere.
+      settle_crash
+      if [ "$started" = grassfield ]; then
+        verify_config "$line"
+        mkdir -p "$state_dir" 2>/dev/null
+        rm -f "$crash_pid"
+        unusable_mark && rm -f "$unusable"
+        # Without its marker this session's end cannot be judged, and nothing would ever remove what the last one left.
+        : >"$crash_marker" 2>/dev/null || rm -f "$crash_state"
+      fi
+    fi
     t0=$(uptime_seconds)
     # As `exec` gave it: the login's stdin (an asynchronous command of a shell without job control gets /dev/null) and
     # SIGINT/SIGQUIT at their default (it gets them ignored, inherited by everything the session starts).
@@ -221,10 +362,22 @@ case ${1:-start} in
       kill -0 "$child" 2>/dev/null || break
     done
     t1=$(uptime_seconds)
+    crashed=0
+    [ "$counted" = 1 ] && [ "$started" = grassfield ] && settle_crash && crashed=1
+    # ST-L02: the liveness probe found neither of the shell's processes able to run in this session's first minutes.
+    if [ "$counted" = 1 ] && [ "$started" = grassfield ] && unusable_mark; then
+      rm -f "$unusable"
+      crashed=1
+      echo "grassfield-login: the $started session never showed a desktop (grassfield-shell-watchdog)" >&2
+    fi
     if [ "$counted" = 1 ] && [ -n "$t0" ] && [ -n "$t1" ]; then
       if [ $((t1 - t0)) -lt "$QUICK_SECONDS" ]; then
         set_quick_count "$started" $(($(quick_count "$started") + 1))
         echo "grassfield-login: the $started session ended $((t1 - t0)) s after its start (exit $rc)" >&2
+      elif [ "$crashed" = 1 ]; then
+        # ST-L01, ST-L02: a session whose compositor crashed, or that never showed a desktop, did not work either.
+        set_quick_count "$started" $(($(quick_count "$started") + 1))
+        echo "grassfield-login: the $started session did not work (above), $((t1 - t0)) s after its start (exit $rc): counted as a quick exit" >&2
       else
         set_quick_count "$started" 0
       fi

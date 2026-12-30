@@ -6,6 +6,9 @@
 #   session  GRASSFIELD_SESSION=1: the file holds "<the shell's pid> <sequence>", rewritten every few seconds (the sequence
 #            grows between two reads), a regular file of the user's (in the user's 0700 runtime directory)
 #   dev      a nested dev session (GRASSFIELD_DEV=1): no beat file at all (nothing of a dev shell may reach the session's probe)
+#   noroom   stability audit of 2026-12-30, ST-C02: the runtime folder takes no new file (here: made read-only for new
+#            entries, which fails the same write a full folder fails): the beat goes on, written over the file that is
+#            there, the journal says so once, the health record is dropped, and a new file is used again once one can be made
 # Plain shell test: PASS/FAIL lines, non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -72,5 +75,37 @@ if [[ ! -e $tmp/dev/rt/grassfield-shell-beat ]] && grep -q "shell-beat: [0-9]* n
 else
   bad "dev: $(ls "$tmp/dev/rt"; grep shell-beat <<<"$out")"
 fi
-cat "$tmp"/session/log "$tmp"/dev/log 2>/dev/null | python3 -I tests/ci/qml_warnings.py && pass "no QML runtime error" || bad "QML runtime errors"
+# ST-C02. As root every folder can be written: not verified there.
+if [[ $(id -u) == 0 ]]; then
+  echo "SKIP: shell beat noroom: root writes to any folder: NOT VERIFIED"
+else
+  work=$tmp/noroom
+  mkdir -p "$work"
+  ( run noroom 16 GRASSFIELD_SESSION=1; printf '%s\n' "$out" >"$work/out" ) &
+  runner=$!
+  beat=$work/rt/grassfield-shell-beat
+  for _ in $(seq 1 100); do [[ -s $beat ]] && break; sleep 0.1; done
+  echo "an earlier sample" >"$work/rt/grassfield-shell-health"
+  chmod 500 "$work/rt"
+  sleep 4
+  first=$(cat "$beat" 2>/dev/null || true)
+  sleep 7
+  second=$(cat "$beat" 2>/dev/null || true)
+  record=$([[ -e $work/rt/grassfield-shell-health ]] && echo there || echo gone)
+  chmod 700 "$work/rt"
+  wait "$runner" || true
+  out=$(cat "$work/out" 2>/dev/null || true)
+  if [[ $first =~ ^[0-9]+\ ([0-9]+)$ ]] && n1=${BASH_REMATCH[1]} && [[ $second =~ ^[0-9]+\ ([0-9]+)$ ]] && ((BASH_REMATCH[1] > n1)); then
+    pass "noroom: with a runtime folder that takes no new file the beat goes on ($first, then $second)"
+  else
+    bad "noroom: the beat stopped with the folder ($first, then $second)"
+  fi
+  [[ $(grep -c "the liveness beat could not be written" <<<"$out") == 1 ]] && pass "noroom: the journal says so, once" || bad "noroom: $(grep -c "the liveness beat could not be written" <<<"$out") journal lines"
+  # (the folder here refuses a removal as it refuses a new file; in a full folder the removal works: on the bench)
+  grep -q "shell-beat: done [1-9]" <<<"$out" && pass "noroom: the shell ran to its end (health record $record)" || bad "noroom: $(grep shell-beat <<<"$out")"
+fi
+desc="ST-C02, ST-C07: the beat's write and the sample's bound are the documented ones"
+if grep -qx "var BEAT_NEW_FILE_EVERY = 20;" shell/services/ProcessHealth.js && grep -q 'command: \["timeout", "-k", "1", "10", "sh", Quickshell.shellPath("services/process-health.sh")' shell/services/ShellHealth.qml; then pass "$desc"; else bad "$desc"; fi
+
+cat "$tmp"/session/log "$tmp"/dev/log "$tmp"/noroom/log 2>/dev/null | python3 -I tests/ci/qml_warnings.py && pass "no QML runtime error" || bad "QML runtime errors"
 exit "$fail"

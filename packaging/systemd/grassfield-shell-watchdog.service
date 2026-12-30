@@ -34,7 +34,9 @@ LogLevelMax=notice
 # the kernel's pressure files are read and no variable moves a bound.
 UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS
 # $XDG_RUNTIME_DIR/grassfield (0700, shared with the menu bridge, the failure counter and the security process; kept when
-# this unit ends). The probe keeps its state in memory and writes nothing.
+# this unit ends). The probe keeps its state in memory. It writes two things, both under XDG_RUNTIME_DIR (stability audit of
+# 2026-12-30): one line in a file of its own beside the beats, removed at once, before any kill (ST-C02: a folder that takes
+# no file is not a hang), and the empty mark grassfield/session-unusable for grassfield-login (ST-L02).
 RuntimeDirectory=grassfield
 RuntimeDirectoryMode=0700
 RuntimeDirectoryPreserve=yes
@@ -42,7 +44,9 @@ UMask=0077
 # Hardening: it reads two files under XDG_RUNTIME_DIR and the kernel's pressure files, asks the user manager for two units'
 # state and, at most, to kill one process or to start the security unit again, and posts a notice on the session bus: all
 # over AF_UNIX path sockets, which PrivateNetwork= leaves reachable. session-gone (next to it) may try the compositor's request
-# socket with python3.
+# socket with python3. Since that audit it also reads the unit's start time and the monotonic clock for a process that never
+# beat (ST-L04: systemctl, python3), the manager's environment when the security process's beat is missing (ST-L11), and
+# asks the compositor to show a notice when no notification server answers (ST-L02: hyprctl, the same kind of socket).
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=read-only

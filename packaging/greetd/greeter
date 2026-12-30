@@ -23,16 +23,109 @@
 # grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot. On consoles 7 to 9 (ADR-0096)
 # nothing starts it again: a person's locked session is shown instead.
 #
+# A login screen that hangs (stability audit of 2026-12-30, ST-L06) used to stay: the fallback above needs this process to end,
+# and nothing looked at a frozen one. A watcher, this script again as `greeter --watch PID` (below), is left beside Hyprland
+# and asks, every WATCH_PERIOD seconds, two questions that write nothing and that the UI (ui/, which writes no file) need
+# not know about:
+#   - the compositor: `hyprctl --instance I layers`, I being the instance whose hyprland.lock names PID;
+#   - the UI: `quickshell ipc --pid P show`, P being the quickshell of that instance. Quickshell answers it from the thread
+#     that draws, so a UI that hangs does not answer (verified on Quickshell 0.3.2).
+# Either one answered and then does not for WATCH_MISSES looks in a row (a minute and a half with the questions' own
+# bounds): it hangs. The compositor answered WATCH_FIRST times (90 s) and no layer of the UI was ever there, and the UI never
+# answered: it did not come up. Then Hyprland gets SIGTERM, SIGKILL five seconds later, and the journal
+# says why. greetd ends and is started again, as after any other end of its greeter, with the same fallback at the third
+# start: the bounds leave room for three starts in its 300 s.
+# What never answered is never judged by its silence (a question that does not work on this computer ends no login screen),
+# so a compositor that hangs before its first answer is still watched by nobody. The watcher counts its own looks, never
+# the clock: time spent asleep is no silence. A watcher that cannot run changes nothing.
+#
 # Test hooks: GRASSFIELD_GREETER_DRY_RUN=1 prints the environment it would export and the command, instead of running it;
-# GRASSFIELD_GREETER_ROOT prefixes /etc and /usr/share/omarchy (fixtures). They act only in a development process (ADR-0019:
-# GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is not root; greetd's greeter (PAM's environment) never has them.
+# GRASSFIELD_GREETER_ROOT prefixes /etc and /usr/share/omarchy (fixtures); GRASSFIELD_GREETER_WATCH_PERIOD is the watcher's
+# period in seconds. They act only in a development process (ADR-0019: GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is
+# not root; greetd's greeter (PAM's environment) never has them.
 
 set -u
 if [[ $(id -u) == 0 || ${GRASSFIELD_DEV:-} != 1 || ${GRASSFIELD_SESSION:-} == 1 ]]; then
-  unset GRASSFIELD_GREETER_ROOT GRASSFIELD_GREETER_DRY_RUN GRASSFIELD_GREETER_OUTPUT GRASSFIELD_DEV
+  unset GRASSFIELD_GREETER_ROOT GRASSFIELD_GREETER_DRY_RUN GRASSFIELD_GREETER_OUTPUT GRASSFIELD_GREETER_WATCH_PERIOD GRASSFIELD_DEV
 fi
 # Nothing typed ahead shows on the console until Hyprland has it.
 [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]] || "${0%/*}/quiet-console"
+
+# The watcher of a login screen that hangs (ST-L06, above). Its standard input is no terminal: the line above did nothing.
+WATCH_PERIOD=15
+WATCH_FIRST=6
+WATCH_MISSES=4
+[[ ${GRASSFIELD_GREETER_WATCH_PERIOD:-} =~ ^[0-9]+([.][0-9]+)?$ ]] && WATCH_PERIOD=$GRASSFIELD_GREETER_WATCH_PERIOD
+watch_say() {
+  if command -v systemd-cat >/dev/null 2>&1; then
+    echo "grassfield-greeter: $*" | systemd-cat --identifier=grassfield-greeter 2>/dev/null && return
+  fi
+  echo "grassfield-greeter: $*" >&2
+}
+# watch_greeter PID: the watcher of the login screen whose Hyprland is PID. Ends when that process is gone.
+watch_greeter() {
+  local pid=$1 runtime uid lock first comm p layers instance='' ui='' why=''
+  local up=0 answered=0 silent=0 shown=0 spoke=0 mute=0
+  [[ $pid =~ ^[0-9]+$ ]] || return 2
+  uid=$(id -u)
+  runtime=${XDG_RUNTIME_DIR:-/run/user/$uid}
+  while sleep "$WATCH_PERIOD" && kill -0 "$pid" 2>/dev/null; do
+    if [[ -z $instance ]]; then
+      for lock in "$runtime"/hypr/*/hyprland.lock; do
+        first=''
+        [[ -f $lock && ! -L $lock ]] && read -r first <"$lock" 2>/dev/null
+        [[ $first == "$pid" ]] || continue
+        lock=${lock%/hyprland.lock}
+        [[ ${lock##*/} =~ ^[A-Za-z0-9_]+$ ]] && instance=${lock##*/}
+        break
+      done
+    fi
+    [[ -n $instance ]] || continue
+    # The compositor. hyprctl gives up by itself after 5 s (Hyprland 0.57.2); the bound here is for one that does not.
+    if layers=$(timeout -k 1 8 hyprctl --instance "$instance" layers 2>/dev/null); then
+      answered=1 silent=0 up=$((up + 1))
+      [[ $layers == *grassfield-greeter* ]] && shown=1
+    elif ((answered)); then
+      silent=$((silent + 1))
+    fi
+    # The UI: the quickshell that runs in this instance (its environment says so), asked on its own socket.
+    [[ -n $ui ]] && ! grep -qzxF "HYPRLAND_INSTANCE_SIGNATURE=$instance" "/proc/$ui/environ" 2>/dev/null && ui=''
+    if [[ -z $ui ]]; then
+      for p in $(pgrep -u "$uid" -x quickshell 2>/dev/null); do
+        grep -qzxF "HYPRLAND_INSTANCE_SIGNATURE=$instance" "/proc/$p/environ" 2>/dev/null || continue
+        ui=$p
+        break
+      done
+    fi
+    if [[ -n $ui ]] && timeout -k 1 8 quickshell ipc --pid "$ui" show >/dev/null 2>&1; then
+      spoke=1 mute=0
+    elif ((spoke)); then
+      mute=$((mute + 1))
+    fi
+    if ((silent >= WATCH_MISSES)); then
+      why="its compositor did not answer $silent times in a row"
+    elif ((mute >= WATCH_MISSES)); then
+      why="its screen did not answer $mute times in a row"
+    elif ((!shown && !spoke && up >= WATCH_FIRST)); then
+      why="its screen did not come up while its compositor answered $up times"
+    fi
+    [[ -n $why ]] || continue
+    # Only ever the login screen's own compositor: a PID that became something else is left alone.
+    comm=''
+    read -r comm <"/proc/$pid/comm" 2>/dev/null
+    [[ $comm == Hyprland ]] || return 0
+    watch_say "the login screen hangs ($why, asked every $WATCH_PERIOD s): ending it, so that greetd starts one again"
+    kill -TERM "$pid" 2>/dev/null
+    sleep 5
+    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null
+    return 0
+  done
+  return 0
+}
+if [[ ${1:-} == --watch ]]; then
+  watch_greeter "${2:-}"
+  exit
+fi
 root=${GRASSFIELD_GREETER_ROOT:-}
 name_pattern='^[a-z_][a-z0-9_-]*[$]?$'
 
@@ -176,6 +269,8 @@ fi
 # login screen comes all the same.
 setpriv --pdeathsig TERM -- systemd-inhibit --what=handle-power-key:handle-reboot-key --mode=block --who=Grassfield --why="Login screen" \
   sleep infinity </dev/null >/dev/null 2>&1 &
+# The watcher (ST-L06, above): this process becomes Hyprland below, under the same PID, and the watcher ends with it (setpriv).
+setpriv --pdeathsig TERM -- "$BASH" "$0" --watch "$$" </dev/null >/dev/null 2>&1 &
 # Hyprland itself, not start-hyprland (whose restart after a crash is a safe mode that ignores --config: no greeter). Its
 # output goes to the journal, not onto the console greetd started it on.
 if command -v systemd-cat >/dev/null 2>&1; then
