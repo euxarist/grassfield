@@ -27,9 +27,9 @@ TestCase {
         ]));
         compare(said.session, null);
         compare(said.receivers, [
-            {id: "cast-1", name: "Bureau", model: "Apple TV", cast: false, airplay: true},
-            {id: "cast-2", name: "Salon", model: "Chromecast", cast: true, airplay: true},
-            {id: "cast-3", name: "TV 55", model: "TV 55", cast: true, airplay: false}
+            {id: "cast-1", name: "Bureau", model: "Apple TV", cast: false, airplay: true, mark: ""},
+            {id: "cast-2", name: "Salon", model: "Chromecast", cast: true, airplay: true, mark: ""},
+            {id: "cast-3", name: "TV 55", model: "TV 55", cast: true, airplay: false, mark: ""}
         ]);
     }
 
@@ -44,6 +44,56 @@ TestCase {
             many.push({id: "d" + i, name: "TV " + i, protocol: "chromecast"});
         compare(Logic.read(told(many)).receivers.length, 32);
         compare(Logic.read(told([{id: "x".repeat(257), name: "TV", protocol: "chromecast"}, {id: "a\nb", name: "TV", protocol: "chromecast"}])).receivers, []);
+    }
+
+    // What cast-helper 0.5.0 said of a pretend Chromecast and a pretend Google Home (Avahi, 2026-12-30).
+    function test_whatTheEngineSaid() {
+        const said = Logic.read('{"devices":[{"id":"chromecast:0123456789abcdef0123456789ab99ee","name":"Enceinte","model":"Google Home","protocol":"chromecast","protocols":["chromecast"]},{"id":"chromecast:0123456789abcdef0123456789ab12cd","name":"Salon","model":"Chromecast","protocol":"chromecast","protocols":["chromecast"]}],"event":"state","noCast":[],"session":null}');
+        compare(said.receivers, [{id: "chromecast:0123456789abcdef0123456789ab12cd", name: "Salon", model: "Chromecast", cast: true, airplay: false, mark: ""}]);
+        const no = Logic.read('{"code":"missingDependency","detail":"mirroring needs gst-plugin-pipewire, gst-plugins-ugly","event":"error","feature":"mirroring","missing":["gst-plugin-pipewire","gst-plugins-ugly"]}');
+        compare([no.reason, no.search, no.missing], ["missing", false, ["gst-plugin-pipewire", "gst-plugins-ugly"]]);
+        const search = Logic.read('{"code":"missingDependency","detail":"discovery needs avahi","event":"error","feature":"discovery","missing":["avahi"]}');
+        verify(search.search);
+    }
+
+    // Two that say the same of themselves are told apart by what the engine tells them apart with.
+    function test_twoThatLookTheSame() {
+        const marks = list => Logic.read(told(list.map(([id, name, model]) => ({id: id, name: name, model: model, protocol: "chromecast"})))).receivers.map(r => r.name + " " + r.mark).sort();
+        compare(marks([["cast:0a-12ab", "TV", "X"], ["cast:0a-99cd", "tv", "x"], ["cast:77", "Salon", "X"]]), ["Salon ", "TV 12AB", "tv 99CD"]);
+        compare(marks([["1-abcd", "TV", ""], ["2-abcd", "TV", ""], ["3-ffff", "TV", ""]]), ["TV 1", "TV 2", "TV FFFF"]);
+        compare(marks([["\u00e9", "TV", ""], ["\u00e8", "TV", ""]]), ["TV 1", "TV 2"]);
+    }
+
+    // What it says is put together in lines, within bounds: a line of 256 K characters, four million characters and 2048 lines a second.
+    function test_whatItSaysIsBounded() {
+        let h = Logic.take(null, "one\ntw", 1000);
+        compare([h.lines, h.rest, h.over], [["one"], "tw", false]);
+        h = Logic.take(h, "o\n\nthree\n", 1500);
+        compare([h.lines, h.rest, h.over], [["two", "", "three"], "", false]);
+        const half = "x".repeat(200000);
+        h = Logic.take(null, half, 0);
+        verify(!h.over);
+        const long = Logic.take(h, half, 5000);
+        compare([long.over, long.lines.length, long.rest], [true, 0, ""], "a line that does not end, however slowly it comes");
+        verify(Logic.take(null, "x".repeat(262145) + "\n", 0).over);
+        verify(!Logic.take(null, "x".repeat(262144) + "\n", 0).over);
+        const lines = ("y".repeat(999) + "\n").repeat(200);
+        let n = 0;
+        for (h = null; n < 50 && !(h !== null && h.over); n++)
+            h = Logic.take(h, lines, 100 * n / 10);
+        compare([n, h.over], [11, true], "short lines without end");
+        h = null;
+        for (n = 0; n < 50 && !(h !== null && h.over); n++)
+            h = Logic.take(h, lines, 250 * n);
+        verify(!h.over, "the same in a time that an engine at work takes");
+        verify(Logic.take(null, "\n".repeat(2049), 0).over, "many lines that hold nothing");
+        verify(!Logic.take(Logic.take(null, "\n".repeat(2048), 0), "\n".repeat(2048), 1000).over);
+    }
+
+    function test_whatIsThere() {
+        const said = "cast-helper present\ndoubletake offered\n";
+        compare([Logic.partOf(said, "cast-helper"), Logic.partOf(said, "doubletake"), Logic.partOf(said, "other"), Logic.partOf("", "doubletake"), Logic.partOf("doubletake yes", "doubletake")],
+            ["present", "offered", "none", "none", "none"]);
     }
 
     function test_whatSaysNothing() {
@@ -76,8 +126,11 @@ TestCase {
     // Nothing that would let it take the screen again without a click: no token of the portal is asked or given.
     function test_whatItIsAsked() {
         const tv = {id: "cast-1\"},{", name: "TV", model: "", cast: true, airplay: false};
-        compare(JSON.parse(Logic.start(tv)), {cmd: "start", device: tv.id, audio: "tv", width: 1920, height: 1080, fps: 30});
-        compare(JSON.parse(Logic.start({id: "a", airplay: true})).airplayPorts, "47840-47849");
+        compare(JSON.parse(Logic.start(tv)), {cmd: "start", device: tv.id, protocol: "chromecast", audio: "tv", width: 1920, height: 1080, fps: 30});
+        const other = JSON.parse(Logic.start({id: "a", cast: false, airplay: true}));
+        compare([other.protocol, other.airplayPorts], ["airplay", "47840-47849"]);
+        const both = JSON.parse(Logic.start({id: "a", cast: true, airplay: true}));
+        compare([both.protocol, both.airplayPorts], ["chromecast", undefined], "Google Cast where there is a choice");
         compare(JSON.parse(Logic.discover(true)), {cmd: "discover", on: true});
         compare(JSON.parse(Logic.discover("yes")).on, false);
         compare(JSON.parse(Logic.stop()), {cmd: "stop"});

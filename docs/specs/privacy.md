@@ -28,7 +28,7 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 - PV7. **Tasks and the day in short** (`docs/specs/tasks.md`, `docs/specs/day.md`): files of the person's alone. `day.json` holds no title. The text of the day goes to the model of this computer only at the
   press of Sum Up, in the view that shows it whole (ADR-0116).
 
-- PV8. **Wireless Display** (`docs/specs/wireless-display.md`): the search asks the network only while its panel shows the list, and the picture goes to the receiver chosen in it, from the click to Disconnect. The shell keeps no name of
+- PV8. **Wireless Display** (`docs/specs/wireless-display.md`): the search asks the network only while its panel shows the list, and the picture goes to the receiver chosen in it, from the click to Disconnect, with all the sound of the computer when it speaks Google Cast. The shell keeps no name of
   a receiver. The codes of the AirPlay receivers paired are kept by the program that speaks to them.
 
 ## Known limits

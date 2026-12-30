@@ -9,10 +9,17 @@
 // and model come from the network. The words for the person are the panel's: a code goes there, never the engine's own text.
 
 const MAX_LINE = 262144;
+// Characters a second it may say. It says the whole list again for each device it finds: two hundred found in one second are about that.
+const MAX_RATE = 4194304;
+// And lines a second.
+const MAX_LINES = 2048;
 const MAX_RECEIVERS = 32;
 const MAX_NAME = 64;
 const MAX_ID = 256;
 const MAX_MISSING = 8;
+const MARK = 4;
+// Google's own that speak Google Cast and have no picture, by the model they announce: the engine does not say which has one.
+const SOUND_ONLY = ["chromecast audio", "google cast group", "google home", "google home mini", "google nest mini", "nest audio", "nest wifi point"];
 
 // The picture asked for: what every television of the last ten years takes. The engine makes it smaller for a display of another shape.
 const PICTURE = {width: 1920, height: 1080, fps: 30};
@@ -50,21 +57,43 @@ function packageOf(value) {
     return typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9@._+-]{0,63}$/.test(value) ? value : "";
 }
 
-// The receivers that can show a display, [{id, name, model, cast, airplay}], by name: Google Cast or AirPlay. The engine also finds loudspeakers
-// and players of files (DLNA, Sonos): they are left out.
+// What it said since the last time, cut in lines: {lines, rest (a line not ended yet), since, count and told (characters and lines in this second), over}. `heard` is the last answer, null at first;
+// `over` once a line or a second holds more than an engine that works says: it is then stopped (WirelessDisplay.qml), and nothing of it is kept.
+function take(heard, chunk, now) {
+    const same = heard !== null && now - heard.since < 1000 && now >= heard.since;
+    const count = (same ? heard.count : 0) + chunk.length;
+    const over = {lines: [], rest: "", since: now, count: count, told: 0, over: true};
+    if (count > MAX_RATE)
+        return over;
+    const lines = ((heard !== null ? heard.rest : "") + chunk).split("\n");
+    const told = (same ? heard.told : 0) + lines.length - 1;
+    if (told > MAX_LINES || lines.some(l => l.length > MAX_LINE))
+        return over;
+    return {lines: lines.slice(0, -1), rest: lines[lines.length - 1], since: same ? heard.since : now, count: count, told: told, over: false};
+}
+
+// The receivers that can show a display, [{id, name, model, cast, airplay, mark}], by name: Google Cast or AirPlay. The engine also finds loudspeakers
+// and players of files (DLNA, Sonos): they are left out, those of Google Cast as far as their model says it. `mark` tells two that say the same of themselves apart, the end of the id the engine gives
+// each, "" for the others.
 function receivers(devices) {
     const out = [];
     for (const d of Array.isArray(devices) ? devices.slice(0, 256) : []) {
         if (d === null || typeof d !== "object")
             continue;
         const id = idOf(d.id), speaks = Array.isArray(d.protocols) ? d.protocols : [d.protocol];
-        const cast = speaks.indexOf("chromecast") >= 0, airplay = speaks.indexOf("airplay") >= 0;
+        const model = text(d.model, MAX_NAME);
+        const cast = speaks.indexOf("chromecast") >= 0 && SOUND_ONLY.indexOf(model.toLowerCase()) < 0, airplay = speaks.indexOf("airplay") >= 0;
         if (id === "" || !(cast || airplay) || out.some(r => r.id === id))
             continue;
-        const model = text(d.model, MAX_NAME);
-        out.push({id: id, name: text(d.name, MAX_NAME) || model, model: model, cast: cast, airplay: airplay});
+        out.push({id: id, name: text(d.name, MAX_NAME) || model, model: model, cast: cast, airplay: airplay, mark: ""});
         if (out.length === MAX_RECEIVERS)
             break;
+    }
+    const looks = r => JSON.stringify([r.name.toLowerCase(), r.model.toLowerCase(), r.cast]);
+    for (const r of out) {
+        const alike = out.filter(o => looks(o) === looks(r)), end = o => o.id.replace(/[^A-Za-z0-9]/g, "").slice(-MARK).toUpperCase();
+        if (alike.length > 1)
+            r.mark = end(r) !== "" && alike.filter(o => end(o) === end(r)).length === 1 ? end(r) : String(alike.indexOf(r) + 1);
     }
     return out.sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
 }
@@ -104,6 +133,12 @@ function read(line) {
     return null;
 }
 
+// What wireless-parts.sh said of a package: "present", "offered" (this computer can install it) or "none".
+function partOf(said, name) {
+    const m = String(said).split("\n").map(l => /^([a-z-]{1,32}) (present|offered|none)$/.exec(l)).find(m => m !== null && m[1] === name);
+    return m ? m[2] : "none";
+}
+
 // ---- what the engine is asked ----
 
 function discover(on) {
@@ -111,8 +146,8 @@ function discover(on) {
 }
 
 function start(receiver) {
-    const ask = {cmd: "start", device: receiver.id, audio: "tv", width: PICTURE.width, height: PICTURE.height, fps: PICTURE.fps};
-    if (receiver.airplay)
+    const ask = {cmd: "start", device: receiver.id, protocol: receiver.cast ? "chromecast" : "airplay", audio: "tv", width: PICTURE.width, height: PICTURE.height, fps: PICTURE.fps};
+    if (!receiver.cast)
         ask.airplayPorts = AIRPLAY_PORTS;
     return JSON.stringify(ask);
 }

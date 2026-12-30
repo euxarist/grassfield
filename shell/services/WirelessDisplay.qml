@@ -24,8 +24,13 @@ Singleton {
     // The package's, by its whole path, never what PATH finds: it is given the picture of the screen. Dev: only the program a test names
     // (GRASSFIELD_CAST_HELPER), none otherwise.
     readonly property string program: Mode.dev ? Mode.devValue("CAST_HELPER") : "/usr/bin/cast-helper"
-    // It is there: looked for when the panel or Quick Settings opens (refresh). `looked`: it was looked for once.
-    property bool installed: false
+    // The program it needs for AirPlay, the package's too: nothing is asked of a receiver that speaks AirPlay alone without it (gate).
+    readonly property string airplayProgram: Mode.dev ? Mode.devValue("DOUBLETAKE") : "/usr/bin/doubletake"
+    // What is there of them: "present", "offered" (this computer can install it) or "none". Looked for when the panel or Quick Settings opens
+    // (refresh). `looked`: it was looked for once.
+    property string castPart: "none"
+    property string airplayPart: "none"
+    readonly property bool installed: root.castPart === "present"
     property bool looked: false
 
     readonly property bool panelOpen: Popups.kind === "wirelessDisplay"
@@ -42,13 +47,14 @@ Singleton {
     property var receiver: null
     property string mode: "extend"
     readonly property string name: root.receiver !== null ? root.receiver.name : ""
-    // The receivers found, while the panel looks for them.
-    property var receivers: []
+    // The receivers found, while the panel looks for them: without those that need what this computer has not and cannot install.
+    property var found: []
+    readonly property var receivers: root.found.filter(r => r.cast || root.airplayPart !== "none")
     // Why the last try did not work, {reason, id, name, missing, airplay (by AirPlay alone)}, or null; and that the network cannot be searched.
     property var failure: null
     property bool searchFailed: false
-    // The sound stays on this computer: AirPlay, or what gives it to the receiver is not installed.
-    property bool soundHere: false
+    // Where the sound of the whole computer is heard: "there", "here" (AirPlay) or "both" (what gives it to the receiver alone is not installed).
+    property string sound: "there"
 
     // A short message on the screen, once the panel has gone (Osd.qml).
     signal said(string text, string symbol)
@@ -106,7 +112,8 @@ Singleton {
         root.live = false;
         root.lived = false;
         root.why = null;
-        root.soundHere = false;
+        root.sound = receiver.cast ? "there" : "here";
+        root.gated = receiver.cast;
         root.codeGiven = false;
         root.codeRefused = false;
         root.phase = "starting";
@@ -181,11 +188,33 @@ Singleton {
             return;
         }
         outputWait.stop();
+        if (!root.gated) {
+            gate.running = true;
+            return;
+        }
         root.asked = true;
         SharePicker.allowOnce(root.source, engine.processId);
         root.tell(Logic.start(root.receiver));
         patience.interval = root.startMs;
         patience.restart();
+    }
+
+    // The receiver speaks Google Cast, or the program for AirPlay was there just now.
+    property bool gated: false
+    Process {
+        id: gate
+        command: ["test", "-x", root.airplayProgram]
+        onExited: code => {
+            if (root.phase !== "starting" || root.asked || root.gated)
+                return;
+            root.gated = code === 0;
+            if (root.gated) {
+                root.begin();
+                return;
+            }
+            root.refresh();
+            root.conclude({reason: "missing", missing: ["doubletake"]});
+        }
     }
 
     Connections {
@@ -227,7 +256,9 @@ Singleton {
         if (said === null)
             return;
         if (said.event === "state") {
-            root.receivers = said.receivers;
+            // The whole list comes again for each device found: shown ten times a second at most.
+            listing.latest = said.receivers;
+            listing.running = true;
             root.live = said.session !== null;
             if (!root.asked)
                 return;
@@ -255,8 +286,8 @@ Singleton {
                 root.why = {reason: said.reason, missing: said.missing};
                 settle.restart();
             }
-        } else if (said.event === "warning" && root.asked) {
-            root.soundHere = said.code !== "";
+        } else if (said.event === "warning" && root.asked && said.code !== "") {
+            root.sound = said.code === "soundOnBoth" ? "both" : "here";
         }
     }
 
@@ -350,7 +381,7 @@ Singleton {
         if (root.up)
             root.tell(Logic.discover(root.searching));
         if (!root.searching && !root.busy)
-            root.receivers = [];
+            root.forgetFound();
     }
 
     function follow(): void {
@@ -367,6 +398,34 @@ Singleton {
         root.leaving = true;
         engine.running = false;
         lastWord.restart();
+    }
+
+    Timer {
+        id: listing
+        property var latest: []
+        interval: 100
+        onTriggered: root.found = listing.latest
+    }
+    function forgetFound(): void {
+        listing.running = false;
+        root.found = [];
+    }
+
+    // What is read of it and is not a line yet (Logic.take); nothing more is read of one that said too much.
+    property var partial: null
+    property bool deaf: false
+    function took(chunk: string): void {
+        if (root.deaf)
+            return;
+        root.partial = Logic.take(root.partial, chunk, Date.now());
+        if (root.partial.over) {
+            root.deaf = true;
+            console.warn("grassfield: wireless display: cast-helper said more than it may, and is stopped");
+            engine.signal(9);
+            return;
+        }
+        for (const line of root.partial.lines)
+            root.heard(line);
     }
 
     function tell(line: string): void {
@@ -390,13 +449,18 @@ Singleton {
     Process {
         id: engine
         command: ["setpriv", "--pdeathsig", "TERM", "--"].concat(Apps.helperScoped([root.program], "Grassfield Wireless Display"))
-        // The programs it starts for AirPlay are the packages', too.
+        // What it starts by a name is the packages'.
         environment: root.places
         stdinEnabled: true
+        // As it comes: a line is put together here, where its length and what comes in a second are bounded.
         stdout: SplitParser {
-            onRead: line => root.heard(line)
+            splitMarker: ""
+            onRead: chunk => root.took(chunk)
         }
         onStarted: {
+            root.partial = null;
+            root.deaf = false;
+            SharePicker.program = engine.processId;
             root.up = !root.leaving;
             if (root.searching)
                 root.tell(Logic.discover(true));
@@ -405,11 +469,12 @@ Singleton {
             if (engine.running)
                 return;
             lastWord.stop();
+            SharePicker.program = 0;
             const told = root.leaving;
             root.leaving = false;
             root.up = false;
             root.live = false;
-            root.receivers = [];
+            root.forgetFound();
             if (told) {
                 // Wanted again meanwhile (the panel closed and opened).
                 Qt.callLater(root.follow);
@@ -426,10 +491,13 @@ Singleton {
 
     Process {
         id: look
-        command: ["test", "-x", root.program]
-        onExited: code => {
-            root.installed = code === 0;
-            root.looked = true;
+        command: ["sh", Quickshell.shellPath("services/wireless-parts.sh"), "cast-helper=" + root.program, "doubletake=" + root.airplayProgram]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.castPart = Logic.partOf(text, "cast-helper");
+                root.airplayPart = Logic.partOf(text, "doubletake");
+                root.looked = true;
+            }
         }
     }
 

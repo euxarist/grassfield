@@ -18,6 +18,8 @@ Singleton {
     property int deaf: 0
     // What the share picker was told: "output pid", "" for no.
     property var leaves: [""]
+    // The process of ours that may ask for the screen, 0 for none.
+    property int program: 0
 
     signal rawEvent(event: var)
 
