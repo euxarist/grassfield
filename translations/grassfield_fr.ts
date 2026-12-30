@@ -34443,8 +34443,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir.</translation>
     </message>
     <message>
-        <source>An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting, which comes after.</source>
-        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est pas l’écran sans fil que vous connectez, qui viendra après.</translation>
+        <source>An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting.</source>
+        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est pas l’écran sans fil que vous connectez.</translation>
     </message>
     <message>
         <source>An app wants to share your screen. Choose what it can see. It may not be the wireless display you are connecting.</source>
