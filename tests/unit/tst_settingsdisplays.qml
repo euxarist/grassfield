@@ -510,7 +510,7 @@ TestCase {
         const act = () => find(t.page.contentItem, i => i.objectName === "wirelessAct");
         const airplay = () => find(t.page.contentItem, i => i.objectName === "airplayInstall" && i.visible);
         // Install… only for what a package repository of this computer has.
-        compare(t.backend.offers, ["pacman -Spdd --noconfirm --print-format %n cast-helper", "pacman -Spdd --noconfirm --print-format %n doubletake"]);
+        compare(t.backend.offers, ["pacman -Spdd --noconfirm --print-format %n grassfield-cast-helper", "pacman -Spdd --noconfirm --print-format %n doubletake"]);
         verify(!act().visible, "nothing to press that would fail");
         verify(find(t.page.contentItem, i => i.subtitle !== undefined && i.visible && String(i.subtitle).indexOf("cannot be installed from here yet") > 0) !== null);
         t.backend.finished("display.offered.airplay", true, "Repository : x\n");

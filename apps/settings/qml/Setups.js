@@ -32,8 +32,9 @@ var TERMINAL = {
     "hotspot-setup": "omarchy-pkg-add dnsmasq",
     // Displays > Turn the picture with the computer: what reads the sensor.
     "rotation-setup": "omarchy-pkg-add iio-sensor-proxy",
-    // Displays > Wireless display: the program that speaks to the televisions, and the one it needs for AirPlay (ADR-0118).
-    "wireless-setup": "omarchy-pkg-add cast-helper",
+    // Displays > Wireless display: the program that speaks to the televisions, and the one it needs for AirPlay (ADR-0118). The first is
+    // Grassfield's own package, by its name: pacman would take another repository's "cast-helper" before one that provides it.
+    "wireless-setup": "omarchy-pkg-add grassfield-cast-helper",
     "airplay-setup": "omarchy-pkg-add doubletake",
     // Accessibility > Keyboard > On-screen keyboard.
     "osk-setup": "omarchy-pkg-add squeekboard",

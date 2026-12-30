@@ -381,14 +381,14 @@ TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
     const auto taken = [](const QString &verb, const QStringList &names) {
         return QStringList{QStringLiteral("pacman"), verb, QStringLiteral("--noconfirm"), QStringLiteral("--print-format"), QStringLiteral("%n")} + names;
     };
-    for (const char *part : {"cast-helper", "doubletake"})
+    for (const char *part : {"grassfield-cast-helper", "doubletake"})
         EXPECT_TRUE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QLatin1String(part)}))) << part;
-    for (const char *other : {"firefox", "", "--config=/tmp/x"})
+    for (const char *other : {"cast-helper", "firefox", "", "--config=/tmp/x"})
         EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QLatin1String(other)}))) << other;
     EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {})));
-    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Sdd"), {QStringLiteral("cast-helper")}))) << "would take it";
-    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QStringLiteral("cast-helper"), QStringLiteral("doubletake")})));
-    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-S"), QStringLiteral("cast-helper")}));
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Sdd"), {QStringLiteral("grassfield-cast-helper")}))) << "would take it";
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QStringLiteral("grassfield-cast-helper"), QStringLiteral("doubletake")})));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-S"), QStringLiteral("grassfield-cast-helper")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("set-volume"), QStringLiteral("52"), QStringLiteral("0.5")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("nmcli"), QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("WIFI"), QStringLiteral("radio")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("bluetoothctl"), QStringLiteral("show")}));
@@ -1064,6 +1064,9 @@ TEST(ActionGuard, DiagnosticReportExactly)
     const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
     EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake")}));
+    // Displays > Wireless display: Grassfield's own package, by its name.
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add grassfield-cast-helper")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cast-helper")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols; id")}));
     EXPECT_EQ(actionTimeoutMs({report}, 120000), 120000);
     EXPECT_EQ(actionTimeoutMs({QStringLiteral("wpctl"), QStringLiteral("set-mute"), QStringLiteral("1"), QStringLiteral("0")}, 15000), 15000);
