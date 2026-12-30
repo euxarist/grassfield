@@ -121,7 +121,7 @@ StateResult hotspotSecret(BusCaller &bus);
 
 // Battery, UPower read in one go:
 //   powerState: {"present" (a laptop battery), "onBattery", "percent", "state" (UPower's: 1 charging, 2 discharging, 4 full, ...),
-//                "timeToEmpty", "timeToFull" (s), "capacity" (% of the design capacity), "cycles" (-1 unknown), "limitSupported",
+//                "timeToEmpty", "timeToFull" (s), "rate" (W, 0 unknown), "capacity" (% of the design capacity), "cycles" (-1 unknown), "limitSupported",
 //                "limitEnabled", "limitEnd" (%), "lid": {"battery", "power"} (what a closed lid does without a choice in Settings, by
 //                logind: "sleep" or "stay"), "history24" / "history10" ([[time, percent, state]], the last 24 hours in 96
 //                points, the last 10 days in 240; only when UPower keeps a history)}

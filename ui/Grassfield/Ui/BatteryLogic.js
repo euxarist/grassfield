@@ -96,6 +96,24 @@ function stateText(state, timeToEmpty, timeToFull, onBattery) {
     return t !== "" ? t : stateWord(s.kind, onBattery);
 }
 
+// The power that goes into the battery while it charges, in whole watts ("45 W"); "" when it does not charge or the battery does not say
+// (UPower then answers 0). `watts` is UPower's rate; its sign is not read, the state tells the way.
+function chargePower(state, watts) {
+    if (state !== CHARGING || typeof watts !== "number" || !isFinite(watts))
+        return "";
+    const whole = Math.round(Math.abs(watts));
+    return whole > 0 ? qsTr("%1 W", "a power in watts").arg(whole) : "";
+}
+
+// The state in the battery's menu, a line each: its words (stateText), then that power (chargePower) while it charges. Without an estimate
+// (`time` "") the words are only "Charging", which the power's line says too: it stands alone.
+function stateLines(words, time, power) {
+    if (power === "")
+        return [words];
+    const line = qsTr("Charging: %1", "the power that goes into the battery, in watts").arg(power);
+    return time !== "" ? [words, line] : [line];
+}
+
 // How full the battery is, as a shape tells it: "critical" at or under `criticalAt`, "low" at or under `lowAt` (the tokens
 // battery.criticalPercent and battery.lowPercent), else "normal". A charging battery is never low.
 function level(value, state, lowAt, criticalAt) {

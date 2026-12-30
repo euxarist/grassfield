@@ -237,6 +237,8 @@ SettingsPage {
         }
         SettingsRow {
             title: qsTr("Charging")
+            // The power that goes into the battery now ("45 W", Q-173): nothing when it does not charge or does not say.
+            valueText: root.power ? BatteryLogic.chargePower(root.power.state, root.power.rate) : ""
 
             InfoButton {
                 accessibleName: qsTr("Charging details")

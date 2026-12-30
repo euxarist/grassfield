@@ -1959,7 +1959,7 @@ struct PowerFixture {
                     return ok({QVariant::fromValue(QVariantMap{{"Type", u32(2)}, {"PowerSupply", true}, {"IsPresent", true}, {"Capacity", 91.5},
                                                                {"ChargeCycles", 212}, {"ChargeThresholdSupported", true}, {"ChargeThresholdEnabled", false},
                                                                {"ChargeEndThreshold", u32(80)}, {"HasHistory", historyKept}, {"Percentage", 70.0}})});
-                return ok({QVariant::fromValue(QVariantMap{{"Percentage", 71.0}, {"State", u32(2)}, {"TimeToEmpty", qlonglong(7200)}, {"TimeToFull", qlonglong(0)}})});
+                return ok({QVariant::fromValue(QVariantMap{{"Percentage", 71.0}, {"State", u32(2)}, {"TimeToEmpty", qlonglong(7200)}, {"TimeToFull", qlonglong(0)}, {"EnergyRate", 11.4}})});
             }
             if (m == QLatin1String("GetHistory"))
                 return ok({QVariant::fromValue(QVariantList{QVariantList{1792800000u, 80.0, 2u}, QVariantList{1792803600u, 75.5, 2u}})});
@@ -1981,6 +1981,7 @@ TEST(SystemBusPower, StateIsTheLaptopBatteryWithItsHistory)
     EXPECT_DOUBLE_EQ(r.json["percent"].toDouble(), 71.0); // the display device's
     EXPECT_EQ(r.json["state"].toInt(), 2);
     EXPECT_EQ(r.json["timeToEmpty"].toInt(), 7200);
+    EXPECT_DOUBLE_EQ(r.json["rate"].toDouble(), 11.4);
     EXPECT_DOUBLE_EQ(r.json["capacity"].toDouble(), 91.5);
     EXPECT_EQ(r.json["cycles"].toInt(), 212);
     EXPECT_TRUE(r.json["limitSupported"].toBool());

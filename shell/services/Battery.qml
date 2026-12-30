@@ -83,6 +83,11 @@ Singleton {
 
     // The state in the shared words (BatteryLogic.stateText: the menu bar's menu, the widget and Settings say the same).
     readonly property string stateText: present ? BatteryLogic.stateText(state, device.timeToEmpty, device.timeToFull, UPower.onBattery) : ""
+    // The state in the battery's menu: its words, then the power that goes into the battery while it charges (Q-173). The two strings
+    // between keep an open menu's rows as they are while a new measure reads the same.
+    readonly property string stateTime: status.time
+    readonly property string chargePower: present ? BatteryLogic.chargePower(state, device.changeRate) : ""
+    readonly property var stateLines: BatteryLogic.stateLines(stateText, stateTime, chargePower)
     // How full, as the menu bar's glyph shapes it: "normal", "low" or "critical" (tokens battery.lowPercent, battery.criticalPercent).
     readonly property string level: BatteryLogic.level(percent, state, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent)
     // The charge as written ("80%"), the menu bar's glyph (filled to the level; low, critical and charging shapes) and the

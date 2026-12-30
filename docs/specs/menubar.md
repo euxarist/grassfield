@@ -58,7 +58,8 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      process is one row with their count, two terminals are two rows with their titles; the question says how many windows close.
    - **Status menus** each end with their settings. Network: the state in one line, the networks in reach (`panel.ccListMaxRows`, then More
      Networks…); a network chosen there is joined in Quick Settings' own Wi-Fi list, where its password, its progress and a refusal are said; the settings of
-     the link in use. Battery: the charge, the time, Low Power Mode, Battery Settings… (A13-02, A4-07, A4-08).
+     the link in use. Battery: the charge, the time, while it charges the power that goes into the battery ("Charging: 45 W", whole watts,
+     UPower's rate; no row when the battery does not say it; Q-173, cahier R-6.14.14), Low Power Mode, Battery Settings… (A13-02, A4-07, A4-08).
    - A centred sheet stays under the menu bar on every screen, and the long lists of Keyboard Shortcuts and Help give way on a small one
      (`PopupKinds.centredTop`, `listRoom`; A3-07).
    **Hibernate** (fr « Veille prolongée », A11-41) stands under Sleep only when systemd says the computer can (`CanHibernate` is "yes") and Omarchy's

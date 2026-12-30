@@ -4615,6 +4615,16 @@
         <translation>Encore %1</translation>
     </message>
     <message>
+        <source>%1 W</source>
+        <comment>a power in watts</comment>
+        <translation>%1 W</translation>
+    </message>
+    <message>
+        <source>Charging: %1</source>
+        <comment>the power that goes into the battery, in watts</comment>
+        <translation>En charge : %1</translation>
+    </message>
+    <message>
         <source>Very low battery</source>
         <translation>Batterie très faible</translation>
     </message>

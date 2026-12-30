@@ -1231,6 +1231,7 @@ StateResult powerState(BusCaller &bus)
         out.insert(QStringLiteral("state"), static_cast<qint64>(d.value(QStringLiteral("State")).toUInt()));
         out.insert(QStringLiteral("timeToEmpty"), d.value(QStringLiteral("TimeToEmpty")).toLongLong());
         out.insert(QStringLiteral("timeToFull"), d.value(QStringLiteral("TimeToFull")).toLongLong());
+        out.insert(QStringLiteral("rate"), d.value(QStringLiteral("EnergyRate")).toDouble());
         out.insert(QStringLiteral("capacity"), b.map.value(QStringLiteral("Capacity")).toDouble());
         out.insert(QStringLiteral("cycles"), b.map.contains(QStringLiteral("ChargeCycles")) ? b.map.value(QStringLiteral("ChargeCycles")).toInt() : -1);
         out.insert(QStringLiteral("limitSupported"), b.map.value(QStringLiteral("ChargeThresholdSupported")).toBool());
