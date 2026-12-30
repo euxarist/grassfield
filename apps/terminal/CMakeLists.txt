@@ -21,6 +21,7 @@ pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
 add_library(grassfield-terminal-core STATIC
     src/announcer.cpp src/announcer.h
     src/boxdrawing.cpp src/boxdrawing.h
+    src/find.cpp src/find.h
     src/glyphs.cpp src/glyphs.h
     src/gridbuilder.cpp src/gridbuilder.h
     src/gridnode.cpp src/gridnode.h

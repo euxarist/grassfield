@@ -2,6 +2,8 @@
 
 #include "session.h"
 
+#include <algorithm>
+
 namespace terminal {
 
 namespace {
@@ -17,12 +19,13 @@ bool belongs(QChar c)
     return !outside.contains(c);
 }
 
+const QStringList schemes = {QStringLiteral("https://"), QStringLiteral("http://"), QStringLiteral("mailto:"), QStringLiteral("file://"),
+                             QStringLiteral("ftp://"), QStringLiteral("ssh://"), QStringLiteral("git://"), QStringLiteral("gemini://")};
+
 } // namespace
 
 FoundLink linkAt(const QString &line, qsizetype at)
 {
-    static const QStringList schemes = {QStringLiteral("https://"), QStringLiteral("http://"), QStringLiteral("mailto:"), QStringLiteral("file://"),
-                                        QStringLiteral("ftp://"), QStringLiteral("ssh://"), QStringLiteral("git://"), QStringLiteral("gemini://")};
     if (at < 0 || at >= line.size() || !belongs(line.at(at)))
         return {};
     qsizetype left = at, right = at + 1;
@@ -32,8 +35,9 @@ FoundLink linkAt(const QString &line, qsizetype at)
         ++right;
     // The last scheme that starts before the character: "(see https://a.b)" and "x=https://a.b" start late.
     qsizetype from = -1, body = 0;
+    const QStringView word = QStringView(line).mid(left, right - left);
     for (const QString &s : schemes) {
-        const qsizetype i = line.lastIndexOf(s, at, Qt::CaseInsensitive);
+        const qsizetype i = left + word.lastIndexOf(s, at - left, Qt::CaseInsensitive);
         if (i >= left && i > from && (i == 0 || !line.at(i - 1).isLetterOrNumber())) {
             from = i;
             body = i + s.size();
@@ -60,6 +64,22 @@ FoundLink linkAt(const QString &line, qsizetype at)
     if (to <= body || at >= to)
         return {};
     return {from, to - from, line.mid(from, to - from)};
+}
+
+QList<FoundLink> linksIn(const QString &line)
+{
+    QList<qsizetype> starts;
+    for (const QString &s : schemes) {
+        for (qsizetype i = line.indexOf(s, 0, Qt::CaseInsensitive); i >= 0; i = line.indexOf(s, i + s.size(), Qt::CaseInsensitive))
+            starts << i;
+    }
+    std::sort(starts.begin(), starts.end());
+    QList<FoundLink> out;
+    for (const qsizetype at : std::as_const(starts)) {
+        if (const FoundLink found = linkAt(line, at); !found.isNull() && (out.isEmpty() || out.constLast().from != found.from))
+            out << found;
+    }
+    return out;
 }
 
 LinkUse linkUse(const QString &address)
