@@ -1818,7 +1818,7 @@ second service is LocalSend, which Omarchy installs (`install/omarchy-base.packa
   dimmed unless every selected item is a local file or folder (`ShareLogic.canSend`: `file:///` URLs only, so no `trash:/`,
   `grassfield-apps:/`, network or search location). The Open and Save panels have no Share.
 - **Send:** `ShareLogic.sendArgv` builds Omarchy's own invocation (`bin/omarchy-menu-share`): `systemd-run --user --quiet
-  --collect localsend --headless send <path> ...`, one argument per item (each once, in the selection's order), never through
+  --collect --expand-environment=no localsend --headless send <path> ...` (a "$" in a file's name is a character), one argument per item (each once, in the selection's order), never through
   a shell. No `--` (LocalSend's command line has none, Omarchy passes the paths directly): every path is absolute, so none can
   read as an option. `FilesApp::sendWithLocalSend` checks the vector again (exactly that program and options, then paths that
   start with "/", hold no NUL and exist) and starts it detached; `GRASSFIELD_FILES_NO_LAUNCH=1` blocks it like any launch. A

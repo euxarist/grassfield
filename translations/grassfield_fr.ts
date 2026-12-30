@@ -9695,6 +9695,10 @@
         <translation>Sur un téléphone ou une tablette Android, installez KDE Connect et ouvrez-le sur le même réseau. Sur un autre ordinateur, activez Connect ou ouvrez KDE Connect.</translation>
     </message>
     <message>
+        <source>To exchange files with an iPhone, Windows or a Mac, with nothing to pair: open LocalSend on both. In Files, Share › Send with LocalSend… starts it here.</source>
+        <translation>Pour échanger des fichiers avec un iPhone, Windows ou un Mac, sans rien jumeler&#xa0;: ouvrez LocalSend des deux côtés. Dans Fichiers, Partager › Envoyer avec LocalSend… l’ouvre ici.</translation>
+    </message>
+    <message>
         <source>No devices found</source>
         <translation>Aucun appareil trouvé</translation>
     </message>

@@ -450,6 +450,7 @@ SettingsPage {
         visible: root.live
         caption: qsTr("Nearby Devices")
         footnote: qsTr("On an Android phone or tablet, install KDE Connect and open it on the same network. On another computer, turn on Connect or open KDE Connect.")
+            + "\n" + qsTr("To exchange files with an iPhone, Windows or a Mac, with nothing to pair: open LocalSend on both. In Files, Share › Send with LocalSend… starts it here.")
 
         Repeater {
             model: nearbyModel
