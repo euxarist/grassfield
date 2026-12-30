@@ -1,0 +1,515 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Dialogs
+import Grassfield.Ui
+
+// Grassfield Passwords (docs/specs/passwords.md; ADR-0114): the passwords that Sanaga and the network places keep in the Vault. The list on the left, without any
+// password; the one chosen on the right, hidden until the person confirmed that it is them.
+Window {
+    id: root
+
+    // Set by the launcher (src/main.cpp).
+    required property var backend
+    // The registrar is there (kept up to date by src/main.cpp): the window exports its menus to the global menu bar.
+    required property bool globalMenu
+    // ADR-0015: this window draws its own chrome.
+    property string gfChromeRole: "passwords"
+
+    readonly property bool ready: root.backend.state === "ready"
+    readonly property bool asking: editSheet.shown || importSheet.shown || doneSheet.shown || deleteSheet.shown || exportSheet.shown
+    readonly property bool chosen: root.ready && root.backend.current !== "" && !root.asking && !root.backend.waiting
+    readonly property bool canCheck: root.ready && root.backend.total > 0 && !root.backend.waiting && !root.backend.working
+    readonly property bool filtered: search.text !== "" || root.backend.onlyFlagged
+    // The text that has the keyboard, or had it before the menu bar took it (the global menu's Edit acts on it). Never a password's field.
+    property var lastEditor: null
+    readonly property var editor: root.lastEditor !== null && root.lastEditor.visible ? root.lastEditor : null
+    onActiveFocusItemChanged: if (root.activeFocusItem !== null && root.active)
+        root.lastEditor = root.isText(root.activeFocusItem) ? root.activeFocusItem : null
+    // One sentence: something was done, or failed.
+    property string notice: ""
+    property bool failure: false
+    readonly property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
+
+    title: qsTr("Passwords")
+    width: Tokens.passwordsWindowWidth
+    height: Tokens.passwordsWindowHeight
+    minimumWidth: Tokens.passwordsWindowMinWidth
+    minimumHeight: Tokens.passwordsWindowMinHeight
+    visible: true
+    color: Appearance.colors.windowBackground
+
+    // A password shows only in a window that has the keyboard and is on screen.
+    Binding {
+        target: root.backend
+        property: "front"
+        value: root.active && root.visible && root.visibility !== Window.Minimized
+    }
+
+    // A second launch (src/main.cpp).
+    function activate(): void {
+        root.show();
+        root.raise();
+        root.requestActivate();
+    }
+
+    function isText(item: var): bool {
+        return item.canUndo !== undefined && (item.inputMethodHints & Qt.ImhSensitiveData) === 0;
+    }
+
+    function say(message: string, failure: bool): void {
+        root.notice = message;
+        root.failure = failure;
+        fade.running = !failure;
+    }
+
+    // Whatever the person does next, the last sentence is over.
+    function act(what: var): void {
+        root.say("", true);
+        what();
+    }
+
+    function find(): void {
+        search.forceActiveFocus(Qt.ShortcutFocusReason);
+        search.selectAll();
+    }
+
+    function choose(key: string): void {
+        root.act(() => root.backend.current = key);
+    }
+
+    function compose(): void {
+        if (root.ready && !root.asking)
+            root.act(() => editSheet.openFor(true));
+    }
+
+    function askDelete(): void {
+        root.act(() => deleteSheet.open());
+    }
+
+    function chooseImport(): void {
+        root.act(() => importFile.open());
+    }
+
+    function askExport(): void {
+        root.act(() => exportSheet.open());
+    }
+
+    Timer {
+        id: fade
+        interval: 10000
+        onTriggered: root.notice = ""
+    }
+
+    Theme {
+        backend: root.backend
+    }
+
+    Loader {
+        active: root.globalMenu
+        sourceComponent: GlobalMenu {
+            win: root
+        }
+    }
+
+    Connections {
+        target: root.backend
+        function onFailed(message: string): void {
+            // (the sheet says it while it is there)
+            if (!editSheet.shown)
+                root.say(message, true);
+        }
+        function onTold(message: string): void {
+            root.say(message, false);
+        }
+        function onEditable(): void {
+            editSheet.openFor(false);
+        }
+        function onPlanned(added: int, changed: int, skipped: int): void {
+            importSheet.openFor(added, changed, skipped);
+        }
+        function onImported(added: int, changed: int): void {
+            doneSheet.openFor(added, changed);
+        }
+        function onLockedAway(): void {
+            for (const sheet of [editSheet, importSheet, doneSheet, deleteSheet, exportSheet]) {
+                if (sheet.shown)
+                    sheet.cancel();
+            }
+        }
+    }
+
+    // The keys of the window, while the global menu is not there to hold them.
+    Shortcut {
+        sequence: "Ctrl+N"
+        onActivated: root.compose()
+        onActivatedAmbiguously: root.compose()
+    }
+    Shortcut {
+        sequence: "Ctrl+F"
+        enabled: !root.asking
+        onActivated: root.find()
+        onActivatedAmbiguously: root.find()
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+C"
+        enabled: root.chosen
+        onActivated: root.act(() => root.backend.copyPassword())
+        onActivatedAmbiguously: root.act(() => root.backend.copyPassword())
+    }
+    Shortcut {
+        sequence: "Ctrl+W"
+        onActivated: root.close()
+        onActivatedAmbiguously: root.close()
+    }
+
+    // The list ----------------------------------------------------------------------------------
+    Item {
+        id: sidebar
+        width: PixelGrid.snap(Tokens.passwordsSidebarWidth, root.pixelRatio)
+        height: parent.height
+
+        SidebarPanel {
+            anchors.fill: parent
+        }
+
+        UnifiedToolbar {
+            id: sidebarToolbar
+            width: parent.width
+            edges: "left"
+            window: root
+            showTitle: false
+            canMinimize: root.backend.canMinimize
+            doubleClickAction: root.backend.titlebarDoubleClick
+        }
+
+        Column {
+            id: head
+            x: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+            y: sidebarToolbar.height + Tokens.spacingSm
+            width: parent.width - x - Tokens.spacingLg
+            spacing: Tokens.spacingSm
+
+            SearchField {
+                id: search
+                objectName: "search"
+                width: parent.width
+                enabled: root.ready
+                activeFocusOnTab: true
+                accessibleName: qsTr("Search passwords")
+                onTextChanged: root.backend.query = text
+                Keys.onDownPressed: list.forceActiveFocus(Qt.TabFocusReason)
+                Keys.onReturnPressed: if (list.count > 0) {
+                    root.choose(root.backend.entries.at(0).key);
+                    list.forceActiveFocus(Qt.TabFocusReason);
+                }
+            }
+            SegmentedControl {
+                objectName: "filter"
+                visible: root.ready && root.backend.checked && root.backend.flagged > 0
+                width: parent.width
+                fill: true
+                accessibleName: qsTr("Passwords shown")
+                //: All the passwords, or only those to change after a check; %1 is how many.
+                model: [{id: "all", text: qsTr("All")}, {id: "flagged", text: qsTr("To change (%1)").arg(root.backend.flagged)}]
+                value: root.backend.onlyFlagged ? "flagged" : "all"
+                onPicked: id => root.backend.onlyFlagged = id === "flagged"
+            }
+        }
+
+        // It cuts the rows that scroll away, and not the focus ring around the one that is there.
+        Item {
+            id: rows
+            readonly property int ring: Tokens.controlFocusOutline + Tokens.controlFocusGap
+            anchors {
+                top: head.bottom
+                topMargin: Tokens.spacingSm
+                left: parent.left
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm - rows.ring
+                right: parent.right
+                rightMargin: Tokens.spacingSm
+                bottom: partly.visible ? partly.top : parent.bottom
+                bottomMargin: partly.visible ? Tokens.spacingSm : Tokens.windowSidebarPanelInset
+            }
+            visible: root.ready
+            clip: true
+
+            ListView {
+                id: list
+                objectName: "passwords"
+                anchors.fill: parent
+                anchors.leftMargin: rows.ring
+                topMargin: rows.ring
+                bottomMargin: rows.ring
+                model: root.backend.entries
+                acceptedButtons: Qt.NoButton
+                boundsBehavior: Flickable.StopAtBounds
+                keyNavigationEnabled: false
+                activeFocusOnTab: true
+                // The keyboard is on the list when the window opens.
+                focus: true
+                currentIndex: -1
+                Accessible.role: Accessible.List
+                Accessible.name: qsTr("Passwords")
+                ScrollBar.vertical: ScrollBar {}
+
+                KeyFocus {
+                    id: listKeys
+                }
+
+                function step(by: int): void {
+                    const at = root.backend.entries.indexOf(root.backend.current);
+                    const next = at < 0 ? 0 : Math.max(0, Math.min(list.count - 1, at + by));
+                    if (list.count === 0)
+                        return;
+                    root.choose(root.backend.entries.at(next).key);
+                    list.positionViewAtIndex(next, ListView.Contain);
+                }
+                Keys.onDownPressed: list.step(1)
+                Keys.onUpPressed: list.step(-1)
+                Keys.onDeletePressed: if (root.chosen)
+                    root.askDelete()
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+                        list.step(event.key === Qt.Key_Home ? -list.count : list.count);
+                        event.accepted = true;
+                    }
+                }
+
+                delegate: PasswordRow {
+                    width: ListView.view.width - Tokens.spacingSm
+                    selected: row.key === root.backend.current
+                    keyboardFocus: selected && listKeys.active
+                    onClicked: {
+                        root.choose(row.key);
+                        list.forceActiveFocus(Qt.MouseFocusReason);
+                    }
+                }
+            }
+        }
+
+        StateMessage {
+            objectName: "listState"
+            anchors.fill: rows
+            visible: root.ready && list.count === 0 && root.filtered
+            glyph: "search"
+            text: qsTr("No password found")
+        }
+
+        // Another keyring of the Vault is still closed: what is in it is not in the list.
+        StateMessage {
+            id: partly
+            objectName: "partly"
+            visible: root.ready && root.backend.partly
+            leading: true
+            x: head.x
+            width: head.width
+            y: parent.height - height - Tokens.windowSidebarPanelInset - Tokens.spacingSm
+            text: qsTr("Part of the Vault is locked.")
+            actionText: qsTr("Unlock…")
+            onActionTriggered: root.act(() => root.backend.unlock())
+        }
+    }
+
+    // The password chosen -----------------------------------------------------------------------
+    UnifiedToolbar {
+        id: toolbar
+        x: sidebar.width
+        width: parent.width - x
+        edges: "right"
+        window: root
+        title: qsTr("Passwords")
+        canMinimize: root.backend.canMinimize
+        doubleClickAction: root.backend.titlebarDoubleClick
+
+        trailing: ToolbarGroup {
+            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+
+            ToolButton {
+                objectName: "check"
+                capsule: true
+                enabled: root.canCheck
+                iconName: "shield"
+                accessibleName: qsTr("Check for easy and reused passwords")
+                onClicked: root.act(() => root.backend.check())
+            }
+            ToolButton {
+                objectName: "add"
+                capsule: true
+                enabled: root.ready
+                iconName: "plus"
+                accessibleName: qsTr("New Password")
+                onClicked: root.compose()
+            }
+            ToolButton {
+                id: more
+                objectName: "more"
+                capsule: true
+                menuButton: true
+                enabled: root.ready
+                iconName: "ellipsis-circle"
+                accessibleName: qsTr("Import and export")
+                onClicked: {
+                    const place = more.mapToItem(root.contentItem, 0, more.height + Tokens.spacingXs);
+                    moreMenu.byKeyboard = more.visualFocus;
+                    moreMenu.openAt(place.x, place.y);
+                }
+            }
+        }
+    }
+
+    Item {
+        id: pane
+        x: sidebar.width
+        y: toolbar.height
+        width: parent.width - x
+        height: parent.height - y
+
+        DetailPane {
+            objectName: "detail"
+            width: parent.width
+            height: foot.y - (foot.height > 0 ? Tokens.spacingSm : 0)
+            visible: root.ready && root.backend.current !== ""
+            win: root
+        }
+
+        StateMessage {
+            objectName: "paneState"
+            anchors.fill: parent
+            visible: root.ready && root.backend.current === "" && root.backend.total > 0
+            glyph: "key"
+            text: qsTr("Choose a password")
+            detail: qsTr("It stays hidden until you confirm that it is you.")
+        }
+
+        StateMessage {
+            objectName: "empty"
+            anchors.fill: parent
+            visible: root.ready && root.backend.total === 0
+            glyph: "key"
+            text: qsTr("No passwords yet")
+            detail: qsTr("Those you save in Sanaga appear here, and those you add here are filled by Sanaga. You can also bring the ones of another browser, from the CSV file it exports.")
+            actionText: qsTr("Import…")
+            onActionTriggered: root.chooseImport()
+        }
+
+        StateMessage {
+            objectName: "vaultState"
+            anchors.fill: parent
+            visible: !root.ready
+            busy: root.backend.state === "opening" || root.backend.working
+            glyph: root.backend.state === "locked" ? "lock" : "key"
+            text: root.backend.state === "locked" ? qsTr("The Vault is locked") : root.backend.state === "absent" ? qsTr("The Vault does not answer") : qsTr("Opening the Vault…")
+            detail: root.backend.state === "locked" ? qsTr("Your passwords are in it. It usually opens with your session.")
+                : root.backend.state === "absent" ? qsTr("Your passwords are safe in it. Log out, then log in again if it does not come back.") : ""
+            actionText: root.backend.working ? "" : root.backend.state === "locked" ? qsTr("Unlock…") : root.backend.state === "absent" ? qsTr("Try Again") : ""
+            onActionTriggered: root.act(() => root.backend.state === "locked" ? root.backend.unlock() : root.backend.refresh())
+        }
+
+        Column {
+            id: foot
+            x: Tokens.spacingLg
+            width: parent.width - 2 * x
+            y: parent.height - height - (height > 0 ? Tokens.spacingLg : 0)
+
+            Text {
+                objectName: "notice"
+                visible: text !== "" && !root.asking
+                width: parent.width
+                text: root.backend.waiting ? qsTr("Waiting for you to confirm…") : root.backend.working && root.ready ? qsTr("Reading the Vault…") : root.notice
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
+                color: root.failure && !root.backend.waiting && !root.backend.working ? Appearance.colors.danger : Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+                font.weight: Tokens.typographySmallWeight
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
+        }
+    }
+
+    MenuPopup {
+        id: moreMenu
+        objectName: "moreMenu"
+        parent: root.contentItem
+        focusBack: more
+        accessibleName: qsTr("Import and export")
+        items: [{id: "import", text: qsTr("Import…")}, {id: "export", text: qsTr("Export…"), enabled: root.backend.total > 0}]
+        onChosen: id => id === "import" ? root.chooseImport() : root.askExport()
+    }
+
+    // The questions -----------------------------------------------------------------------------
+    EditSheet {
+        id: editSheet
+        objectName: "editSheet"
+        backend: root.backend
+        focusBack: list
+    }
+
+    Sheet {
+        id: deleteSheet
+        objectName: "deleteSheet"
+        focusBack: list
+        title: qsTr("Delete the password of “%1”?").arg(root.backend.entry.title ?? "")
+        message: root.backend.entry.kind === "network" ? qsTr("Files will ask for it the next time. This can’t be undone.") : qsTr("Sanaga will no longer fill it. This can’t be undone.")
+        destructive: true
+        confirmText: qsTr("Delete")
+        onAccepted: root.backend.remove()
+    }
+
+    ImportSheet {
+        id: importSheet
+        objectName: "importSheet"
+        backend: root.backend
+        focusBack: list
+    }
+
+    Sheet {
+        id: doneSheet
+        objectName: "doneSheet"
+        property int added: 0
+        property int changed: 0
+        focusBack: list
+        title: qsTr("Move the File to Trash?")
+        message: qsTr("Passwords added: %1. Changed: %2.").arg(doneSheet.added).arg(doneSheet.changed) + " "
+            + qsTr("The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.")
+        confirmText: qsTr("Move to Trash")
+        cancelText: qsTr("Keep the File")
+        onAccepted: root.backend.trashFile()
+        onCanceled: root.backend.dropPlan()
+
+        function openFor(added: int, changed: int): void {
+            doneSheet.added = added;
+            doneSheet.changed = changed;
+            doneSheet.open();
+        }
+    }
+
+    Sheet {
+        id: exportSheet
+        objectName: "exportSheet"
+        focusBack: list
+        title: qsTr("Export Your Passwords?")
+        message: qsTr("The file holds all of them in clear: anyone, and any app, that opens it can read them. Delete it once it has served.")
+        returnCancels: true
+        confirmText: qsTr("Export…")
+        onAccepted: exportFile.open()
+    }
+
+    FileDialog {
+        id: importFile
+        title: qsTr("Choose the file of passwords")
+        nameFilters: [qsTr("CSV files (%1)").arg("*.csv"), qsTr("All files (*)")]
+        onAccepted: root.act(() => root.backend.readFile(importFile.selectedFile))
+    }
+    FileDialog {
+        id: exportFile
+        title: qsTr("Export Your Passwords")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "csv"
+        nameFilters: [qsTr("CSV files (%1)").arg("*.csv")]
+        onAccepted: root.act(() => root.backend.exportTo(exportFile.selectedFile))
+    }
+}

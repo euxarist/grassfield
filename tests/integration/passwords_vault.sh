@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Grassfield Passwords' Vault (apps/passwords/src/secretvault.cpp; ADR-0114) against the real gnome-keyring: a throwaway keyring in a scratch home, on a
+# private session bus, filled with secret-tool with Sanaga's own words (its src/keyring.rs). Never the bus, the keyring or a secret of whoever runs it.
+#  1 what is listed: the logins of both profiles and the network place, none of Sanaga's own secrets, nothing of another program
+#  2 a password is read, changed in its item with the attributes as they were, added, renamed and removed through the app's code
+#  3 what the app adds, Sanaga finds: `secret-tool lookup` with its four attributes, and the item it lists
+#  4 a locked Vault says so and gives nothing; no prompt is asked for
+#  5 without a Secret Service the answer is "absent"
+# Needs gnome-keyring-daemon, secret-tool, dbus-run-session, gdbus and the gtest headers; SKIPs without them.
+#
+#   tests/integration/passwords_vault.sh
+set -uo pipefail
+umask 077
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+for tool in gnome-keyring-daemon secret-tool dbus-run-session gdbus; do
+  command -v "$tool" >/dev/null || { echo "SKIP: passwords_vault: no $tool"; exit 0; }
+done
+[[ -f /usr/include/gtest/gtest.h ]] || { echo "SKIP: passwords_vault: gtest not installed"; exit 0; }
+bin=${GRASSFIELD_PASSWORDS_TESTS:-$root/.dev/build/passwords-unit-tests}
+if [[ -z ${GRASSFIELD_PASSWORDS_TESTS:-} ]]; then
+  "$root/apps/passwords/build-direct.sh" --tests >/dev/null || { echo "FAIL: passwords_vault: the tests do not build"; exit 1; }
+fi
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch"/{home,data,config,run}
+cat >"$scratch/inside.sh" <<'INSIDE'
+set -uo pipefail
+bin=$1 failed=0
+ok() { if "${@:2}"; then echo "PASS: $1"; else echo "FAIL: $1"; failed=1; fi; }
+gtest() { GF_TEST_KEYRING=1 timeout 60 "$bin" --gtest_brief=1 --gtest_filter="RealVault.$1" >"$HOME/$1.log" 2>&1 && ! grep -q "SKIPPED" "$HOME/$1.log" || { cat "$HOME/$1.log"; return 1; }; }
+found() { [[ $(secret-tool lookup -- "${@:2}") == "$1" ]]; }
+
+# 5, before anything answers for the Secret Service (this bus starts no service by itself).
+ok "without a Secret Service, the Vault is absent" gtest NoServiceIsAnAnswer
+
+ask() { gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method "org.freedesktop.DBus.$1" org.freedesktop.secrets 2>/dev/null; }
+# The keyring goes to the background: its process is the one that holds the name.
+holder() { local pid; pid=$(ask GetConnectionUnixProcessID); pid=${pid#(uint32 }; echo "${pid%,)}"; }
+answers() { for _ in $(seq 100); do [[ -n $(holder) ]] && return; sleep 0.1; done; echo "FAIL: gnome-keyring does not start"; exit 1; }
+leaves() { local pid; pid=$(holder); [[ -z $pid ]] || kill "$pid"; for _ in $(seq 100); do [[ -z $(holder) ]] && return; sleep 0.1; done; }
+trap leaves EXIT
+printf 'a test password' | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1 &
+answers
+sanaga() { printf '%s' "$4" | secret-tool store --label "Sanaga : $2 ($3)" -- application sanaga profile "$1" site "$2" user "$3"; }
+sanaga "" https://example.com ana 'main-secret ☀'
+sanaga work https://example.com ana work-secret
+sanaga "" https://api.anthropic.com "" sk-key
+sanaga "" sanaga://sync "" phrase
+sanaga "" sanaga-mcp:files "" token
+printf x | secret-tool store --label "Another program's" -- application chrome site https://example.com user ana
+printf nas | secret-tool store --label "smb://ana@nas.local" -- xdg:schema org.grassfield.NetworkPassword protocol smb server nas.local user ana key smb-ana@nas.local realm "" port 0
+
+ok "the app's Vault lists, reads, changes, adds, renames and removes" gtest ListsReadsChangesAddsAndRemoves
+ok "Sanaga finds what was added" found "added secret" application sanaga profile "" site https://added.example user bob
+ok "one of the two profiles has the new password, the other its own" bash -c '
+  a=$(secret-tool lookup -- application sanaga profile "" site https://example.com user ana); b=$(secret-tool lookup -- application sanaga profile work site https://example.com user ana)
+  [[ "$a|$b" == "changed ☀|work-secret" || "$a|$b" == "main-secret ☀|changed ☀" ]]'
+ok "Sanaga's own secrets are as they were" found phrase application sanaga profile "" site sanaga://sync user ""
+
+gdbus call --session --dest org.freedesktop.secrets --object-path /org/freedesktop/secrets --method org.freedesktop.Secret.Service.Lock \
+  "['/org/freedesktop/secrets/collection/login']" >/dev/null
+ok "a locked Vault says that it is" gtest ALockedVaultGivesNothing
+# A keyring never opened since the session began: only its file is there.
+leaves
+gnome-keyring-daemon --foreground --components=secrets >/dev/null 2>&1 &
+answers
+ok "and so does one that was never opened" gtest ALockedVaultGivesNothing
+exit "$failed"
+INSIDE
+cat >"$scratch/bus.conf" <<'CONF'
+<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen>
+<policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy></busconfig>
+CONF
+env -i PATH="$PATH" LANG=C.UTF-8 HOME="$scratch/home" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_RUNTIME_DIR="$scratch/run" \
+  dbus-run-session --config-file="$scratch/bus.conf" -- bash "$scratch/inside.sh" "$bin"

@@ -247,6 +247,10 @@ build() {
   cmake -S "$(_root)/apps/phone" -B "$srcdir/phone-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/phone-build"
+  # Grassfield Passwords (ADR-0114): the app, its QML, its desktop entry and its icon; packaged in grassfield-desktop.
+  cmake -S "$(_root)/apps/passwords" -B "$srcdir/passwords-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/passwords-build"
   # Grassfield Store (ADR-0037): the app, its QML, its root helper and polkit policy; packaged as grassfield-store.
   cmake -S "$(_root)/apps/store" -B "$srcdir/store-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -673,6 +677,10 @@ package_grassfield-desktop() {
   # Grassfield Messages (ADR-0103 lot C6; no service of its own, it talks to grassfield-connect).
   DESTDIR="$pkgdir" cmake --install "$srcdir/messages-build"
   DESTDIR="$pkgdir" cmake --install "$srcdir/phone-build"
+  # Grassfield Passwords (ADR-0114; SECURITY REVIEW, R12; no root part, no service): its polkit action runs nothing, it asks the person to confirm
+  # that it is them before a password shows.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/passwords-build"
+  install -Dm644 "$root/packaging/passwords/org.grassfield.passwords.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.passwords.policy"
   # The apps' trees compiled like the shell's (ADR-0056 amendment 4): the first opening of an app, or of a page, after an update compiled its
   # files and had the disk confirm each one before its window came. Every app installs its own above; the Store's is in its package.
   "$root/packaging/arch/compile-qml.sh" "$pkgdir"/usr/share/grassfield/*/qml || return 1

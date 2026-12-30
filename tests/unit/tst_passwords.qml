@@ -1,0 +1,414 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+import "../../apps/passwords/qml" as Passwords
+
+// Grassfield Passwords' window (apps/passwords/qml, docs/specs/passwords.md) with a fake backend: the list and the search, a password that stays hidden until the
+// backend gives it, a refusal said in words, the sheets, the import and the export, and what a locked, absent or empty Vault says. The backend's own logic has its
+// gtest cases (tests/unit/passwords).
+TestCase {
+    id: testCase
+    name: "Passwords"
+    width: 400
+    height: 300
+    visible: true
+    when: windowShown
+
+    property var backend: null
+    property var win: null
+
+    Component {
+        id: rowsModel
+        ListModel {
+            // As RowModel (apps/messages/src/rowmodel.h).
+            dynamicRoles: true
+            function at(index: int): var {
+                return index >= 0 && index < count ? get(index).row : {};
+            }
+            function indexOf(key: string): int {
+                for (let i = 0; i < count; ++i)
+                    if (get(i).row.key === key)
+                        return i;
+                return -1;
+            }
+        }
+    }
+    Component {
+        id: fakeBackend
+        QtObject {
+            id: fake
+            property string state: "ready"
+            property bool partly: false
+            property var entries: null
+            property int total: 0
+            property string query: ""
+            property string current: ""
+            property var entry: ({})
+            property string shown: ""
+            property bool waiting: false
+            property bool working: false
+            property bool checked: false
+            property int flagged: 0
+            property bool onlyFlagged: false
+            property var plan: null
+            property bool front: false
+            property var asked: []
+            property string siteProblem: ""
+            property string appearanceMode: "light"
+            property string accent: "green"
+            property bool canMinimize: true
+            property string titlebarDoubleClick: "fill"
+            signal failed(string message)
+            signal told(string message)
+            signal editable
+            signal kept
+            signal planned(int added, int changed, int skipped)
+            signal imported(int added, int changed)
+            signal lockedAway
+            function note(what: string): void {
+                fake.asked.push(what);
+            }
+            function refresh(): void { note("refresh"); }
+            function unlock(): void { note("unlock"); }
+            function openSite(): void { note("openSite"); }
+            function copyUser(): void { note("copyUser"); }
+            function reveal(): void { note("reveal"); }
+            function conceal(): void { note("conceal"); fake.shown = ""; }
+            function copyPassword(): void { note("copyPassword"); }
+            function check(): void { note("check"); }
+            function edit(): void { note("edit"); }
+            function save(user: string, password: string): void { note("save " + user + " " + password); }
+            function remove(): void { note("remove"); }
+            function problem(site: string, user: string): string { return fake.siteProblem; }
+            function add(site: string, user: string, password: string): void { note("add " + site + " " + user + " " + password); }
+            function generate(length: int, symbols: bool): string { return (symbols ? "S" : "s").repeat(length); }
+            function readFile(url: url): void { note("readFile"); }
+            function applyPlan(): void { note("applyPlan"); }
+            function dropPlan(): void { note("dropPlan"); }
+            function trashFile(): void { note("trashFile"); }
+            function exportTo(url: url): void { note("exportTo"); }
+        }
+    }
+    Component {
+        id: mainWindow
+        Passwords.Main {
+            globalMenu: false
+        }
+    }
+
+    readonly property var ana: ({key: "1", kind: "login", title: "example.com", user: "ana <b>x</b>", first: false, easy: false, uses: 0})
+    readonly property var alone: ({key: "2", kind: "login", title: "router.example", user: "", first: false, easy: true, uses: 3})
+    readonly property var place: ({key: "3", kind: "network", title: "smb://nas/photos", user: "guest", first: true, easy: false, uses: 0})
+
+    function put(model: var, rows: var): void {
+        model.clear();
+        for (const row of rows)
+            model.append({row: row});
+    }
+
+    function init(): void {
+        testCase.backend = createTemporaryObject(fakeBackend, testCase);
+        testCase.backend.entries = createTemporaryObject(rowsModel, testCase);
+        testCase.backend.plan = createTemporaryObject(rowsModel, testCase);
+        put(testCase.backend.entries, [testCase.ana, testCase.alone, testCase.place]);
+        testCase.backend.total = 3;
+        testCase.win = createTemporaryObject(mainWindow, testCase, {backend: testCase.backend});
+        verify(testCase.win !== null);
+        testCase.win.requestActivate();
+        tryCompare(testCase.win, "active", true);
+        waitForRendering(testCase.win.contentItem);
+        tryCompare(testCase.find("passwords"), "activeFocus", true);
+    }
+
+    // The window goes before the backend it reads.
+    function cleanup(): void {
+        testCase.win.destroy();
+        tryVerify(() => !testCase.win);
+    }
+
+    function find(name: string): var {
+        const item = findChild(testCase.win.contentItem, name);
+        verify(item !== null, name);
+        return item;
+    }
+    function type(text: string): void {
+        for (const c of text)
+            keyClick(c);
+    }
+    function choose(row: var): void {
+        testCase.backend.entry = {key: row.key, kind: row.kind, site: row.kind === "login" ? "https://" + row.title : row.title, title: row.title, user: row.user, profile: "", changed: "30 December 2026", easy: row.easy, uses: row.uses};
+        testCase.backend.current = row.key;
+        waitForRendering(testCase.win.contentItem);
+    }
+    // The sheet's own button: the one with this text.
+    function press(sheet: var, text: string): void {
+        const button = labelled(sheet, text);
+        verify(button !== null, text);
+        waitForRendering(testCase.win.contentItem);
+        mouseClick(button);
+    }
+    function labelled(item: var, text: string): var {
+        if (item.visible && item.text === text && item.clicked !== undefined)
+            return item;
+        for (const child of item.children) {
+            const found = labelled(child, text);
+            if (found !== null)
+                return found;
+        }
+        return null;
+    }
+    function opened(name: string): var {
+        const sheet = testCase.find(name);
+        tryCompare(sheet, "shown", true);
+        wait(Tokens.motionPanel);
+        return sheet;
+    }
+
+    function test_the_list_by_the_keyboard(): void {
+        const list = testCase.find("passwords");
+        compare(list.count, 3);
+        keyClick(Qt.Key_Down);
+        compare(testCase.backend.current, "1");
+        keyClick(Qt.Key_End);
+        compare(testCase.backend.current, "3");
+        keyClick(Qt.Key_Up);
+        compare(testCase.backend.current, "2");
+        keyClick(Qt.Key_Home);
+        compare(testCase.backend.current, "1");
+        // Return shows nothing: a password shows when it is asked for.
+        keyClick(Qt.Key_Return);
+        compare(testCase.backend.asked, []);
+        keyClick(Qt.Key_F, Qt.ControlModifier);
+        const search = testCase.find("search");
+        verify(search.activeFocus);
+        type("rout");
+        compare(testCase.backend.query, "rout");
+        put(testCase.backend.entries, []);
+        tryCompare(testCase.find("listState"), "visible", true);
+        // The window tells the backend that it has the keyboard: a password shows in no other.
+        verify(testCase.backend.front);
+    }
+
+    function test_the_rows_say_why(): void {
+        const list = testCase.find("passwords");
+        const plain = list.itemAtIndex(0), weak = list.itemAtIndex(1), place = list.itemAtIndex(2);
+        compare(findChild(plain, "rowUser").text, "ana <b>x</b>");
+        compare(findChild(plain, "rowUser").textFormat, Text.PlainText);
+        verify(!findChild(plain, "warning").visible);
+        // Never by the sign alone.
+        verify(findChild(weak, "warning").visible);
+        compare(findChild(weak, "rowUser").text, "Used for 3 sites");
+        compare(weak.Accessible.description, "Used for 3 sites");
+        verify(place.height > plain.height, "the network places stand under their name");
+    }
+
+    function test_hidden_until_it_is_given(): void {
+        testCase.choose(testCase.ana);
+        const fact = testCase.find("password"), show = testCase.find("show"), value = findChild(fact, "value");
+        const dots = value.text;
+        verify(/^●+$/.test(dots));
+        compare(value.Accessible.name, "Password: hidden");
+        mouseClick(show);
+        compare(testCase.backend.asked, ["reveal"]);
+        // Asked, not answered: still the dots, and the window says what it waits for.
+        testCase.backend.waiting = true;
+        compare(value.text, dots);
+        verify(!show.enabled && !testCase.find("copyPassword").enabled && !testCase.find("edit").enabled);
+        compare(testCase.find("notice").text, "Waiting for you to confirm…");
+        testCase.backend.waiting = false;
+        testCase.backend.failed("The confirmation was refused. The passwords stay hidden.");
+        compare(value.text, dots);
+        compare(testCase.find("notice").text, "The confirmation was refused. The passwords stay hidden.");
+        verify(Qt.colorEqual(testCase.find("notice").color, Appearance.colors.danger));
+        // Given.
+        testCase.backend.shown = "<b>s3cret</b>";
+        compare(value.text, "<b>s3cret</b>");
+        compare(value.textFormat, Text.PlainText);
+        compare(show.text, "Hide");
+        mouseClick(show);
+        compare(testCase.backend.asked, ["reveal", "conceal"]);
+        compare(value.text, dots);
+        // The dots say nothing of the length.
+        testCase.choose(testCase.alone);
+        compare(value.text, dots);
+    }
+
+    function test_the_buttons(): void {
+        testCase.choose(testCase.ana);
+        mouseClick(testCase.find("openSite"));
+        mouseClick(testCase.find("copyUser"));
+        mouseClick(testCase.find("copyPassword"));
+        keyClick(Qt.Key_C, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(testCase.backend.asked, ["openSite", "copyUser", "copyPassword", "copyPassword"]);
+        // A network place is read and deleted only; a login without a user name has none to copy.
+        testCase.choose(testCase.place);
+        verify(!testCase.find("edit").visible && !testCase.find("openSite").visible && testCase.find("delete").visible);
+        testCase.choose(testCase.alone);
+        verify(!testCase.find("copyUser").visible);
+        verify(testCase.find("warnings").visible);
+    }
+
+    function test_delete_asks_first(): void {
+        testCase.choose(testCase.ana);
+        testCase.find("passwords").forceActiveFocus();
+        keyClick(Qt.Key_Delete);
+        const sheet = testCase.opened("deleteSheet");
+        compare(sheet.title, "Delete the password of “example.com”?");
+        // Return keeps it (docs/design-system.md: a destructive sheet).
+        keyClick(Qt.Key_Return);
+        tryCompare(sheet, "shown", false);
+        compare(testCase.backend.asked, []);
+        mouseClick(testCase.find("delete"));
+        testCase.opened("deleteSheet");
+        testCase.press(sheet, "Delete");
+        compare(testCase.backend.asked, ["remove"]);
+    }
+
+    function test_add_with_the_generator(): void {
+        keyClick(Qt.Key_N, Qt.ControlModifier);
+        const sheet = testCase.opened("editSheet");
+        const site = findChild(sheet, "site"), password = findChild(sheet, "newPassword");
+        verify(site.activeFocus);
+        testCase.backend.siteProblem = "Type the address of a website, such as example.com.";
+        keyClick(Qt.Key_Return);
+        compare(sheet.errorText, testCase.backend.siteProblem);
+        testCase.backend.siteProblem = "";
+        type("new.example");
+        // No password: said, not added.
+        keyClick(Qt.Key_Return);
+        compare(sheet.errorText, "Type a password, or generate one.");
+        findChild(sheet, "user").forceActiveFocus();
+        type("zoe");
+        findChild(sheet, "symbols").checked = false;
+        mouseClick(findChild(sheet, "generate"));
+        compare(password.length, 20);
+        verify(password.reveal);
+        // What shows can be neither selected nor copied.
+        compare(password.copyable, false);
+        testCase.press(sheet, "Add");
+        compare(testCase.backend.asked, ["add new.example zoe " + "s".repeat(20)]);
+        verify(password.empty && sheet.shown, "the sheet waits for the Vault");
+        // Refused: the password is there again, not lost.
+        testCase.backend.failed("The Vault could not do that.");
+        compare(sheet.errorText, "The Vault could not do that.");
+        compare(password.length, 20);
+        testCase.press(sheet, "Add");
+        testCase.backend.kept();
+        tryCompare(sheet, "shown", false);
+        verify(password === null || password.empty === undefined || password.empty);
+        compare(testCase.find("notice").text, "");
+    }
+
+    function test_edit_after_the_confirmation(): void {
+        testCase.choose(testCase.ana);
+        mouseClick(testCase.find("edit"));
+        compare(testCase.backend.asked, ["edit"]);
+        verify(!testCase.find("editSheet").shown, "nothing opens before the confirmation");
+        testCase.backend.editable();
+        const sheet = testCase.opened("editSheet");
+        verify(!findChild(sheet, "site").visible);
+        compare(findChild(sheet, "user").text, "ana <b>x</b>");
+        verify(findChild(sheet, "newPassword").empty, "the password there is does not come here");
+        testCase.press(sheet, "Save");
+        compare(testCase.backend.asked, ["edit", "save ana <b>x</b> "]);
+        testCase.backend.kept();
+        tryCompare(sheet, "shown", false);
+        // The session locks: the sheet goes, with what was typed.
+        testCase.backend.editable();
+        testCase.opened("editSheet");
+        findChild(sheet, "newPassword").forceActiveFocus();
+        type("half");
+        testCase.backend.lockedAway();
+        tryCompare(sheet, "shown", false);
+        compare(testCase.backend.asked.length, 2);
+    }
+
+    function test_import_says_first(): void {
+        put(testCase.backend.plan, [{key: "a", site: "https://a.example", user: "x", what: "changed"}, {key: "b", site: "https://b.example", user: "y", what: "added"},
+            {key: "c", site: "android://app", user: "z", what: "site"}]);
+        testCase.backend.planned(1, 1, 1);
+        const sheet = testCase.opened("importSheet");
+        const rows = findChild(sheet, "planRows");
+        compare(rows.count, 3);
+        compare(findChild(rows.itemAtIndex(0), "what").text, "Password changed");
+        compare(findChild(rows.itemAtIndex(2), "what").text, "Not a website");
+        compare(testCase.backend.asked, []);
+        testCase.press(sheet, "Cancel");
+        compare(testCase.backend.asked, ["dropPlan"]);
+        tryCompare(sheet, "shown", false);
+        testCase.backend.planned(1, 1, 1);
+        testCase.opened("importSheet");
+        testCase.press(sheet, "Import");
+        compare(testCase.backend.asked, ["dropPlan", "applyPlan"]);
+        testCase.backend.imported(1, 1);
+        const done = testCase.opened("doneSheet");
+        verify(done.message.includes("in clear"));
+        testCase.press(done, "Move to Trash");
+        compare(testCase.backend.asked, ["dropPlan", "applyPlan", "trashFile"]);
+    }
+
+    function test_export_warns_first(): void {
+        mouseClick(testCase.find("more"));
+        const menu = testCase.find("moreMenu");
+        tryCompare(menu, "visible", true);
+        compare(menu.items.map(i => i.id), ["import", "export"]);
+        menu.chosen("export");
+        const sheet = testCase.opened("exportSheet");
+        verify(sheet.message.includes("in clear"));
+        verify(sheet.returnCancels);
+        testCase.press(sheet, "Cancel");
+        compare(testCase.backend.asked, []);
+    }
+
+    function test_the_check(): void {
+        testCase.backend.checked = false;
+        verify(!testCase.find("filter").visible);
+        mouseClick(testCase.find("check"));
+        compare(testCase.backend.asked, ["check"]);
+        testCase.backend.checked = true;
+        testCase.backend.flagged = 1;
+        const filter = testCase.find("filter");
+        verify(filter.visible);
+        filter.picked("flagged");
+        compare(testCase.backend.onlyFlagged, true);
+    }
+
+    function test_the_other_states_data(): var {
+        return [
+            {tag: "opening", state: "opening", text: "Opening the Vault…", action: "", asked: ""},
+            {tag: "locked", state: "locked", text: "The Vault is locked", action: "Unlock…", asked: "unlock"},
+            {tag: "absent", state: "absent", text: "The Vault does not answer", action: "Try Again", asked: "refresh"}
+        ];
+    }
+    function test_the_other_states(data: var): void {
+        put(testCase.backend.entries, []);
+        testCase.backend.total = 0;
+        testCase.backend.state = data.state;
+        const said = testCase.find("vaultState");
+        verify(said.visible && !testCase.find("empty").visible && !testCase.find("add").enabled);
+        compare(said.text, data.text);
+        compare(said.actionText, data.action);
+        if (data.asked !== "") {
+            waitForRendering(testCase.win.contentItem);
+            mouseClick(findChild(said, "stateAction"));
+            compare(testCase.backend.asked, [data.asked]);
+        }
+    }
+
+    function test_an_empty_vault(): void {
+        put(testCase.backend.entries, []);
+        testCase.backend.total = 0;
+        const said = testCase.find("empty");
+        verify(said.visible && said.detail.includes("Sanaga"));
+        compare(said.actionText, "Import…");
+        verify(testCase.find("add").enabled && !testCase.find("check").enabled);
+    }
+
+    function test_part_of_it_is_locked(): void {
+        testCase.backend.partly = true;
+        const said = testCase.find("partly");
+        verify(said.visible);
+        mouseClick(findChild(said, "stateAction"));
+        compare(testCase.backend.asked, ["unlock"]);
+    }
+}

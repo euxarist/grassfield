@@ -53,6 +53,7 @@ local FALLBACK = {
   "^[eE]npass$",
   "^org\\.gnome\\.seahorse\\.Application$",
   "^(org\\.kde\\.)?kwalletmanager[56]?$",
+  "^org\\.grassfield\\.Passwords$",
 }
 local BUILTIN = {}
 do

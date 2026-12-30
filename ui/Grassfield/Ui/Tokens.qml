@@ -4718,6 +4718,31 @@ QtObject {
     // an unread conversation's mark, px: a short upright line of the horizon's weight at the row's start, one text line tall (never a dot) [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
     readonly property int messagesUnreadMark: 16
 
+    // Passwords' first width, px: the list beside a password of thirty characters and its two buttons on one line [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowWidth: 860
+    // Passwords' first height, px: about ten passwords in the list [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowHeight: 600
+    // the narrowest Passwords window, px: the list whole and a password's facts with their buttons, in French too; it tiles in half of 1366 x 768 [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowMinWidth: 620
+    // the shortest Passwords window, px: the facts of a password, in French and on two lines each [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowMinHeight: 400
+    // the list's column, px: a site of twenty-five characters on one line [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsSidebarWidth: 260
+    // a password's row, px: its site over its user name, on the 8-pt scale [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsRowHeight: 48
+    // the widest a password's facts get, px: the buttons stay near what they act on [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsDetailMaxWidth: 560
+    // the names of the facts, px: the longest, in French, on one line [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsLabelWidth: 116
+    // a fact's row, px: a push button with 8 px above and under it [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsFactHeight: 40
+    // under this width a fact has its value on a line of its own, px: beside its name and two buttons, twenty characters no longer fit in French [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsFactNarrowWidth: 500
+    // the sheet that says what an import will do, px: a site and a user name beside what happens to them [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsPlanWidth: 520
+    // the list in that sheet, px: five lines of it, then it scrolls [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsPlanHeight: 216
+
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string mistTintLight: "#E8F1E6"
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
