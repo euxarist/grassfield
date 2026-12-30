@@ -163,16 +163,31 @@ Three more actions of the closed list. **None deletes, sends or changes anything
 - An agent (`docs/specs/act.md`) is offered none of the three.
 
 ### Its measure
-`tests/fixtures/say/apps.json`: 100 sentences, 50 in English and 50 in French, 20 of them to refuse, written by an agent that had seen neither the request nor the code, and run **once**. The request was written with the 64 of
-`apps-practice.json`. A model passes with 95 on them, and with 95 again on the 100 of section 3, with the longer request.
+The request was written with the 84 sentences of `apps-practice.json`. Three sets were written by an agent that had read neither the request nor the code nor the other sets; whoever wrote the request saw what each set missed only from its run on,
+and nothing of `apps-fresh.json`. A model passes with 95 of `apps.json` or `apps-fresh.json`, and with 95 again on the 100 of section 3.
 
 ```
-SAY_APPS=1 SAY_SENTENCES=$PWD/tests/fixtures/say/apps.json scripts/dev/say-score.sh MODEL
+SAY_APPS=1 SAY_SENTENCES=$PWD/tests/fixtures/say/apps-fresh.json scripts/dev/say-score.sh MODEL
 SAY_APPS=1 scripts/dev/say-score.sh MODEL
 ```
 
-**No model has passed yet, so none is offered these three** (`Say.APPS_PASSED` is empty): Qwen 3.5 4B had 91 of 100 on 2026-12-30 with a first request (46 in English, 45 in French; 4 of the 9 would have run another action). What it missed: the
-French words of the tools (pipette, règle, entourer), a folder of another name shown as Documents, a note whose words name an action.
+`qwen3.5:4b`, 2026-12-30, on a processor alone, 4 to 5 s a sentence:
+
+| Set | What was measured | Right | Another action would have run |
+|---|---|---|---|
+| `apps.json` (100) | the first request | 91 | 4 |
+| `apps-fresh.json` (100) | the request as it is now, for every sentence | 97 | 1 |
+| section 3 (100) | the same | **93** | 4 |
+| `apps-fresh.json` (100), again | with `Say.forApps`, as José would send them | 95 | 1 |
+| section 3 (100) | the same | 96 | 3 |
+| `apps-more.json` (40) | the same, on sentences written after that last change, more indirect | **32** | 3 |
+
+**So none is offered these three** (`Say.APPS_PASSED` is empty). It passes the two sets of 100 at the limit, and falls to 32 of 40 on new sentences: the pass was not solid. What it missed there:
+- three things said without their name ("stuff I grabbed off the web", "mon dossier utilisateur", "warmer colours"). For the first two, the rule that a folder must be named (`FOLDER_WORDS`) may be what refused: it should refuse only a folder that has
+  another name;
+- "snap the window I'm in", read as a place for the window; "sound off", read as a volume; "le navigateur", whose app is found in no list; "the spreadsheet", taken for an app (nothing would have run).
+
+**To go on**: correct that rule, or measure a larger model, then write a new set: these four have been used. `apps-more.json` can join the practice.
 
 Tests: `tests/unit/tst_searchsay.qml`, `tst_searchsteps.qml`; `tests/shell/jose_acts.sh` (the real actions and services against stand-ins for Memos and the file manager), `tests/shell/say_score.sh`;
 `tests/unit/tst_memos.qml`, `tests/unit/memos/tst_memosinstance.cpp`.
