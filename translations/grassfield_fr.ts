@@ -24968,7 +24968,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards.</source>
-        <translation>L’image contient encore les clés : quiconque l’obtient peut produire vos codes. Videz ensuite la corbeille.</translation>
+        <translation>L’image contient encore les clés&#xa0;: quiconque l’obtient peut produire vos codes. Videz ensuite la corbeille.</translation>
     </message>
     <message>
         <source>Keep the Picture</source>
@@ -44689,7 +44689,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>This is code %1 of %2: give the others the same way afterwards.</source>
-        <translation>C’est le code %1 sur %2 : donnez ensuite les autres de la même façon.</translation>
+        <translation>C’est le code %1 sur %2&#xa0;: donnez ensuite les autres de la même façon.</translation>
     </message>
     <message>
         <source>You closed the confirmation. The key stays hidden.</source>
@@ -44709,7 +44709,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>The lock stopped the import. One-time codes added: %1.</source>
-        <translation>Le verrouillage a arrêté l’import. Codes à usage unique ajoutés : %1.</translation>
+        <translation>Le verrouillage a arrêté l’import. Codes à usage unique ajoutés&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Account copied.</source>
@@ -44749,11 +44749,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>One-time codes added: %1.</source>
-        <translation>Codes à usage unique ajoutés : %1.</translation>
+        <translation>Codes à usage unique ajoutés&#xa0;: %1.</translation>
     </message>
     <message>
         <source>The Vault refused a code: the import stopped. One-time codes added: %1.</source>
-        <translation>Le Coffre a refusé un code : l’import s’est arrêté. Codes à usage unique ajoutés : %1.</translation>
+        <translation>Le Coffre a refusé un code&#xa0;: l’import s’est arrêté. Codes à usage unique ajoutés&#xa0;: %1.</translation>
     </message>
     <message>
         <source>The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.</source>
