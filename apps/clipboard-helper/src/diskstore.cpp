@@ -168,7 +168,9 @@ bool removeStoreAt(const QByteArray &path)
     bool gone = true;
     for (const QByteArray &name : std::as_const(names)) {
         struct stat fst {};
-        if (::fstatat(dirfd, name.constData(), &fst, AT_SYMLINK_NOFOLLOW) == 0 && (S_ISREG(fst.st_mode) || S_ISLNK(fst.st_mode)))
+        if (::fstatat(dirfd, name.constData(), &fst, AT_SYMLINK_NOFOLLOW) != 0)
+            gone = errno == ENOENT && gone; // (a folder that is read and not searched: its files are still there)
+        else if (S_ISREG(fst.st_mode) || S_ISLNK(fst.st_mode))
             gone = ::unlinkat(dirfd, name.constData(), 0) == 0 && gone;
     }
     ::closedir(d);

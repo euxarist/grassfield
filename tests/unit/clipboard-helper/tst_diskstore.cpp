@@ -132,9 +132,11 @@ TEST(DiskStore, AnOpenThatFailsForLackOfDescriptorsKeepsTheStore)
     store.deleteAll();
     EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/00000000000000d1.item")));
     if (::geteuid() != 0) {
-        // A folder that cannot be opened: nothing is deleted, and it is said (the clear is then not recorded as done).
-        ASSERT_EQ(::chmod(QFile::encodeName(dir).constData(), 0), 0);
-        EXPECT_FALSE(store.deleteAsked());
+        // A folder that cannot be opened, or that only lists its files: nothing is deleted, and it is said (the clear is then not recorded as done).
+        for (const mode_t mode : {0, 0400}) {
+            ASSERT_EQ(::chmod(QFile::encodeName(dir).constData(), mode), 0);
+            EXPECT_FALSE(store.deleteAsked()) << mode;
+        }
         ASSERT_EQ(::chmod(QFile::encodeName(dir).constData(), 0700), 0);
         EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/00000000000000d1.item")));
     }
