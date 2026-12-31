@@ -24,6 +24,7 @@ struct Pair
     qint64 itemMade = 0; // which tells the item from another one with its number
     qint64 entryPlaced = 0; // a deletion from before is no news
     bool asked = false; // it is gone from one side with others, and the person has not answered yet
+    bool named = false; // it is one of those that the question counts: an answer to delete is for these alone
 };
 
 // An entry of the file that a browser could fill: a website's address, a password, and nothing that only the program that wrote it understands.
@@ -42,7 +43,8 @@ std::optional<FileLogin> loginOf(const QString &uuid, kdbx::Node *entry);
 class SyncPlan
 {
 public:
-    // What to do when logins that are gone from one side may not have been deleted.
+    // What to do when logins that are gone from one side may not have been deleted. Delete: those of `pairs` that the question named; any other one that is missing
+    // by now, in another Vault or another file than the ones it was about, is asked about.
     enum class Gone { Ask, Delete, Restore };
     static constexpr int kMany = 5;
 

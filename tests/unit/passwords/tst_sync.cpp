@@ -792,6 +792,165 @@ TEST_F(SyncTest, DeleteIsForWhatWasAskedAbout)
     EXPECT_EQ(one->logins(), two->logins());
 }
 
+// The Vault, or the file, is another one by the time that the person says "Delete": the logins that the question named go, those that are there again stay, and
+// what else is missing by then is asked about.
+TEST_F(SyncTest, TheAnswerIsForThoseThatTheQuestionNamed)
+{
+    const auto name = [](int i) { return QStringLiteral("https://s%1.example ana").arg(i); };
+    const auto begun = [&](const char *called) {
+        auto one = device(called);
+        file = dir.filePath(s("cloud/") + s(called) + s(".kdbx"));
+        for (int i = 0; i < 12; ++i)
+            one->login(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x");
+        EXPECT_EQ(one->create(file), Problem::None);
+        return one;
+    };
+    const auto lacks = [](const QMap<QString, FakeVault::Kept> &all, const QSet<int> &gone) {
+        QMap<QString, FakeVault::Kept> out = all;
+        for (const int i : gone)
+            out.removeIf([&](auto it) { return it.value().item.attributes.value(s("site")) == QStringLiteral("https://s%1.example").arg(i); });
+        return out;
+    };
+    const auto inFile = [&] {
+        QSet<int> out;
+        elsewhere(file, [&](kdbx::File &in) {
+            const QMap<QByteArray, QByteArray> all = passwordsOf(in);
+            for (int i = 0; i < 12; ++i) {
+                if (all.contains(QStringLiteral("https://s%1.example").arg(i).toUtf8()))
+                    out.insert(i);
+            }
+        });
+        return out;
+    };
+    const QSet<int> seven{0, 1, 2, 3, 4, 5, 6}, others{1, 2, 3, 4, 5, 6, 8, 9}, left{0, 7, 8, 9, 10, 11};
+
+    // Another keyring.
+    {
+        const auto one = begun("vault");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        Sync::Report report = one->go();
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 7);
+        one->vault.kept = lacks(keyring, others);
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 6);
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 2);
+        EXPECT_EQ(inFile(), left);
+        EXPECT_TRUE(one->logins().contains(name(0)));
+        // The next question is about the two others, and has its own answer.
+        EXPECT_EQ(one->go().gone, 2);
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.problem, Problem::None);
+        EXPECT_EQ(report.removed, 2);
+        EXPECT_EQ(inFile(), (QSet<int>{0, 7, 10, 11}));
+    }
+
+    // Another file: eight were deleted in the one that the question was about, and in this one the first is there and two others are deleted.
+    {
+        const auto one = begun("file");
+        const QByteArray before = bytes(file);
+        const auto deleted = [&](const QSet<int> &which) {
+            write(file, before);
+            elsewhere(file, [&](kdbx::File &in) {
+                for (const kdbx::Place &place : kdbx::places(in)) {
+                    const QByteArray site = kdbx::field(*place.entry, kdbx::kUrl);
+                    if (std::any_of(which.cbegin(), which.cend(), [&](int i) { return site == QStringLiteral("https://s%1.example").arg(i).toUtf8(); }))
+                        kdbx::removeEntry(in, place, g_clock + 1);
+                }
+            });
+        };
+        one->tick();
+        deleted(seven + QSet<int>{7});
+        one->tick();
+        Sync::Report report = one->go();
+        EXPECT_EQ(report.problem, Problem::GoneFromFile);
+        EXPECT_EQ(report.gone, 8);
+        deleted(others + QSet<int>{7});
+        one->tick();
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.problem, Problem::GoneFromFile);
+        EXPECT_EQ(report.gone, 2);
+        EXPECT_EQ(report.removed, 7);
+        for (int i = 0; i < 12; ++i)
+            EXPECT_EQ(one->logins().contains(name(i)), i == 0 || i > 7) << i;
+    }
+
+    // Another program of ours asked about more since: the window that is answered still shows the first question.
+    {
+        const auto one = begun("both");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        EXPECT_EQ(one->go().gone, 7);
+        const auto again = device("both");
+        one->vault.kept = lacks(keyring, seven + others);
+        again->vault.kept = one->vault.kept;
+        EXPECT_EQ(again->go().gone, 9);
+        const Sync::Report report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 7);
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 2);
+        EXPECT_EQ(inFile(), (QSet<int>{7, 8, 9, 10, 11}));
+    }
+
+    // It is answered while a run is about to ask about more.
+    {
+        const auto one = begun("during");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        EXPECT_EQ(one->go().gone, 7);
+        one->vault.kept = lacks(keyring, seven + others);
+        one->tick();
+        int ends = 0;
+        QList<Sync::Report> reports;
+        const auto connection = QObject::connect(&one->sync, &Sync::finished, [&](const Sync::Report &report) { reports.append(report), ++ends; });
+        one->sync.run();
+        ASSERT_TRUE(one->sync.running());
+        one->sync.run(SyncPlan::Gone::Delete);
+        ASSERT_TRUE(until([&] { return ends == 2; }));
+        QObject::disconnect(connection);
+        EXPECT_EQ(reports.at(0).gone, 9);
+        EXPECT_EQ(reports.at(0).removed, 0);
+        EXPECT_EQ(reports.at(1).removed, 7);
+        EXPECT_EQ(reports.at(1).gone, 2);
+        EXPECT_EQ(inFile(), (QSet<int>{7, 8, 9, 10, 11}));
+    }
+
+    // A question from before the state said which logins it named: it is asked once more.
+    {
+        auto one = begun("before");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        EXPECT_EQ(one->go().gone, 7);
+        const QString state = dir.filePath(s("state-before/sync.json"));
+        QJsonObject kept = QJsonDocument::fromJson(bytes(state)).object();
+        QJsonArray pairs;
+        for (const QJsonValue &pair : kept.value(s("pairs")).toArray()) {
+            QJsonArray seven = pair.toArray();
+            EXPECT_EQ(seven.size(), 8);
+            seven.removeLast();
+            pairs.append(seven);
+        }
+        EXPECT_EQ(pairs.size(), 12);
+        kept.insert(s("pairs"), pairs);
+        write(state, QJsonDocument(kept).toJson());
+        const auto vault = one->vault.kept;
+        const int last = one->vault.last;
+        one = device("before");
+        one->vault.kept = vault;
+        one->vault.last = last;
+        EXPECT_EQ(one->sync.problem(), Problem::GoneFromVault);
+        Sync::Report report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 0);
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 7);
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 7);
+        EXPECT_EQ(report.problem, Problem::None);
+    }
+}
+
 // A run whose process ended had deleted a login here because it was deleted elsewhere. It is taken back there, and the next run is stopped before it comes: it
 // was not deleted by the person here, and the one after that brings it.
 TEST_F(SyncTest, ADeletionOfARunThatEndedThatIsTakenBack)

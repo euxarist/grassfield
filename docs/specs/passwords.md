@@ -184,6 +184,9 @@ login of its own. The Vault does not hold the file's password when the file is j
 | Gone from the file: more than five at once, and more than half of what both had (what is on neither side any more is not counted) | The same question |
 | A user name changed here, or there | The same entry, with its new name. When another login has that name, they are one login from then on |
 
+**What "Delete" is for**: the logins that the question on the window counted at the moment of the answer, and no other. The state says which they are. The Vault or the file may be another one by then, or another run may have asked about more: a login that is there again stays, and
+any other one that is missing, on either side and however few they are, is asked about in its turn. One that was named and is on neither side by then is kept as deleted, so that no older copy brings it back.
+
 A clock that is wrong: when both sides changed, the device whose clock is ahead wins; a change made by another program whose clock is behind the date known is taken for an older copy. In both cases what lost goes to the history. Such an entry has a version in its history that is later than itself: a deletion from before that version is none. What this app changes is always dated later than the version it replaces.
 
 **The history** is the file's: how many versions an entry keeps is a setting of it (`HistoryMaxItems`), ten in a file that this app makes, and another program may put it at none. A version that lost is kept for as long as that lets it, and no longer. A deletion for good has no
@@ -217,7 +220,7 @@ the write is written over, and the second of two that are saved for one login in
 **A run that ends too early.** Once something was written in the Vault, a run that is stopped (the session locks) writes nothing more, and says in the state what it wrote before it ends. For a process that ends between two writes, what is about to be written, and what the person is about to be asked, is kept in the state before the
 first one: the next run takes an item that says what the entry said at the date it noted for the file's, and not for a change made here. Where that cannot be kept, nothing is written in the Vault.
 
-**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates, those that are being written in the Vault, the latest date seen in the file, the copies that were looked at (their place, size and date), the last time, the last trouble. No user name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
+**What the app keeps**: `~/.local/state/grassfield/passwords/sync.json`, mode 0600: where the file is, its size and date, the pairs of identifiers with their dates and whether the question that waits names them, those that are being written in the Vault, the latest date seen in the file, the copies that were looked at (their place, size and date), the last time, the last trouble. No user name, no site, no password. Beside it `previous.kdbx`, mode 0600: the encrypted file as it was
 before Grassfield last wrote it, for the day when something went wrong. Turned off, both go.
 
 **What stands in the way** is said in the window's list, with *See Why…*, and in the sheet: the file is gone; it cannot be read, or written; there is no room on the disk; its password changed (*Type Its New Password…*); it is damaged, too large, too heavy, of an older

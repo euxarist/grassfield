@@ -80,6 +80,7 @@ struct Kind
     bool accounts = false; // the phone keeps several accounts of one site, which only their addresses tell apart
     bool ends = false; // a run is stopped, or its process ends, between two writes in the Vault
     bool brief = false; // the file keeps two versions of an entry
+    bool late = false; // many logins are deleted at once, and the keyring or the file of an earlier day is put back between the question and its answer
     bool trash = true; // a copy that was brought in goes to the Trash; else it stays where it is
 };
 
@@ -107,7 +108,7 @@ public:
         kind.brief = often(10);
         kind.ends = often(25);
         kind.accounts = kind.phone && often(30);
-        kind.many = restores;
+        kind.many = kind.late = restores;
         kind.restores = kind.restores || restores;
         kind.logins = kind.many ? 10 + m_random.bounded(30) : kind.logins;
         for (int i = 0; i < kind.devices + kind.phone; ++i) {
@@ -125,7 +126,7 @@ public:
     Kind kind;
     // What went wrong; empty when nothing did.
     QStringList wrong;
-    int runs = 0, conflicts = 0, back = 0, turns = 0, ends = 0, questions = 0;
+    int runs = 0, conflicts = 0, back = 0, turns = 0, ends = 0, questions = 0, late = 0, again = 0;
     QList<int> restored; // for each keyring of an earlier day, the part of the logins that it lacked, in percent
 
     void play()
@@ -300,6 +301,12 @@ private:
         one.vault.kept.remove(id);
         m_deletions[name].append({m_time + one.late, one.seen.value(name)});
         tell(QStringLiteral("%1 deletes %2").arg(numberOf(one)).arg(name));
+    }
+    // More than anybody is taken at their word for.
+    void removeMany(Device &one)
+    {
+        for (int i = 6 + m_random.bounded(5); i > 0; --i)
+            remove(one);
     }
     // As the app does: another item, the old one goes, and the synchronisation hears of it.
     void rename(Device &one)
@@ -484,13 +491,30 @@ private:
         tick(one);
         if (m_random.bounded(8) == 0)
             start(one); // another process
-        const QMap<QString, QByteArray> had = logins(one);
-        QMap<QByteArray, QString> there; // password -> login, wherever it is
-        for (auto it = had.cbegin(); it != had.cend(); ++it)
-            there.insert(it.value(), it.key());
         const QDir cloud(one.folder + QStringLiteral("/cloud"));
-        for (const QString &name : cloud.entryList(QDir::Files))
-            there.insert(said(bytesOf(cloud.filePath(name))).has);
+        QMap<QByteArray, QString> there; // password -> login, wherever it is
+        const auto takeStock = [&] {
+            there.clear();
+            const QMap<QString, QByteArray> had = logins(one);
+            for (auto it = had.cbegin(); it != had.cend(); ++it)
+                there.insert(it.value(), it.key());
+            for (const QString &name : cloud.entryList(QDir::Files))
+                there.insert(said(bytesOf(cloud.filePath(name))).has);
+        };
+        takeStock();
+        const auto nothingVanished = [&] {
+            const QMap<QString, QByteArray> has = logins(one);
+            QSet<QByteArray> kept(has.cbegin(), has.cend());
+            // (a copy that is still there still has what it says)
+            for (const QString &name : cloud.entryList(QDir::Files))
+                kept.unite(said(bytesOf(cloud.filePath(name))).kept);
+            for (auto it = there.cbegin(); it != there.cend(); ++it) {
+                if (!kind.brief && !kept.contains(it.key()) && !wasDeleted(it.key())) {
+                    tell(QStringLiteral("%1 is nowhere").arg(QString::fromLatin1(it.key())));
+                    wrong.append(QStringLiteral("vanished: %1 of %2").arg(QString::fromLatin1(it.key()), it.value()));
+                }
+            }
+        };
         // The browser saves one while the Vault is being written.
         QString during;
         const bool saves = !m_settling && m_random.bounded(6) == 0;
@@ -520,12 +544,34 @@ private:
             show(name.section(QLatin1Char('-'), 4, 4), bytesOf(cloud.filePath(name)));
         Sync::Report report = go(one, SyncPlan::Gone::Ask);
         bool answered = false;
-        if (report.problem == Sync::Problem::GoneFromFile || report.problem == Sync::Problem::GoneFromVault) {
-            tell(QStringLiteral("%1 says that it was %2").arg(numberOf(one)).arg(one.restored ? QStringLiteral("not wanted") : QStringLiteral("wanted")));
+        const auto asks = [&report] { return report.problem == Sync::Problem::GoneFromFile || report.problem == Sync::Problem::GoneFromVault; };
+        if (asks()) {
+            const bool wanted = !one.restored;
             ++questions;
             answered = true;
-            report = go(one, one.restored ? SyncPlan::Gone::Restore : SyncPlan::Gone::Delete);
+            // What was deleted was, but the keyring or the file is another one by the time that the person says so: what it lacks too is no wish of theirs.
+            const bool other = wanted && kind.late && !m_settling && !stopped && m_random.bounded(2) == 0;
+            if (other) {
+                nothingVanished();
+                if (m_random.bounded(3) == 0)
+                    older(one);
+                else
+                    putBack(one);
+                takeStock();
+                ++late;
+            }
+            tell(QStringLiteral("%1 says that it was %2").arg(numberOf(one)).arg(wanted ? QStringLiteral("wanted") : QStringLiteral("not wanted")));
+            report = go(one, wanted ? SyncPlan::Gone::Delete : SyncPlan::Gone::Restore);
+            answered = !other || !one.restored;
+            if (other && asks() && !stopped) {
+                tell(QStringLiteral("%1 is asked again, and says that it was not wanted").arg(numberOf(one)));
+                ++again;
+                answered = true;
+                report = go(one, SyncPlan::Gone::Restore);
+            }
         }
+        if (asks() && !stopped && one.sync->gone() == 0)
+            wrong.append(QStringLiteral("a question about none"));
         // (the answer is for a run that ends; and what is not in the file yet either is asked about once it comes)
         one.restored = one.restored && (stopped || !answered);
         one.vault.meanwhile = nullptr;
@@ -537,17 +583,7 @@ private:
         saw(one);
         ++runs;
 
-        const QMap<QString, QByteArray> has = logins(one);
-        QSet<QByteArray> kept(has.cbegin(), has.cend());
-        // (a copy that is still there still has what it says)
-        for (const QString &name : cloud.entryList(QDir::Files))
-            kept.unite(said(bytesOf(cloud.filePath(name))).kept);
-        for (auto it = there.cbegin(); it != there.cend(); ++it) {
-            if (!kind.brief && !kept.contains(it.key()) && !wasDeleted(it.key())) {
-                tell(QStringLiteral("%1 is nowhere").arg(QString::fromLatin1(it.key())));
-                wrong.append(QStringLiteral("vanished: %1 of %2").arg(QString::fromLatin1(it.key()), it.value()));
-            }
-        }
+        nothingVanished();
         one.before.append(bytesOf(main(one)));
         // (what a process that ended had just written, nobody knows of)
         if (!ended)
@@ -656,10 +692,10 @@ private:
 
     // It is seen when a login of it is older than it was at the last run, or when it lacks two or more. (One that lacks a single one looks like a login that was
     // deleted.)
-    void restore(Device &one)
+    bool putBack(Device &one)
     {
         if (one.vaults.isEmpty())
-            return;
+            return false;
         tick(one);
         const QMap<QString, FakeVault::Kept> then = one.vaults.at(m_random.bounded(int(one.vaults.size()))), last = one.vaults.constLast(), now = one.vault.kept;
         one.vault.kept = then;
@@ -687,14 +723,14 @@ private:
         }
         if (!older && lacks < 2) {
             one.vault.kept = now;
-            return;
+            return false;
         }
         one.restored = true;
         restored.append(int(lacks * 100 / all));
         tell(QStringLiteral("%1 has the keyring of an earlier day again: %2 of %3 are missing").arg(numberOf(one)).arg(lacks).arg(all));
         if (!other.isEmpty())
             saveNow(one, other);
-        run(one);
+        return true;
     }
 
     Device &any(bool there)
@@ -718,7 +754,10 @@ private:
         } else if (what < 25) {
             save(one);
         } else if (what < 32) {
-            remove(one);
+            if (kind.late && m_random.bounded(3) == 0)
+                removeMany(one);
+            else
+                remove(one);
         } else if (what < 36) {
             if (kind.renames)
                 rename(one);
@@ -728,8 +767,8 @@ private:
             if (kind.older)
                 older(one);
         } else if (what < (kind.many ? 80 : 75)) {
-            if (kind.restores)
-                restore(one);
+            if (kind.restores && putBack(one))
+                run(one);
         } else {
             exchange(any(true), any(true), false);
         }
@@ -865,7 +904,7 @@ void simulate(const QList<quint32> &found, int usual, bool restores)
         seeds.append(found);
     for (int i = 0; i < rounds; ++i)
         seeds.append(first + quint32(i));
-    int played = 0, runs = 0, conflicts = 0, back = 0, turns = 0, ends = 0, questions = 0;
+    int played = 0, runs = 0, conflicts = 0, back = 0, turns = 0, ends = 0, questions = 0, late = 0, again = 0;
     QList<int> restored;
     quint32 longest = 0;
     QMap<QString, int> kinds;
@@ -877,7 +916,7 @@ void simulate(const QList<quint32> &found, int usual, bool restores)
         {
             World world(seed, folder, rounds == 1, restores);
             world.play();
-            runs += world.runs, conflicts += world.conflicts, back += world.back, ends += world.ends, questions += world.questions;
+            runs += world.runs, conflicts += world.conflicts, back += world.back, ends += world.ends, questions += world.questions, late += world.late, again += world.again;
             restored += world.restored;
             if (world.turns > turns)
                 turns = world.turns, longest = seed;
@@ -895,6 +934,8 @@ void simulate(const QList<quint32> &found, int usual, bool restores)
     std::printf("%d of %d rounds from seed %u: %d runs (%d that did not end), %d conflicts, %d keyrings of an earlier day, %d questions, %d deleted logins came back, quiet after %d turns at most (seed %u), %lld ms\n", played, int(seeds.size()), first, runs, ends, conflicts, int(restored.size()), questions, back, turns, longest, static_cast<long long>(clock.elapsed()));
     if (restores && !restored.isEmpty())
         std::printf("  those keyrings lacked %d to %d percent of the logins\n", *std::min_element(restored.cbegin(), restored.cend()), *std::max_element(restored.cbegin(), restored.cend()));
+    if (restores)
+        std::printf("  before %d answers the keyring or the file was another one, and %d of them left a question about others\n", late, again);
     for (auto it = kinds.cbegin(); it != kinds.cend(); ++it)
         std::printf("  %s: %d rounds\n", qPrintable(it.key()), *it);
     EXPECT_TRUE(bad.isEmpty()) << bad.size() << " rounds\n" << qPrintable(bad.mid(0, 12).join(QLatin1Char('\n')));

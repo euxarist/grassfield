@@ -117,6 +117,7 @@ struct Sync::Run
     int turn = 0;
     int tries = 0;
     SyncPlan::Gone gone = SyncPlan::Gone::Ask;
+    QSet<QString> named; // the entries that the answer is for
     QString path;
     QByteArray password;
     QList<Copy> copies; // beside the file when the run began
@@ -271,9 +272,11 @@ void Sync::load()
         QList<Pair> out;
         for (const QJsonValue &one : o.value(key).toArray()) {
             const QJsonArray pair = one.toArray();
-            // (without the date of its item it could be another one's: the two sides meet by their names again)
-            if (pair.size() == 7)
-                out.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool()});
+            // (without the date of its item it could be another one's: the two sides meet by their names again. One that does not say whether a question named it,
+            // from before that was kept, was not named.)
+            if (pair.size() == 7 || pair.size() == 8)
+                out.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool(),
+                            pair.at(7).toBool()});
         }
         return out;
     };
@@ -288,7 +291,7 @@ bool Sync::save() const
     const auto arrayOf = [](const QList<Pair> &all) {
         QJsonArray out;
         for (const Pair &pair : all)
-            out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked});
+            out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked, pair.named});
         return out;
     };
     QJsonObject tried;
@@ -566,13 +569,23 @@ void Sync::run(SyncPlan::Gone gone)
 {
     if (!on())
         return;
-    if (m_running) {
-        m_again = true;
-        if (gone != SyncPlan::Gone::Ask)
-            m_gone = gone;
-        return;
+    // What the window shows now: a run that is going on, or another process, may be about to ask about others.
+    if (gone != SyncPlan::Gone::Ask || !m_running) {
+        m_gone = gone;
+        m_named.clear();
+        for (const Pair &pair : std::as_const(m_state.pairs)) {
+            if (pair.named)
+                m_named.insert(pair.uuid);
+        }
     }
-    m_gone = gone;
+    if (m_running)
+        m_again = true;
+    else
+        start();
+}
+
+void Sync::start()
+{
     // Another process may be at it (the one systemd starts, or the window).
     m_lock = takeLock();
     if (!m_lock) {
@@ -642,6 +655,7 @@ void Sync::begin()
     run->turn = m_turn;
     // (the answer to a question is for this run alone)
     run->gone = std::exchange(m_gone, SyncPlan::Gone::Ask);
+    run->named = std::exchange(m_named, {});
     run->path = m_state.file;
     run->settled = QSet<QString>(m_state.merged.cbegin(), m_state.merged.cend());
     for (auto it = m_state.tried.cbegin(); it != m_state.tried.cend(); ++it) {
@@ -790,7 +804,10 @@ void Sync::opened(const std::shared_ptr<Run> &run)
     }
     // (a date that is still to come was a clock that was wrong, here or there)
     run->older = !run->ahead && m_state.newest <= now() + kClockSlack && run->newest < m_state.newest;
-    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, m_state.pairs, now(), run->gone, run->older, m_state.begun);
+    QList<Pair> pairs = m_state.pairs;
+    for (Pair &pair : pairs)
+        pair.named = pair.named && run->named.contains(pair.uuid);
+    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, pairs, now(), run->gone, run->older, m_state.begun);
     run->needed = run->plan->needed();
     readNext(run, 0);
 }
@@ -1059,18 +1076,22 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         if (pair.uuid.isEmpty())
             tookAway.insert(itemOf(pair));
     }
+    const bool stopped = run->turn != m_turn;
     for (const Pair &pair : std::as_const(m_state.pairs)) {
         // (deleted on one side, and on the other one by this run)
         const bool over = gone.contains(pair.item) || run->plan->letGo.contains(pair.uuid) || (!there(pair) && tookAway.contains(itemOf(pair))) || (run->wrote && !there(pair)) || (!there(pair) && goneThere.contains(pair.uuid));
-        if (!known.contains(pair.uuid) && !known.contains(itemOf(pair)) && !over)
+        if (!known.contains(pair.uuid) && !known.contains(itemOf(pair)) && !over) {
             pairs.append(pair);
+            // (a question of an earlier run, which is still the one that is shown only when this run did not end)
+            pairs.last().named = pair.named && stopped;
+        }
     }
-    const bool stopped = run->turn != m_turn;
     m_state.pairs = pairs;
     // What was not written after all is still as an earlier run may have left it.
     const bool whole = !stopped && run->doneWrites.size() == run->plan->writes.size();
     m_state.begun.removeIf([&](const Pair &pair) { return whole || pair.uuid.isEmpty() || known.contains(pair.uuid); });
-    m_state.gone = run->plan->goneFromFile + run->plan->goneFromVault;
+    // (the number that is shown is that of the logins that an answer is for)
+    m_state.gone = int(std::count_if(pairs.cbegin(), pairs.cend(), [](const Pair &pair) { return pair.named; }));
     if (run->problem == Problem::None) {
         // The copies whose changes are in the file now go to the Trash; one that cannot go is not brought in again.
         for (const Copy &copy : std::as_const(run->brought)) {
@@ -1119,6 +1140,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         return;
     }
     keepResult(done);
+    emit changed();
     run->count();
     run->plan.reset();
     run->file.reset();
@@ -1156,8 +1178,8 @@ void Sync::end(const std::shared_ptr<Run> &run, Problem problem)
     m_running = false;
     emit changed();
     emit finished(report);
-    if (std::exchange(m_again, false))
-        this->run(m_gone);
+    if (std::exchange(m_again, false) && on() && !m_running)
+        start();
 }
 
 } // namespace passwords

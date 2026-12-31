@@ -112,15 +112,15 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             m_begun.insert(pair.item, pair);
     }
 
-    QList<Pair> fromVault, traces, doubtful; // `doubtful`: traces too, of a Vault that was taken for another one
+    QList<Pair> fromVault, traces, doubtful, answered; // `doubtful`: traces too, of a Vault that was taken for another one; `answered`: those that a question named
     QList<qint64> missing; // of the pairs, not in the Vault: when their items were made
     qint64 latest = 0; // the last thing that is known to have happened in this Vault, of those that are there
-    QSet<QString> met;
+    QSet<QString> met, namedHere;
     int left = 0; // of the pairs, in the Vault
     bool fileAsked = false, vaultAsked = false;
     bool before = false; // a login is older than it was: the Vault itself is one from before
     for (Pair pair : pairs) {
-        const bool same = itself(pair), asked = std::exchange(pair.asked, false);
+        const bool same = itself(pair), asked = std::exchange(pair.asked, false), named = std::exchange(pair.named, false) && gone == Gone::Delete;
         left += same;
         if (same) {
             while (standsFor.contains(pair.item)) {
@@ -140,6 +140,8 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
             // (one that was saved again since proves nothing of its change, which may be of today in a keyring of an earlier day; but it was there when it was made)
             latest = std::max(latest, !here->moved ? here->item.changed : here->item.made == pair.itemMade ? here->item.made : 0);
             pair.asked = asked;
+            if (named)
+                namedHere.insert(pair.item);
             here->pair = pair;
             continue;
         }
@@ -155,8 +157,9 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         if (tookAway.contains(itemOf(pair)) || (login == m_logins.constEnd() && (isThere(pair.uuid) || m_gone.contains(pair.uuid))))
             continue;
         if (login == m_logins.constEnd()) {
-            (asked ? doubtful : traces).append(pair);
+            (named ? answered : asked ? doubtful : traces).append(pair);
         } else if (m_logins.value(m_newest.value(keyOf(*login))).changed <= pair.entryChanged) {
+            pair.named = named;
             fromVault.append(pair);
             vaultAsked = vaultAsked || asked;
         }
@@ -196,13 +199,14 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
     // Most of them at once is more often a file that went wrong than a wish. A question that waits still waits when other logins came meanwhile. (Those that are
     // on neither side are none that both had.)
     const bool many = fromFile.size() > kMany && fromFile.size() * 2 > pairs.size() - traces.size() - doubtful.size();
-    const bool askFile = gone == Gone::Ask && !fromFile.isEmpty() && (fileAsked || many);
-    goneFromFile = askFile ? int(fromFile.size()) : 0;
+    const bool askFile = gone == Gone::Delete || (gone == Gone::Ask && (fileAsked || many));
     for (const QString &item : std::as_const(fromFile)) {
         Here &here = m_here[item];
-        here.pair.asked = askFile;
+        const bool waits = askFile && !namedHere.contains(item);
+        goneFromFile += waits;
+        here.pair.asked = here.pair.named = waits;
         here.deleted = gone != Gone::Restore;
-        here.fate = askFile ? Here::Wait : here.deleted ? Here::Go : Here::Compare;
+        here.fate = waits ? Here::Wait : here.deleted ? Here::Go : Here::Compare;
     }
     // The Vault does not say what was deleted in it: a login is there or it is not, and one that is made again, or comes from an earlier day, lacks some too.
     // It is taken for such a one, however few they are, when nothing that was known is in it, when a login is older than it was, or when two at least of those
@@ -210,20 +214,22 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
     // are asked about, whichever they are.
     const bool since = std::count_if(missing.cbegin(), missing.cend(), [&](qint64 made) { return made > latest; }) > 1;
     const bool other = left == 0 || before || since || missing.size() > kMany;
-    if (gone == Gone::Ask && !fromVault.isEmpty() && (vaultAsked || other)) {
-        goneFromVault = int(fromVault.size());
-        for (Pair &pair : fromVault) {
-            pair.asked = true;
+    const bool askVault = gone == Gone::Delete || (gone == Gone::Ask && (vaultAsked || other));
+    for (Pair &pair : fromVault) {
+        if (askVault && !pair.named) {
+            ++goneFromVault;
+            pair.asked = pair.named = true;
             settled.append(pair);
             m_held.insert(keyOf(m_logins.value(pair.uuid)));
+        } else if (gone != Gone::Restore) {
+            m_leaveFile.append(pair);
         }
-    } else if (gone != Gone::Restore) {
-        m_leaveFile = fromVault;
     }
     // What is in neither of the two was deleted here all the same, unless the Vault is such a one: then it is asked about once the file has it again, though
     // what told that Vault from the one before is put right by this run.
-    if (gone == Gone::Ask && (other || goneFromVault > 0))
+    if (gone != Gone::Restore && (other || vaultAsked || goneFromVault > 0))
         doubtful += std::exchange(traces, {});
+    traces += answered;
     // (nobody was shown them, so an answer to delete is not for them)
     if (gone != Gone::Restore) {
         for (Pair &pair : doubtful) {

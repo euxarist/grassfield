@@ -57,6 +57,13 @@ protected:
         }
         return nullptr;
     }
+    // As the state has them when a question counts all of them.
+    static QList<Pair> named(QList<Pair> pairs)
+    {
+        for (Pair &pair : pairs)
+            pair.asked = pair.named = true;
+        return pairs;
+    }
     std::unique_ptr<SyncPlan> plan(const QList<Entry> &items, const QHash<QString, QByteArray> &secrets, QList<Pair> pairs = {}, SyncPlan::Gone gone = SyncPlan::Gone::Ask, bool older = false, const QList<Pair> &begun = {})
     {
         // (what login() says of them)
@@ -481,13 +488,13 @@ TEST_F(SyncPlanTest, FourThousandLogins)
     took("two of each");
     EXPECT_EQ(kdbx::places(*file).size(), kAll);
     start = std::clock();
-    done = plan({}, {}, pairs, SyncPlan::Gone::Delete);
+    done = plan({}, {}, named(pairs), SyncPlan::Gone::Delete);
     took("all of them deleted");
     EXPECT_EQ(done->removed, kAll);
     EXPECT_TRUE(kdbx::places(*file).isEmpty());
     SetUp();
     start = std::clock();
-    plan({}, {}, pairs, SyncPlan::Gone::Delete);
+    plan({}, {}, named(pairs), SyncPlan::Gone::Delete);
     took("all of them deleted, and none in the file");
     EXPECT_EQ(kdbx::gone(*file).size(), kAll);
 }
@@ -522,10 +529,17 @@ TEST_F(SyncPlanTest, MostOfThemAtOnce)
     EXPECT_FALSE(done->fileChanged);
     EXPECT_TRUE(done->writes.isEmpty());
     EXPECT_EQ(done->settled.size(), 10) << "still known: the question comes again";
+    QList<Pair> asked = done->settled;
+    EXPECT_EQ(std::count_if(asked.cbegin(), asked.cend(), [](const Pair &pair) { return pair.asked && pair.named; }), 9);
     done = plan(left, {}, pairs, SyncPlan::Gone::Restore);
     EXPECT_EQ(done->received, 9);
     EXPECT_FALSE(done->fileChanged);
+    // (an answer without a question asks it)
     done = plan(left, {}, pairs, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->goneFromVault, 9);
+    EXPECT_EQ(done->removed, 0);
+    done = plan(left, {}, asked, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->goneFromVault, 0);
     EXPECT_EQ(done->removed, 9);
     EXPECT_EQ(kdbx::places(*file).size(), 1);
     // The other way: they are all gone from the file.
@@ -539,7 +553,13 @@ TEST_F(SyncPlanTest, MostOfThemAtOnce)
     done = plan(items, {}, pairs);
     EXPECT_EQ(done->goneFromFile, 9);
     EXPECT_TRUE(done->writes.isEmpty() && !done->fileChanged);
+    asked = done->settled;
+    EXPECT_EQ(std::count_if(asked.cbegin(), asked.cend(), [](const Pair &pair) { return pair.asked && pair.named; }), 9);
     done = plan(items, {}, pairs, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->goneFromFile, 9);
+    EXPECT_TRUE(done->writes.isEmpty());
+    done = plan(items, {}, asked, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->goneFromFile, 0);
     EXPECT_EQ(done->writes.size(), 9);
     done = plan(items, secrets, pairs, SyncPlan::Gone::Restore);
     EXPECT_EQ(done->sent, 9);
@@ -651,10 +671,120 @@ TEST_F(SyncPlanTest, AVaultThatLacksWhatWasMadeSince)
     asks(*with(40, last, {}, SyncPlan::Gone::Ask, beside(1, 900)), 1);
     EXPECT_EQ(with(40, last, {}, SyncPlan::Gone::Restore, beside(1, 900))->letGo.size(), 1);
     // The answer.
-    deletes(*with(40, [](int i) { return i < 20; }, {}, SyncPlan::Gone::Delete), 20);
+    deletes(*with(40, [](int i) { return i < 20; }, {}, SyncPlan::Gone::Delete, [](QList<Pair> &pairs) { pairs = pairs.first(20) + named(pairs.sliced(20)); }), 20);
     EXPECT_EQ(kdbx::places(*file).size(), 20);
     EXPECT_EQ(with(40, [](int i) { return i < 20; }, {}, SyncPlan::Gone::Restore)->received, 20);
     EXPECT_EQ(kdbx::places(*file).size(), 40);
+}
+
+// "Delete" is for the logins that the question named. The Vault, or the file, may be another one by the time it is answered: anything else that is missing then is
+// asked about, and what is there again stays.
+TEST_F(SyncPlanTest, TheAnswerIsForThoseThatWereNamed)
+{
+    QList<Entry> all;
+    QHash<QString, QByteArray> secrets;
+    QList<Pair> pairs;
+    const auto begin = [&] {
+        SetUp();
+        all.clear(), secrets.clear(), pairs.clear();
+        for (int i = 0; i < 12; ++i) {
+            const QString site = QStringLiteral("https://s%1.example").arg(i);
+            all.append(login(qPrintable(QString::number(i)), qPrintable(site), "ana", 100));
+            secrets.insert(QString::number(i), "x");
+            // (the same ones in each file)
+            const QString uuid = QString::fromLatin1(QByteArray(16, char('a' + i)).toBase64());
+            at(put(qPrintable(site), "ana", "x", 100))->set(L("UUID"), uuid);
+            pairs.append({uuid, QString::number(i), 100, 100, 50, 100});
+        }
+    };
+    const auto without = [&](const QSet<int> &gone) {
+        QList<Entry> out;
+        for (int i = 0; i < all.size(); ++i) {
+            if (!gone.contains(i))
+                out.append(all.at(i));
+        }
+        return out;
+    };
+    const auto deleted = [&](const QSet<int> &which) {
+        for (const kdbx::Place &place : kdbx::places(*file)) {
+            for (const int i : which) {
+                if (place.uuid == pairs.at(i).uuid)
+                    kdbx::removeEntry(*file, place, 500);
+            }
+        }
+    };
+    const auto namedIn = [&](const SyncPlan &done) {
+        QSet<int> out;
+        for (const Pair &pair : done.settled) {
+            EXPECT_TRUE(pair.asked || !pair.named);
+            for (int i = 0; pair.named && i < pairs.size(); ++i) {
+                if (pairs.at(i).uuid == pair.uuid)
+                    out.insert(i);
+            }
+        }
+        return out;
+    };
+
+    // Gone from the Vault: seven, then another Vault that has the first one and lacks two others.
+    begin();
+    auto done = plan(without({0, 1, 2, 3, 4, 5, 6}), {}, pairs);
+    EXPECT_EQ(done->goneFromVault, 7);
+    EXPECT_EQ(namedIn(*done), (QSet<int>{0, 1, 2, 3, 4, 5, 6}));
+    const QList<Pair> asked = done->settled;
+    done = plan(without({1, 2, 3, 4, 5, 6, 8, 9}), secrets, asked, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->removed, 6);
+    EXPECT_EQ(done->goneFromVault, 2);
+    EXPECT_EQ(namedIn(*done), (QSet<int>{8, 9}));
+    for (int i = 0; i < 12; ++i)
+        EXPECT_EQ(at(pairs.at(i).uuid) != nullptr, i == 0 || i > 6) << i;
+    // The second question, and its answer.
+    done = plan(without({1, 2, 3, 4, 5, 6, 8, 9}), secrets, done->settled, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->removed, 2);
+    EXPECT_EQ(done->goneFromVault, 0);
+    EXPECT_EQ(kdbx::places(*file).size(), 4);
+
+    // One alone that is missing beside those that were named: it is asked about too.
+    begin();
+    done = plan(without({1, 2, 3, 4, 5, 6, 7}), secrets, asked, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->removed, 6);
+    EXPECT_EQ(namedIn(*done), QSet<int>{7});
+
+    // Gone from the file: eight, then another file that has the first one and says that two others were deleted.
+    begin();
+    deleted({0, 1, 2, 3, 4, 5, 6, 7});
+    done = plan(all, {}, pairs);
+    EXPECT_EQ(done->goneFromFile, 8);
+    EXPECT_EQ(namedIn(*done), (QSet<int>{0, 1, 2, 3, 4, 5, 6, 7}));
+    const QList<Pair> other = done->settled;
+    begin();
+    deleted({1, 2, 3, 4, 5, 6, 7, 8, 9});
+    done = plan(all, secrets, other, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->removed, 7);
+    EXPECT_EQ(done->goneFromFile, 2);
+    EXPECT_EQ(namedIn(*done), (QSet<int>{8, 9}));
+    QStringList gone;
+    for (const SyncPlan::Write &write : std::as_const(done->writes)) {
+        EXPECT_TRUE(write.removes());
+        gone.append(write.item);
+    }
+    EXPECT_EQ(gone, (QStringList{s("1"), s("2"), s("3"), s("4"), s("5"), s("6"), s("7")}));
+
+    // In neither of the two by now: the deletion of the one that was named is told to the others, and the other one is not said to be deleted.
+    begin();
+    const QString one = pairs.at(3).uuid, two = pairs.at(9).uuid;
+    QList<Pair> mixed = pairs;
+    for (int i = 0; i < 7; ++i)
+        mixed[i].asked = mixed[i].named = true;
+    for (const kdbx::Place &place : kdbx::places(*file)) {
+        if (place.uuid == one || place.uuid == two)
+            place.group->children.erase(std::find_if(place.group->children.begin(), place.group->children.end(), [&](const auto &child) { return child.get() == place.entry; }));
+    }
+    done = plan(without({0, 1, 2, 3, 4, 5, 6, 9}), {}, mixed, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->removed, 6);
+    EXPECT_TRUE(kdbx::gone(*file).contains(one));
+    EXPECT_FALSE(kdbx::gone(*file).contains(two));
+    EXPECT_EQ(namedIn(*done), QSet<int>());
+    EXPECT_EQ(std::count_if(done->settled.cbegin(), done->settled.cend(), [&](const Pair &pair) { return pair.uuid == two && pair.asked; }), 1);
 }
 
 // What such a Vault lacks may not be in the file either, as when an older file is there too. It is not deleted, though the first run puts right what told the
@@ -693,6 +823,9 @@ TEST_F(SyncPlanTest, WhatAnOldVaultLacksAndTheFileToo)
     EXPECT_EQ(done->goneFromVault, 1);
     ASSERT_NE(at(b), nullptr);
     done = plan(items, {}, next, SyncPlan::Gone::Delete);
+    EXPECT_EQ(done->goneFromVault, 1) << "it was in no question before this one";
+    ASSERT_NE(at(b), nullptr);
+    done = plan(items, {}, done->settled, SyncPlan::Gone::Delete);
     EXPECT_EQ(at(b), nullptr);
     // The answer is for what is nowhere, too.
     const QString d = QStringLiteral("BBBBBBBBBBBBBBBBBBBBBB==");
