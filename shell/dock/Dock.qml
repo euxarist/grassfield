@@ -3149,9 +3149,13 @@ Scope {
                                             // The release was late, not the finger: the menu it left goes, and the click counts.
                                             if (VisualFixtures.active)
                                                 console.info("dock-launch: hold-taken-back", Date.now());
+                                            // Once that menu's surface is gone: Hyprland gives no window the focus while it exists, and its close
+                                            // would hand the focus back to the window it opened over.
                                             tile.menuByHold = false;
+                                            const clicked = tile.modelData;
+                                            FocusReturn.skip();
                                             Popups.close();
-                                            Popups.withPointer(true, () => root.activateItem(tile.modelData, true));
+                                            Compositor.runAfterLayer("grassfield-overlay", () => Popups.withPointer(true, () => root.activateItem(clicked, true)));
                                             return;
                                         }
                                         if (tile.menuByHold)
