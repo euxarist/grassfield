@@ -65,6 +65,7 @@ FocusScope {
     readonly property int choiceLines: 2
 
     onRoomChanged: root.refit()
+    onHeldNoticeChanged: root.refit() // (what comes and goes above the buttons: the lines come back with the room)
     onHeightChanged: Qt.callLater(root.fit)
 
     function refit(): void {
@@ -209,6 +210,9 @@ FocusScope {
         target: root.model
 
         function onRequestChanged(): void {
+            root.refit();
+        }
+        function onErrorChanged(): void {
             root.refit();
         }
 

@@ -1056,10 +1056,10 @@ Item {
                 const id = "p80" + scale * 10;
                 client.prompt(id, {requester: {role: "gnupg", name: "", desktopId: "", icon: "", path: "/usr/bin/gpg-agent", identified: true, onBehalf: true}, texts: {title: "Passphrase", message: "", description: text, warning: "", "continue": "", cancel: ""}});
                 shown(id);
-                const said = named("secretCaller_description");
-                tryVerify(() => said.lineCount > 2, 1000);
+                tryVerify(() => named("secretCaller_description").lineCount > 2, 1000);
                 wait(50);
-                verify(!said.truncated, scale + ": " + said.lineCount + " lines");
+                const said = named("secretCaller_description"); // (now: a line less makes the text anew)
+                verify(said.truncated === false && said.text !== "", scale + ": " + said.lineCount + " lines");
                 rig.secret.model.cancel();
                 tryVerify(() => !rig.secret.model.active, 4000);
             }
