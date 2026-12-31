@@ -292,6 +292,8 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
 - Evidence: `tests/unit/portal/tst_access.cpp`, `tests/unit/tst_accessalert.qml`, and `tests/integration/portal_filechooser.sh`
   scenario 7: the camera asked through the real frontend on a private bus, the alert's answer back to the application and
   kept by the frontend's permission store ("yes" or "no"); A-AC1 in a nested session and A-AC2 are the integrator's.
+- The same alert asks for a passkey (`apps/passkeys/qml/PasskeyAlert.qml`, `docs/specs/passkeys.md` PK14). For it, `request.glyph` shows a symbol of Grassfield.Ui's in place
+  of an application's icon; `request.single` leaves one button, where there is something to read and nothing to refuse; and a word longer than the alert, as a domain can be, is cut to the next line: no end of a name is ever outside.
 
 Built in step 5b (`grassfield-portal`'s AppChooser, Choose Application in `apps/files/qml/FilePanel.qml`; the decisions are
 ADR-0035 5b-1 to 5b-7):
@@ -508,6 +510,25 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
 - **Still to be seen on real hardware**: Google Meet itself (an account), and a capture that goes through a graphics card's
   buffers. The five steps for the owner are in `docs/testing/user-reported-regressions.md`, URR-045.
 - **Tests:** `tst_sharepicker.qml` (`test_aChoiceKeptUntilTheAppQuits`); `share_picker_ipc.sh`, case 2b (the sentence).
+
+### The share already chosen: a wireless display (ADR-0118)
+
+- SP11 The person chooses a television and what it shows in Grassfield's own panel (`docs/specs/wireless-display.md`). The program that sends the picture then asks the portal for the screen as any app does, and the picker
+  answers for them, without opening, when all of this holds:
+  - the panel gave leave at that click, for one display and one process (`SharePicker.allowOnce`), 10 s ago at most;
+  - one call only waits at xdph, read from the bus as for SP10. What waits: a call of the ScreenCast portal to xdph (its name, or the connection that owns it) that has no answer yet. xdph gone or started again, nothing
+    waits; a call that is 20 s old with no picker open does not count any more;
+  - the owner of `org.freedesktop.portal.Desktop` sent it, and its session's path, which the portal makes from the bus name of the program that asks, names a connection of our process or of one that our process started
+    (`shell/services/portal-caller.sh`: the bus says the process, the kernel its parent);
+  - the display is there and the session is not locked.
+- SP11a The answer is the display, without the `r` flag, and the leave ends with it. The menu bar shows the share as every other (SP8).
+- SP11b Every other call opens the picker as for any app, with nothing chosen beforehand: a call of another program, several calls that wait, a caller that is not known within 2.5 s. The leave stays for the request it was
+  given for, until its 10 s are over; it ends with a call that waits alone and whose caller is not known. While the display is being connected, from the click to the picture and as long as
+  a code is typed (`SharePicker.connecting`), one sentence of the picker says that the wireless display being connected asks, that this is not its
+  request, or that it may not be. The picker does not name the program: a program of this computer can give itself any app id.
+- SP11c Our program never gets a lasting answer, whoever gives it: while it runs, "Remember this choice" is there, and the `r` flag given, only for a request known to be another program's (`SharePicker.program`).
+- **Tests:** `tst_sharepicker.qml` (`test_theShareAlreadyChosen`, `test_whatWaitsAtXdph`); `share_picker_leave.sh` (a private bus with a pretend portal and a pretend xdph: another program before, with and after ours, a call
+  that goes elsewhere, xdph started again, a lasting choice asked for).
 
 ### After rc6: a browser asked several times for one share (the box ticked beforehand: declined by the owner on 2026-11-08)
 

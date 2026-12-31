@@ -43,6 +43,8 @@ Singleton {
     readonly property bool recordingCalm: CaptureFile.recordingCalm(CaptureState.phase, CaptureState.kind, Settings.captureRecordCalm)
     // No banner (CalmMode.holdsBanner): Calm, unless the sender is one of Calm's allowed apps, or a recording asking for Calm.
     readonly property bool silenced: calm || recordingCalm
+    // The apps Calm lets through: the person's list, and those of the profile that is on (Profiles; R-6.18.1).
+    readonly property var calmApps: Settings.calmAllowedApps.concat(Profiles.allowedApps)
     // The global previews default is Settings.notificationsPreviews; each app may override it
     // (Settings.notificationsAppPreviews, NotificationPrefs.js).
     // The session lock (SessionState mirrors shell/security/lock; false where nothing feeds it).
@@ -445,7 +447,7 @@ Singleton {
             restored: false
         };
         addEntry(entry);
-        if (!CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, Settings.calmAllowedApps))
+        if (!CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, root.calmApps))
             showBanner(entry, urgency === 2 ? 0 : Tokens.notificationBannerTimeout);
         return key;
     }
@@ -457,6 +459,13 @@ Singleton {
     // postInternal, and a click on the banner or the Center's entry runs `activate` (then the entry goes, as any other).
     function postInternalAction(summary: string, body: string, activate: var): string {
         const key = postInternal(summary, body);
+        internalActions[key] = activate;
+        return key;
+    }
+
+    // The same with its button (the reminder of a meeting: Join), which does what the click does; the x leaves it.
+    function postInternalChoice(summary: string, body: string, button: string, activate: var): string {
+        const key = root.addInternal(summary, body, 1, [{id: "go", text: button}]);
         internalActions[key] = activate;
         return key;
     }
@@ -1619,14 +1628,14 @@ Singleton {
         // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Calm). An allowed app's
         // banner (Q-42's exceptions) brings its sound through Calm; a critical one shows through Calm silently, as before.
         if (History.bannerSound(true, entry.urgency, n.hints))
-            Sounds.playNotice("notification", calm && !recordingCalm && NotificationPrefs.allowedIn(Settings.calmAllowedApps, entry.appName));
+            Sounds.playNotice("notification", calm && !recordingCalm && NotificationPrefs.allowedIn(root.calmApps, entry.appName));
     }
 
     // The banner of an entry: null for none (Calm, unless critical or an allowed app; the sender's alert style None), else its
     // timeout in ms (0: it stays). Notification.expireTimeout is in milliseconds (see History.bannerTimeout). Alert style of
     // the sender (GF-107): None shows no banner, Alerts stay until dismissed.
     function bannerTimeoutOf(entry: var, expireTimeout: real): var {
-        if (CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, Settings.calmAllowedApps))
+        if (CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, root.calmApps))
             return null;
         return NotificationPrefs.bannerTimeoutFor(NotificationPrefs.styleFor(Settings.notificationsAppStyles, entry.appName),
             History.bannerTimeout(entry.urgency, expireTimeout, Tokens.notificationBannerTimeout));

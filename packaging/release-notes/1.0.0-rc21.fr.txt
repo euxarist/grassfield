@@ -1,7 +1,11 @@
+Le point du jour : agenda, tâches et météo en bref, en haut du Fil.
+Travail, Développement, Réunion, Personnel : un profil adapte tout le bureau.
+Mots de passe, une nouvelle app, et des clés d’accès pour vos navigateurs.
 Grassfield a sa propre police, Grassfield Sans, et ses propres symboles.
-Choisissez ce que fait le capot fermé : mettre en veille ou rester allumé.
-Téléphone, une nouvelle app : tapez un numéro ou un nom, le téléphone appelle.
-Voyez à quelle vitesse la batterie se charge, en watts, dans son menu.
+Le téléphone sert de caméra ou de scanner, la télévision d’écran sans fil.
+Agenda lit vos calendriers ; cochez vos tâches et ouvrez un jour, au bureau.
+Téléphone, une nouvelle app : tapez un numéro ou un nom, le téléphone appelle.
+Choisissez ce que fait le capot fermé, et voyez la vitesse de charge.
 Terminal ouvre les liens et gère ses onglets au clavier.
 Connect distingue deux appareils du même nom.
 Un Retour pressé trop tôt n’envoie plus un texte que vous n’avez pas encore vu.

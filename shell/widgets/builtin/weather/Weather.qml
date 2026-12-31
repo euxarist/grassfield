@@ -12,7 +12,8 @@ import "../../Weather.js" as WeatherLogic
 // word beside it; at the foot of the tile the temperature, the day's high and low in words ("High 14°, low 7°") and the place.
 // The temperature is a figure with tabular digits: the clock role is for the clock, never for a reading like this
 // one (R-5.3.2). Medium adds, right of a hairline, the next forecast slots as a list (time, glyph, temperature), one row
-// each (wttr.in gives one every three hours). The data is the shared WeatherSampler's (wttr.in's report for Omarchy's saved
+// each (wttr.in gives one every three hours); a click, or Return, shows the next days there instead, and the next one the hours
+// again (R-6.19.9). The data is the shared WeatherSampler's (wttr.in's report for Omarchy's saved
 // place); this widget only shows it and, while it is shown and placed (never as a gallery preview), counts as one of its
 // users. States (docs/design-system.md section 12.20): the first report on its way is the shared Spinner alone; no report
 // and a failure is the StateMessage ("Weather unavailable", or the one offline sentence); a failure after a report keeps the
@@ -58,16 +59,21 @@ WidgetBase {
     }
     // Tomorrow and the day after (large): the day's name, the condition of its middle, its high and its low.
     readonly property var dayRows: {
-        if (!report || !root.isLarge)
+        if (!report || root.isSmall)
             return [];
         return report.days.map((d, i) => ({
                     label: i === 0 ? qsTranslate("Weather", "Tomorrow") : root.dayLabel(d.date),
                     symbol: WeatherLogic.condition(d.code, false).symbol,
                     word: root.conditionName(WeatherLogic.condition(d.code, false).key, false),
-                    high: WeatherLogic.tempText(WeatherLogic.pick(d.high, fahrenheit)),
-                    low: WeatherLogic.tempText(WeatherLogic.pick(d.low, fahrenheit))
+                    range: qsTranslate("Weather", "High %1, low %2").arg(WeatherLogic.tempText(WeatherLogic.pick(d.high, fahrenheit))).arg(WeatherLogic.tempText(WeatherLogic.pick(d.low, fahrenheit)))
                 }));
     }
+    // Medium: the next days in the place of the hours, until the next click.
+    property bool showsDays: false
+    readonly property bool daysBeside: root.isMedium && root.showsDays && root.dayRows.length > 0
+    opens: root.isMedium && root.dayRows.length > 0
+    onOpenRequested: root.showsDays = !root.showsDays
+
     // A large tile: the medium one above, the next days under it.
     readonly property bool wide: root.isMedium || root.isLarge
     readonly property real topHeight: root.isLarge ? (root.height - Tokens.widgetGap) / 2 : root.height
@@ -75,7 +81,7 @@ WidgetBase {
     readonly property real nowWidth: root.isSmall ? root.width - 2 * root.padding : (root.width - 3 * root.padding) / 2
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: report ? qsTranslate("Weather", "Weather, %1, %2, %3").arg(placeText).arg(tempText).arg(conditionText) + (rangeText !== "" ? ", " + rangeText : "")
+    Accessible.name: report ? qsTranslate("Weather", "Weather, %1, %2, %3").arg(placeText).arg(tempText).arg(conditionText) + (rangeText !== "" ? ", " + rangeText : "") + (daysBeside || isLarge ? dayRows.map(d => ". " + [d.label, d.word, d.range].join(", ")).join("") : "")
         : qsTranslate("Weather", "Weather, %1").arg(root.loading ? qsTranslate("Weather", "Loading…") : stateText !== "" ? stateText : placeText)
 
     // The conditions in words, in sentence case (docs/design-system.md section 13: a state line takes no full stop).
@@ -247,7 +253,7 @@ WidgetBase {
         // Large: a hairline across, then a row a day.
         Column {
             objectName: "weatherDays"
-            visible: root.dayRows.length > 0
+            visible: root.isLarge && root.dayRows.length > 0
             x: root.padding
             y: root.topHeight
             width: root.width - 2 * root.padding
@@ -259,7 +265,7 @@ WidgetBase {
             }
 
             Repeater {
-                model: root.dayRows
+                model: root.isLarge ? root.dayRows : []
 
                 Item {
                     id: day
@@ -304,7 +310,7 @@ WidgetBase {
                         id: dayTemps
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTranslate("Weather", "High %1, low %2").arg(day.modelData.high).arg(day.modelData.low)
+                        text: day.modelData.range
                         size: Tokens.typographyCalloutSize
                         font.features: {"tnum": 1}
                         elide: Text.ElideNone
@@ -314,10 +320,69 @@ WidgetBase {
             }
         }
 
+        // Medium, after a click: the next days there, the name and the glyph, then the high and low in words.
+        Column {
+            id: besideList
+            objectName: "weatherDaysBeside"
+            visible: root.daysBeside
+            x: root.width - root.padding - width
+            y: root.padding
+            width: root.nowWidth
+            height: root.height - 2 * root.padding
+
+            Repeater {
+                model: root.isMedium ? root.dayRows : []
+
+                Item {
+                    id: beside
+
+                    required property var modelData
+
+                    width: besideList.width
+                    height: besideList.height / Math.max(1, root.dayRows.length)
+
+                    Icon {
+                        id: besideGlyph
+                        followsText: false
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: beside.modelData.symbol
+                        size: Tokens.widgetWeatherHourSymbolSize
+                        color: root.figureColor
+                    }
+
+                    Column {
+                        anchors.left: parent.left
+                        anchors.right: besideGlyph.left
+                        anchors.rightMargin: Tokens.spacingSm
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        WidgetLabel {
+                            width: parent.width
+                            text: beside.modelData.label
+                            font.weight: Tokens.typographyTitleWeight
+                            color: root.figureColor
+                        }
+
+                        WidgetLabel {
+                            width: parent.width
+                            text: beside.modelData.range
+                            size: Tokens.typographyCalloutSize
+                            font.features: {"tnum": 1}
+                            // A wide pair shrinks toward the caption size, as beside the temperature.
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Tokens.typographyCaptionSize
+                            color: Appearance.colors.textSecondary
+                        }
+                    }
+                }
+            }
+        }
+
         Column {
             id: list
             objectName: "weatherSlots"
-            visible: root.wide && root.slots.length > 0
+            visible: root.wide && !root.daysBeside && root.slots.length > 0
             x: root.width - root.padding - width
             y: root.padding
             width: root.nowWidth

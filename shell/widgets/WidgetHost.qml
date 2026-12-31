@@ -33,6 +33,8 @@ FocusScope {
     // (x, y) in this item's coordinates; keyboard requests use the center.
     signal menuRequested(real x, real y)
     signal removeRequested
+    // The widget asks for a popover (WidgetBase.editorRequested), in this item's coordinates.
+    signal editorRequested(string kind, var subject, real x, real y)
     // Any press on the tile (desktop: the desktop becomes the active surface).
     signal pressed
 
@@ -56,7 +58,7 @@ FocusScope {
         } else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
             root.removeRequested();
             event.accepted = true;
-        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.opens) {
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.opensByKey) {
             root.widget.openRequested();
             event.accepted = true;
         }
@@ -64,8 +66,9 @@ FocusScope {
 
     // The widget leads somewhere (System: Activity).
     readonly property bool opens: root.interactive && root.widget !== null && root.widget.opens
+    readonly property bool opensByKey: root.interactive && root.widget !== null && root.widget.opensByKey
     Accessible.onPressAction: {
-        if (root.opens)
+        if (root.opensByKey)
             root.widget.openRequested();
     }
 
@@ -106,6 +109,15 @@ FocusScope {
             if (item === null)
                 return;
             root.applyHostApi();
+        }
+    }
+
+    Connections {
+        target: root.widget
+
+        function onEditorRequested(kind: string, subject: var, x: real, y: real): void {
+            if (root.interactive)
+                root.editorRequested(kind, subject, x, y);
         }
     }
 

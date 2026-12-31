@@ -2366,7 +2366,7 @@ TestCase {
         browser.menuLayer.close();
         shareHandler("localsend");
         compare(fakeApp.localSent.length, 1, "one send");
-        compare(fakeApp.localSent[0], ["systemd-run", "--user", "--quiet", "--collect", "localsend", "--headless", "send", "/sandbox"]);
+        compare(fakeApp.localSent[0], ["systemd-run", "--user", "--quiet", "--collect", "--expand-environment=no", "localsend", "--headless", "send", "/sandbox"]);
         verify(browser.shareShown, "the toolbar's Share button shows");
         folder.isApplications = true;
         compare(tab.shareMenu(folder)[0].enabled, false, "dimmed in Applications");

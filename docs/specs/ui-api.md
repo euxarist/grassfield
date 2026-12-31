@@ -137,6 +137,9 @@ add AnswerGuard
 add SidebarHeader
 add SaidCapsule
 add TerminalJobs
+add ProfileRules
+add WorkGroupRules
+add QrCode
 ```
 
 ## Property changes of public types
@@ -484,3 +487,8 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   table from `zone1970.tab`, read-only, parsed once, a missing file leaves the zones Qt lists), and DST-correct conversion of
   a wall time between zones. Invokables: `normalizeId`, `find`, `lookup`, `info`, `now`, `instant`, `convert`,
   `hasCityTable`. Test: `tests/unit/timezones/tst_timezones.cpp` (gtest). Command palette slice C3.
+
+- 2026-12-30 `add ProfileRules` and `add WorkGroupRules` (JS; ADR-0115, docs/specs/profiles.md): the rules of the profiles and of the work groups, shared by the shell and Settings: names and
+  symbols, which profile holds, what it changes and gives back; the group of an app, the desktop of a group. Tests: `tests/unit/tst_profiles.qml`, `tests/unit/tst_workgroups.qml`.
+- 2026-12-30 `add QrCode` (ADR-0119, docs/specs/phone-camera.md): a QR code on its card, from Settings, for the shell too. `code` is `{size, rows}`, `room` the width there is, `accessibleName` what it opens; `QrRuns.js`
+  joins the modules of a row and stays inside the module.

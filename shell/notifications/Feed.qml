@@ -407,6 +407,15 @@ Variants {
                     menuEntry = entry;
                 }
 
+                // The popover a widget asked for (WidgetBase.editorRequested).
+                function openWidgetEditor(tile: Item, kind: string, subject: var, x: real, y: real): void {
+                    const p = tile.mapToItem(panelItem, x, y);
+                    menuX = p.x;
+                    menuY = p.y;
+                    menuReturn = tile;
+                    editEntry = {kind: kind, subject: subject};
+                }
+
                 function closeWidgetMenu(): void {
                     menuEntry = null;
                     editEntry = null;
@@ -419,7 +428,7 @@ Variants {
                 function applyWidgetMenu(action: string): void {
                     const entry = menuEntry;
                     if (entry && action === "weather:location") {
-                        editEntry = entry;
+                        editEntry = {kind: "location", subject: entry};
                         menuEntry = null;
                         return;
                     }
@@ -496,11 +505,23 @@ Variants {
                     Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
                 }
 
+                // The day in short (R-6.19.10), when there is something of the person's to tell.
+                FeedDay {
+                    id: day
+                    objectName: "feedDay"
+                    y: head.height + Tokens.notificationBannerGap
+                    width: parent.width
+                    active: win.open
+                    backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + day.y, panelItem.width, day.height)
+                    onEditorRequested: (kind, subject, x, y) => panelItem.openWidgetEditor(day, kind, subject, x, y)
+                    Component.onCompleted: hostItem.addSurface(day.plate, false, Tokens.radiusBanner, null)
+                }
+
                 // The clock's card: timers and reminders.
                 FeedCountdowns {
                     id: countdowns
                     objectName: "feedCountdowns"
-                    y: head.height + Tokens.notificationBannerGap
+                    y: day.y + (day.visible ? day.height + Tokens.notificationBannerGap : 0)
                     width: parent.width
                     backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + countdowns.y, panelItem.width, countdowns.height)
                     Component.onCompleted: hostItem.addSurface(countdowns.plate, false, Tokens.radiusBanner, null)
@@ -518,6 +539,9 @@ Variants {
                     headTarget: head.calmSwitch
                     clearTarget: head.clearAllButton
                     undoTarget: head.undoButton
+                    dayCard: day
+                    dayTarget: day.firstStop
+                    dayLast: day.lastStop
                     timersCard: countdowns
                     timersTarget: countdowns.field
                     timersLast: countdowns.lastStop
@@ -555,6 +579,7 @@ Variants {
                                     // The column at rest, wherever the list scrolls the tile (audit B-13, as the cards).
                                     backdropRect: panelItem.restRect
                                     onMenuRequested: (x, y) => panelItem.openWidgetMenu(tile, x, y, modelData)
+                                    onEditorRequested: (kind, subject, x, y) => panelItem.openWidgetEditor(tile, kind, subject, x, y)
                                     onRemoveRequested: {
                                         Widgets.remove(modelData.uid);
                                         panelItem.forceActiveFocus();
@@ -646,12 +671,17 @@ Variants {
                     onPressed: panelItem.closeWidgetMenu()
                 }
 
-                // The Weather widget's Edit Location… where its menu was, on its own blur region.
+                // A widget's popover where the click was, or the Weather widget's Edit Location… where its menu was, on its own blur region.
                 Loader {
+                    id: widgetEditor
+                    property var held: null
                     active: panelItem.editEntry !== null
+                    onActiveChanged: if (active)
+                        held = panelItem.editEntry
                     x: Math.max(Tokens.spacingSm, Math.min(panelItem.menuX, panelItem.width - width - Tokens.spacingSm))
                     y: Math.max(Tokens.spacingSm, Math.min(panelItem.menuY, panelItem.height - height - Tokens.spacingSm))
-                    sourceComponent: LocationEditor {
+                    sourceComponent: WidgetEditor {
+                        edit: panelItem.editEntry ?? widgetEditor.held
                         onClosed: panelItem.closeWidgetMenu()
                         Component.onCompleted: {
                             hostItem.addSurface(surface, false, Tokens.radiusPopover, null);

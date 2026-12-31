@@ -31,7 +31,9 @@ bell
 bluetooth
 bolt
 book
+briefcase
 calculator
+calendar
 camera = video
 capture-screen
 capture-selection
@@ -54,6 +56,7 @@ cloud-sleet
 cloud-snow
 cloud-sun
 cloud
+code
 contrast
 control-center = quick-settings
 convert
@@ -107,6 +110,7 @@ media-next = next
 media-pause = pause
 media-play = play
 media-prev = previous
+meeting = people
 message = message-plates
 microphone-off
 microphone
@@ -134,6 +138,7 @@ pin
 plus
 power
 printer
+profile
 record-screen
 record-selection
 record-stop = stop
@@ -150,7 +155,9 @@ sparkle
 speaker
 split-down
 split-right
+sprout
 sun
+tasks = checklist
 trackpad
 transfer
 trash-full
@@ -191,6 +198,7 @@ clock
 control-center = quick-settings
 cup
 desktop
+display
 download
 gauge-alert
 gauge

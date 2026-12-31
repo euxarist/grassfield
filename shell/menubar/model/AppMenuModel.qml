@@ -2,6 +2,7 @@ import "../../lib/layouts"
 import QtQml
 import Grassfield.Ui
 import "../../platform/WindowTiling.js" as WindowTiling
+import "../../lib/WirelessOutput.js" as WirelessOutput
 
 // Application menu models (T0, docs/specs/menubar.md). Pure: builds menu item arrays from a
 // plain context object, so it is unit-tested without a compositor (tests/unit/tst_appmenumodel.qml).
@@ -177,6 +178,8 @@ QtObject {
     function outputLabel(output: var): string {
         if (output.builtIn)
             return qsTr("Built-in Display");
+        if (WirelessOutput.is(output.name))
+            return qsTr("Wireless Display");
         return output.model !== "" ? output.model : output.name;
     }
 

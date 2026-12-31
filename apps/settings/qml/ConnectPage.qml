@@ -113,7 +113,8 @@ SettingsPage {
     }
 
     function refreshSetting(): void {
-        root.system.query(Connect.QUERY, "connect.set");
+        // It only reads two files, but on a slow computer that takes seconds, and no answer reads as "a part is missing".
+        root.system.query(Connect.QUERY, "connect.set", 20000);
     }
 
     function turn(on: bool): void {
@@ -364,6 +365,41 @@ SettingsPage {
         }
     }
 
+    // Any phone with a browser, paired or not (docs/specs/phone-camera.md): the shell's panel shows the code, and says what the firewall needs.
+    SettingsGroup {
+        caption: qsTr("Your Phone’s Camera")
+        footnote: qsTr("Any phone with a browser can do it, iPhone included, on the same network and with nothing to install.")
+
+        SettingsRow {
+            title: qsTr("Webcam or second camera")
+            symbol: "camera"
+            Button {
+                objectName: "phoneCamera"
+                push: true
+                text: qsTr("Use…", "the phone as a camera")
+                Accessible.name: qsTr("Use My Phone as a Camera")
+                onClicked: root.backend.askShellForPhoneCamera("camera", "connect.camera.act")
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Scanner")
+            symbol: "document"
+            Button {
+                objectName: "phoneScan"
+                push: true
+                text: qsTr("Scan…")
+                Accessible.name: qsTr("Scan with My Phone")
+                onClicked: root.backend.askShellForPhoneCamera("documents", "connect.camera.act")
+            }
+        }
+    }
+
+    ErrorNote {
+        system: root.system
+        tag: "connect.camera.act"
+    }
+
     // The calls come over Bluetooth, from a phone paired in Bluetooth settings: any phone, with or without an app of Connect. One that is
     // away stays in the list, and says so: that is why nothing rings here.
     SettingsGroup {
@@ -450,6 +486,7 @@ SettingsPage {
         visible: root.live
         caption: qsTr("Nearby Devices")
         footnote: qsTr("On an Android phone or tablet, install KDE Connect and open it on the same network. On another computer, turn on Connect or open KDE Connect.")
+            + "\n" + qsTr("To exchange files with an iPhone or another computer, whatever its system, with nothing to pair: open LocalSend on both. In Files, Share › Send with LocalSend… starts it here.")
 
         Repeater {
             model: nearbyModel

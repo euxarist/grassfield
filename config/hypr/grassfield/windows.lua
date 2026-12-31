@@ -26,7 +26,7 @@ hl.window_rule({ name = "gf-memos-blur", match = { class = "^org\\.grassfield\\.
 -- 2026-12-09); both keep their exemption: their own zoom control sends the request when they draw their own frame.
 -- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists. The first also leaves out the windows
 -- tagged `terminal` or `terminal-settings` (gf-client-chrome-terminal below), whose class may be any.
-hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal|Messages|Phone)|chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:^terminal(-settings)?$" }, suppress_event = "maximize" })
+hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal|Messages|Phone|Passwords)|chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:^terminal(-settings)?$" }, suppress_event = "maximize" })
 hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
 
 -- Client chrome (ADR-0015): Grassfield apps that draw their own lights and toolbar are tagged
@@ -36,7 +36,7 @@ hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "nega
 -- shell read the same tag name: keep it in step with shell/overview/ClientChrome.js. Never `decorate = false`: it also
 -- drops Hyprland's border and shadow.
 -- Grassfield Memos (ADR-0051) draws a memo's strip instead of lights; its tag is the memo's (`memo:<id>...`, any tag matches).
-hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal|Messages|Phone)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })
+hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal|Messages|Phone|Passwords)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })
 
 -- Grassfield Terminal (ADR-0102): whoever starts a command in a terminal may name the window's application id
 -- (xdg-terminal-exec --app-id: Omarchy's menus and tools do), so the xdg tag alone says that the window draws its own chrome,

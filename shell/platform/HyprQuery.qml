@@ -6,6 +6,8 @@ import Quickshell.Io
 // per request (TilingLink, StagesLink): it sends `line` (what hyprctl would send: a plugin's command is answered by its
 // name), adds up the answer as it arrives (in pieces, no newline at its end) until Hyprland closes the connection, then
 // signals `answered` once and destroys itself. An error, or no answer within `answerMs`, answers ok = false with what came.
+// Hyprland does not carry out a request whose asker left before it was read: one that changes something needs an `answerMs` that a busy
+// computer keeps (services/WirelessDisplay).
 // The error is judged after Quickshell's own error handler has returned (Compositor's requestSocket: closing the socket
 // from inside that signal crashed Quickshell 0.3.2).
 Socket {

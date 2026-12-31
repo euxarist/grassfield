@@ -48,7 +48,7 @@ function _both(a, b) {
 // Appearance, Empty and Open Trash, Show Desktop, Emoji & Characters, Keyboard Shortcuts, volume and media. `st`: {dark, appearance
 // ("light", "dark", "auto"), trashEmpty, audioReady, muted, mediaAvailable, playing, undo (what the last list did and can be put back,
 // as titles), last (what the last list was, as titles)}; `act`: {set(action, value) (a step of the closed list, Steps.js), undo, keep
-// (names the last list, Kept.qml), emptyTrash, openTrash, showDesktop, emoji, shortcuts, volumeKey(direction)}. A row that names a
+// (names the last list, Kept.qml), emptyTrash, openTrash, showDesktop, emoji, phone(use), shortcuts, volumeKey(direction)}. A row that names a
 // state sets that state; only Toggle Appearance, which says so, goes to the other one. The states themselves are offered when they are
 // not there already.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
@@ -82,6 +82,11 @@ function systemCommands(t, st, act, refuses) {
             () => act.showDesktop(), true),
         sys("sys.emoji", t.emoji, t.emojiWords, ["emoji", "emoji and characters", "smiley", "symbol", "special characters", "accents", "émoji", "symbole", "caractères spéciaux"],
             "face-smiling", () => act.emoji(), true),
+        // The phone's browser gives its camera, or the pages of a document (docs/specs/phone-camera.md).
+        sys("sys.phone.camera", t.phoneCamera, t.phoneCameraWords, ["phone camera", "webcam", "second camera", "iphone camera", "caméra du téléphone"], "camera",
+            () => act.phone("camera"), true),
+        sys("sys.phone.scan", t.phoneScan, t.phoneScanWords, ["scan", "scanner", "scan a document", "document camera", "numériser", "scanner un document"], "document",
+            () => act.phone("documents"), true),
         // The list of the keyboard shortcuts, as its key opens it (docs/specs/shortcuts.md).
         sys("sys.shortcuts", t.shortcuts, t.shortcutsWords, ["keyboard shortcuts", "shortcuts", "keys", "hotkeys", "raccourcis clavier", "raccourcis"], "keyboard",
             () => act.shortcuts(), true),
@@ -219,6 +224,9 @@ function windowCommands(t, ctx, act, refuses) {
 const CITIES_WORDS = ["world", "zone", "zones", "cities", "fuseau", "fuseaux", "decalage", "mondiale", "villes"];
 const HIBERNATE_WORDS = ["hibernate", "hibernation", "hiberner", "prolongee"];
 
+// The words that ask for the wireless display (folded): "display" and "screen" are in many titles and ask for nothing.
+const WIRELESS_WORDS = ["wireless", "cast", "airplay", "chromecast", "television", "tele", "tv", "diffuser", "recopie", "sans"];
+
 // The verbs a toggle answers to besides its title's ("couper le wifi", "disable bluetooth"), in both languages: the ones of what it
 // would do now.
 const OFF_VERBS = ["turn off", "switch off", "disable", "stop", "cut", "disconnect", "couper", "coupe", "désactiver", "désactive", "éteindre", "éteins", "arrêter", "arrête", "déconnecter"];
@@ -228,7 +236,9 @@ const ON_VERBS = ["turn on", "switch on", "enable", "activer", "active", "allume
 
 // The Feed's field for a timer or a reminder. A length typed with its word ("minuteur 10 min") is no command: Search answers it itself
 // (Search.qml, Countdowns.read). Hibernate, only where it can. The trackpad off or on. The time in other cities (the menu
-// bar's World Clock). `st`: {canHibernate, trackpad: {present, off}}; `act`: {timer(), hibernate(), trackpad(off), cities()}.
+// bar's World Clock). The panel of the wireless display, which says itself what is missing; while one is connected the same row ends it.
+// `st`: {canHibernate, trackpad: {present, off}, wireless: the name of the display connected, ""}; `act`: {timer(), hibernate(),
+// trackpad(off), cities(), wireless(on)}.
 function toolCommands(t, st, act, refuses) {
     const tool = (id, title, words, wordsEn, glyph, run, available, subtitle, own) =>
         _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn, glyph: glyph,
@@ -238,6 +248,8 @@ function toolCommands(t, st, act, refuses) {
             () => act.timer(), true, t.timerHint),
         tool("sys.cities", t.cities, t.citiesWords, ["world clock", "time zones", "time in other cities", "fuseaux horaires", "décalage horaire", "heure dans le monde"], "globe",
             () => act.cities(), true, t.citiesHint, CITIES_WORDS),
+        tool("sys.wireless", st.wireless !== "" ? t.wirelessOff : t.wirelessOn, t.wirelessWords, ["wireless display", "cast", "google cast", "airplay", "chromecast", "television", "tv", "screen mirroring", "écran sans fil", "télévision", "télé", "diffuser", "recopie d’écran"], "display",
+            () => act.wireless(st.wireless === ""), true, st.wireless !== "" ? st.wireless : t.wirelessHint, WIRELESS_WORDS),
         tool("sys.hibernate", t.hibernate, t.hibernateWords, ["hibernate", "hibernation", "veille prolongée", "hiberner"], "moon",
             () => act.hibernate(), st.canHibernate, undefined, HIBERNATE_WORDS),
         Object.assign(tool("set.trackpad", st.trackpad.off ? t.trackpadOn : t.trackpadOff, t.trackpadWords, ["trackpad", "touchpad", "pavé tactile"].concat(st.trackpad.off ? ON_VERBS : OFF_VERBS), "trackpad",
@@ -272,6 +284,20 @@ function setCommands(t, sets, canSave, act, refuses) {
         .concat([
             entry("windowset.save", t.saveSet, ["save mise en place", "workspace", "save windows"], () => act.saveSet(), canSave),
             entry("windowset.manage", t.manageSets, ["mise en place", "workspaces"], () => act.manageSets(), sets.length > 0)
+        ]);
+}
+
+// Profiles and work groups (docs/specs/profiles.md): a command for each profile and one to turn it off, one that sorts the windows and one that
+// undoes it. `ctx`: {profiles: [{id, name, glyph, on}], canUndoSort}; `act`: {profile(id), sortWindows(), undoSort()}.
+function profileCommands(t, ctx, act, refuses) {
+    const on = ctx.profiles.some(p => p.on);
+    return ctx.profiles.map(p => _entry({id: "profile." + p.id, title: t.profileFmt.arg(p.name), subtitle: p.on ? t.stateOn : t.stateOff, words: t.profileWords, wordsEn: ["profile", "mode"], glyph: p.glyph,
+        kind: KIND_SETTING, run: () => act.profile(p.id), available: !p.on}, refuses))
+        .concat([
+            _entry({id: "profile.off", title: t.profileOff, subtitle: t.stateOn, words: t.profileWords, wordsEn: ["profile", "mode"].concat(OFF_VERBS), glyph: "profile", kind: KIND_SETTING, run: () => act.profile(""), available: on}, refuses),
+            _entry({id: "workgroups.sort", title: t.sortWindows, subtitle: t.subtitleWindow, words: t.sortWords, wordsEn: ["sort windows", "work groups", "organise", "tidy"], glyph: "arrange", kind: KIND_WINDOW, run: () => act.sortWindows()}, refuses),
+            _entry({id: "workgroups.undo", title: t.undoSort, subtitle: t.subtitleWindow, words: t.undoWords.concat(t.sortWords), wordsEn: ["undo", "sort windows", "put back"], glyph: "undo", kind: KIND_WINDOW, run: () => act.undoSort(),
+                available: ctx.canUndoSort}, refuses)
         ]);
 }
 

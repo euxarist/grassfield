@@ -83,6 +83,10 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `calm.on` | bool | false | Calm (Q-42; `notifications.dnd` before, read from it when absent): banners suppressed except critical and allowed apps, alert and notification sounds held, menu bar moon |
 | `calm.scheduled` / `calm.from` / `calm.until` / `calm.days` | bool / int 0-1439 / int 0-1439 / everyDay, weekdays, weekends | false / 1320 / 420 / everyDay | Calm's schedule (Settings > Calm) |
 | `calm.allowedApps` | array of names | [] | Calm's exceptions: senders whose banners and sound come through |
+| `profiles.active` | `""` or the id of a profile | `""` | The profile that is on (R-6.18.1, ADR-0115): Settings writes it when the person chooses, the shell when it turns (`shell/services/Profiles.qml`) |
+| `profiles.list` | list of at most 12 profiles (`docs/specs/profiles.md` § 1) | Work, Development, Meeting, Personal | Settings › Profiles; what each changes and what starts it by itself |
+| `windows.groups.auto` | bool | false | A new window opens on the desktop of its work group (R-6.18.6; `shell/services/WorkGroups.qml`) |
+| `windows.groups.apps` | list of `{app, group}` (a desktop entry id; one of the six groups or `none`), at most 200 | `[]` | The person's own choice for an app, before what the app says (R-6.18.7) |
 | `notifications.previews` | `"always"` \| `"unlocked"` \| `"never"` | `"unlocked"` | Notifications (`never` hides bodies; `unlocked` hides them while locked) |
 | `notifications.appPreviews` | list of `{app, previews}` | `[]` | Per-app override of `notifications.previews` (docs/specs/notifications.md) |
 | `notifications.appStyles` | list of `{app, style}` | `[]` | Per-app alert style: banners (default), alerts (stay until dismissed), none (no banner; still listed in the panel) |

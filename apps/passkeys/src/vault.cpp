@@ -1,0 +1,248 @@
+#include "vault.h"
+
+#include "shown.h"
+
+#include <QJsonDocument>
+#include <QJsonObject>
+
+#include <algorithm>
+#include <cstdio>
+#include <memory>
+
+#undef signals
+#include <libsecret/secret.h>
+
+namespace grassfield::passkeys::vault {
+
+namespace {
+
+const SecretSchema *schema()
+{
+    static const SecretSchema s = {"org.grassfield.Passkey",
+                                   SECRET_SCHEMA_NONE,
+                                   {{"rpId", SECRET_SCHEMA_ATTRIBUTE_STRING},
+                                    {"credential", SECRET_SCHEMA_ATTRIBUTE_STRING},
+                                    {"user", SECRET_SCHEMA_ATTRIBUTE_STRING},
+                                    {nullptr, SECRET_SCHEMA_ATTRIBUTE_STRING}},
+                                   0,
+                                   nullptr,
+                                   nullptr,
+                                   nullptr,
+                                   nullptr,
+                                   nullptr,
+                                   nullptr,
+                                   nullptr};
+    return &s;
+}
+
+using Attributes = std::unique_ptr<GHashTable, decltype(&g_hash_table_unref)>;
+
+Attributes attributes(const std::string &site, const std::optional<Bytes> &credential, const std::optional<Bytes> &user)
+{
+    Attributes table(g_hash_table_new_full(g_str_hash, g_str_equal, nullptr, g_free), g_hash_table_unref);
+    const auto put = [&](const char *name, const char *value) { g_hash_table_insert(table.get(), const_cast<char *>(name), g_strdup(value)); };
+    if (!site.empty())
+        put("rpId", site.c_str());
+    if (credential)
+        put("credential", encoded(*credential).constData());
+    if (user)
+        put("user", encoded(*user).constData());
+    return table;
+}
+
+// The error's words may name the item: only its code is worth a line.
+bool failed(const char *what, GError *error)
+{
+    if (!error)
+        return false;
+    std::fprintf(stderr, "grassfield-passkeys: the Vault did not %s (%s %d)\n", what, g_quark_to_string(error->domain), error->code);
+    g_error_free(error);
+    return true;
+}
+
+struct Search {
+    bool withKey = false;
+    std::function<void(Found)> done;
+};
+
+void searched(GObject *, GAsyncResult *result, gpointer data)
+{
+    const std::unique_ptr<Search> search(static_cast<Search *>(data));
+    GError *error = nullptr;
+    GList *items = secret_service_search_finish(nullptr, result, &error);
+    Found found;
+    found.answered = !failed("answer", error);
+    for (GList *i = items; i; i = i->next) {
+        SecretValue *value = secret_item_get_secret(SECRET_ITEM(i->data));
+        if (!value) {
+            found.locked = true;
+            continue;
+        }
+        gsize length = 0;
+        const gchar *text = secret_value_get(value, &length);
+        // Read where it is, never copied whole.
+        if (auto item = unpack(QByteArray::fromRawData(text, qsizetype(length)), search->withKey))
+            found.items.push_back(std::move(*item));
+        secret_value_unref(value);
+    }
+    g_list_free_full(items, g_object_unref);
+    std::stable_sort(found.items.begin(), found.items.end(), [](const Item &a, const Item &b) { return a.account.created > b.account.created; });
+    search->done(std::move(found));
+}
+
+void search(const Attributes &wanted, bool mayAsk, bool withKey, std::function<void(Found)> done)
+{
+    const int flags = SECRET_SEARCH_ALL | SECRET_SEARCH_LOAD_SECRETS | (mayAsk ? SECRET_SEARCH_UNLOCK : SECRET_SEARCH_NONE);
+    secret_service_search(nullptr, schema(), wanted.get(), SecretSearchFlags(flags), nullptr, searched, new Search{withKey, std::move(done)});
+}
+
+using Answer = std::function<void(bool)>;
+
+void wipe(QByteArray &text)
+{
+    OPENSSL_cleanse(text.data(), std::size_t(text.size()));
+}
+
+} // namespace
+
+QByteArray encoded(const Bytes &bytes)
+{
+    // Read where they are.
+    return QByteArray::fromRawData(reinterpret_cast<const char *>(bytes.data()), qsizetype(bytes.size())).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+}
+
+std::optional<Bytes> decoded(const QByteArray &text)
+{
+    auto result = QByteArray::fromBase64Encoding(text, QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals | QByteArray::AbortOnBase64DecodingErrors);
+    if (!result)
+        return std::nullopt;
+    Bytes bytes(result.decoded.cbegin(), result.decoded.cend());
+    wipe(result.decoded);
+    return bytes; // moved: not const
+}
+
+QByteArray pack(const Item &item)
+{
+    const Account &a = item.account;
+    const QByteArray names = QJsonDocument(QJsonObject{{QStringLiteral("site"), QString::fromStdString(item.site)},
+                                                       {QStringLiteral("credential"), QString::fromLatin1(encoded(a.credential))},
+                                                       {QStringLiteral("user"), QString::fromLatin1(encoded(a.user))},
+                                                       {QStringLiteral("name"), QString::fromStdString(a.name)},
+                                                       {QStringLiteral("displayName"), QString::fromStdString(a.displayName)},
+                                                       {QStringLiteral("title"), QString::fromStdString(a.title)},
+                                                       {QStringLiteral("created"), qint64(a.created)}})
+                                 .toJson(QJsonDocument::Compact);
+    QByteArray key = encoded(item.key.get());
+    QByteArray text;
+    text.reserve(key.size() + 1 + names.size()); // it never grows, which would leave a copy behind
+    text += key;
+    text += '\n';
+    text += names;
+    wipe(key);
+    return text;
+}
+
+std::optional<Item> unpack(const QByteArray &secret, bool withKey)
+{
+    // Another program of the person can write here: what does not read as ours is no passkey.
+    const qsizetype end = secret.indexOf('\n');
+    if (end <= 0 || secret.size() > 16 * 1024)
+        return std::nullopt;
+    const QJsonObject o = QJsonDocument::fromJson(secret.sliced(end + 1)).object();
+    const auto text = [&](const char *name) { return o.value(QLatin1String(name)).toString().toStdString(); };
+    const auto credential = decoded(o.value(QLatin1String("credential")).toString().toLatin1());
+    const auto user = decoded(o.value(QLatin1String("user")).toString().toLatin1());
+    Item item;
+    item.site = text("site");
+    if (item.site.empty() || !credential || credential->size() != kCredentialSize || !user || user->empty() || user->size() > 64)
+        return std::nullopt;
+    item.account = Account{*credential, *user, text("name"), text("displayName"), text("title"), std::uint64_t(std::max<qint64>(0, o.value(QLatin1String("created")).toInteger()))};
+    if (withKey) {
+        auto key = decoded(QByteArray::fromRawData(secret.constData(), end));
+        if (!key)
+            return std::nullopt;
+        item.key = SecretBytes(std::move(*key));
+    }
+    return item;
+}
+
+void exists(const std::string &site, const std::optional<Bytes> &credential, const std::optional<Bytes> &user, std::function<void(bool)> done)
+{
+    // Without SECRET_SEARCH_LOAD_SECRETS nothing of the items is read but that they are there.
+    secret_service_search(
+        nullptr, schema(), attributes(site, credential, user).get(), SECRET_SEARCH_NONE, nullptr,
+        [](GObject *, GAsyncResult *result, gpointer data) {
+            const std::unique_ptr<Answer> answer(static_cast<Answer *>(data));
+            GError *error = nullptr;
+            GList *items = secret_service_search_finish(nullptr, result, &error);
+            failed("answer", error);
+            const bool found = items != nullptr;
+            g_list_free_full(items, g_object_unref);
+            (*answer)(found);
+        },
+        new Answer(std::move(done)));
+}
+
+void list(const std::string &site, bool mayAsk, std::function<void(Found)> done)
+{
+    search(attributes(site, std::nullopt, std::nullopt), mayAsk, false, [site, done = std::move(done)](Found found) {
+        // What the secret says, not what an attribute does.
+        std::erase_if(found.items, [&](const Item &item) { return !site.empty() && item.site != site; });
+        done(std::move(found));
+    });
+}
+
+void read(const Bytes &credential, std::function<void(std::optional<Item>)> done)
+{
+    search(attributes({}, credential, std::nullopt), true, true, [credential, done = std::move(done)](Found found) {
+        for (Item &item : found.items)
+            if (item.account.credential == credential) {
+                done(std::move(item));
+                return;
+            }
+        done(std::nullopt);
+    });
+}
+
+void write(const Item &item, std::function<void(bool)> done)
+{
+    const Account &a = item.account;
+    const QString who = accountLine(a);
+    const QString site = QString::fromStdString(item.site);
+    const QByteArray label = (who.isEmpty() ? site : QStringLiteral("%1 (%2)").arg(site, who)).toUtf8();
+    QByteArray secret = pack(item);
+    secret_password_storev(
+        schema(), attributes(item.site, a.credential, a.user).get(), SECRET_COLLECTION_DEFAULT, label.constData(), secret.constData(), nullptr,
+        [](GObject *, GAsyncResult *result, gpointer data) {
+            const std::unique_ptr<Answer> answer(static_cast<Answer *>(data));
+            GError *error = nullptr;
+            const bool stored = secret_password_store_finish(result, &error);
+            (*answer)(!failed("keep the passkey", error) && stored);
+        },
+        new Answer(std::move(done)));
+    wipe(secret); // libsecret has a copy of its own, in memory that is locked and wiped
+}
+
+void remove(const Bytes &credential, std::function<void(bool)> done)
+{
+    secret_password_clearv(
+        schema(), attributes({}, credential, std::nullopt).get(), nullptr,
+        [](GObject *, GAsyncResult *result, gpointer data) {
+            const std::unique_ptr<Answer> answer(static_cast<Answer *>(data));
+            GError *error = nullptr;
+            const bool removed = secret_password_clear_finish(result, &error);
+            (*answer)(!failed("remove the passkey", error) && removed);
+        },
+        new Answer(std::move(done)));
+}
+
+void watch(std::function<void()> gone)
+{
+    using Gone = std::function<void()>;
+    g_bus_watch_name(
+        G_BUS_TYPE_SESSION, "org.freedesktop.secrets", G_BUS_NAME_WATCHER_FLAGS_NONE, nullptr,
+        [](GDBusConnection *, const gchar *, gpointer data) { (*static_cast<Gone *>(data))(); }, new Gone(std::move(gone)),
+        [](gpointer data) { delete static_cast<Gone *>(data); });
+}
+
+} // namespace grassfield::passkeys::vault

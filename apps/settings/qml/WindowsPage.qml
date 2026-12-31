@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 import "Extension.js" as Extension
+import "General.js" as General
 
 // Settings > Windows (cahier des charges section 6.3; split from Desktop & Dock, UI audit of 2026-12-09, 5.10): how a window
 // minimizes, where its controls are and what a double click on its title bar does; tiling; Plateaus; the compositor extension
@@ -10,11 +11,15 @@ SettingsPage {
     id: root
 
     required property var store
+    // Settings Backend, null in a test without it: no apps to add to a work group, and their ids for names.
+    property var backend: null
     // SystemService (Main.qml); null in a test without it: no state row, no Repair.
     property var system: null
 
     // The extension was repaired, for the next login (Main.qml's Log Out sheet).
     signal logOutRequested
+    // Add an App… of the work groups: Main.qml opens the picker and hands the choice back.
+    signal appPickerRequested(var apps, var texts, var chosen)
     // Why the Layout Editor did not open, "" otherwise.
     property string editorProblem: ""
 
@@ -38,7 +43,61 @@ SettingsPage {
         root.system.act("compositor extension repair", [Extension.TOOL, "--session"], root.repairTag);
     }
 
-    Component.onCompleted: root.readExtension()
+    Component.onCompleted: {
+        root.readExtension();
+        root.readApps();
+    }
+
+    // ---- Work groups (R-6.18.6 to R-6.18.8; ADR-0115; docs/specs/profiles.md): the apps the person gave a group ----
+    readonly property var groupRules: root.store.value("windows.groups.apps")
+    // Every app there is: {id: {id, name, icon, categories, exec, text, file}}; read when the page opens.
+    property var appsById: ({})
+    // Added on this page and still in their usual group: no rule keeps them.
+    property var justAdded: []
+    readonly property var groupedApps: root.groupRules.map(r => r.app).concat(root.justAdded.filter(id => !root.groupRules.some(r => r.app === id)))
+
+    function readApps(): void {
+        if (root.backend !== null && typeof root.backend.readDesktopEntries === "function")
+            root.backend.readDesktopEntries(root.backend.applicationDirs, "windows.apps");
+    }
+
+    function takeApps(entries: var): void {
+        const out = {};
+        for (const a of General.applications(entries, root.backend.currentDesktops, root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name)) {
+            const id = a.file.replace(/\.desktop$/, "");
+            const line = key => new RegExp("^" + key + "=(.*)$", "m").exec(a.text)?.[1] ?? "";
+            out[id] = {id: id, name: a.name, icon: a.icon, file: a.file, categories: line("Categories").split(";").filter(c => c !== ""), exec: line("Exec")};
+        }
+        root.appsById = out;
+    }
+
+    function usualGroup(id: string): string {
+        const app = root.appsById[id];
+        return WorkGroupRules.usualGroup(id, app?.categories ?? [], app?.exec ?? "");
+    }
+
+    function setGroup(id: string, group: string): void {
+        root.store.set("windows.groups.apps", WorkGroupRules.withGroup(root.groupRules, id, group, root.usualGroup(id)));
+        if (root.justAdded.indexOf(id) < 0)
+            root.justAdded = root.justAdded.concat([id]);
+    }
+
+    function addApp(): void {
+        const apps = Object.keys(root.appsById).map(id => root.appsById[id]).filter(a => root.groupedApps.indexOf(a.id) < 0 && !WorkGroupRules.isOurs(a.id));
+        root.appPickerRequested(apps, {title: qsTr("Choose the Group of an App"), message: qsTr("Choose an app, then its work group in the list."), confirm: qsTr("Add")}, app => {
+            root.justAdded = root.justAdded.concat([app.id]);
+        });
+    }
+
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+
+        function onDesktopEntriesRead(tag: string, entries: var): void {
+            if (tag === "windows.apps")
+                root.takeApps(entries);
+        }
+    }
 
     Connections {
         target: root.system !== null ? root.system.backend : null
@@ -213,6 +272,55 @@ SettingsPage {
                 checked: root.store.value("windows.stages")
                 onToggled: c => root.store.set("windows.stages", c)
             }
+        }
+    }
+
+    SettingsGroup {
+        caption: qsTr("Work Groups")
+        footnote: qsTr("Development, administration, communication, research, creation and leisure. The group comes from what the app says of itself; the list holds the apps you decided for. Search can also sort the windows you have now, once.")
+
+        SettingsRow {
+            place: "groups"
+            title: qsTr("Open windows on their group’s desktop")
+            subtitle: qsTr("Each kind of work has its desktop, made with its first window and gone with the last one.")
+            Toggle {
+                objectName: "groupsAuto"
+                accessibleName: qsTr("Open windows on their group’s desktop")
+                checked: root.store.value("windows.groups.auto")
+                onToggled: c => root.store.set("windows.groups.auto", c)
+            }
+        }
+
+        Repeater {
+            model: root.groupedApps
+
+            delegate: SettingsRow {
+                id: groupRow
+                required property string modelData
+                readonly property var app: root.appsById[groupRow.modelData] ?? null
+
+                objectName: "groupRow"
+                title: groupRow.app !== null ? groupRow.app.name : groupRow.modelData
+                useAppIcon: true
+                appIcon: groupRow.app !== null ? groupRow.app.icon : ""
+
+                ComboBox {
+                    inline: true
+                    accessibleName: qsTr("Work group of %1").arg(groupRow.title)
+                    model: WorkGroupRules.GROUPS.map(g => ({id: g, text: WorkGroupRules.nameOf(g)})).concat([{id: "none", text: qsTr("None", "an app without a work group")}])
+                    value: root.groupRules.find(r => r.app === groupRow.modelData)?.group ?? root.usualGroup(groupRow.modelData)
+                    onPicked: id => root.setGroup(groupRow.modelData, id)
+                }
+            }
+        }
+
+        SettingsRow {
+            objectName: "groupsAdd"
+            visible: Object.keys(root.appsById).length > 0
+            activatable: true
+            title: qsTr("Choose the Group of an App…")
+            symbol: "plus"
+            onClicked: root.addApp()
         }
     }
 

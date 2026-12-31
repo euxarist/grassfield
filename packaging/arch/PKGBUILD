@@ -54,7 +54,7 @@ license=(MIT)
 # desktop-file-utils: update-desktop-database, for the session's own entries (xdg/applications).
 makedepends=(cmake ninja pkgconf hyprland hyprwayland-scanner gtest lua extra-cmake-modules qt6-declarative qt6-tools
              desktop-file-utils hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice karchive qt6-webengine qt6-multimedia libghostty-vt
-             quickshell gcr-4 libsecret libei libxkbcommon)
+             quickshell gcr-4 libsecret libei libxkbcommon libical libpipewire)
 options=(!debug)
 # grassfield-icons (ADR-0017, owner decision 2026-10-23): ONE theme composed from two third-party themes by
 # packaging/arch/icons-compose.py (layers: our own icons, MacTahoe, Pebble, our device glyphs; Pebble folders and store
@@ -206,6 +206,14 @@ build() {
   cmake -S "$(_root)/apps/backup" -B "$srcdir/backup-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/backup-build"
+  # grassfield-agenda (ADR-0113): the events of the person's calendar accounts; the shell and Settings run it.
+  cmake -S "$(_root)/apps/agenda" -B "$srcdir/agenda-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/agenda-build"
+  # grassfield-phone-camera (ADR-0119): a phone's browser as this computer's camera or scanner; the shell runs it when it is asked.
+  cmake -S "$(_root)/apps/phone-camera" -B "$srcdir/phone-camera-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/phone-camera-build"
   # grassfield-portal-settings (ADR-0035 D-8): the Settings portal backend (appearance and accent for other toolkits).
   cmake -S "$(_root)/apps/portal-settings" -B "$srcdir/portal-settings-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -255,6 +263,14 @@ build() {
   cmake -S "$(_root)/apps/phone" -B "$srcdir/phone-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/phone-build"
+  # Grassfield Passwords (ADR-0114): the app, its QML, its desktop entry and its icon; packaged in grassfield-desktop.
+  cmake -S "$(_root)/apps/passwords" -B "$srcdir/passwords-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/passwords-build"
+  # Passkeys (ADR-0117): the service that has the keys, its window and the broker that has the device; packaged in grassfield-desktop.
+  cmake -S "$(_root)/apps/passkeys" -B "$srcdir/passkeys-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/passkeys-build"
   # Grassfield Store (ADR-0037): the app, its QML, its root helper and polkit policy; packaged as grassfield-store.
   cmake -S "$(_root)/apps/store" -B "$srcdir/store-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -299,6 +315,8 @@ check() {
   "$srcdir/connect-build/connect-unit-tests"
   # The prompter's logic and its GcrPrompt object (no bus; the socket-pair case skips itself without a cgroup of its own).
   "$srcdir/prompter-build/prompter-unit-tests"
+  # The security key's rules, its signatures and what the broker lets through, over a pretend device.
+  "$srcdir/passkeys-build/passkeys-unit-tests"
 }
 
 package_grassfield-desktop() {
@@ -369,10 +387,13 @@ package_grassfield-desktop() {
   # ghostty-terminfo: the description of the terminal its programs look up (TERM=xterm-ghostty). ghostty-shell-integration: the scripts
   # that tell it where prompts, commands and folders are; the bash and zsh ones are GPL-3.0-or-later, run by the person's
   # shell from their own package, never copied here. Not on Omarchy.
+  # zlib: Grassfield Passwords packs the KeePass file shared between devices with it (ADR-0120); there with qt6-base, declared because our binary links it.
   # openssl: Settings re-keys the Vault after one's own password change in the Secret Service's encrypted session
   # (Diffie-Hellman and AES from libcrypto, ADR-0077 section 1b); in core, already there.
-  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice karchive kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs 'libghostty-vt>=1' 'libghostty-vt<2' ghostty-terminfo ghostty-shell-integration libei libxkbcommon sshfs bluez-obex restic)
+  depends=(hyprland uwsm bubblewrap quickshell qt6-declarative qt6-wayland wayland qt6-svg inter-font kio kio-extras kded inotify-tools solid kcoreaddons kservice karchive kwindowsystem kio-fuse ffmpegthumbnailer kimageformats libheif udiskie fuse2 qt6-multimedia qt6-imageformats qt6-webengine ffmpeg curl python librsvg hyprcursor breeze-icons grassfield-icons grassfield-wallpapers networkmanager bluez-utils wireplumber pipewire wl-clipboard grim slurp grassfield-keyring grassfield-hold grassfield-sanaga grassfield-notes pacman-contrib fakeroot gnome-keyring xdg-desktop-portal xdg-desktop-portal-gtk libcups gcr-4 libsecret polkit accountsservice libxcrypt openssl systemd-libs 'libghostty-vt>=1' 'libghostty-vt<2' ghostty-terminfo ghostty-shell-integration libei libxkbcommon sshfs bluez-obex restic libical zlib)
   # restic (owner decision Q-129, ADR-0104): the backups of the home folder; run by grassfield-backup only.
+  # libical (owner decision Q-174, ADR-0113): the rules that repeat an event, linked by grassfield-agenda only; already there with bluez-obex.
+  # No bound on its version: with another soname the agenda shows nothing until it is built again, and nothing else is touched.
   # grassfield-hold (ADR-0041 step 2a, SQ-3 A, owner decision of 2026-11-08): the bounds of the toolkit this build was made for;
   # the literal name is what pacman resolves first, and grassfield-unhold provides it without a bound (Software Update's
   # "Allow system updates Grassfield hasn't tested…"). Never constrain hyprland or kcoreaddons there.
@@ -406,10 +427,15 @@ package_grassfield-desktop() {
     'squeekboard: the keyboard on the screen (Settings > Accessibility > Keyboard)'
     'dnsmasq: sharing the connection by Wi-Fi (Settings > Sharing)'
     'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
+    'grassfield-cast-helper: a wireless display, with Google Cast (Settings > Displays, ADR-0118)'
+    'doubletake: a wireless display with AirPlay, with grassfield-cast-helper (Settings > Displays; not provided by Grassfield)'
     'fwupd: firmware updates (Settings > Updates)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
     'qt6-shadertools: your own shaders in the Terminal (ADR-0102)'
     'kdeconnect: Grassfield Connect, with phones, tablets and other computers (Settings > Connect installs it when it is turned on, ADR-0103)'
+    'linux-omarchy-v4l2loopback: a phone as a camera that every app sees, with the kernel linux-omarchy (ADR-0119)'
+    'v4l2loopback-dkms: the same with another kernel, with its headers'
+    'qrencode: the code that a phone reads to become a camera; without it, an address to type (an Omarchy base package)'
     'usbmuxd: the phones that speak AFC among the places of Files (ADR-0090; Android phones need nothing)'
     'libreoffice-fresh: the pages of office documents in Glance, made in a sandbox (libreoffice-still works too, ADR-0085)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
@@ -638,6 +664,13 @@ package_grassfield-desktop() {
   DESTDIR="$pkgdir" cmake --install "$srcdir/secrets-handover-build"
   # grassfield-backup: /usr/lib/grassfield/grassfield-backup (its user units, above; Settings and Files).
   DESTDIR="$pkgdir" cmake --install "$srcdir/backup-build"
+  # grassfield-agenda: /usr/lib/grassfield/grassfield-agenda (run by the shell and Settings while there is an account).
+  DESTDIR="$pkgdir" cmake --install "$srcdir/agenda-build"
+  # grassfield-phone-camera: /usr/lib/grassfield/grassfield-phone-camera and its page, /usr/share/grassfield/phone-camera. Beside the page, what names
+  # and loads the kernel's module: the person's own command copies it to /etc (ADR-0119); from here it changes nothing.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/phone-camera-build"
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/phone-camera/etc/modprobe.d" "$(_root)/packaging/phone-camera/etc/modprobe.d/00-grassfield-phone-camera.conf"
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/phone-camera/etc/modules-load.d" "$(_root)/packaging/phone-camera/etc/modules-load.d/grassfield-phone-camera.conf"
   # grassfield-portal-settings: /usr/lib/grassfield/grassfield-portal-settings (its user unit, above, and D-Bus activation),
   # the session's portal routing and .portal file (read through env-grassfield's XDG_DATA_DIRS), and its D-Bus service file.
   DESTDIR="$pkgdir" cmake --install "$srcdir/portal-settings-build"
@@ -685,6 +718,22 @@ package_grassfield-desktop() {
   # Grassfield Messages (ADR-0103 lot C6; no service of its own, it talks to grassfield-connect).
   DESTDIR="$pkgdir" cmake --install "$srcdir/messages-build"
   DESTDIR="$pkgdir" cmake --install "$srcdir/phone-build"
+  # Grassfield Passwords (ADR-0114, ADR-0120; SECURITY REVIEW, R12; no root part): its polkit actions run nothing, they ask the person to confirm
+  # that it is them before a password shows. The three units of its synchronisation, which nothing enables but the person in the app.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/passwords-build"
+  install -Dm644 "$root/packaging/passwords/org.grassfield.passwords.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.passwords.policy"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user/" "$root/packaging/systemd/grassfield-passwords-sync.service" \
+    "$root/packaging/systemd/grassfield-passwords-sync.timer" "$root/packaging/systemd/grassfield-passwords-sync.path"
+  # Passkeys (ADR-0117; SECURITY REVIEW, R12): /usr/bin/grassfield-passkeys and its user unit, off until the person turns it on; its window; the
+  # broker, a system service without a right of its own that systemd starts for one connection (its socket is systemd's, and waits on every
+  # machine: nothing runs behind it before); the polkit action that proves the person is there.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/passkeys-build"
+  install -Dm644 "$root/packaging/systemd/grassfield-passkeys.service" "$pkgdir/usr/lib/systemd/user/grassfield-passkeys.service"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system/" "$root/packaging/passkeys/grassfield-passkeys-broker.socket" \
+    "$root/packaging/passkeys/grassfield-passkeys-broker@.service"
+  install -d "$pkgdir/usr/lib/systemd/system/sockets.target.wants"
+  ln -s ../grassfield-passkeys-broker.socket "$pkgdir/usr/lib/systemd/system/sockets.target.wants/grassfield-passkeys-broker.socket"
+  install -Dm644 "$root/packaging/passkeys/org.grassfield.passkeys.policy" "$pkgdir/usr/share/polkit-1/actions/org.grassfield.passkeys.policy"
   # The apps' trees compiled like the shell's (ADR-0056 amendment 4): the first opening of an app, or of a page, after an update compiled its
   # files and had the disk confirm each one before its window came. Every app installs its own above; the Store's is in its package.
   "$root/packaging/arch/compile-qml.sh" "$pkgdir"/usr/share/grassfield/*/qml || return 1

@@ -8,6 +8,7 @@ import Quickshell.Io
 import Grassfield.Ui
 import "DisplaysFile.js" as DisplaysFile
 import "../lib/MonitorRecovery.js" as MonitorRecovery
+import "../lib/WirelessOutput.js" as WirelessOutput
 
 // Settings > Displays' link to the compositor (ADR-0031). The shell is the only Grassfield process that talks to Hyprland:
 // - it publishes the monitors (Hyprland's own `monitors` answer, through Quickshell), the backlight and the trial's state in
@@ -26,6 +27,9 @@ Singleton {
 
     // The backlight ({device, level}) or null; shell.qml binds Brightness into it (ADR-0021: platform imports lib only).
     property var backlight: null
+    // The display connected without wires ({phase, name, mode}) or null; bound the same way from WirelessDisplay. Its output is none of the
+    // monitors: Settings cannot arrange it, and nothing remembers it.
+    property var wireless: null
 
     readonly property string statePath: DisplaysFile.statePath(Mode.dev, Mode.stateHome, Quickshell.env("XDG_RUNTIME_DIR"))
     readonly property string trialPath: DisplaysFile.trialPath(Mode.dev, Mode.stateHome, Quickshell.env("XDG_RUNTIME_DIR"))
@@ -44,7 +48,7 @@ Singleton {
     property string written: ""
 
     function publish(): void {
-        const objects = Hyprland.monitors ? Hyprland.monitors.values : [];
+        const objects = (Hyprland.monitors ? Hyprland.monitors.values : []).filter(m => !WirelessOutput.is(m.name));
         let monitors = objects.map(m => m.lastIpcObject).filter(o => o && o.name);
         // A refresh in flight leaves the objects without their answer: never publish none over the monitors already described.
         // None is published only when Hyprland has no monitor at all, or before any was ever described.
@@ -58,7 +62,7 @@ Singleton {
             return;
         if (stateFile.path !== root.statePath)
             stateFile.path = root.statePath;
-        const text = DisplaysFile.payload(monitors, root.backlight, root.trialState);
+        const text = DisplaysFile.payload(monitors, root.backlight, root.trialState, root.wireless);
         // Quickshell reports every `monitors` answer as a change, changed or not (the lock asks every second): write only news.
         if (DisplaysFile.same(root.written, text))
             return;
@@ -67,6 +71,7 @@ Singleton {
     }
 
     onBacklightChanged: publishDebounce.restart()
+    onWirelessChanged: publishDebounce.restart()
 
     // ---- A display on without a mode (DisplaysFile.modeless; the owner's rc6 report: external displays black after sleep until
     // unplugged and plugged back). Hyprland gives up on a monitor that answered no video modes (asleep or switched off when it

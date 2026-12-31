@@ -23,7 +23,13 @@ Item {
 
     // The widget leads somewhere (`openRequested`: go there): the host answers the click, Return and assistive technologies.
     property bool opens: false
+    // Return and assistive technologies alone go there, where a click has a more precise answer (a day, a task).
+    property bool opensByKey: root.opens
     signal openRequested
+
+    // Something of the widget is to be read or changed in a popover at (x, y) of the widget (WidgetEditor): "task" with {task, day}, "tasks",
+    // "day" with a day. The host opens it: the desktop's layer has no keyboard, a popover has.
+    signal editorRequested(string kind, var subject, real x, real y)
 
     // Inner padding of the tile (a token).
     readonly property real padding: Tokens.spacingLg

@@ -21,6 +21,22 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
   (`docs/specs/notifications.md`, `History.serialize`). The Feed shows its words until the session ends; at the next login it shows the app,
   the phone and a generic line. A file of an earlier version that holds such words gives none back and is rewritten without them at the
   next login.
+- PV6. **The Passwords app keeps no copy and asks nobody.** It has no network code: no icon of a site, no query to a list of leaked passwords. What it finds easy to
+  guess or used twice stays in its memory. The passwords stay in the Vault; the two files that hold some in clear, an import and an export, are the person's, and the
+  app says so (`docs/specs/passwords.md`, ADR-0114). Between devices, off at first: an encrypted file where the person puts it, which their own programs carry. The app's state holds the places of the file and of the copies beside it, identifiers and dates (`sync.json`), and
+  the encrypted file as it was before its last change (`previous.kdbx`); both go when it is turned off (ADR-0120).
+- PV7. **Agenda** (`docs/specs/agenda.md`): nothing without an account. Of an event, only what the notice names is kept: a description or another person's
+  address read from a server is dropped before anything is written (`apps/agenda/src/ical.cpp` `reduce`). A password goes to the server the person typed
+  and to no other.
+- PV8. **Tasks and the day in short** (`docs/specs/tasks.md`, `docs/specs/day.md`): files of the person's alone. `day.json` holds no title. The text of the day goes to the model of this computer only at the
+  press of Sum Up, in the view that shows it whole (ADR-0116).
+- PV9. **A passkey is in the Vault and nowhere else** (`docs/specs/passkeys.md`, PK19 to PK21). Its private key is never printed, logged, passed to another program or
+  shown. The journal has no site and no account: only that the Vault or the window failed, and why. What a site learns besides the public key and the signatures is the AAGUID, the same for everyone.
+
+- PV10. **Wireless Display** (`docs/specs/wireless-display.md`): the search asks the network only while its panel shows the list, and the picture goes to the receiver chosen in it, from the click to Disconnect, with all the sound of the computer when it speaks Google Cast. The shell keeps no name of
+  a receiver. The codes of the AirPlay receivers paired are kept by the program that speaks to them.
+- PV11. **The phone as a camera** (`docs/specs/phone-camera.md`, ADR-0119): the pictures of the camera go to the apps of this computer and are written nowhere. A document goes to Downloads because the person sends it, and a photo without what the phone wrote beside
+  the picture. The address and its code are in no log. Nothing listens while it is not used.
 
 ## Known limits
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
@@ -32,4 +48,6 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 ## Tests
 `tests/unit/tst_settingsprivacy.qml` (the switch, the row), `tests/unit/tst_settingsstorage.qml` (the notice in the session's language),
 `tests/unit/tst_notifhistory.qml` (a phone's text is never written), `tests/shell/settings_vectors`, `tests/shell/settings_apply.sh` (the key),
-`tests/security/theme_icon_files.sh` (part 6: no request while the switch is off).
+`tests/security/theme_icon_files.sh` (part 6: no request while the switch is off), `tests/integration/agenda.sh` (no password, secret address or word
+of others in what the agenda keeps; no password to another server),
+`tests/integration/passkeys.sh` (no private key outside the Vault).
