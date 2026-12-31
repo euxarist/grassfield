@@ -22,8 +22,8 @@ struct Recognition {
 // "languages": `tesseract --list-langs`. "text": tesseract's TSV word boxes (Omarchy's omarchy-capture-text options --oem 1
 // and --dpi 300, a whole page's segmentation --psm 3) in `languages`, tesseract's -l value: one to four language names
 // ([A-Za-z0-9_], at most 32 characters each) joined by '+'. "qr": zbarimg with QR codes only (omarchy-capture-qr's -q
-// -Sdisable -Sqrcode.enable: the other symbologies false-positive on screen content), each code as "QR-Code:<data>".
-// Anything else is refused.
+// -Sdisable -Sqrcode.enable: the other symbologies false-positive on screen content), each code as "QR-Code:<data>". It is asked for the text on its
+// output and nothing else (--nodbus), and told the form of what it is given (pgm:), which it then reads as it comes. Anything else is refused.
 // The tools' options follow Omarchy 4.0.6 (basecamp/omarchy@237f1b4, MIT, Copyright (c) David Heinemeier Hansson; pinned in
 // docs/upstream/omarchy.lock): omarchy-capture-text's tesseract `--oem 1 --dpi 300`, omarchy-capture-qr's zbarimg
 // `-q -Sdisable -Sqrcode.enable` reading standard input (QR only: other symbologies false-positive on screen content).
@@ -46,7 +46,7 @@ inline Recognition recognitionCommand(const QString &tool, const QString &langua
         out.image = true;
     } else if (tool == QLatin1String("qr")) {
         out.program = QStringLiteral("zbarimg");
-        out.arguments = {QStringLiteral("-q"), QStringLiteral("-Sdisable"), QStringLiteral("-Sqrcode.enable"), QStringLiteral("-")};
+        out.arguments = {QStringLiteral("-q"), QStringLiteral("--nodbus"), QStringLiteral("-Sdisable"), QStringLiteral("-Sqrcode.enable"), QStringLiteral("pgm:-")};
         out.image = true;
     }
     return out;

@@ -181,7 +181,8 @@ NOT_CHOSEN, NO_TEXT, NO_TOOL = 3, 4, 5
 # A model reads a picture by squares of about 30 pixels, each one a word more of its question: beyond this it takes minutes, or has no room.
 PICTURE_PIXELS = 1500000
 TESSERACT = ["--oem", "1", "--psm", "6", "--dpi", "300"]
-ZBAR = ["-q", "-Sdisable", "-Sqrcode.enable", "-"]
+# As Preview's, with the form of what grim gives here: the text on the output and nothing else, and a picture read as it comes.
+ZBAR = ["-q", "--nodbus", "-Sdisable", "-Sqrcode.enable", "ppm:-"]
 LANGUAGE_NAME = re.compile(r"[A-Za-z0-9_]{1,32}")
 # Tesseract's code for a session language (apps/preview/qml/TextInImages.js languageCodes: tests/shell/capture.sh holds them equal).
 LANGUAGE_CODES = dict(pair.split(":") for pair in (

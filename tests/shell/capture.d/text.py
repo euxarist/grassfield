@@ -144,8 +144,8 @@ check(bool(t) and t[0]["nice"] == 19 and t[0]["omp"] == "1",
 copied = calls("wl-copy")
 check(len(copied) == 1 and copied[0]["argv"] == ["--type", "text/plain"] and copied[0]["data"] == "Hello\nworld",
       "the plain text is copied, trimmed, not sensitive [%r]" % [(c["argv"], c["data"]) for c in copied])
-check(calls("zbarimg") and calls("zbarimg")[0]["argv"] == preview_qr and preview_qr == ["-q", "-Sdisable", "-Sqrcode.enable", "-"],
-      "zbarimg reads QR only, with Preview's arguments [%r]" % [c["argv"] for c in calls("zbarimg")])
+check(calls("zbarimg") and calls("zbarimg")[0]["argv"] == preview_qr[:-1] + ["ppm:-"] and preview_qr == ["-q", "--nodbus", "-Sdisable", "-Sqrcode.enable", "pgm:-"],
+      "zbarimg reads QR only, with Preview's arguments and the form of grim's picture [%r]" % [c["argv"] for c in calls("zbarimg")])
 grim = calls("grim")
 check(len(grim) == 1 and grim[0]["argv"] == ["-t", "ppm", "-g", "2000,100 400x300", "-"],
       "grim takes the area to its standard output [%r]" % [c["argv"] for c in grim])
