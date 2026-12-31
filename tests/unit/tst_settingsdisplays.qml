@@ -46,6 +46,9 @@ TestCase {
             function watch(path: string): bool {
                 return true;
             }
+            function askShellForWirelessDisplay(on: bool, tag: string): void {
+                calls.push({call: "wireless", on: on, tag: tag});
+            }
             property var profile: ({path: "", error: ""})
             function installColorProfile(path: string): var {
                 return profile;
@@ -102,7 +105,16 @@ TestCase {
                 return true;
             }
             property var queries: []
+            // What it asks pacman, apart: whether a wireless display's programs can be installed.
+            property var offers: []
+            function programExists(path: string): bool {
+                return commands.some(c => path === "/usr/bin/" + c);
+            }
             function query(argv: var, tag: string, timeoutMs: var): void {
+                if (argv[0] === "pacman") {
+                    offers.push(argv.join(" "));
+                    return;
+                }
                 queries.push({argv: argv, tag: tag, timeoutMs: timeoutMs});
             }
         }
@@ -487,6 +499,52 @@ TestCase {
         const outside = makePage(false, [externalIpc]);
         outside.page.hasSensor = true;
         verify(row(outside.page) === null, "an external display does not turn");
+    }
+
+    // A wireless display (ADR-0118): installed first, then the shell opens its list; what it says of the connection is shown, and ended from
+    // here. A name from the network is bounded; a state that says nothing of it is one without.
+    function test_page_wirelessDisplay() {
+        const t = makePage(false, [panelIpc]);
+        const asked = [];
+        t.page.setupRequested.connect(id => asked.push(id));
+        const act = () => find(t.page.contentItem, i => i.objectName === "wirelessAct");
+        const airplay = () => find(t.page.contentItem, i => i.objectName === "airplayInstall" && i.visible);
+        // Install… only for what a package repository of this computer has.
+        compare(t.backend.offers, ["pacman -Spdd --noconfirm --print-format %n grassfield-cast-helper", "pacman -Spdd --noconfirm --print-format %n doubletake"]);
+        verify(!act().visible, "nothing to press that would fail");
+        verify(find(t.page.contentItem, i => i.subtitle !== undefined && i.visible && String(i.subtitle).indexOf("cannot be installed from here yet") > 0) !== null);
+        t.backend.finished("display.offered.airplay", true, "Repository : x\n");
+        t.backend.finished("display.offered.cast", true, "Repository : x\n");
+        verify(act().visible);
+        compare(act().text, "Install…");
+        verify(airplay() === null, "one thing at a time");
+        act().clicked();
+        compare(asked, ["wireless-setup"]);
+        compare(t.backend.calls.length, 0);
+        t.backend.commands = ["cast-helper"];
+        t.page.refresh();
+        compare(act().text, "Connect…");
+        act().clicked();
+        t.backend.finished("display.offered.airplay", false, "");
+        verify(airplay() === null, "not offered");
+        t.backend.finished("display.offered.airplay", true, "Repository : x\n");
+        airplay().clicked();
+        compare(asked, ["wireless-setup", "airplay-setup"]);
+        t.backend.finished("display.wireless", true, "locked\n");
+        verify(t.page.wirelessProblem !== "");
+        t.backend.commands = ["cast-helper", "doubletake"];
+        const state = JSON.parse(t.backend.stateText);
+        state.wireless = {phase: "on", name: "T".repeat(200)};
+        t.backend.stateText = JSON.stringify(state);
+        t.page.refresh();
+        verify(airplay() === null);
+        compare(t.page.wireless.name.length, 64);
+        compare(act().text, "Disconnect");
+        act().clicked();
+        compare(t.page.wirelessProblem, "");
+        compare(t.backend.calls, [{call: "wireless", on: true, tag: "display.wireless"}, {call: "wireless", on: false, tag: "display.wireless"}]);
+        for (const bad of [{phase: 1, name: "x"}, {phase: "on"}, "on", null])
+            compare(Displays.parseState(JSON.stringify({v: 1, monitors: [], wireless: bad})).wireless, null);
     }
 
     // The colour profile (audit 2, A11-41): copied, tried as any change, kept beside the display's own line, and taken out alone.

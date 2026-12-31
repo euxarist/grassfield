@@ -1,0 +1,27 @@
+[Unit]
+Description=Grassfield passkeys: where a person's session asks for its security key
+Documentation=file:///usr/share/doc/grassfield/README.md
+# ADR-0117 D2 (SECURITY REVIEW, R12). Only a socket of systemd's: nothing runs, no kernel module is loaded and no device exists until somebody's
+# grassfield-passkeys.service comes, which is off until that person turns it on. For nobody on this computer:
+# sudo systemctl mask grassfield-passkeys-broker.socket
+
+[Socket]
+ListenSequentialPacket=/run/grassfield-passkeys/broker.sock
+# Anybody may knock: the broker reads from the kernel who it is, and answers only the person who has the session on the screen.
+SocketMode=0666
+DirectoryMode=0755
+RemoveOnStop=yes
+# One broker for each connection, and one connection at a time for each person: nobody takes another's. There is one device all the same: a broker
+# makes it only for the person on the screen, and ends at once for anybody else.
+Accept=yes
+MaxConnectionsPerSource=1
+MaxConnections=16
+# Reports are bytes. A packet that carries a file descriptor is refused by the kernel (6.16 and later), on every connection from its start.
+AcceptFileDescriptors=no
+# Many attempts slow it down; they never end it (the default would, for everybody and until the next start).
+TriggerLimitIntervalSec=0
+PollLimitIntervalSec=2s
+PollLimitBurst=10
+
+[Install]
+WantedBy=sockets.target

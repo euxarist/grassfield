@@ -34,11 +34,12 @@ shell | Shut down, restart, sleep | menubar panel power {out} | menubar close | 
 shell | Help | menubar panel help {out} | menubar close | dialog "Help"
 shell | Mise en Place | menubar panel windowsets {out} | menubar close | dialog "Mise en Place"
 shell | Save Mise en Place | menubar panel windowsetsave {out} | menubar close | dialog "Save Mise en Place"
+shell | Wireless Display | wirelessDisplay open | menubar close | dialog "Wireless Display"
 shell | Dock item menu | dock menu 0 {out} | menubar close | popup menu "Dock item menu"
 
-# Drawn by the Overlay and not opened here: they need what they are about (a file, a program that asks, a share, a session to resume).
+# Drawn by the Overlay and not opened here: they need what they are about (a file, a program that asks, a share, a session to resume, a phone to wait for).
 unread | appfile appwindow appbridge tray ongoing agentusage dockstack confirm appabout notice tiling tilingSuggest sharePicker screenshare
-unread | inputuse statusmore barnav resume agentRequest
+unread | inputuse statusmore barnav resume agentRequest phoneCamera
 
 settings | Wi-Fi | wifi | heading "Wi-Fi"
 settings | Bluetooth | bluetooth | heading "Bluetooth"
@@ -59,6 +60,7 @@ settings | Wallpaper | wallpaper | heading "Wallpaper"
 settings | Notifications | notifications | heading "Notifications"
 settings | Sound | sound | heading "Sound"
 settings | Calm | calm | heading "Calm"
+settings | Agenda | agenda | heading "Agenda"
 settings | Lock Screen | lock | heading "Lock Screen"
 settings | Privacy & Security | privacy | heading "Privacy & Security"
 settings | Fingerprint & Key | fingerprint | heading "Fingerprint & Key"
@@ -98,6 +100,7 @@ app | Glance | grassfield-preview --glance {files}/readme.txt | button "Close
 app | Memos | grassfield-memos | button "Close
 app | Messages | grassfield-messages | button "Close
 app | Phone | grassfield-phone | button "Close
+app | Passwords | grassfield-passwords | button "Close
 app | Activity | grassfield-activity | button "Close
 app | Store | grassfield-store | button "Close
 app | Terminal | grassfield-terminal | button "Close

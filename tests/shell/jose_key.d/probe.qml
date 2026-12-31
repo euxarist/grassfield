@@ -68,7 +68,7 @@ ShellRoot {
         }
     }
 
-    function named(name: string): Item {
+    function named(name: string): var {
         const items = [root.panel];
         while (items.length > 0) {
             const item = items.pop();
@@ -106,7 +106,7 @@ ShellRoot {
         Jose.release();
     }
 
-    Component.onCompleted: when("the settings", () => Settings.ready !== false, () => select(root.poem, root.plain, tapped))
+    Component.onCompleted: when("the settings", () => Settings.loaded, () => select(root.poem, root.plain, tapped))
 
     function tapped(): void {
         Jose.press();

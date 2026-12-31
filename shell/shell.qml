@@ -359,6 +359,40 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The profile that is on, and the desktops of the work groups (docs/specs/profiles.md): the same.
+    Binding {
+        target: Profiles
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // During a meeting of the agenda a profile may start (R-6.18.3).
+    Binding {
+        target: Profiles
+        property: "inMeeting"
+        value: Agenda.meeting !== null
+    }
+
+    // The morning's notice and the reminders of the agenda (docs/specs/day.md): the same.
+    Binding {
+        target: Day
+        property: "ready"
+        value: Settings.validRead
+    }
+    Connections {
+        target: Day
+
+        function onWordsAsked(): void {
+            root.searchNow()?.openDay();
+        }
+    }
+
+    Binding {
+        target: WorkGroups
+        property: "ready"
+        value: Settings.validRead
+    }
+
     // The keyboard on the screen (Settings > Accessibility > Keyboard): the same.
     Binding {
         target: OnScreenKeyboard
@@ -384,6 +418,13 @@ ShellRoot {
         target: Displays
         property: "backlight"
         value: Brightness.deviceAvailable ? {device: Brightness.device, level: Brightness.deviceLevel} : null
+    }
+    // The display connected without wires (docs/specs/wireless-display.md): Settings says it, and ends it. Reading it starts the service, which
+    // removes what a shell that died left behind.
+    Binding {
+        target: Displays
+        property: "wireless"
+        value: WirelessDisplay.busy ? {phase: WirelessDisplay.phase, name: WirelessDisplay.name} : null
     }
     // A display without a mode is read again on a timer only where no one sees the reload's flash (audit SC-05).
     Binding {
@@ -1246,6 +1287,20 @@ ShellRoot {
                 early.opened();
         }
     }
+    // The phone as a camera (docs/specs/phone-camera.md), asked by Settings › Connect.
+    IpcHandler {
+        target: "phonecamera"
+
+        function open(use: string): string {
+            if (SessionState.refuses("phonecamera open"))
+                return "refused";
+            PhoneCamera.open(use === "documents" ? "documents" : "camera");
+            return "ok";
+        }
+    }
+
+    PhoneCameraNotices {}
+
     // A keyboard launch key (packaging/bin/grassfield-launch-key): an app that is open comes forward, any other is started, as from
     // Apps, Search and the Dock (Apps.open, audit of 2026-12-24, T7). `id`: an installed desktop entry's; "unknown" for anything else, and the
     // key's own program then starts it.

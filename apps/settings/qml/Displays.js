@@ -42,7 +42,9 @@ function parseState(text) {
         modes: (Array.isArray(m.availableModes) ? m.availableModes : []).map(parseMode).filter(x => x !== null)}));
     const light = j.backlight && typeof j.backlight.device === "string" && j.backlight.device !== "" ? {device: j.backlight.device, level: Math.max(0, Math.min(1, num(j.backlight.level)))} : null;
     const trial = j.trial && typeof j.trial.id === "string" ? {id: j.trial.id, state: String(j.trial.state)} : null;
-    return {monitors: monitors, backlight: light, trial: trial};
+    const w = j.wireless;
+    const wireless = w && typeof w.phase === "string" && w.phase !== "" && typeof w.name === "string" ? {phase: w.phase, name: w.name.slice(0, 64)} : null;
+    return {monitors: monitors, backlight: light, trial: trial, wireless: wireless};
 }
 
 // The screens Qt lists (Backend.screens) with the pixels they really have: Qt gives an app a whole scale (2 for 1.5), so its size times its

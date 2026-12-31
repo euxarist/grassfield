@@ -66,7 +66,7 @@ elle dit **quoi**, jamais **comment** : la forme et les limites sont celles de G
 | Parler | La dictée, avec Voxtype | Maintenir une touche et parler ; la dictée d'Omarchy 4.6 | La voix ne quitte pas l'ordinateur avec un outil local |
 | Répondre à voix haute | Non | Une voix locale, éteinte d'origine | Une dépendance à choisir, donc un ADR |
 | Enchaîner des actions | Une commande gardée, avec sa touche | Un déclencheur : une heure, un écran branché | Marche sans modèle |
-| Connaître les affaires de la personne | Non | Messages, Mémos, Le Fil, sur demande ; l'agenda quand il existera | Modèle de l'ordinateur seulement |
+| Connaître les affaires de la personne | Non | Messages, Mémos, Le Fil, sur demande ; l'agenda plus tard | Modèle de l'ordinateur seulement |
 | Choisir qui répond | Oui | Un choix par demande, dans le panneau | Jamais de changement silencieux |
 | Appeler José à la voix, sans touche | Non | Rien | Il faudrait un micro toujours ouvert |
 | Retrouver ses conversations sur tous ses appareils | Non | Rien pour l'instant | Il faudrait un compte |
@@ -98,10 +98,10 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle | construit et essayé (ouvrir un dossier, écrire un mémo, préparer une capture ; `docs/specs/say.md` § 6), et **allumé par le propriétaire** (Q-187) : Qwen 3.5 4B passe de justesse deux séries de 100 (95 et 96), puis tombe à 32 sur 40 avec des phrases neuves, plus indirectes. Les menus des autres apps aussi (67 sur 100). Reste la relecture R12 |
 | 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête | construit et essayé avec des heures données (`docs/specs/keep.md` § 4) ; reste une vraie mise en veille et un vrai écran |
 | 13 | **La réponse à voix haute** | une voix française et une anglaise, locales | construit et essayé avec les vraies voix, sans haut-parleur (`docs/specs/jose.md` § 8) ; reste à l'écouter sur une vraie machine |
-| 14 | **Les affaires de la personne** : Messages, Mémos, Le Fil, puis l'agenda | rien ne quitte l'ordinateur ; relecture de sécurité dédiée | construit et essayé contre un téléphone factice (`docs/specs/jose.md` § 9), éteint au départ. L'agenda attend une app. Restent un vrai téléphone et la relecture R12 |
+| 14 | **Les affaires de la personne** : Messages, Mémos, Le Fil, puis l'agenda | rien ne quitte l'ordinateur ; relecture de sécurité dédiée | construit et essayé contre un téléphone factice (`docs/specs/jose.md` § 9), éteint au départ. L'agenda n'est pas relié. Restent un vrai téléphone et la relecture R12 |
 
 **Ce que cela coûte.** La 1.0 sort plus tard : la journée de preuve, les mesures de vitesse et les essais sur du matériel viennent après l'étape 14, ou après la dernière
-étape gardée. L'agenda demande une app et un compte que Grassfield n'a pas : c'est la partie la plus longue, et la première à laisser de côté si le temps manque.
+étape gardée. L'agenda n'est pas lu par José : l'app Agenda (ADR-0113) est arrivée entre-temps, et l'y relier est un travail à part, avec sa relecture de sécurité.
 
 ## 5. Ce que le propriétaire a décidé (30 décembre)
 

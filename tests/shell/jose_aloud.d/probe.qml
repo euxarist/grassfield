@@ -68,7 +68,7 @@ ShellRoot {
         }
     }
 
-    function named(name: string): Item {
+    function named(name: string): var {
         const items = [root.panel];
         while (items.length > 0) {
             const item = items.pop();
@@ -102,7 +102,7 @@ ShellRoot {
         return Jose.last.actions.map(a => a.id).join(" ");
     }
 
-    Component.onCompleted: when("the settings", () => Settings.ready !== false, () => {
+    Component.onCompleted: when("the settings", () => Settings.loaded, () => {
         Jose.toggle();
         when("the model", () => Jose.able && root.panel !== null, () => {
             ask("aloud, off");

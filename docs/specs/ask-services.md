@@ -20,7 +20,7 @@ processes), `Models.qml` (which service is there, the words of an end), `Asking.
   (`panel.alertArmMs`): a second quick Return sends nothing. The row shows a line break as a space (`Search.qml`, `whole`).
 - **A text the person gave** (selected, or read in a file they named) is shown whole in the panel first, with "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button (Q-183).
 - **What was said before goes along** when it went to the same service, and the panel says how many questions (`docs/specs/jose.md` section 5). What was asked on this computer never does.
-- **Never**: a picture, the menus, the diagnosis, a message, a notification or a memo. The text commands of Search and its file rows go to a model of this computer or nowhere.
+- **Never**: a picture, the menus, the diagnosis, the text of the day, a message, a notification or a memo. The text commands of Search and its file rows go to a model of this computer or nowhere.
 - **Actions (Say)**: a service can choose among them (Q-187), though neither was measured (`docs/specs/say.md` section 3). It gets the closed list and the sentence; Grassfield checks the answer and the person runs it.
 - **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Under a whole answer: "A model can be wrong.". Try Again goes to the same service.
   When José answers from another place by then (another company, one instead of this computer, another program that holds Ollama's port) and the answer did not say so, one press sends nothing: the question is back in the field, over where it goes now. A text the person gave is shown whole again, with Send.

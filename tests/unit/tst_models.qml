@@ -14,6 +14,7 @@ TestCase {
             {tag: "picture", here: true, held: true, service: false},
             {tag: "menus", here: true, held: false, service: false},
             {tag: "measures", here: true, held: true, service: false},
+            {tag: "day", here: true, held: true, service: false},
             {tag: "own", here: true, held: false, service: false}
         ];
     }
@@ -26,7 +27,7 @@ TestCase {
 
     // The table is whole: a kind without its three answers would be read as "no" here and as something else there.
     function test_table() {
-        compare(Object.keys(Models.KINDS), ["typed", "given", "picture", "measures", "menus", "own"]);
+        compare(Object.keys(Models.KINDS), ["typed", "given", "picture", "measures", "day", "menus", "own"]);
         for (const kind of Object.keys(Models.KINDS)) {
             for (const key of ["service", "shown", "direct"])
                 compare(typeof Models.KINDS[kind][key], "boolean", kind + "." + key);

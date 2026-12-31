@@ -184,8 +184,12 @@ bool isReadOnlyQuery(const QStringList &argv)
     if (program == QLatin1String("omarchy-audio-output-sink"))
         return args.isEmpty();
     // About (Backend::query): package versions and graphics adapters. Storage pane: the installed packages' sizes (pacman -Qi).
+    // Displays > Wireless display: whether a package repository of this computer has what it needs. -Sp prints what -S would take and takes
+    // nothing (pacman's own lists; no network, no root); the whole line, for each of the two names.
     if (program == QLatin1String("pacman"))
         return args == QStringList{QStringLiteral("-Qi")}
+            || (args.size() == 5 && (args.at(4) == QLatin1String("grassfield-cast-helper") || args.at(4) == QLatin1String("doubletake"))
+                && args.first(4) == QStringList{QStringLiteral("-Spdd"), QStringLiteral("--noconfirm"), QStringLiteral("--print-format"), QStringLiteral("%n")})
             || (args.size() == 2 && args.at(0) == QLatin1String("-Q")
                 && (args.at(1) == QLatin1String("hyprland") || args.at(1) == QLatin1String("quickshell") || args.at(1) == QLatin1String("quickshell-git")));
     // Network > Proxy: the session's proxy settings, every key with its value.
@@ -688,6 +692,38 @@ int backupTimeoutMs(const QString &verb)
     return 20000;
 }
 
+bool isAgendaCall(const QString &verb, const QStringList &args, bool withRequest)
+{
+    static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[a-z0-9]{1,32}")));
+    const auto ids = [&args](qsizetype from, qsizetype count) {
+        return std::all_of(args.begin() + from, args.begin() + from + count, [](const QString &a) { return id.match(a).hasMatch(); });
+    };
+    if (verb == QLatin1String("add"))
+        return args.isEmpty() && withRequest;
+    if (withRequest)
+        return false;
+    if (verb == QLatin1String("accounts"))
+        return args.isEmpty();
+    if (verb == QLatin1String("remove"))
+        return args.size() == 1 && ids(0, 1);
+    if (verb == QLatin1String("show"))
+        return args.size() == 3 && ids(0, 2) && (args.at(2) == QLatin1String("on") || args.at(2) == QLatin1String("off"));
+    return verb == QLatin1String("refresh") && !args.isEmpty() && args.size() <= 2 && args.first() == QLatin1String("--asked") && ids(1, args.size() - 1);
+}
+
+bool isAgendaQuery(const QString &verb)
+{
+    return verb == QLatin1String("accounts");
+}
+
+int agendaTimeoutMs(const QString &verb)
+{
+    constexpr int kPromptMs = 130000;
+    if (verb == QLatin1String("refresh"))
+        return 5 * kPromptMs; // the accounts one after the other, a minute each at most
+    return verb == QLatin1String("add") || verb == QLatin1String("remove") ? 2 * kPromptMs : 20000;
+}
+
 QStringList snapshotCommand(const QString &verb, int number)
 {
     const QStringList helper{QStringLiteral("/usr/bin/pkexec"), QStringLiteral("/usr/lib/grassfield/grassfield-snapshot-helper"), verb};
@@ -787,6 +823,9 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add rclone"), // i18n-ignore: a command
                                         // Displays > Turn the picture with the computer: what reads the sensor.
                                         QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
+                                        // Displays > Wireless display: Google Cast (Grassfield's own package, by its name), and AirPlay (ADR-0118).
+                                        QStringLiteral("omarchy-pkg-add grassfield-cast-helper"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-pkg-add doubletake"), // i18n-ignore: a command
                                         // Sharing > Share the Connection: what gives the devices their addresses and names.
                                         QStringLiteral("omarchy-pkg-add dnsmasq"), // i18n-ignore: a command
                                         // Network > Firewall > Turn On…: ufw is installed by Omarchy, and only root starts it.

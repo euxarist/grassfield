@@ -48,6 +48,16 @@ programme qui y répond ne tient aucun journal.
 - **Flathub** : les noms des apps que vous consultez ou que vous en avez installées. **L'AUR** : les mots cherchés, et les noms des paquets
   installés hors des dépôts.
 - **Sauvegardes** : vos fichiers, chiffrés, vers l'emplacement que vous avez choisi.
+- **Agenda** : votre nom d'utilisateur et votre mot de passe au serveur de calendriers que vous avez ajouté (pour iCloud, aussi au serveur
+  numéroté vers lequel il renvoie), ou l'adresse que vous avez donnée au site qui l'héberge, toutes les demi-heures tant qu'il y a un compte,
+  et quand vous le demandez. Le site d'une adresse peut renvoyer vers un autre : il est suivi sur Internet, jamais vers une adresse d'un
+  réseau auquel votre ordinateur est relié. Si votre ordinateur passe par un proxy, c'est lui qui trouve où mène le nom d'un site. Rien n'est
+  changé dans vos calendriers.
+- **Écran sans fil** : l'image de l'écran que vous avez choisi, au téléviseur que vous avez choisi, par votre réseau local et nulle part
+  ailleurs, jusqu'à ce que vous le déconnectiez. Avec Google Cast, tout le son de votre ordinateur y va aussi, quelle que soit l'app qui le
+  joue, appels compris ; avec AirPlay, le son reste sur votre ordinateur. Tant que son panneau est ouvert, votre réseau est interrogé pour
+  trouver les téléviseurs. Avec AirPlay, le téléviseur reçoit le nom de votre ordinateur, qu'il demande un code ou non ; s'il en demande un,
+  le programme qui lui parle garde l'appairage sur votre ordinateur.
 - **Répondre dans WhatsApp Web ou Messenger** : ouvre ce site ; l'adresse de WhatsApp contient le numéro de téléphone de votre contact.
 - **Micrologiciels et vérification du réseau** : les services que votre système utilise pour cela (les serveurs de fwupd,
   ping.archlinux.org).
@@ -81,12 +91,35 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   disque. Ce que vous épinglez est toujours sur le disque, jusqu'à ce que vous l'enleviez. Les copies qu'un gestionnaire de mots de passe
   marque comme secrètes ne sont jamais enregistrées.
 - **Mémos** : leur texte, jusqu'à ce que vous les supprimiez.
+- **Mots de passe** : l'app montre et modifie ceux que votre navigateur Sanaga et vos emplacements réseau gardent dans le Coffre, que chiffre le mot de passe
+  de votre session. Elle n'en garde aucune copie et n'envoie rien : elle ne demande à personne si l'un d'eux a fuité. Un fichier que vous exportez contient vos mots
+  de passe en clair, jusqu'à ce que vous le supprimiez ; celui que vous importez aussi, et l'app propose de le mettre à la corbeille.
+  Si vous activez « Entre vos appareils » (éteint d'origine), un fichier KeePass, dans le dossier que vous choisissez, contient aussi les mots de passe de vos sites,
+  chiffrés avec un mot de passe que vous choisissez. Grassfield ne l'envoie nulle part : c'est le programme qui transporte ce dossier qui le fait, et qui obtient le
+  fichier ne l'ouvre qu'avec son mot de passe. Ce dernier reste dans le Coffre. L'app retient où sont le fichier et les copies laissées à côté, et quand les
+  choses ont changé, sans nom d'utilisateur, site ni mot de passe, et garde le fichier chiffré tel qu'il était avant sa dernière modification. Désactivé, cela
+  disparaît, et le fichier reste jusqu'à ce que vous le supprimiez.
 - **Terminal** : les dossiers et les noms des onglets de ses fenêtres ouvertes, pour les rétablir ; une fenêtre que vous fermez ne laisse
   rien. Le texte des volets, seulement si vous activez « Rétablir aussi le texte » dans les réglages du Terminal (éteint d'origine).
+- **Profils et groupes de travail** : ce que chaque profil change, et le nom du réseau Wi-Fi qui en lance un quand vous l'avez choisi ; le
+  genre de travail que vous avez donné à une app. La caméra, le réseau et vos réunions ne lancent un profil que si vous l'avez réglé ainsi, et
+  rien n'est écrit sur le moment où cela arrive.
 - **Recherche** : les résultats que vous avez choisis, pour les proposer en premier. Réglages > Recherche les efface.
 - **Sauvegardes** : les emplacements que vous avez choisis, les dossiers exclus, le résultat des dernières sauvegardes, les noms des
   fichiers qui n'ont pas pu être lus ou qui ne sont pas revenus (100 au plus), et où se trouve la fiche de récupération tant qu'elle est encore
   sur cet ordinateur. Les clés sont seulement dans le Coffre.
+- **Agenda** : les comptes que vous avez ajoutés et, pour les calendriers que vous affichez, le titre de chaque événement, son lieu, ses heures,
+  votre propre réponse et l'adresse de la réunion, d'il y a une semaine à dans deux mois. Ni sa description, ni les adresses des autres
+  personnes. Les mots de passe et les adresses secrètes sont seulement dans le Coffre. Supprimer le compte les efface tous ; Réglages le dit si
+  le Coffre reste fermé et en contient encore un.
+- **Tâches** : leurs mots, leur jour, et quand vous les avez ajoutées ou cochées, jusqu'à ce que vous les supprimiez ; une tâche cochée part le lendemain.
+- **Le point du jour** : quand il vous a été dit, si vous l'avez replié, et quels événements vous ont été rappelés, par un numéro et une heure, sans leur
+  titre. Quand vous choisissez Résumer dans la recherche, le texte de votre journée va au modèle de cet ordinateur, par le chemin que dit le bouton ; il
+  n'est pas gardé.
+- **Clés d'accès** (éteint d'origine) : pour chacune, sa clé privée, le site, et l'identifiant et les noms que le site a donnés à votre compte.
+  Elles sont seulement dans le Coffre, jamais dans un fichier de Grassfield, et ne quittent cet ordinateur que dans une sauvegarde que vous
+  faites. Un site reçoit ce que votre navigateur demande : la moitié publique de la clé, puis une signature chaque fois que vous dites oui et
+  prouvez que c'est vous. Il apprend aussi que Grassfield garde la clé, par un numéro qui est le même pour tout le monde.
 - **Votre téléphone** (Grassfield Connect, éteint d'origine) : vos contacts, tant que les messages sont autorisés. Pour nommer vos appels,
   et trouver qui appeler quand vous tapez dans la recherche, ils sont aussi lus par Bluetooth si vous l'autorisez sur le téléphone ; ceux-là
   restent en mémoire et partent avec le téléphone. Un appel lancé d'ici est passé par votre téléphone ; qui vous appelez n'est noté nulle
@@ -97,6 +130,12 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   l'envoie à l'appareil choisi ; elle n'est notée nulle part ici. Un navigateur qui répond trop tard la laisse dans le presse-papiers, comme
   ce que vous copiez. La page d'une fenêtre privée ne part pas quand le navigateur la dit privée : Chromium, Firefox et Sanaga le font,
   d'autres non.
+- **Votre téléphone comme caméra ou comme scanner** : pendant que vous l'utilisez, et seulement alors, cet ordinateur montre une page au seul
+  téléphone de votre réseau qui a son code, et reçoit ses images, chiffrées, sans passer par internet. Celles de la caméra vont à vos apps et
+  ne sont écrites nulle part. Les documents que vous envoyez sont écrits dans Téléchargements, les photos sans le lieu, la date ni les autres
+  mots que votre téléphone y ajoute. Cet ordinateur garde les certificats qu'il a faits pour ses douze dernières adresses, chacun
+  valable un an. Tant que la page est là, toute personne du même réseau peut voir qu'elle y est, et lire le certificat de cette adresse : il contient cette
+  adresse, et ne nomme ni vous ni cet ordinateur.
 - **Rapport de diagnostic** : écrit seulement à votre demande, dans Téléchargements. Les noms, les adresses et les secrets en sont retirés
   autant qu'un programme peut les trouver : lisez-le avant de le partager.
 - **Ce que vous avez fait pour la Recherche** : vos propres commandes, liens et remplacements de texte, avec les noms que vous leur avez

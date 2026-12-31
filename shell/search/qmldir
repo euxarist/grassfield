@@ -26,3 +26,4 @@ TextCommands 1.0 TextCommands.qml
 singleton AppActions 1.0 AppActions.qml
 singleton TextWords 1.0 TextWords.qml
 Why 1.0 Why.qml
+Brief 1.0 Brief.qml

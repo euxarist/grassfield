@@ -78,18 +78,20 @@ desc="1 the probe: $(grep -o 'search-explain: .*' "$tmp/out" | head -n 1 || true
 check grep -q "search-explain: PASS" "$tmp/out"
 grep -q "search-explain: PASS" "$tmp/out" || tail -n 20 "$tmp/out"
 seen() { python3 -I - "$tmp/seen" "$1"; }
-desc="2 each request is the model's name and what was found, nothing else"
+desc="2 each request is the model's name and the day or what was found, nothing else"
 check seen requests <<'PY'
 import json, sys
 entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
 facts = []
+if "what one person's computer knows of their day" not in bodies[0]["prompt"] or any("of their day" in b["prompt"] for b in bodies[1:]):
+    sys.exit("day: %r" % bodies[0])
 for b in bodies:
     if set(b) != {"model", "prompt", "stream", "truncate", "shift", "think", "options"} or b["options"] != {"num_batch": 128} or b["model"] != "test:1b" or b["think"] is not False:
         sys.exit("seen: %r" % b)
     facts.append([l for l in b["prompt"].split("\n") if l.startswith("- ")])
 crash = "- %s closed unexpectedly in the last hour."
-if facts != [[crash % "Inkscape"]] + [[crash % "Sphinx"]] + [[crash % "Snail"]] * 3:
+if facts != [[]] + [[crash % "Inkscape"]] + [[crash % "Sphinx"]] + [[crash % "Snail"]] * 3:
     sys.exit("facts: %r" % facts)
 PY
 desc="3 the proxy and any other place saw nothing"

@@ -15,3 +15,5 @@
 ^[eE]npass$
 ^org\.gnome\.seahorse\.Application$
 ^(org\.kde\.)?kwalletmanager[56]?$
+# Grassfield Passwords (ADR-0114).
+^org\.grassfield\.Passwords$

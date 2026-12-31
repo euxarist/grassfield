@@ -377,6 +377,18 @@ TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-audio-output-sink"), QStringLiteral("x")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("lspci")}));
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-Q"), QStringLiteral("hyprland")}));
+    // Displays > Wireless display: whether what it needs can be installed; two names, one of them.
+    const auto taken = [](const QString &verb, const QStringList &names) {
+        return QStringList{QStringLiteral("pacman"), verb, QStringLiteral("--noconfirm"), QStringLiteral("--print-format"), QStringLiteral("%n")} + names;
+    };
+    for (const char *part : {"grassfield-cast-helper", "doubletake"})
+        EXPECT_TRUE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QLatin1String(part)}))) << part;
+    for (const char *other : {"cast-helper", "firefox", "", "--config=/tmp/x"})
+        EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QLatin1String(other)}))) << other;
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {})));
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Sdd"), {QStringLiteral("grassfield-cast-helper")}))) << "would take it";
+    EXPECT_FALSE(isReadOnlyQuery(taken(QStringLiteral("-Spdd"), {QStringLiteral("grassfield-cast-helper"), QStringLiteral("doubletake")})));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("pacman"), QStringLiteral("-S"), QStringLiteral("grassfield-cast-helper")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("wpctl"), QStringLiteral("set-volume"), QStringLiteral("52"), QStringLiteral("0.5")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("nmcli"), QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("WIFI"), QStringLiteral("radio")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("bluetoothctl"), QStringLiteral("show")}));
@@ -1052,6 +1064,9 @@ TEST(ActionGuard, DiagnosticReportExactly)
     const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
     EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake")}));
+    // Displays > Wireless display: Grassfield's own package, by its name.
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add grassfield-cast-helper")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cast-helper")}));
     EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols; id")}));
     EXPECT_EQ(actionTimeoutMs({report}, 120000), 120000);
     EXPECT_EQ(actionTimeoutMs({QStringLiteral("wpctl"), QStringLiteral("set-mute"), QStringLiteral("1"), QStringLiteral("0")}, 15000), 15000);
@@ -1369,6 +1384,37 @@ TEST(Snapshots, TheOneTheComputerRunsFrom)
              QStringLiteral("rootflags=subvol=@/.snapshots/7/snapshots"), QStringLiteral("myrootflags=subvol=@/.snapshots/7/snapshot"),
              QStringLiteral("rootflags=subvol=@ note=/.snapshots/7/snapshot")})
         EXPECT_EQ(runningSnapshotOf(line), 0) << line.toStdString();
+}
+
+TEST(Agenda, OnlySettingsOwnVerbsWithExactlyTheirArguments)
+{
+    const QString id = QStringLiteral("2k7x0qz1m"), on = QStringLiteral("on"), asked = QStringLiteral("--asked");
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("accounts"), {}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("add"), {}, true));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("remove"), {id}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("show"), {id, id, on}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("show"), {id, id, QStringLiteral("off")}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("refresh"), {asked}, false));
+    EXPECT_TRUE(isAgendaCall(QStringLiteral("refresh"), {asked, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("add"), {}, false)) << "without its request";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("add"), {QStringLiteral("secret")}, true)) << "nothing of a request on the command line";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {}, false)) << "the shell's";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {asked, id, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, id, QStringLiteral("yes")}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("events"), {QStringLiteral("--from"), QStringLiteral("2026-12-30"), QStringLiteral("--days"), QStringLiteral("1")}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh-one"), {id}, false)) << "the program's own";
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh-one"), {asked, id}, false));
+    EXPECT_FALSE(isAgendaCall(QStringLiteral("events-one"), {id}, false));
+    EXPECT_FALSE(isAgendaCall(QString(), {}, false));
+    for (const QString &bad : {QString(), QStringLiteral("2K7X"), QStringLiteral("../x"), QStringLiteral("--asked"), QStringLiteral("abc\n"), QString(33, QLatin1Char('a'))}) {
+        EXPECT_FALSE(isAgendaCall(QStringLiteral("remove"), {bad}, false)) << bad.toStdString();
+        EXPECT_FALSE(isAgendaCall(QStringLiteral("show"), {id, bad, on}, false)) << bad.toStdString();
+        EXPECT_FALSE(isAgendaCall(QStringLiteral("refresh"), {asked, bad}, false)) << bad.toStdString();
+    }
+    EXPECT_TRUE(isAgendaQuery(QStringLiteral("accounts")));
+    EXPECT_FALSE(isAgendaQuery(QStringLiteral("refresh")));
 }
 
 TEST(Backups, OnlySettingsOwnVerbsWithExactlyTheirArguments)

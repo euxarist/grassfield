@@ -163,6 +163,32 @@ Singleton {
         }
     }
 
+    // A profile that starts or ends, chosen or by itself (Profiles); the windows sorted by work group (WorkGroups).
+    Connections {
+        target: Profiles
+
+        function onSaid(text: string, symbol: string): void {
+            root.showNotice(text, symbol);
+        }
+    }
+
+    // A wireless display that went (WirelessDisplay).
+    Connections {
+        target: WirelessDisplay
+
+        function onSaid(text: string, symbol: string): void {
+            root.showNotice(text, symbol);
+        }
+    }
+
+    Connections {
+        target: WorkGroups
+
+        function onSaid(text: string, symbol: string): void {
+            root.showNotice(text, symbol);
+        }
+    }
+
     // `symbol`: what the words are about.
     property string noticeSymbol: "desktop"
     function showNotice(text: string, symbol = "desktop"): void {

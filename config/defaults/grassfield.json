@@ -69,6 +69,10 @@
       "desktops": []
     },
     "sets": [],
+    "groups": {
+      "auto": false,
+      "apps": []
+    },
     "stages": false,
     "rebuildExtension": false
   },
@@ -85,6 +89,101 @@
     "until": 420,
     "days": "everyDay",
     "allowedApps": []
+  },
+  "day": {
+    "card": true,
+    "notice": false,
+    "at": 480,
+    "meetings": 10
+  },
+  "profiles": {
+    "active": "",
+    "list": [
+      {
+        "id": "work",
+        "name": "",
+        "calm": "leave",
+        "apps": [],
+        "appearance": "leave",
+        "wallpaper": null,
+        "dock": false,
+        "awake": false,
+        "groups": "on",
+        "set": "",
+        "hours": {
+          "on": false,
+          "days": "weekdays",
+          "from": 540,
+          "until": 1080
+        },
+        "network": "",
+        "camera": false,
+        "meeting": false
+      },
+      {
+        "id": "development",
+        "name": "",
+        "calm": "on",
+        "apps": [],
+        "appearance": "leave",
+        "wallpaper": null,
+        "dock": false,
+        "awake": false,
+        "groups": "on",
+        "set": "",
+        "hours": {
+          "on": false,
+          "days": "weekdays",
+          "from": 540,
+          "until": 1080
+        },
+        "network": "",
+        "camera": false,
+        "meeting": false
+      },
+      {
+        "id": "meeting",
+        "name": "",
+        "calm": "on",
+        "apps": [],
+        "appearance": "leave",
+        "wallpaper": null,
+        "dock": false,
+        "awake": true,
+        "groups": "leave",
+        "set": "",
+        "hours": {
+          "on": false,
+          "days": "weekdays",
+          "from": 540,
+          "until": 1080
+        },
+        "network": "",
+        "camera": false,
+        "meeting": false
+      },
+      {
+        "id": "personal",
+        "name": "",
+        "calm": "leave",
+        "apps": [],
+        "appearance": "leave",
+        "wallpaper": null,
+        "dock": false,
+        "awake": false,
+        "groups": "leave",
+        "set": "",
+        "hours": {
+          "on": false,
+          "days": "weekdays",
+          "from": 540,
+          "until": 1080
+        },
+        "network": "",
+        "camera": false,
+        "meeting": false
+      }
+    ]
   },
   "lock": {
     "idleMinutes": 5,

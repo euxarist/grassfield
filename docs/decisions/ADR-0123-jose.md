@@ -31,7 +31,7 @@ What may go where is one table in `Models.js`, read by that one place and tested
 |---|---|---|
 | Typed or dictated | yes | when turned on |
 | Selected, or read in a file the person named | yes | when turned on, after it was shown whole (Q-183) |
-| A picture, the measures of the diagnosis | yes | never |
+| A picture, the measures of the diagnosis, the text of the day (ADR-0116) | yes | never |
 | The labels of an app's menus | yes, **and only through Ollama itself** (amended with Q-187) | never |
 | Messages, notifications, memos | yes, **and only through Ollama itself** | never (Q-184) |
 
@@ -91,7 +91,7 @@ and the lock stop it. It never reads a text that José did not write.
 
 ### D-11. The person's own affairs
 Notifications, messages and memos are looked through **on demand**, by words, on this computer. The passages found are shown, and only they go to the model. Nothing is indexed ahead and nothing is kept.
-Off as shipped, one switch for each. The calendar waits for an app that Grassfield does not have.
+Off as shipped, one switch for each. The calendar is not read: Grassfield had no app for one when this was decided, and the Agenda (ADR-0113) came meanwhile.
 
 ### D-12. A short answer (Q-185)
 The model of this computer now receives a fixed instruction to answer briefly, as the services already do. The promise of ADR-0067 D-4 becomes: the typed text and a fixed instruction.

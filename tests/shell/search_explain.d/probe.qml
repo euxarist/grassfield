@@ -79,10 +79,22 @@ ShellRoot {
 
     Component.onCompleted: {
         search.show("");
-        when("the model", () => search.localModel.model !== "", () => measure("quiet", () => {
+        when("the model", () => search.localModel.model !== "", () => day(() => measure("quiet", () => {
             check("nothing found, nothing to explain", ids() === "again copy");
             measure("crash", explained);
-        }));
+        })));
+    }
+
+    // Your Day goes by the same way (ADR-0116): its text, at the press of the button that says where it goes.
+    function day(then: var): void {
+        search.dayBrief.start();
+        const text = search.detail.text;
+        check("the day, and where it would go: " + search.detail.message, ids() === "sum copy" && search.detail.message === "Sum Up: On this computer, with test:1b");
+        search.runDetailAction("sum");
+        when("the day in a few words", () => search.detail.state !== "waiting", () => {
+            check("its words, then the day", search.detail.state === "done" && search.detail.text === "In a few words, by test:1b (a model can be wrong)\nUn lac est une étendue d’eau.\n\n" + text);
+            then();
+        });
     }
 
     function explained(): void {

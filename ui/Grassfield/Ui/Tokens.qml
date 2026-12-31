@@ -953,6 +953,14 @@ QtObject {
     readonly property int panelResumeWidth: 440
     // rows of panel.resumeWidth's list before it scrolls, in menu rows, so that the panel stays smaller than a laptop's display (1366 × 768) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/connect.md § Behaviour]
     readonly property int panelResumeRows: 14
+    // the width of the panel that lists the televisions and receivers (Wireless Display), px: that of panel.resumeWidth, whose rows have the same two lines, a name and what it is [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0118]
+    readonly property int panelWirelessDisplayWidth: 440
+    // rows of panel.wirelessDisplayWidth's list however few receivers there are: the room of the words that say it is looking, so that the first one found moves nothing [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0118]
+    readonly property int panelWirelessDisplayRowsMin: 3
+    // rows of panel.wirelessDisplayWidth's list before it scrolls, so that the panel, its choice and its words stay smaller than a laptop's display (1366 × 768) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0118]
+    readonly property int panelWirelessDisplayRows: 6
+    // the width of the panel that shows the phone's code (Use My Phone as a Camera), px: a version 4 QR code with its quiet zone (41 modules of settings.qrModule, 164) beside its three steps at about fifty characters a line, in French too; inside 1366 x 768 [ref: docs/cahier-des-charges.md § 6.24 Le téléphone comme caméra; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/phone-camera.md § The panel; ADR-0119]
+    readonly property int panelPhoneCameraWidth: 560
     // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelForceQuitIconSize: 18
     // estimate: three tiles of panel.sharePickerTileWidth with their gaps inside a sheet's padding (the system screen-sharing picker shows its displays and windows as a grid of thumbnails); no measured value yet, F1 sign-off pending (ADR-0035 D-6, step 7a)
@@ -1087,6 +1095,8 @@ QtObject {
     readonly property int quicksettingsSignInSettleMs: 2000
     // a burst of rfkill events re-reads the radio list once after this quiet time, ms (Wi-Fi and Bluetooth tiles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsRfkillDebounce: 150
+    // the least height of a display, px, where Quick Settings gives a row of its own to a tile that can be reached another way (Wireless Display: Search, Settings): seven rows of cells, the levels with three rows, Now Playing and the battery's line are 791 high, under the menu bar and with quicksettings.edgeMargin above and below; on a smaller one (1366 × 768) such a tile only takes the place left beside Stay Awake [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; ADR-0118]
+    readonly property int quicksettingsRoomyHeight: 860
     // docs/design-system.md 12.12: the glyph inside the 36 disk of a toggle tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsDiskGlyph: 20
 
@@ -2242,6 +2252,8 @@ QtObject {
     readonly property int widgetWeatherHourSymbolSize: 16
     // the location glyph before the place at the foot of the Weather widget when wttr.in found the place from the IP address: as tall as the caption line it stands in (typography.captionSize 11) (UI audit 2026-12-09, 5.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; docs/testing/ui-audit-2026-12-09.md]
     readonly property int widgetWeatherArrowSize: 11
+    // the large System widget lists this many disks under the processor and the memory, the system's first: a computer with a separate home shows both, and the network and the uptime still fit under them [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetSystemDisks: 2
     // the medium Weather widget's list of forecast slots right of the current weather: five rows of wttr.in's three-hour slots fill the tile's inner height (164 less two 16 paddings) at about the body line and a half each (UI audit 2026-12-09, 5.3); the sampler keeps as many [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherHours: 5
     // ADR-0045 OC-14: the weather is fetched again every 30 minutes while a Weather widget is placed and shown [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
@@ -2254,6 +2266,14 @@ QtObject {
     readonly property int widgetWeatherMaxBytes: 1048576
     // estimate: the longest place name Edit Location… takes [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md]
     readonly property int widgetWeatherLocationMaxChars: 100
+    // R-6.19.2: the events of today a large Calendar widget shows under its month: the month keeps rows a finger can hit [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetCalendarEvents: 3
+    // R-6.19.2: the dot of a day that holds an event or a task, px: seen at arm's length beside an 11 px number [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int widgetCalendarDotSize: 4
+    // R-6.19.9: the width of the popovers of a task and of a day, px: three days side by side in French, and the words of a task with its day [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int widgetEditorWidth: 340
+    // R-6.19.9: the tallest list of the popover of a day, px: ten rows of a menu, then it scrolls [ref: docs/cahier-des-charges.md; docs/specs/tasks.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int widgetEditorListHeight: 280
     // Edit Location…'s popover: one field and two buttons on a row, the popover role of docs/design-system.md section 12.10 [ref: docs/decisions/ADR-0045-omarchy-capabilities.md OC-14; docs/specs/widgets.md; docs/design-system.md]
     readonly property int widgetWeatherEditorWidth: 280
     // desktop widgets (docs/design-system.md section 12.18: the Mist panel class, sizes S, M, L; cahier section 6.12): a widgets.json larger than this is refused, bytes, so a broken or hostile file cannot stall the shell [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/widgets.md § Host API]
@@ -4434,6 +4454,8 @@ QtObject {
     readonly property int statsProcessRows: 9
     // the System Stats popover's process list is measured over this many seconds (top's delay), and only while the popover is open [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int statsProcessSeconds: 2
+    // a large System widget reads the disks' space and the uptime once in this many seconds: neither moves faster, and a widget stays on screen all day (P1) [ref: docs/cahier-des-charges.md; docs/specs/widgets.md; ADR-0106]
+    readonly property int statsSpaceSeconds: 60
     // the line of a System Stats graph, px: the stroke of the Grassfield line glyphs (tiling.glyphStroke, files.viewGlyphStroke), so the bar graph reads as one more status glyph at menubar.iconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property real statsGraphStroke: 1.5
     // the full height of a System Stats rate graph (network, disks) is at least this many bytes per second, 100 KB/s: an idle link or disk draws a flat floor instead of magnifying its background noise into peaks [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
@@ -4468,6 +4490,32 @@ QtObject {
     readonly property int windowSetRows: 6
     // R-6.14.9, ADR-0079 section 4: a row of the sets, px: the set's name and its apps under it, two lines of text and their air [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
     readonly property int windowSetRowHeight: 44
+
+    // R-6.19.1: between two readings of the person's calendars, ms (30 minutes): a meeting moved in the morning is right by noon, for two requests an hour [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int agendaRefreshMs: 1800000
+    // R-6.19.2: how long before its hour a meeting can be joined from here, ms (10 minutes) [ref: docs/cahier-des-charges.md; docs/specs/widgets.md]
+    readonly property int agendaJoinMs: 600000
+
+    // R-6.19.10: the events the Feed's card lists; the sentence says how many there are [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayEvents: 2
+    // R-6.19.10: the tasks the Feed's card lists, so that the notifications keep half of a 768 pixel screen [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayTasks: 3
+    // R-6.19.10: the documents opened last that the card and the view list [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayRecent: 2
+    // R-6.19.12: the tasks the view of Search lists, and a model of this computer reads when the person asks [ref: docs/cahier-des-charges.md; docs/specs/day.md; ADR-0116]
+    readonly property int dayTasksInText: 12
+
+    // R-6.18.3: how long a program must use the camera before a profile starts, ms: an app that only looks at the camera (a list of devices, a photo) starts nothing [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int profileCameraOnMs: 3000
+    // R-6.18.3: how long the camera must be free before that profile ends, ms: a call taken up again, or a camera turned off for a moment, stays one meeting [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int profileCameraOffMs: 20000
+
+    // R-6.18.6: between two looks at a new window that Hyprland has not described yet, ms: under the time the eye takes for its opening [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupTurnMs: 120
+    // R-6.18.6: the looks before a new window is left where it opened: about two and a half seconds [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupTries: 20
+    // R-6.18.7: how long a group's desktop stays empty before it goes, ms: an app that closes its first window for another keeps its desktop [ref: docs/cahier-des-charges.md; docs/specs/profiles.md; ADR-0115]
+    readonly property int workGroupEmptyMs: 4000
 
     // Stay Awake's "30 Minutes" choice lasts this long, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
     readonly property int stayAwakeHalfHourMs: 1800000
@@ -4736,6 +4784,31 @@ QtObject {
     readonly property int messagesFieldMaxHeight: 119
     // an unread conversation's mark, px: a short upright line of the horizon's weight at the row's start, one text line tall (never a dot) [ref: docs/cahier-des-charges.md § 6.16 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
     readonly property int messagesUnreadMark: 16
+
+    // Passwords' first width, px: the list beside a password of thirty characters and its two buttons on one line [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowWidth: 860
+    // Passwords' first height, px: about ten passwords in the list [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowHeight: 600
+    // the narrowest Passwords window, px: the list whole and a password's facts with their buttons, in French too; it tiles in half of 1366 x 768 [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowMinWidth: 620
+    // the shortest Passwords window, px: the facts of a password, in French and on two lines each [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsWindowMinHeight: 400
+    // the list's column, px: a site of twenty-five characters on one line [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsSidebarWidth: 260
+    // a password's row, px: its site over its user name, on the 8-pt scale [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsRowHeight: 48
+    // the widest a password's facts get, px: the buttons stay near what they act on [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsDetailMaxWidth: 560
+    // the names of the facts, px: the longest, in French, on one line [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsLabelWidth: Math.round(116 * Appearance.textScale)
+    // a fact's row, px: a push button with 8 px above and under it [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsFactHeight: 40
+    // under this width a fact has its value on a line of its own, px: beside its name and two buttons, twenty characters no longer fit in French [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsFactNarrowWidth: Math.round(500 * Appearance.textScale)
+    // the sheet that says what an import will do, px: a site and a user name beside what happens to them [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsPlanWidth: 520
+    // the list in that sheet, px: five lines of it, then it scrolls [ref: docs/cahier-des-charges.md § 6.20 Mots de passe; docs/design-system.md § 12.1 Window and titlebar; docs/specs/passwords.md § The window]
+    readonly property int passwordsPlanHeight: 216
 
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string mistTintLight: "#E8F1E6"

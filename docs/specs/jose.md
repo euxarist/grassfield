@@ -48,7 +48,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 |---|---|---|---|
 | `typed` | yes | when turned on | when the place that sends it does not show it whole |
 | `given`: selected, or read in a file the person named | yes | when turned on | always, for a service (Q-183) |
-| `picture`, `measures` | yes | never | as `typed` |
+| `picture`, `measures`, `day` (Your Day, ADR-0116) | yes | never | as `typed` |
 | `menus`: the labels of the menus of the app in front | only when Ollama itself listens | never | — |
 | `own`: messages, notifications, memos | only when Ollama itself listens | never (Q-184) | — |
 
@@ -154,7 +154,7 @@ computer.
 
 ## 9. The person's own affairs: Look Through My Things (ADR-0123 D-11; `shell/jose/Affairs.qml`, `Affairs.js`, `affairs.py`)
 Off as shipped, one switch each in Settings > Search > José: memos (`jose.looksIn.memos`), messages (`jose.looksIn.messages`), notifications (`jose.looksIn.notifications`). With one of them on and a model of this computer, the panel has the
-button **Look Through My Things**. There is no calendar: Grassfield has no app for one.
+button **Look Through My Things**. The calendar is not among them: the Agenda (ADR-0113) came with 1.0.0-rc21, and José does not read it yet.
 
 - **Only when the button is pressed.** They are read once. Nothing is indexed ahead, nothing is written, and what was read goes when the panel folds, when it is taken away, or when a switch is turned off.
 - **By words.** The passages that hold the words of the question, or words close to them, show while the person types, newest first between two that are worth the same. Only these go with the question. When none has them, the panel says so and nothing

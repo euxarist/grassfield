@@ -138,6 +138,8 @@ Scope {
             trashOpen: qsTr("Open Trash"), trashOpenWords: [qsTr("trash"), qsTr("bin")],
             showDesktop: qsTr("Show Desktop"), showDesktopWords: [qsTr("desktop"), qsTr("hide all windows")],
             emoji: qsTr("Emoji & Characters"), emojiWords: [qsTr("emoji"), qsTr("smiley"), qsTr("symbol"), qsTr("special characters")],
+            phoneCamera: qsTr("Use My Phone as a Camera"), phoneCameraWords: [qsTr("webcam"), qsTr("phone camera")],
+            phoneScan: qsTr("Scan with My Phone"), phoneScanWords: [qsTr("scanner"), qsTr("scan a document")],
             shortcuts: qsTr("Keyboard Shortcuts"), shortcutsWords: [qsTr("shortcuts"), qsTr("keys")],
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
@@ -163,6 +165,8 @@ Scope {
             keepOn: qsTr("Keep Window on Top"), keepOff: qsTr("Stop Keeping Window on Top"), keepOnWords: [qsTr("keep on top"), qsTr("above the others")],
             miniature: qsTr("Open Live Miniature"), closeMiniatures: qsTr("Close Live Miniatures"), miniatureWords: [qsTr("miniature"), qsTr("floating picture")],
             setFmt: qsTr("Mise en Place: %1"), saveSet: qsTr("Save Mise en Place…"), manageSets: qsTr("Mise en Place…"), setWords: [qsTr("set of apps"), qsTr("workspace")],
+            profileFmt: qsTr("Profile: %1", "the name of a profile, as Work"), profileOff: qsTr("Turn the Profile Off"), profileWords: [qsTr("profile"), qsTr("mode")],
+            sortWindows: qsTr("Sort Windows by Work Group"), undoSort: qsTr("Undo the Window Sort"), sortWords: [qsTr("sort the windows"), qsTr("work groups"), qsTr("tidy up")],
             enterFullscreen: qsTr("Enter Full Screen"), exitFullscreen: qsTr("Exit Full Screen"), fullscreenWords: [qsTr("full screen"), qsTr("fullscreen")],
             stateOn: qsTr("On"), stateOff: qsTr("Off"), stateOnUntil: qsTr("On until %1"),
             wifiTurnOn: qsTr("Turn Wi-Fi On"), wifiTurnOff: qsTr("Turn Wi-Fi Off"), wifiWords: [qsTr("wifi"), qsTr("wireless"), qsTr("network")],
@@ -172,6 +176,8 @@ Scope {
             // still finds the toggle.
             calmName: qsTr("calm"), calmWords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("focus"), qsTr("silence"), qsTr("notifications")],
             cities: qsTr("World Clock"), citiesWords: [qsTr("time in other cities"), qsTr("time zones")], citiesHint: qsTr("Time and weather of your cities (weather from wttr.in)"),
+            wirelessOn: qsTr("Connect a Wireless Display"), wirelessOff: qsTr("Disconnect the Wireless Display"), wirelessWords: [qsTr("television"), qsTr("cast")],
+            wirelessHint: qsTr("Show this computer’s picture on a television"),
             hibernate: qsTr("Hibernate"), hibernateWords: [qsTr("hibernation")],
             trackpadOn: qsTr("Turn Trackpad On"), trackpadOff: qsTr("Turn Trackpad Off"), trackpadWords: [qsTr("trackpad"), qsTr("touchpad")],
             timer: qsTr("New Timer or Reminder"), timerWords: [qsTr("timer"), qsTr("reminder"), qsTr("alarm")], timerHint: qsTr("Or type it here: “timer 10 min”, “reminder 3 pm call Awa”"),
@@ -210,6 +216,7 @@ Scope {
             // and Emoji & Characters (the panel opens at the pointer, over the window Search opened over).
             showDesktop: () => Shortcuts.deliver({target: "windows", fn: "showDesktop", args: []}),
             emoji: () => Shortcuts.deliver({target: "emoji", fn: "toggle", args: []}),
+            phone: use => PhoneCamera.open(use),
             shortcuts: () => Popups.openCentered("shortcuts", {}, root.screenName),
             volumeKey: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []})
         };
@@ -265,10 +272,12 @@ Scope {
         };
         const stateTools = {
             canHibernate: Power.canHibernate,
+            wireless: WirelessDisplay.busy ? WirelessDisplay.name : "",
             trackpad: {present: Touchpad.present, off: Touchpad.off}
         };
         const actTools = {
             cities: () => Shortcuts.deliver({target: "menubar", fn: "open", args: ["worldclock", root.screenName]}),
+            wireless: on => on ? WirelessDisplay.openOn(root.screenName) : WirelessDisplay.disconnectNow(),
             hibernate: () => Power.hibernateNow(),
             trackpad: off => Touchpad.setOff(off),
             timer: () => Countdowns.openField(root.screenName)
@@ -284,6 +293,14 @@ Scope {
                 openSet: id => WindowSets.open(id),
                 saveSet: () => Popups.openCentered("windowsetsave", {}, root.screenName),
                 manageSets: () => Popups.openCentered("windowsets", {}, root.screenName)
+            }, refuses))
+            .concat(Builtin.profileCommands(t, {
+                profiles: Profiles.list.map(p => ({id: p.id, name: ProfileRules.nameOf(p), glyph: ProfileRules.symbolOf(p), on: p.id === Profiles.applied})),
+                canUndoSort: WorkGroups.canUndo
+            }, {
+                profile: id => Profiles.pick(id),
+                sortWindows: () => WorkGroups.sort(),
+                undoSort: () => WorkGroups.undo()
             }, refuses))
             .concat(Builtin.toggleCommands(t, stateToggles, actToggles, refuses));
     }

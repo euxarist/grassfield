@@ -1,0 +1,610 @@
+<!doctype html>
+<!--
+  The page grassfield-phone-camera serves to a phone (ADR-0119; docs/specs/phone-camera.md, "The page"): its camera, or the pages of a document,
+  for the computer that shows the code. One file, nothing from anywhere else: the word of each answer is on the style and the script
+  (Content-Security-Policy), and no element has a style or a script of its own.
+  The colours are the tokens of the same name (ui/tokens/tokens.json; tests/unit/phone-camera/tst_system.cpp compares them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Grassfield</title>
+<style nonce="NONCE">
+:root {
+  --window-background: #FBFCFA;
+  --group-fill: #F3F6F2;
+  --text: #1D1B18;
+  --window-text-secondary: #55645B;
+  --accent: #27723F;
+  --accent-text: #FFFFFF;
+  --accent-line: #27723F;
+  --danger: #6E150F;
+  --edge: #55645B;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --window-background: #1F2722;
+    --group-fill: #28322C;
+    --text: #F8F5F0;
+    --window-text-secondary: #A3B0A7;
+    --accent: #52AE71;
+    --accent-text: #06240F;
+    --accent-line: #8FCB9B;
+    --danger: #FFE0DC;
+    --edge: #A3B0A7;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--window-background);
+  color: var(--text);
+  font: 400 1.0625rem/1.45 system-ui, sans-serif;
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--accent-line); }
+h1 { margin: 0; font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+p { margin: 0; }
+.quiet { color: var(--window-text-secondary); }
+.problem { color: var(--danger); font-weight: 600; }
+button, .button {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 56px; padding: 8px 20px;
+  border: 2px solid transparent; border-radius: 12px;
+  background: var(--group-fill); color: var(--text);
+  border-color: var(--edge);
+  font: inherit; font-weight: 600; text-align: center; cursor: pointer;
+  touch-action: manipulation;
+}
+button.first, .button.first { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+button:disabled { opacity: .5; cursor: default; }
+header button { min-height: 44px; padding: 4px 14px; font-size: 1rem; flex: none; }
+:focus-visible, input:focus-visible + .button { outline: 3px solid var(--accent-line); outline-offset: 3px; }
+.uses { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* What is chosen has a mark and a line, not a colour alone. */
+.uses button { flex-direction: column; background: transparent; border-color: transparent; }
+.uses button::after { content: ""; width: 48px; height: 3px; margin-top: 6px; border-radius: 2px; background: transparent; }
+.uses button[aria-pressed="true"]::before { content: none; }
+.uses button[aria-pressed="true"] { background: var(--group-fill); }
+.uses button[aria-pressed="true"]::after { background: var(--accent-line); }
+section { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.view { position: relative; flex: 1; min-height: 40vh; border-radius: 12px; overflow: hidden; background: #000000; display: flex; align-items: center; justify-content: center; }
+video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
+video.front { transform: scaleX(-1); }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
+li { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: var(--group-fill); }
+li img, li .file { width: 100%; height: 112px; object-fit: contain; border-radius: 6px; }
+li .file { display: flex; align-items: center; justify-content: center; font-weight: 600; }
+li button { min-height: 44px; padding: 4px 8px; font-size: 1rem; }
+progress { width: 100%; height: 6px; accent-color: var(--accent-line); }
+@media (orientation: landscape) and (max-height: 560px) {
+  body { padding-top: max(8px, env(safe-area-inset-top)); }
+  header { padding-bottom: 6px; }
+  main { padding-top: 8px; gap: 8px; }
+  .uses button { min-height: 44px; padding: 2px 12px; }
+  #camera { display: grid; grid-template-columns: 1fr minmax(200px, 34%); gap: 16px; }
+  #camera .view { min-height: 0; }
+  #camera .row { grid-auto-flow: row; }
+  #tip { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="heading">Grassfield</h1>
+  <button id="leave" type="button" hidden data-t="leave"></button>
+</header>
+<main>
+  <p id="word" role="status" aria-live="polite"></p>
+  <nav class="uses" id="uses" hidden>
+    <button type="button" id="use-camera" aria-pressed="false" data-t="camera"></button>
+    <button type="button" id="use-documents" aria-pressed="false" data-t="documents"></button>
+  </nav>
+  <section id="camera" hidden>
+    <div class="view"><video id="video" muted playsinline autoplay></video></div>
+    <p class="quiet" id="tip" data-t="tip"></p>
+    <div class="row">
+      <button type="button" class="first" id="start" data-t="start"></button>
+      <button type="button" id="turn" data-t="turn" disabled></button>
+    </div>
+  </section>
+  <section id="documents" hidden>
+    <div class="stack">
+      <div><input type="file" id="take" accept="image/*" capture="environment"><label class="button first" for="take" data-t="take"></label></div>
+      <div><input type="file" id="choose" accept="image/*,application/pdf" multiple><label class="button" for="choose" data-t="choose"></label></div>
+      <p class="quiet" data-t="straighten"></p>
+    </div>
+    <ol id="pages"></ol>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <div class="stack" id="send" hidden>
+      <button type="button" class="first" id="send-pdf" data-t="sendPdf"></button>
+      <button type="button" id="send-pictures" data-t="sendPictures"></button>
+    </div>
+  </section>
+</main>
+<script nonce="NONCE">
+"use strict";
+const texts = {
+  en: {
+    heading: "Phone camera", connected: "Connected to “%1”", joining: "Connecting to the computer…", leave: "Disconnect",
+    camera: "Camera", documents: "Documents", video: "What this phone sends",
+    start: "Start Camera", stop: "Stop Camera", turn: "Switch Camera", tip: "Turn the phone on its side to fill the picture.",
+    idle: "Nothing is sent until you start.", live: "This picture goes to “%1”. Keep this page open.",
+    asking: "Allow the camera for this page.", refused: "The camera was refused. Allow it for this page in the browser’s settings, then try again.",
+    none: "This browser does not give its camera to this page.", nowhere: "“%1” cannot show this camera now. Its screen says why.", busy: "The camera did not start. Close the app that uses it, then try again.",
+    take: "Take a Photo", choose: "Choose Photos or Files", straighten: "To straighten a page, scan it with your phone’s own scanner, then choose its file here.",
+    page: "Page %1", remove: "Remove", removePage: "Remove page %1", sendPdf: "Send as One PDF", send: "Send", sendPictures: "Send as Pictures",
+    add: "Add the pages, then send them.", ready: "Ready to send: %1", reading: "Reading the photo…", unread: "“%1” could not be read.", many: "A document has %1 pages at most.",
+    sending: "Sending page %1 of %2…", making: "The computer is making the document…", sent: "Sent. It is in Downloads on “%1”.",
+    unsent: "It was not sent. Try again.", full: "The computer could not save it. Its disk may be full.",
+    used: "Another phone already uses this code. Ask the computer for a new one.", over: "The computer no longer listens. Ask it for a new code.",
+    left: "Disconnected. You can close this page."
+  },
+  fr: {
+    heading: "Caméra du téléphone", connected: "Relié à « %1 »", joining: "Connexion à l’ordinateur…", leave: "Déconnecter",
+    camera: "Caméra", documents: "Documents", video: "Ce que ce téléphone envoie",
+    start: "Démarrer la caméra", stop: "Arrêter la caméra", turn: "Changer de caméra", tip: "Tournez le téléphone sur le côté pour remplir l’image.",
+    idle: "Rien n’est envoyé avant que vous démarriez.", live: "Cette image va à « %1 ». Gardez cette page ouverte.",
+    asking: "Autorisez la caméra pour cette page.", refused: "La caméra a été refusée. Autorisez-la pour cette page dans les réglages du navigateur, puis réessayez.",
+    none: "Ce navigateur ne donne pas sa caméra à cette page.", nowhere: "« %1 » ne peut pas montrer cette caméra pour le moment. Son écran dit pourquoi.", busy: "La caméra n’a pas démarré. Fermez l’app qui l’utilise, puis réessayez.",
+    take: "Prendre une photo", choose: "Choisir des photos ou des fichiers", straighten: "Pour redresser une page, numérisez-la avec l’outil de votre téléphone, puis choisissez son fichier ici.",
+    page: "Page %1", remove: "Retirer", removePage: "Retirer la page %1", sendPdf: "Envoyer en un PDF", send: "Envoyer", sendPictures: "Envoyer en images",
+    add: "Ajoutez les pages, puis envoyez-les.", ready: "Prêt à envoyer : %1", reading: "Lecture de la photo…", unread: "« %1 » n’a pas pu être lu.", many: "Un document a %1 pages au plus.",
+    sending: "Envoi de la page %1 sur %2…", making: "L’ordinateur prépare le document…", sent: "Envoyé. Il est dans Téléchargements sur « %1 ».",
+    unsent: "L’envoi n’a pas abouti. Réessayez.", full: "L’ordinateur n’a pas pu l’enregistrer. Son disque est peut-être plein.",
+    used: "Un autre téléphone utilise déjà ce code. Demandez-en un nouveau à l’ordinateur.", over: "L’ordinateur n’écoute plus. Demandez-lui un nouveau code.",
+    left: "Déconnecté. Vous pouvez fermer cette page."
+  }
+};
+const language = (navigator.languages || [navigator.language || "en"]).map(l => l.slice(0, 2).toLowerCase()).find(l => l in texts) || "en";
+const say = (key, ...values) => values.reduce((text, value, i) => text.replace("%" + (i + 1), () => value), texts[language][key]);
+const $ = id => document.getElementById(id);
+const pagesMost = 50;
+const sideMost = 3508; // A4 at 300 points an inch
+
+document.documentElement.lang = language;
+for (const e of document.querySelectorAll("[data-t]"))
+  e.textContent = say(e.dataset.t);
+document.title = say("heading");
+$("heading").textContent = say("heading");
+$("video").setAttribute("aria-label", say("video"));
+
+function word(text, problem = false) {
+  $("word").textContent = text;
+  $("word").className = problem ? "problem" : "";
+}
+
+// ---- the computer ----
+
+const base = location.pathname.replace(/\/$/, "");
+const place = "session" + base;
+let session = "";
+let computer = "";
+let ended = false;
+
+function ask(what, body, headers) {
+  return fetch(base + "/" + what, {
+    method: "POST", body, cache: "no-store", credentials: "omit", redirect: "error",
+    headers: Object.assign(session ? {"X-Session": session} : {}, headers)
+  });
+}
+
+// The session is over: the page says why, and does nothing more.
+function finish(why) {
+  if (ended)
+    return;
+  ended = true;
+  stopCamera(false);
+  sessionStorage.removeItem(place);
+  for (const id of ["uses", "camera", "documents", "leave"])
+    $(id).hidden = true;
+  word(say(why), why !== "left");
+}
+
+async function join() {
+  word(say("joining"));
+  session = sessionStorage.getItem(place) || "";
+  let answer = null;
+  try {
+    answer = await ask("join");
+  } catch (e) {
+    finish("over");
+    return;
+  }
+  if (!answer.ok) {
+    finish(answer.status === 409 ? "used" : "over");
+    return;
+  }
+  const told = await answer.json();
+  session = told.session;
+  computer = told.computer;
+  sessionStorage.setItem(place, session);
+  $("heading").textContent = say("connected", computer);
+  $("uses").hidden = $("leave").hidden = false;
+  use(told.use === "documents" ? "documents" : "camera");
+  setInterval(here, 10000);
+}
+
+// It is still there, and so is the computer. Two answers in a row are missing before that is believed: a phone changes its antenna.
+let silent = 0;
+async function here() {
+  if (ended || document.hidden)
+    return;
+  try {
+    const answer = await ask("here");
+    silent = answer.ok ? 0 : 2;
+  } catch (e) {
+    silent++;
+  }
+  if (silent >= 2)
+    finish("over");
+}
+
+function use(which) {
+  if (which !== "camera")
+    stopCamera(true);
+  $("camera").hidden = which !== "camera";
+  $("documents").hidden = which !== "documents";
+  $("use-camera").setAttribute("aria-pressed", which === "camera");
+  $("use-documents").setAttribute("aria-pressed", which === "documents");
+  if (which === "camera")
+    word(say("idle"));
+  else
+    drawPages();
+}
+
+// ---- the camera ----
+
+let stream = null;
+let facing = "environment";
+let flying = 0;
+let sequence = Date.now() % 1000000000;
+let missed = 0;
+let awake = null;
+let run = 0;
+// Lighter, then smaller while the network does not follow: pictures of the camera find two on their way. A camera that is slow by itself, in the
+// dark, is not that. Back after a while.
+const levels = [[1280, 720, .75], [1280, 720, .55], [960, 540, .6], [640, 360, .6]];
+let level = 0;
+let counted = 0;
+let skipped = 0;
+let since = 0;
+let good = 0;
+const canvas = document.createElement("canvas");
+const ink = canvas.getContext("2d", {alpha: false});
+
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    word(say("none"), true);
+    return;
+  }
+  const mine = ++run;
+  $("start").disabled = $("turn").disabled = true;
+  word(say("asking"));
+  release();
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({
+      audio: false, video: {facingMode: {ideal: facing}, width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 30}}
+    });
+    if (mine !== run) {
+      got.getTracks().forEach(track => track.stop());
+      return;
+    }
+    stream = got;
+  } catch (e) {
+    if (mine !== run)
+      return;
+    stopCamera(true);
+    word(say(e.name === "NotAllowedError" ? "refused" : e.name === "NotFoundError" ? "none" : "busy"), true);
+    return;
+  }
+  const track = stream.getVideoTracks()[0];
+  track.addEventListener("ended", () => { if (mine === run) stopCamera(true); });
+  const seen = track.getSettings().facingMode;
+  $("video").classList.toggle("front", (seen || facing) === "user");
+  $("video").srcObject = stream;
+  $("video").play().catch(() => {});
+  $("start").textContent = say("stop");
+  $("start").classList.remove("first");
+  $("start").disabled = $("turn").disabled = false;
+  word(say("live", computer));
+  missed = 0;
+  since = performance.now();
+  counted = skipped = good = 0;
+  stayAwake();
+  next(mine);
+}
+
+function release() {
+  if (stream)
+    stream.getTracks().forEach(track => track.stop());
+  stream = null;
+  $("video").srcObject = null;
+}
+
+function stopCamera(tell) {
+  const was = stream !== null;
+  run++;
+  release();
+  $("start").textContent = say("start");
+  $("start").classList.add("first");
+  $("start").disabled = false;
+  $("turn").disabled = true;
+  if (awake) {
+    awake.release().catch(() => {});
+    awake = null;
+  }
+  if (was && tell && !ended) {
+    word(say("idle"));
+    ask("rest", undefined, {"X-Sequence": String(++sequence)}).catch(() => {});
+  }
+}
+
+async function stayAwake() {
+  if (!navigator.wakeLock || awake || document.hidden)
+    return;
+  try {
+    awake = await navigator.wakeLock.request("screen");
+    awake.addEventListener("release", () => { awake = null; });
+  } catch (e) {
+    awake = null;
+  }
+}
+
+function next(mine) {
+  if (mine !== run || !stream)
+    return;
+  const video = $("video");
+  const again = () => { shoot(mine); next(mine); };
+  if (video.requestVideoFrameCallback)
+    video.requestVideoFrameCallback(again);
+  else
+    setTimeout(again, 40);
+}
+
+// One picture: two at most are on their way, and one that finds no place is not taken, so that nothing is ever late in a queue.
+let shot = 0;
+function shoot(mine) {
+  const video = $("video");
+  const now = performance.now();
+  if (mine !== run || !video.videoWidth || now - shot < 30 || document.hidden)
+    return;
+  if (flying >= 2) {
+    skipped++;
+    return;
+  }
+  shot = now;
+  const [width, height, quality] = levels[level];
+  const scale = Math.min(1, width / video.videoWidth, height / video.videoHeight);
+  const w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  ink.drawImage(video, 0, 0, w, h);
+  flying++;
+  canvas.toBlob(blob => send(blob, mine), "image/jpeg", quality);
+}
+
+async function send(blob, mine) {
+  try {
+    if (blob && mine === run) {
+      const answer = await ask("frame", blob, {"Content-Type": "image/jpeg", "X-Sequence": String(++sequence)});
+      if (answer.status === 404)
+        finish("over");
+      else if (answer.status === 503) {
+        stopCamera(true);
+        word(say("nowhere", computer), true);
+      } else if (answer.ok) {
+        missed = 0;
+        counted++;
+      }
+    }
+  } catch (e) {
+    if (mine === run && ++missed >= 20)
+      finish("over");
+    else
+      await new Promise(done => setTimeout(done, 250));
+  } finally {
+    flying--;
+  }
+  const spent = performance.now() - since;
+  if (spent > 2000) {
+    const pace = counted * 1000 / spent;
+    if (pace < 16 && skipped * 2 > counted && level < levels.length - 1) {
+      level++;
+      good = 0;
+    } else if (skipped * 10 < counted && level > 0 && ++good >= 5) {
+      level--;
+      good = 0;
+    }
+    since = performance.now();
+    counted = skipped = 0;
+  }
+}
+
+$("start").addEventListener("click", () => { if (stream) stopCamera(true); else startCamera(); });
+$("turn").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden)
+    return;
+  since = performance.now();
+  counted = skipped = 0;
+  if (stream)
+    stayAwake();
+  here();
+});
+window.addEventListener("pagehide", () => {
+  if (stream && !ended)
+    fetch(base + "/rest", {method: "POST", keepalive: true, headers: {"X-Session": session, "X-Sequence": String(++sequence)}}).catch(() => {});
+});
+
+// ---- the documents ----
+
+let pages = []; // [{blob, pdf, address}]
+let sending = false;
+
+function drawPages() {
+  const list = $("pages");
+  list.replaceChildren(...pages.map((page, i) => {
+    const item = document.createElement("li");
+    let face;
+    if (page.pdf) {
+      face = document.createElement("span");
+      face.className = "file";
+      face.textContent = "PDF";
+    } else {
+      face = document.createElement("img");
+      face.src = page.address;
+      face.alt = say("page", i + 1);
+    }
+    const away = document.createElement("button");
+    away.type = "button";
+    away.textContent = say("remove");
+    away.setAttribute("aria-label", say("removePage", i + 1));
+    away.disabled = sending;
+    away.addEventListener("click", () => {
+      forget([page]);
+      pages = pages.filter(p => p !== page);
+      drawPages();
+      const left = list.querySelectorAll("button");
+      (left[Math.min(i, left.length - 1)] || $("choose")).focus();
+    });
+    item.append(face, away);
+    return item;
+  }));
+  $("send").hidden = pages.length === 0 || sending;
+  $("send-pdf").textContent = say(pages.some(p => !p.pdf) ? "sendPdf" : "send");
+  $("send-pictures").hidden = !pages.some(p => !p.pdf);
+  $("take").disabled = $("choose").disabled = sending;
+  if (!sending)
+    word(pages.length === 0 ? say("add") : say("ready", pages.length));
+}
+
+function forget(list) {
+  list.forEach(page => { if (page.address) URL.revokeObjectURL(page.address); });
+}
+
+// The photo upright, at a size a document needs, as a JPEG: what the phone wrote in the file beside the picture (where it was taken) stays here.
+async function picture(file) {
+  const address = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = address;
+    await image.decode();
+    const scale = Math.min(1, sideMost / Math.max(image.naturalWidth, image.naturalHeight));
+    const sheet = document.createElement("canvas");
+    sheet.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    sheet.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const pen = sheet.getContext("2d", {alpha: false});
+    pen.fillStyle = "white";
+    pen.fillRect(0, 0, sheet.width, sheet.height);
+    pen.drawImage(image, 0, 0, sheet.width, sheet.height);
+    const blob = await new Promise(done => sheet.toBlob(done, "image/jpeg", .9));
+    sheet.width = sheet.height = 0;
+    if (!blob)
+      throw new Error("no picture");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(address);
+  }
+}
+
+async function add(input) {
+  const files = Array.from(input.files);
+  input.value = "";
+  let problem = "";
+  for (const file of files) {
+    if (pages.length >= pagesMost) {
+      problem = say("many", pagesMost);
+      break;
+    }
+    word(say("reading"));
+    try {
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+        pages.push({blob: file, pdf: true, address: ""});
+      } else {
+        const blob = await picture(file);
+        pages.push({blob, pdf: false, address: URL.createObjectURL(blob)});
+      }
+    } catch (e) {
+      problem = say("unread", file.name.slice(0, 60));
+    }
+  }
+  drawPages();
+  if (problem)
+    word(problem, true);
+}
+$("take").addEventListener("change", e => add(e.target));
+$("choose").addEventListener("change", e => add(e.target));
+
+async function sendDocument(as) {
+  if (sending || pages.length === 0)
+    return;
+  sending = true;
+  drawPages();
+  $("progress").hidden = false;
+  $("progress").value = 0;
+  let problem = "unsent";
+  try {
+    // What an attempt before this one left there.
+    let answer = await ask("clear");
+    for (let i = 0; answer.ok && i < pages.length; i++) {
+      word(say("sending", i + 1, pages.length));
+      answer = await ask("page", pages[i].blob, {"Content-Type": pages[i].pdf ? "application/pdf" : "image/jpeg"});
+      $("progress").value = (i + 1) / (pages.length + 1);
+    }
+    if (answer.ok) {
+      word(say("making"));
+      answer = await ask("finish", as);
+    }
+    if (answer.status === 404)
+      problem = "over";
+    else if (answer.status === 507)
+      problem = "full";
+    else if (answer.ok)
+      problem = "";
+  } catch (e) {
+    problem = "unsent";
+  }
+  sending = false;
+  $("progress").hidden = true;
+  if (problem === "over") {
+    finish("over");
+    return;
+  }
+  if (problem === "") {
+    forget(pages);
+    pages = [];
+  }
+  drawPages();
+  word(problem === "" ? say("sent", computer) : say(problem), problem !== "");
+}
+$("send-pdf").addEventListener("click", () => sendDocument("pdf"));
+$("send-pictures").addEventListener("click", () => sendDocument("pictures"));
+
+$("use-camera").addEventListener("click", () => { if (!sending) use("camera"); });
+$("use-documents").addEventListener("click", () => use("documents"));
+$("leave").addEventListener("click", async () => {
+  stopCamera(false);
+  try {
+    await ask("leave");
+  } catch (e) {}
+  finish("left");
+});
+join();
+</script>
+</body>
+</html>

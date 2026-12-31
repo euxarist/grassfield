@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
-Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171 and Q-173, and the last corrections of the usage audit and of its security review.
+What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174, and the last corrections of the usage audit and of its security review.
 
 - **Closing the lid is yours to choose.** Settings › Battery › When the lid is closed: sleep, or stay on, on battery and on the power adapter apart. The screen locks in every case, unless an external
   display is connected. Until you choose, the computer does what it did, and the page says what that is (Q-170, R-6.14.13).
@@ -14,9 +14,37 @@ Three things the owner asked for the 1.0, exceptions to "no new feature" (Q-163)
   while Connect is on, and keeps no list of calls. Codes with `*` and `#` are typed on the phone (Q-171, ADR-0112).
 - **How fast the battery charges**, in watts: "Charging: 45 W" in the battery's menu, and on the Charging row of Settings › Battery. It is the power that goes into the battery, not the charger's; a battery
   that does not say it shows nothing (Q-173, R-6.14.14).
+- **Profiles.** Work, Development, Meeting and Personal, and your own: each changes Calm, the appearance, the wallpaper, the Dock and more at once, and gives everything back at its end. From Quick
+  Settings, Search or Settings › Profiles; or by itself, at hours, on a network, with the camera or during a meeting, once you ask for it (R-6.18.1, ADR-0115).
+- **Windows by work group.** Development, administration, communication, research, creation and leisure have each their desktop: a new window goes to its own, or Search sorts them all, once, and undoes it.
+  Off at first; Settings › Windows says and changes the group of an app (R-6.18.6, ADR-0115).
+- **Agenda**, the events of your calendars: add Google, iCloud, Nextcloud, Outlook, another server, an address or a file in Settings › Agenda, and choose the calendars to show. They are read every half hour and never
+  changed; the passwords are in the Vault. Nothing runs until you add one (Q-174, R-6.19.1 to R-6.19.8, ADR-0113).
+- **Tasks.** A widget for the desktop and the Feed, to tick, add and change them; in Search, "task call Ewa tomorrow". They stay on this computer (Q-174, R-6.19.9).
+- **Widgets you can use.** The Calendar shows the busy days and opens one on a click, with its events and its tasks; its large size goes to the other months and lists what is left of today, with Join when a
+  meeting starts. Battery turns Low Power Mode on and off; Weather passes from the hours to the next days; System has a large size, with the disks (Q-174, R-6.19.9).
+- **Your Day**, at the top of the Feed: what goes on, what comes next, the tasks that press and the weather if you show it, in a few sentences made on this computer. A notification can say it in the
+  morning, and one comes ten minutes before an event; Settings › Notifications changes both. With a model on this computer, Search sums it up when you ask (Q-174, R-6.19.10 to R-6.19.13, ADR-0116).
+- **Passwords**, an app for the passwords that Sanaga keeps in the Vault, and those of the network places: search, add, change, delete, a generator, which ones are easy to guess or used for several sites, and CSV files of
+  Chrome, Firefox or Bitwarden in and out. Before a password shows, is copied, changed or exported, you confirm that it is you. No network (Q-174, R-6.20.1 to R-6.20.9, ADR-0114).
+- **Your passwords on your other devices**, without a server or an account: Passwords can keep those of your websites in an encrypted KeePass file too, in a folder that Nextcloud, Syncthing or a drive already carries. Another
+  computer with Grassfield reads it, and so do KeePassXC, KeePassDX on Android, KeePassium and Strongbox on an iPhone. Changes go both ways, what was replaced stays in the file's history, and what other apps put in the file stays
+  there. Off at first: More › Between Devices… (Q-174, R-6.20.7, ADR-0120).
+- **Passkeys** in Chromium, Firefox and the browsers made from them, without an extension. Your computer keeps them in the Vault. For each new passkey and each sign-in, an alert says which site and which
+  account, and you prove that it's you with your password or your fingerprint. Off until you turn it on, in Passwords, where you also see them and remove one. Keep another way to sign in to each site; a security key or your phone still work beside it (Q-174, R-6.21.1 to R-6.21.10, ADR-0117).
+- **At rest, a slow computer rests.** With widgets on the desktop, the menu bar and the widgets could draw each other again without end, with nothing to draw. Now a widget is drawn when its figure changes, and nothing else is (Q-164, ADR-0006).
+- **Files**: an item with a "$" in its name goes whole to LocalSend. Settings › Connect says how files go to an iPhone or to a computer of any system.
+- **Wireless Display.** Show this computer's picture on a television that speaks Google Cast: as one more display, or the same picture. From Settings › Displays, Search ("Connect a Wireless Display") or Quick
+  Settings; it needs one more piece of software, which Settings installs from Grassfield's package repository. A television that speaks AirPlay alone needs `doubletake` too, which Grassfield does not provide. Nothing
+  searches your network until you open it, and everything goes back when you disconnect. The picture comes a moment late: right for a film or slides, not for a game. With Google Cast, all the sound of the computer goes to the
+  television too (Q-174, R-6.23.1 to R-6.23.9, ADR-0118).
+- **Your phone as a camera, and as a scanner.** Search "Use My Phone as a Camera" or "Scan with My Phone", or Settings › Connect: scan the code with any phone, iPhone included, and its browser becomes this computer's camera, or sends the pages of a
+  document, which arrive in Downloads as one PDF or as pictures. Nothing to install on the phone, nothing leaves your network, and nothing listens the rest of the time; Connect is turned on for the firewall to let the phone in. For browsers and
+  video calls to see the camera, one module is installed once: the panel gives the command (Q-174, R-6.24.1 to R-6.24.9, ADR-0119).
 - **Terminal, by the keyboard**: open or copy a link that is on the screen, and move or close a tab, from the File menu or
   the command palette. Find takes accented words in capitals and small letters alike (UT-08, UT-09).
 - **Connect** tells two devices of the same name apart, everywhere they are named (UC-10). A no to a pairing asked from the computer stands, in whatever order the phone's answer comes.
+  On a computer that is busy starting, Settings › Connect no longer shows an error in the place of the computer's name, and an address added then no longer takes the place of the others.
 - **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
 - **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
   over them.

@@ -69,7 +69,7 @@ ShellRoot {
         }
     }
 
-    function named(name: string): Item {
+    function named(name: string): var {
         const items = [root.panel];
         while (items.length > 0) {
             const item = items.pop();
@@ -108,7 +108,7 @@ ShellRoot {
         return {key: app, nid: -1, appName: app, appIcon: "", desktop: "", summary: summary, body: body, time: Date.now(), urgency: 1, transient: false, resident: false, actions: [], restored: false, origin: "", replyTo: ""};
     }
 
-    Component.onCompleted: when("the settings", () => Settings.ready !== false, asShipped)
+    Component.onCompleted: when("the settings", () => Settings.loaded, asShipped)
 
     function asShipped(): void {
         Connect.devices = [{id: "pixel", name: "Pixel", kind: "phone", reachable: true, battery: -1, charging: false, can: ["messages"]}, {id: "tablet", name: "Tablet", kind: "tablet", reachable: true, battery: -1, charging: false, can: ["files"]}];
