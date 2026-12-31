@@ -73,7 +73,7 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
   Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
   et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant.
-- **Interroger José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. Sans rien de
+- **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné. Sans rien de
   sélectionné, il reçoit le mémo entier dans les Mémos, ce qu'a répondu la dernière commande dans le Terminal, et le fichier ouvert dans la Visionneuse. Son panneau dit ce qu'il a reçu, et rien ne part avant votre question.
   Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte qu'il reçoit quand les Mémos ou Messages sont devant ne va qu'à un modèle de cet ordinateur, et cela reste vrai
   quand il revoit ce même texte au-dessus d'une autre app. **Ce qu'il ne peut pas savoir** : où un texte a été sélectionné. Si vous en sélectionnez un dans les Mémos ou dans Messages, puis ouvrez José pour la première
@@ -88,7 +88,7 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   jusqu'à ce que vous choisissiez Nouvelle conversation ou que votre session se termine, même une fois l'interrupteur éteint.
 - **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.
 - **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit.
-  Où cet outil envoie ce qu'il entend est écrit dans ses propres règles. Quand le panneau de José se ferme avant que les mots n'y soient, il est
+  Où cet outil envoie ce qu'il entend est écrit dans ses propres règles. Quand le panneau de José se ferme avant que les mots n'y soient, ou que vous appuyez sur Échap pendant qu'ils s'écrivent, il est
   demandé à cet outil de les abandonner. Voxtype et Hex savent le faire ; un autre peut encore les écrire là où se trouve alors le clavier.
 - **Notifications** : les 200 dernières, sept jours au plus, avec leur texte. Le texte des notifications venues de votre téléphone n'est
   jamais écrit : seulement l'app, le nom du téléphone et l'heure. Réglages > Notifications permet un jour, ou rien du tout.

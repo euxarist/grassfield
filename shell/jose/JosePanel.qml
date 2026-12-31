@@ -30,10 +30,15 @@ FocusScope {
     Accessible.role: Accessible.Window
     Accessible.name: qsTr("José", "the name of the system's AI")
 
-    // Esc closes the microphone or stops an answer, written or read aloud, first, then folds.
-    Keys.onEscapePressed: {
+    // Esc closes the microphone or stops an answer, written or read aloud, first, then folds. While the dictation tool writes, it gives the words up, and the panel stays until the
+    // tool has ended: folded, the words would go to the window behind.
+    Keys.onEscapePressed: root.escaped()
+
+    function escaped(): void {
         if (Jose.voice.phase === "listening")
             Jose.voice.stop();
+        else if (Jose.voice.phase === "writing")
+            Jose.voice.cancel();
         else if (Jose.waiting)
             Jose.stop();
         else if (Jose.speaking)

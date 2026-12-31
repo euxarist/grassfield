@@ -114,6 +114,9 @@ ShellRoot {
         Jose.release();
         check("a tap leaves it open", Jose.open);
         when("the selected text", () => Jose.given !== null, () => {
+            // No window here, so no app: it may be a memo or a message, and goes to this computer alone until its app is known.
+            check("of an app that is not known, it stays here: " + Jose.given.kind, Jose.given.kind === "own");
+            Jose.frontAppId = "org.mozilla.firefox";
             check("it stands beside the question: " + JSON.stringify(Jose.given), Jose.given.text === root.poem && Jose.given.words === 10 && Jose.given.kind === "given" && Jose.offered === null);
             check("with its words in the panel", named("joseGiven").visible);
             named("joseField").erasedEmpty();
@@ -183,9 +186,42 @@ ShellRoot {
                 after(Tokens.searchDictationRestMs + 50, () => {
                     panel.enter();
                     check("the person's own does", Jose.last !== asked && Jose.last.asked === "What is a lake");
-                    when("its answer", () => Jose.last.state !== "waiting", locked);
+                    when("its answer", () => Jose.last.state !== "waiting", givenUp);
                 });
             });
+        });
+    }
+
+    // Escape while the tool writes: the words are given up, and the panel stays until the tool has ended, or they would go to the window behind.
+    function givenUp(): void {
+        escaping(false, () => shell("mkdir -p \"$XDG_RUNTIME_DIR/voxtype\" && echo transcribing >\"$XDG_RUNTIME_DIR/voxtype/state\"", () => escaping(true, locked)));
+    }
+
+    // `busy`: it says that it gives up, and its own file says that it is still at it.
+    function escaping(busy: bool, then: var): void {
+        Jose.press();
+        when("the microphone", () => Jose.voice.phase === "listening", () => {
+            Jose.release();
+            check("it writes", Jose.voice.phase === "writing");
+            panel.escaped();
+            check("Escape does not fold the panel then", Jose.open && Jose.voice.phase === "writing");
+            if (!busy) {
+                escaped(then);
+                return;
+            }
+            after(900, () => {
+                panel.escaped();
+                check("nor before the tool has ended: " + Jose.voice.phase, Jose.open && Jose.voice.phase === "writing");
+                shell("echo idle >\"$XDG_RUNTIME_DIR/voxtype/state\"", () => escaped(then));
+            });
+        });
+    }
+
+    function escaped(then: var): void {
+        when("the end of the tool", () => Jose.voice.phase === "", () => {
+            panel.escaped();
+            check("the next one does", !Jose.open);
+            then();
         });
     }
 
@@ -209,6 +245,21 @@ ShellRoot {
             Jose.readSelected("org.keepassxc.KeePassXC", false);
             after(400, () => {
                 check("nothing is read there, and it is said: " + Jose.note, Jose.open && Jose.given === null && Jose.offered === null && Jose.note === "This app holds passwords: the text selected in it is not read.");
+                // A text that came before its app was known: let go when that app holds passwords; and folded meanwhile, it is not that of the next app.
+                const early = {kind: "own", from: "", text: "tr0ub4dor", name: "Selected text", words: 1, start: "tr0ub4dor"};
+                Popups.close();
+                Jose.show();
+                Jose.given = early;
+                Jose.frontAppId = "org.keepassxc.KeePassXC";
+                check("what came too early is let go: " + Jose.note, Jose.given === null && Jose.note.startsWith("This app holds passwords"));
+                Popups.close();
+                Jose.show();
+                Jose.given = early;
+                Popups.close();
+                Jose.show();
+                Jose.frontAppId = "org.mozilla.firefox";
+                check("nor does it become a text of the next app: " + JSON.stringify(Jose.given), Jose.given !== null && Jose.given.kind === "own");
+                Jose.given = null;
                 // Over a menu no window is active: the app is known a moment later, and the text is left there.
                 Popups.close();
                 Jose.note = "";
@@ -233,9 +284,12 @@ ShellRoot {
         Jose.press();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             Popups.close();
-            check("folding the panel closes the microphone, and nothing is to be written", Jose.voice.phase === "");
+            check("folding the panel closes the microphone", Jose.voice.phase !== "listening");
             Jose.release();
-            after(700, written);
+            after(700, () => {
+                check("and nothing is to be written", Jose.voice.phase === "");
+                written();
+            });
         });
     }
 
@@ -247,8 +301,10 @@ ShellRoot {
             check("let go, it writes", Jose.voice.phase === "writing");
             after(200, () => {
                 Popups.close();
-                check("folded, it does not write any more", Jose.voice.phase === "");
-                after(200, sheet);
+                after(200, () => {
+                    check("folded, it does not write any more", Jose.voice.phase === "");
+                    sheet();
+                });
             });
         }));
     }
@@ -258,11 +314,12 @@ ShellRoot {
         Jose.press();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             SessionState.sheetOpen = true;
-            check("a password sheet closes the microphone", Jose.voice.phase === "");
+            check("a password sheet closes the microphone", Jose.voice.phase !== "listening");
             Jose.release();
             SessionState.sheetOpen = false;
             Popups.close();
             after(700, () => {
+                check("and nothing is to be written there", Jose.voice.phase === "");
                 shell("touch \"$1/broken\"", () => {
                     Jose.press();
                     when("a tool that does not start", () => Jose.voice.why !== "", () => {

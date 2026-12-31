@@ -127,6 +127,7 @@ Singleton {
             wrong: qsTr("%1. A model can be wrong.", "under a whole answer; %1: where the question went, for example On this computer, with llama3.2"),
             notCopied: qsTr("The text could not be copied"),
             onlyCopied: qsTr("Copied, not pasted: this terminal would run its lines at once."),
+            hiddenSigns: qsTr("Copied, not pasted: some of its signs do not show."),
             locked: qsTr("Stopped when the screen was locked"),
             selected: qsTr("Selected text"),
             tooLong: qsTr("The selected text is too long: a model gets %1 characters at most."),
@@ -168,6 +169,9 @@ Singleton {
             // What was read of their affairs goes with the panel.
             if (root.ofAffairs)
                 root.given = null;
+            // The app of a text that was never known is not the one the panel opens over the next time.
+            else if (root.given !== null && root.given.from === "")
+                root.given = Object.assign({}, root.given, {from: "?"});
             root.note = "";
             root.frontAppId = "";
             selected.drop();
@@ -186,6 +190,26 @@ Singleton {
     // It is a terminal: a command can be pasted there, never run (ADR-0123 D-7).
     readonly property bool terminal: root.front !== "" && ClipboardLogic.isTerminalClass(root.frontAppId)
     property string frontAppId: ""
+    // A text that was read before its app was known is that of the app once it is, and is let go when that one holds passwords.
+    onFrontAppIdChanged: {
+        const early = t => t !== null && t.from === "";
+        // (not `overPasswords`, which may not have followed yet)
+        if (root.open && ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps) && (early(root.given) || early(root.offered))) {
+            if (early(root.given))
+                root.given = null;
+            root.offered = null;
+            selected.seenKind = "secret";
+            root.note = root.words.holdsPasswords;
+            return;
+        }
+        if (root.open && root.frontAppId !== "" && (early(root.given) || early(root.offered)))
+            selected.seenKind = Logic.kindOf(root.frontAppId);
+        const known = t => early(t) && root.frontAppId !== "" ? Object.assign({}, t, {from: root.frontAppId, kind: Logic.kindOf(root.frontAppId)}) : t;
+        if (root.open && early(root.given))
+            root.given = known(root.given);
+        if (early(root.offered))
+            root.offered = known(root.offered);
+    }
     function opened(): void {
         if (!root.open)
             return;
@@ -233,7 +257,7 @@ Singleton {
         root.frontAppId = appId;
         const reads = !root.overPasswords;
         if (reads)
-            selected.read(asked, Logic.kindOf(appId));
+            selected.read(asked);
         root.show();
         if (!reads && root.open)
             root.note = root.passwordApps !== null ? root.words.holdsPasswords : asked ? root.words.nothing : "";
@@ -328,9 +352,9 @@ Singleton {
 
     Selected {
         id: selected
-        onCame: (text, isNew, kind) => {
-            // The window behind is known for sure once the panel is open (`opened`). What a text was when it was first seen, it stays over any other window.
-            const is = root.overPasswords ? "secret" : kind === "given" ? Logic.kindOf(root.frontAppId) : kind;
+        onCame: (text, isNew, was) => {
+            // The window behind is known for sure once the panel is open (`opened`). A text that was the person's own, or a password, when it was seen before is still that over any other window.
+            const is = root.overPasswords ? "secret" : was !== "given" ? was : Logic.kindOf(root.frontAppId);
             selected.seenKind = is;
             if (!root.open)
                 return;
@@ -338,7 +362,7 @@ Singleton {
                 root.note = root.overPasswords ? root.words.holdsPasswords : root.words.secret;
                 return;
             }
-            const given = {kind: is, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
+            const given = {kind: is, from: was === "own" ? "?" : root.frontAppId, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
             if (selected.asked || isNew && root.given === null)
                 root.given = given;
             else if (root.given === null || root.given.text !== text)
@@ -735,7 +759,7 @@ Singleton {
         if (text === "" || copier.running)
             return;
         copier.target = paste ? Clipboard.pasteTarget : "";
-        copier.oneLine = Logic.oneLine(text);
+        copier.refusal = Logic.oneLine(text) ? "" : /[\n\t]/.test(text) ? root.words.onlyCopied : root.words.hiddenSigns;
         copier.pending = text;
         copier.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Jose copy");
         copier.stdinEnabled = true;
@@ -748,7 +772,8 @@ Singleton {
         property string pending: ""
         // The window Paste was pressed over, "" for Copy.
         property string target: ""
-        property bool oneLine: false
+        // Why a terminal does not get it, "" when it does.
+        property string refusal: ""
 
         onStarted: {
             write(pending);
@@ -766,8 +791,8 @@ Singleton {
             // The panel can be open over another window by now, or that one be known for a terminal a moment after the press.
             if (target === "" || !root.open || Clipboard.pasteTarget !== target)
                 return;
-            if (root.terminal && !oneLine) {
-                root.patch({message: root.words.onlyCopied});
+            if (root.terminal && refusal !== "") {
+                root.patch({message: refusal});
                 return;
             }
             Popups.close();

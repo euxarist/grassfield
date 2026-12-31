@@ -66,8 +66,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
   shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
   that Grassfield knows is in front.
-- **Ask José… in Files, Preview, Terminal and Memos**: gives him the file or the text you selected. With nothing selected, he gets the whole memo in Memos, what the last command said in
-  Terminal, and the file that is open in Preview. His panel says what he got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
+- **Ask José… in Files, Viewer, Terminal and Memos**: gives him the file or the text you selected. With nothing selected, he gets the whole memo in Memos, what the last command said in
+  Terminal, and the file that is open in Viewer. His panel says what he got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
   A text he gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when he sees the same text again over another app. **What he cannot know**: where
   a text was selected. If you select one in Memos or Messages, then open him for the first time over another app, it is a text like any other: a service you chose can get it, once he showed it to you whole and you chose Send.
 - **The menus of the app in front**: when you tell José to do something he has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
@@ -79,7 +79,7 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   the conversation, in memory, until you choose New Conversation or your session ends, even once you turned the switch off.
 - **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
 - **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
-  what it hears is written in its own rules. When José's panel closes before the words are there, that tool is told to drop them. Voxtype and
+  what it hears is written in its own rules. When José's panel closes before the words are there, or you press Escape as they are written, that tool is told to drop them. Voxtype and
   Hex can; another one may still write them where the keyboard is by then.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never
   written: only the app, the phone's name and the time. Settings > Notifications sets a day, or nothing at all.

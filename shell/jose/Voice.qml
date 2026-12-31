@@ -64,13 +64,15 @@ Scope {
         root.tell("stop");
     }
 
-    // Nobody is in front of the field any more: what was said is written nowhere, where the tool can take it back (voice.sh).
+    // What is said is not wanted any more: the microphone closes, and the words are given up when the tool can (voice.sh). When it cannot, it still writes, until `phase` is "".
     function cancel(): void {
         if (root.phase === "")
             return;
-        limit.stop();
-        root.phase = "";
-        written.restart();
+        if (root.phase === "listening") {
+            limit.stop();
+            root.phase = "writing";
+            written.restart();
+        }
         root.tell("cancel");
     }
 
@@ -91,11 +93,15 @@ Scope {
     }
 
     // The shell ends or is loaded again while the microphone is open, or before the stop could be said.
-    Component.onDestruction: if (root.phase !== "" || root.closes)
+    Component.onDestruction: if (root.phase !== "" || root.closes(root.next))
         Quickshell.execDetached(root.order("cancel"))
-    readonly property bool closes: root.next === "stop" || root.next === "cancel"
+
+    function closes(what: string): bool {
+        return what === "stop" || what === "cancel";
+    }
 
     onPanelChanged: {
+        // Folded, there is no field for the words: they would be typed in the window behind.
         if (root.panel)
             root.why = "";
         else
@@ -121,7 +127,8 @@ Scope {
             }
             if (next !== "")
                 root.tell(next);
-            else if (what === "stop" && exitCode !== 0)
+            // (it says that it gives up, and may still be at it)
+            else if (what === "stop" && exitCode !== 0 || what === "cancel" && exitCode !== 4 && !typed.state.writing)
                 root.phase = "";
         }
     }
@@ -147,7 +154,7 @@ Scope {
         id: written
         interval: root.writeMs
         onTriggered: {
-            if (root.closes)
+            if (root.closes(root.next))
                 Quickshell.execDetached(root.order(root.next));
             if (root.phase === "writing")
                 root.phase = "";
@@ -158,11 +165,12 @@ Scope {
         target: SessionState
 
         function onLockedChanged(): void {
+            // (the words would be typed in the field of the password)
             if (SessionState.locked)
                 root.cancel();
         }
 
-        // Its keyboard is the sheet's now.
+        // (and so would they in the sheet's)
         function onSheetOpenChanged(): void {
             if (SessionState.sheetOpen)
                 root.cancel();

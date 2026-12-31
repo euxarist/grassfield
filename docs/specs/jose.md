@@ -59,7 +59,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 - **Ollama itself**: when another program holds its port (`LocalModel.by`: ssh, a container), the place reads "Through ssh, with …", what the row does not show whole is shown first, and what is the person's own goes
   nowhere.
 - **A kind nobody named goes nowhere.** A new use of a model starts by a line in this table.
-- **A service turned off** in Settings > Search is gone from the panel, from Search and from every list at once; the rest does not depend on it (Q-178).
+- **A service turned off** in Settings > Search is gone from the panel, from Search and from every list at once, and the answer it was writing stops; the rest does not depend on it (Q-178).
 - The way is read again right before the text leaves. When it is not the one that was said, nothing is sent, and the panel says where it would go now.
 - No API key is kept by Grassfield (Q-186).
 
@@ -91,14 +91,16 @@ where it goes; otherwise it waits in the field, for a Return.
 - Hyprland tells a key let go only with the modifiers the bind names, so `bindings.lua` binds the end of the hold on the key and on each of its modifiers, and tells the shell once. If none is heard, the
   microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds, when the screen locks, when a password sheet opens and when the shell ends in order; a tool whose start never returned is told to stop all the same, after
   `jose.voiceWriteMs`. After a crash of the shell, only the tool's own limit closes it.
+- **What is not wanted any more is given up** (`voice.sh cancel`): when the panel folds, when the screen locks, when a password sheet opens, and by Escape while the tool writes, so that the words do not land in the window behind or in the field of
+  the password. Escape does not fold the panel before the tool has ended.
 - On a Hyprland that cannot send a key to the shell (no event dispatcher), the key only opens and folds.
 
 **The voice** (`shell/jose/Voice.qml`, `voice.sh`). Grassfield hears nothing itself: it starts and stops the tool chosen in Omarchy (`omarchy-dictation`), else `voxtype record`. It needs Dictation turned on
 in Settings > Keyboard; without it, or without a tool, a sentence of the panel says so and the key does nothing more than a tap. While it listens, the horizon line moves beside the word "Listening."; the
 tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone always open.
-- **Once the field is gone, nothing is to be written.** When the panel folds, the screen locks or a password sheet opens while the tool listens or writes, it is told to drop what it heard (`voice.sh cancel`): `voxtype record cancel`, which stops
-  the recording or the transcription without a text, or `hex dictation stop --print`, whose words go nowhere. **Limit**: Omarchy's own command has no such order, and none is known for Superwhisper or another tool. It is told to stop, and may write
-  where the keyboard is by then. So may Hex when the key was let go before the panel folded: its words are on their way. Not verified with a real tool.
+- **How a tool gives words up**: `voxtype record cancel`, which stops the recording or the transcription without a text, or `hex dictation stop --print`, whose words go nowhere. **Limit**: an older Voxtype refuses it, Omarchy's own command has no
+  such order, and none is known for Superwhisper or another tool. It is then told to stop, so that no microphone stays open, and may write where the keyboard is by then: the window behind, the lock. So may Hex when the key was let go before: its
+  words are on their way. Not verified with a real tool.
 
 **The selected text** (`shell/jose/Selected.qml`): what is selected in the app in front, read once when José opens by his key. Not when he opens by a click in the bar, from Search or from an app.
 - **New since the last time**, it stands beside the question with its first words and their number. Backspace in the empty field, or its button, takes it off.
@@ -132,15 +134,17 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 - **What can be done with a text, without a word to type**: Summarize, Improve, Translate to…, Explain, on a selected text or a short file, with the requests that were measured (`docs/specs/text-commands.md`). From a terminal,
   Explain comes first. Nothing said before goes with one of them.
 - **A memo or a message is the person's own** (Q-184): a text taken while Memos or Messages is in front has the kind `own` and goes only to a model of this computer. When there is none, or when another program holds
-  Ollama's port, it goes nowhere and the panel says why. The same text seen again over another app is still the person's own (`Selected.seenKind`). Limit: Wayland does not say where a selection comes from, so a text selected in a memo and seen
-  for the first time over another app is a selected text like any other; a service still gets it only once it was shown whole. Both notices say so.
+  Ollama's port, it goes nowhere and the panel says why. So does a text whose app is not known, until it is; the panel folded meanwhile, it is never known. When that app turns out to hold passwords, the text is let go. The same text seen again over
+  another app is still the person's own, or a password (`Selected.seenKind`). Limit: Wayland does not say where a selection comes from, so a text selected in a memo and seen for the first time over another app is a selected text like any other;
+  a service still gets it only once it was shown whole. Both notices say so.
 
-**A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Paste the Command, Copy the Command.
-- **José never runs it.** It is pasted without its last line break, so Return stays the person's. Copy the Command comes before Paste the Command: Return in the panel copies, and only a press on Paste writes in the terminal.
+**A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Copy the Command, Paste the Command.
+- **José never runs it.** It is pasted without its last line break, so Return stays the person's. Copy comes first, so it is the button of Return: pasted by a Return, a second one would run a command nobody read. And
+  nothing is copied or pasted, there or elsewhere, before the answer has been there for `panel.alertArmMs`; the wait starts again when the first button changes, as the voice ends.
 - Over a terminal, only one line without any control character can be pasted, a command as well as a whole answer: a terminal runs each line it is given. The rest can be copied.
   The window that counts is the one the panel is open over when Paste is pressed, not the one the question was asked over, and it is looked at again once the text is copied: an answer of several lines is then only copied, and the panel says why.
   With another window behind the panel by then, nothing is pasted.
-- What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted. The reasoning a model writes into its answer is left out of it before anything is made of it
+- What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted. What is left of such signs, for a script or an emoji needs some, keeps a line from being pasted in a terminal (`Jose.oneLine`), and the panel says so. The reasoning a model writes into its answer is left out of it before anything is made of it
   (`Ask.said`), and a command that is not word for word in what the panel shows gets no button.
 - Two commands in one answer, or a block that never ends: only the whole answer can be copied.
 
@@ -207,5 +211,6 @@ model, which changed nothing. The two others found none: "quand passe le plombie
 
 ## 10. Known limits, to be looked at after the 1.0
 - **The Return of a dictation tool** is told from the person's for `jose.voiceWriteMs` (20 s) at most when the tool does not say that it has written: for that long, a Return of the person's may do nothing.
-- **Signs that do not show**: `Details.cleanText` keeps U+061C, U+3164 and U+2800. One rule for the whole shell is being written in another change; José takes it when it is there.
+- **Signs that do not show**: `Details.cleanText` keeps U+061C, U+3164 and U+2800, so an answer can hold them. No line with one is pasted in a terminal (`Jose.oneLine`). One rule for the whole shell is being written in another change; José takes it
+  when it is there.
 - **The terminal inside an editor** (VS Code, Zed…) is not known for one: its window is the editor's. An answer of several lines can be pasted there, by a press on Paste.

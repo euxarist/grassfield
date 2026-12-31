@@ -34,7 +34,12 @@ Scope {
     onEnabledChanged: {
         root.state = "";
         root.account = "";
+        if (!root.enabled)
+            root.turnedOff();
     }
+
+    // What is being answered ends with it.
+    signal turnedOff
 
     // Asks how the agent is; what was told lately is used again.
     function look(): void {
@@ -111,6 +116,17 @@ Scope {
 
             property string text: ""
             property var on: null
+
+            readonly property Connections off: Connections {
+                target: root
+
+                function onTurnedOff(): void {
+                    if (proc.on === null)
+                        return;
+                    proc.ended("stopped");
+                    proc.running = false;
+                }
+            }
 
             function ended(why: string): void {
                 const on = proc.on;

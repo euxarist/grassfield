@@ -201,8 +201,17 @@ ShellRoot {
                 Jose.lockChanged(true);
                 check("a lock ends it", !Jose.waiting && root.last.state === "done");
                 Jose.clear();
-                ask("limit me");
-                when("the end at a limit", ended, acts);
+                ask("slow one");
+                when("its words again", () => root.last.text !== "", () => {
+                    Models.claude.enabled = false;
+                    check("and so does the switch of the service, at once", !Jose.waiting && root.last.state === "done" && root.last.text === "The");
+                    Models.claude.enabled = true;
+                    when("the service again", () => told().state === "ready", () => {
+                        Jose.clear();
+                        ask("limit me");
+                        when("the end at a limit", ended, acts);
+                    });
+                });
             });
         });
     }

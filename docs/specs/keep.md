@@ -48,6 +48,7 @@ A kept command can have **one** trigger: a time with its days, or a display that
   does not run a command twice for the same time.
 - **A display** counts once the displays have stayed the same for `search.displaySettleMs`: a dock brings several, and one can go and come back after a sleep. One in the place of another is no change, nor is every display that sleeps
   and comes back.
+- **Not over a password sheet, and not in the middle of a list**: while a sheet asks for a password, or a list the person runs still waits for a window, it waits for its end, then runs; a lock that comes meanwhile lets it go.
 - **All of it runs, or none of it**, as by hand. Two commands for the same moment run one after the other, in the order of the file.
 - **A notice says it each time**: "“Work mode” ran by itself", what it did, and a click on it puts it back, unless another list ran since. One that could not run says what is missing. Under Calm the notice waits in the Feed.
 - **Search need not be there**: `shell.qml` has `ByItself.qml` from the first desktop to the end of the session, over the one store of the person's commands (`OwnCommands.qml`), which Search uses too. Search itself is

@@ -6758,7 +6758,7 @@
     </message>
     <message>
         <source>Ask José…</source>
-        <translation>Interroger José…</translation>
+        <translation>Demander à José…</translation>
     </message>
     <message>
         <source>Quick Actions</source>
@@ -8430,7 +8430,7 @@
     </message>
     <message>
         <source>Ask José…</source>
-        <translation>Interroger José…</translation>
+        <translation>Demander à José…</translation>
     </message>
     <message>
         <source>Find…</source>
@@ -16819,7 +16819,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Ask José…</source>
-        <translation>Interroger José…</translation>
+        <translation>Demander à José…</translation>
     </message>
     <message>
         <source>Delete…</source>
@@ -22009,6 +22009,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Copied, not pasted: this terminal would run its lines at once.</source>
         <translation>Copié, mais pas collé&#xa0;: ce terminal lancerait ses lignes aussitôt.</translation>
+    </message>
+    <message>
+        <source>Copied, not pasted: some of its signs do not show.</source>
+        <translation>Copié, mais pas collé&#xa0;: certains de ses signes ne se voient pas.</translation>
     </message>
     <message>
         <source>Stopped when the screen was locked</source>
