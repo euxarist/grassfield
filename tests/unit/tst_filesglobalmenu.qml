@@ -79,6 +79,12 @@ TestCase {
             return "";
         }
         property var links: []
+        // The files José can read, and the ones he was asked about.
+        property var readable: []
+        property var askedAbout: []
+        function askJose(target: url): void {
+            fakeApp.askedAbout = fakeApp.askedAbout.concat([String(target)]);
+        }
         function linkTarget(target: url): url {
             return fakeApp.links.includes(String(target)) ? "file:///sandbox/original" : "";
         }
@@ -118,7 +124,7 @@ TestCase {
         property var app: fakeApp
         property var manager: fakeManager
         property bool tabBarVisible: false
-        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [], pickedFolders: () => folderItem.rows.every(r => folderItem.isDirAt(r)) ? folderItem.selectedUrls() : [],
+        property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [], joseTarget: f => fakeApp.readable.includes(f.selectedUrls()[0]) ? f.selectedUrls()[0] : "", pickedFolders: () => folderItem.rows.every(r => folderItem.isDirAt(r)) ? folderItem.selectedUrls() : [],
             listShown: false, iconsShown: true, canEnlargeIcons: true, canReduceIcons: true, listColumns: [{id: "tags"}], listColumnChoices: [{id: "size", text: "Size"}, {id: "tags", text: "Tags"}],
             toggleListColumn: id => fakeWin.toggled = id, resetListColumns: () => fakeWin.toggled = "default"})
         property string toggled: ""
@@ -187,6 +193,35 @@ TestCase {
         compare(bar.customizeEnabled, true, "two folders");
         select([], {});
         compare(bar.customizeEnabled, false, "nothing again");
+    }
+
+    // Ask José… follows it too, from one single item to the next: on for a file he can read, and about that one.
+    function test_askJoseFollowsTheSelection() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        fakeApp.readable = ["file:///sandbox/item1", "file:///sandbox/item3"];
+        fakeApp.askedAbout = [];
+        const ask = findItem(bar, "Ask José…", true);
+        verify(ask !== null, "the Ask José… item");
+        const pick = rows => {
+            folderItem.rows = rows;
+            folderItem.selectedCount = 0;
+            folderItem.selectedCount = rows.length;
+        };
+        compare(ask.enabled, false, "nothing selected");
+        pick([0]);
+        compare(ask.enabled, false, "a file he cannot read");
+        pick([1]);
+        compare(ask.enabled, true, "one he can");
+        pick([3]);
+        ask.triggered();
+        compare(fakeApp.askedAbout, ["file:///sandbox/item3"], "about the one that is selected now");
+        pick([2]);
+        compare(ask.enabled, false, "from it to one he cannot read");
+        pick([1, 3]);
+        compare(ask.enabled, false, "two files");
+        pick([]);
+        fakeApp.readable = [];
     }
 
     // Show Original follows the selection from one single item to the next (the number of selected items stays 1): on for a link,
@@ -477,7 +512,8 @@ TestCase {
 
     // The menu item whose text starts with `prefix`, below `item`: through the menus' `menus` and `items` (the items hold their
     // menu, so every object is visited once).
-    function findItem(item: var, prefix: string): var {
+    // `bare`: an item without a shortcut.
+    function findItem(item: var, prefix: string, bare: var): var {
         const stack = [item];
         const seen = [];
         while (stack.length > 0 && seen.length < 2000) {
@@ -485,7 +521,7 @@ TestCase {
             if (it === null || it === undefined || seen.indexOf(it) >= 0)
                 continue;
             seen.push(it);
-            if (it.shortcut !== undefined && it.text !== undefined && String(it.text).startsWith(prefix))
+            if ((bare === true || it.shortcut !== undefined) && it.text !== undefined && String(it.text).startsWith(prefix))
                 return it;
             for (const list of [it.menus, it.items]) {
                 if (list !== undefined && list !== null && list.length !== undefined) {
