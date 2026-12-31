@@ -47,8 +47,9 @@ Grassfield's own.
 - A literal colour, size, radius, duration, opacity or font in QML or C++ (`just check-literals`). A token without a
   followable `source`, or a source that cites a macOS measurement.
 - Information carried by colour alone.
-- A change to `shell/security/`, the prompter, the update helper, polkit rules, the install script or signing without
-  flagging it for the dedicated security review (R12).
+- A change to `shell/security/`, the prompter, the update helper, polkit rules, the install script, signing, or the typeface
+  and the symbols (`ui/Grassfield/Ui/fonts/`, `branding/type/`, `branding/glyphs/`, `branding/icons/symbolic/`: the lock and the
+  password prompts draw them) without flagging it for the dedicated security review (R12).
 - Running the shell or the plugin against your real session while developing. Use the nested session (`just nested-up`).
 
 ## 4. Always
