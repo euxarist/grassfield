@@ -6,7 +6,8 @@ Format: one section per version, newest first.
 
 ## 1.0.0-rc22 (release candidate, 2026-12-31)
 
-Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José, by Q-178 to Q-187, and the one-time codes, by Q-175. With them, corrections of Passwords.
+What the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José (Q-178 to Q-187), the one-time codes (Q-175), Grassfield's own typeface and symbols (Q-176, Q-177), and a question before an app with
+several windows quits (Q-188). With them, the corrections of the stability audit, and those of Passwords and of the password prompts.
 
 - **José, the system's AI, has a place of his own.** His name is in the menu bar; a click, or Super+Shift+Space, opens a panel to ask, to follow up, and to have things done. Fold it and the answer goes on. A model of this
   computer answers, or your own account at Claude or Codex once you turn it on, and the place is written under the field before you send. He keeps nothing: the conversation goes with the session, or with New Conversation
@@ -35,6 +36,12 @@ Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): 
   Mono is there if you want it, in Settings (Q-176, ADR-0121).
 - **Grassfield Glyphs, the symbols drawn with it**, replace the former ones in the menu bar, the apps and the panels. Each has a drawing of its own for each size, so it is sharp when small. The app icons do
   not change (Q-177, ADR-0122).
+- **The session stays up** (the stability audit of 30 December, 84 findings; ADR-0124). After a crash that comes from Grassfield's extension, the next session starts without it, says so, and turns it on again at a click. When the
+  desktop or its security part cannot start, a notice says it, and Super+Shift+Q logs out. After several failures, safe mode offers Omarchy's own desktop. The desktop starts again by itself when it stopped hearing the
+  compositor, and one that is only slow is left alone.
+- **A network folder that stops answering** no longer freezes Files, Terminal or Viewer: the window says so, and the rest goes on. Log Out waits for a copy that is under way.
+- **What you kept stays**: the clipboard's pinned items, and settings changed in two places at once or on a full disk. An app of Grassfield's that does not answer says so when it is opened again.
+- **The Dock and the menus on a slow computer**: a click held behind a slow frame is still a click, and the menu of an app with hundreds of rows opens at once.
 - **At 125 %, no menu cuts its longest line** ("Verrouil… l'écran"), and the names in Files' sidebar have even letters. In Help, every topic's name is whole.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
