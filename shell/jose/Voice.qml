@@ -127,7 +127,8 @@ Scope {
             }
             if (next !== "")
                 root.tell(next);
-            else if (what === "stop" && exitCode !== 0 || what === "cancel" && exitCode !== 4)
+            // (it says that it gives up, and may still be at it)
+            else if (what === "stop" && exitCode !== 0 || what === "cancel" && exitCode !== 4 && !typed.state.writing)
                 root.phase = "";
         }
     }

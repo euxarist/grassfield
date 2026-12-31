@@ -464,6 +464,12 @@ ShellRoot {
         SessionState.sheetOpen = false;
         after(200, () => {
             check("nor in the middle of a list of the person’s, which goes on", !Settings.dark && Steps.goOn === theirs && auto.waiting.length === 1);
+            SessionState.locked = true;
+            SessionState.locked = false;
+            check("a lock meanwhile lets it go", auto.waiting.length === 0);
+            auto.ran = {};
+            at(morning + 50);
+            check("(there again)", auto.waiting.length === 1);
             Steps.goOn = null;
             when("its turn", () => Settings.dark && notices().length === 2, () => {
                 check("once", auto.waiting.length === 0 && auto.going === null);

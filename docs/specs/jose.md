@@ -88,7 +88,7 @@ where it goes; otherwise it waits in the field, for a Return.
   microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds, when the screen locks and when the shell ends in order; a tool whose start never returned is told to stop all the same, after
   `jose.voiceWriteMs`. After a crash of the shell, only the tool's own limit closes it.
 - **What is not wanted any more is given up** (`voice.sh cancel`): when the panel folds, when the screen locks, and by Escape while the tool writes, so that the words do not land in the window behind or in the field of the
-  password. Escape does not fold the panel before the tool has ended. Limit: Voxtype alone can give words up; another tool writes them where the keyboard is, so after a click outside, or the lock, they can land there.
+  password. Escape does not fold the panel before the tool has ended. Limit: Voxtype alone can give words up, and not every version of it; another tool is told to stop, so that no microphone stays open, and writes them where the keyboard is, so after a click outside, or the lock, they can land there.
 - On a Hyprland that cannot send a key to the shell (no event dispatcher), the key only opens and folds.
 
 **The voice** (`shell/jose/Voice.qml`, `voice.sh`). Grassfield hears nothing itself: it starts and stops the tool chosen in Omarchy (`omarchy-dictation`), else `voxtype record`. It needs Dictation turned on
@@ -127,7 +127,7 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 - **What can be done with a text, without a word to type**: Summarize, Improve, Translate to…, Explain, on a selected text or a short file, with the requests that were measured (`docs/specs/text-commands.md`). From a terminal,
   Explain comes first. Nothing said before goes with one of them.
 - **A memo or a message is the person's own** (Q-184): a text taken while Memos or Messages is in front has the kind `own` and goes only to a model of this computer. When there is none, or when another program holds
-  Ollama's port, it goes nowhere and the panel says why. So does a text whose app is not known, until it is. Limit: a text selected in a memo and taken over another app is a selected text like any other; a service still gets it only once it was shown whole.
+  Ollama's port, it goes nowhere and the panel says why. So does a text whose app is not known, until it is; the panel folded meanwhile, it is never known. When that app turns out to hold passwords, the text is let go. Limit: a text selected in a memo and taken over another app is a selected text like any other; a service still gets it only once it was shown whole.
 
 **A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Copy the Command, Paste the Command.
 - **José never runs it.** It is pasted without its last line break, so Return stays the person's. Copy comes first, so it is the button of Return: pasted by a Return, a second one would run a command nobody read. And

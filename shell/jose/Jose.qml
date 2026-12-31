@@ -164,6 +164,9 @@ Singleton {
             // What was read of their affairs goes with the panel.
             if (root.ofAffairs)
                 root.given = null;
+            // The app of a text that was never known is not the one the panel opens over the next time.
+            else if (root.given !== null && root.given.from === "")
+                root.given = Object.assign({}, root.given, {from: "?"});
             root.note = "";
             root.frontAppId = "";
             selected.drop();
@@ -182,12 +185,22 @@ Singleton {
     // It is a terminal: a command can be pasted there, never run (ADR-0123 D-7).
     readonly property bool terminal: root.front !== "" && ClipboardLogic.isTerminalClass(root.frontAppId)
     property string frontAppId: ""
-    // A text that was read before its app was known is that of the app once it is.
+    // A text that was read before its app was known is that of the app once it is, and is let go when that one holds passwords.
     onFrontAppIdChanged: {
-        const known = t => t !== null && t.from === "" && root.frontAppId !== "" ? Object.assign({}, t, {from: root.frontAppId, kind: Logic.kindOf(root.frontAppId)}) : t;
-        if (root.open && root.given !== null && root.given.from === "")
+        const early = t => t !== null && t.from === "";
+        // (not `overPasswords`, which may not have followed yet)
+        if (root.open && ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps) && (early(root.given) || early(root.offered))) {
+            if (early(root.given))
+                root.given = null;
+            root.offered = null;
+            root.note = root.words.holdsPasswords;
+            return;
+        }
+        const known = t => early(t) && root.frontAppId !== "" ? Object.assign({}, t, {from: root.frontAppId, kind: Logic.kindOf(root.frontAppId)}) : t;
+        if (root.open && early(root.given))
             root.given = known(root.given);
-        root.offered = known(root.offered);
+        if (early(root.offered))
+            root.offered = known(root.offered);
     }
     function opened(): void {
         if (!root.open)

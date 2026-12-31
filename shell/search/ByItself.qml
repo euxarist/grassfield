@@ -108,6 +108,16 @@ Scope {
     onWaitsChanged: if (!root.waits && root.going === null && root.waiting.length > 0)
         Qt.callLater(root.next)
 
+    // A time that passed under the lock stays passed, for what waited already as well.
+    Connections {
+        target: SessionState
+
+        function onLockedChanged(): void {
+            if (SessionState.locked)
+                root.waiting = [];
+        }
+    }
+
     function next(): void {
         if (root.waits || root.going !== null)
             return;

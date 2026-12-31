@@ -194,17 +194,34 @@ ShellRoot {
 
     // Escape while the tool writes: the words are given up, and the panel stays until the tool has ended, or they would go to the window behind.
     function givenUp(): void {
+        escaping(false, () => shell("mkdir -p \"$XDG_RUNTIME_DIR/voxtype\" && echo transcribing >\"$XDG_RUNTIME_DIR/voxtype/state\"", () => escaping(true, locked)));
+    }
+
+    // `busy`: it says that it gives up, and its own file says that it is still at it.
+    function escaping(busy: bool, then: var): void {
         Jose.press();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             Jose.release();
             check("it writes", Jose.voice.phase === "writing");
             panel.escaped();
             check("Escape does not fold the panel then", Jose.open && Jose.voice.phase === "writing");
-            when("the end of the tool", () => Jose.voice.phase === "", () => {
+            if (!busy) {
+                escaped(then);
+                return;
+            }
+            after(900, () => {
                 panel.escaped();
-                check("the next one does", !Jose.open);
-                locked();
+                check("nor before the tool has ended: " + Jose.voice.phase, Jose.open && Jose.voice.phase === "writing");
+                shell("echo idle >\"$XDG_RUNTIME_DIR/voxtype/state\"", () => escaped(then));
             });
+        });
+    }
+
+    function escaped(then: var): void {
+        when("the end of the tool", () => Jose.voice.phase === "", () => {
+            panel.escaped();
+            check("the next one does", !Jose.open);
+            then();
         });
     }
 
@@ -228,6 +245,21 @@ ShellRoot {
             Jose.readSelected("org.keepassxc.KeePassXC", false);
             after(400, () => {
                 check("nothing is read there, and it is said: " + Jose.note, Jose.open && Jose.given === null && Jose.offered === null && Jose.note === "This app holds passwords: the text selected in it is not read.");
+                // A text that came before its app was known: let go when that app holds passwords; and folded meanwhile, it is not that of the next app.
+                const early = {kind: "own", from: "", text: "tr0ub4dor", name: "Selected text", words: 1, start: "tr0ub4dor"};
+                Popups.close();
+                Jose.show();
+                Jose.given = early;
+                Jose.frontAppId = "org.keepassxc.KeePassXC";
+                check("what came too early is let go: " + Jose.note, Jose.given === null && Jose.note.startsWith("This app holds passwords"));
+                Popups.close();
+                Jose.show();
+                Jose.given = early;
+                Popups.close();
+                Jose.show();
+                Jose.frontAppId = "org.mozilla.firefox";
+                check("nor does it become a text of the next app: " + JSON.stringify(Jose.given), Jose.given !== null && Jose.given.kind === "own");
+                Jose.given = null;
                 // Over a menu no window is active: the app is known a moment later, and the text is left there.
                 Popups.close();
                 Jose.note = "";
