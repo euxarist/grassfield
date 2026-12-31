@@ -448,7 +448,8 @@ person understands: no signal, class, unit or command (docs/design-system.md sec
   When Files is copying, moving or deleting (it keeps no window that must stay open, and says so in a file it locks:
   `docs/specs/files.md`, "Long operations and the end of the session"), the notice says it first, alone or before the apps:
   "Files is still working: Copying 3 items to “Desktop”." (three titles at the most, a file's name never read as markup), then
-  "When it has finished, this goes on by itself."; the session ends by itself once the work has ended and no window is left.
+  "When it has finished, this goes on by itself."; the session ends by itself once the work has ended and no window is left,
+  however long that takes: past 295 s the notice is shown again. Without work of Files, it stops there at that time.
 - **Omarchy's steps left to finish** (`grassfield-migrate-notify`): a click opens Omarchy's own terminal for them.
 - **A helper of the session that stopped for good** (stability audit of 2026-12-30, ST-L09; `grassfield-helper-failed.service`,
   `packaging/bin/grassfield-helper-failed`): removable media, the low-battery warnings, the crash notices, "Show in folder" and the

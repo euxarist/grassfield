@@ -345,6 +345,11 @@ printf '%s\n' "$copy3" >"$work"
 run "$two" logout
 check bash -c 'grep -qx "uwsm stop" "$1/calls.log" && ! grep -q "^notify-send" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
 rm -f "$work"
+desc="ST-F01: a copy that lasts longer than the notice: it is shown again, and the session ends by itself once the copy has ended"
+working 5 'Copying “a” to “b”'
+FAKE_NOTIFY_HANG=1 GRASSFIELD_SESSION_END_ASK_TIMEOUT=2 run '[]' logout
+check bash -c 'grep -qx "uwsm stop" "$1/calls.log" && [[ $(grep -c "^notify-send .*Files is still working: Copying “a” to “b”\\. When it has finished" "$1/calls.log") -ge 2 && $2 == 0 ]]' _ "$tmp" "$status"
+rested
 desc="ST-F01: while the notice waits, the copy ends: the notice is taken away and the session ends by itself"
 working 3 'Copying “a” to “b”'
 FAKE_NOTIFY_HANG=1 GRASSFIELD_SESSION_END_ASK_TIMEOUT=20 run '[]' logout

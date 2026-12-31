@@ -331,10 +331,10 @@ def close_notice(notice_id):
 
 def ask(title, body, anyway, timeout, icon=""):
     """Show a critical notice with one "<Action> Anyway" button and wait up to `timeout` seconds. Returns "force" when the user
-    pressed it, "gone" when the last window closed meanwhile (empty lists in a row, as in settle), "" for dismissed or timed
-    out, None when notify-send is unusable. The notice is closed by id on every way out."""
+    pressed it, "gone" when the last window closed meanwhile (empty lists in a row, as in settle), "late" when the time is up,
+    "" for dismissed, None when notify-send is unusable. The notice is closed by id on every way out."""
     empty = 0
-    gone = False
+    gone = late = False
     try:
         proc = subprocess.Popen(["notify-send", "-a", "Grassfield", "-u", "critical", "-t", "0", "-p", "-w", "-A", "force=" + anyway]
                                 + (["-i", icon] if icon else []) + [title, body], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
@@ -347,6 +347,7 @@ def ask(title, body, anyway, timeout, icon=""):
         while True:
             left = deadline - time.monotonic()
             if left <= 0:
+                late = True
                 break
             ready, _, _ = select.select([proc.stdout], [], [], min(left, 1.0))
             if ready:
@@ -377,7 +378,7 @@ def ask(title, body, anyway, timeout, icon=""):
     if proc.returncode not in (0, None, -9) and not lines:
         return None
     answer = [l for l in lines if l and not l.isdigit()]
-    return "force" if "force" in answer else ""
+    return "force" if "force" in answer else "late" if late else ""
 
 
 def notify_blocked(action, open_apps, unknown=False, work=None):
@@ -388,20 +389,35 @@ def notify_blocked(action, open_apps, unknown=False, work=None):
     anyway, title = ACTIONS[action]
     anyway, title = tr(anyway), tr(title)
     names = [name for name, _icon in open_apps]
-    if unknown:
-        body = tr(UNKNOWN_BODY)
-    else:
-        body = tr(OPEN_BODY) % ", ".join(names[:5]) if names or work is None else tr(WORK_TAIL)
-    if work is not None:
-        # What Files is doing first (files_work): its three first titles, or the plain sentence when it gave none.
-        body = (tr(WORK_BODY) % ", ".join(work[:3]) if work else tr(WORK_PLAIN)) + " " + body
+
+    def body_with(work):
+        if unknown:
+            body = tr(UNKNOWN_BODY)
+        else:
+            body = tr(OPEN_BODY) % ", ".join(names[:5]) if names or work is None else tr(WORK_TAIL)
+        if work is not None:
+            # What Files is doing first (files_work): its three first titles, or the plain sentence when it gave none.
+            body = (tr(WORK_BODY) % ", ".join(work[:3]) if work else tr(WORK_PLAIN)) + " " + body
+        return body
+
+    body = body_with(work)
     if not server_present():
         # Safe mode (the shell's server is down). Every action here ends the session, so a daemon that D-Bus activation starts
         # for this one question holds the name only until the session ends: asking is better than leaving the user unable to
         # log out while an application is open (review of the SS-05 change). battery-watch and crash-watch keep refusing.
         print("grassfield-session-end: no notification server: the question starts one by D-Bus activation (%s)" % ", ".join(names[:5] or ["unknown"]), file=sys.stderr)
-    answer = ask(title, body, anyway, bounded_seconds(os.environ.get("GRASSFIELD_SESSION_END_ASK_TIMEOUT"), float(ASK_TIMEOUT), 1.0, 3600.0),
-                 open_apps[0][1] if len(open_apps) == 1 else "")
+    while True:
+        answer = ask(title, body, anyway, bounded_seconds(os.environ.get("GRASSFIELD_SESSION_END_ASK_TIMEOUT"), float(ASK_TIMEOUT), 1.0, 3600.0),
+                     open_apps[0][1] if len(open_apps) == 1 else "")
+        if answer != "late":
+            break
+        # The time is up. Files is still at work, and the notice said that this goes on by itself when it has finished: it is shown
+        # again, with what Files does now, for as long as that lasts. Windows left open alone stop here, as a dismissed notice does.
+        if work is not None:
+            work = files_work()
+        if work is None:
+            return ""
+        body = body_with(work)
     if answer is None:
         if not notify_plain(title, body):
             notify_compositor(title, body)
