@@ -46,7 +46,7 @@ happened by itself in the session: every crash in this document was provoked.
 
 The findings below are written as they were found. This section says what became of each, in the tree that follows the audit (ADR-0112 for the
 decisions that cross modules). "Fixed" means a change with a test that fails without it, unless the row says otherwise; what the bench has
-shown since is in the last part.
+shown since is in "The bench, replayed".
 
 | Findings | State |
 |---|---|
@@ -116,9 +116,53 @@ The captures are in `.dev/vm-bench/shots/` of the machine that ran them (not in 
 | 18 | a program that takes memory until it dies (7 GB of 8), started as an app | the kernel killed that program only; compositor, shell, security process and Terminal kept running | pass |
 | 19 | (by accident) a processor model on which Mesa's renderer crashes at the first frame | every compositor died at start; after three starts of Grassfield's login screen greetd ran Omarchy's, as designed; that one died too, and greetd started it again without end: a black screen, no text login offered | see "Notes from the bench" |
 
-Not run, though planned: all displays removed and put back (ST-V03; `hyprctl keyword` is not offered with the Lua configuration and the time
+Not run then, though planned: all displays removed and put back (ST-V03; `hyprctl keyword` is not offered with the Lua configuration and the time
 went elsewhere), a copy in Files ended by Shut Down (ST-F01), pinned clipboard items after a change of permissions (ST-A01), a frozen file
 chooser (ST-A02), a dead network folder (ST-F02, ST-A04), a window shared while the Overview opens (ST-P01).
+
+## The bench, replayed
+
+After the corrections, on the same bench. A run whose result is "tests only" was not done on it: the automatic tests are all there is.
+
+| # | What was done | What happened | Verdict |
+|---|---|---|---|
+| 4 | the shell killed three times | safe mode over the open windows; Try Again; after a try that did not hold, Omarchy offered at the next login | pass |
+| 6 | the shell frozen before its first beat | the probe's words, then a new shell | pass |
+| 10 | a tray item with malformed answers | the bridge refuses the answer and keeps running | pass |
+| 11 | a sandbox whose `/.flatpak-info` is a FIFO | the caller is refused, the bridge answers the next call | pass |
+| 12 | `$XDG_RUNTIME_DIR` filled | nothing killed; the person is told | pass |
+| 14 | `kill -SEGV` Hyprland, with the extension in the report | the next session starts without it and says so; a click turns it on again | pass |
+| 15 | an error in the compositor's configuration | said at the login, in Grassfield's words | pass |
+| 16 | neither process can start | the compositor's own notice; Super+Shift+Q logs out; the other session after two in a row | pass |
+| 17 | the Terminal frozen, then started again | a notice within seconds, with a way out | pass |
+| 20 | the login screen frozen | ended by its watcher and started again by greetd (ST-L06) | pass |
+| 21 | the event stream cut (ST-C01) | the shell ends with status 75 after two echoes, and comes back | pass |
+| 22 | a helper that fails for good; the bridge that gave up (ST-L09, ST-B04) | the notice says what no longer works; a click starts it again | pass |
+| 23 | the security process stopped (ST-L07, ST-C05) | "Security is restarting…", Try Now | pass |
+| 24 | the portal and the bridges frozen (`kill -STOP`: ST-A02, ST-B03) | the service manager ends and restarts each one | pass |
+| 25 | the clipboard's pinned items after a change of permissions (ST-A01) | set aside, not erased | pass |
+| 26 | Log Out during a copy of 4.4 GB (ST-F01) | windows close, "Files is still working: Copying… When it has finished, this goes on by itself."; the copy ended whole (4,501 MB), then the login screen came by itself | pass |
+| 27 | the only display removed, then put back, with Quick Settings open (ST-V03) | the same processes; menu bar, Dock and the open panel are on the display again | pass |
+| 28 | the keyboard modes of the Dock and the Plateaus (ST-V05) | failed first (below); then Tab, a press elsewhere, Search, Esc, a pointer at rest and 60 s without a key each do what is written | pass |
+
+**What only the bench found.** None of these was in the 84 findings; each is corrected, with a test.
+
+- **Every window redrawn for ever when a frame is slow.** Qt takes a window for hidden when no frame callback came for 100 ms, and draws it whole
+  when one comes. With a compositor slower than that, two or three windows kept it at 360 % of the processor with nobody at the computer, and
+  `hyprctl` without an answer: most of the slowness the first runs blamed on the emulation. The session gives Qt one second (`docs/specs/compositor.md`).
+- **The Dock.** A click whose release came late opened the icon's menu instead of the app, or both; a click during a stall was lost. The length of a press
+  is now the one its events carry, not the time the shell took to read them.
+- **Log Out waited for a window that had never been asked to close.** A request to a compositor that is busy for 5 s is dropped, not queued: it is sent
+  again, three times.
+- **The keyboard mode of the Dock ended as it began**, because of the correction of ST-V05: Hyprland drops a focus grab as a layer turns `Exclusive`.
+- **The Plateaus lost their strip, or never stopped.** After four unanswered questions the shell asked no more, and a window sat in a group that nothing
+  showed; and an answer that came late made the shell and the extension answer each other without end.
+- **A slow start taken for a hang**: the probe killed a shell that was still loading, then its replacement. A process that works is given 240 s.
+- **The login screen's interface outlived its compositor**, and the next one could not start beside it.
+- Quickshell reports a small file as written before it is: records that must survive (the crash notice, the marker of the lock) are read again.
+- The lock screen without its padlock; a blink of the desktop as the lock came; "The configuration could not be read" said of a good one; a crash notice
+  lost when the shell started slowly; the portal refused by its own start limit; Try Again without effect; logind asked twice a second for a lock
+  it refuses.
 
 ## How the session is kept alive today
 
