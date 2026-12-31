@@ -13,6 +13,8 @@
 // the shell then asks the bridge for a menu that process registered with com.canonical.AppMenu.Registrar
 // (Electron; ADR-0008 amendment 2026-10-25). The glue fills it; this registry keeps registrations only.
 
+#include "EventThrottle.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -24,6 +26,14 @@ namespace gf::appmenu {
 
     // Longest service name / object path accepted (D-Bus caps bus names at 255; paths get the same cap).
     inline constexpr size_t kMaxNameLength = 255;
+
+    // The org_kde_kwin_appmenu objects and the bindings of the manager one client may hold (core/EventThrottle.hpp admit();
+    // stability audit of 2026-12-30, ST-P03). A program makes one object per window that has a menu bar and binds the manager
+    // once; one process may own many such windows (a terminal that runs all its windows in one process), so 256 served
+    // objects, not the 16 of a toplevel drag: a window past that number would lose its menus in the menu bar. Past it, as
+    // many inert ones (no menu for those windows), then none.
+    inline constexpr gf::events::ObjectLimit kObjectLimit{.live = 256, .inert = 256};
+    inline constexpr gf::events::ObjectLimit kManagerLimit{.live = 16, .inert = 16};
 
     // D-Bus bus name: a unique name (":1.42") or a well-known name ("org.kde.Foo"): at most 255 bytes, at
     // least two non-empty dot-separated elements of [A-Za-z0-9_-]; elements of well-known names do not start

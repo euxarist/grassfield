@@ -18,7 +18,7 @@ SettingsPage {
     // Asks the shell for the models (backend.h askShellForModels); null in a test that does not need them.
     property var backend: null
 
-    // The models Search can ask: {state, models: [{name, size, say}], sayWith, other, by} as the shell says it (LocalModel.qml `summary`); state ""
+    // The models Search can ask: {state, models: [{name, size, say}], sayWith, other, omarchy, by} as the shell says it (LocalModel.qml `summary`); state ""
     // while it has not answered, or when no shell can be asked.
     property var found: ({state: "", models: [], sayWith: "", other: false, by: ""})
     // Ollama's program is on this computer.
@@ -32,8 +32,9 @@ SettingsPage {
     property bool copied: false
     onRemedyChanged: root.copied = false
     readonly property bool askOn: root.store.value("search.localModel.enabled") === true
-    // The one a question goes to, chosen as the shell does: the setting while it is installed, else the first.
-    readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models[0] ?? null
+    // The one a question goes to, chosen as the shell does (LocalModel.js `chooseModel`): the setting while it is installed, else the first that passed
+    // Say's measure, else the first.
+    readonly property var model: root.found.models.find(m => m.name === root.store.value("search.localModel.model")) ?? root.found.models.find(m => m.say === true) ?? root.found.models[0] ?? null
     property int asks: 0
 
     function findModels(): void {
@@ -46,11 +47,11 @@ SettingsPage {
     readonly property var services: [
         {
             id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code",
-            says: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.")
+            says: qsTr("Sends your question, and what goes with it, to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.")
         },
         {
             id: "codex", name: "Codex", to: "OpenAI", agent: "Codex",
-            says: qsTr("Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.")
+            says: qsTr("Sends your question, and what goes with it, to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.")
         }
     ]
     // How each is, by its id, as the shell says it (AskService.qml `summary`): {on, state, account}; nothing while no shell has answered.
@@ -115,6 +116,7 @@ SettingsPage {
         root.shown = true;
         root.findModels();
         root.findServices();
+        root.findVoice();
     }
     onServicesOnChanged: {
         if (root.shown)
@@ -184,12 +186,33 @@ SettingsPage {
         Accessible.ignored: true
     }
 
-    function copyRemedy(): void {
-        carrier.text = root.remedy;
+    function copyLine(line: string): void {
+        carrier.text = line;
         carrier.selectAll();
         carrier.copy();
         carrier.text = "";
+    }
+
+    function copyRemedy(): void {
+        root.copyLine(root.remedy);
         root.copied = true;
+    }
+
+    // The answers read aloud (ADR-0123 D-10, docs/specs/jose.md section 8): `spd-say` of speech-dispatcher, and a voice for it.
+    readonly property bool aloudOn: root.store.value("jose.readAloud") === true
+    readonly property string voiceLine: "grassland install speech-dispatcher espeak-ng"
+    property bool voice: false
+    property bool voiceCopied: false
+
+    function findVoice(): void {
+        root.voice = typeof root.backend?.hasCommand === "function" && root.backend.hasCommand("spd-say");
+    }
+
+    Timer {
+        interval: root.watchMs
+        repeat: true
+        running: root.voiceCopied && !root.voice && root.visible && Application.state === Qt.ApplicationActive
+        onTriggered: root.findVoice()
     }
 
     Timer {
@@ -218,6 +241,21 @@ SettingsPage {
     title: qsTr("Search")
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
     headingDetail: qsTr("Search finds apps, documents, settings and answers on this computer, and runs system commands. What you type stays on this computer, unless you choose to search the web or to ask a model that is not on it.")
+
+    // One of the person's own affairs that José may look through.
+    component ThingsRow: SettingsRow {
+        id: things
+
+        property string key: ""
+
+        visible: root.askOn
+
+        Toggle {
+            accessibleName: things.title
+            checked: root.store.value(things.key) === true
+            onToggled: c => root.store.set(things.key, c)
+        }
+    }
 
     // One kind of result: its symbol, its name and its switch (a row of the one anatomy, SettingsRow).
     component ResultRow: SettingsRow {
@@ -291,15 +329,15 @@ SettingsPage {
     }
 
     SettingsGroup {
-        caption: qsTr("Ask", "the results' group whose row asks a model")
-        captionDetail: qsTr("When you choose it, Search puts what you typed, or what it shows you, to a model that Ollama runs, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.")
+        caption: qsTr("José", "the name of the system's AI")
+        captionDetail: qsTr("José answers with a model that Ollama runs. That model gets what you type, what was said before in the same conversation, and what you ask about: a selected text, a file, what Search shows you, or your own things if you allow it below. When you ask for something to be done, it also gets the list of what José can do, and the names in the menus of the app in front when that list is not enough. All of it stays on this computer, unless a program of yours takes it to another one: Search and José’s panel say where it goes.")
 
         SettingsRow {
             place: "ask"
-            title: qsTr("Ask a model from Search")
+            title: qsTr("Ask José from Search")
 
             Toggle {
-                accessibleName: qsTr("Ask a model from Search")
+                accessibleName: qsTr("Ask José from Search")
                 checked: root.askOn
                 onToggled: c => root.store.set("search.localModel.enabled", c)
             }
@@ -321,23 +359,70 @@ SettingsPage {
             }
         }
 
-        // Say (ADR-0094 D-10): only with a model that passed its measure (docs/specs/say.md section 3).
+        // Say (ADR-0094 D-10): with a model that passed its measure (docs/specs/say.md section 3), or with a service that is on (Q-187).
         SettingsRow {
-            visible: root.askOn && root.model !== null && root.found.sayWith !== ""
+            visible: root.askOn && root.model !== null && root.found.sayWith !== "" || root.servicesOn !== ""
             title: qsTr("Say what you want done")
-            subtitle: root.model?.say === true ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.")
+            subtitle: root.askOn && root.model?.say === true || root.servicesOn !== "" ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.")
                 : qsTr("Not with this model: it did not pass the test for this, or was not tested. %1 passed.", "%1: a model's name").arg(root.found.sayWith)
+        }
+
+        SettingsRow {
+            place: "aloud"
+            visible: root.askOn || root.servicesOn !== ""
+            title: qsTr("Read Answers Aloud")
+            subtitle: !root.voice ? qsTr("This needs a voice, and none is installed. To install one, paste this line in a terminal: %1").arg(root.voiceLine)
+                : root.store.value("accessibility.screenReader") === true ? qsTr("Not while the screen reader is on: it reads them already.")
+                : qsTr("José reads each answer once it is whole, with a voice of this computer. Escape stops him.")
+
+            Button {
+                visible: !root.voice
+                push: true
+                text: root.voiceCopied ? qsTr("Copied") : qsTr("Copy")
+                Accessible.name: root.voiceCopied ? qsTr("Copied the line for the terminal") : qsTr("Copy the line for the terminal")
+                onClicked: {
+                    root.copyLine(root.voiceLine);
+                    root.voiceCopied = true;
+                }
+            }
+
+            Toggle {
+                visible: root.voice || root.aloudOn
+                accessibleName: qsTr("Read Answers Aloud")
+                checked: root.aloudOn
+                onToggled: c => root.store.set("jose.readAloud", c)
+            }
+        }
+
+        // His search through the person's own affairs (ADR-0123 D-11; docs/specs/jose.md section 9): a model of this computer alone.
+        ThingsRow {
+            place: "affairs"
+            key: "jose.looksIn.memos"
+            title: qsTr("Look Through My Memos")
+            subtitle: qsTr("José reads them when you press Look Through My Things in his panel, and only then. What he finds goes to a model of this computer, never to a service on the internet.")
+        }
+
+        ThingsRow {
+            key: "jose.looksIn.messages"
+            title: qsTr("Look Through My Messages")
+            subtitle: qsTr("Those of a phone whose messages you allowed in Connect: the end of the latest conversations.")
+        }
+
+        ThingsRow {
+            key: "jose.looksIn.notifications"
+            title: qsTr("Look Through My Notifications")
+            subtitle: qsTr("Those that are still in the Feed. An app that never shows its text there is left out.")
         }
 
         SettingsRow {
             visible: root.missing !== ""
             title: qsTr("No model found")
-            subtitle: ({
+            subtitle: (({
                     program: qsTr("Ollama, a free program that runs models on this computer, isn’t installed. To install it, paste this line in a terminal: %1"),
                     running: qsTr("Ollama isn’t running. To start it, now and with the computer, paste this line in a terminal: %1"),
                     model: qsTr("Ollama has no model that runs on this computer. To get one, of a few gigabytes, paste this line in a terminal: %1"),
                     other: qsTr("Another account of this computer, or a container, runs Ollama. Search asks only one that you run, or the system’s.")
-                })[root.missing]?.replace("%1", root.remedy) ?? ""
+                })[root.missing] ?? "").replace("%1", root.remedy) + (root.found.omarchy === true ? " " + qsTr("The local models of Omarchy are running, but José can’t use them yet.") : "")
 
             Button {
                 visible: root.remedy !== ""
@@ -352,8 +437,8 @@ SettingsPage {
     // The services on the internet (ADR-0094 D-2, docs/specs/ask-services.md): for each, its switch, then its account.
     SettingsGroup {
         visible: root.services.some(s => root.serviceShown(s.id))
-        caption: qsTr("Ask a Service on the Internet", "the results' group whose rows send a question to a service")
-        captionDetail: qsTr("Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.")
+        caption: qsTr("José With a Service on the Internet", "above the services, such as Claude, that can answer in the place of a model of this computer")
+        captionDetail: qsTr("Nothing goes to a service before you choose it: by its row in Search, or by its name in José’s panel, where Return then sends what you type until you choose another. With your question go the earlier ones that went to it in the same conversation, with their answers; the text or the passages of a file you ask about, once José has shown them to you whole; and, when you ask for something to be done, the list of what José can do. José never goes from this computer to a service by himself.")
 
         Repeater {
             model: [].concat(...root.services.map(s => [{service: s, account: false}, {service: s, account: true}]))

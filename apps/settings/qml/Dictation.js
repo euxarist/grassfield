@@ -1,5 +1,19 @@
 .pragma library
 
+// Keyboard > Dictation: which tool dictates (docs/specs/settings.md). Omarchy 4.5 and later keep the chosen one by its program's name in one line of
+// `omarchy/defaults/dictation`; before, and when that program is not there, it is Voxtype. `has`: whether a program is installed. "" for none.
+function tool(text, has) {
+    const chosen = /^([a-z0-9][a-z0-9-]*)\s*(?:\n|$)/.exec(String(text || ""));
+    return chosen !== null && has(chosen[1]) ? chosen[1] : has("voxtype") ? "voxtype" : "";
+}
+
+// The name its makers give it; the program's own for one that is not known here.
+const NAMES = {voxtype: "Voxtype", superwhisper: "Superwhisper", hex: "Hex"};
+
+function toolName(tool) {
+    return Object.prototype.hasOwnProperty.call(NAMES, tool) ? NAMES[tool] : tool;
+}
+
 // Keyboard > Dictation in another language than English (docs/specs/settings.md). Omarchy installs Voxtype with a speech model that understands
 // English only and a file that says "en". This reads that file, and says which of the two stands in the way. Pure: the page reads and runs.
 

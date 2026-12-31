@@ -273,12 +273,12 @@ with one difference: the page segmentation mode.
 - languages: `tesseract --list-langs` ∩ {the session's language, eng};
 - `--oem 1 --dpi 300`;
 - page mode: `--psm 6` (one block of text, Omarchy's choice for a region). Preview keeps `--psm 3` for a whole picture
-  (previewlogic.cpp:231);
+  (`apps/recognition.h`);
 - plain text output for the clipboard (Preview reads TSV word boxes);
 - lowest CPU priority, one OpenMP thread;
-- zbarimg with QR only.
+- zbarimg with QR only, asked for the text on its output and nothing else.
 
-The helper's argv equals Preview's in every field except `--psm` and the output format; the slice C3 test holds that.
+The helper's argv equals Preview's in every field except `--psm`, the output format and the form of the picture (`ppm:`, grim's); the slice C3 test holds that.
 Recognised text goes to the clipboard. QR data goes through `wl-copy --sensitive`, so clipboard history never records it
 (ADR-0034 PV-1), and it never appears in the result file, a notice or the journal.
 

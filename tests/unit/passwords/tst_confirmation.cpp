@@ -183,9 +183,12 @@ TEST_F(ConfirmationTest, EachAnswerOfPolkit)
     polkit.result = {true, false, {}};
     EXPECT_EQ(ask(Confirmation::What::Export), Answer::Granted);
     EXPECT_EQ(polkit.asked, QStringList{QStringLiteral("(sa{sv})sa{ss}us system-bus-name caller org.grassfield.passwords.export 0 1 0")});
+    polkit.asked.clear();
+    EXPECT_EQ(ask(Confirmation::What::SetupKey), Answer::Granted);
+    EXPECT_EQ(polkit.asked, QStringList{QStringLiteral("(sa{sv})sa{ss}us system-bus-name caller org.grassfield.passwords.setup-key 0 1 0")});
 }
 
-// What polkit is told of the two actions (packaging/passwords/org.grassfield.passwords.policy, installed as it is).
+// What polkit is told of the four actions (packaging/passwords/org.grassfield.passwords.policy, installed as it is).
 TEST(Policy, OnlyTheReadingOfAPasswordIsKept)
 {
     QFile file(QFileInfo(QStringLiteral(__FILE__)).dir().absoluteFilePath(QStringLiteral("../../../packaging/passwords/org.grassfield.passwords.policy")));
@@ -203,10 +206,15 @@ TEST(Policy, OnlyTheReadingOfAPasswordIsKept)
     }
     EXPECT_FALSE(xml.hasError());
     const QString reveal = PolkitConfirmation::action(Confirmation::What::Passwords), exported = PolkitConfirmation::action(Confirmation::What::Export),
-                  devices = PolkitConfirmation::action(Confirmation::What::Devices);
+                  devices = PolkitConfirmation::action(Confirmation::What::Devices), setup = PolkitConfirmation::action(Confirmation::What::SetupKey);
     EXPECT_EQ(found, (QStringList{reveal + QStringLiteral(" allow_any no"), reveal + QStringLiteral(" allow_inactive no"), reveal + QStringLiteral(" allow_active auth_self_keep"),
                                   exported + QStringLiteral(" allow_any no"), exported + QStringLiteral(" allow_inactive no"), exported + QStringLiteral(" allow_active auth_self"),
-                                  devices + QStringLiteral(" allow_any no"), devices + QStringLiteral(" allow_inactive no"), devices + QStringLiteral(" allow_active auth_self")}));
+                                  devices + QStringLiteral(" allow_any no"), devices + QStringLiteral(" allow_inactive no"), devices + QStringLiteral(" allow_active auth_self"),
+                                  setup + QStringLiteral(" allow_any no"), setup + QStringLiteral(" allow_inactive no"), setup + QStringLiteral(" allow_active auth_self")}));
+    // A yes to one is a yes to none of the others: four names, and nothing in the file ties two of them (polkit's "imply").
+    EXPECT_EQ((QSet<QString>{reveal, exported, devices, setup}).size(), 4);
+    file.seek(0);
+    EXPECT_FALSE(file.readAll().contains("imply"));
 }
 
 namespace {

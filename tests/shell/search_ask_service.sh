@@ -53,6 +53,7 @@ json.dump({"told": {"exec --help": " ".join(codex + ["--disable"]), "login statu
 json.dump({"told": {"--help": " ".join(claude), "auth status": json.dumps({"loggedIn": True, "apiProvider": "firstParty", "email": "a@b.example", "subscriptionType": "max"})},
            "events": [init, words("The **sky** "), words("is blue."), done],
            "by": {"slow one": {"events": [init, words("The")], "wait": 60},
+                  "SAY": {"events": [init, words("```json\n"), words(json.dumps({"possible": True, "actions": [{"action": "appearance", "value": "dark"}, {"action": "folder", "value": "downloads"}]})), words("\n```"), done]},
                   "limit me": {"events": [init, {**done, "is_error": True, "result": "canary: your limit", "api_error_status": 429}], "code": 1},
                   "give it a tool": {"events": [{**init, "tools": ["Read"]}, words("x"), done]}}}, open(tmp + "/bin/says-claude", "w", encoding="utf-8"))
 PY
@@ -71,11 +72,19 @@ desc="2 the agent is asked how it is once it is on, not before"
 check bash -c 'grep -q "ask: claude: found" "$1" && [[ $(grep -c "auth" "$2") -ge 1 ]] && awk "/ask: claude: found/{f=NR} /ask: claude: ready/{r=NR} END{exit !(f && r > f)}" "$1"' - "$tmp/out" "$tmp/bin/got"
 desc="3 the questions of the rows that were chosen, on standard input only"
 check got questions <<'PY'
-import json, sys
+import json, re, sys
+# Jose.js `about`: the text the person gave, marked, then the request.
+ABOUT = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', re.search(r"(?ms)^function about.*?^}", open("shell/jose/Jose.js", encoding="utf-8").read()).group())).replace("\\n", "\n")
+ABOUT = ABOUT.replace("<text>\n", "<text>\nSome selected words").replace("The request: ", "The request: translate it")
 got = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 sent = [g["text"] for g in got if "text" in g]
-want = ["\n" + t for t in ("why is it blue?", "first line\nthe rest of it", "slow one", "slow one", "limit me", "give it a tool", "and now?")]
-if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 6 + ["codex"] or any(w.strip() in " ".join(g["args"]) for g in got for w in want):
+# What José's request for actions holds: the closed list, the sentence and nothing of this computer.
+says = [t for t in sent if "The request: dark mode and show my downloads" in t]
+if len(says) != 1 or not says[0].startswith("\nYou turn") or "\n- folder, " not in says[0] or re.search("/home|zqx|menus:", says[0]):
+    sys.exit("the request for actions: %r" % says)
+sent = ["\nSAY" if t in says else t for t in sent]
+want = ["\n" + t for t in ("why is it blue?", "first line\nthe rest of it", ABOUT, "slow one", "slow one", "slow one", "limit me", "SAY", "give it a tool", "and now?")]
+if sent != want or [g["name"] for g in got if "text" in g] != ["claude"] * 9 + ["codex"] or any(w.strip()[:60] in " ".join(g["args"]) for g in got for w in want + ["dark mode and show my downloads"]):
     sys.exit("got: %r" % sent)
 PY
 desc="4 no agent is left"

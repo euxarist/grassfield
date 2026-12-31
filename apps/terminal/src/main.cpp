@@ -146,9 +146,14 @@ int main(int argc, char *argv[])
     terminal::TerminalInstance instance;
     QDBusConnection bus = QDBusConnection::sessionBus();
     const QString folder = launchFolder(options.workingDirectory);
-    if (!launch.single && bus.isConnected()
-        && terminal::claimOrHandOver(bus, &instance, options.dropDown, folder, qEnvironmentVariable("XDG_ACTIVATION_TOKEN")) == terminal::Claim::Leave)
-        return 0;
+    if (!launch.single && bus.isConnected()) {
+        const terminal::Claim claim = terminal::claimOrHandOver(bus, &instance, options.dropDown, folder, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));
+        // The running Terminal says nothing (ST-A03): the person is told, within two seconds.
+        if (claim == terminal::Claim::Silent)
+            return grassfield::apps::secondstart::sayNotAnswering(bus, QCoreApplication::translate("SecondStart", "Terminal"), QStringLiteral("org.grassfield.Terminal"));
+        if (claim == terminal::Claim::Leave)
+            return 0;
+    }
 
     terminal::TerminalView::registerType();
     // The backend outlives the engine (declared first, destroyed last).

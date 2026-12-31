@@ -69,4 +69,4 @@ Ways looked at:
 - The desktop portal must have seen the process before it stops being dumpable, or it refuses it the Open and Save panels: `main.cpp` keeps that order. If the portal restarts while the app is open, import and export wait for the next start of the app.
 - Sanaga reads the password in the Vault each time it fills it: one changed here is filled at once. It reads which logins there are when it starts and when its page of passwords opens: one added here is filled from then on.
 - The passkeys (ADR-0117) have a part of the same window: their list, Remove and the switch. Their program keeps them; the app only asks it.
-- Notes and one-time codes can become other kinds of entry; none is begun here.
+- Notes and one-time codes can become other kinds of entry; none is begun here. (The one-time codes since: ADR-0125.)

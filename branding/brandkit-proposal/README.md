@@ -15,7 +15,7 @@ Deux collines des hauts plateaux des Grassfields de l’Ouest Cameroun, au petit
 - `symbol-black`, `symbol-white`, `symbol-green` : symbole seul, respectivement pour fond clair, fond sombre et usages de marque sur fond clair.
 - `lockup-horizontal-black/white` : signature principale avec nom, pour site, documents et communications.
 - `lockup-stacked-black/white` : signature centrée, pour compositions verticales.
-- Chaque variante est fournie en SVG éditable et en PNG transparent exporté à 1 024 px de largeur. Dans les signatures, le nom est en Fraunces, déjà converti en tracés : les SVG s’affichent et s’impriment partout de la même façon.
+- Chaque variante est fournie en SVG éditable et en PNG transparent exporté à 1 024 px de largeur. Dans les signatures, le nom est en Grassfield Sans, déjà converti en tracés : les SVG s’affichent et s’impriment partout de la même façon.
 
 **Zone de protection proposée :** garder autour du symbole un espace libre au moins égal à 20 % de sa hauteur. Pour une signature, appliquer cette même marge autour de l’ensemble. Ne pas déformer, incliner, encadrer, ajouter d’ombre, de contour ou de dégradé au symbole. Sur photo, placer le logo dans une zone calme offrant un contraste suffisant ; sinon utiliser une surface unie.
 
@@ -42,7 +42,7 @@ Contrastes calculés : encre/blanc **17,88:1**, vert Grassfield/blanc **5,89:1**
 
 ## Typographie
 
-**Fraunces** pour les titres et le nom (cahier R-5.3.2, § 9) : graisse 500, douceur 50, « wonky » désactivé, taille optique qui suit la taille. **Inter** pour tout le reste, en Regular ou Medium. Garder une hiérarchie simple : titre 48/52, intertitre 34/39, corps 16/24 px comme point de départ web. Dans les signatures, le nom est tracé (des formes, pas du texte) : aucune police n’est nécessaire pour les afficher ou les imprimer. La planche lit Fraunces dans le dépôt (`ui/Grassfield/Ui/fonts/`, licence OFL jointe) ; Inter n’est pas distribuée dans ce kit.
+**Grassfield Sans**, la police de Grassfield (cahier § 5.3, Q-176), pour tout : les titres et le nom en 500, le texte en 400 ou 500, la taille optique qui suit la taille. Garder une hiérarchie simple : titre 48/52, intertitre 34/39, corps 16/24 px comme point de départ web. Dans les signatures, le nom est tracé (des formes, pas du texte) : aucune police n’est nécessaire pour les afficher ou les imprimer. La planche lit la police dans le dépôt (`ui/Grassfield/Ui/fonts/`, licence OFL jointe).
 
 ## Ton et applications
 

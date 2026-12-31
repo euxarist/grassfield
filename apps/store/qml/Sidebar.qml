@@ -196,6 +196,7 @@ FocusScope {
                 }
 
                 TapHandler {
+                    longPressThreshold: 0
                     onTapped: {
                         list.keyboardRing = false;
                         list.forceActiveFocus(Qt.MouseFocusReason);
@@ -226,7 +227,7 @@ FocusScope {
                 font.pixelSize: Tokens.storeSidebarLabelSize
                 // Regular when selected too, as Files and Settings (UI audit 2026-11-05, LOW): the pill marks it.
                 font.weight: Tokens.typographyMenuWeight
-                font.letterSpacing: Appearance.tracking(Tokens.storeSidebarLabelSize)
+                font.variableAxes: Appearance.axes(Tokens.storeSidebarLabelSize)
             }
 
             Text {
@@ -240,7 +241,7 @@ FocusScope {
                 color: plate.secondaryColor
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeSidebarLabelSize
-                font.letterSpacing: Appearance.tracking(Tokens.storeSidebarLabelSize)
+                font.variableAxes: Appearance.axes(Tokens.storeSidebarLabelSize)
                 font.features: {"tnum": 1}
             }
 

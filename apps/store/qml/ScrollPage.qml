@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// A page of the Store: its Fraunces heading at the height of Settings' pane headings (store.pageHeadingTop, R-5.3.2), then
+// A page of the Store: its heading at the height of Settings' pane headings (store.pageHeadingTop, R-5.3.2), then
 // its content 40 pt in from both edges, scrolled under the toolbar (a fade of the window's colour there once it moves). The
 // keys scroll it: Page Up and Down, Home and End, and the arrows when nothing inside takes them; an item the keyboard
 // focuses (Tab, Shift+Tab) is scrolled into view. A page may have an action on its title's line (`titleActions`) and a band of

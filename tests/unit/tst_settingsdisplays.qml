@@ -780,7 +780,10 @@ TestCase {
         compare(System.ddcBrightnessQuery("HDMI-A-1"), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "HDMI-A-1"]);
         compare(System.setDdcBrightness("DP-1", 0.456), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1", "46%"]);
         compare(System.setDdcBrightness("DP-1", 1.4), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1", "100%"]);
-        compare(System.setDdcBrightness("DP-1", -1), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1", "0%"]);
+        // Never dark, as the built-in panel (stability audit 2026-12-30, ST-F11): the slider's left end, and anything under it.
+        for (const low of [0, 0.004, -1])
+            compare(System.setDdcBrightness("DP-1", low), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1", "1%"], "never dark: " + low);
+        compare(System.setDdcBrightness("DP-1", 0.02), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1", "2%"]);
         // Security review LOW 3: the bound (12 s, then KILL 2 s later: 14 s at most) ends every run before the Backend gives up on
         // it (an action's 15 s, the read's DDC_WAIT_MS), so its ddcutil never outlives it and the next write never meets it.
         compare(System.DDC_BOUND, ["timeout", "-k", "2", "12"]);

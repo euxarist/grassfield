@@ -48,7 +48,7 @@ cahier is silent; the owner can change it before the first run.
   result is reported apart and goes to the legal review (D1c); D1b is judged on the default form.
 - No Grassfield name, logo or wallpaper credit may be readable at the shown size beyond what the default desktop shows; the
   menu bar's mark stays (it is part of the form).
-- The brand kit sheet (`branding/brandkit-proposal/`, palette v2 and Fraunces) for the second question.
+- The brand kit sheet (`branding/brandkit-proposal/`, palette v2 and Grassfield Sans) for the second question.
 
 ### Procedure
 `tests/visual/d1b.sh` also makes `.dev/d1b/montrer.html`: opened in a browser, full screen, it shows the captures for the times below, asks the questions,
@@ -68,7 +68,7 @@ In a quiet place, on a screen of at least 24 inches or a laptop at full screen:
   3 seconds.
 - Question 2: at least **6 of 8** people recognise Grassfield for every capture, within 5 seconds.
 - A capture that fails on its own names the form to rework (cahier § 11): the Overview reopens its layout (cahier Q-13);
-  the desktop and the app window send the capsule, the Dock form, the Mist, the colours or Fraunces back to their lots.
+  the desktop and the app window send the capsule, the Dock form, the Mist, the colours or the typeface back to their lots.
 
 ### When
 - A first D1b at the **end of lot 3**, on the desktop and app-window captures. If it fails, the forms are reworked before
@@ -82,7 +82,7 @@ of the tree.
 
 ### Status (2026-12-02, lots 1 to 6 built)
 - Ready: the protocol above, the default settings it names (the Horizon line Dock form, the Mist level, palette v2,
-  Fraunces), and both Dock forms (Settings > Desktop and Dock > Dock form, or `qs ipc call dock form horizon|shelf` with
+  Grassfield Sans since ADR-0121), and both Dock forms (Settings > Desktop and Dock > Dock form, or `qs ipc call dock form horizon|shelf` with
   the visual fixtures).
 - Not run: the first D1b of lot 3 and the full D1b of lot 7. Both need a panel of people (at least 8, 4 Mac users) and
   the three captures from a live session (`just shot` at 1920 × 1080, scale 1.25): the integrator's container has no

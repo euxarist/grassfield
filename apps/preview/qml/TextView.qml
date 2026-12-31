@@ -57,12 +57,16 @@ FocusScope {
     Accessible.role: Accessible.Document
     Accessible.name: qsTr("Text %1").arg(root.info.name ?? "")
 
+    function selectedText(): string {
+        return !root.chunked ? root.edit.selectedText : root.allSelected ? String(root.info.text ?? "") : root.chunkSelection;
+    }
+
     function copy(): void {
         if (!root.chunked) {
             root.edit.copy();
             return;
         }
-        const text = root.allSelected ? String(root.info.text ?? "") : root.chunkSelection;
+        const text = root.selectedText();
         if (text !== "" && root.backend)
             root.backend.copyText(text, false);
     }

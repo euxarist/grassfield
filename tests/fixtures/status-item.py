@@ -5,9 +5,12 @@ Runs on the bus named by DBUS_SESSION_BUS_ADDRESS, which the tests set to a PRIV
 start on anything else than a /tmp/dbus-* or a tests socket. It registers itself with the StatusNotifierWatcher when one
 appears, serves the SNI properties and the dbusmenu interface and appends one line per method call to --log:
 
-    activate x y | secondary x y | contextmenu x y | scroll delta orientation | event id type | abouttoshow id
+    activate x y | secondary x y | contextmenu x y | scroll delta orientation | event id type | abouttoshow id | getlayout id
 
 Menu: 1 "Open", 2 separator, 3 "Mute" (checkbox, checked), 4 "More" (submenu with 5 "Sub A"), 6 "Disabled" (disabled).
+With --entries N the menu is N rows instead, "Entry 1" to "Entry N" (ids 1001 on), each with a submenu of two rows
+("Entry i, first" and "Entry i, second", the first with a submenu of its own: "Entry i, deep"): a menu far longer than any the
+shell shows whole.
 """
 import argparse
 import os
@@ -95,6 +98,18 @@ MENU = {
 }
 
 
+def long_menu(count):
+    """A menu of `count` rows, each with a submenu of two rows, the first of which has one more level."""
+    menu = {0: ({"children-display": GLib.Variant("s", "submenu")}, [1000 + i for i in range(1, count + 1)])}
+    for i in range(1, count + 1):
+        top, first, second, deep = 1000 + i, 100000 + 10 * i, 100001 + 10 * i, 100002 + 10 * i
+        menu[top] = ({"label": GLib.Variant("s", "Entry %d" % i), "children-display": GLib.Variant("s", "submenu")}, [first, second])
+        menu[first] = ({"label": GLib.Variant("s", "Entry %d, first" % i), "children-display": GLib.Variant("s", "submenu")}, [deep])
+        menu[second] = ({"label": GLib.Variant("s", "Entry %d, second" % i)}, [])
+        menu[deep] = ({"label": GLib.Variant("s", "Entry %d, deep" % i)}, [])
+    return menu
+
+
 def layout(node_id, depth):
     props, kids = MENU[node_id]
     children = []
@@ -111,6 +126,7 @@ def main():
     ap.add_argument("--status", default="Active")
     ap.add_argument("--only-menu", action="store_true", help="ItemIsMenu: the primary click is the menu")
     ap.add_argument("--no-menu", action="store_true")
+    ap.add_argument("--entries", type=int, default=0, help="a menu of this many rows, each with submenus, instead of the small one")
     ap.add_argument("--log", required=True)
     ap.add_argument("--ready", help="file created once the item registered")
     ap.add_argument("--set-status-file", help="the file named here, when it appears, holds the new status (polled)")
@@ -122,6 +138,9 @@ def main():
         sys.exit("status-item: refusing to run on %r: only a private test bus (GF_TEST_BUS=1)" % addr)
 
     state = {"status": args.status}
+    if args.entries > 0:
+        MENU.clear()
+        MENU.update(long_menu(args.entries))
 
     def log(line):
         with open(args.log, "a") as f:
@@ -168,6 +187,7 @@ def main():
     def menu_call(_c, _sender, _path, _iface, method, params, invocation):
         if method == "GetLayout":
             parent, depth, _names = params.unpack()
+            log("getlayout %d" % parent)
             invocation.return_value(GLib.Variant("(u(ia{sv}av))", (1, layout(parent, depth))))
         elif method == "GetGroupProperties":
             ids, _names = params.unpack()

@@ -110,6 +110,21 @@ function modeFor(kind, area) {
     return "selection";
 }
 
+// The mode of a word of the closed list (Steps.js `capture`), "" for a tool of its own.
+function modeNamed(name) {
+    switch (name) {
+    case "screen":
+        return "screen";
+    case "window":
+        return "window";
+    case "area":
+        return "selection";
+    case "record":
+        return "recordScreen";
+    }
+    return "";
+}
+
 // The destination a mode uses for the stored Save to (Settings.captureLocation).
 function location(mode, stored) {
     const value = LOCATIONS.indexOf(stored) >= 0 ? stored : DEFAULT_LOCATION;

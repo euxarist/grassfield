@@ -118,6 +118,7 @@ TestCase {
             {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
             {tag: "Agent Usage popover", path: "shell/overlay/AgentUsagePopover.qml", classes: []},
             {tag: "World Clock popover", path: "shell/overlay/WorldClockPopover.qml", classes: []},
+            {tag: "José's panel", path: "shell/jose/JosePanel.qml", classes: []},
             {tag: "System Stats popover", path: "shell/overlay/SystemStatsPopover.qml", classes: []},
             {tag: "In Progress popover", path: "shell/overlay/OngoingPopover.qml", classes: []},
             // The weather location, About This Wallpaper, the tiling suggestions, Emoji & Characters, the Viewer's Info and the

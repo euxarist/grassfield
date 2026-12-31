@@ -13,7 +13,10 @@
 #include <QTextStream>
 #include <QUrl>
 
+#include <cstdio>
 #include <memory>
+
+#include <unistd.h>
 
 #include "translationloader.h"
 #include "globalmenu.h"
@@ -223,5 +226,14 @@ int main(int argc, char *argv[])
                     fprintf(stderr, "TIMING list-ready %lld ms files=%d\n", static_cast<long long>(t0.elapsed()), static_cast<int>(backend.files().size()));
             });
     }
-    return app.exec();
+    const int code = app.exec();
+    // The quit is bounded (stability audit ST-A09): the workers are told to stop and waited for (PreviewApp::drain); one still
+    // at work then, on a disk that does not answer, is left behind with the process (_exit: no destructor waits for it).
+    // Nothing is lost: a turn and a copy are written whole, by rename.
+    if (!backend.drain()) {
+        fflush(stdout);
+        fflush(stderr);
+        _exit(code);
+    }
+    return code;
 }

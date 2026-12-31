@@ -169,7 +169,7 @@ TestCase {
     function test_controlsList() {
         const t = make(true);
         waitForRendering(t.page);
-        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"], ["Agent Usage", "menubar.showAgentUsage"], ["System Stats", "menubar.showSystemStats"], ["World Clock", "menubar.showWorldClock"]];
+        const keys = [["Desktop Name", "menubar.showDesktop"], ["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"], ["Agent Usage", "menubar.showAgentUsage"], ["System Stats", "menubar.showSystemStats"], ["World Clock", "menubar.showWorldClock"], ["José", "menubar.showJose"]];
         for (const [title, key] of keys) {
             const box = named(t.page.contentItem, "Show " + title + " in the menu bar");
             verify(box, title);
@@ -179,7 +179,7 @@ TestCase {
             compare(box.mapToItem(row, 0, 0).x, Tokens.settingsRowInset);
             // World Clock says where its weather comes from, under its name; Agent Usage that each service is asked while it is
             // on, System Stats what its graph and its click show.
-            const said = {"menubar.showWorldClock": "wttr.in", "menubar.showAgentUsage": "Each service is asked", "menubar.showSystemStats": "processor"}[key];
+            const said = {"menubar.showWorldClock": "wttr.in", "menubar.showAgentUsage": "Each service is asked", "menubar.showSystemStats": "processor", "menubar.showJose": "keyboard shortcut"}[key];
             if (said !== undefined) {
                 verify(row.subtitle.indexOf(said) >= 0, title + ": " + row.subtitle);
                 verify(row.height > Tokens.settingsRowHeight + 1);
@@ -189,7 +189,7 @@ TestCase {
             verify(row.symbol !== "", title + ": its symbol, on no tile");
             // These three are off until they are asked for: they take room, and each asks or measures something while it is on
             // (ADR-0106).
-            const on = said === undefined;
+            const on = said === undefined || key === "menubar.showJose";
             compare(box.checked, on, title);
             mouseClick(box);
             compare(last(t.store), {[key]: !on}, title);

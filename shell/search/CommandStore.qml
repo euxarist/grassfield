@@ -90,6 +90,12 @@ Scope {
         onFileChanged: file.reload()
     }
 
+    // Reads the file again: one the person made by hand since can be there without a word from the watch.
+    function look(): void {
+        if (root.status !== "loading" && !root.writing)
+            file.reload();
+    }
+
     function take(text: string): void {
         // While a write is on its way the file says what an older write said (one of the texts this store wrote): ignored, the
         // newest content is in memory and goes out next. Any other text then is an outside edit: it is kept, and the next write

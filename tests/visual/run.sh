@@ -39,7 +39,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 command -v compare >/dev/null && command -v magick >/dev/null || { echo "visual: ImageMagick missing" >&2; exit 2; }
-[[ $(fc-list : family) == *Inter* ]] || echo "visual: WARNING Inter font not installed; screenshots will not match the reference machine" >&2
+[[ $(fc-list : family) == *"Grassfield Sans"* ]] || echo "visual: WARNING Grassfield Sans not installed; the compositor's titles and the GTK apps will not match the reference machine" >&2
 
 scenarios=()
 for f in "$here"/scenarios/*.sh; do

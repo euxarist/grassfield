@@ -1,9 +1,14 @@
 // The Vault through libsecret, against the gnome-keyring of tests/integration/passwords_vault.sh: a throwaway one on a private bus, in which that script put,
 // with secret-tool as Sanaga does, two logins and secrets that are not to be listed. Skipped anywhere else: never a person's own Vault.
 #include "secretvault.h"
+#include "vaulttext.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QHash>
+#include <QTemporaryDir>
 
 #include <gtest/gtest.h>
 
@@ -33,11 +38,11 @@ protected:
         if (qgetenv("GF_TEST_KEYRING") != "1")
             GTEST_SKIP() << "run by tests/integration/passwords_vault.sh";
     }
-    QList<Entry> list(bool *locked = nullptr)
+    QList<Entry> list(bool *locked = nullptr, const QList<Attributes> &what = searches())
     {
         QList<Entry> out;
         bool done = false;
-        vault.list(searches(), [&](Result result, const Vault::Contents &contents) {
+        vault.list(what, [&](Result result, const Vault::Contents &contents) {
             EXPECT_EQ(result, Result::Ok);
             for (const Item &item : contents.items) {
                 Entry entry;
@@ -142,6 +147,97 @@ TEST_F(RealVault, ListsReadsChangesAddsAndRemoves)
     EXPECT_EQ(run([&](auto done) { vault.remove(made.id, done); }), Result::Ok);
     EXPECT_TRUE(find("https://added.example", "-bob").id.isEmpty());
     EXPECT_EQ(four(find("https://added.example", "bob").attributes), four(renamed));
+}
+
+// The key of a one-time code, beside the login that it is of (ADR-0125): neither is found, read or written over with the other's names.
+TEST_F(RealVault, ACodeIsAnItemOfItsOwn)
+{
+    const auto logins = [this] {
+        QStringList out;
+        for (const Entry &entry : list())
+            out.append(entry.id + QLatin1Char(' ') + entry.kind);
+        out.sort();
+        return out;
+    };
+    const QStringList before = logins();
+    const QByteArray password = secret(find("https://example.com", "ana").id);
+    const Attributes of = codeAttributes(QString(), s("https://example.com"), s("ana")), alone = codeAttributes(s("Forge"), s("ana@example.org"));
+    const QByteArray key = "otpauth://totp/?secret=GEZDGNBVGY3TQOJQ", other = "otpauth://totp/Forge:ana?secret=JBSWY3DPEHPK3PXP&issuer=Forge";
+    EXPECT_EQ(run([&](auto done) { vault.add(codeLabel(of), of, key, done); }), Result::Ok);
+    EXPECT_EQ(run([&](auto done) { vault.add(codeLabel(alone), alone, other, done); }), Result::Ok);
+    EXPECT_EQ(logins(), before);
+    EXPECT_EQ(secret(find("https://example.com", "ana").id), password);
+    // (what the window looks for before it adds one)
+    EXPECT_EQ(list(nullptr, {of}).size(), 1);
+    EXPECT_EQ(list(nullptr, {codeAttributes(s("work"), s("https://example.com"), s("ana"))}).size(), 0);
+    QHash<QString, Entry> codes;
+    for (const Entry &entry : list(nullptr, {codeSearch()})) {
+        EXPECT_EQ(entry.kind, s("code"));
+        codes.insert(entry.issuer, entry);
+    }
+    ASSERT_EQ(codes.size(), 2);
+    EXPECT_EQ(codes.value(QString()).site, s("https://example.com"));
+    EXPECT_EQ(codes.value(QString()).attributes, of);
+    EXPECT_EQ(secret(codes.value(QString()).id), key);
+    EXPECT_EQ(codes.value(s("Forge")).user, s("ana@example.org"));
+    EXPECT_EQ(secret(codes.value(s("Forge")).id), other);
+    EXPECT_EQ(run([&](auto done) { vault.remove(codes.value(s("Forge")).id, done); }), Result::Ok);
+    EXPECT_EQ(list(nullptr, {codeSearch()}).size(), 1);
+    EXPECT_EQ(logins(), before);
+}
+
+// What the other apps write there (apps/vaulttext.h): the signs that a Vault without a password would read as something else are not in it.
+TEST(VaultText, NothingInItIsReadAsAnythingElse)
+{
+    using namespace grassfield::apps;
+    for (const QByteArray &secret : {QByteArray("two\nlines"), QByteArray("{\"password\":\"a\\\"b\"}"), QByteArray(" before"), QByteArray("tab\t"), QByteArray("line\r"), QByteArray("base64url:YQ"), QByteArray("\\")}) {
+        const QByteArray text = toVault(secret);
+        EXPECT_TRUE(text.startsWith("base64url:")) << secret.constData();
+        EXPECT_FALSE(text.contains('\n') || text.contains('\\') || text.contains('\r'));
+        EXPECT_EQ(fromVault(text), secret);
+    }
+    for (const QByteArray &secret : {QByteArray(), QByteArray("{\"key\":\"0f\"}"), QByteArray("abcd efgh"), QByteArray("after "), QByteArray("été ☀")}) {
+        EXPECT_EQ(toVault(secret), secret);
+        EXPECT_EQ(fromVault(secret), secret);
+    }
+}
+
+TEST(VaultText, ItsFilesSayWhetherTheVaultHasAPassword)
+{
+    using namespace grassfield::apps;
+    QTemporaryDir folder;
+    const QByteArray before = qgetenv("XDG_DATA_HOME");
+    qputenv("XDG_DATA_HOME", QFile::encodeName(folder.path()));
+    ASSERT_TRUE(QDir(folder.path()).mkdir(s("keyrings")));
+    const auto write = [&](const char *name, const QByteArray &text) {
+        QFile file(folder.filePath(s("keyrings/") + QLatin1String(name)));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(text);
+    };
+    EXPECT_FALSE(vaultIsText()) << "none yet";
+    write("login.keyring", "# a word\n\n[keyring]\n");
+    EXPECT_TRUE(vaultIsText());
+    write("default", "\n");
+    EXPECT_TRUE(vaultIsText());
+    write("default", "Default_keyring\n");
+    EXPECT_FALSE(vaultIsText()) << "its file is not there";
+    write("Default_keyring.keyring", QByteArray("GnomeKeyring\n\r\0\n", 16));
+    EXPECT_FALSE(vaultIsText());
+    write("Default_keyring.keyring", "[keyring]\ndisplay-name=a\n");
+    EXPECT_TRUE(vaultIsText());
+    write("default", "../keyrings/login");
+    EXPECT_FALSE(vaultIsText());
+    before.isNull() ? qunsetenv("XDG_DATA_HOME") : qputenv("XDG_DATA_HOME", before);
+}
+
+TEST_F(RealVault, OneWithAPasswordIsNoTextFile)
+{
+    EXPECT_FALSE(vault.plain());
+}
+
+TEST_F(RealVault, OneWithoutAPasswordIsATextFile)
+{
+    EXPECT_TRUE(vault.plain());
 }
 
 TEST_F(RealVault, ALockedVaultGivesNothing)

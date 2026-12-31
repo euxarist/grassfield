@@ -143,6 +143,12 @@ TestCase {
         compare(LocalModel.chooseModel(["a", "b"], "gone"), "a");
         compare(LocalModel.chooseModel(["a", "b"], ""), "a");
         compare(LocalModel.chooseModel([], "a"), "");
+        // Without a choice, one that passed a measure before the others, whatever its name; the person's choice before it.
+        compare(LocalModel.chooseModel(["a", "b", "c"], "", ["x", "c", "b"]), "b");
+        compare(LocalModel.chooseModel(["a", "b"], "gone", ["b"]), "b");
+        compare(LocalModel.chooseModel(["a", "b"], "a", ["b"]), "a");
+        compare(LocalModel.chooseModel(["a", "b"], "", ["x"]), "a");
+        compare(LocalModel.chooseModel([], "", ["b"]), "");
     }
 
     // ---- the detector with a fake responder ----
@@ -500,7 +506,7 @@ TestCase {
         const text = "what's \"a lake\"?\n$(id) é";
         const a = asked("llama3.2:3b", text);
         compare(streams.length, 1);
-        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: text, stream: true, truncate: false, shift: false}, "the model, the text, nothing else");
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: text, stream: true, truncate: false, shift: false, options: {num_batch: LocalModel.BATCH}}, "the model, the text, nothing else");
         const argv = streams[0].argv;
         compare(argv[0], "curl");
         compare(argv[1], "-q", "first, or the person's curlrc is read");
@@ -531,7 +537,7 @@ TestCase {
         const d = detector();
         detectNow(d);
         d.ask({model: "llama3.2:3b", text: "hot", quick: true}, {piece: () => {}, end: () => {}});
-        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: "hot", stream: true, truncate: false, shift: false, think: false});
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", prompt: "hot", stream: true, truncate: false, shift: false, think: false, options: {num_batch: LocalModel.BATCH}});
     }
 
     // A long text asks for the room it needs; an answer that ran out of it says so, and so does a text that never had it.
@@ -540,10 +546,84 @@ TestCase {
         detectNow(d);
         const ends = [];
         d.ask({model: "llama3.2:3b", text: "long", quick: true, room: 8192}, {piece: () => {}, end: why => ends.push(why)});
-        compare(JSON.parse(streams[0].input).options, {num_ctx: 8192});
+        compare(JSON.parse(streams[0].input).options, {num_batch: LocalModel.BATCH, num_ctx: 8192});
         streams[0].line(JSON.stringify({response: "", done: true, done_reason: "length"}));
         compare(ends, ["long"]);
         compare(LocalModel.askFailure("request (15204 tokens) exceeds the available context size (512 tokens), try increasing it"), "room");
+    }
+
+    // The model stays loaded with the room it was given: a question right after a long text keeps it, a later one does not (audit IA-08).
+    function test_askKeepsTheRoomLoaded() {
+        const d = detector();
+        detectNow(d);
+        const ask = r => {
+            d.ask(Object.assign({model: "llama3.2:3b", text: "t", quick: true}, r), {piece: () => {}, end: () => {}});
+            const s = streams[streams.length - 1];
+            s.line(JSON.stringify({response: "x", done: true}));
+            return JSON.parse(s.input).options;
+        };
+        compare(ask({room: 8192}), {num_batch: LocalModel.BATCH, num_ctx: 8192});
+        compare(ask({}), {num_batch: LocalModel.BATCH, num_ctx: 8192});
+        compare(ask({room: 4096}), {num_batch: LocalModel.BATCH, num_ctx: 8192}, "less is needed: nothing is loaded again");
+        compare(ask({room: 16384}), {num_batch: LocalModel.BATCH, num_ctx: 16384});
+        compare(ask({body: JSON.stringify({model: "llama3.2:3b", prompt: "t", options: {seed: 1}})}), {seed: 1, num_batch: LocalModel.BATCH, num_ctx: 16384}, "a request of another form too");
+        clock += LocalModel.LOADED_MS;
+        compare(ask({}), {num_batch: LocalModel.BATCH}, "Ollama let it go");
+    }
+
+    // A room that was asked for and not given is not kept: the next question would fail for it too.
+    function test_askForgetsARoomThatFailed() {
+        const d = detector();
+        detectNow(d);
+        const ask = (r, line) => {
+            const h = d.ask(Object.assign({model: "llama3.2:3b", text: "t", quick: true}, r), {piece: () => {}, end: () => {}});
+            const s = streams[streams.length - 1];
+            if (line !== null)
+                s.line(JSON.stringify(line));
+            else
+                h.stop();
+            return JSON.parse(s.input).options.num_ctx;
+        };
+        ask({room: 32768}, {error: "model requires more system memory (20.1 GiB) than is available (7.9 GiB)"});
+        compare(ask({}, {response: "x", done: true}), undefined);
+        ask({room: 8192}, {response: "x", done: true});
+        ask({room: 32768}, null);
+        compare(ask({}, {response: "x", done: true}), 8192, "stopped before a word: what was loaded before");
+        ask({room: 32768}, {error: "model requires more system memory (20.1 GiB) than is available (7.9 GiB)"});
+        compare(ask({}, {response: "x", done: true}), undefined);
+    }
+
+    // The fixed instruction goes with a question of the person's, and with nothing else (Q-185).
+    function test_askBrief() {
+        const plain = JSON.parse(LocalModel.askBody({model: "m", text: "t"}, 0));
+        verify(!("system" in plain));
+        compare(JSON.parse(LocalModel.askBody({model: "m", text: "t", brief: true}, 0)).system, LocalModel.BRIEF);
+    }
+
+    // What was said before goes with the question, in its order, to the other path (ADR-0123 D-3).
+    function test_askFollows() {
+        const d = detector();
+        detectNow(d);
+        let text = "";
+        const ends = [];
+        d.ask({model: "llama3.2:3b", text: "and there?", quick: true, brief: true, turns: [{asked: "a", answered: "b"}]}, {piece: t => text += t, end: why => ends.push(why)});
+        const argv = streams[0].argv;
+        compare(argv[argv.length - 1], "http://127.0.0.1:11434/api/chat");
+        compare(JSON.parse(streams[0].input), {model: "llama3.2:3b", messages: [{role: "system", content: LocalModel.BRIEF}, {role: "user", content: "a"}, {role: "assistant", content: "b"},
+            {role: "user", content: "and there?"}], stream: true, truncate: false, shift: false, think: false, options: {num_batch: LocalModel.BATCH}});
+        streams[0].line(JSON.stringify({message: {role: "assistant", content: "yes"}, done: false}));
+        streams[0].line(JSON.stringify({message: {role: "assistant", content: ""}, done: true}));
+        compare(text, "yes");
+        compare(ends, ["done"]);
+        compare(LocalModel.askCommand("http://127.0.0.1:11434", "/api/pull"), null, "these two paths, and no other");
+    }
+
+    // Omarchy's own models are seen, and only a program of the person's counts (audit IA-10).
+    function test_omarchyServes() {
+        const at = (port, uid) => ({tcp: head + row("0100007F:" + port.toString(16).toUpperCase(), "0A", uid), tcp6: head, uid: 1000});
+        verify(LocalModel.omarchyServes(at(11435, 1000)));
+        verify(!LocalModel.omarchyServes(at(11435, 1001)));
+        verify(!LocalModel.omarchyServes(at(11434, 1000)));
     }
 
     function test_askChecksTheListenerAgain() {

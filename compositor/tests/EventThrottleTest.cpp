@@ -306,3 +306,25 @@ TEST(LogMilestone, PowersOfTen) {
         lines += isLogMilestone(n) ? 1 : 0;
     EXPECT_EQ(lines, 5u); // 1, 10, 100, 1000, 10000
 }
+
+// Stability audit of 2026-12-30, ST-P03: what a client gets that asks the plugin's servers for one more protocol object.
+TEST(ObjectLimit, PastItsLiveObjectsAClientGetsInertOnesAndPastThoseNone) {
+    constexpr ObjectLimit limit{.live = 3, .inert = 2};
+    EXPECT_EQ(admit(true, 0, 0, limit), Admission::Live);
+    EXPECT_EQ(admit(true, 2, 0, limit), Admission::Live);
+    EXPECT_EQ(admit(true, 3, 0, limit), Admission::Inert) << "never a protocol error for holding many";
+    EXPECT_EQ(admit(true, 3, 1, limit), Admission::Inert);
+    EXPECT_EQ(admit(true, 3, 2, limit), Admission::Refused);
+    EXPECT_EQ(admit(true, 99, 99, limit), Admission::Refused);
+    // A live place freed is given again, whatever the inert ones.
+    EXPECT_EQ(admit(true, 2, 2, limit), Admission::Live);
+}
+
+TEST(ObjectLimit, AnObjectThePluginDoesNotServeIsInertAndCountsAsSuch) {
+    constexpr ObjectLimit limit{.live = 3, .inert = 2};
+    // After an unload, or made from an inert manager: inert whatever the live ones.
+    EXPECT_EQ(admit(false, 0, 0, limit), Admission::Inert);
+    EXPECT_EQ(admit(false, 0, 1, limit), Admission::Inert);
+    EXPECT_EQ(admit(false, 0, 2, limit), Admission::Refused);
+    EXPECT_EQ(admit(true, 0, 0, ObjectLimit{}), Admission::Refused) << "a limit of nothing gives nothing";
+}

@@ -2,7 +2,11 @@
 
 #include "Log.h"
 
+#include <algorithm>
+#include <cerrno>
 #include <cstring>
+#include <ctime>
+#include <poll.h>
 #include <systemd/sd-bus.h>
 
 namespace gf::menubridge::pictures {
@@ -10,6 +14,7 @@ namespace gf::menubridge::pictures {
     namespace {
         constexpr char    kInterface[]   = "org.freedesktop.Notifications";
         constexpr quint64 kCallTimeoutUs = 2'000'000;
+        constexpr uint64_t kDeadlineMaxMs = 60'000; // sd-bus is asked again at least this often while it waits for something
 
         // One hint's value, (iiibiiay) in a variant. Leaves the message after the variant; false when it cannot be read any further.
         bool readPicture(sd_bus_message* m, std::optional<Pixels>* pixels) {
@@ -29,6 +34,18 @@ namespace gf::menubridge::pictures {
                 return false;
             *pixels = fromNotification(width, height, stride, alpha != 0, bits, channels, QByteArrayView(static_cast<const char*>(data), static_cast<qsizetype>(size)));
             return true;
+        }
+
+        // The answer to BecomeMonitor (or its time running out), given from inside sd_bus_process: only noted, in NotifyWatch's
+        // m_answer; process() acts on it once sd-bus has returned.
+        int monitorAnswered(sd_bus_message* reply, void* answer, sd_bus_error*) {
+            int result = 1;
+            if (sd_bus_message_is_method_error(reply, nullptr) > 0) {
+                const int error = sd_bus_message_get_errno(reply);
+                result          = error > 0 ? -error : error < 0 ? error : -EIO;
+            }
+            *static_cast<int*>(answer) = result;
+            return 0;
         }
     } // namespace
 
@@ -62,8 +79,9 @@ namespace gf::menubridge::pictures {
 
     NotifyWatch::NotifyWatch(Picture picture) : m_picture(std::move(picture)) {
         m_retry.setSingleShot(true);
-        m_retry.setInterval(kRetryMs);
         connect(&m_retry, &QTimer::timeout, this, [this] { open(); });
+        m_deadline.setSingleShot(true);
+        connect(&m_deadline, &QTimer::timeout, this, [this] { process(); });
     }
 
     NotifyWatch::~NotifyWatch() {
@@ -74,18 +92,35 @@ namespace gf::menubridge::pictures {
         if (owner == m_owner && (m_bus != nullptr || m_retry.isActive()))
             return;
         close();
-        m_owner = owner;
+        m_owner    = owner;
+        m_failures = 0; // another server: asked at once, and the waits start short again
         open();
     }
 
     void NotifyWatch::close() {
         m_retry.stop();
+        m_deadline.stop();
         m_readable.reset();
+        m_writable.reset();
         m_pending.clear();
+        m_monitoring = false;
+        m_answer     = 0;
         if (m_bus != nullptr)
-            m_bus = sd_bus_close_unref(m_bus);
+            m_bus = sd_bus_close_unref(m_bus); // the call still waiting for its answer goes with it, its answer is never delivered
     }
 
+    void NotifyWatch::failed(int error, const char* what) {
+        log(QStringLiteral("%1 (%2): applications' icons are shown instead; looked at again in %3 s")
+                .arg(QLatin1String(what), QString::fromLocal8Bit(std::strerror(error < 0 ? -error : error)))
+                .arg(retryMs(m_failures) / 1000));
+        close();
+        m_retry.start(retryMs(m_failures));
+        ++m_failures;
+    }
+
+    // Nothing here waits on the bus (stability audit ST-B08): the connection is made, and BecomeMonitor asked, without an answer being
+    // waited for on the bridge's one thread (it was, for up to kCallTimeoutUs at each try and for as long as the bus took to greet).
+    // The answer comes to onMonitor through process(), or its time runs out there.
     void NotifyWatch::open() {
         if (m_owner.isEmpty() || m_bus != nullptr)
             return;
@@ -108,17 +143,21 @@ namespace gf::menubridge::pictures {
         if (r >= 0)
             r = sd_bus_message_append(call, "asu", 2, notify.constData(), answers.constData(), 0);
         if (r >= 0)
-            r = sd_bus_call(m_bus, call, kCallTimeoutUs, nullptr, nullptr);
+            r = sd_bus_call_async(m_bus, nullptr, call, &monitorAnswered, &m_answer, kCallTimeoutUs);
         sd_bus_message_unref(call);
+        const int fd = r >= 0 ? sd_bus_get_fd(m_bus) : -1;
+        if (r >= 0 && fd < 0)
+            r = fd;
         if (r < 0) {
-            log(QStringLiteral("the notifications' pictures cannot be read (%1): applications' icons are shown instead").arg(QString::fromLocal8Bit(std::strerror(-r))));
-            close();
-            m_retry.start();
+            failed(r, "the notifications' pictures cannot be read");
             return;
         }
-        m_readable = std::make_unique<QSocketNotifier>(sd_bus_get_fd(m_bus), QSocketNotifier::Read);
+        m_readable = std::make_unique<QSocketNotifier>(fd, QSocketNotifier::Read);
         connect(m_readable.get(), &QSocketNotifier::activated, this, [this] { process(); });
-        // What came with the answer is already read from the socket.
+        // sd-bus writes its greeting and the call when the socket takes them: asked for only while it has something to write (arm).
+        m_writable = std::make_unique<QSocketNotifier>(fd, QSocketNotifier::Write);
+        m_writable->setEnabled(false);
+        connect(m_writable.get(), &QSocketNotifier::activated, this, [this] { process(); });
         QTimer::singleShot(0, this, [this] { process(); });
     }
 
@@ -130,15 +169,40 @@ namespace gf::menubridge::pictures {
                 handle(message);
                 sd_bus_message_unref(message);
             }
+            if (m_answer < 0) {
+                failed(m_answer, "the notifications' pictures cannot be read");
+                return;
+            }
+            if (m_answer > 0 && !m_monitoring) {
+                m_monitoring = true;
+                m_failures   = 0;
+            }
             if (r < 0) {
-                log(QStringLiteral("the notifications' pictures: the bus connection closed (%1)").arg(QString::fromLocal8Bit(std::strerror(-r))));
-                close();
-                m_retry.start();
+                failed(r, "the notifications' pictures: the bus connection closed");
                 return;
             }
             if (r == 0)
-                return;
+                break;
         }
+        arm();
+    }
+
+    // What sd-bus waits for next: the socket to take what it has to write, and the time at which something of its own runs out (the
+    // greeting, the call's answer).
+    void NotifyWatch::arm() {
+        if (m_bus == nullptr)
+            return;
+        const int events = sd_bus_get_events(m_bus);
+        m_writable->setEnabled(events >= 0 && (events & POLLOUT) != 0);
+        uint64_t until = 0;
+        if (sd_bus_get_timeout(m_bus, &until) < 0 || until == UINT64_MAX) {
+            m_deadline.stop();
+            return;
+        }
+        timespec now{};
+        ::clock_gettime(CLOCK_MONOTONIC, &now);
+        const uint64_t nowUs = uint64_t(now.tv_sec) * 1'000'000 + uint64_t(now.tv_nsec) / 1000;
+        m_deadline.start(until > nowUs ? int(std::min<uint64_t>((until - nowUs) / 1000 + 1, kDeadlineMaxMs)) : 0);
     }
 
     void NotifyWatch::handle(sd_bus_message* m) {

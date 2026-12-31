@@ -20,9 +20,12 @@ pkg_check_modules(CRYPTO REQUIRED IMPORTED_TARGET libcrypto>=3.2)
 find_package(ZLIB REQUIRED)
 
 # The rules, the CSV files, the Vault, the confirmation and the backend: shared by the app and its tests. The settings a window
-# follows are read by Screenshot's own reader; the list is Messages'.
+# follows are read by Screenshot's own reader; the list is Messages', and the QR code of a setup key is made as the phone camera's.
 add_library(grassfield-passwords-core STATIC
     src/passwordlogic.cpp src/passwordlogic.h
+    src/otp.cpp src/otp.h
+    src/otpmigration.cpp src/otpmigration.h
+    src/otppicture.cpp src/otppicture.h
     src/csv.cpp src/csv.h
     src/vault.h src/secretvault.cpp src/secretvault.h
     src/confirmation.cpp src/confirmation.h
@@ -34,8 +37,10 @@ add_library(grassfield-passwords-core STATIC
     src/sync.cpp src/sync.h
     src/synconce.cpp src/synconce.h
     src/devices.cpp src/devices.h
+    src/codes.cpp src/codes.h
     src/passwordsapp.cpp src/passwordsapp.h
     ../messages/src/rowmodel.cpp ../messages/src/rowmodel.h
+    ../phone-camera/src/code.cpp ../phone-camera/src/code.h
     ../screenshot/src/appearance.cpp ../screenshot/src/appearance.h)
 target_include_directories(grassfield-passwords-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/..
     ${CMAKE_CURRENT_SOURCE_DIR}/../messages/src ${CMAKE_CURRENT_SOURCE_DIR}/../screenshot/src ${CMAKE_CURRENT_SOURCE_DIR}/../../ui/i18n)
@@ -61,6 +66,9 @@ if(GTest_FOUND)
     enable_testing()
     add_executable(passwords-unit-tests
         ../../tests/unit/passwords/tst_passwordlogic.cpp
+        ../../tests/unit/passwords/tst_otp.cpp
+        ../../tests/unit/passwords/tst_otpmigration.cpp
+        ../../tests/unit/passwords/tst_codes.cpp
         ../../tests/unit/passwords/tst_csv.cpp
         ../../tests/unit/passwords/tst_passwordsapp.cpp
         ../../tests/unit/passwords/tst_confirmation.cpp

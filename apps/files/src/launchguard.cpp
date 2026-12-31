@@ -1,5 +1,7 @@
 #include "launchguard.h"
 
+#include "filetype.h"
+
 #include <QFile>
 #include <QFileInfo>
 #include <QMimeDatabase>
@@ -1091,7 +1093,7 @@ Facts inspect(const QUrl &url)
     if (f.path.isEmpty())
         f.path = item.absoluteFilePath();
     f.staging = f.staging || insideStaging(f.path);
-    const QMimeType mime = QMimeDatabase().mimeTypeForFile(item);
+    const QMimeType mime = grassfield::apps::fileTypeByContent(item.filePath());
     f.mimeType = mime.name();
     f.mimeAncestors = mime.allAncestors();
     f.desktopEntry = desktopName(f.fileName) || f.mimeType == QLatin1String("application/x-desktop")

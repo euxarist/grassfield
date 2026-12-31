@@ -104,8 +104,8 @@ private:
     void pin(const QByteArray &id);
     void unpin(const QByteArray &id);
     void remove(const QByteArray &id);
-    void clearHistory();
-    void clearPinnedItems();
+    bool clearHistory(); // true when nothing of it is left on the disk, as the next one
+    bool clearPinnedItems();
     void setHistoryStore(bool on);
     // The history store's index is written once per change, however many item files it touched (historyChanged schedules
     // it, flushHistoryIndex writes it now).

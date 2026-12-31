@@ -79,10 +79,22 @@ ShellRoot {
 
     Component.onCompleted: {
         search.show("");
-        when("the model", () => search.localModel.model !== "", () => measure("quiet", () => {
+        when("the model", () => search.localModel.model !== "", () => day(() => measure("quiet", () => {
             check("nothing found, nothing to explain", ids() === "again copy");
             measure("crash", explained);
-        }));
+        })));
+    }
+
+    // Your Day goes by the same way (ADR-0116): its text, at the press of the button that says where it goes.
+    function day(then: var): void {
+        search.dayBrief.start();
+        const text = search.detail.text;
+        check("the day, and where it would go: " + search.detail.message, ids() === "sum copy" && search.detail.message === "Sum Up: On this computer, with test:1b");
+        search.runDetailAction("sum");
+        when("the day in a few words", () => search.detail.state !== "waiting", () => {
+            check("its words, then the day", search.detail.state === "done" && search.detail.text === "In a few words, by test:1b (a model can be wrong)\nUn lac est une étendue d’eau.\n\n" + text);
+            then();
+        });
     }
 
     function explained(): void {
@@ -93,6 +105,17 @@ ShellRoot {
         when("the words", () => search.detail.state === "done", () => {
             check("the words, whose they are, then every measure", search.detail.text === "In plain words, by test:1b (a model can be wrong)\nUn lac est une étendue d’eau.\n\n" + report);
             check("measure again", ids() === "again copy" && search.detail.message === "");
+            measure("sphinx", unanswered);
+        });
+    }
+
+    // The model filled its room without a word of an answer: that is said, over the measures, which stay.
+    function unanswered(): void {
+        report = search.detail.text;
+        search.runDetailAction("explain");
+        when("the end without an answer", () => search.detail.state !== "waiting", () => {
+            check("no answer is a failure, and the measures stay: " + JSON.stringify(search.detail), search.detail.state === "failed" && search.detail.text === report
+                && search.detail.message === "The model gave no answer" && ids() === "explain copy");
             measure("snail", stopped);
         });
     }

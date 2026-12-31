@@ -1,0 +1,96 @@
+#!/bin/bash
+# A helper of the session that stopped for good says so (stability audit of 2026-12-30, ST-L09: removable media, the battery
+# watch, the crash notices, "Show in folder" and the settings portal ended silently at their start limit, and the person
+# found out when the thing they do was missing).
+#
+# Run by grassfield-helper-failed.service, which each of those five units names in OnFailure=. systemd runs OnFailure= at
+# every failure, also the ones it restarts from, and does not say which unit failed: this looks at the five units and tells
+# about each that is "failed" (no restart under way: its start limit), never while the session is ending. One notification
+# per unit, in plain words; a click on it clears the failed state and starts that unit again (systemctl --user, the
+# person's own units: nothing privileged). It restarts nothing by itself, so nothing loops. While a notification waits for
+# its click this process stays (its unit is active, so a new OnFailure= starts nothing): it then looks at the five again
+# every POLL seconds, and ends with the last notification. No notification server within 30 s (the shell is down): a line
+# in the journal only.
+
+set -u
+
+POLL=10
+names="grassfield-automount grassfield-battery-watch grassfield-crash-watch grassfield-file-manager grassfield-portal-settings"
+say() { echo "grassfield-helper-failed: $*" >&2; }
+
+# Strings: English is the source; the French translation is the `fr:` case of tr (gate I1: scripts/dev/check-i18n.py reads it).
+# Language: GRASSFIELD_LANG, else LC_ALL, LC_MESSAGES, LANG, as the shell does.
+lang=${GRASSFIELD_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}
+lang=${lang%%[_.@]*}
+tr() {
+  case "$lang:$1" in
+    fr:"A part of Grassfield stopped working") printf '%s' "Une partie de Grassfield a cessé de fonctionner" ;;
+    fr:"USB drives and cards no longer open when you connect them.") printf '%s' "Les clés USB et les cartes ne s’ouvrent plus quand vous les branchez." ;;
+    fr:"You are no longer warned when the battery is low.") printf '%s' "Vous n’êtes plus prévenu quand la batterie est faible." ;;
+    fr:"You are no longer told when an app quits unexpectedly.") printf '%s' "Vous n’êtes plus prévenu quand une app quitte de façon inattendue." ;;
+    fr:"Other apps can no longer show a file in its folder.") printf '%s' "Les autres apps ne peuvent plus afficher un fichier dans son dossier." ;;
+    fr:"Some apps no longer follow the appearance you chose.") printf '%s' "Certaines apps ne suivent plus l’apparence que vous avez choisie." ;;
+    fr:"Click to start it again.") printf '%s' "Cliquez pour la relancer." ;;
+    fr:"Start Again") printf '%s' "Relancer" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+sentence() { # <name>
+  case $1 in
+    grassfield-automount) tr "USB drives and cards no longer open when you connect them." ;;
+    grassfield-battery-watch) tr "You are no longer warned when the battery is low." ;;
+    grassfield-crash-watch) tr "You are no longer told when an app quits unexpectedly." ;;
+    grassfield-file-manager) tr "Other apps can no longer show a file in its folder." ;;
+    grassfield-portal-settings) tr "Some apps no longer follow the appearance you chose." ;;
+  esac
+}
+
+# tell NAME: one notification for that unit; a click starts it again.
+tell() {
+  local unit=$1.service server=0 answer
+  # Asked with --auto-start=no, and nothing is sent when no server came: a call to the name, or notify-send, would otherwise
+  # start another daemon by D-Bus activation (as packaging/bin/grassfield-migrate-notify, SS-05).
+  for _ in $(seq 1 60); do
+    if busctl --user --auto-start=no call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications GetServerInformation >/dev/null 2>&1; then
+      server=1
+      break
+    fi
+    sleep 0.5
+  done
+  if ((!server)); then
+    say "no notification server: the person is not told (systemctl --user reset-failed $unit; systemctl --user start $unit)"
+    return 0
+  fi
+  # -w waits for the click or the dismissal; the action id of a click on the banner is "default".
+  answer=$(notify-send -a Grassfield -w -A "default=$(tr "Start Again")" -- "$(tr "A part of Grassfield stopped working")" "$(sentence "$1") $(tr "Click to start it again.")" 2>/dev/null) || return 0
+  if [[ $answer == default ]]; then
+    say "$unit: started again at the person's request"
+    systemctl --user reset-failed "$unit" 2>/dev/null
+    systemctl --user start --no-block "$unit" || say "$unit could not be started"
+  fi
+}
+
+# The units told about, between spaces. One that is no longer failed (started again) leaves the list: a later failure is
+# told about again.
+told=" "
+while :; do
+  # A logout ends these units too, and some of them with an error: nothing to tell.
+  "$(dirname "$0")/session-gone" && exit 0
+  for name in $names; do
+    state=$(systemctl --user show -p ActiveState --value "$name.service" 2>/dev/null)
+    case $told in
+      *" $name "*) [[ $state == failed ]] || told=${told/ $name / } ;;
+      *)
+        # (not failed: a failure systemd restarts from; if the restarts end, OnFailure= runs this again)
+        if [[ $state == failed ]]; then
+          told="$told$name "
+          say "$name.service stopped restarting (its start limit)"
+          tell "$name" &
+        fi
+        ;;
+    esac
+  done
+  [[ -n $(jobs -pr) ]] || exit 0
+  sleep "$POLL"
+done

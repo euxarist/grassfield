@@ -77,6 +77,9 @@ namespace gf::menubridge {
 
       private Q_SLOTS:
         void onItemsChanged();
+        // The notice that the bridge gave up (tellGaveUp): its button, and its end.
+        void onNoticeAction(uint number, const QString& action);
+        void onNoticeClosed(uint number, uint reason);
 
       private:
         // A window whose menu comes through the registrar: its process and, for an X11 window, its X11 id.
@@ -113,6 +116,11 @@ namespace gf::menubridge {
         void    saveState();
         void    heartbeat();
         void    loadState();
+        // Gave up (m_degraded; stability audit ST-B04). The person is told once, in a notification with "Try Again", as soon as a
+        // notification server is there; and menus are served again without anyone asking once the crashes left the ledger
+        // (PenaltyBook::degradedForSec), or at once when the person asks.
+        void    tellGaveUp();
+        void    serveAgain(bool asked);
         void    dropAll();
         void    setRegistrar(bool wanted);
         void    send(const QByteArray& line);
@@ -182,6 +190,9 @@ namespace gf::menubridge {
         QTimer                      m_heartbeat; // rewrites the state while calls are in flight (their age)
         bool                        m_running  = true;  // false after stop(): the state says "stopped cleanly"
         bool                        m_degraded = false; // gave up after too many unattributed crashes
+        QTimer                      m_recovery;         // while m_degraded: when the ledger lets the bridge serve again
+        bool                        m_gaveUpTold   = false; // the notice was asked for (once for each time it gives up)
+        uint                        m_gaveUpNotice = 0;     // its number at the notification server, 0 for none shown
         QHash<QString, QString>     m_keyOf;    // window -> identity
     };
 

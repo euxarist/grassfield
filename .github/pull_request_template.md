@@ -50,5 +50,6 @@ Also looked at: [ ] Increase Contrast · [ ] Reduce Motion · [ ] Reduce Transpa
 
 ## Security modules
 
-- [ ] This pull request touches `shell/security/`, the prompter, the update helper, polkit policy or rules, the install script or
-      package signing. **If checked, say so in the title: it needs the extra review described in CONTRIBUTING.md (R12).**
+- [ ] This pull request touches `shell/security/`, the prompter, the update helper, polkit policy or rules, the install script,
+      package signing, or the typeface or the symbols (`ui/Grassfield/Ui/fonts/`, `branding/type/`, `branding/glyphs/`,
+      `branding/icons/symbolic/`). **If checked, say so in the title: it needs the extra review described in CONTRIBUTING.md (R12).**

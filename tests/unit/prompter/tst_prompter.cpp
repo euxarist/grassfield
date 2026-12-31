@@ -121,6 +121,34 @@ TEST(PrompterText, InvisibleAndDirectionalCharactersAreRemoved) {
                          + ucs({0x202C, ' ', 0x2066, 'x', 0x2069, 0x200B, 0x200E, 0x061C, 0xFEFF, 0x00AD, 0x034F, 0xE0041, 0xE007F, 'y'});
     EXPECT_EQ(flatten(tricky, 100), QStringLiteral("Logintxt.exe xy"));
     EXPECT_EQ(flatten(ucs({'a', 0xFFFE, 0xFDD0, 0x1FFFF, 'b'}), 100), QStringLiteral("ab"));
+    // The rest of Unicode's ignorable characters: Khmer inherent vowels, Mongolian selectors, the deprecated controls, unassigned
+    // ones, shorthand and musical controls, a variation selector after a letter, one of the supplement.
+    for (const char32_t c : {0x17B4, 0x180B, 0x180F, 0x2065, 0x206A, 0x206F, 0xFE00, 0xFE0F, 0xFFF0, 0xFFF8, 0x1BCA0, 0x1D173, 0xE0080, 0xE0100, 0xE0FFF})
+        EXPECT_EQ(flatten(ucs({'a', c, 'b'}), 100), QStringLiteral("ab")) << std::hex << static_cast<uint32_t>(c);
+}
+
+// Characters drawn as an empty place: a name made of them is an empty name, and none widens a gap.
+TEST(PrompterText, EmptyPlacesAreSpaces) {
+    for (const char32_t c : {0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0, 0x11D45, 0x11D97, 0x13441, 0x13442}) {
+        EXPECT_EQ(flatten(ucs({c, c, ' ', c}), 100), QString()) << std::hex << static_cast<uint32_t>(c);
+        EXPECT_EQ(flatten(ucs({c, 'a', c, c, 'b', c}), 100), QStringLiteral("a b")) << std::hex << static_cast<uint32_t>(c);
+    }
+    // No joiner stays before one of them.
+    EXPECT_EQ(flatten(ucs({0x0915, 0x200D, 0x11D45, 0x0915}), 100), ucs({0x0915, ' ', 0x0915}));
+}
+
+// Private use: some fonts draw nothing there (Adwaita Mono's U+F89D and U+F89E): shown as U+FFFD.
+TEST(PrompterText, PrivateUseIsShownAsUnknown) {
+    EXPECT_EQ(flatten(ucs({0xF89D, 0xF89E, ' ', 0xE000, 0xF8FF}), 100), ucs({0xFFFD, 0xFFFD, ' ', 0xFFFD, 0xFFFD}));
+    EXPECT_EQ(flatten(ucs({'a', 0xF0000, 0xFFFFD, 0x100000, 0x10FFFD}), 100), ucs({'a', 0xFFFD, 0xFFFD, 0xFFFD, 0xFFFD}));
+}
+
+// U+FE0E and U+FE0F stay right after the sign they change, once, and nowhere else.
+TEST(PrompterText, VariationSelectorsStayAfterASign) {
+    EXPECT_EQ(flatten(ucs({0x2764, 0xFE0F}), 100), ucs({0x2764, 0xFE0F}));
+    EXPECT_EQ(flatten(ucs({0x2600, 0xFE0E, ' ', 'a'}), 100), ucs({0x2600, 0xFE0E, ' ', 'a'}));
+    EXPECT_EQ(flatten(ucs({0x2764, 0xFE0F, 0xFE0F, 0xFE00}), 100), ucs({0x2764, 0xFE0F}));
+    EXPECT_EQ(flatten(ucs({0x2764, ' ', 0xFE0F, 'a', 0xFE0F}), 100), ucs({0x2764, ' ', 'a'}));
 }
 
 // B-19: the joiners stay where text needs them (emoji ZWJ sequences, Persian and Indic names), and only there.
@@ -137,7 +165,14 @@ TEST(PrompterText, JoinersStayBetweenLettersAndInsideEmojiSequences) {
     EXPECT_EQ(flatten(hindi, 100), hindi);
     // At a word's edge, doubled, next to a space or a digit: removed.
     EXPECT_EQ(flatten(ucs({0x200D, 'a', 'b', 0x200D}), 100), QStringLiteral("ab"));
-    EXPECT_EQ(flatten(ucs({'a', 0x200D, 0x200D, 'b'}), 100), ucs({'a', 0x200D, 'b'}));
+    EXPECT_EQ(flatten(ucs({0x0628, 0x200D, 0x200D, 0x0629}), 100), ucs({0x0628, 0x200D, 0x0629}));
+    // Between Latin letters a joiner shows nothing: "root" with one inside would be another name that looks the same.
+    EXPECT_EQ(flatten(ucs({'a', 0x200D, 'b', 0x200C, 0xE9}), 100), ucs({'a', 'b', 0xE9}));
+    // One followed by a removed character or a selector joins nothing.
+    EXPECT_EQ(flatten(ucs({0x1F468, 0x200D, 0x200B, 0x1F469}), 100), ucs({0x1F468, 0x1F469}));
+    EXPECT_EQ(flatten(ucs({0x1F468, 0x200D, 0xFE0F, 'a'}), 100), ucs({0x1F468, 0xFE0F, 'a'}));
+    // Nor is one left at the cut.
+    EXPECT_EQ(flatten(ucs({0x0628, 0x200D, 0x0629, 0x0628, 0x0629}), 3), ucs({0x0628, 0x2026}));
     EXPECT_EQ(flatten(ucs({'a', 0x200C, ' ', 'b'}), 100), QStringLiteral("a b"));
     EXPECT_EQ(flatten(ucs({'1', 0x200D, '2'}), 100), QStringLiteral("12"));
 }

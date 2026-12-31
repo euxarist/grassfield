@@ -14,6 +14,9 @@ ConditionEnvironment=GRASSFIELD_SESSION=1
 # each backend only when it starts, and leaves out one that is not there then.
 StartLimitIntervalSec=60
 StartLimitBurst=5
+# At that limit the unit stays failed: the person is told in plain words and can start it again with a click (stability audit
+# of 2026-12-30, ST-L09: it ended silently). packaging/bin/grassfield-helper-failed tells only about a unit that is still failed.
+OnFailure=grassfield-helper-failed.service
 
 [Service]
 Type=dbus

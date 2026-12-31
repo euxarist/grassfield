@@ -133,11 +133,12 @@ NavItem {
         }
 
         // The size `text` is drawn at in `width`: its role's (`size`, what `metrics` measures), or for a word wider than the tile, which a
-        // larger Text Size makes ("Apparence", "Automatique" at 1.3), as large as the tile lets it, never under the role's size at 1.
+        // larger Text Size makes ("Apparence", "Automatique" at 1.3), as large as the tile lets it, never under the smallest text's
+        // size at 1 (Caption, 11): a letter less high is read, a word cut is not.
         function fittedSize(text: string, metrics: FontMetrics, size: int, width: real): int {
             void metrics.font;
             const widest = text.split(/\s+/).reduce((w, word) => Math.max(w, metrics.advanceWidth(word)), 0);
-            return width > 0 && widest > width ? Math.max(Math.round(size / Appearance.textScale), Math.floor(size * width / widest)) : size;
+            return width > 0 && widest > width ? Math.max(Math.round(Tokens.typographyCaptionSize / Appearance.textScale), Math.floor(size * width / widest)) : size;
         }
 
         Column {
@@ -145,7 +146,7 @@ NavItem {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            // The name: Inter 13/600, the headline role (docs/design-system.md section 5), across the whole width. A long name
+            // The name: 13/600, the headline role (docs/design-system.md section 5), across the whole width. A long name
             // wraps to a second line at the one size (French is about 30 % longer, R-8.5); a word wider than the tile is drawn
             // smaller (fittedSize), and only past that elided.
             Label {
@@ -162,7 +163,7 @@ NavItem {
                 elide: Text.ElideRight
             }
 
-            // The state: Inter 12/400, the callout role, in the secondary text colour, across the whole width. Fixed states wrap to
+            // The state: 12/400, the callout role, in the secondary text colour, across the whole width. Fixed states wrap to
             // two lines; only a device or network name longer than that ends in an ellipsis. A toggle with a detail shows its
             // chevron right after the state, whenever the state leaves it room on its line (the detail is found without
             // hovering, and the chevron never takes room from a word: "Automatique" fills a 2x1 tile's line).

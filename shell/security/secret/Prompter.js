@@ -1,4 +1,5 @@
 .pragma library
+.import "../../lib/PlainLine.js" as PlainLine
 
 // prompter/1, the shell's side (ADR-0035 D-9, step 9b; docs/specs/system-dialogs.md section 5, "prompter/1 protocol").
 // Pure: no Quickshell and no QML type, so tests/security/tst_prompter.qml checks every rule without a socket.
@@ -78,57 +79,10 @@ var RETRY_MAX_MS = 30000;
 
 // --- plain text (decision 9-13, the bridge's rule: bridges/prompter/src/Text.cpp) ----------------------------------------
 
-// Shows nothing itself and changes how the text around it is shown, or is not a character at all: removed.
-function removedCodePoint(c) {
-    return c === 0x00AD || c === 0x034F || c === 0x061C || c === 0x180E || (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E)
-        || (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x2069) || c === 0xFEFF || (c >= 0xFFF9 && c <= 0xFFFB)
-        || (c >= 0xE0000 && c <= 0xE007F) || (c >= 0xFDD0 && c <= 0xFDEF) || (c & 0xFFFE) === 0xFFFE;
-}
-
-// Control characters, DEL, C1, the line and paragraph separators and Qt's white space (QChar::isSpace: tab to carriage
-// return, U+0085, U+00A0 and the Zs, Zl and Zp separators): one space between words, none at either end.
-function spaceCodePoint(c) {
-    return c < 0x20 || (c >= 0x7F && c <= 0x9F) || c === 0x20 || c === 0xA0 || c === 0x1680 || (c >= 0x2000 && c <= 0x200A)
-        || c === 0x2028 || c === 0x2029 || c === 0x202F || c === 0x205F || c === 0x3000;
-}
-
-// Untrusted text as one plain line of at most `cap` UTF-16 code units, the ellipsis included: what the bridge already did
-// to it (the shell does it again, so a broken bridge cannot draw more; the result of the bridge's rule is unchanged by it).
-// Unpaired surrogates become U+FFFD; the cut never splits a pair and drops the spaces before the ellipsis.
+// Untrusted text as one plain line of at most `cap` UTF-16 code units: what the bridge already did to it (the shell does it
+// again, so a broken bridge cannot draw more; the result of the bridge's rule is unchanged by it).
 function flatten(text, cap) {
-    if (typeof text !== "string" || !(cap > 0))
-        return "";
-    let out = "";
-    let pendingSpace = false;
-    for (let i = 0; i < text.length && out.length <= cap + 2; i++) {
-        let c = text.charCodeAt(i);
-        if (c >= 0xD800 && c <= 0xDBFF && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xDC00 && text.charCodeAt(i + 1) <= 0xDFFF) {
-            c = 0x10000 + ((c - 0xD800) << 10) + (text.charCodeAt(i + 1) - 0xDC00);
-            i++;
-        } else if (c >= 0xD800 && c <= 0xDFFF) {
-            c = 0xFFFD;
-        }
-        if (spaceCodePoint(c)) {
-            pendingSpace = out.length > 0;
-            continue;
-        }
-        if (removedCodePoint(c))
-            continue;
-        if (pendingSpace) {
-            out += " ";
-            pendingSpace = false;
-        }
-        out += String.fromCodePoint(c);
-    }
-    if (out.length <= cap)
-        return out;
-    let cut = cap - 1;
-    if (cut > 0 && out.charCodeAt(cut - 1) >= 0xD800 && out.charCodeAt(cut - 1) <= 0xDBFF)
-        cut--;
-    out = out.slice(0, cut);
-    while (out.length > 0 && out.charCodeAt(out.length - 1) === 0x20)
-        out = out.slice(0, -1);
-    return out + "\u2026";
+    return PlainLine.flatten(text, cap);
 }
 
 // UTF-8 bytes of a string as JSON.stringify writes it (an unpaired surrogate is written as a 6-byte \u escape).

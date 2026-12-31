@@ -894,6 +894,12 @@ def check(files):
                 body = body[:body.find("\n}") + 2]
                 callers |= set(re.findall(r'\bshellIpc\s*\+\s*QStringList\s*\{\s*QStringLiteral\("(\w+)"\)\s*,\s*QStringLiteral\("(\w+)"\)', body))
 
+    # apps/shellcall.h, which the apps share: a function of it that calls askShell("<target>", "<function>") counts only when an app calls that function.
+    shared = files.get("apps/shellcall.h", "")
+    for m in re.finditer(r"^inline \w+ (\w+)\([^)]*\)\n\{\n(.*?)^\}", shared, re.S | re.M):
+        if any(re.search(r"\b" + m.group(1) + r"\(", files[q]) for q in app_cpp):
+            callers |= set(re.findall(r'\baskShell\(QStringLiteral\("(\w+)"\),\s*QStringLiteral\("(\w+)"\)', m.group(2)))
+
     # A QML or JavaScript file of an app that names `ipc` and lists `"call", "<target>", "<function>"` in an argument list.
     for path in sorted(files):
         if path.startswith("apps/") and path.endswith((".qml", ".js")) and "ipc" in files[path]:

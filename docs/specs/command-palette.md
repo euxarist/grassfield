@@ -6,9 +6,9 @@ docs/decisions/ADR-0067-command-palette.md. Today's Search is specified in docs/
 docs/specs/clipboard.md (ADR-0034). This file does not change them; it adds the next layers on top, and names each place where
 a slice must amend them.
 
-Re-scoped by ADR-0068 (2026-12-02; ADR-0067 "Re-scope under ADR-0068"): the structure is free and the look is Grassfield's (Mist overlay class, Inter headers, the lexicon of `docs/design-system.md` § 13); the scope, privacy and confinement below are unchanged. The model sentence that follows is kept as history.
+Re-scoped by ADR-0068 (2026-12-02; ADR-0067 "Re-scope under ADR-0068"): the structure is free and the look is Grassfield's (Mist overlay class, headers in the headline role, the lexicon of `docs/design-system.md` § 13); the scope, privacy and confinement below are unchanged. The model sentence that follows is kept as history.
 
-Lot 5 (2026-12-02; ADR-0067 "Amendment: the appearance, lot 5"): the look of Search is Grassfield's: the field takes the search field's corner (26), each group of results opens under its header in Inter 13/600, and the visible words follow the lexicon (Best Result, Recents; the toggles of B7 and B10 say **Quiet**: "Turn Quiet On", "Quiet for 1 Hour", "Quiet Until Tomorrow", "do not disturb" kept as a keyword; the Settings pages Focus and Software Update are listed as Calm and Updates). The scope below is unchanged; where it still names "Do Not Disturb" or "Top Hit", read Quiet and Best Result. "Quick Keys" and "Text Replacements" are not shown yet; their names are an owner decision (proposed: Short Names, Snippets).
+Lot 5 (2026-12-02; ADR-0067 "Amendment: the appearance, lot 5"): the look of Search is Grassfield's: the field takes the search field's corner (26), each group of results opens under its header in 13/600, and the visible words follow the lexicon (Best Result, Recents; the toggles of B7 and B10 say **Quiet**: "Turn Quiet On", "Quiet for 1 Hour", "Quiet Until Tomorrow", "do not disturb" kept as a keyword; the Settings pages Focus and Software Update are listed as Calm and Updates). The scope below is unchanged; where it still names "Do Not Disturb" or "Top Hit", read Quiet and Best Result. "Quick Keys" and "Text Replacements" are not shown yet; their names are an owner decision (proposed: Short Names, Snippets).
 
 Model (owner, 2026-11-23, superseded in its look by ADR-0068): **macOS 27 Spotlight in structure and look, with Raycast's depth**, and further than Raycast where
 Grassfield owns the system (the focused app's menus through the global menu bridge, windows, Spaces, displays, Grassfield
@@ -259,8 +259,9 @@ field as if they were typed: nothing in Search listens. **Dictation never runs a
 typed (`auto_submit`, or a line's end in `append_text`), and that Return would run the first result unread. So Return does nothing in
 the field and in the Actions while Voxtype says that it is transcribing or streaming, and `search.dictationRestMs` after; the person's
 next Return works as usual. `shell/search/Dictation.qml` reads that in Voxtype's own state file (`$XDG_RUNTIME_DIR/voxtype/state`,
-its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Known limits: another
-dictation tool, or a Voxtype whose `state_file` is moved or disabled, is not recognized, and its Return acts like the person's.
+its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Hex, one of Omarchy 4.6's two other tools,
+is written by Omarchy's own paste, with no Return. Known limits: Superwhisper, any other tool, or a Voxtype whose `state_file` is moved or disabled,
+is not recognized, and a Return of its own acts like the person's.
 Omarchy's default Voxtype model (`base.en`) hears English only: in a session in another language, Settings › Keyboard › Dictation says so and
 leads to a model and a language that fit (`docs/specs/settings.md`).
 
@@ -285,7 +286,7 @@ sandbox missing 71, failed code). Commands match without punctuation, no-break s
 language (the localized name is a keyword of each); Page Up/Down scroll to the group's start and the first screenful shows the top.
 
 ### 3.4 Layout, glass and tokens (ADR-0024; master-prompt §5.5)
-- The capsule and panel are unchanged (search.md: 520 wide, rows 63, Inter 17/15). The detail pane takes the clipboard
+- The capsule and panel are unchanged (search.md: 520 wide, rows 63, text 17/15). The detail pane takes the clipboard
   preview's place and width (its tokens, `search.clipPreview*`: one geometry for both, never shown together), so the window grows the way the Clipboard view
   already does (section 3.7).
 - Argument chips sit inside the capsule after the command title: the filter chips' geometry and fill (`search.fieldInset`, `search.chipBottom`, `colors.chipFill`), a placeholder in the
@@ -318,7 +319,7 @@ text, announced when it comes (section 3.7).
 
 ### 3.7 Detail view (P11, built)
 A text a row opened, beside the results: `Details.js` (pure: the stack, the keys, the scrolling), `DetailPane.qml` (draws one level),
-`Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). Ask (section 3.8) is its first user; the
+`Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). A file, a text command, a picture and Explain use it (a question opens José's panel instead, section 3.8); the
 visual tests open it over the fixtures' IPC `search detail`.
 - **A level** is `{id, title, subtitle, picture, text, state, message, actions}`. The picture is a PNG held in memory, shown whole over the text. The text is always plain, at most 64 KiB, without control
   characters or bidirectional overrides. `state` is `waiting` (the horizon line runs over its words, Q-53), `done` or `failed` (the
@@ -336,32 +337,39 @@ visual tests open it over the fixtures' IPC `search detail`.
   `search.maxHeightFraction` of the screen; under the panel on a narrow display, at most the room there. Past that the text scrolls. Highland Mist of the overlay class, one more blur region.
 - **Tests:** `tests/unit/tst_searchdetails.qml`, `tests/unit/tst_detailpane.qml`, `tests/shell/search_details`.
 
-### 3.8 Ask (A2, built; ADR-0094 D-1 and D-3)
-Puts what was typed to the person's own Ollama and shows the answer in the detail view. `Ask.js` (pure: the question a query makes, how an
+### 3.8 Ask (A2, built; ADR-0094 D-3, ADR-0123)
+Search offers to put what was typed to a model, and José's panel asks it and shows the answer (`docs/specs/jose.md`). `Ask.js` (pure: the question a query makes, how an
 answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
-processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
-- **The row.** Group "Ask", always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
+processes), `Models.qml` (the one place that knows the models and the services), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`, `toJose`).
+- **The row.** Group "Ask José" (José is the name of the system's AI, Q-179; the id stays `ask`), always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
   will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
-  typing therefore never sends anything: ↓ then Return does, or a click.
-- **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when Search opened over a window
-  (the targeted paste of ADR-0034, after Search closed), and Try Again when it did not end by itself. What came before a stop or a
+  typing therefore never sends anything: ↑ then Return does (Ask is the last row, and ↑ from the first one goes to the last), or a click.
+- **Choosing it** closes Search and opens José's panel with the sentence. It is asked at once when the row showed all of it and where it goes; otherwise it waits in his field for a Return.
+- **The answer** comes word by word (drawn at most every `motion.fast`), with Stop. Then Copy, Paste when there was a window in front
+  (the targeted paste of ADR-0034), and Try Again when it did not end by itself. What came before a stop or a
   failure is kept. Under a whole answer: "A model can be wrong.". A model writes Markdown, and the view draws plain text only: headings, bold and code fences lose their marks, bullets
   become "•"; a reasoning (`thinking`, or `<think>` in the text) is not shown.
-- **Ends in words:** stopped, too long (64 KiB), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
+- **Ends in words:** stopped, too long (64 KiB, or no room left in the model; only over the start of an answer: without one, it is "no answer"), Ollama gone, model removed, not enough memory, silent for 3 minutes, interrupted, no
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
-- **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
-  kept: the question and its answer go with the view.
-- **What is sent:** the model's name and the text (Say's request is another one, with its closed list). No instruction, date, language, name, file, window or clipboard is added.
-- **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
-  (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
+- **It ends** with Stop, New Conversation and the lock; closing Search or folding the panel does not end it. The connection closes, which makes Ollama stop. Nothing is
+  written to the disk. What Search itself asks (a file, a text command, a picture, Explain) still ends with its view.
+- **What is sent:** the model's name, the text, `think: false`, and one fixed instruction, `LocalModel.js` `BRIEF`: answer briefly, in the language of the question, in plain text (Q-185, ADR-0123 D-12; measured on
+  "C'est quoi un lac ?": 42 tokens in 8 s with it, 332 in a minute without). Say's request is another one, with its closed list. No date, language, name, file, window or clipboard is added.
+  A question that follows another goes with the ones before it (`docs/specs/jose.md` section 5). Every request says `options.num_batch: 128`, a number of Ollama's own and nothing of the person's: it keeps more of what it has read from
+  one request to the next, and reads a long text faster on a processor (2,278 tokens in 25.9 s, 31.3 s before; audit IA-06).
+- **The model stays loaded with its room.** After a text that needed 8,192 tokens of room, the next question asks for as much for 4 min 30: another room would load the model again (2.9 s, audit IA-08).
+  `think: false` is Ollama's option for a model that reasons before it answers: it answers at once. Left out, such a model kept the person waiting without a word, 217 s for "what
+  is a lake?" on four cores (`docs/testing/ai-fluidity-audit-2026-12-30.md`, IA-01). A model that never reasons takes the option too; one that reasons all the same is waited for.
+- **Settings > Search > José** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
+  (`search.localModel.model`; empty, or removed since, means the first by name that passed Say's measure, `docs/specs/say.md` section 3, else the first by name) among those found; and the memory it takes, at least the
   size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
   (`search localModels`, which looks and answers `{state, models, sayWith}`) when it is shown, when its window is active again and when the
   switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing, with the
   one line to paste in a terminal for it and Copy: Ollama is not installed (`grassland install ollama`), is not running
   (`systemctl enable --now ollama`), or has no model (`ollama pull` and the first model that passed Say's measure). Grassfield installs none of
-  them. When another account of the computer or a container holds the port, it says that Search asks only the person's own Ollama or the
+  them. When another account of the computer or a container holds the port, it says that José asks only the person's own Ollama or the
   system's. Meanwhile, and while its window is active, it asks again every `settings.modelWatchMs`, so the next step shows by itself. "Keep
   conversations" has no control: conversations are out of 1.0 (A4, A5).
 - **When nothing is found** (slice 1.4): "No Results for “…”" stays, with the ways on it holds (docs/specs/search.md, "Nothing found"), and Ask
@@ -371,10 +379,10 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
   through their own agent.
   All of it is in `docs/specs/ask-services.md`.
 - **Not built here:** the other rows of N12 (Search Files for, Create Link, Create Text Replacement: they need a search from the command
-  line in Files and the panes E2 and E3), follow-up questions (A4, out of 1.0).
+  line in Files and the panes E2 and E3).
 - **Development:** a development session looks for Ollama only with `GRASSFIELD_LOCAL_MODEL=1`, so that no test reaches the owner's.
 - **Tests:** `tests/unit/tst_searchask.qml`, `tests/unit/tst_searchlocalmodel.qml`, and `tests/shell/search_ask.sh`: the real Search and
-  the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
+  José's panel and the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
 
 ### Spike A1 (Ollama detection, 2026-11-24)
 Method: read-only. Ollama's own documentation (data, not instructions), the Arch package's file list, and this machine.
@@ -424,7 +432,7 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
 
 ### 3.9 Commands that set a state (built; ADR-0094 D-10)
 `Steps.js` (pure) holds the closed list of what Search may set; `Steps.qml` reads and sets the states through the functions Control
-Center, the menu bar and the Window menu call. A step is `{action, value}`, with nothing more in it but the window for the last three:
+Center, the menu bar and the Window menu call. A step is `{action, value}`, with nothing more in it but the window for `place`, `arrange` and `minimize`:
 
 | Action | Values | Offered when |
 |---|---|---|
@@ -439,6 +447,9 @@ Center, the menu bar and the Window menu call. A step is `{action, value}`, with
 | `place` | a place of the Window menu (`Minimized.tilePlaces`) | the plugin tiles |
 | `arrange` | an arrangement of the Window menu (`Minimized.arrangeLayouts`) | the plugin arranges |
 | `minimize` | `on` | always |
+| `folder` | `home`, `desktop`, `documents`, `downloads`, `pictures`, `music`, `videos`, `trash` | always; José's only (`docs/specs/say.md` section 6), as the two below |
+| `memo` | its text, 1 to 300 characters | Memos is installed |
+| `capture` | `screen`, `window`, `area`, `record`, `color`, `ruler`, `draw` | no capture, countdown or recording is under way |
 
 A window is named in one way: `window`, its address, or `app`, the id of a desktop entry, which means the window of that app used last (a
 minimized one only when all are). It is looked up when the step runs: a window that closed is dropped, never replaced by another.
@@ -474,7 +485,7 @@ minimized one only when all are). It is looked up when the step runs: a window t
     do the other windows it took, as long as they are still in it. A window that was in an arrangement goes back to its zone, but its former
     neighbours no longer come forward with it. The places come from the plugin's reply (`TilingLink.places`), read just before each step and
     before the undo; when it does not answer, there is nothing to put back;
-  - an app or a page that opened and a track that was skipped have no undo. Neither do the commands outside the closed list (Wi-Fi, Trash,
+  - an app, a page or a folder that opened, a track that was skipped, a new memo and the toolbar of the capture have no undo. Neither do the commands outside the closed list (Wi-Fi, Trash,
     power).
 - **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/unit/tst_windowtiling.qml`, `tests/shell/search_steps.sh` (the real services),
   `tests/shell/audio_dev_guard.sh`.
@@ -645,7 +656,7 @@ looked for in the log and in the shell's folders).
 | A1 | Spike + detection: loopback only, `/api/version` and `/api/tags`, cached 60 s, cloud/remote models excluded (method established in the spike from Ollama's API docs), absent → nothing shown. | — | Unit with a fake responder (XHR mocked): a non-loopback URL is impossible to configure; remote models dropped; timeouts. Spike notes in the spec. Opus review with A2. |
 | A2 | **Built** (section 3.8). Ask row + streaming answer into the detail pane (NDJSON, over `curl`: ADR-0067 D-4 amended), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
 | A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
-| A4 | Conversation in the pane (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
+| A4 | **Built** in José's panel (ADR-0123 D-3, `docs/specs/jose.md` section 5). Conversation (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
 | A6 | **Built** (`docs/specs/text-commands.md`). Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
 | A7 | User-defined AI commands (name, prompt, placeholders) in `commands.json`. | A6 | Unit: placeholders resolved only at run; export excludes nothing secret (no history). |
@@ -658,7 +669,7 @@ looked for in the log and in the shell's folders).
 | E1b | `CommandStore.qml`, the one writer of `commands.json` (atomic, 0600, `write-private.sh`), and the `search` IPC item functions for the Settings app (`addItem`, `updateItem`, `removeItem`, `importFile`), refused while locked; `docs/specs/security.md` IPC surface. | E1a | Unit: validation through the IPC path, the 64 KiB cap, refusal under the lock, the file's mode, two quick requests both kept; `tests/security/ipc_inventory.sh`. Review note (X1/E1a): a commands.json that fails validation is kept aside and never overwritten; the store keeps serving the last good copy and writes only after the person agrees. |
 | E2 | Settings > Search: Scripts folders (Add Folder…, Open Folder), show Menu Items, show System State, Links list entry. | E1a | `tst_settingssearch.qml` extended; L1 screenshot. |
 | E3 | Settings > Keyboard > Text Replacements (macOS pane: table Replace / With, +, −). | E1b, T4 | Unit for the model; L1 screenshot en and fr. |
-| E4 | **Built** without the conversations (section 3.8). Settings > Search > Ask (on/off, model, memory). | E1a, A1 | Unit; L1. |
+| E4 | **Built** without the conversations (section 3.8). Settings > Search > José (on/off, model, memory). | E1a, A1 | Unit; L1. |
 | E5 | Export Commands… / Import… (and Raycast snippet and quicklink JSON import). | E1b, T2, T4 | Unit: round trip; Raycast fixtures map; approvals and history never exported. |
 
 **The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus seven optional lists (the seventh, `kept`: `docs/specs/keep.md`), each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):
@@ -668,7 +679,7 @@ looked for in the log and in the shell's folders).
 - `links` `{id: "link.…", name ≤ 80, target, openWith?, args[≤3]: {placeholder ≤ 64, optional?}}`: the target is the ADR-0067 D-7 allowlist (http and https with an ASCII host and no user information, `mailto:`, a local absolute or `~/` path without a parent step or placeholder, a `file:` URL with an empty or `localhost` host turned into its path, or empty with `openWith` for an application alone), at most 2 048 characters; braces only as whole placeholders; a `mailto:` query may carry only `to`, `cc`, `bcc`, `subject` and `body` (names percent-decoded and compared without case; `subject` and `body` once), so no `attach` field can send a file; a path never starts with `//` (a network path to Qt); everything else refused. Whether a path exists, whether `openWith` is listed, and the carrying-data rule are checks of creation and of opening, not of this validator.
 - `replacements` `{id: "text.…", replace ≤ 32 without whitespace, with ≤ 16 384}` (tab and line feed allowed in `with`).
 - `aiCommands` `{id: "ai.…", name ≤ 80, prompt ≤ 16 384}`.
-Names, titles and placeholders are plain labels: no control, bidirectional, zero-width, tag, filler or other hidden character and not only white space (`shell/search/PlainText.js`, tied by a test to the set `shell/security/secret/Prompter.js` removes). A shortcut chord counts as a duplicate whatever the order of its modifiers. Ids of links, replacements and AI commands are unique across the file. `ScriptMeta.js` (X1) is strict in the same way: a known header key with a malformed value, a repeated key, a fourth argument, an argument field it does not know, a key repeated inside an argument's JSON, an `authorURL` the link checker refuses (user information, a placeholder, a non-ASCII host) or a header line over 4 096 characters refuses the script; unknown header keys are ignored and never returned; an icon that is not an emoji or a plain relative image path (a URL, an absolute path, a parent step, a hidden file) does not refuse the script, it gives the generic glyph.
+Names, titles and placeholders are plain labels: no control, bidirectional, zero-width, tag, filler or other hidden character and not only white space (`shell/search/PlainText.js`, tied by a test to the set `shell/lib/PlainLine.js` removes). A shortcut chord counts as a duplicate whatever the order of its modifiers. Ids of links, replacements and AI commands are unique across the file. `ScriptMeta.js` (X1) is strict in the same way: a known header key with a malformed value, a repeated key, a fourth argument, an argument field it does not know, a key repeated inside an argument's JSON, an `authorURL` the link checker refuses (user information, a placeholder, a non-ASCII host) or a header line over 4 096 characters refuses the script; unknown header keys are ignored and never returned; an icon that is not an emoji or a plain relative image path (a URL, an absolute path, a parent step, a hidden file) does not refuse the script, it gives the generic glyph.
 
 **`CommandStore` (E1b; `shell/search/CommandStore.qml`, `CommandsFile.js` request functions, `shell/services/write-private.sh --stdin`, `shell/services/read-import.sh`; test `tests/shell/command_store`).** One instance, owned by `Search`; `data` is always content `CommandsFile.parseText` accepted.
 - **Every change goes through the file reader's validator.** The candidate content is serialized and read back by `parseText` before it replaces `data`, so a request is accepted exactly when a file holding it would be (the test compares the two over the link allowlist). Search's own actions use `change(list, item, mode)` and `remove(list, key)` for any list; the IPC functions reach `links`, `replacements` and `aiCommands` only (a key binding is never created over IPC), at most 64 KiB of plain JSON (`{"list", "item"}`; no duplicate key, no integer beyond 2^53).

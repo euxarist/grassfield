@@ -8,7 +8,8 @@ Related: cahier des charges § 6.15, § 12 (lot 13), § 13; ADR-0067
 (D-net and D-4, amended here), ADR-0045 (OC-0: reuse Omarchy, do not fork it), ADR-0035 (the picker's one-time socket),
 ADR-0052 and ADR-0074 (In Progress), ADR-0019 (run mode), R12 (security review), `docs/specs/command-palette.md`,
 `docs/specs/security.md`, `docs/testing/ai-system-audit-2026-12-26.md` (the measurements) · Number: 0094 (0078
-to 0093 are taken in open pull requests; first pushed as 0078 on 2026-12-26, renumbered the same day)
+to 0093 are taken in open pull requests; first pushed as 0078 on 2026-12-26, renumbered the same day) · **Amended by ADR-0123 (José)**: D-1, D-3, D-9, D-13
+and "Out of the 1.0"
 
 **Security-sensitive (R12).** This ADR lets text leave the machine and lets a program outside the shell change the session.
 Every slice marked R12 in the table below needs the dedicated security review before it merges.
@@ -175,10 +176,17 @@ has an answer.** This section first said that the two rows would not ship before
 8.1 and 8.2 are merged without waiting for the answer. Both services stay off by default, and if the answer is no, a later change takes them
 out. The other conditions stand: the dedicated security review, and Q-82.
 
+**Amended on 2026-12-30 (Q-178).** The owner extends that choice to lot 14, which comes before the 1.0 (Q-180), when more than the typed question may go to the
+person's own Claude Code or Codex (`docs/release/jose-plan.md`): the work does not wait for the two companies, and a refusal **turns that service off**. So
+one place must be enough to turn a service off everywhere, and nothing else may depend on it. Nothing changes in what is sent today: only the typed
+question goes to a service (`docs/specs/ask-services.md` section 1). Each new kind of text needs its own decision, written here before its code, and R12.
+
 Act does not depend on it: the person runs their own agent. "Claude Code" is never a feature name; the feature is Ask / « Demander ».
 
 ### D-9. Delegated choices (integrator, R-0.2)
-- **The names**: Ask / « Demander ». One row in Search, the Mist, the horizon line while waiting (Q-53). No sparkle, rainbow
+- **The names** (amended on 2026-12-30, Q-179): the system's AI is **José**, in every language; the rows' groups are Ask José / « Demander à José » and
+  Tell José / « Dire à José ». It is a name and nothing more: no face, no sentence in the first person (a spoken answer is planned in lot 14, off by default), and the row still says which model answers
+  and where the text goes. Ids, settings keys and this ADR keep Ask and Say. An agent (Act) keeps its own name. Before that: Ask / « Demander ». One row in Search, the Mist, the horizon line while waiting (Q-53). No sparkle, rainbow
   gradient or character.
 - **The default agent** comes from Omarchy when its command exists (`omarchy default agent`, not verified), else the only agent
   signed in, else the choice in Settings (OC-0).
@@ -278,7 +286,7 @@ One pull request each. "R12" is the dedicated security review.
 | 5.3 | **Built.** Ask about a found file (D-13) | 4.1, 5.2, R12 |
 | 6.1 | **Done** (`docs/specs/command-palette.md`, "M1 report"), in a container. Reading real menus: time and side effects (palette M1) | |
 | 6.2 | **Built.** The menus of the active app in Search (palette M2, M3) | 6.1 |
-| 6.3 | **Not in the 1.0** (Q-82). Say proposes a menu item (D-14). The code is merged with its gate closed: no model may look in the menus (`Say.MENUS_PASSED` is empty), so no menu is sent, and there is no row, no setting and no promise. The best model tried got 67 of 100, and 95 are needed (`docs/specs/say.md` section 5). **What opens it**: a model that passes `scripts/dev/say-score.sh` on `tests/fixtures/say/menus.json`, and the security review. A model that passed the closed list (2.5) does not | 2.5, 6.2, R12, a model that passes |
+| 6.3 | **Built, and on by the owner's decision** (Q-187, 2026-12-31; until then its gate was closed by Q-82). Say proposes a menu item (D-14), with the model of this computer that passed the closed list (2.5). It got 67 of 100 over menus, and 95 were asked for (`docs/specs/say.md` section 5). `Say.MENUS_OFFERED` empty closes it again. The security review is still due | 2.5, 6.2, R12 |
 | 7.1 | **Built.** The channel of Act (D-6) | R12 |
 | 7.2 | **Built.** `grassfield-mcp`, the Read class, the switch in Settings (D-4) | 7.1, R12 |
 | 7.3 | **Built.** The "Ask first" class, the request (D-5), the In Progress entry | 2.2, 7.2, R12 |

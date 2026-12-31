@@ -133,7 +133,7 @@ Variants {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyHeadlineSize
-                    font.letterSpacing: Appearance.tracking(Tokens.typographyHeadlineSize)
+                    font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)
                     font.weight: Tokens.typographyTitleWeight
                 }
 
@@ -152,7 +152,7 @@ Variants {
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCalloutSize
-                    font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+                    font.variableAxes: Appearance.axes(Tokens.typographyCalloutSize)
                     font.features: {"tnum": 1}
                 }
             }

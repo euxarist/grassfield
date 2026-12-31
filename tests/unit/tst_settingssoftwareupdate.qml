@@ -360,7 +360,7 @@ TestCase {
         verify(shown(row(t.page, "Check for updates automatically"), i => i.toggled !== undefined && i.large !== undefined));
         verify(row(t.page, "Check for updates automatically").subtitle.indexOf("never downloads or installs anything by itself") > 0);
         verify(shown(row(t.page, "Beta versions of Grassfield"), i => i.toggled !== undefined && i.large !== undefined));
-        // Fraunces in the heading only: the status's sentence is Inter.
+        // A heading role in the heading only, never the status's sentence.
         compare(find(s, i => i.objectName === "updateSentence").font.family, Appearance.fontFamily);
     }
 

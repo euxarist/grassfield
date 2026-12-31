@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import qs.jose
 import qs.search
 import qs.services
 
@@ -16,7 +17,8 @@ ShellRoot {
     property int ticks: 0
 
     // The results without the ways on that Search offers when nothing is found (Search.elsewhere), and whether it says that nothing was.
-    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere")
+    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere" && i.kind !== "say")
+    readonly property var says: search.items.filter(i => i.kind === "say")
     readonly property bool none: search.nothingFound || search.groups.some(g => g.id === "elsewhere")
 
     function check(name: string, ok: bool): void {
@@ -48,7 +50,7 @@ ShellRoot {
                 root.until = null;
                 u.then();
             } else if (++root.ticks > 500) {
-                root.check("waited in vain for " + root.waited + " (" + JSON.stringify(search.detail) + " " + search.ipc.askServices() + ")", false);
+                root.check("waited in vain for " + root.waited + " (" + JSON.stringify(Jose.last) + " " + search.ipc.askServices() + ")", false);
                 root.finish();
                 root.until = null;
             }
@@ -66,6 +68,16 @@ ShellRoot {
         showApps: false
         showDocuments: false
         showRecents: false
+        // As shell.qml does.
+        onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
+    }
+
+    readonly property var last: Jose.last
+
+    // A button, once the time to read is over.
+    function press(id: string): void {
+        Jose.since = 0;
+        Jose.run(id);
     }
 
     function told(): var {
@@ -80,17 +92,17 @@ ShellRoot {
     }
 
     function ended(): bool {
-        return search.detail !== null && search.detail.state !== "waiting";
+        return root.last !== null && root.last.state !== "waiting";
     }
 
     function ids(): string {
-        return search.detail.actions.map(a => a.id).join(" ");
+        return root.last.actions.map(a => a.id).join(" ");
     }
 
     // The configuration has Codex on and Claude off (search_ask_service.sh); the rest sets the switches itself.
-    Component.onCompleted: when("the switches of Settings", () => search.codex.enabled, () => {
-        check("each service has its own switch", !search.claude.enabled);
-        search.codex.enabled = false;
+    Component.onCompleted: when("the switches of Settings", () => Models.codex.enabled, () => {
+        check("each service has its own switch", !Models.claude.enabled);
+        Models.codex.enabled = false;
         start();
     })
 
@@ -100,7 +112,7 @@ ShellRoot {
         check("off: no row", root.rows.length === 0);
         when("Settings to hear that the agent is there", () => told().state === "found", () => {
             check("off, it says so and no account", !told().on && told().account === "");
-            search.claude.enabled = true;
+            Models.claude.enabled = true;
             check("on: it is asked", told().on && told().state === "looking");
             when("the agent's account", () => told().state === "ready", offered);
         });
@@ -113,72 +125,139 @@ ShellRoot {
         check("one row, that says where it goes: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask:claude" && row.title === "zqx sky" && row.subtitle === "Sent to Anthropic, with Claude");
         check("it is not chosen for the person", search.selected === -1 && root.none);
         search.activateSelected(false);
-        check("Return right after typing sends nothing", search.detail === null);
+        check("Return right after typing sends nothing", root.last === null && search.open);
+        check("and one that shows the actions (Q-187): " + JSON.stringify(root.says), root.says.length === 1 && root.says[0].key === "say:claude" && root.says[0].subtitle === "Sent to Anthropic, with Claude. Shows the actions");
         search.setQuery("summarize some words");
-        check("no text command and no Say without a model of this computer: " + search.items.map(i => i.key), search.items.every(i => i.kind !== "text" && i.kind !== "say"));
+        check("no text command without a model of this computer: " + search.items.map(i => i.key), search.items.every(i => i.kind !== "text"));
+        check("José names the one there is", Jose.choices.map(c => c.id + " " + c.name).join() === "claude Claude");
         ask("why is it blue?");
-        check("it waits, with Stop, and says where it went", search.detail.state === "waiting" && ids() === "stop" && search.detail.subtitle === "Sent to Anthropic, with Claude");
+        check("it waits, with Stop, and says where it went", root.last.state === "waiting" && ids() === "stop" && root.last.place === "Sent to Anthropic, with Claude");
         when("an answer", ended, answered);
     }
 
     function answered(): void {
-        check("the whole answer, its marks off: " + search.detail.text, search.detail.text === "The sky is blue." && search.detail.message === "A model can be wrong." && ids() === "copy");
+        check("the whole answer, its marks off: " + root.last.text, root.last.text === "The sky is blue." && root.last.message === "Sent to Anthropic, with Claude. A model can be wrong." && ids() === "copy");
+        Jose.clear();
         const lines = "first line\nthe rest of it";
         whole(lines);
         const long = "a long question " + "with many words ".repeat(12) + "and its end";
         whole(long);
         // Sent once it was read: the second of two quick Returns was meant for the row.
         ask(lines);
-        search.chooseDetailAction("send");
-        check("a second Return at once sends nothing", search.question === null && search.detail.state === "done" && ids() === "send");
+        Jose.submit();
+        check("a second Return at once sends nothing", root.last === null && Jose.draft === lines);
         const from = Date.now();
         when("the time to read", () => Date.now() - from > Tokens.panelAlertArmMs + 50, read);
     }
 
     function read(): void {
-        search.chooseDetailAction("send");
-        check("Send sends it: " + JSON.stringify(search.detail), search.detail.state === "waiting" && search.detail.title === "first line the rest of it" && ids() === "stop");
-        when("the answer to the text shown whole", ended, () => slow());
+        Jose.submit();
+        check("Return sends it: " + JSON.stringify(root.last), root.last.state === "waiting" && root.last.asked === "first line\nthe rest of it" && ids() === "stop");
+        when("the answer to the text shown whole", ended, given);
     }
 
-    // A text its row cannot show whole: chosen, it is shown whole and nothing leaves.
+    // A text its row cannot show whole stands in José's field, whole, and nothing leaves.
     function whole(text: string): void {
         ask(text);
-        check("shown whole first: " + JSON.stringify(search.detail), search.question === null && search.detail.state === "done" && search.detail.text === text.trim() && ids() === "send" && search.detail.actions[0].text === "Send to Anthropic" && search.detail.subtitle === "Not sent yet" && search.detail.message.startsWith("Anthropic gets this text when"));
-        search.setQuery("zqx away");
-        search.runDetailAction("send");
-        check("and typing something else gives it up", search.question === null && search.detail === null && search.askedText === "");
+        check("shown whole first: " + JSON.stringify([root.last, Jose.draft]), root.last === null && Jose.draft === text.trim() && Jose.place === "Sent to Anthropic, with Claude" && Jose.to === "claude");
+        Jose.clear();
+    }
+
+    // A text the person gave is read whole, with Send, whatever its length (Q-183).
+    function given(): void {
+        Jose.clear();
+        Jose.given = {kind: "given", text: "Some selected words", name: "Selected text", words: 3, start: "Some selected words"};
+        Jose.draft = "translate it";
+        Jose.placeSince = 0;
+        Jose.submit();
+        check("nothing leaves before Send: " + JSON.stringify(root.last), root.last.state === "review" && root.last.text === "Some selected words" && root.last.actions[0].text === "Send to Anthropic" && root.last.message.startsWith("Anthropic gets this text when"));
+        Jose.run("send");
+        check("nor by a second Return", root.last.state === "review");
+        press("send");
+        check("Send sends it", root.last.state === "waiting" && root.last.given.name === "Selected text");
+        when("the answer about it", ended, () => {
+            check("it is answered: " + root.last.text, root.last.text === "The sky is blue." && Jose.given === null);
+            Jose.clear();
+            Jose.given = {kind: "own", text: "A message", name: "Message", words: 2, start: "A message"};
+            check("the person's own things have no service to go to", !Jose.able && Jose.choices.length === 0);
+            Jose.draft = "summarize it";
+            Jose.placeSince = 0;
+            Jose.submit();
+            check("so nothing is asked", root.last === null);
+            Jose.clear();
+            slow();
+        });
     }
 
     function slow(): void {
         ask("slow one");
-        when("its first words", () => search.detail.text !== "", () => {
-            check("shown while it goes on", search.detail.state === "waiting" && search.detail.text === "The");
-            search.runDetailAction("stop");
-            check("Stop keeps what came", search.detail.state === "done" && search.detail.text === "The" && ids() === "copy again");
-            search.runDetailAction("again");
-            check("Try Again sends the same to the same", search.detail.state === "waiting" && search.detail.title === "slow one" && search.detail.subtitle.startsWith("Sent to Anthropic"));
-            when("the second try", () => search.detail.text !== "", () => {
-                search.closeForLock();
-                check("a lock ends it and forgets it", search.question === null && search.detail === null && search.askedText === "");
-                ask("limit me");
-                when("the end at a limit", ended, refused);
+        when("its first words", () => root.last.text !== "", () => {
+            check("shown while it goes on", root.last.state === "waiting" && root.last.text === "The");
+            Jose.run("stop");
+            check("Stop keeps what came", root.last.state === "done" && root.last.text === "The" && ids() === "copy again");
+            press("again");
+            check("Try Again sends the same to the same", root.last.state === "waiting" && root.last.asked === "slow one" && root.last.place.startsWith("Sent to Anthropic"));
+            when("the second try", () => root.last.text !== "", () => {
+                Jose.lockChanged(true);
+                check("a lock ends it", !Jose.waiting && root.last.state === "done");
+                Jose.clear();
+                ask("slow one");
+                when("its words again", () => root.last.text !== "", () => {
+                    Models.claude.enabled = false;
+                    check("and so does the switch of the service, at once", !Jose.waiting && root.last.state === "done" && root.last.text === "The");
+                    Models.claude.enabled = true;
+                    when("the service again", () => told().state === "ready", () => {
+                        Jose.clear();
+                        ask("limit me");
+                        when("the end at a limit", ended, acts);
+                    });
+                });
             });
         });
     }
 
+    // Things to do, chosen by a service: shown, and run by the person alone.
+    function acts(): void {
+        check("the reason in our words: " + root.last.message, root.last.state === "failed" && root.last.message.indexOf("limit") >= 0 && root.last.message.indexOf("canary") < 0 && ids() === "again");
+        // The same, had it been asked of this computer: it does not leave for a company by one press.
+        Jose.last = Object.assign({}, Jose.last, {to: "", at: "local", place: "On this computer"});
+        press("again");
+        check("Try Again does not change to a company: " + JSON.stringify([root.last, Jose.draft, Jose.note]), root.last.state === "failed" && Jose.draft === "limit me" && Jose.note.startsWith("José answers from somewhere else now."));
+        Jose.submit();
+        check("nor by a second Return", root.last.state === "failed" && Jose.draft === "limit me");
+        Jose.last = Object.assign({}, Jose.last, {act: true, actions: [{id: "ask", text: "Ask"}]});
+        press("ask");
+        check("nor does a sentence that is asked after all", root.last.state === "failed" && Jose.draft === "limit me" && Jose.note === "José answers from somewhere else now, so nothing was sent.");
+        Jose.clear();
+        search.show("");
+        search.setQuery("dark mode and show my downloads");
+        search.activate(root.says[0], false);
+        check("the row asks the service it names: " + JSON.stringify(root.last), root.last.state === "waiting" && root.last.to === "claude" && root.last.place === "Sent to Anthropic, with Claude");
+        when("the list", ended, () => {
+            check("its answer in a code fence is read, and shown: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text.split("\n").length === 2 && root.last.text.startsWith("• Dark Appearance\n• ") && root.last.text.endsWith("(can’t be undone)"));
+            check("the same service answers in the panel", Jose.to === "claude");
+            Jose.clear();
+            Jose.draft = "dark mode and show my downloads";
+            check("and José offers it first for what is typed there", Jose.acts && Jose.actsFirst);
+            Jose.draft = "explain the tides to me";
+            check("but second to an answer without a word of an action", Jose.acts && !Jose.actsFirst);
+            Jose.clear();
+            refused();
+        });
+    }
+
     function refused(): void {
-        check("the reason in our words: " + search.detail.message, search.detail.state === "failed" && search.detail.message.indexOf("limit") >= 0 && search.detail.message.indexOf("canary") < 0 && ids() === "again");
         ask("give it a tool");
         when("the end of a loose agent", ended, () => {
-            check("it is stopped: " + search.detail.message, search.detail.state === "failed" && search.detail.text === "" && search.detail.message.indexOf("limited to a question") >= 0);
+            search.show("");
+            check("it is stopped: " + root.last.message, root.last.state === "failed" && root.last.text === "" && root.last.message.indexOf("limited to a question") >= 0);
             search.setQuery("zqx again");
-            check("and its row is gone", root.rows.length === 0 && !search.claude.ready);
+            check("and its row is gone", root.rows.length === 0 && !Models.claude.ready);
             check("Settings hears it", told().state === "old");
-            search.claude.state = "ready";
-            check("even when it says again that it can be asked", !search.claude.ready && told().state === "old");
+            Models.claude.state = "ready";
+            check("even when it says again that it can be asked", !Models.claude.ready && told().state === "old");
             // Search goes some seconds after its last use: the next one knows it too.
-            const next = later.createObject(root, {service: search.claude.service, enabled: true});
+            const next = later.createObject(root, {service: Models.claude.service, enabled: true});
             next.state = "ready";
             let end = "";
             next.ask("zqx", {piece: () => {}, end: why => end = why});
@@ -192,11 +271,14 @@ ShellRoot {
             search.setQuery("zqx again");
             check("(there again for the rest)", root.rows.length === 1);
             const row = root.rows[0];
-            search.claude.enabled = false;
+            Models.claude.enabled = false;
             search.setQuery("zqx off");
             check("turned off: no row", root.rows.length === 0);
+            Jose.clear();
             search.activate(row, false);
-            check("and a row drawn before sends nothing", search.detail === null && search.question === null);
+            check("and a row drawn before sends nothing", root.last === null);
+            check("José has nobody to ask", !Jose.able);
+            search.show("");
             other();
         });
     }
@@ -205,7 +287,7 @@ ShellRoot {
     function other(): void {
         const codex = () => JSON.parse(search.ipc.askServices())[1];
         when("Settings to hear of the other agent", () => codex().state === "found", () => {
-            search.codex.enabled = true;
+            Models.codex.enabled = true;
             when("the other account", () => codex().state === "ready", () => {
                 check("how it is signed in", codex().account === "ChatGPT");
                 search.setQuery("zqx both");
@@ -213,8 +295,9 @@ ShellRoot {
                 check("its own row: " + JSON.stringify(row), root.rows.length === 1 && row.key === "ask:codex" && row.subtitle === "Sent to OpenAI, with Codex");
                 ask("and now?");
                 when("its answer", ended, () => {
-                    check("its answer: " + search.detail.text, search.detail.text === "It is grey." && search.detail.subtitle === "Sent to OpenAI, with Codex");
-                    search.claude.enabled = true;
+                    check("its answer: " + root.last.text, root.last.text === "It is grey." && root.last.place === "Sent to OpenAI, with Codex");
+                    Models.claude.enabled = true;
+                    search.show("");
                     when("both", () => told().state === "ready" || told().state === "old", () => {
                         search.setQuery("zqx both");
                         check("one row each, in order: " + root.rows.map(i => i.key), root.rows.map(i => i.key).join(" ") === "ask:claude ask:codex");

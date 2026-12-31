@@ -5,6 +5,7 @@
 
 #include "shellcommand.h"
 
+#include <functional>
 #include <QList>
 #include <QString>
 #include <sys/types.h>
@@ -61,5 +62,13 @@ struct SessionProcess {
 QList<SessionProcess> sessionProcesses(pid_t leader, int master);
 // The folder a process is in, empty when it cannot be read.
 QString processDirectory(pid_t pid);
+
+// Whether `path` is a folder, without holding the caller for long (stability audit ST-A04): a folder on a server that no longer
+// answers keeps a plain stat() for minutes, and the caller is the interface's thread. The disk is asked on a thread of its own
+// and waited for until `ms` after the question was first put: a second question about the same path while the first is still
+// out costs nothing more. False when no answer came in time (the question ends by itself, whenever the server gives up).
+// `ask` is the question itself (stat by default; a test gives a slow one).
+constexpr int kFolderAnswerMs = 2000;
+bool folderAnswers(const QString &path, int ms = kFolderAnswerMs, const std::function<bool(const QByteArray &)> &ask = {});
 
 } // namespace terminal

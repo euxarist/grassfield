@@ -73,6 +73,12 @@ TestCase {
             function saveCopy(i, options) {
                 record(["save", i, options]);
             }
+            function joseReads(i) {
+                return files[i].name.endsWith(".txt");
+            }
+            function askJose(i, selected) {
+                record(["José", files[i].name, selected]);
+            }
             function localSendAvailable() {
                 return false;
             }
@@ -115,6 +121,18 @@ TestCase {
                 return found;
         }
         return item.contentItem && item.contentItem !== item ? find(item.contentItem, name) : null;
+    }
+
+    // Ask José… (docs/specs/jose.md section 7): about the text that is selected, else about the file when he can read it.
+    function test_askJose() {
+        const picture = open(pictures(1));
+        verify(!picture.win.canAskJose, "a picture holds no text of its own");
+        const text = open([{name: "a.txt", path: "/x/a.txt", url: "file:///x/a.txt", kind: "text", token: 0, info: {text: "one two", length: 7, truncated: false}}]);
+        tryVerify(() => text.win.canAskJose);
+        text.win.askJose();
+        text.win.view.selectAll();
+        text.win.askJose();
+        compare(text.backend.calls.filter(c => c[0] === "José"), [["José", "a.txt", ""], ["José", "a.txt", "one two"]]);
     }
 
     function test_cropRectangle() {

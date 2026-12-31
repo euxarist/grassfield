@@ -82,6 +82,7 @@ Item {
                 }
 
                 TapHandler {
+                    longPressThreshold: 0
                     onTapped: root.picked(page.index)
                 }
             }

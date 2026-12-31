@@ -15,9 +15,11 @@
 #include "daemon.h"
 #include "runmode.h"
 #include "testbus.h"
+#include "vault.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QStandardPaths>
 #include <QStringList>
 
 #include <cstdio>
@@ -106,6 +108,8 @@ int main(int argc, char **argv)
         std::fputs("grassfield-passkeys: no system bus\n", stderr);
         return control::Failed; // the unit starts it again
     }
+    if (const int mended = vault::mend(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/keyrings")))
+        std::fprintf(stderr, "grassfield-passkeys: %d passkeys are in the form of now in the Vault's file; when it does not open, restart the computer once\n", mended);
     Daemon service(options, bus);
     service.start();
     return QCoreApplication::exec();

@@ -1,0 +1,4 @@
+#!/bin/sh
+# A stand-in for wl-copy (tests/shell/jose_apps.sh): what it is given, byte for byte, each time ended by a NUL.
+cat >>"$GF_CLIP/copied"
+printf '\0' >>"$GF_CLIP/copied"

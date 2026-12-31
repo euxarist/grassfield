@@ -71,7 +71,7 @@ public:
     void join(const QString &path, const QByteArray &password, Done done);
     // The file stays; its password leaves the Vault and the state goes.
     void turnOff(Done done);
-    // finished() always follows; asked for during a run, one more run follows it.
+    // finished() always follows; asked for during a run, one more run follows it. An answer is for the logins that the question names at this moment.
     void run(SyncPlan::Gone gone = SyncPlan::Gone::Ask);
     // The session locks: the run ends before its next step. One that wrote in the Vault says first what it wrote, or that would be taken for a change of the
     // person's.
@@ -138,6 +138,7 @@ private:
 
     std::shared_ptr<QLockFile> takeLock() const;
     void turnOff(Done done, int tries);
+    void start();
     void begin();
     void list(const std::shared_ptr<Run> &run);
     void unseal(const std::shared_ptr<Run> &run);
@@ -165,6 +166,7 @@ private:
     bool m_running = false;
     bool m_again = false;
     SyncPlan::Gone m_gone = SyncPlan::Gone::Ask;
+    QSet<QString> m_named; // the entries that the question named, when m_gone is an answer
     int m_turn = 0;
 };
 

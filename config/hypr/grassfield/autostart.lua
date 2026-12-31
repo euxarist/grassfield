@@ -59,7 +59,14 @@ hl.on("hyprland.start", function()
   local after = "command -v grassfield-files >/dev/null && timeout 60 grassfield-files --seed-default-apps; /usr/lib/grassfield/grassfield-qt-places; "
     .. "command -v omarchy-hook >/dev/null && omarchy-hook post-boot"
   local beat = "\"$XDG_RUNTIME_DIR/grassfield-shell-beat\""
-  hl.exec_cmd("rm -f " .. beat .. "; { " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
+  -- What the shell's loop detector left in an earlier session (stability audit of 2026-12-30, ST-L10): its ledger of failures and the
+  -- safe mode state (the detector of packaging/bin; never named here: tests/shell/shell_failures.sh). The runtime directory outlives a session whenever the person has another
+  -- one open or lingers, and the new session then counted the old one's failures as its own, or began in safe mode. Removed before the
+  -- units start; a directory that is a link is left alone, as the detector refuses it.
+  local stale = "d=\"$XDG_RUNTIME_DIR/grassfield\"; [ -L \"$d\" ] || rm -f \"$d/shell-failures\" \"$d/shell-failures.new\" \"$d/shell-safe-mode\" \"$d/shell-safe-mode.new\" "
+    -- (ST-L05: the second, longer ledger, and the note that Try Again was pressed)
+    .. "\"$d/shell-failures-long\" \"$d/shell-failures-long.new\" \"$d/shell-safe-mode-again\"; "
+  hl.exec_cmd("rm -f " .. beat .. "; " .. stale .. "{ " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
     .. "systemctl --user start --no-block " .. units .. "; n=0; while [ ! -e " .. beat .. " ] && [ $n -lt 40 ]; do sleep 0.5; n=$((n + 1)); done; "
     .. "sleep 5; systemctl --user start --no-block " .. later .. "; " .. after)
 

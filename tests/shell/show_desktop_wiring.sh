@@ -21,7 +21,7 @@ desc="the controller reads the window list, the Spaces, the focused window, the 
 check bash -c 'for c in "readWindows: () => root.toplevelData()" "readShown: () => root.shownSpaces()" "readFocused: () =>" "focused ? focused.address : \"\"" "readCurrentWorkspace: () => Hyprland.focusedMonitor && Hyprland.focusedMonitor.activeWorkspace ? Hyprland.focusedMonitor.activeWorkspace.id : 0" "readLoaded: () => !!Hyprland.toplevels && Hyprland.toplevels.values.length > 0" "stages: Settings.windowsStages"; do grep -qF "$c" "$1" || { echo "missing: $c"; exit 1; }; done' _ "$f"
 
 desc="the controller dispatches through dispatchRequest, reads the window list through Hyprland, writes the record file and hands the keyboard to the desktop"
-check bash -c 'for c in "dispatch: request => root.dispatchRequest(request)" "refreshWindows: () => Hyprland.refreshToplevels()" "desktopFile.setText(text);" "onFocusDesktopRequested: DesktopState.focusRequested()"; do grep -qF "$c" "$1" || { echo "missing: $c"; exit 1; }; done' _ "$f"
+check bash -c 'for c in "dispatch: request => root.dispatchRequest(request)" "refreshWindows: () => Hyprland.refreshToplevels()" "desktopFile.write(text);" "onFocusDesktopRequested: DesktopState.focusRequested()"; do grep -qF "$c" "$1" || { echo "missing: $c"; exit 1; }; done' _ "$f"
 
 desc="the press, the shell's own activations, the screens changing and the record file read are forwarded to the controller"
 check bash -c 'for c in "showDesktopFlow.press();" "return showDesktopFlow.endForActivation();" "showDesktopFlow.screensChanged();" "onLoaded: showDesktopFlow.recordsLoaded(desktopFile.text())"; do grep -qF "$c" "$1" || { echo "missing: $c"; exit 1; }; done' _ "$f"

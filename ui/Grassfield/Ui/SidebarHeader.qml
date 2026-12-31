@@ -1,7 +1,7 @@
 import QtQuick
 
 // The header over a group of rows in a sidebar (docs/design-system.md section 12.9): "Favourites" in Files, "Categories" in the Store.
-// Inter 11/600 in capitals, a little apart, in the window's secondary ink, at the foot of the room its host gives it, its text
+// 11/600 in capitals, a little apart, in the window's secondary ink, at the foot of the room its host gives it, its text
 // where a row's symbol begins. The words are written, translated and read out in sentence case: the capitals are the drawing's.
 Item {
     id: root

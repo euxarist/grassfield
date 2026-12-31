@@ -46,7 +46,7 @@ already running (`--keep`, `just nested-up`) is left alone.
   or `.jpeg` and name an existing regular file of at most 64 MB (checked with `stat` before use); the image is decoded
   at most at screen size. Anything else is refused with a reason (`wallpaper status`: `idle`, `validating`,
   `applied`, `refused: <reason>`). Outside a dev session every call answers `refused`.
-- Transparency 0.25, dark appearance, reduce-motion on (no animation in flight), Inter (a warning is printed
+- Transparency 0.25, dark appearance, reduce-motion on (no animation in flight), Grassfield Sans (a warning is printed
   when the family is missing), `LC_ALL=en_US.UTF-8`, language through `GRASSFIELD_LANG` (`en`, `fr`).
 - Pointer parked in GF-REF's left margin, 24 px from its edge at half its height ((24, 540) at scale 1), by `vs_park` before every capture (and waited on, 0.8 s, so hover state is
   settled). That spot is in the left margin, where no scenario surface extends: Apps grid cells start at x=200, Search,

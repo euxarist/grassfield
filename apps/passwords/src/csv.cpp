@@ -1,6 +1,8 @@
 #include "csv.h"
 
-#include <QSet>
+#include "otp.h"
+
+#include <QHash>
 #include <QStringDecoder>
 #include <QUrl>
 
@@ -88,7 +90,7 @@ QString quotedField(const QString &text)
 }
 } // namespace
 
-CsvLogins readCsv(const QByteArray &bytes)
+CsvLogins readCsv(const QByteArray &bytes, bool plainVault)
 {
     CsvLogins out;
     if (bytes.size() > kMaxFile) {
@@ -104,6 +106,7 @@ CsvLogins readCsv(const QByteArray &bytes)
     const int site = column(header, {QStringLiteral("url"), QStringLiteral("login_uri"), QStringLiteral("website"), QStringLiteral("origin")});
     const int user = column(header, {QStringLiteral("username"), QStringLiteral("login_username"), QStringLiteral("login"), QStringLiteral("user")});
     const int password = column(header, {QStringLiteral("password"), QStringLiteral("login_password")});
+    const int totp = column(header, {QStringLiteral("login_totp"), QStringLiteral("totp"), QStringLiteral("otpauth"), QStringLiteral("otp")});
     if (out.error.isEmpty() && (site < 0 || password < 0))
         out.error = QStringLiteral("columns");
     if (!out.error.isEmpty()) {
@@ -112,25 +115,31 @@ CsvLogins readCsv(const QByteArray &bytes)
     }
     // Bitwarden's cards and notes have a type of their own; its logins may have several addresses, with commas between.
     const bool bitwarden = header.at(site).trimmed().toLower() == QLatin1String("login_uri");
-    const int type = bitwarden ? column(header, {QStringLiteral("type")}) : -1, title = bitwarden ? column(header, {QStringLiteral("name")}) : -1;
-    QSet<QPair<QString, QString>> seen;
+    const int type = bitwarden ? column(header, {QStringLiteral("type")}) : -1;
+    const int title = column(header, {QStringLiteral("name"), QStringLiteral("title")});
+    QHash<QPair<QString, QString>, qsizetype> seen; // where it is in out.logins
     // Each address takes a while to read: all those of the file are counted, the ones that make no login too.
     int addresses = 0;
     for (int i = 1; i < rows.size(); ++i) {
         const QStringList &row = rows.at(i);
         const QString address = row.value(site), name = row.value(user), secret = row.value(password);
-        const auto skip = [&](const QString &where, const char *why) {
-            out.skipped.append({shown(where), shown(name), QLatin1String(why)});
+        const bool given = !secret.isEmpty();
+        const QString key = row.value(totp).trimmed();
+        const auto skip = [&](const QString &where, const char *why, bool password, bool code) {
+            out.skipped.append({shown(where), shown(name), QLatin1String(why), password, code});
         };
         if (type >= 0 && row.value(type) != QLatin1String("login")) {
-            skip(address.isEmpty() ? row.value(title) : address, "site");
+            skip(address.isEmpty() ? row.value(title) : address, "site", given, !key.isEmpty());
             continue;
         }
         const QStringList each = bitwarden ? address.split(QLatin1Char(',')) : QStringList{address};
         if (each.size() > kMaxAddresses) {
-            skip(address, "many");
+            skip(address, "many", given, !key.isEmpty());
             continue;
         }
+        Otp otp;
+        const bool withCode = !key.isEmpty() && readOtp(key, &otp) == OtpError::None;
+        const bool otherCode = !key.isEmpty() && !withCode;
         addresses += int(each.size());
         QStringList sites;
         for (const QString &one : each) {
@@ -139,22 +148,53 @@ CsvLogins readCsv(const QByteArray &bytes)
             if (entryOf({{}, loginAttributes(origin, name), {}, 0, false}, &entry) && !sites.contains(origin))
                 sites.append(origin);
         }
-        if (sites.isEmpty()) {
-            skip(address.isEmpty() ? row.value(title) : address, "site");
+        const bool changes = plainVault && !survives(secret), withPassword = given && keepable(secret, kMaxPassword) && !changes;
+        if (sites.isEmpty() && withCode) {
+            // No website, and a code all the same: an account that stands alone, under the name it has. A password is nobody's without a website: the line says it is left.
+            if (otp.issuer.isEmpty())
+                otp.issuer = otpName(row.value(title));
+            if (otp.account.isEmpty())
+                otp.account = otpName(name);
+            const QPair<QString, QString> names{QLatin1Char(':') + otp.issuer, otp.account};
+            if (otp.issuer.isEmpty() && otp.account.isEmpty()) {
+                skip(address, "site", given, true);
+            } else if (const auto first = seen.constFind(names); first != seen.cend()) {
+                const bool same = sameCodes(out.logins.at(*first).code, otp);
+                skip(otp.issuer, !same ? "otherKey" : given ? "site" : "twice", given, !same);
+            } else if (const QString code = otpAddress(otp); code.isEmpty()) {
+                skip(otp.issuer, "code", given, true);
+            } else {
+                seen.insert(names, out.logins.size());
+                out.logins.append({{}, otp.account, {}, code, false, otp.issuer, given});
+            }
+        } else if (sites.isEmpty()) {
+            skip(address.isEmpty() ? row.value(title) : address, "site", given, otherCode);
         } else if (!keepableUser(name)) {
-            skip(address, "user");
-        } else if (secret.isEmpty() || !keepable(secret, kMaxPassword)) {
-            skip(address, "password");
+            skip(address, "user", given, !key.isEmpty());
+        } else if (!withPassword && !withCode) {
+            skip(address, !given && otherCode ? "code" : given && changes ? "changes" : "password", given, otherCode);
         } else {
+            if (!withPassword && given)
+                skip(address, changes ? "changes" : "password", true, false);
             for (const QString &one : std::as_const(sites)) {
-                if (seen.contains({one, name})) {
-                    skip(one, "twice");
+                if (const auto first = seen.constFind({one, name}); first != seen.cend()) {
+                    const Login &kept = out.logins.at(*first);
+                    const bool otherPassword = withPassword && secret != kept.password, otherKey = withCode && !sameCodes(kept.code, otp);
+                    skip(one, otherPassword || (otherKey && kept.code.isEmpty()) ? "otherLine" : otherKey ? "otherKey" : "twice", otherPassword,
+                         otherKey || (otherCode && !kept.otherCode));
                     continue;
                 }
-                seen.insert({one, name});
-                out.logins.append({one, name, secret});
+                seen.insert({one, name}, out.logins.size());
+                Otp own = otp;
+                if (own.issuer.isEmpty())
+                    own.issuer = QUrl(one).host();
+                if (own.account.isEmpty())
+                    own.account = name;
+                const QString code = withCode ? otpAddress(own) : QString();
+                out.logins.append({one, name, withPassword ? secret : QString(), code, otherCode || (withCode && code.isEmpty()), {}, false});
             }
         }
+        wipe(otp);
         if (addresses > 2 * kMaxRows || out.logins.size() + out.skipped.size() > 2 * kMaxRows) {
             wipe(out.logins);
             out.skipped.clear();
@@ -180,8 +220,10 @@ QByteArray writeCsv(const QList<Login> &logins)
 
 void wipe(QList<Login> &logins)
 {
-    for (Login &login : logins)
+    for (Login &login : logins) {
         wipe(login.password);
+        wipe(login.code);
+    }
     logins.clear();
 }
 

@@ -213,6 +213,10 @@ Singleton {
     readonly property string searchLocalModelModel: store.searchLocalModelModel
     readonly property bool searchAskServicesClaude: store.searchAskServicesClaude
     readonly property bool searchAskServicesCodex: store.searchAskServicesCodex
+    readonly property bool joseReadAloud: store.joseReadAloud
+    readonly property bool joseLooksInMemos: store.joseLooksInMemos
+    readonly property bool joseLooksInMessages: store.joseLooksInMessages
+    readonly property bool joseLooksInNotifications: store.joseLooksInNotifications
     readonly property bool agentsEnabled: store.agentsEnabled
     readonly property int screenSaverIdleMinutes: store.screenSaverIdleMinutes
     readonly property string screenSaverKind: store.screenSaverKind
@@ -264,6 +268,7 @@ Singleton {
     readonly property bool menubarShowCalm: store.menubarShowCalm
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
     readonly property bool menubarShowWorldClock: store.menubarShowWorldClock
+    readonly property bool menubarShowJose: store.menubarShowJose
     readonly property var menubarWorldClockZones: store.menubarWorldClockZones
     readonly property bool menubarShowSystemStats: store.menubarShowSystemStats
     readonly property bool menubarShowDesktop: store.menubarShowDesktop

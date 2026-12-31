@@ -314,7 +314,8 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `special:minimized` moves back to **the display it was minimized from, on the Desktop that display shows now, at its
   frame** (owner decision D-1 2026-10-23, the macOS model; audit GF-001): never to the display of the Dock that was
   clicked. The plugin records the display (the one under the window's middle, else Hyprland's monitor of the window)
-  and the floating box when it minimizes the window (core `planRestore`); the record goes with the restore, the window's
+  and the floating box when it minimizes the window (core `planRestore`); the record goes with a restore that brought the
+  window back (one that failed keeps it for the next: stability audit of 2026-12-30, ST-P12), the window's
   close and a move of the window off `special:minimized` by any other way, and survives a plugin reload only when the
   library stayed mapped (FR23). A display that moved keeps the frame at the same place relative to it; a display that is
   gone hands the window to the focused one, its frame fitted into the area below the menu bar; without a record (a window
@@ -374,6 +375,9 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   and the shell receives a clear event for each announced window; with no client object the global is simply
   destroyed. If pinning fails the objects are destroyed (their clients get a protocol error at their next
   request on them; logged as an error).
+  One client holds at most 256 served appmenu objects and 16 bindings of the manager (stability audit of 2026-12-30,
+  ST-P03; core `Appmenu.hpp` `kObjectLimit`, `kManagerLimit`, `EventThrottle.hpp` `admit`): past that it gets inert ones
+  (the library pinned at the first), as many again, then `wl_client_post_no_memory`. Never a protocol error for holding many.
 - **FR55** Key paths log nothing (review of part B, 2026-10-24: a line per key while the session was locked gave a
   password's length and rhythm away in hyprland.log). Every listener of `input.keyboard.key` runs through `gf::keyPath`,
   which opens `core/Quiet.*`'s scope: `gf::log` and `gf::logRequest` write nothing while it is open and do not count what
@@ -397,6 +401,22 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   per request. One exception with a budget of its own (20 lines, then 2 per second, held-back count appended): the
   Dock rectangle of each minimize ("minimize <hex>: toward the Dock rectangle x,y wxh", 0.6.4-stages), which tests read
   to click the tile the shell named; in a soak the shared budget was spent by titlebar and Stages lines.
+- **The shell watches its end of socket2** (stability audit of 2026-12-30, ST-C01; `shell/platform/EventEcho.js`,
+  `EventStreamCheck.qml`, owned by `Compositor.qml`). FR24 keeps the plugin from flooding the socket; anything else can
+  still overflow the queue, and a dropped subscriber gets no sign: Quickshell 0.3.2 logs "Hyprland event socket
+  disconnected" and never connects again (checked by `tests/shell/event_stream_lost.sh`), so windows, desktops, the focus
+  and the keys sent as events stopped reaching a shell that still drew and beat. Every 30 s the shell asks Hyprland, on the
+  request socket, for one event of Hyprland's own `event` dispatcher (`dispatch hl.dsp.event("gfecho/1 <pid>.<n>")`, which
+  writes `custom>>gfecho/1 <pid>.<n>`; no plugin verb, so the session without the plugin has the same check). A miss is
+  counted only when Hyprland answered "ok" (it writes the event before it answers), no event of any kind was read from the
+  echo's request to 10 s after that answer, and one of this process's echoes was read before. A request Hyprland has not
+  answered (a busy compositor; 20 s are waited) gives no verdict and no second echo is sent meanwhile; an error answer
+  stops the check, logged once, unless the echo left before Hyprland had told Quickshell which syntax it takes
+  (`Hyprland.usingLua`, known after the `status` answer): that refusal is forgotten. Any event read clears the count. Two misses in a row: in a session the shell logs it and
+  exits with status 75; `Restart=always` starts it again with a new connection, and the loop detector counts the exit as
+  any other failure (`grassfield-shell-failed`: three in 600 s end in safe mode). Outside a session it is only logged.
+  Tests: `tests/unit/tst_eventecho.qml`, `tests/shell/event_stream_lost.sh` (a fake Hyprland: echoing, dropping its
+  subscriber, not answering, answering without the event, telling its syntax late).
 - **FR25** `hl.plugin.grassfield.overview(json)`: one Lua string of at most 16 KiB, copied out of Lua with non-raising
   calls, parsed by a strict JSON reader (`core/Overview.*`): an object with `on` (bool) and `durationMs` (integer
   0..2000) required, `windows` (array of at most 64 objects `{"address","x","y","w","h"}`: address as in FR14, finite
@@ -847,7 +867,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   with `dnd_finished` alone, Chromium destroyed its object, the plugin answered `ongoing_drag` and every Chromium window
   closed). A second `attach` replaces the first (that window detached as at an unmap); the client's `destroy` during the drag
   ends it for the window (no tile without the release) and releases the object; no pointer motion is held back once the drag
-  ended, seen or not. Mechanism and limits: "Toplevel drag (xdg_toplevel_drag_v1)" below.
+  ended, seen or not, nor more than 2 s after the release when the drop's target does not finish (stability audit of
+  2026-12-30, ST-P02; core `kReleasedWaitMs`, `releaseWaitOver`: a client that hangs kept Hyprland's drag, and every pointer
+  motion held back, for as long as it hung; the drag itself still ends as a drop whenever Hyprland ends it). One client holds
+  at most 16 live objects and 16 bindings of the manager (ST-P03, core `kObjectLimit`): past that it gets inert ones (240,
+  then `wl_client_post_no_memory`), as after an unload. Mechanism and limits: "Toplevel drag (xdg_toplevel_drag_v1)" below.
 - **FR60** Monitor reapply (audit 2026-11-30, 2.1-2.3; feature `monitor-reapply`, verb `monitors_reapply`): the shell can ask
   for a monitor's rule to be applied again in full (mode, position, scale, a modeset) and its output really turned on again,
   as Hyprland does itself at its return from another VT, also when the recorded rule already "matches" and when Hyprland
@@ -1198,6 +1222,11 @@ function() local p = hl.plugin and hl.plugin.grassfield; if p and p.monitors_rea
 - Return: a boolean, `true` when a reapply was scheduled for at least one monitor; `false` for an unknown or malformed name,
   while Hyprland's session is inactive (another VT: Hyprland's own return reapplies every monitor) or when the plugin is not
   ready. The guarded dispatch above does not read it; a Lua caller may.
+- Pace (stability audit of 2026-12-30, ST-P04; core `CPace`, `kMinIntervalMs`): a reapply is a mode set that blocks
+  Hyprland's thread, so one monitor is reapplied at most once per second and one reapply runs at a time. A request for
+  monitors that were all reapplied less than a second ago returns `false` and does nothing; a request that already waits
+  is not queued twice. Each monitor has its own pace (the shell asks once per failing display, in a burst), and the shell's
+  own cadence (2.5 s between its looks) is never held back.
 - When: on Hyprland's event loop right after the call, never inside it; calls of one event loop pass are done together.
 - Event: once done, one socket2 event per monitor, `{"v":"gfc/1","type":"monitor-reapplied","monitor":"DP-3","dpms":true}`
   (`dpms`: that output also got a forced DPMS-on commit). None for a call that named no monitor.
@@ -1492,7 +1521,9 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
   transformer's `transformedExtents()`. The plugin's transformers declare the fitted box (`gf::transform::fittedExtents`),
   map the input texture through `in.box` and still return one of their monitor-sized buffers (its box: the monitor's
   pixels), drawn with the monitor's pixel space set (`RPT_EXPORT`, `CCanvasScope`) and the context's state put back; 0.57
-  removes a detached transformer through its `active()` flag. A transform that has no buffer draws nothing in 0.57 (0.56
+  removes a detached transformer through its `active()` flag, and frees it then, also when Hyprland itself drops a window's
+  inactive transformers (a move, the end of its own effects): the plugin compares the pointer it kept, never follows it, and
+  `detachTransformer` asks the window's list for the object (stability audit of 2026-12-30, ST-P01). A transform that has no buffer draws nothing in 0.57 (0.56
   cleared the window's buffer). 0.57 draws the window's pass into the canvas with a render modifier that translates by
   minus the canvas's origin, applied to each element's box but never to its clip box (`IElementRenderer::drawRect` and
   `drawTex`): the titlebar's clipped elements (the bar's background, the content's corners) are queued as a
@@ -1765,6 +1796,14 @@ Manual (L1, nested only):
 
 ## Performance (gates affected) · Accessibility · i18n
 
+- **A slow frame must not feed itself.** Qt takes a window for hidden when the compositor has not asked for its next picture within
+  100 ms, and draws it again in full when the compositor does. Where the compositor's own frame takes longer (a computer that draws with
+  the processor), each window's new picture made the next slow frame, without end. Seen on the bench on 2026-12-30: 360 % of a processor
+  with nothing moving on the screen, and `hyprctl` without an answer. The session (`packaging/uwsm/env-grassfield`) and the login screen
+  (`packaging/greetd/greeter`) set `QT_WAYLAND_FRAME_CALLBACK_TIMEOUT` to 1000, ten times Qt's own; a value already set is kept. Not
+  more: a Qt app that draws with Vulkan waits this long, once, when it is hidden. The bench without KVM needs a longer one, because its
+  frames take seconds (`docs/testing/vm-bench.md`): with it, under 5 % at rest and an answer in 0.3 s. Test:
+  `tests/shell/greetd_start.sh`. An app in a Flatpak sandbox keeps Qt's own limit.
 - C1: soak script `tests/compositor/soak.sh` (nested only). 2026-10-17, plugin 0.2.0-m2 (minimize, config,
   drag threshold / un-zoom): `tests/compositor/soak.sh 600` → PASS, exit 0 (600 s, 352 rounds: 352
   short-lived + 352 churn windows, 88 drags, 44 abandoned drags, 88 zoom pairs, 44 cancelled and 44 real close
@@ -2022,7 +2061,8 @@ Hyprland 0.57.2 draws it at the pointer plus the offset of the picture surface's
 for it with `wl_surface.offset`, then attaches the buffer, and Hyprland's handler of `wl_surface.attach` writes its x and y, always (0, 0) since version
 5, over it. An offset is also relative to the buffer before it (`wayland.xml`), so the picture stands at their sum. Every picture dragged from a Qt app had
 its corner at the pointer. The plugin reads the offsets from the requests (libwayland's public protocol logger, as the toplevel drag above: every other
-message leaves at the first comparison), adds them up and leaves the sum in the surface's state, which is what Hyprland reads. Every other surface is let go at its first commit with a role (Qt commits the picture once before it starts the drag). Without the plugin the picture
+message leaves at the first comparison), adds them up and leaves the sum in the surface's state, which is what Hyprland reads. Every other surface is let go at its first commit with a role (Qt commits the picture once before it starts the drag). At most 16 new surfaces of one
+client are watched this way (stability audit of 2026-12-30, ST-P03; core `kMaxWatchedPerClient`): the oldest that is no drag's picture goes first. Without the plugin the picture
 is drawn as Hyprland does.
 
 ## Known limitations (honest, user-visible gaps vs macOS)
@@ -2187,8 +2227,9 @@ is drawn as Hyprland does.
 - Keys reach the shell in-process (ADR "keys reach the shell in-process"): every shell binding of `bindings.lua` is Hyprland's
   `event` dispatcher, `custom>>gfkey/1 <target> <function> [argument...]` on socket2, read by `shell/platform/shortcuts`
   (it accepts exactly the requests the bindings send and calls the IpcHandler of the target). No process per key; socket2
-  keeps the order of the keys. The lock key alone stays `qs ipc` to the security process with Grassfield's stand-in (it
-  must lock with the UI process dead). A Hyprland without the dispatcher gets the `qs ipc` path of before.
+  keeps the order of the keys. Two keys stay `qs ipc`, since they must work with the UI process dead: the lock
+  key, to the security process with Grassfield's stand-in, and Log Out (Super+Shift+Q), which opens the System menu and, with
+  no answer in 5 s, ends the session with its usual question (ADR-0124). A Hyprland without the dispatcher gets the `qs ipc` path of before.
 - Overview (3 fingers up/down) and Apps (4-finger pinch in/out) send their progress: `custom>>gfgesture/1 <kind> <phase>
   <progress>` from Hyprland's Lua gesture callbacks (begin, updates per 1 %, end with commit or back, cancel). Until the
   Overview and Apps surfaces follow it, the shell opens or closes at a committed end.
@@ -2200,7 +2241,9 @@ is drawn as Hyprland does.
   non-blocking regular-file read, a plain sorted listing) replace `stat`, `[ -f ] && timeout head` and `find | sort`;
   `voxtype` is looked up on PATH by Lua. The loader's `--vetted` check of a user build runs once per build and instance: its
   verdict is kept next to the runtime note (`<note>.vetted`) under the identity of the plugin, its stamp and every directory
-  up to / (and the installed version); any change asks again. The first parse of a login (no plugin yet) forks as before.
+  up to / (and the installed version); any change asks again. The first parse of a login (no plugin yet) forks only for a
+  user build that could pass: no build file, a stamp for another Hyprland, or another source version are refused in Lua
+  first, as `--vetted` would refuse them (stability audit of 2026-12-30, ST-P10; the check itself keeps its 5 s bound).
 - Touch on titlebars (CIO-06): a finger's down on a shown titlebar is the titlebar's (cancelled on the bus: Hyprland offers
   touches to no decoration); a tap on a light acts on its up over that light, a drag on the bar moves the window as the
   pointer's drag does (snap, tiling preview, drop on another output or the Stages strip), a double tap does the

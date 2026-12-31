@@ -53,6 +53,19 @@ TestCase {
         verify(Sanitizer.plain("'end' expected near <eof>").indexOf("<eof>") < 0);
     }
 
+    // Stability audit ST-C07, ST-C13: the query is stopped after a time and its answer is capped (run on stand-ins by
+    // tests/shell/tool_bounds); what was cut is no answer.
+    function test_theQueryIsBounded() {
+        const argv = Logic.bounded(["hyprctl", "-j", "configerrors"]);
+        compare(argv.slice(0, 6), ["timeout", "-k", "1", String(Logic.queryLimitSec), "sh", "-c"]);
+        verify(argv[6].indexOf("head -c " + Logic.maxAnswerBytes) > 0);
+        compare(argv.slice(7), ["sh", "hyprctl", "-j", "configerrors"]);
+        verify(Logic.queryLimitSec >= 2 && Logic.queryLimitSec <= 30 && Logic.maxAnswerBytes >= 65536 && Logic.maxAnswerBytes <= 1048576);
+        const cut = JSON.stringify(Array.from({length: 40000}, (x, i) => "line " + i)).slice(0, Logic.maxAnswerBytes);
+        compare(Logic.parse(cut), null);
+        compare(Logic.action(Logic.parse(cut), "shown"), "keep");
+    }
+
     function test_theNoticeListsThreeLines() {
         compare(Logic.summary(["a"]), {lines: ["a"], more: 0});
         compare(Logic.summary(["a", "b", "c"]), {lines: ["a", "b", "c"], more: 0});

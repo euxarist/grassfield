@@ -7,6 +7,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -372,6 +373,27 @@ bool lockHeld(const QString &path)
     const bool held = ::flock(fd, LOCK_EX | LOCK_NB) != 0;
     ::close(fd); // closing it lets the lock go
     return held;
+}
+
+bool mayHoldPacmanLock(const QByteArray &comm)
+{
+    // libalpm's own front ends and the ones that run pacman for a person; a name is cut at 15 characters by the kernel.
+    static const QList<QByteArray> names{"pacman", "pacman-static", "makepkg", "yay", "paru", "pamac", "pamac-daemon", "pamac-manager", "packagekitd"};
+    return names.contains(comm.trimmed());
+}
+
+bool packageManagerRuns(const QString &procRoot)
+{
+    QDirIterator it(procRoot, QDir::Dirs | QDir::NoDotAndDotDot);
+    while (it.hasNext()) {
+        const QString dir = it.next();
+        if (QFileInfo(dir).fileName().toLongLong() <= 0)
+            continue;
+        QFile comm(dir + QStringLiteral("/comm"));
+        if (comm.open(QIODevice::ReadOnly) && mayHoldPacmanLock(comm.read(64)))
+            return true;
+    }
+    return false;
 }
 
 InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bool online, bool ownOperation)

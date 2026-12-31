@@ -262,11 +262,14 @@ Singleton {
     }
 
     // ---- automatic checks (U7) ----
+    // When the next one is due, by the date; 0 for one put off (`later`), which is made when its timer ends. The timer alone does
+    // not count the time asleep (stability audit ST-C14): it waits half an hour at most, and the date decides at its end.
+    property double automaticAt: 0
     function reschedule(): void {
         if (!loaded)
             return;
-        const at = SoftwareUpdateLogic.nextAutomatic(startedAt, SoftwareUpdateLogic.timeOf(file.checkedAt), SoftwareUpdateLogic.timeOf(file.retryAt), Tokens.softwareUpdateFirstCheckMs, Tokens.softwareUpdateIntervalMs, Date.now());
-        autoTimer.interval = Math.max(1000, Math.min(at - Date.now(), 2147483647));
+        automaticAt = SoftwareUpdateLogic.nextAutomatic(startedAt, SoftwareUpdateLogic.timeOf(file.checkedAt), SoftwareUpdateLogic.timeOf(file.retryAt), Tokens.softwareUpdateFirstCheckMs, Tokens.softwareUpdateIntervalMs, Date.now());
+        autoTimer.interval = SoftwareUpdateLogic.automaticWait(automaticAt, Date.now(), Tokens.softwareUpdateRecheckMs);
         autoTimer.restart();
     }
 
@@ -294,6 +297,7 @@ Singleton {
 
     // Skipped (offline, metered, low battery): looked at again later, or when the connectivity or the power source changes.
     function later(): void {
+        automaticAt = 0;
         autoTimer.interval = Tokens.softwareUpdateRecheckMs;
         autoTimer.restart();
     }
@@ -316,7 +320,12 @@ Singleton {
 
     Timer {
         id: autoTimer
-        onTriggered: root.automatic()
+        onTriggered: {
+            if (SoftwareUpdateLogic.automaticDue(root.automaticAt, Date.now()))
+                root.automatic();
+            else
+                root.reschedule();
+        }
     }
 
     Timer {
@@ -522,8 +531,9 @@ Singleton {
     // ---- the state file ----
     Process {
         id: prepare
+        // Bounded (stability audit ST-C07): what follows waits for its end. Cut, the file is read all the same (it fails: the defaults).
         running: true
-        command: ["sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", Mode.stateDir, root.statePath]
+        command: ["timeout", "-k", "1", "10", "sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", Mode.stateDir, root.statePath]
         onRunningChanged: {
             if (!running)
                 stateFile.path = root.statePath;
@@ -533,7 +543,7 @@ Singleton {
     Process {
         id: prepareRun
         running: root.runFolder !== ""
-        command: ["sh", "-c", "umask 077; mkdir -p -m 700 -- \"$1\"", "sh", root.runFolder]
+        command: ["timeout", "-k", "1", "10", "sh", "-c", "umask 077; mkdir -p -m 700 -- \"$1\"", "sh", root.runFolder]
         onRunningChanged: {
             if (!running)
                 runFile.path = root.runPath;

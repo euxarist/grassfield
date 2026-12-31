@@ -86,7 +86,9 @@ void ListingModel::removeRows(QList<int> rows)
 
 void ListingModel::replace(const QList<std::pair<QUrl, KFileItem>> &changes)
 {
-    QList<int> rows;
+    // What changed, by address: a rename over another item takes that one's row away, and every row after it moves up, so a
+    // row number kept from an earlier change of the same call named the wrong row, or none (stability audit ST-F09).
+    QList<QUrl> changed;
     for (const auto &[from, item] : changes) {
         const QUrl to = item.url();
         // Renamed over another item: that one is gone.
@@ -107,7 +109,13 @@ void ListingModel::replace(const QList<std::pair<QUrl, KFileItem>> &changes)
                 m_branchOf.insert(to, branch);
             }
         }
-        rows.append(row);
+        changed.append(to);
+    }
+    QList<int> rows;
+    rows.reserve(changed.size());
+    for (const QUrl &url : std::as_const(changed)) {
+        if (const int row = rowOf(url); row >= 0)
+            rows.append(row);
     }
     std::sort(rows.begin(), rows.end());
     for (qsizetype i = 0; i < rows.size();) {

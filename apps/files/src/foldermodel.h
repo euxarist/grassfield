@@ -487,6 +487,12 @@ private:
     bool m_refreshRemote = false;
     void updateRefreshTimer();
     void refreshRemote();
+    // The shown folder's listing: opened once the folder answers (openShown), left without a row while it is waited for.
+    void openShown(bool afresh); // afresh: not from KIO's cache
+    void leaveListing(bool loading);
+    void clearListing();
+    int m_openAsked = 0; // which opening the answer is for
+    bool m_unopened = false; // the shown folder has not answered yet: the lister still holds the one before
     ListingModel *m_folder = nullptr;
     // The rows shown: the folder's or the results.
     ListingModel *rows() const;
@@ -604,6 +610,7 @@ private:
     QString m_localDir;
     mutable QHash<QString, QSet<QUrl>> m_waitingKind;
     // Whether the item's folder is on a local disk (FsKind::Kind::Disk): only then are its content, tags and look read here.
+    bool allowed(const KFileItem &item, bool write) const;
     bool onDisk(const KFileItem &item) const;
     void probeAnswered(const QString &dir);
     void refuseStaging();

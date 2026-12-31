@@ -3,19 +3,27 @@ About 1.0 About.qml
 BuiltinCommands 1.0 BuiltinCommands.qml
 Callees 1.0 Callees.qml
 CommandStore 1.0 CommandStore.qml
+singleton OwnCommands 1.0 OwnCommands.qml
+ByItself 1.0 ByItself.qml
 Kept 1.0 Kept.qml
 DetailPane 1.0 DetailPane.qml
 AskService 1.0 AskService.qml
+Asking 1.0 Asking.qml
 LocalModel 1.0 LocalModel.qml
 Menus 1.0 Menus.qml
+singleton Models 1.0 Models.qml
 Dictation 1.0 Dictation.qml
 FileAbout 1.0 FileAbout.qml
+FileText 1.0 FileText.qml
 FilesFrame 1.0 FilesFrame.qml
 Say 1.0 Say.qml
 Scripts 1.0 Scripts.qml
 singleton Steps 1.0 Steps.qml
+singleton StepWords 1.0 StepWords.qml
 Search 1.0 Search.qml
 SearchPanel 1.0 SearchPanel.qml
 TextCommands 1.0 TextCommands.qml
+singleton AppActions 1.0 AppActions.qml
+singleton TextWords 1.0 TextWords.qml
 Why 1.0 Why.qml
 Brief 1.0 Brief.qml

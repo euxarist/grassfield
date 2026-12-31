@@ -7,6 +7,7 @@
 #include "placesymbols.h"
 #include "recents.h"
 #include "runmode.h"
+#include "serversession.h"
 #include "taglogic.h"
 #include "volumeactions.h"
 #include "workers.h"
@@ -62,6 +63,18 @@ std::function<QByteArray()> &mountTableHook()
 {
     static std::function<QByteArray()> hook;
     return hook;
+}
+
+// The mount points as the last PlacesModel read them (isMountPoint), and whether any has.
+QSet<QString> &knownMountPoints()
+{
+    static QSet<QString> points;
+    return points;
+}
+bool &mountPointsKnown()
+{
+    static bool known = false;
+    return known;
 }
 
 // The mount table as /proc/self/mountinfo gives it (reading it never touches a mount); the tests' own when they set one.
@@ -202,6 +215,8 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
     });
     for (const QString &point : mountPoints(readMountInfo()))
         m_mountPoints.insert(point);
+    knownMountPoints() = m_mountPoints;
+    mountPointsKnown() = true;
     if (!mountTableHook()) {
         m_mountTable.setFileName(QStringLiteral("/proc/self/mountinfo"));
         if (m_mountTable.open(QIODevice::ReadOnly | QIODevice::Unbuffered)) {
@@ -212,6 +227,7 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
 
     // trashChanged marks KIO's cached listing of trash:/ out of date, or updates the listings of it that are shown: KIO keeps
     // one cache of listings per process (KCoreDirListerCache), which any lister reaches.
+    ServerSession::leaveNetworkFoldersToUs();
     m_trashLister = new KCoreDirLister(this);
     m_trashLister->setAutoErrorHandlingEnabled(false);
     connect(this, &PlacesModel::trashChanged, m_trashLister, [this] {
@@ -287,6 +303,17 @@ QStringList PlacesModel::volumeTrashCandidates(const QByteArray &mountinfo, uint
 void PlacesModel::setMountTableForTest(std::function<QByteArray()> read)
 {
     mountTableHook() = std::move(read);
+    mountPointsKnown() = false; // read again with the test's table
+}
+
+bool PlacesModel::isMountPoint(const QString &path)
+{
+    if (!mountPointsKnown()) {
+        const QStringList points = mountPoints(readMountInfo());
+        knownMountPoints() = QSet<QString>(points.cbegin(), points.cend());
+        mountPointsKnown() = true;
+    }
+    return knownMountPoints().contains(QDir::cleanPath(path));
 }
 
 void PlacesModel::checkTrash()
@@ -862,6 +889,8 @@ void PlacesModel::readMountTable()
             moved.append(p);
     }
     m_mountPoints = current;
+    knownMountPoints() = m_mountPoints;
+    mountPointsKnown() = true;
     if (!moved.isEmpty())
         mountPointsMoved(moved);
 }

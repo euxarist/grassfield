@@ -149,9 +149,15 @@ top-level menus (Left/Right).
     `kCrashWindowSec`) make the next
     bridge run give up: it logs one line (`gave up: …`), never owns `com.canonical.AppMenu.Registrar` (applications
     keep their in-window menus), reports `state: "degraded"` / `degraded: true` over menu/1 and in `Status()`, and
-    answers every `open` with `backoff` so the shell shows T0. No notification is sent. The process stays up (nothing
-    for systemd to restart); crashes leave the window an hour after they happened, but a degraded bridge does not
-    recover by itself: it stays degraded until the session restarts it.
+    answers every `open` with `backoff` so the shell shows T0. The process stays up (nothing for systemd to restart).
+    It does not stay so for the session (stability audit 2026-12-30, ST-B04): crashes leave the window an hour after they
+    happened, and the running bridge serves again by itself once fewer than five are left in it (`PenaltyBook::degradedForSec`,
+    an hour after the last crash at most): it owns the registrar again when the shell wants it and sends a new `status`. The
+    person is told once each time it gives up, as soon as a notification server is there (never started for it): "App menus
+    are not shown in the menu bar", with **Try Again**, which forgets the crashes at once (the refusals of applications are
+    kept); the notice is closed when the bridge serves again by itself. Only the owner of `org.freedesktop.Notifications`
+    can send that button's signal, and only for the notice's own number, which the bridge waits a minute for: a busy shell shows the
+    notice first and answers later, and with the 2 s of the other calls its button did nothing (bench, 2026-12-30).
     systemd's `RestartSteps`/`RestartMaxDelaySec` (1 s growing to 30 s) pace the restarts meanwhile.
   - **Every call is answered** (MB14, ADR-0041 I-4). A method call that gets no reply makes its caller wait out D-Bus's 25 s
     method timeout; xdg-desktop-portal-gtk's ScreenSaver proxy (`Properties.GetAll`, sent while it starts) did, and
@@ -189,9 +195,9 @@ top-level menus (Left/Right).
     as unattributed instead and, repeated, degrades the bridge).
   - **Residual risks (accepted, 2026-10-18).** The failure is bounded (T0 menus); this is defense in depth against
     same-uid apps, not a boundary.
-    - Same-uid apps can kill or OOM the bridge, or force degraded mode for the session.
+    - Same-uid apps can kill or OOM the bridge, or force degraded mode again and again (five crashes in each hour at most).
     - An honest slow app can be wrongly blamed when an attacker's huge message lands during its call.
-    - Degraded mode does not recover until the session restarts.
+    - Degraded mode lasts up to an hour after the last crash, unless the person asks to try again.
     - Flatpak apps with registrar access can send big messages (not verified).
 - **MB13 Development.** `scripts/dev/nested-up.sh --private-bus` → `shell-run.sh` starts one private `dbus-daemon`
   (session configuration, socket in /tmp) per nested session, reused across shell restarts, and (re)starts the
@@ -241,6 +247,17 @@ top-level menus (Left/Right).
       is watched first and then checked with `NameHasOwner` (the bus handles the AddMatch before the question): a sender
       that left before its watch existed is dropped by the answer, and no answer within 2 s also drops it (review of
       4b8592d: 11 of 60 clients that sent Inhibit and exited at once kept their cookies for the session);
+    - the cookies outlive a restart of the bridge (stability audit 2026-12-30, ST-B05: a bridge that crashed and came back had
+      forgotten them, and the screen locked in the middle of a film). They are kept in `<socket>.screensaver` (the runtime
+      folder; 0600, written whole and renamed) with the bus's id and a time written again every 20 s while one is held. A bridge
+      that starts reads the file and takes a cookie back only on the same bus (a unique name is never given twice by one
+      bus), from a time at most 35 s old (`kRestoreMaxGapSec`: an `UnInhibit` sent while no bridge ran was answered by nobody,
+      so past that everything is dropped and idle locking is on), and once the bus says that its holder is still there (the
+      same watch and `NameHasOwner` as for a new holder). A file that does not hold in every line is ignored whole. A bridge
+      ended by its watchdog takes none back: it is killed 60 s after its last sign of life, given every 20 s, so the time in the
+      file is more than 40 s old by then. A cookie taken back is let go two hours later unless its holder gave it back before
+      (`kRestoredForMs`): the `UnInhibit` may have been one of those that nobody heard, and the idle lock must not stay off for as
+      long as the application runs (security read of 2026-12-31);
     - the other methods of the interface (`Lock`, `SetActive`, `GetActive`, `GetActiveTime`, `GetSessionIdleTime`,
       `SimulateUserActivity`, `Throttle`, `UnThrottle`) answer `NotSupported`, a wrong signature `InvalidArgs`, a member the
       interface does not have `UnknownMethod`; Properties and other interfaces are answered as on
@@ -285,7 +302,10 @@ top-level menus (Left/Right).
   `src/OngoingObject.h`, XML in `dbus/org.grassfield.Ongoing1.xml`):
     - the caller's application comes from the kernel only: `GetConnectionCredentials` (uid, pid, pidfd), then
       `/proc/<pid>/root/.flatpak-info` or the systemd app unit of `/proc/<pid>/cgroup` (ADR-0011's scope contract), matched
-      to an installed desktop entry by id or by its `Exec` binary; anything else is `AccessDenied`;
+      to an installed desktop entry by id or by its `Exec` binary; anything else is `AccessDenied`. The file inside the caller's
+      own root is the caller's to make: it is opened without waiting and without following a link, and read only when it is a
+      regular file, 64 KiB at most (`readRegular`; stability audit 2026-12-30, ST-B01: a named pipe there held the bridge's
+      one thread for good, and with it every menu). The desktop entries are read the same way;
     - every state key is type- and range-checked, unknown keys refused, text reduced to one plain line; at most 3
       activities per application, 16 in all, 3 actions each, 10 calls a second per connection (`End` exempt), 64 connections
       tracked (a verified one holding nothing gives its place), a refusal remembered 5 s;
@@ -305,9 +325,15 @@ top-level menus (Left/Right).
     (`org.freedesktop.DBus.Monitoring`, sd-bus) of the `Notify` calls and of the notification server's answers. It can send nothing.
     Of a call only the picture is read, never the texts, and nothing of it is logged or kept but the file. The answer gives the id:
     `{"type":"picture","notification":N,"file":"<path>"|""}` ("" for one that is refused). When the server's name changes hands (the
-    shell started again) the monitor starts again with the new one.
+    shell started again) the monitor starts again with the new one. The bridge's thread never waits for that connection (stability
+    audit 2026-12-30, ST-B08: it waited up to 2 s at each try, every 5 s for the whole session): the greeting and `BecomeMonitor`
+    are sent without waiting, and one that fails or gets no answer within 2 s is tried again after 5 s, twice as long each time,
+    every 5 minutes at the slowest, without an end. A notification sent in the moment before the bus accepted the monitor shows
+    its application's icon.
   - Status items (`TrayPictures.h`): the watcher's items (MB20) are asked for their properties when they register and when they say
-    that their icon or status changed, at most every 100 ms each, and again when they do not answer (1 s later, twice as long each time, 30 s at most). An item
+    that their icon or status changed, at most every 100 ms each, and again when they do not answer (1 s later, twice as long each time, 30 s at most). An answer
+    that is not `a{sv}` is not read and counts as none (`propertiesOf`; stability audit 2026-12-30, ST-B02: QtDBus reads an answer as the type
+    it is told without looking, and an item that answered `a{ss}` ended the bridge). An item
     keeps its place empty for up to 2 s while its picture is made, before the stand-in icon shows. `{"type":"tray","items":[{"id","picture","name","path"}]}` lists the
     ones Quickshell would draw from pixels, in the watcher's order, on every change and when a shell connects. The shell tells two
     items of one Id apart by that order (`MenuBridge.js` `trayEntry`). An icon by its name with an overlay beside it is shown without
@@ -389,7 +415,12 @@ grassfield-compositor (feature `appmenu`). Verified clients: Qt 6.11.2 (`tests/f
 - Plugin absent or without `appmenu`: the shell says `hello` with `false`; the bridge stays in standby, no registrar
   is owned, Qt apps keep their in-window menu bars, the bar shows T0 (verified, phase B of the exit test).
 - Bridge gave up (MB14: five crashes in an hour, blamed or not): state `degraded`, no registrar, every `open` answered
-  `backoff`, T0 menus; one log line, no notification; it serves menus again when started after the hour has passed.
+  `backoff`, T0 menus; one log line and one notification with Try Again; it serves menus again by itself an hour after the
+  last crash at most, or at once when the person asks.
+- Bridge hangs (its thread stops going round): the unit's `WatchdogSec=60` ends it and `Restart=on-failure` starts another
+  (stability audit 2026-12-30, ST-B03). It says "alive" from its event loop every 20 s (`apps/watchdog.h`, a timer of that
+  thread, never another thread), so 40 s without a turn end it; its longest known wait there is a blocking call to the bus
+  daemon itself (taking or giving back a name), 25 s at most. That end counts as a crash in the ledger of MB14.
 - Session bus connection closed (a bus daemon restarted; audit round 2, B-21): the bridge notices within 1 s (QtDBus
   reports nothing, `isConnected()` is polled without a call), stops cleanly ("run 0", not a crash) and exits 1; the unit's
   `Restart=on-failure` starts it on the new bus (`tests/shell/menu_bridge_run_mode.sh` case F).

@@ -91,8 +91,8 @@ if [ -r /usr/share/grassfield/dconf/profile ] && [ -r /usr/share/grassfield/dcon
     fi
 fi
 
-# Fonts (ADR-0003, ADR-0068): a session fontconfig that includes the system /etc/fonts/fonts.conf (so the user's own
-# fontconfig still loads), and prefers Inter, inserted in place, for the generic names sans-serif and system-ui (no alias with
+# Fonts (ADR-0003, ADR-0068, ADR-0121): a session fontconfig that includes the system /etc/fonts/fonts.conf (so the user's own
+# fontconfig still loads), and prefers Grassfield Sans, inserted in place, for the generic names sans-serif and system-ui (no alias with
 # another platform's font name, R-4.6.2), and sets grayscale antialiasing with slight hinting. Read by every fontconfig
 # client (GTK, Qt, Chromium, Electron, Firefox).
 # FONTCONFIG_FILE replaces the system file, so it is exported only when the file is readable.
@@ -146,3 +146,10 @@ fi
 # selects grayscale, as ADR-0003 has it. Qt Widgets and native-rendered text follow FC_RGBA (fonts.conf: none,
 # above) and GTK follows font-antialiasing='grayscale' (dconf, above), so they were already gray.
 export QSG_DISTANCEFIELD_ANTIALIASING=gray
+
+# A window Qt has drawn counts as hidden when the compositor has not asked for its next picture within this time, 100 ms by default
+# (qwaylandwindow.cpp, qtwayland 6.9). It is drawn again in full as soon as the compositor asks. Where the compositor's own frame takes
+# longer than that, as on a computer that draws with the processor, each such picture made the next slow frame, for ever (stability
+# audit, bench replay: 360 % of a processor with nothing moving). One second: no real frame takes that long, and an app that draws with
+# Vulkan waits this long once when it is hidden, so not more.
+export QT_WAYLAND_FRAME_CALLBACK_TIMEOUT="${QT_WAYLAND_FRAME_CALLBACK_TIMEOUT:-1000}"

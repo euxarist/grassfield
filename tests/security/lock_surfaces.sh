@@ -150,6 +150,10 @@ first_decision("shell/overlay/ExitCover.qml", "cover", R, lines=1)
 # ADR-0045 OC-3: Emoji & Symbols (Ctrl+Super+Space) asks nothing and opens nothing while locked (a close comes before the
 # refusal: closing is always allowed), and the pointer's answer opens it only when the session is still unlocked.
 first_decision("shell/services/Emoji.qml", "toggle", R, lines=8)
+# ADR-0123 D-5: his key reads the selected text and opens the microphone; neither while locked, and a lock closes the microphone.
+first_decision("shell/jose/Jose.qml", "press", R)
+first_decision("shell/jose/Jose.qml", "askSelected", R)
+first_decision("shell/jose/Jose.qml", "askAbout", R)
 emoji = read("shell/services/Emoji.qml")
 expect("shell/services/Emoji.qml: place() opens nothing once the session locked", re.search(r"if\s*\(SessionState\.locked\)\s*return;[\s\S]*Popups\.open", code(function(emoji, "place") or "")) is not None)
 # ADR-0045 OC-1 (opus security review of e3542510, MINOR-3): the capture toolbar (Shift-Super-5, IPC capture toggle) refuses
@@ -270,7 +274,8 @@ expect("SessionState.refusesUnderSheet() refuses while a sheet is open",
        re.search(r"if\s*\(!sheetOpen\)\s*return false;[\s\S]*return true;", code(function(read("shell/services/SessionState.qml"), "refusesUnderSheet") or "")) is not None)
 for path, opens, surface, lines in (("shell/search/Search.qml", "show", "search", 1), ("shell/apps/AppsController.qml", "show", "apps", 1), ("shell/overview/Overview.qml", "show", "overview", 1),
                                     ("shell/notifications/Notifications.qml", "toggleCenter", "notification center", 5), ("shell/dock/Dock.qml", "enterKeyboardMode", "dock keyboard", 1),
-                                    ("shell/plateaus/Plateaus.qml", "enterKeyboardMode", "plateaus keyboard", 1)):
+                                    ("shell/plateaus/Plateaus.qml", "enterKeyboardMode", "plateaus keyboard", 1),
+                                    ("shell/jose/Jose.qml", "press", "jose key", 1), ("shell/jose/Jose.qml", "askSelected", "jose selected", 1), ("shell/jose/Jose.qml", "askAbout", "jose about", 2)):
     first_decision(path, opens, f'SessionState.refusesUnderSheet("{surface}")', lines=lines)
 # The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
 first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
@@ -358,6 +363,8 @@ closes("shell/dock/Dock.qml", r"target:\s*SessionState.*?onLockedChanged.*?Sessi
 closes("shell/switcher/Switcher.qml", r"onLockedChanged:.*?if\s*\(locked\)\s*cancel\(\)", "ends when the session locks")
 closes("shell/desktop/IconsView.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.closeMenu\(\"outside\"\).*?root\.closeAbout\(\"outside\"\)", "closes its menu and card when the session locks")
 closes("shell/desktop/DesktopWidgets.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?scope\.closeMenu\(\)", "closes the widget menu when the session locks")
+closes("shell/jose/Voice.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.cancel\(\)", "closes the microphone when the session locks, and has nothing written")
+closes("shell/jose/Voice.qml", r"target:\s*SessionState.*?onSheetOpenChanged.*?if\s*\(SessionState\.sheetOpen\)\s*root\.cancel\(\)", "closes the microphone when a password sheet opens, and has nothing written in it")
 closes("shell/services/Emoji.qml", r"target:\s*SessionState.*?onLockedChanged.*?root\.placing\s*=\s*false;.*?root\.cancelInsert\(\"locked\"\)", "stops placing the panel and drops a waiting insertion when the session locks")
 closes("shell/capture/Capture.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*hide\(\);\s*\}", "closes the toolbar when the session locks")
 closes("shell/capture/CaptureFrozen.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*close\(\);\s*\}", "closes the frozen screen when the session locks")
@@ -380,6 +387,10 @@ route("shell/menubar/MenuBar.qml", "menubar", "open", r"bar\.popup\(")
 route("shell/menubar/MenuBar.qml", "menubar", "panel", r"Popups\.open\(")
 route("shell/dock/Dock.qml", "dock", "keyboard", r"root\.enterKeyboardMode\(\)")
 route("shell/services/Emoji.qml", "emoji", "toggle", r"root\.toggle\(\)")
+route("shell/jose/Jose.qml", "jose", "toggle", r"root\.toggle\(\)")
+route("shell/jose/Jose.qml", "jose", "press", r"root\.press\(\)")
+route("shell/jose/Jose.qml", "jose", "selected", r"root\.askSelected\(\)")
+route("shell/jose/Jose.qml", "jose", "about", r"root\.askAbout\(path\)")
 route("shell/capture/Capture.qml", "capture", "toggle", r"root\.toggle\(\)")
 route("shell/capture/Capture.qml", "capture", "open", r"root\.show\(\)")
 search =read("shell/search/Search.qml")
@@ -574,8 +585,8 @@ expect("polkit sheet: a request the user cannot answer is refused as soon as PAM
        and re.search(r"onRefusesUnseenChanged:\s*if\s*\(refusesUnseen\)\s*Qt\.callLater\(root\.refuseUnseen\)\s*\n", model) is not None
        and re.search(r"function refuseUnseen\(\):\s*void\s*\{\s*if\s*\(refusesUnseen\)\s*request\.cancelAuthenticationRequest\(\);\s*\}", model) is not None
        and len(re.findall(r"\brefuseUnseen\b", model)) == 2
-       and re.search(r"function pamTalks\(f:\s*var\):\s*bool\s*\{\s*return\s+!!f\s*&&\s*f\.isResponseRequired\s*!==\s*true\s*&&\s*"
-                     r"plainLine\(f\.supplementaryMessage,\s*maxDetailLength\)\s*!==\s*\"\";\s*\}", model) is not None
+       and re.search(r"function pamTalks\(f:\s*var\):\s*bool\s*\{\s*return\s+!!f\s*&&\s*\(f\.isResponseRequired\s*!==\s*true\s*\|\|\s*f\s*===\s*priv\.switched\)\s*&&\s*"
+                     r"String\(f\.supplementaryMessage \?\? \"\"\)\.trim\(\)\s*!==\s*\"\";\s*\}", model) is not None
        and len(re.findall(r"\.cancelAuthenticationRequest\(\)", model)) == 4 and len(re.findall(r"\.submit\(", model)) == 1
        and re.search(r"\bflow\.submit\(password\);", model) is not None
        and not re.search(r"\b(?:request|answerable|refusesUnseen|replacedTalks)\s*=(?!=)", model))
@@ -908,12 +919,13 @@ expect("safe mode: the lock, the sheets and the displays read true until the hos
        and re.search(r"^\s*property bool displaysOff: true$", sm, re.M) is not None)
 expect("safe mode: the host binds the lock (any state but unlocked, the stranded-lock probe), the sheets (open, held, the key sink) and the displays idle turned off, of this process",
        re.search(r"SafeMode\s*\{\s*locked:\s*Lock\.locked\s*\|\|\s*Lock\.strandedProbing\s*\|\|\s*Lock\.publicState\s*!==\s*\"unlocked\"\s+sheetUp:\s*root\.sheets\s*!==\s*null\s*&&\s*\(root\.sheets\.authorizing\s*===\s*true\s*\|\|\s*root\.sheets\.securityKeyboard\s*===\s*true\)\s+displaysOff:\s*idle\.displayOff\s*\}", shost) is not None)
-for action in ("tryAgain", "logOut"):
+for action in ("tryAgain", "logOut", "openOther"):
     body = stmts(function(sm, action) or "")
     expect(f"safe mode: {action}() refuses first unless the notice is on screen and nothing runs",
            body[:1] == ["if (!Model.canAct(root.shown, root.busy, root.armed)) {"] and "return \"refused\";" in body[:4])
-expect("safe mode: the notice's buttons and Return reach the actions only through tryAgain() and logOut() (one Connections, no process started by the notice)",
-       re.search(r"Connections\s*\{\s*target:\s*notice\.item\s+ignoreUnknownSignals:\s*true\s+function onTryAgain\(\):\s*void\s*\{\s*root\.tryAgain\(\);\s*\}\s*function onLogOut\(\):\s*void\s*\{\s*root\.logOut\(\);\s*\}\s*\}", sm) is not None
+expect("safe mode: the notice's buttons and Return reach the actions only through tryAgain(), logOut() and, since ST-L05, openOther() (one Connections, no process started by the notice)",
+       re.search(r"Connections\s*\{\s*target:\s*notice\.item\s+ignoreUnknownSignals:\s*true\s+function onTryAgain\(\):\s*void\s*\{\s*root\.tryAgain\(\);\s*\}\s*function onLogOut\(\):\s*void\s*\{\s*root\.logOut\(\);\s*\}\s*function onOpenOther\(\):\s*void\s*\{\s*root\.openOther\(\);\s*\}\s*\}", sm) is not None
+       and len(re.findall(r"\bConnections\s*\{", sm)) == 1
        and "Process" not in snotice and "Process" not in code(read("shell/security/safemode/SafeModeCard.qml")))
 expect("safe mode: the notice's window takes the keyboard on demand only (never exclusive), on the overlay layer, not full screen",
        re.search(r"WlrLayershell\.keyboardFocus:\s*WlrKeyboardFocus\.OnDemand\s*\n", snotice) is not None
@@ -945,7 +957,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/platform/PanelRotation.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/capture/CaptureDraw.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/jose/Jose.qml shell/jose/Voice.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/capture/CaptureFrozen.qml shell/capture/CaptureDraw.qml shell/services/PopupKinds.js \
   shell/plateaus/Plateaus.qml shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -974,6 +986,12 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/safemode/SafeModeNotice.qml#WlrKeyboardFocus.OnDemand#WlrKeyboardFocus.Exclusive' \
   'shell/overlay/ExitCover.qml#SessionState.refuses("exit cover")#false' \
   'shell/services/Emoji.qml#SessionState.refuses("emoji")#false' \
+  'shell/jose/Jose.qml#SessionState.refuses("jose key")#false' \
+  'shell/jose/Jose.qml#SessionState.refusesUnderSheet("jose key")#false' \
+  'shell/jose/Jose.qml#SessionState.refusesUnderSheet("jose selected")#false' \
+  'shell/jose/Jose.qml#SessionState.refusesUnderSheet("jose about")#false' \
+  'shell/jose/Voice.qml#            if (SessionState.locked)\n                root.cancel();#            root.cancel();' \
+  'shell/jose/Voice.qml#            if (SessionState.sheetOpen)\n                root.cancel();#            root.cancel();' \
   'shell/services/Emoji.qml#        if (SessionState.locked)\n            return;\n        root.cancelInsert#        root.cancelInsert' \
   'shell/desktop/DesktopWidgets.qml#SessionState.refuses("widget menu")#false' \
   'shell/desktop/IconsView.qml#root.closeMenu("outside");#root.closeAbout("outside");' \
@@ -1090,7 +1108,8 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/polkit/AuthDialogModel.qml#readonly property bool refusesUnseen: !answerable && pamTalks(request)#readonly property bool refusesUnseen: !answerable && pamTalks(flow)' \
   'shell/security/polkit/AuthDialogModel.qml#readonly property bool refusesUnseen: !answerable && pamTalks(request)#readonly property bool refusesUnseen: !answerable && pamTalks(request) && !priv.submitted' \
   'shell/security/polkit/AuthDialogModel.qml#    property bool answerable: false#    property bool answerable: true' \
-  'shell/security/polkit/AuthDialogModel.qml#        return !!f && f.isResponseRequired !== true && #        return !!f && ' \
+  'shell/security/polkit/AuthDialogModel.qml#        return !!f && (f.isResponseRequired !== true || f === priv.switched) && #        return !!f && ' \
+  'shell/security/polkit/AuthDialogModel.qml#(f.isResponseRequired !== true || f === priv.switched)#f.isResponseRequired !== true' \
   'shell/security/polkit/AuthAgent.qml#        request: root.agent !== null ? root.agent.flow : null#        request: root.agentActive && !root.waiting ? root.agent.flow : null' \
   'shell/security/polkit/AuthAgent.qml#        answerable: !SheetSession.locked && #        answerable: ' \
   'shell/security/polkit/AuthAgent.qml#answerable: !SheetSession.locked && !SheetSession.saverShown && #answerable: !SheetSession.locked && ' \

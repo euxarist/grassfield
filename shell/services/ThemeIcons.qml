@@ -23,9 +23,12 @@ import "../widgets/ArtUrl.js" as ArtUrl // layering-exception: GF-087
 //    apps|status|mimetypes|places|devices x png|svg, hicolor first, then pixmaps; no index.theme), opens it safely
 //    (real path under an allowed root, O_NOFOLLOW|O_NONBLOCK, fstat: a regular file within the size cap) and re-encodes
 //    it with rsvg-convert, fed on stdin (no base URL: no reference to another file is ever followed), into
-//    $XDG_RUNTIME_DIR/grassfield-icons-<display>/<n>.png (0700, emptied at start, maxCopyBytes in all, the least
-//    recently used copies deleted to make room). The Image loads only that PNG, asynchronously. Anything else (refused,
-//    not made yet): the caller's generic icon.
+//    $XDG_CACHE_HOME/grassfield/grassfield-icons-<display>/<n>.png (~/.cache without the variable; 0700, emptied at
+//    start, maxCopyBytes in all, the least recently used copies deleted to make room). The Image loads only that PNG,
+//    asynchronously. Anything else (refused, not made yet): the caller's generic icon. The copies were in
+//    $XDG_RUNTIME_DIR until the stability audit of 2026-12-30 (ST-C02): that folder is memory, a tenth of it at most, and
+//    128 MiB of copies could fill it for the whole session (the shell's beat, the lock state and every app's sockets are
+//    there). The start also removes the copies an earlier build left there, and the directories of displays that are gone.
 // Media art named by an https URL (the artwork apps provide; Spotify and browsers name https URLs) is fetched
 // by the same helper (curl, https only, public addresses only, 5 MiB, 5 s, no cookies or credentials) and re-encoded like
 // a file; one URL key per address, in the same budget and least-recently-used order. Only the newest asked URL is fetched
@@ -49,11 +52,19 @@ Singleton {
     readonly property int maxKeys: 4096
     readonly property int batchSize: 24
     readonly property string helperPath: Quickshell.shellPath("services/image-copy.py")
-    // One directory per Wayland display: a nested dev shell never empties the real session's.
+    // One directory per Wayland display: a nested dev shell never empties the real session's. In the cache folder of the
+    // account, never the runtime folder (ST-C02, above).
+    readonly property string displayName: String(Quickshell.env("WAYLAND_DISPLAY") || "none").replace(/[^A-Za-z0-9._-]/g, "_")
     readonly property string copyDir: {
-        const runtime = Quickshell.env("XDG_RUNTIME_DIR");
-        const display = String(Quickshell.env("WAYLAND_DISPLAY") || "none").replace(/[^A-Za-z0-9._-]/g, "_");
-        return runtime ? runtime + "/grassfield-icons-" + display : "";
+        const cache = String(Quickshell.env("XDG_CACHE_HOME") || "");
+        const home = String(Quickshell.env("HOME") || "");
+        const base = cache.charAt(0) === "/" ? cache : (home.charAt(0) === "/" ? home + "/.cache" : "");
+        return base !== "" ? base + "/grassfield/grassfield-icons-" + root.displayName : "";
+    }
+    // Where the copies were until ST-C02: removed at start (an update without a restart of the computer leaves it there).
+    readonly property string formerCopyDir: {
+        const runtime = String(Quickshell.env("XDG_RUNTIME_DIR") || "");
+        return runtime.charAt(0) === "/" ? runtime + "/grassfield-icons-" + root.displayName : "";
     }
     property bool copyDirReady: false
     // Key ("name:<theme name>", "icon:<path>", "picture:<path>", "tray:<name>|<IconThemePath>") -> {state: "pending" |
@@ -625,10 +636,16 @@ Singleton {
         }
     }
 
-    // Empties (and creates, 0700) the private copy directory once at start; copies wait for it.
+    // Empties (and creates, 0700) the private copy directory once at start; copies wait for it. Before that: the copies
+    // an earlier build kept in the runtime folder go, and so do the directories of standard displays (wayland-<n>) whose
+    // socket is no longer in the runtime folder (the cache outlives the session: nothing else would ever remove them).
     Process {
         running: root.copyDir !== ""
-        command: ["sh", "-c", "case $1 in /*/grassfield-icons-*) ;; *) exit 1 ;; esac; rm -rf -- \"$1\" && mkdir -m 700 -- \"$1\"", "gf-icons-prepare", root.copyDir]
+        command: ["sh", "-c", "case $1 in /*/grassfield-icons-*) ;; *) exit 1 ;; esac; case $2 in '' | /*/grassfield-icons-*) ;; *) exit 1 ;; esac; "
+            + "[ -z \"$2\" ] || rm -rf -- \"$2\"; p=${1%/*}; mkdir -p -m 700 -- \"$p\" || exit 1; r=${2%/*}; "
+            + "if [ -n \"$r\" ]; then for d in \"$p\"/grassfield-icons-wayland-*; do [ -d \"$d\" ] && [ ! -L \"$d\" ] && [ \"$d\" != \"$1\" ] || continue; "
+            + "[ -e \"$r/${d##*/grassfield-icons-}\" ] || rm -rf -- \"$d\"; done; fi; "
+            + "rm -rf -- \"$1\" && mkdir -m 700 -- \"$1\"", "gf-icons-prepare", root.copyDir, root.formerCopyDir]
         // Quickshell's qmltypes name QProcess::ExitStatus without exporting it (metadata quirk).
         // qmllint disable signal-handler-parameters
         onExited: code => {

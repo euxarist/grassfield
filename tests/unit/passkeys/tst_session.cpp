@@ -6,10 +6,14 @@
 
 #include <gtest/gtest.h>
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryDir>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 
@@ -69,8 +73,10 @@ vault::Item item()
 TEST(Vault, ReadsBackWhatItKeeps)
 {
     const QByteArray secret = vault::pack(item());
-    EXPECT_EQ(secret.count('\n'), 1);
-    EXPECT_FALSE(secret.sliced(secret.indexOf('\n')).contains(secret.first(secret.indexOf('\n')))) << "the key is on its own line only";
+    // A Vault without a password is a text file: a line break would have it refused whole at the next login, and a "\\" be read as an escape.
+    EXPECT_EQ(secret.count('.'), 1);
+    EXPECT_TRUE(std::all_of(secret.cbegin(), secret.cend(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == '.'; })) << secret.constData();
+    EXPECT_FALSE(secret.sliced(secret.indexOf('.')).contains(secret.first(secret.indexOf('.')))) << "the key is before the point only";
     const auto back = vault::unpack(secret, true);
     ASSERT_TRUE(back);
     EXPECT_EQ(back->site, "example.org");
@@ -122,17 +128,62 @@ TEST(Vault, LeavesNoCopyOfTheKeyInMemoryThatIsGivenBack)
 #endif
 }
 
+// The file that a passkey of before 1.0.0-rc22 made unreadable, as gnome-keyring 51.1 wrote it: nothing else in it changes.
+TEST(VaultText, AFormerPasskeyInAFileIsPutOnOneLine)
+{
+    QTemporaryDir folder;
+    const auto write = [&](const char *name, const QByteArray &text) {
+        QFile file(folder.filePath(QLatin1String(name)));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(text);
+        file.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    };
+    const auto read = [&](const char *name) {
+        QFile file(folder.filePath(QLatin1String(name)));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QByteArray now = vault::pack(item()), key = now.first(now.indexOf('.'));
+    const QByteArray former = key + '\n' + QByteArray::fromBase64(now.sliced(key.size() + 1), QByteArray::Base64UrlEncoding);
+    const auto file = [](const QByteArray &first, const QByteArray &second) {
+        return "[keyring]\ndisplay-name=Default keyring\n\n[1]\nitem-type=0\nsecret=" + first + "\nmtime=1\n\n[2]\nsecret=pass\\\\word\n\n[3]\nsecret=" + second + "\nmtime=2\n\n[3:attribute0]\nname=a\n";
+    };
+    write("Default_keyring.keyring", file(former, former));
+    write("other.keyring", file("two\n{\"lines\":1}", "YWJj"));
+    write("login.keyring", "GnomeKeyring\n\r" + former);
+    write("notes.txt", file(former, former));
+    ASSERT_TRUE(QFile::link(folder.filePath(QStringLiteral("notes.txt")), folder.filePath(QStringLiteral("link.keyring"))));
+
+    EXPECT_EQ(vault::mend(folder.path()), 2);
+    EXPECT_EQ(read("Default_keyring.keyring"), file(now, now));
+    EXPECT_EQ(QFile::permissions(folder.filePath(QStringLiteral("Default_keyring.keyring"))) & (QFile::ReadGroup | QFile::ReadOther | QFile::WriteGroup | QFile::WriteOther), QFile::Permissions());
+    EXPECT_EQ(read("other.keyring"), file("two\n{\"lines\":1}", "YWJj")) << "another program's";
+    EXPECT_EQ(read("login.keyring"), "GnomeKeyring\n\r" + former) << "one with a password";
+    EXPECT_EQ(read("notes.txt"), file(former, former));
+    // Once is enough; and what is cut short stays as it is.
+    EXPECT_EQ(vault::mend(folder.path()), 0);
+    write("cut.keyring", "[keyring]\n\n[1]\nsecret=" + former);
+    EXPECT_EQ(vault::mend(folder.path()), 0);
+    EXPECT_EQ(vault::mend(folder.filePath(QStringLiteral("none"))), 0);
+}
+
 TEST(Vault, WhatIsNotOursIsNoPasskey)
 {
     const QByteArray good = vault::pack(item());
-    const QByteArray key = good.first(good.indexOf('\n') + 1);
+    const QByteArray key = good.first(good.indexOf('.') + 1);
+    const QByteArray names = QByteArray::fromBase64(good.sliced(key.size()), QByteArray::Base64UrlEncoding);
+    const auto said = [&](const QByteArray &json) { return key + json.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals); };
     const auto with = [&](const char *name, const QJsonValue &value) {
-        QJsonObject o = QJsonDocument::fromJson(good.sliced(key.size())).object();
+        QJsonObject o = QJsonDocument::fromJson(names).object();
         o.insert(QLatin1String(name), value);
-        return key + QJsonDocument(o).toJson(QJsonDocument::Compact);
+        return said(QJsonDocument(o).toJson(QJsonDocument::Compact));
     };
     ASSERT_TRUE(vault::unpack(with("name", QStringLiteral("x")), true));
-    for (const QByteArray &secret : {QByteArray(), QByteArray("\n"), QByteArray("a password"), key, key + "{}", key + "[1]", QByteArray("****\n") + good.sliced(key.size()),
+    // As it was kept before 1.0.0-rc22, on two lines.
+    const auto before = vault::unpack(key.chopped(1) + '\n' + names, true);
+    ASSERT_TRUE(before);
+    EXPECT_EQ(before->key.get(), item().key.get());
+    EXPECT_EQ(before->account.displayName, item().account.displayName);
+    for (const QByteArray &secret : {QByteArray(), QByteArray("\n"), QByteArray("."), QByteArray(".\n{}"), QByteArray("a password"), key, key + "{}", key.chopped(1) + "\n{}", said("{}"), said("[1]"), QByteArray("****.") + good.sliced(key.size()),
                                      with("site", QString()), with("site", 3), with("credential", QStringLiteral("AAAA")), with("credential", QStringLiteral("*")),
                                      with("user", QString()), with("user", QString(200, QLatin1Char('A'))), good + QByteArray(20000, ' ')})
         EXPECT_FALSE(vault::unpack(secret, true)) << secret.left(80).constData();

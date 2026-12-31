@@ -55,6 +55,7 @@ TestCase {
             property bool front: false
             property var passkeys: null
             property var devices: null
+            property var codes: null
             property var asked: []
             property string siteProblem: ""
             property string appearanceMode: "light"
@@ -65,8 +66,14 @@ TestCase {
             signal told(string message)
             signal editable
             signal kept
-            signal planned(int added, int changed, int skipped)
-            signal imported(int added, int changed, int left)
+            signal codeKept(bool fromFile)
+            signal planned(int added, int changed, int skipped, int codes)
+            signal imported(int added, int changed, int left, int codes)
+            signal codesKept(int codes, bool fromFile)
+            property string planNote: ""
+            property int passwordsLeft: 0
+            property int codesLeft: 0
+            property int codesThere: 0
             signal lockedAway
             function note(what: string): void {
                 fake.asked.push(what);
@@ -77,7 +84,9 @@ TestCase {
             function copyUser(): void { note("copyUser"); }
             function reveal(): void { note("reveal"); }
             function conceal(): void { note("conceal"); fake.shown = ""; }
+            function concealAll(): void { note("concealAll"); fake.shown = ""; fake.codes.shown = ""; }
             function copyPassword(): void { note("copyPassword"); }
+            function removeCode(): void { note("removeCode"); }
             function check(): void { note("check"); }
             function edit(): void { note("edit"); }
             function leaveEdit(): void { note("leaveEdit"); }
@@ -112,6 +121,48 @@ TestCase {
             function refresh(): void { keys.asked.push("refresh"); }
             function turn(on: bool): void { keys.asked.push("turn " + on); }
             function forget(): void { keys.asked.push("forget"); }
+        }
+    }
+    Component {
+        id: fakeCodes
+        QtObject {
+            id: codes
+            // As apps/passwords/src/codes.h.
+            property string shown: ""
+            property int left: 12
+            property int period: 30
+            property var draft: ({})
+            property string draftDigits: ""
+            property bool reading: false
+            property var setup: ({})
+            property int count: 0
+            property var asked: []
+            signal drafted
+            signal refused(string message)
+            signal failed(string message)
+            signal added(var attributes, string file)
+            signal several(var accounts, string file)
+            function note(what: string): void { codes.asked.push(what); }
+            function reveal(): void { note("reveal"); }
+            function conceal(): void { note("conceal"); codes.shown = ""; }
+            function copy(): void { note("copy"); }
+            function showSetup(): void { note("showSetup"); }
+            function hideSetup(): void { note("hideSetup"); codes.setup = {}; }
+            function copySetup(): void { note("copySetup"); }
+            function begin(alone: bool): void { note("begin " + alone); }
+            function consider(text: string): string {
+                note("consider " + text);
+                if (text !== "GEZD GNBV")
+                    return "This is not a key.";
+                codes.draft = {issuer: "", account: "", form: ""};
+                codes.draftDigits = "287082";
+                return "";
+            }
+            function considerFile(url: url): void { note("considerFile"); }
+            function considerClipboard(): void { note("considerClipboard"); }
+            function drop(): void { note("drop"); codes.draft = {}; codes.draftDigits = ""; }
+            function copyDraft(): void { note("copyDraft"); }
+            function add(issuer: string, account: string): void { note("add " + issuer + "|" + account); }
         }
     }
     Component {
@@ -157,6 +208,8 @@ TestCase {
 
     readonly property var ana: ({key: "1", kind: "login", title: "example.com", user: "ana <b>x</b>", first: false, easy: false, uses: 0})
     readonly property var alone: ({key: "2", kind: "login", title: "router.example", user: "", first: false, easy: true, uses: 3})
+    readonly property var coded: ({key: "4", kind: "login", title: "mail.example", user: "ana", first: false, easy: true, uses: 0, code: true})
+    readonly property var lone: ({key: "5", kind: "code", title: "Forge", user: "ana@example.org", first: true, easy: false, uses: 0, code: true})
     readonly property var place: ({key: "3", kind: "network", title: "smb://nas/photos", user: "guest", first: true, easy: false, uses: 0})
 
     readonly property var key: ({key: "k1", kind: "passkey", title: "bank.example", user: "", first: false, easy: false, uses: 1})
@@ -176,6 +229,7 @@ TestCase {
         testCase.backend.passkeys.entries = createTemporaryObject(rowsModel, testCase);
         put(testCase.backend.passkeys.entries, [testCase.key]);
         testCase.backend.devices = createTemporaryObject(fakeDevices, testCase);
+        testCase.backend.codes = createTemporaryObject(fakeCodes, testCase);
         put(testCase.backend.entries, [testCase.ana, testCase.alone, testCase.place]);
         testCase.backend.total = 3;
         testCase.win = createTemporaryObject(mainWindow, testCase, {backend: testCase.backend});
@@ -202,7 +256,7 @@ TestCase {
             keyClick(c);
     }
     function choose(row: var): void {
-        testCase.backend.entry = {key: row.key, kind: row.kind, site: row.kind === "login" ? "https://" + row.title : row.title, title: row.title, user: row.user, profile: "", changed: "30 December 2026", easy: row.easy, uses: row.uses};
+        testCase.backend.entry = {key: row.key, kind: row.kind, site: row.kind === "login" ? "https://" + row.title : row.kind === "code" ? "" : row.title, title: row.title, user: row.user, profile: "", changed: "30 December 2026", easy: row.easy, uses: row.uses, code: row.code === true};
         testCase.backend.current = row.key;
         waitForRendering(testCase.win.contentItem);
     }
@@ -397,25 +451,27 @@ TestCase {
     }
 
     function test_import_says_first(): void {
-        put(testCase.backend.plan, [{key: "a", site: "https://a.example", user: "x", what: "changed"}, {key: "b", site: "https://b.example", user: "y", what: "added"},
-            {key: "c", site: "android://app", user: "z", what: "site"}]);
-        testCase.backend.planned(1, 1, 1);
+        put(testCase.backend.plan, [{key: "a", site: "https://a.example", user: "x", what: "changed", code: ""}, {key: "b", site: "https://b.example", user: "y", what: "added", code: "added"},
+            {key: "c", site: "android://app", user: "z", what: "site", code: ""}, {key: "d", site: "Forge", user: "w", what: "none", code: "added"}, {key: "e", site: "https://e.example", user: "v", what: "same", code: "there"}]);
+        testCase.backend.planned(1, 1, 1, 2);
         const sheet = testCase.opened("importSheet");
         const rows = findChild(sheet, "planRows");
-        compare(rows.count, 3);
-        compare(findChild(rows.itemAtIndex(0), "what").text, "Password changed");
-        compare(findChild(rows.itemAtIndex(2), "what").text, "Not a website");
+        compare(rows.count, 5);
+        compare(sheet.title, "Import 2 Passwords?");
+        verify(sheet.message.includes("2 one-time codes added."), sheet.message);
+        compare([0, 1, 2, 3, 4].map(i => findChild(rows.itemAtIndex(i), "what").text), ["Password changed", "Added, code added", "Not a website", "Code added", "Already there, a code is there already and stays: not compared"]);
         compare(testCase.backend.asked, []);
         testCase.press(sheet, "Cancel");
         compare(testCase.backend.asked, ["dropPlan"]);
         tryCompare(sheet, "shown", false);
-        testCase.backend.planned(1, 1, 1);
+        testCase.backend.planned(1, 1, 1, 0);
         testCase.opened("importSheet");
         testCase.press(sheet, "Import");
         compare(testCase.backend.asked, ["dropPlan", "applyPlan"]);
-        testCase.backend.imported(1, 1, 0);
+        testCase.backend.imported(1, 1, 0, 2);
         const done = testCase.opened("doneSheet");
         verify(done.message.includes("in clear"));
+        verify(done.message.includes("One-time codes added: 2."), done.message);
         verify(!done.message.includes("meanwhile"));
         // It waits behind the lock: the file is still there, and no password is in it.
         testCase.backend.lockedAway();
@@ -425,13 +481,63 @@ TestCase {
         compare(testCase.backend.asked, ["dropPlan", "applyPlan", "trashFile"]);
     }
 
+    // A password that goes nowhere: its line says so, the plan counts it, and so does the question about the Trash.
+    function test_an_import_says_what_it_leaves(): void {
+        put(testCase.backend.plan, [{key: "a", site: "Phone", user: "x", what: "left", code: "added"}, {key: "b", site: "Bank", user: "y", what: "otherKey", code: ""}, {key: "c", site: "https://c.example", user: "z", what: "otherLine", code: ""}]);
+        testCase.backend.passwordsLeft = 2;
+        testCase.backend.planned(0, 0, 2, 1);
+        const sheet = testCase.opened("importSheet");
+        compare([0, 1, 2].map(i => findChild(findChild(sheet, "planRows").itemAtIndex(i), "what").text), ["Password left out, code added", "Left out: another key has this name", "Left out: another line has this account"]);
+        compare(sheet.message, "1 one-time code added. 2 left out. 2 passwords of the file are not kept.");
+        testCase.backend.passwordsLeft = 1;
+        verify(sheet.message.endsWith("1 password of the file is not kept."), sheet.message);
+        testCase.press(sheet, "Import");
+        testCase.backend.imported(0, 0, 0, 1);
+        const done = testCase.opened("doneSheet");
+        verify(done.message.includes("1 password of the file was not kept"), done.message);
+        testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+        testCase.backend.passwordsLeft = 0;
+        testCase.backend.imported(0, 0, 0, 1);
+        verify(!testCase.opened("doneSheet").message.includes("not kept"));
+        testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+    }
+
+    // The codes too, of a file or of a picture: those that are not kept, and those whose name has a code already. Nothing says that the two are the same.
+    function test_an_import_says_which_codes_it_leaves(): void {
+        const there = "1 one-time code was not added: one with its name is in the Vault already and stays. The two were not compared: check first that it works.";
+        testCase.backend.codesThere = 1;
+        testCase.backend.imported(0, 0, 0, 1);
+        const done = testCase.opened("doneSheet");
+        verify(done.message.includes(there), done.message);
+        verify(!done.message.includes("not kept"), done.message);
+        testCase.backend.codesThere = 2;
+        testCase.backend.codesLeft = 1;
+        verify(done.message.includes("1 one-time code was not kept: look for it before you delete the only copy.\n2 one-time codes were not added:"), done.message);
+        verify(done.message.startsWith("Passwords added: 0. Changed: 0. One-time codes added: 1.\n"), done.message);
+        testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+        testCase.backend.codesLeft = 0;
+        testCase.backend.codesThere = 1;
+        testCase.backend.codesKept(1, true);
+        const picture = testCase.opened("pictureSheet");
+        compare(picture.message, "One-time codes added: 1.\n" + there + "\nThe picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards.");
+        testCase.press(picture, "Keep the Picture");
+        tryCompare(picture, "shown", false);
+        testCase.backend.codesThere = 0;
+        testCase.backend.codesKept(1, true);
+        verify(testCase.opened("pictureSheet").message.startsWith("The one-time code is added."), picture.message);
+        testCase.press(picture, "Keep the Picture");
+    }
+
     function test_what_an_import_left_alone(): void {
-        testCase.backend.imported(1, 0, 1);
+        testCase.backend.imported(1, 0, 1, 0);
         const done = testCase.opened("doneSheet");
         verify(done.message.includes("1 password was changed in the Vault meanwhile"), done.message);
         testCase.press(done, "Keep the File");
         tryCompare(done, "shown", false);
-        testCase.backend.imported(1, 0, 3);
+        testCase.backend.imported(1, 0, 3, 0);
         testCase.opened("doneSheet");
         verify(done.message.includes("3 passwords were changed in the Vault meanwhile"), done.message);
         testCase.press(done, "Keep the File");
@@ -464,13 +570,286 @@ TestCase {
         mouseClick(testCase.find("more"));
         const menu = testCase.find("moreMenu");
         tryCompare(menu, "visible", true);
-        compare(menu.items.map(i => i.id), ["devices", "import", "export"]);
+        compare(menu.items.map(i => i.id), ["code", "devices", "import", "export"]);
         menu.chosen("export");
         const sheet = testCase.opened("exportSheet");
         verify(sheet.message.includes("in clear"));
+        verify(!sheet.message.includes("one-time"));
+        testCase.backend.codes.count = 1;
+        verify(sheet.message.includes("Your one-time codes are not in it."));
         verify(sheet.returnCancels);
         testCase.press(sheet, "Cancel");
         compare(testCase.backend.asked, []);
+    }
+
+    // The one-time codes ---------------------------------------------------------------------------
+
+    function test_a_code_is_hidden_as_a_password_is(): void {
+        const codes = testCase.backend.codes;
+        testCase.choose(testCase.coded);
+        const fact = testCase.find("code"), value = findChild(fact, "value"), left = testCase.find("timeLeft");
+        const dots = value.text;
+        verify(/^[● ]+$/.test(dots));
+        compare(value.Accessible.name, "One-time code: hidden");
+        verify(!left.visible && !testCase.find("addCode").visible);
+        mouseClick(testCase.find("showCode"));
+        compare(codes.asked, ["reveal"]);
+        testCase.backend.waiting = true;
+        verify(!testCase.find("showCode").enabled && !testCase.find("copyCode").enabled && !testCase.find("codeMore").enabled);
+        testCase.backend.waiting = false;
+        codes.shown = "287082";
+        compare(value.text, "287 082");
+        compare(value.Accessible.name, "One-time code: 2 8 7 0 8 2");
+        // How long it lasts: a ring, and words. What a screen reader is given does not change each second.
+        verify(left.visible);
+        compare(findChild(left, "seconds").text, "12 s");
+        const spoken = left.Accessible.name;
+        compare(spoken, "Changes every 30 seconds");
+        codes.left = 11;
+        compare(findChild(left, "seconds").text, "11 s");
+        compare(left.Accessible.name, spoken);
+        tryCompare(findChild(left, "ring"), "value", 11 / 30);
+        // The password beside it is another question.
+        verify(/^●+$/.test(findChild(testCase.find("password"), "value").text));
+        mouseClick(testCase.find("showCode"));
+        compare(value.text, dots);
+        mouseClick(testCase.find("copyCode"));
+        keyClick(Qt.Key_O, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(codes.asked, ["reveal", "conceal", "copy", "copy"]);
+        compare(testCase.backend.asked, []);
+    }
+
+    // With Reduce Motion the ring goes from one second to the next at once.
+    function test_the_ring_without_motion(): void {
+        const codes = testCase.backend.codes;
+        testCase.choose(testCase.coded);
+        codes.shown = "287082";
+        const ring = findChild(testCase.find("timeLeft"), "ring");
+        tryCompare(ring, "value", 12 / 30);
+        const before = Appearance.reduceMotion;
+        Appearance.reduceMotion = true;
+        codes.left = 5;
+        compare(ring.value, 5 / 30);
+        Appearance.reduceMotion = before;
+    }
+
+    function test_the_sign_of_a_code(): void {
+        put(testCase.backend.entries, [testCase.ana, testCase.coded, testCase.lone]);
+        const list = testCase.find("passwords");
+        tryCompare(list, "count", 3);
+        waitForRendering(testCase.win.contentItem);
+        const plain = list.itemAtIndex(0), coded = list.itemAtIndex(1), lone = list.itemAtIndex(2);
+        verify(!findChild(plain, "codeSign").visible);
+        compare(plain.Accessible.description, "");
+        verify(findChild(coded, "codeSign").visible);
+        compare(coded.Accessible.description, "Easy to guess. Has a one-time code");
+        verify(lone.height > coded.height, "they stand under their name");
+        // Its name under the pointer.
+        const sign = findChild(coded, "codeSign");
+        mouseMove(sign, sign.width / 2, sign.height / 2);
+        tryVerify(() => {
+            const tip = findChild(testCase.win.contentItem, "codeTip");
+            return tip !== null && tip.visible && tip.text === "Has a one-time code";
+        });
+    }
+
+    // An account whose password is not here: no password to show, to copy or to edit.
+    function test_a_code_alone(): void {
+        testCase.choose(testCase.lone);
+        verify(!testCase.find("password").visible && !testCase.find("edit").visible && !testCase.find("openSite").visible);
+        keyClick(Qt.Key_C, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(testCase.backend.asked, []);
+        keyClick(Qt.Key_O, Qt.ControlModifier | Qt.ShiftModifier);
+        compare(testCase.backend.codes.asked, ["copy"]);
+        compare(testCase.find("codeMenu").items.map(i => i.id), ["setup"]);
+        mouseClick(testCase.find("delete"));
+        const sheet = testCase.opened("deleteSheet");
+        compare(sheet.title, "Delete the one-time code of “Forge”?");
+        verify(sheet.message.includes("another way in"));
+        testCase.press(sheet, "Delete");
+        compare(testCase.backend.asked, ["remove"]);
+    }
+
+    function test_the_question_names_the_code(): void {
+        testCase.choose(testCase.coded);
+        mouseClick(testCase.find("delete"));
+        const sheet = testCase.opened("deleteSheet");
+        compare(sheet.title, "Delete the password and the one-time code of “mail.example”?");
+        verify(sheet.message.includes("another way in") && sheet.message.includes("Sanaga"), sheet.message);
+        testCase.press(sheet, "Cancel");
+        // The code alone.
+        const menu = testCase.find("codeMenu");
+        compare(menu.items.map(i => i.id), ["setup", "remove"]);
+        menu.chosen("remove");
+        const drop = testCase.opened("dropCodeSheet");
+        verify(drop.message.includes("The password stays."));
+        compare(testCase.backend.asked, []);
+        testCase.press(drop, "Remove");
+        compare(testCase.backend.asked, ["removeCode"]);
+    }
+
+    function test_add_a_code(): void {
+        const codes = testCase.backend.codes;
+        testCase.choose(testCase.ana);
+        compare(findChild(testCase.find("code"), "value").text, "None");
+        verify(!testCase.find("showCode").visible && !testCase.find("copyCode").visible && !testCase.find("codeMore").visible);
+        mouseClick(testCase.find("addCode"));
+        const sheet = testCase.opened("codeSheet");
+        compare(sheet.title, "One-Time Code of “example.com”");
+        const key = findChild(sheet, "key");
+        verify(key.activeFocus && !key.reveal);
+        testCase.type("nothing");
+        keyClick(Qt.Key_Return);
+        compare(codes.asked, ["begin false", "consider nothing"]);
+        compare(sheet.errorText, "This is not a key.");
+        compare(key.length, 7, "what was typed is there to be corrected");
+        key.clear();
+        testCase.type("GEZD GNBV");
+        keyClick(Qt.Key_Return);
+        verify(key.empty && !key.visible);
+        compare(sheet.errorText, "");
+        // The code, to compare; it is not kept yet. The names are the login's.
+        const digits = findChild(sheet, "draftDigits");
+        compare(digits.text, "287 082");
+        compare(digits.Accessible.name, "Current code: 2 8 7 0 8 2");
+        verify(!findChild(sheet, "issuer").visible);
+        verify(sheet.message.includes("recovery codes"));
+        codes.draftDigits = "";
+        verify(/^[● ]+$/.test(digits.text), "another window has the keyboard");
+        codes.draftDigits = "359152";
+        waitForRendering(testCase.win.contentItem);
+        mouseClick(findChild(sheet, "copyDraft"));
+        testCase.press(sheet, "Add");
+        compare(codes.asked.slice(3), ["copyDraft", "add |"]);
+        verify(!sheet.confirmEnabled && sheet.shown);
+        codes.failed("The Vault is locked.");
+        compare(sheet.errorText, "The Vault is locked.");
+        testCase.press(sheet, "Add");
+        codes.added({}, "");
+        tryCompare(sheet, "shown", false);
+        testCase.backend.codeKept(false);
+        verify(!testCase.find("pictureSheet").shown);
+    }
+
+    function test_add_a_code_from_a_picture(): void {
+        const codes = testCase.backend.codes;
+        testCase.win.composeCode(true);
+        const sheet = testCase.opened("codeSheet");
+        compare(sheet.title, "New One-Time Code");
+        const stays = findChild(sheet, "pastedStays");
+        verify(stays.visible && stays.text.includes("clipboard"));
+        mouseClick(findChild(sheet, "pastePicture"));
+        compare(codes.asked, ["begin true", "considerClipboard"]);
+        codes.reading = true;
+        verify(!sheet.confirmEnabled && !findChild(sheet, "choosePicture").enabled);
+        codes.reading = false;
+        codes.refused("There is no code in this picture.");
+        compare(sheet.errorText, "There is no code in this picture.");
+        codes.draft = {issuer: "<b>Forge</b>", account: "ana", form: "8 digits, every 60 seconds, SHA-1"};
+        codes.draftDigits = "94287082";
+        codes.period = 60;
+        codes.drafted();
+        const issuer = findChild(sheet, "issuer"), account = findChild(sheet, "account");
+        verify(issuer.visible && issuer.activeFocus && !stays.visible);
+        compare(issuer.text, "<b>Forge</b>");
+        compare(findChild(sheet, "draftDigits").text, "9428 7082");
+        compare(findChild(sheet, "draftForm").text, "8 digits, every 60 seconds, SHA-1");
+        account.text = "maria";
+        testCase.press(sheet, "Add");
+        compare(codes.asked.slice(2), ["add <b>Forge</b>|maria"]);
+        codes.added({}, "/tmp/code.png");
+        tryCompare(sheet, "shown", false);
+        testCase.backend.codeKept(true);
+        const picture = testCase.opened("pictureSheet");
+        testCase.press(picture, "Move to Trash");
+        compare(testCase.backend.asked, ["trashFile"]);
+    }
+
+    // The export code of another app: several accounts, shown as an import is.
+    function test_an_export_code(): void {
+        const codes = testCase.backend.codes;
+        testCase.win.composeCode(true);
+        const sheet = testCase.opened("codeSheet");
+        verify(sheet.message.includes("Google Authenticator"));
+        codes.several(null, "");
+        tryCompare(sheet, "shown", false);
+        testCase.backend.planNote = "This is code 1 of 2.";
+        testCase.backend.planned(0, 0, 1, 3);
+        const plan = testCase.opened("importSheet");
+        compare(plan.title, "Import 3 One-Time Codes?");
+        compare(plan.message, "3 one-time codes added. 1 left out. This is code 1 of 2.");
+        testCase.press(plan, "Import");
+        compare(testCase.backend.asked, ["applyPlan"]);
+        // Typed or pasted, it left nothing behind; a picture still has the keys of all of them.
+        testCase.backend.codesKept(3, false);
+        const picture = findChild(testCase.win.contentItem, "pictureSheet");
+        verify(!picture.shown);
+        testCase.backend.codesKept(3, true);
+        testCase.opened("pictureSheet");
+        verify(picture.message.startsWith("One-time codes added: 3. The picture still holds the keys"), picture.message);
+        testCase.press(picture, "Keep the Picture");
+        compare(testCase.backend.asked, ["applyPlan", "dropPlan"]);
+    }
+
+    function test_another_key_and_no_key(): void {
+        const codes = testCase.backend.codes;
+        testCase.win.composeCode(true);
+        const sheet = testCase.opened("codeSheet");
+        testCase.type("GEZD GNBV");
+        keyClick(Qt.Key_Return);
+        testCase.press(sheet, "Back");
+        compare(codes.asked.slice(2), ["drop"]);
+        const key = findChild(sheet, "key");
+        verify(key.visible && key.empty && key.activeFocus);
+        // The session locks: what was typed goes.
+        testCase.type("GEZD GNBV");
+        keyClick(Qt.Key_Return);
+        testCase.backend.lockedAway();
+        tryCompare(sheet, "shown", false);
+        compare(codes.asked[codes.asked.length - 1], "drop");
+        compare(codes.draft, {});
+    }
+
+    function test_the_setup_key(): void {
+        const codes = testCase.backend.codes;
+        testCase.choose(testCase.coded);
+        mouseClick(testCase.find("codeMore"));
+        const menu = testCase.find("codeMenu");
+        tryCompare(menu, "visible", true);
+        menu.chosen("setup");
+        compare(codes.asked, ["showSetup"]);
+        const sheet = testCase.find("setupSheet");
+        verify(!sheet.shown, "asked, not answered");
+        const rows = [];
+        for (let i = 0; i < 29; i++)
+            rows.push("10".repeat(15).slice(0, 29));
+        codes.setup = {title: "Mail", key: "GEZD GNBV", form: "", code: {size: 29, rows: rows}};
+        testCase.opened("setupSheet");
+        compare(sheet.title, "Setup Key of “Mail”");
+        verify(findChild(sheet, "setupCode").visible && findChild(sheet, "setupCode").width > 0);
+        compare(findChild(sheet, "setupKey").text, "GEZD GNBV");
+        compare(findChild(sheet, "setupKey").Accessible.name, "Key: G E Z D G N B V");
+        verify(!findChild(sheet, "setupForm").visible);
+        testCase.press(sheet, "Copy the Key");
+        testCase.press(sheet, "Done");
+        compare(codes.asked, ["showSetup", "copySetup", "hideSetup"]);
+        // Without qrencode, the key alone; and it goes by itself when its time is over.
+        codes.setup = {title: "Mail", key: "GEZD GNBV", form: "8 digits, every 30 seconds, SHA-1", code: null};
+        testCase.opened("setupSheet");
+        verify(!findChild(sheet, "setupCode").visible && findChild(sheet, "setupForm").visible);
+        codes.setup = {};
+        tryCompare(sheet, "shown", false);
+    }
+
+    function test_where_the_codes_do_not_go(): void {
+        testCase.win.showDevices();
+        testCase.opened("devicesSheet");
+        verify(testCase.find("devicesLimits").text.includes("one-time codes"));
+        testCase.backend.devices.on = true;
+        tryVerify(() => findChild(testCase.win.contentItem, "devicesCodes") !== null);
+        verify(!testCase.find("devicesCodes").visible);
+        testCase.backend.codes.count = 2;
+        verify(testCase.find("devicesCodes").visible);
     }
 
     function test_the_check(): void {
@@ -630,7 +1009,7 @@ TestCase {
         // What it is, who carries the file, and what does not go.
         for (const word of ["KeePass", "Nextcloud", "Syncthing", "phone"])
             verify(sheet.message.includes(word), word);
-        verify(testCase.find("devicesLimits").text.includes("passkeys stay here"));
+        verify(testCase.find("devicesLimits").text.includes("your passkeys"));
         verify(testCase.find("createFile").enabled && testCase.find("useFile").enabled);
         press(sheet, "Done");
         tryCompare(sheet, "shown", false);

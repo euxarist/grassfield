@@ -136,6 +136,7 @@ function parse(data) {
 
 const maxTries = 3;              // retries after a failed fetch before the state is given up as unknown
 const retryBaseMs = 200;         // backoff: 200, 400, 800 ms
+const retrySlowMs = 5000;        // then one fetch every 5 s: a compositor that was only slow is heard again without a new notice
 const fetchDeadlineMs = 2000;    // a fetch not answered by then failed (StagesLink stops it)
 const staleAfterMs = 3000;       // a notice unanswered that long: the shown state is given up
 
@@ -232,7 +233,11 @@ function failed(out, ctx) {
         out.retryMs = retryBaseMs * Math.pow(2, out.fetch.tries - 1);
         return bounded(out, ctx);
     }
-    out.fetch = newFetch();
+    // Nothing is shown, but the plugin may still hold windows in its groups: the question is asked again, slowly, until it is
+    // answered or Stages is no longer active (it was asked no more, and the groups had no strip until something changed: seen on
+    // the bench of 2026-12-30).
+    out.fetch = Object.assign(newFetch(), {tries: maxTries});
+    out.retryMs = retrySlowMs;
     out.state = null;
     return out;
 }

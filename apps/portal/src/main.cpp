@@ -25,6 +25,7 @@
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "translationloader.h"
+#include "watchdog.h"
 #include "windowchrome.h"
 
 #include <QApplication>
@@ -32,6 +33,7 @@
 #include <QDir>
 #include <QQmlApplicationEngine>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUrl>
 
 #include <wayland-client-core.h>
@@ -64,6 +66,11 @@ bool guiAvailable()
     wl_display_disconnect(display);
     return true;
 }
+
+// How often a portal that started without a display looks for it again (stability audit ST-A11), and for how long no request
+// must have been open before it leaves to be started again.
+constexpr int kDisplayRetryMs = 5000;
+constexpr int kDisplayQuietMs = 1000;
 
 } // namespace
 
@@ -168,18 +175,19 @@ int main(int argc, char *argv[])
     // (Type=dbus) stops once the name goes, which takes such a call with it: response 2, the window a few microseconds every
     // idle period (review of step 4b, MINOR 6).
     const QList<const grassfield::portal::RequestHost *> hosts{&chooser, &access, &appChooser, &print};
-    const auto quietLongEnough = [&]() { return grassfield::portal::RequestHost::quiet(hosts, options.idleQuitMs); };
-    const auto quitWhenIdle = [&]() {
+    const auto quitWhenQuietFor = [&](int ms) {
+        const auto quietLongEnough = [&hosts, ms]() { return grassfield::portal::RequestHost::quiet(hosts, ms); };
         if (!quietLongEnough())
             return;
         bus.unregisterService(serviceName);
-        QMetaObject::invokeMethod(app.get(), [&]() {
+        QMetaObject::invokeMethod(app.get(), [&bus, &serviceName, quietLongEnough]() {
             if (quietLongEnough())
                 QCoreApplication::quit();
             else
                 bus.registerService(serviceName);
         }, Qt::QueuedConnection);
     };
+    const auto quitWhenIdle = [&]() { quitWhenQuietFor(options.idleQuitMs); };
     QObject::connect(&chooser, &grassfield::portal::FileChooser::idle, app.get(), quitWhenIdle);
     QObject::connect(&access, &grassfield::portal::Access::idle, app.get(), quitWhenIdle);
     QObject::connect(&appChooser, &grassfield::portal::AppChooser::idle, app.get(), quitWhenIdle);
@@ -259,6 +267,20 @@ int main(int argc, char *argv[])
         });
     } else {
         qWarning("grassfield-portal: no display; every request goes to x-d-p-gtk");
+        // Started before the display could be reached (stability audit ST-A11): it does not stay without its panels for as
+        // long as requests keep coming. It looks for the display again and, once it answers and no request is open, leaves
+        // as it does when idle (the name first): the next call starts a portal that has its panels.
+        int retryMs = kDisplayRetryMs;
+        if (const int ms = runmode::devValue("PORTAL_DISPLAY_RETRY_MS").toInt(); ms > 0)
+            retryMs = ms; // dev plumbing (ADR-0019): the tests shorten the wait
+        auto *lookAgain = new QTimer(app.get());
+        QObject::connect(lookAgain, &QTimer::timeout, app.get(), [&]() {
+            if (!guiAvailable() || !grassfield::portal::RequestHost::quiet(hosts, kDisplayQuietMs))
+                return;
+            qInfo("grassfield-portal: the display answers now; leaving to be started again with the panels");
+            quitWhenQuietFor(kDisplayQuietMs);
+        });
+        lookAgain->start(retryMs);
     }
 
     // The object first, then the name: a caller that sees the name always finds the object.
@@ -270,6 +292,9 @@ int main(int argc, char *argv[])
         std::fputs("grassfield-portal: the bus name is taken\n", stderr);
         return 1;
     }
+    // From here on it says that this thread's event loop goes round (the unit's WatchdogSec=; apps/watchdog.h): a portal that
+    // hangs is ended, and the next call starts another (stability audit ST-A02: every app's Open and Save panels went with it).
+    grassfield::apps::watchdog::start(app.get());
     const int code = app->exec();
     // The windows go, then the Files backend the panels used; requests still open end with an error after them, at the return,
     // when RequestHost's destructor answers them.

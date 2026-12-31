@@ -101,6 +101,9 @@ When it runs (shell)
 - U7. `updates.automaticCheck` (bool, default true; schema-generated, ADR-0020): 10 min after the session starts, then every
   6 h, skipped while the shell's connectivity says offline or metered, or while the computer runs on its battery at 30 % or
   less (ADR-0050 6: checked again when it is plugged in; a computer with no battery, or whose power is unknown, checks).
+  The 6 hours are counted by the date, not by the time the computer was awake: the shell's timer waits 30 min at most and
+  compares the date at its end, so a check that came due while the computer slept is made within 30 min of the wake, and a
+  clock that was set moves nothing for longer (stability audit ST-C14; `SoftwareUpdateLogic.automaticWait`, `automaticDue`).
 - U8. The pane checks when it opens (unless a check finished less than 60 s ago or one is running) and on "Check Now"
   (fr « Vérifier maintenant »), whatever U7 says.
 - U9. `omarchy-shell -q omarchy.system-update refresh|clear` (called by `omarchy update`, under its lock) reaches
@@ -205,7 +208,7 @@ Badge, menu, notification (step 2)
   disponible »), a click opens Settings > General > Software Update. No banner for a check the user started.
 
 Pane (step 2; recomposed in Grassfield's form by owner decision Q-40 and the UI audit of 2026-12-09, section 10.5)
-- U21. Layout (tokens only, light and dark, keyboard, `qsTr` en and fr; Fraunces only in the page's heading), top to bottom:
+- U21. Layout (tokens only, light and dark, keyboard, `qsTr` en and fr; a heading role only for the page's title), top to bottom:
   - what finishes the last update (U14, U29), when one is needed;
   - the status group: the status (U44: one sentence for the U2 state or the run, its detail line, the step a run is at, the
     shared indicator, one primary action, at most one other, Show Details after a failure), the terminal note when only
@@ -289,6 +292,9 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   2. After a login without it, the notice names the cause and builds it on a click; it is loaded into the session at once, with no log out. It
      also says how to close and minimize meanwhile (Super+W, Super+M: they need no title bar). The shell waits 3 s for the tool, then shows a
      plain notice; an answer that comes later replaces it.
+     When the extension is built for this Hyprland and was left out because the compositor crashed in it (`--status` adds `reason=crashed`;
+     `docs/specs/security.md`, "A compositor that crashes"), the notice is "Window extension turned off" and a click loads it into the session;
+     the result says "Window extension turned on".
   3. The build has all it needs: hyprwayland-scanner and wayland-protocols come with grassfield-compositor, the compiler with Omarchy. When it
      fails all the same, the notice opens Settings > Windows, which installs the tools and tries again; no command to type.
 - U28. What needs a person (ADR-0033 s3.6, the prompt table): a pending migration that names `pkexec`, `su`, `run0`, `doas`,
@@ -585,7 +591,7 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
 The run told in the pane (owner decision Q-40, 10 December: a Grassfield interface drives the steps, progress and errors in
 place of Omarchy's terminal; R12 review: the helper and the runner changed)
 - U44. The status (`apps/settings/qml/UpdateStatus.qml`) says where things stand in the voice of the shared state form
-  (`docs/design-system.md` section 12.20): one sentence in sentence case, Inter 13/600, its detail line, and while a run goes
+  (`docs/design-system.md` section 12.20): one sentence in sentence case, 13/600, its detail line, and while a run goes
   on the step it is at in plain words: preparing "Checking what will change, and that it works with this version of
   Grassfield."; the snapshot "If something goes wrong, this computer can start from the snapshot."; the keys "The keys that
   check where packages come from are brought up to date first."; finishing "Running the last steps, such as preparing the
@@ -712,7 +718,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 | A17 | staged rollout (U34-U38): the root enrollment (wariness drawn once, kept, a damaged one redrawn, a link refused; a link or another user's state folder refused; cohort bounds; marker present, absent, of another scheme, or no listing: pacman failing or no synced database (unchanged); plain↔cohort; a custom or administrator-changed file untouched; the synced files never deleted inside the transaction, their time set to the epoch on every change of form or cohort and a host migration (GF-045); a previous host's cohort form migrated); the descriptor's schema, bounds, freshness, anti-replay and signature; the reach formula and cohort offering; staged, withdrawn, security; the pane's rows; the battery gate; the Store's channel | `tests/shell/staged_rollout_root.sh`, `tests/shell/update_check.sh`, `tests/shell/channel_set_rule.sh`, `tests/fuzz/fuzz_helpers.py` (update-check), `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`, `tests/unit/store/tst_channel.cpp`; end to end with a publisher: NOT VERIFIED | L0 |
 | A15 | real flow: Update Now with a published test channel (the dialog once, the snapshot, the progress, closing and reopening Settings mid-run, Restart Later then Restart); a toolkit update without a matching build refused; an Omarchy release with a `sudo` migration sent to the terminal | owner, real session (the integrator's L2) | L2 |
 | A19 | What's New (U40): every line whole, Show All, the notes kept while offered, shown once for the version running, never over the lock or a security sheet, the stored texts filtered, absent or invalid notes not shown, French when there is French, the alert's form, words, keys, screen reader names, entrance and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml` (no sprout), `tests/unit/tst_glassclasses.qml` (the alert frame); `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
-| A20 | the run told in the pane (U44-U46, owner decision Q-40): the pane's form (no info button, no link, switch rows, Fraunces in the heading only); each phase's sentence, the step in plain words, the count and percentage on the ring and the line; each failure kind's sentence, never the programs' words; Show Details with the end of the two logs, read only when asked; Cancel while preparing only (the request file, the wait, too late, never in a dev session); the terminal note for each need, its button, none without the launcher, none while an update runs, no Update Now without the runner; the helper's `reason`, `cancelled` and `needs conflict` in the plan, the cancel file taken only from the person, for the operation, not a link | `tests/unit/tst_softwareupdate.qml` (test_runReasonNeedAndStep, test_runCancellable, test_logTail), `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsfinish.qml`; `tests/integration/update_helper.sh` (throwaway Arch container, run bare) | L0; the container cases: not verified on this branch |
+| A20 | the run told in the pane (U44-U46, owner decision Q-40): the pane's form (no info button, no link, switch rows, the heading role for its title only); each phase's sentence, the step in plain words, the count and percentage on the ring and the line; each failure kind's sentence, never the programs' words; Show Details with the end of the two logs, read only when asked; Cancel while preparing only (the request file, the wait, too late, never in a dev session); the terminal note for each need, its button, none without the launcher, none while an update runs, no Update Now without the runner; the helper's `reason`, `cancelled` and `needs conflict` in the plan, the cancel file taken only from the person, for the operation, not a link | `tests/unit/tst_softwareupdate.qml` (test_runReasonNeedAndStep, test_runCancellable, test_logTail), `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsfinish.qml`; `tests/integration/update_helper.sh` (throwaway Arch container, run bare) | L0; the container cases: not verified on this branch |
 
 ## Interfaces / contracts (versions)
 - ADR-0033 § g (the repository contract; `grassfield-notes.json` version 1).

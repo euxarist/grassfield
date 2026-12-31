@@ -73,7 +73,7 @@ if len(bodies) != len(want):
     sys.exit("requests: %r" % bodies)
 for b, (text, what) in zip(bodies, want):
     common = {"prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False}
-    if b != dict(common, **({"model": "test:1b", "options": {"num_ctx": 4096}} if text else {"model": "vision:1b", "images": [chart]})):
+    if b != dict(common, **({"model": "test:1b", "options": {"num_batch": 128, "num_ctx": 4096}} if text else {"model": "vision:1b", "options": {"num_batch": 128}, "images": [chart]})):
         sys.exit("seen: %r" % b)
     if text is None:
         if b["prompt"].count(what) != 1 or "<text>" in b["prompt"]:

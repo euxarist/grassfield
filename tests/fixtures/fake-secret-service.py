@@ -11,6 +11,7 @@ kwallet        owns org.kde.secretservicecompat, as KWallet's ksecretd does: one
                --duplicate: an older wallet, listed first, holds an older copy of Chromium's item (same attributes).
                --empty: no item at all. --old-entry: also an entry of an older KWallet, which ksecretd lists (server, user,
                type, no "xdg:schema") only once the wallet is open (kwalletfreedesktopcollection.cpp, onWalletChangeState).
+               --two-lines: also an entry whose secret has a line break.
                --empty-value: Chromium's item holds an empty value. --fail-get: GetSecret answers with an error.
 keychain       owns org.freedesktop.secrets, as gnome-keyring does: a "login" collection with the alias "default", already
                holding the example app's item (same attributes, another value, so an overwrite shows). --locked as above.
@@ -318,6 +319,7 @@ def main():
     ap.add_argument("--duplicate", action="store_true")
     ap.add_argument("--empty", action="store_true")
     ap.add_argument("--old-entry", action="store_true")
+    ap.add_argument("--two-lines", action="store_true")
     ap.add_argument("--empty-value", action="store_true")
     ap.add_argument("--fail-get", action="store_true")
     ap.add_argument("--answer", choices=["accept", "dismiss", "nonsense"], default="accept")
@@ -351,6 +353,8 @@ def main():
                 world.add_item(c, "Example App", {"xdg:schema": "org.example.App", "account": "me"}, "kwallet-example")
             world.add_item(c, "Passwords/smb-share", {"xdg:schema": "org.qt.keychain", "server": "Passwords", "user": "smb-share",
                                                       "type": "plaintext"}, "kwallet-legacy")
+            if args.two_lines:
+                world.add_item(c, "Passwords/notes", {"server": "Passwords", "user": "notes", "type": "plaintext"}, "kwallet-first\nsecond")
             if args.old_entry:
                 world.add_item(c, "Form Data/old-site", {"server": "Form Data", "user": "old-site", "type": "map"}, "kwallet-old-entry",
                                pending=True)

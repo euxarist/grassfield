@@ -50,6 +50,8 @@ export QT_QPA_PLATFORM=offscreen
 mkdir -p "$scratch/qsroot/qs"
 ln -s "$root/shell/security" "$scratch/qsroot/qs/security"
 ln -s "$root/shell/lib" "$scratch/qsroot/qs/lib"
+# The same folder where the copies' relative imports find it (../../lib from run/polkit).
+ln -s "$root/shell/lib" "$scratch/lib"
 
 # run <dir with AuthAgent.qml, AuthDialog.qml, AuthDialogModel.qml>: generates the harness and runs the tests; the output on
 # stdout, 0 when every case passed and no QML runtime error was printed (gate Q2's failures, in the generated copies too).

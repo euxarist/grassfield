@@ -589,7 +589,7 @@ TEST(SettingsBackend, AnnouncesEveryValueOnce)
 
 // ADR-0020 §2: a read that hangs (a home that stops answering) is not waited for. The start waits startWaitMs at most and
 // answers the defaults; the calls are answered at once all along; a late read is applied when it answers, and a change made
-// while a read hangs is read once more after it.
+// while a read hangs is read once more after it, or beside it once it is given up (readCutMs; ST-A10).
 TEST(SettingsBackend, AHungReadIsNotWaitedFor)
 {
     ensureApp();
@@ -630,28 +630,72 @@ TEST(SettingsBackend, AHungReadIsNotWaitedFor)
         }));
     }
 
-    // A later read hangs: the last settings stay, no second read starts beside it, and the change made meanwhile is read
-    // once more when it answers.
+    // A later read hangs: the last settings stay and no second read starts beside it while it may still answer. Past
+    // readCutMs it is given up (stability audit ST-A10: a read that never answered kept every later change unread): the
+    // change made meanwhile gets a read of its own, and what the given-up read says when it answers at last, the file as
+    // it was then, does not come back over it.
     release = std::make_shared<std::promise<void>>();
     released = release->get_future().share();
     reads->store(0);
-    options.reader = reader(2, released);
+    options.readCutMs = 1000;
+    options.reader = [reads, released](const QString &path) {
+        const int n = reads->fetch_add(1) + 1;
+        const FileRead read = readSettingsFile(path);
+        if (n == 2)
+            released.wait(); // it has read the file, and answers late
+        return read;
+    };
+    {
+        SettingsBackend backend(options);
+        const auto theme = [&] {
+            return backend.Read(QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("gtk-theme")).variant().toString();
+        };
+        ASSERT_EQ(theme(), QStringLiteral("Grassfield-pink"));
+        writeAtomically(file, R"({"appearance": "light", "accent": {"color": "orange"}})"); // read 2: hangs
+        ASSERT_TRUE(spin([&] { return reads->load() == 2; }));
+        writeAtomically(file, R"({"appearance": "light", "accent": {"color": "red"}})");
+        spin([] { return false; }, 300); // within readCutMs
+        EXPECT_EQ(reads->load(), 2);
+        EXPECT_EQ(theme(), QStringLiteral("Grassfield-pink"));
+        ASSERT_TRUE(spin([&] { return theme() == QStringLiteral("Grassfield-red"); })) << theme().toStdString();
+        EXPECT_EQ(reads->load(), 3) << "one read for the change, beside the one given up";
+        release->set_value();
+        spin([] { return false; }, 300);
+        EXPECT_EQ(theme(), QStringLiteral("Grassfield-red")) << "the given-up read answered with the file as it was";
+        EXPECT_EQ(reads->load(), 3);
+    }
+
+    // The reads given up are counted: with one waiting already (givenUpMax), a further change starts no read beside them, and
+    // is read once one of them answers.
+    release = std::make_shared<std::promise<void>>();
+    released = release->get_future().share();
+    reads->store(0);
+    options.readCutMs = 200;
+    options.givenUpMax = 1;
+    options.reader = [reads, released](const QString &path) {
+        if (reads->fetch_add(1) + 1 >= 2)
+            released.wait();
+        return readSettingsFile(path);
+    };
     SettingsBackend backend(options);
     const auto theme = [&] {
         return backend.Read(QStringLiteral("org.gnome.desktop.interface"), QStringLiteral("gtk-theme")).variant().toString();
     };
-    ASSERT_EQ(theme(), QStringLiteral("Grassfield-pink"));
+    ASSERT_EQ(theme(), QStringLiteral("Grassfield-red"));
     writeAtomically(file, R"({"appearance": "light", "accent": {"color": "orange"}})"); // read 2: hangs
     ASSERT_TRUE(spin([&] { return reads->load() == 2; }));
-    writeAtomically(file, R"({"appearance": "light", "accent": {"color": "red"}})");
     spin([] { return false; }, 400); // past readCutMs
-    EXPECT_EQ(reads->load(), 2);
-    EXPECT_EQ(theme(), QStringLiteral("Grassfield-pink"));
+    writeAtomically(file, R"({"appearance": "light", "accent": {"color": "pink"}})"); // read 3, beside it: hangs too
+    ASSERT_TRUE(spin([&] { return reads->load() == 3; }));
+    spin([] { return false; }, 400);
+    writeAtomically(file, R"({"appearance": "light", "accent": {"color": "green"}})");
+    spin([] { return false; }, 400);
+    EXPECT_EQ(reads->load(), 3) << "no third thread waits on a disk that does not answer";
+    EXPECT_EQ(theme(), QStringLiteral("Grassfield-red"));
     release->set_value();
-    ASSERT_TRUE(spin([&] { return theme() == QStringLiteral("Grassfield-red"); })) << theme().toStdString();
-    EXPECT_TRUE(spin([&] { return reads->load() == 3; })) << reads->load(); // the read once more, on its own thread
-    spin([] { return false; }, 200);
-    EXPECT_EQ(reads->load(), 3);
+    ASSERT_TRUE(spin([&] { return theme() == QStringLiteral("Grassfield-green"); })) << theme().toStdString();
+    spin([] { return false; }, 300);
+    EXPECT_LE(reads->load(), 5);
 }
 
 // The minute timer of "auto" reads the clock, never the file, and does not run for any other appearance.

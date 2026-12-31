@@ -5,15 +5,18 @@
 #include "filesapp.h"
 #include "kioprompts.h"
 #include "undobook.h"
+#include "workers.h"
 
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QPointer>
+#include <QSemaphore>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
@@ -249,6 +252,46 @@ TEST_F(UndoTest, PutBackMakesTheFolderAgainAndAsksForATakenName)
     EXPECT_EQ(m_asked.last().value(QStringLiteral("kind")).toString(), QStringLiteral("folderGone"));
     EXPECT_EQ(m_asked.last().value(QStringLiteral("folder")).toString(), QStringLiteral("Ancien"));
     EXPECT_TRUE(m_said.isEmpty()) << qPrintable(m_said.join(QLatin1Char('|')));
+}
+
+// ST-F02 (stability audit of 2026-12-30), second round: once the folder to put back into is made again, whether each place
+// is free was asked of the disk on the thread that draws. The folder stops answering while the question is on the screen:
+// Put Back does not wait for it, says so, and puts the item back when asked again once the folder answers.
+TEST_F(UndoTest, PutBackNeverWaitsForAFolderThatStoppedAnsweringWhileItAsked)
+{
+    write(d("Ancien/note.txt"), "note");
+    m_app->trash({url(d("Ancien/note.txt"))});
+    ASSERT_TRUE(waitFor([&] { return !QFileInfo::exists(d("Ancien/note.txt")) && idle(); }));
+    ASSERT_TRUE(QDir().rename(d("Ancien"), d("Nouveau")));
+    auto gate = std::make_shared<QSemaphore>();
+    auto *prompts = qobject_cast<KioPrompts *>(m_app->prompts());
+    prompts->setResponder([&](const QVariantMap &request) {
+        m_asked << request;
+        // While the person reads the question, the folder's disk stops answering: a read of it is left waiting.
+        if (m_asked.size() == 1)
+            EXPECT_FALSE(Workers::within(d("Ancien"), 1, [gate] { gate->acquire(); }));
+        return QVariantMap{{QStringLiteral("button"), QStringLiteral("make")}};
+    });
+    const QUrl there = trashed(d("Ancien/note.txt"));
+    QElapsedTimer clock;
+    clock.start();
+    m_app->restore({there});
+    ASSERT_TRUE(waitFor([&] { return !m_said.isEmpty(); })) << "nothing was said";
+    EXPECT_LT(clock.elapsed(), 4000) << "Put Back waited for the folder";
+    EXPECT_EQ(m_said, QStringList{FilesApp::notAnswering()});
+    ASSERT_EQ(m_asked.size(), 1);
+    EXPECT_EQ(m_asked.first().value(QStringLiteral("kind")).toString(), QStringLiteral("folderGone"));
+    waitFor([] { return false; }, 300);
+    EXPECT_FALSE(QFileInfo::exists(d("Ancien/note.txt"))) << "nothing was moved while the folder did not answer";
+    EXPECT_FALSE(trashed(d("Ancien/note.txt")).isEmpty()) << "the item is still in the Trash";
+    // It answers again: the folder is there now, nothing is asked, and the item goes back.
+    m_said.clear();
+    gate->release();
+    ASSERT_TRUE(waitFor([&] { return !Workers::unanswered(d("Ancien")); }));
+    m_app->restore({there});
+    ASSERT_TRUE(waitFor([&] { return QFileInfo::exists(d("Ancien/note.txt")) && idle(); })) << qPrintable(m_said.join(QLatin1Char('|')));
+    EXPECT_TRUE(m_said.isEmpty()) << qPrintable(m_said.join(QLatin1Char('|')));
+    EXPECT_EQ(m_asked.size(), 1);
 }
 
 TEST_F(UndoTest, ADocumentOfTheTrashIsPutBackBeforeItIsOpened)

@@ -28,6 +28,18 @@ function parse(text) {
     return out;
 }
 
+// The query as the shell runs it (stability audit ST-C07, ST-C13): stopped after queryLimitSec (a query that never ended kept
+// every later read waiting behind it), and at most maxAnswerBytes of its answer are taken (it was taken whole, whatever its
+// size). An answer that was cut is not JSON: parse() reads it as no answer, and nothing changes (Hyprland's own error bar
+// stays on).
+const queryLimitSec = 5;
+const maxAnswerBytes = 262144;
+
+// `limitSec`: tests only.
+function bounded(argv, limitSec) {
+    return ["timeout", "-k", "1", String(limitSec === undefined ? queryLimitSec : limitSec), "sh", "-c", "\"$@\" | head -c " + maxAnswerBytes, "sh"].concat(argv || []);
+}
+
 // One key per set of errors: the same set after a reload is not announced again.
 function key(errors) {
     return (errors || []).join("\n");

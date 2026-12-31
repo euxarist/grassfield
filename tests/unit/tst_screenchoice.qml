@@ -62,9 +62,26 @@ TestCase {
         compare(ScreenChoice.replacement("GF-SD2", "GF-SD2", ["A", "B"]), "A", "a focus that is gone too falls to the first");
         compare(ScreenChoice.replacement("GF-SD2", "B", ["A", "B"]), "B", "the focused output wins over the first");
         compare(ScreenChoice.replacement("A", "B", ["A", "B"]), "A", "a screen that is still there stays");
-        compare(ScreenChoice.replacement("", "B", ["A", "B"]), "", "no screen is no state to move");
+        compare(ScreenChoice.replacement("", "B", ["A", "B"]), "B", "no screen while one exists: the state moves to the focused one");
+        compare(ScreenChoice.replacement("", "", []), "", "no output at all: nowhere to move");
+        compare(ScreenChoice.replacement(undefined, "B", ["A", "B"]), undefined, "what is not a name is left alone");
         compare(ScreenChoice.replacement("GF-SD2", "", []), "");
         compare(ScreenChoice.replacement("GF-SD2", undefined, ["A"]), "A");
+    }
+
+    // Every display went away, then one came back (the stability audit of 2026-12-30, ST-V03): what was open follows. It was left
+    // with no display, and stayed there: a popup "open" on a display with no name, drawn nowhere, the menus held.
+    function test_everyDisplayGoneThenOneBack() {
+        let screen = "DP-1";
+        screen = ScreenChoice.replacement(screen, "", []);
+        compare(screen, "", "no display is left");
+        screen = ScreenChoice.replacement(screen, "DP-1", ["DP-1"]);
+        compare(screen, "DP-1", "the display is back: the state is on it again");
+        let popup = ScreenChoice.afterScreensChanged("controlcenter", "DP-1", "", []);
+        compare(popup, {close: false, screen: ""});
+        popup = ScreenChoice.afterScreensChanged("controlcenter", popup.screen, "", ["HDMI-A-1"]);
+        compare(popup, {close: false, screen: "HDMI-A-1"}, "another display, no focus reported yet: the first one");
+        compare(ScreenChoice.afterScreensChanged("tiling", "DP-1", "", []), {close: true, screen: "DP-1"}, "a tiling popup closed with its display");
     }
 
     // A handler of "the outputs changed" can read the OLD value of a binding of the same change (Qt does not promise the order):
@@ -119,7 +136,7 @@ TestCase {
         compare(ScreenChoice.afterScreensChanged("tilingSuggest", "DP-2", "GF-REF", ["GF-REF"]).close, true);
         compare(ScreenChoice.afterScreensChanged("app", "DP-2", "GF-REF", ["GF-REF", "DP-3"]), {close: false, screen: "GF-REF"}, "moves to the focused output");
         compare(ScreenChoice.afterScreensChanged("tiling", "GF-REF", "GF-REF", ["GF-REF", "DP-3"]), {close: false, screen: "GF-REF"}, "its output is still there");
-        compare(ScreenChoice.afterScreensChanged("", "", "GF-REF", ["GF-REF"]), {close: false, screen: ""}, "nothing open");
+        compare(ScreenChoice.afterScreensChanged("", "", "GF-REF", ["GF-REF"]), {close: false, screen: "GF-REF"}, "nothing open, no display noted: the next popup names its own");
     }
 
     // Integrator merge note on #48: the tiling popover and the suggestions close with their output; other popups move.

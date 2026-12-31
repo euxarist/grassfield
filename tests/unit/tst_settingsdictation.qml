@@ -195,6 +195,39 @@ TestCase {
         verify(testCase.texts(p).indexOf("English only") < 0);
     }
 
+    function test_tool_data() {
+        return [
+            {tag: "Omarchy 4.6's default", text: "superwhisper\n", there: ["superwhisper"], tool: "superwhisper", name: "Superwhisper"},
+            {tag: "Hex beside Voxtype", text: "hex\n", there: ["hex", "voxtype"], tool: "hex", name: "Hex"},
+            {tag: "chosen, then removed", text: "superwhisper\n", there: ["voxtype"], tool: "voxtype", name: "Voxtype"},
+            {tag: "chosen, removed, and nothing else", text: "superwhisper\n", there: [], tool: "", name: ""},
+            {tag: "no choice: Omarchy 4.0.6", text: "", there: ["voxtype"], tool: "voxtype", name: "Voxtype"},
+            {tag: "one that is not known here", text: "murmur-2", there: ["murmur-2"], tool: "murmur-2", name: "murmur-2"},
+            {tag: "not a name", text: "../bin/sh\n", there: ["../bin/sh", "voxtype"], tool: "voxtype", name: "Voxtype"},
+            {tag: "two words", text: "hex now\n", there: ["hex"], tool: "", name: ""}
+        ];
+    }
+
+    function test_tool(data) {
+        const tool = Dictation.tool(data.text, name => data.there.indexOf(name) >= 0);
+        compare(tool, data.tool);
+        compare(Dictation.toolName(tool), data.name);
+    }
+
+    function test_anotherTool() {
+        const p = testCase.page({commands: ["superwhisper"], files: ({"/home/u/.config/omarchy/defaults/dictation": "superwhisper\n"})}), shown = testCase.texts(p);
+        verify(shown.indexOf("With Superwhisper, chosen in Omarchy") >= 0, shown);
+        verify(shown.indexOf("Dictation needs Voxtype") < 0);
+        verify(shown.indexOf("Speech is recognised on this computer") < 0, "nothing is promised for a tool that also works with services");
+        verify(shown.indexOf("Super+Ctrl+X") >= 0, "its shortcut is shown");
+        for (const own of ["Set Up…", "Speech Model…", "Remove…"])
+            compare(testCase.button(p, own), null, own + " is Voxtype's");
+        // It was removed while Settings was behind.
+        p.backend.commands = [];
+        p.tool = p.dictationTool();
+        verify(testCase.button(p, "Set Up…") !== null);
+    }
+
     function test_beforeItIsInstalled() {
         const p = testCase.page({commands: []});
         compare(p.speechMissing, "");

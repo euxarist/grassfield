@@ -15,6 +15,7 @@
 #include <QByteArray>
 #include <QColor>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QList>
 #include <QMutex>
 #include <QObject>
@@ -129,6 +130,15 @@ public:
     int rows() const { return m_size.rows; }
     void setColors(const SessionColors &colors);
     void setHistory(int lines);
+    // What this pane may keep of the process's memory for history and images, with `panes` panes open (ST-A07): the limits are
+    // lowered at once, the oldest history going first. historyShare and imagesShare are the figures, in bytes.
+    void setMemoryShare(int panes);
+    static quint64 historyShare(int panes);
+    static quint64 imagesShare(int panes);
+    quint64 historyLimit() const { return m_historyLines <= 0 ? 0 : m_historyShare; }
+    quint64 imagesLimit() const { return m_imagesShare; }
+    // A program's PNG as RGBA pixels; null when it is none or would be more pixels than a screen may keep (ST-A08).
+    static QImage decodedPng(const QByteArray &bytes);
     void setCursor(int style, bool blinks); // 0 bar, 1 block, 2 underline: the engine's order; a program's own choice wins
     void setClipboardReadAsks(bool asks) { m_readAsks = asks; }
     // The pane has the keyboard: only then may its program write the clipboard; a program that asked is told of the change.
@@ -139,8 +149,10 @@ public:
     // Feeds bytes as if the program had printed them (tests, a restored text).
     void feed(const QByteArray &bytes);
     // The whole history and screen, as text with its styles (for the next session) or plain, at most `limit` bytes of its end.
-    QByteArray styledText(qsizetype limit) const;
-    QString plainText() const;
+    // `rows`: only the last rows of the history and the screen are read (0: all of them). What these cost is then bounded
+    // whatever the history holds: both run on the interface's thread with the engine held (ST-A07).
+    QByteArray styledText(qsizetype limit, qint64 rows = 0) const;
+    QString plainText(qint64 rows = 0, bool *more = nullptr) const; // `more`: there was more than `rows`
     // The rows in view, one a line, for screen readers; `caret`: the cursor's place in that text, -1 when it is out of view.
     QString screenText(int *caret = nullptr) const;
     // The frame to draw: a copy of the screen, brought up to date when it is taken. The engine is held until ready(), for what is
@@ -264,6 +276,7 @@ private:
     void compressSome();
     void updateSelection();
     QByteArray format(GhosttyFormatterFormat format, const GhosttySelection *selection, bool unwrap) const;
+    bool lastRows(qint64 rows, GhosttySelection *out) const; // under the lock; false when there are no more rows than that
 
     Request m_request;
     GhosttyTerminal m_engine = nullptr;
@@ -295,6 +308,8 @@ private:
     std::atomic<bool> m_running{false};
     bool m_marked = false, m_lingers = false, m_hasSelection = false, m_seen = false;
     int m_textSteps = 0;
+    int m_historyLines = 0;
+    quint64 m_historyShare = historyShare(1), m_imagesShare = imagesShare(1); // under m_lock once the engine exists
     int m_progressState = 0, m_progress = -1, m_bells = 0, m_pointerShape = GHOSTTY_MOUSE_SHAPE_TEXT;
     PtyEnd m_end;
     QElapsedTimer m_sinceStart;

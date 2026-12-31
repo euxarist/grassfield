@@ -30,8 +30,20 @@ QtObject {
             words: qsTr("search, find, open, app, file")
         },
         {
+            id: "jose",
+            icon: "lightbulb",
+            title: qsTr("José"),
+            text: [
+                qsTr("José answers questions and does what you ask, with a model of this computer, Claude or Codex. Click his name in the bar, or press his key."),
+                qsTr("Select a text first, and he gets it with your question. Hold his key to speak."),
+                qsTr("He shows what he is about to do, and does nothing before you say so.")
+            ],
+            keys: ["José"],
+            words: qsTr("José, AI, assistant, ask, model, Claude, Codex, voice")
+        },
+        {
             id: "windows",
-            icon: "capture-window",
+            icon: "window",
             title: qsTr("Windows"),
             text: [
                 qsTr("At the top left of a window, three buttons close it, put it away in the Dock and make it fill the screen."),
@@ -101,7 +113,7 @@ QtObject {
         },
         {
             id: "capture",
-            icon: "camera",
+            icon: "capture-screen",
             title: qsTr("Capture the screen"),
             text: [
                 qsTr("Capture takes a picture or a video of the screen, of a window, or of a part you draw."),

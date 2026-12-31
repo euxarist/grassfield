@@ -15,8 +15,10 @@
 #include <QThread>
 
 #include <atomic>
+#include <csignal>
 #include <fcntl.h>
 #include <memory>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <thread>
@@ -71,6 +73,24 @@ QByteArray storeOf(int count, const QString &prefix, const FolderViews::Entry &e
     root.insert(QStringLiteral("folders"), folders);
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
+
+// No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full.
+struct SmallFiles {
+    explicit SmallFiles(rlim_t bytes)
+    {
+        ::getrlimit(RLIMIT_FSIZE, &was);
+        handler = ::signal(SIGXFSZ, SIG_IGN);
+        const rlimit small{bytes, was.rlim_max};
+        ::setrlimit(RLIMIT_FSIZE, &small);
+    }
+    ~SmallFiles()
+    {
+        ::setrlimit(RLIMIT_FSIZE, &was);
+        ::signal(SIGXFSZ, handler);
+    }
+    rlimit was{};
+    void (*handler)(int) = SIG_DFL;
+};
 } // namespace
 
 TEST(FolderViews, KeysIgnoreATrailingSlashAndDotSegments)
@@ -836,4 +856,39 @@ TEST(FolderViews, AForgottenFolderHasNothingOfItsOwn)
     views.forget(QStringLiteral("file:///never"));
     EXPECT_EQ(views.flush(), kWritten);
     EXPECT_EQ(views.count(), 1);
+}
+
+// Stability audit 2026-12-30, ST-F10: Qt reports no error for a part of a text larger than its buffer (16 KiB) written, and
+// QSaveFile::commit() then put the cut file, which reads as broken, in place of the whole one: every folder's view was lost.
+TEST(FolderViews, AFileTheDiskTakesOnlyAPartOfStaysAsItWas)
+{
+    auto dir = sandbox();
+    if (!dir)
+        GTEST_SKIP() << "GRASSFIELD_TEST_TMP (a directory under .dev/) is not set";
+    const QString file = dir->filePath(QStringLiteral("files-views.json"));
+    const QByteArray before = storeOf(400, QStringLiteral("file:///folder/"), entry(QStringLiteral("list")));
+    ASSERT_GT(before.size(), 16384);
+    writeFile(file, before);
+    FolderViews views(file);
+    views.load();
+    ASSERT_EQ(views.count(), 400);
+    QString error;
+    FolderViews::WriteResult result = kWritten;
+    {
+        const SmallFiles limit(4096);
+        result = views.set(QStringLiteral("file:///new"), entry(QStringLiteral("gallery")), &error);
+    }
+    EXPECT_EQ(result, FolderViews::WriteResult::Refused) << "a file cut at 4096 bytes was reported as written";
+    EXPECT_FALSE(error.isEmpty()) << "refused, and no reason given";
+    EXPECT_EQ(readAll(file), before) << "the file was replaced by a part of the new one";
+    FolderViews seen(file);
+    seen.load();
+    EXPECT_EQ(seen.count(), 400) << "what another window reads";
+    // With room again, the change that stayed pending is written whole.
+    EXPECT_EQ(views.entry(QStringLiteral("file:///new")).mode, QStringLiteral("gallery"));
+    EXPECT_EQ(views.flush(&error), kWritten) << error.toStdString();
+    FolderViews again(file);
+    again.load();
+    EXPECT_EQ(again.count(), 401);
+    EXPECT_EQ(again.entry(QStringLiteral("file:///new")).mode, QStringLiteral("gallery"));
 }

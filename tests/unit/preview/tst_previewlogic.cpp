@@ -4,10 +4,13 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -15,7 +18,11 @@
 #include <QTextImageFormat>
 #include <QUrl>
 
+#include <algorithm>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
+#include <unistd.h>
 
 #include "folderviews.h"
 #include "previewlogic.h"
@@ -317,10 +324,76 @@ TEST(PreviewLogic, RecognitionCommandsAreAllowlisted)
     EXPECT_TRUE(qr.image);
     EXPECT_TRUE(qr.arguments.contains(QStringLiteral("-Sdisable")));
     EXPECT_TRUE(qr.arguments.contains(QStringLiteral("-Sqrcode.enable")));
-    EXPECT_EQ(qr.arguments.last(), QStringLiteral("-"));
+    EXPECT_TRUE(qr.arguments.contains(QStringLiteral("--nodbus")));
+    EXPECT_EQ(qr.arguments.last(), QStringLiteral("pgm:-"));
 
     for (const char *refused : {"", "sh", "tesseract", "zbarimg", "TEXT"})
         EXPECT_TRUE(recognitionCommand(QString::fromLatin1(refused), QStringLiteral("eng")).program.isEmpty()) << refused;
+}
+
+// The real reader, when it is there: it answers on its output alone, and reads the picture as it comes. (Its folder for files and its bus are the test's.)
+TEST(PreviewLogic, TheReaderOfCodesUsesItsInputAndItsOutput)
+{
+    const Recognition qr = recognitionCommand(QStringLiteral("qr"), QString());
+    const QString program = QStandardPaths::findExecutable(qr.program);
+    if (program.isEmpty())
+        GTEST_SKIP() << "zbarimg not installed";
+    // "a code", four points a module, on white.
+    constexpr int kModules = 21, kPoints = 4, kMargin = 4;
+    constexpr quint32 kCode[kModules] = {0x1fc97f, 0x105241, 0x17485d, 0x17525d, 0x17475d, 0x105d41, 0x1fd57f, 0x000700, 0x1f79aa, 0x1e3525, 0x125a94,
+                                         0x128c3e, 0x115290, 0x0017e5, 0x1fd16a, 0x1047cd, 0x175102, 0x175138, 0x175e88, 0x10582c, 0x1fde82};
+    constexpr int kSide = (kModules + 2 * kMargin) * kPoints;
+    QByteArray picture = "P5\n" + QByteArray::number(kSide) + ' ' + QByteArray::number(kSide) + "\n255\n";
+    for (int y = 0; y < kSide; ++y) {
+        for (int x = 0; x < kSide; ++x) {
+            const int row = y / kPoints - kMargin, column = x / kPoints - kMargin;
+            const bool dark = row >= 0 && row < kModules && column >= 0 && column < kModules && (kCode[row] >> (kModules - 1 - column)) & 1;
+            picture.append(dark ? '\0' : '\xff');
+        }
+    }
+    QTemporaryDir dir;
+    const QString files = dir.filePath(QStringLiteral("files"));
+    ASSERT_TRUE(QDir().mkdir(files));
+    const auto written = [&files] { return QDir(files).entryList(QDir::Files | QDir::Hidden).size(); };
+    const QByteArray bus = QFile::encodeName(dir.filePath(QStringLiteral("bus")));
+    const int listener = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    sockaddr_un address{};
+    address.sun_family = AF_UNIX;
+    ASSERT_LT(size_t(bus.size()), sizeof(address.sun_path));
+    std::copy(bus.cbegin(), bus.cend(), address.sun_path);
+    ASSERT_EQ(::bind(listener, reinterpret_cast<const sockaddr *>(&address), sizeof(address)), 0);
+    ASSERT_EQ(::listen(listener, 1), 0);
+
+    QProcess process;
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    for (const char *folder : {"TMPDIR", "MAGICK_TMPDIR"})
+        environment.insert(QString::fromLatin1(folder), files);
+    environment.insert(QStringLiteral("DBUS_SYSTEM_BUS_ADDRESS"), QStringLiteral("unix:path=") + QFile::decodeName(bus));
+    process.setProcessEnvironment(environment);
+    process.start(program, qr.arguments);
+    ASSERT_TRUE(process.waitForStarted());
+    // Half of the picture, and a while: it waits for the rest.
+    process.write(picture.first(picture.size() / 2));
+    ASSERT_TRUE(process.waitForBytesWritten());
+    QElapsedTimer clock;
+    clock.start();
+    while (clock.elapsed() < 500 && written() == 0)
+        process.waitForReadyRead(20);
+    EXPECT_EQ(written(), 0);
+    process.write(picture.sliced(picture.size() / 2));
+    process.closeWriteChannel();
+    int called = -1;
+    while (process.state() != QProcess::NotRunning && called < 0 && clock.elapsed() < 20000) {
+        process.waitForFinished(20);
+        called = ::accept(listener, nullptr, nullptr);
+    }
+    EXPECT_LT(called, 0);
+    if (called >= 0)
+        ::close(called);
+    ::close(listener);
+    process.waitForFinished();
+    EXPECT_EQ(process.readAllStandardOutput(), "QR-Code:a code\n");
+    EXPECT_EQ(written(), 0);
 }
 
 TEST(PreviewLogic, OnlyCleanWebLinksOpen)

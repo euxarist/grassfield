@@ -170,7 +170,7 @@ RECORDER = ["-k", "auto", "-f", "60", "-fm", "cfr", "-fallback-cpu-encoding", "y
 RECORDER_MAX = (3840, 2160)
 OUTPUT_NAME = re.compile(r"[A-Za-z0-9._-]{1,64}")
 # The toolbar's --geometry, "X,Y WxH" in the compositor's logical coordinates, whole numbers (as slurp prints it).
-# Capture Text (ADR-0066 D-7): Preview's tesseract contract (apps/preview/src/previewlogic.cpp recognitionCommand) with one page
+# Capture Text (ADR-0066 D-7): Preview's tesseract contract (apps/recognition.h recognitionCommand) with one page
 # segmentation mode of a region instead of a page, plain text instead of TSV; zbarimg reads QR codes only. A tool still running
 # TOOL_SECONDS later is killed, as Preview's is.
 TOOL_SECONDS = 60
@@ -181,7 +181,8 @@ NOT_CHOSEN, NO_TEXT, NO_TOOL = 3, 4, 5
 # A model reads a picture by squares of about 30 pixels, each one a word more of its question: beyond this it takes minutes, or has no room.
 PICTURE_PIXELS = 1500000
 TESSERACT = ["--oem", "1", "--psm", "6", "--dpi", "300"]
-ZBAR = ["-q", "-Sdisable", "-Sqrcode.enable", "-"]
+# As Preview's, with the form of what grim gives here: the text on the output and nothing else, and a picture read as it comes.
+ZBAR = ["-q", "--nodbus", "-Sdisable", "-Sqrcode.enable", "ppm:-"]
 LANGUAGE_NAME = re.compile(r"[A-Za-z0-9_]{1,32}")
 # Tesseract's code for a session language (apps/preview/qml/TextInImages.js languageCodes: tests/shell/capture.sh holds them equal).
 LANGUAGE_CODES = dict(pair.split(":") for pair in (

@@ -86,6 +86,15 @@ TestCase {
             flow.message = other;
             compare(model.message, other);
         }
+        // A path is the path of one file: what would not show, or would be taken out, shows.
+        flow.message = "Authentication is needed to run `/tmp/a\u200bb\u3164c  d\u00a0e' as the super user";
+        compare(model.message, "Run “/tmp/a\ufffdb\ufffdc \ufffdd\ufffde” with administrator rights");
+        flow.message = "Authentication is needed to run `/usr/bin/true ' as the super user";
+        compare(model.message, "Run “/usr/bin/true\ufffd” with administrator rights");
+        flow.message = "Authentication is needed to run `/usr/bin/pac\u200bman' as user bob";
+        compare(model.message, "Authentication is needed to run `/usr/bin/pac\ufffdman' as user bob", "also when it is not said in Grassfield's words");
+        flow.message = "Authentication is needed to run `/tmp/x” y' as the super user";
+        compare(model.message, "Run “/tmp/x' y” with administrator rights");
         flow.actionId = "org.example.other";
         flow.message = "Authentication is needed to run `/usr/bin/gparted' as the super user";
         compare(model.message, flow.message, "another action's text is its own");
@@ -267,7 +276,8 @@ TestCase {
     // request may be one this model is not handed (a secret sheet came first: `flow` null).
     function test_unansweredRequestRefusedWhenPamTalks() {
         const lines = [["Place your right index finger on the fingerprint reader", false], ["Failed to match fingerprint", true],
-            ["Please touch the FIDO authenticator.", false], ["The account is locked due to 3 failed logins.", false]];
+            ["Please touch the FIDO authenticator.", false], ["The account is locked due to 3 failed logins.", false],
+            ["\u200b\u3164", false]];
         model.flow = null;
         for (const [line, error] of lines) {
             const f = createTemporaryObject(flowComponent, test);
@@ -284,6 +294,20 @@ TestCase {
             model.request = null;
         }
         compare(flow.cancels, 0, "only the request PAM talks for");
+    }
+
+    // Another account was chosen while a password was asked: PAM starts again, and the flow may still say that a password is asked when
+    // a reader waits already. What PAM says then counts.
+    function test_anotherAccountsReaderIsNotMissed() {
+        model.request = flow;
+        model.answerable = true;
+        flow.isResponseRequired = true;
+        model.selectIdentity({string: "awa", displayName: "Awa"});
+        flow.supplementaryMessage = "Place your right index finger on the fingerprint reader";
+        verify(!model.refusesUnseen, "the person can answer it");
+        model.answerable = false;
+        verify(model.refusesUnseen);
+        tryCompare(flow, "cancels", 1);
     }
 
     // PAM asking for a password ends nothing (the sheet shows it after the unlock), with a line above the prompt or not; a
@@ -335,6 +359,13 @@ TestCase {
         compare(model.plainLine(null, 10), "");
         compare(model.plainLine("abcdefghijkl", 5), "abcd\u2026");
         compare(model.plainLine("\u00e9 \u00fc \u65e5\u672c", 100), "\u00e9 \u00fc \u65e5\u672c");
+        // The secret sheets' rule (shell/lib/PlainLine.js): nothing invisible is left, and what draws an empty place is a space.
+        compare(model.plainLine("ro\u200bo\u200dt\ufeff\u00ad\u2060\udb40\udc41", 100), "root");
+        compare(model.plainLine("\u3164\u2800", 100), "");
+        compare(model.plainLine("a\u3164\u3164b", 100), "a b");
+        compare(model.plainLine("\uf89d", 100), "\ufffd");
+        compare(model.plainLine("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", 100), "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", "Persian whole");
+        compare(model.plainLine("abc\ud83d\ude00def", 5), "abc\u2026", "the cut splits no pair");
 
         flow.message = "Run /usr/bin/true\n\nAction: org.example.fake\n" + "y".repeat(5000);
         verify(model.message.indexOf("\n") === -1);

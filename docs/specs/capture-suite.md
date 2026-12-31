@@ -43,7 +43,7 @@ review was used. Items marked UNCONFIRMED were not found in these sources.
 | Menu bar | `shell/menubar/MenuBar.qml:363`, `:1348-:1360` | • The stop item while recording, with the elapsed time.<br>• Settings > Menu Bar > Screen Capture, off by default (URR-038). |
 | Capture privacy (plugin) | `compositor/src/CapturePrivacy.{hpp,cpp}`, `compositor/src/core/CapturePrivacy.{hpp,cpp}` | SEC-01: while a display is captured, the plugin draws none of a `no_screen_share` window's pixels outside the box Hyprland blacks out (core header :3-:18). |
 | Plugin input observers | `compositor/src/main.cpp:138` (pointer buttons), `:191` (keys); `OverviewFocus.cpp:499` (keys); `ToplevelDrag.cpp:929` (pointer motion and buttons) | Hyprland event-bus listeners for other features (titlebars, Overview, tab tear-off). Keys are observed, never cancelled. There is no capture-related observer yet. |
-| Text in images (Preview) | `apps/preview/src/previewlogic.{h,cpp}` (`recognitionCommand` previewlogic.h:80, previewlogic.cpp:216-:236), `apps/preview/qml/ImageText.qml`, `TextInImages.js` | ADR-0045 OC-2:<br>• tesseract with `--oem 1 --psm 3 --dpi 300` and TSV output (:231-:233). The languages are the installed traineddata among the session's language and English.<br>• zbarimg reads QR codes only.<br>• Both run at low priority with one OpenMP thread (previewapp.cpp:590). |
+| Text in images (Preview) | `apps/recognition.h` (`recognitionCommand`), `apps/preview/qml/ImageText.qml`, `TextInImages.js` | ADR-0045 OC-2:<br>• tesseract with `--oem 1 --psm 3 --dpi 300` and TSV output. The languages are the installed traineddata among the session's language and English.<br>• zbarimg reads QR codes only.<br>• Both run at low priority with one OpenMP thread (previewapp.cpp:590). |
 | Drag out of a shell surface | `shell/desktop/DesktopIcon.qml:400-:440` | A precedent for the thumbnail: `Drag.Automatic` with `text/uri-list` from a layer surface. |
 | Live window and display frames | `ScreencopyView` (Quickshell.Wayland, `quickshell-wayland-screencopy.qmltypes`: `captureSource`, `live`, `paintCursor`, `captureFrame()`) | Already used in `shell/overview/MiniDesktop.qml:118`, `shell/dock/Dock.qml:2346` and `shell/overlay/TilingSuggestions.qml:169`. |
 | Tests | `tests/shell/capture.sh`, with `capture.d/check.py` (634 lines) and `capture.d/options.py` (656 lines); `tests/unit/tst_capture{model,file}.qml`; `tests/visual/flow-capture-defects.sh`, `files-capture-fixes.sh`; `tests/compositor/capture_privacy.sh` | Acceptance A-SC1 to A-SC7: system-dialogs.md §10. |
@@ -110,7 +110,7 @@ Omarchy ships, for reference only (Grassfield names no Omarchy command, SC5):
 - The `omarchy-capture-*` scripts:
   - region picking over a frozen screen (hyprpicker),
   - text (tesseract `--psm 6`, the result copied),
-  - QR (zbarimg QR only, `wl-copy --sensitive`),
+  - QR (zbarimg QR only, asked for the text on its output and nothing else; `wl-copy --sensitive`),
   - recording with desktop audio, microphone and an mpv webcam overlay, `-w portal` opt-in, and a wf-recorder fallback.
 
 ### 1.4 Compositor capabilities (headers, Hyprland 0.56)
@@ -267,7 +267,8 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
   a picture in the same window.
 - **The tools of the frozen screen** (ADR-0079 § 3.2, R-6.14.7: Pick Colour and Ruler; `FrozenTool.qml`, `FrozenToolBar.qml`,
   `FrozenPixels.js`). Two buttons of the capture toolbar, after the areas, and two commands of Search start them
-  (`Capture.startTool`; Search asks in the shell, `CaptureState.toolWanted`); no key and no request from outside starts them. They need an idle helper: a recording or a
+  (`Capture.startTool`; Search and José ask in the shell, `CaptureState.toolWanted`); no key and no request from outside starts them.
+  José can also ask for a mode of the toolbar ("capture this window"; `CaptureModel.modeNamed`): the toolbar opens in it and **the person takes the picture**. They need an idle helper: a recording or a
   countdown owns its state, so the buttons are disabled and Search does not list them meanwhile.
   - The helper's `freeze` grabs the frames as for a screenshot (the state's `kind` is "tool") and saves nothing whatever the answer.
     Once every display has read its frame the shell answers with a cancel, so the frames leave the disk at once and the tool stays
@@ -482,7 +483,11 @@ A pen, an arrow, a rectangle and a highlighter over the live screen, or over the
 - **Nothing is saved** unless the person captures the screen: with the keys, or with the toolbar, which opens over the drawing and
   leaves it open, as does a screenshot's own frozen screen (ExclusiveSurfaces, `over` and `under`). Every other full-attention surface
   closes it. The bar is not in the picture: the shell acknowledges the `shooting` phase only once it is off the screen
-  (`CaptureState.drawingReady`). A recording shows the bar as it shows everything else.
+  (`CaptureState.drawingReady`). A recording shows the bar as it shows everything else. A `shooting` phase that lasts longer than
+  `capture.freezeWaitMs` is a helper that ended and left its state behind: the bar and the drawing come back by themselves
+  (`shotOverdue`; they stayed hidden for as long as that state was there, on a surface that holds the pointer and the keyboard of
+  every display; the stability audit of 2026-12-30, ST-V06; `tests/unit/tst_capturedraw.qml`
+  `test_aShotThatNeverEndsBringsTheBarBack`).
 - **Closing.** Esc (or Close) erases the drawing and leaves; the lock and a security sheet that may hold the keyboard do the same. The
   next one starts empty. Nothing opens it under the lock or such a sheet (`CaptureDraw.begin`).
 - Not built: a line, an ellipse, text, widths, an eraser. The decision asks for none.

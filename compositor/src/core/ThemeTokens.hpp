@@ -43,7 +43,7 @@ namespace gf::theme::tokens {
     inline constexpr uint32_t kWindowMinimizeColor = 0x27723F;
     // R-4.1.3: accent tint of the capsule on hover [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr uint32_t kWindowZoomColor = 0x27723F;
-    // the toolbar's window title, px: Title, Inter 15/600 (docs/design-system.md sections 5 and 12.1; section 12.9: the title is the window title size; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
+    // the toolbar's window title, px: Title, 15/600 (docs/design-system.md sections 5 and 12.1; section 12.9: the title is the window title size; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr int kWindowTitleSize = 15;
     // estimate: gap between toolbar items and groups
     inline constexpr int kWindowItemsGap = 8;
@@ -285,6 +285,6 @@ namespace gf::theme::tokens {
     inline constexpr int kDropRingWidth = 3;
     // the drop ring's gap outside the target's edge, the selection ring's (design-system 12, Drop target) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kDropRingGap = 1;
-    // titles, px: Title, Inter 15 (docs/design-system.md section 5: window titles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
+    // titles, px: Title, 15 (docs/design-system.md section 5: window titles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     inline constexpr int kTypographyTitleSize = 15;
 } // namespace gf::theme::tokens

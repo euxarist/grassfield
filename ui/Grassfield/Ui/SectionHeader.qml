@@ -1,9 +1,9 @@
 import QtQuick
 
 // The one caption of a group of rows (docs/design-system.md section 12.21, Section header; section 5: Headline, Group headers;
-// the UI audit of 2026-12-09, 8.4: one section anatomy): the title in Inter 13/600 in the surface's text colour, an optional
+// the UI audit of 2026-12-09, 8.4: one section anatomy): the title at 13/600 in the surface's text colour, an optional
 // description under it in Callout (12) in the secondary colour, both from the leading edge of the group's labels. Never
-// Fraunces, never bold 700, never capitals, never a title repeated in a card. A heading for assistive technologies.
+// a heading role, never bold 700, never capitals, never a title repeated in a card. A heading for assistive technologies.
 // Put it above the group; `inset` lines it up with the labels inside the group (the group's row inset). Its height ends with
 // the gap to the group (spacing.sm): the group starts at its bottom. Its baseline is the title's first one (anchors.baseline,
 // or a host that sets a section's first baseline). A title too long for its width (French, Text Size) wraps (R-8.5).
@@ -48,7 +48,7 @@ Item {
             color: root.color
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyHeadlineSize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyHeadlineSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)
             font.weight: Tokens.typographyTitleWeight
             Accessible.ignored: true
         }
@@ -64,7 +64,7 @@ Item {
             color: root.detailColor
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCalloutSize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyCalloutSize)
             font.weight: Tokens.typographySmallWeight
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyCalloutLineHeight

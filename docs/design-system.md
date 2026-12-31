@@ -30,7 +30,7 @@ Three signatures carry the identity and must be visible in every screenshot:
 1. **Highland Mist** (section 4): vegetal tint, fixed grain, a one-pixel dew rim.
 2. **The horizon line**: the Dock's line (section 12.4). The active window no longer echoes it (owner decision Q-44,
    section 12.2).
-3. **Fraunces** for headings (section 5).
+3. **Grassfield Sans**, Grassfield's own typeface, for every text, and the symbols drawn with it (sections 5 and 10).
 
 ---
 
@@ -267,19 +267,22 @@ The Mist follows the light of the Highlands: where an output shows a wallpaper w
 
 | Role | Family | Size / weight | Use |
 |---|---|---|---|
-| Heading large | Fraunces | 44 / 500 | First run, About, Store hero |
-| Heading | Fraunces | 34 / 500 | Page titles (Settings panes, Store) |
-| Heading small | Fraunces | 26 / 500 | Section titles of large pages |
-| Clock | Fraunces | 96 / 400, fixed-width digits | Lock screen, first run |
-| Title | Inter | 15 / 600 | Window titles |
-| Headline | Inter | 13 / 600 | Group headers, list headers |
-| Body, menus | Inter | 13 / 400 | Everything else, in every app, the Store included (owner decision Q-50); the menu bar and menus follow Text Size too |
-| Callout | Inter | 12 / 400 | Secondary lines |
-| Caption | Inter | 11 / 400 | Labels under icons, metadata |
+| Heading large | Grassfield Sans | 44 / 500 | First run, About, Store hero |
+| Heading | Grassfield Sans | 34 / 500 | Page titles (Settings panes, Store) |
+| Heading small | Grassfield Sans | 26 / 500 | Section titles of large pages |
+| Clock | Grassfield Sans | 96 / 400, fixed-width digits | Lock screen, first run |
+| Title | Grassfield Sans | 15 / 600 | Window titles |
+| Headline | Grassfield Sans | 13 / 600 | Group headers, list headers |
+| Body, menus | Grassfield Sans | 13 / 400 | Everything else, in every app, the Store included (owner decision Q-50); the menu bar and menus follow Text Size too |
+| Callout | Grassfield Sans | 12 / 400 | Secondary lines |
+| Caption | Grassfield Sans | 11 / 400 | Labels under icons, metadata |
 
-- Tokens: `typography.headingFamily` ("Fraunces"), `headingWeight` 500, `headingSoft` 50, `headingWonk` 0,
-  `headingLarge` 44, `heading` 34, `headingSmall` 26, `clockSize` 96, `clockWeight` 400, `headlineSize` 13,
-  `calloutSize` 12. Inter keeps its tokens and its dynamic tracking; Inter Display from 20 px where no heading applies.
+- **One family for the whole system** (owner decision Q-176, ADR-0121): `typography.family` "Grassfield Sans", then `fallbackFamily`
+  "Inter" for a character it does not have. Tokens: `headingWeight` 500, `headingLarge` 44, `heading` 34, `headingSmall` 26,
+  `clockSize` 96, `clockWeight` 400, `headlineSize` 13, `calloutSize` 12.
+- **The optical size follows the size** (the `opsz` axis, 9 to 72): small text is wider, looser and sturdier, a title tighter and
+  finer, with no added tracking. The text steps (11 to 17) share the files' own default, the text drawing (13); from 20 px a text sets
+  `font.variableAxes: Appearance.axes(size)`, and what measures a text sets the axes of the text it measures.
 - Line heights (the distance between two lines of one size): `typography.captionLineHeight` 14 (Caption),
   `calloutLineHeight` 15 (Callout), `bodyLineHeight` 17 (Body), `titleLineHeight` 19 (Title: the text steps' ratio, about
   1.27), `headingSmallLineHeight` 30, `headingLineHeight` 39, `headingLargeLineHeight` 51 (the display steps at about 1.15 their
@@ -292,21 +295,20 @@ The Mist follows the light of the Highlands: where an output shows a wallpaper w
 - **Text Size reaches every text**: `typography.menuSize` (menu bar and menus), desktop icon labels, the Go to Folder field and
   Capture's readout follow it (they did not: UI audit of 2026-12-12, T6). Content keeps its size (Viewer's code and Markdown,
   ADR-0039 step 3), and so does a picture drawn at a fixed scale (the Mist preview's caption). No text under 11 px (Storage's
-  legend moved from 10 to Caption); every size is a step of the table above, a Discover card's title included (26, Inter
-  Display: a card title is not one of Fraunces' page titles, R-5.3.2); `tst_textsizelayout` holds the menu rows and the
+  legend moved from 10 to Caption); every size is a step of the table above, a Discover card's title included (26, weight
+  600: a card title is not a page title, R-5.3.2); `tst_textsizelayout` holds the menu rows and the
   shared controls at 1.3.
 - Every text size and line height of a component refers to these (section 3, "Scales are referred to, never copied").
-- Fraunces axes: optical size follows the size; weight 500; softness 50; wonky off.
-- **Weights**: 400, 500 (Fraunces headings), 600 (titles, headlines, a notification's or an alert's title, a group or a
+- **Weights**: 400, 500 (page titles), 600 (titles, headlines, a notification's or an alert's title, a group or a
   sidebar header, a strong label). 700 is the menu bar's app name only (`typography.menuBoldWeight`, section 12.5; UI audit of
   2026-12-12, T5).
-- **Never** Fraunces in running text, menus, controls, tables or the menu bar. `tests/ci/type_roles.py` (in `just
-  check-literals`) holds it: Fraunces is read by `HeadingFont`, `Heading` and `ClockText` only, and used by the display surfaces
-  it lists with their role (the clock and the lock and login faces, page titles of Settings, the Store, About, the Apps panel
-  and the Feed); a menu, a control, Search, a table or the menu bar never. Every `font.family` is `Appearance.fontFamily`,
-  `Appearance.fontFamilyFor(size)` (with `Appearance.trackingFor`), `HeadingFont.family` inside those components, or the
-  monospace token; a text at 20 px or more takes `fontFamilyFor` (the display cut, R-5.3.1).
-- The clock uses fixed-width digits from the component if Fraunces' tabular figures are missing (lot 1 check).
+- **The heading roles** are for page titles and the clock, never for running text, menus, controls, tables or the menu bar.
+  `tests/ci/type_roles.py` (in `just check-literals`) holds it: `Heading` and `ClockText` are used by the display surfaces it lists
+  with their role (the clock and the lock and login faces, page titles of Settings, the Store, About, the Apps panel and the Feed).
+  Every `font.family` is `Appearance.fontFamily` or the monospace token, and a text at 20 px or more sets its axes.
+- The clock uses fixed-width digits from its component, so that no digit moves the others.
+- **`monospace` is the person's choice** (Terminal, code). Grassfield Mono is installed with the family and can be chosen.
+- The files come from `branding/type/` (sources, build, checks: `tests/ci/type_files.py`); nobody edits a font file.
 - No SF Pro, no SF Symbols, no clone; the fontconfig aliases with Apple names are removed (R-4.6.2).
 
 ---
@@ -461,12 +463,14 @@ Apple sound.
   Apple artwork or symbol. The system apps first (`branding/icons/apps/`). **One optical size** (audit of 2026-12-24): the tile
   spans 112 of the 128 grid, as the icon pack's, so no icon of the Dock looks larger or smaller than its neighbour (ADR-0040,
   amendment of that date); two apps of the default Dock never share a ground colour and a silhouette.
-- **Symbols**: a 24-unit grid, 1.75 stroke at 24 px (two weights: 1.75 regular, 2.25 bold), round caps and joins, optical
-  sizes 16 / 20 / 24 and no other (owner decision Q-49: menus and small buttons 16, toolbars, sidebars and rows 20; the 14,
+- **Symbols**: Grassfield Glyphs (owner decision Q-177, ADR-0122): a 24-unit grid, a line of 1.75 at 24 px (two weights: 1.75
+  regular, 2.25 bold), ends that open slightly as Grassfield Sans' stems do, dots in lozenges, a gap where one part passes before
+  another. Filled outlines, **one drawing for each optical size**, on whole pixels: `Icon` takes the one that fits the device pixels it
+  fills (`PixelGrid.symbolDrawing`). Optical sizes 16 / 20 / 24 and no other (owner decision Q-49: menus and small buttons 16, toolbars, sidebars and rows 20; the 14,
   15, 18 and 22 of the UI audit of 2026-12-12, T1, are retired). One drawing per symbol, reused everywhere (menu bar status,
   Dock, sidebars); a sign typed in a font never stands for a symbol that exists (T2). **One chevron** (UI audit of
   2026-12-12, T2): `chevron-right.svg`, turned for down (`chevron-down.svg` is that drawing turned, checked by
-  `icon_strokes.py`) and for Back (`NavChevron` turns it at run time), at two sizes: `control.chevronSize` 16 (menus, rows,
+  `icon_glyphs.py`) and for Back (`NavChevron` turns it at run time), at two sizes: `control.chevronSize` 16 (menus, rows,
   disclosures, pop-up buttons, path bars, headers) and the tool glyph size 20 (a toolbar's Back and Forward); the drawn 8 × 14
   chevron and the sizes 10, 12, 12.5 and 14 are retired; a pop-up that offers both ways shows `chevron-up-down`. **Symbols
   follow Text Size** with the text they accompany: `Icon` draws its optical size times `Appearance.textScale` on whole device
@@ -476,12 +480,13 @@ Apple sound.
   (T3: `PlaceSymbols` names them; `home`, `eject`, `drive-external` and `disc` were drawn on the grid for it), never the
   installed theme's. Regular is the default:
   the shared set `branding/icons/symbolic` (`Icon`), the icon theme's device symbols and the apps' toolbar symbols. Bold is
-  for the menu bar's status items only (`ui/Grassfield/Ui/icons-bar/`, `Icon.heavy`): each file is its regular twin with
-  only the weight changed. A weight is read in grid units (stroke width × 24 ÷ the side of the square viewBox): 1.75 is
-  1.17 px at 16 px and 1.46 px at 20 px; 2.25 is 1.5 px at 16 px. `tests/ci/icon_strokes.py` checks every set and fails on
-  a width off the scale or of the other weight, a stroked shape without a width, or caps or joins that are not round.
+  for the menu bar's status items only (`ui/Grassfield/Ui/icons-bar/`, `Icon.heavy`): each file is its regular twin
+  drawn at the bold weight. A weight is read in grid units (stroke width × 24 ÷ the side of the square viewBox): 1.75 is
+  1.17 px at 16 px and 1.46 px at 20 px; 2.25 is 1.5 px at 16 px. **The files are
+  written by `branding/glyphs/build.py`** from one line of text a symbol: nobody edits an SVG. `tests/ci/icon_glyphs.py` fails on a file
+  that the build did not write, on a missing size, on a stroke or a second colour, and on a name that the code asks for and nobody drew.
 - **Chrome weight**: the capsule's symbols are drawn at 10 px, where the grid's weights would be 0.7 and 0.9 px. They take a
-  weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_strokes.py` (they are tokens, not SVG).
+  weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_glyphs.py` (they are tokens, not SVG).
   It is drawn in whole device pixels (1 at 1x, 2 at 1.25, 3 at 2x: `PixelGrid.stroke`, ADR-0073), so a straight stroke covers
   whole rows.
 - **The mark** (owner decision Q-141; ADR-0040): "Horizon", two bell-shaped hills, a near one and a farther, taller one, parted
@@ -526,7 +531,7 @@ Apple sound.
 Each component lists anatomy, sizes, states and its tokens. Specs in `docs/specs/` are updated with their lot.
 
 ### 12.1 Window and titlebar
-Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill` with the sidebar Mist class, content on
+Unified toolbar 52 px, title 15/600, sidebar edge to edge in `sidebarFill` with the sidebar Mist class, content on
 `windowBackground`. Radius 16.7 pt. Plugin titlebar 32 px for third-party apps, same capsule, no line.
 
 ### 12.2 Active window: the horizon line (R-4.1.8)
@@ -589,7 +594,7 @@ Three forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.f
 strip under the bar. The band, when one is needed, is the Mist bar class, dark in the dark appearance and adapted to the
 wallpaper in the light one: the "Show menu bar background" setting, a strip over which neither text tone reaches 4.5:1, a
 full-screen window, Reduce Transparency (Opaque) and Increase Contrast. Left: the Grassfield mark, the app name (bold), its
-menus. Right: the named desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
+menus. Right: the named desktop (13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
 others), the clock. What is at each end of the bar stops `spacing.md` (12) from the screen's edge (`menubar.insetLeft`, `insetRight`;
 R-4.5.2). The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
 every item. Compact mode follows density.
@@ -598,12 +603,17 @@ every item. Compact mode follows density.
 downward from its own place in the bar into a one-row capsule of menu-class Mist at the menus' corner (`ongoing.capsuleRadius`,
 `radius.menu` 12, never a pill), `ongoing.capsuleHeight` 36 tall, `ongoing.capsuleGap` 4 under the bar, its leading edge under
 the item's (shifted only to stay on screen), at most `ongoing.capsuleMaxWidth` 300 wide: the app's icon at 20, the title in
-Inter 13/600, the time or the percent in tabular figures (a check when done, the word when stopped), and the progress as a horizon
+13/600, the time or the percent in tabular figures (a check when done, the word when stopped), and the progress as a horizon
 line along its lower edge (`accentLine`, the Dock's line weight, pale and pulsing without an amount). It comes at a moment (done,
 stopped, a timer's end, an incoming call) for `ongoing.momentMs` 4 s, one at a time, or after the pointer rests on the item for
 `control.tooltipDelay`; then folds back into the item. A phone's call that rings (ADR-0103 lot C3) is the one capsule with buttons: Decline (destructive) then Answer
-(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 400 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
+(primary) at its end, at most `ongoing.callCapsuleMaxWidth` 416 wide, for as long as it rings; then its item in the bar has the caller's name beside its time, at most `ongoing.callNameMaxWidth` 160 wide. Sprout in, exit curve out, a fade under Reduce Motion. Never centred,
 never black, never a pill, never shaped round anything: the habit of glancing at what is going on, in Grassfield's form.
+
+**José** (ADR-0123, owner decision Q-181; `docs/specs/jose.md`). A word in the bar, not a glyph: the system's AI has a name and no face, no orb, no gradient, no sparkle. Its sign is the horizon line under the
+name (12.22), which moves while an answer is awaited; a word always says the same. Its panel is the one Popover form (12.10), `jose.panelWidth` 520 wide so that an answer reads at 65 to 75 letters a line, at most
+`jose.panelMaxHeight` 600 tall, `jose.padding` 14 inside. It hangs under the name and grows downwards, so the question stays in place while the answer comes; the field, its line and the buttons of the last answer never
+scroll away. Notification banners stand `jose.bannerGap` 6 under it.
 
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
@@ -668,10 +678,10 @@ were made by hand), Files' toolbar search included; `tests/ci/components.py` ref
 `toolbar.searchHeight` 26 tall, its glyph, its clear button), in the windows' sidebars and toolbars, the Apps panel and
 Search. Search panel (UI audit of 2026-12-09, 5.7; owner decision Q-35): width 520, Mist overlay class, the Apps panel's
 floating corner (18) and place, the field as its first row (not a separate field above it), results in the type scale (title
-13, line 12, rows of 48), group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
+13, line 12, rows of 48), group headers in 13/600 (no heading role in Search: it is a list).
 
 ### 12.9 Sidebars and toolbars
-Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em
+Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers 11/600 uppercase tracking +0.06 em
 (`SidebarHeader`, one component for Files and the Store; its words are written in sentence case, and read so by a screen reader);
 selection in `selection` (active) or `inactiveSelection`.
 
@@ -708,7 +718,7 @@ window capsule's form carries across the whole bar:
 ### 12.10 Sheets, alerts, popovers
 Sheets drop from the toolbar, radius 16.7, Mist panel class: an app's sheet is Grassfield.Ui's `Sheet` (it fills its window, drops
 from the toolbar, Return and Esc; UI audit of 2026-12-12, K7); the shell's floating sheets (Force Quit, Share, an app's About)
-are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. Alerts: radius 26, Fraunces never; title Inter
+are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. Alerts: radius 26, never a heading role; title
 13/600; buttons full width. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
 (`Dialog.qml` draws them since K7). Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
@@ -725,7 +735,7 @@ more (`Sheet.panelWidth`, Connect's guides: `settings.guideSheetWidth`) and narr
 go round its own controls, never to the window under it.
 
 **The Help sheet** (« Aide » in the Grassfield menu, and from the search) is the shell's sheet shape, `panel.helpWidth` 720: its
-topics in the sidebar's rows on the left (`panel.helpTopicsWidth` 212, a glyph and a name, the accent on the chosen one), the page
+topics in the sidebar's rows on the left (`panel.helpTopicsWidth` 224, a glyph and a name, the accent on the chosen one), the page
 on the right with its title, at most three short paragraphs of body text, its keys in rows (the command in `textSecondary`, the
 keys right-aligned at 600) and at most two buttons. `panel.helpHeight` 408 holds its twelve topics without scrolling on 1280 × 720.
 At the standard text size no page scrolls: a text that does not fit is shortened.
@@ -767,7 +777,7 @@ capsules' 28). A refused password reads "Incorrect password. Try again." everywh
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
 from the right edge; groups by app; Calm's switch at its top. Calm is one mode (Q-42: the former Quiet merged into it, with its
-schedule and its allowed apps in Settings › Calm): its switch is on the head (a Mist plate with "The Feed" in Fraunces and Clear
+schedule and its allowed apps in Settings › Calm): its switch is on the head (a Mist plate with "The Feed" as a small heading and Clear
 All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time (a line of their own above the title where it has no room for them); Undo stands beside the
 name of the Feed for a while after a clear; under the head the clock's card (A11-41), a second plate of the same class: a field that sets a
 timer or a reminder in words, what it understood in the caption role under it, then a row of a menu item's height for each one that waits
@@ -785,7 +795,7 @@ accent tint and outline, its state also in words. It comes in from the right edg
 A row of **named desktops** at the top (rename in place, + to add), windows of the current desktop below with their app
 label, and the **minimized strip** under a divider (O7: 144 × 90 thumbnails, gap 16, up to 10). Mist overlay class. What
 makes it Grassfield's: names, the Mist, the horizon-line selection ring, the staggered motion of section 8. The Switcher wears
-the same ring round the chosen app, its name under the row in Inter 13/600 (UI audit 5.8; owner decision Q-35).
+the same ring round the chosen app, its name under the row in 13/600 (UI audit 5.8; owner decision Q-35).
 
 **The selection ring** is Grassfield.Ui's `SelectionRing`, one component for every chosen item a keyboard moves through (the
 Overview's desktops, their names, windows and minimized strip, the Switcher's app, Search's selected row, the share picker's
@@ -803,7 +813,7 @@ Window groups staged on tiers in depth (not a strip of thumbnails on the left). 
 on lower tiers, each with its name.
 
 ### 12.15 Apps panel
-A Mist overlay with the search field inside the panel (not a separate capsule above it), Fraunces heading "Apps", grid of
+A Mist overlay with the search field inside the panel (not a separate capsule above it), the page heading "Apps", grid of
 tiles. The delete mode is static (UI audit 5.7; owner decision Q-35): no icon moves; an app the Store may remove stands on a
 plate of Mist (the panel class, the card corner) with its Remove button in the place of its name, clear of the icon.
 A person's own arrangement (docs/specs/apps.md A13): a **folder** is a tile of an app's size and corner (`launcher.iconSize`,
@@ -815,7 +825,7 @@ colour (`drop.ringWidth`) and the item that would take it with the drop target's
 the chips.
 
 ### 12.16 Lock and login
-Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
+Lock: wallpaper from the Grassfield collection, Mist lock class, clock at 96, the user's name, password field
 radius 26. "Change User" at the foot only when the machine has more than one account (ADR-0096; the login screen's foot capsule); the
 layout's code at the start of the field with several layouts; the line under the field says what the fingerprint reader waits for or
 refused (security.md). Security code (`WlSessionLock`,
@@ -840,7 +850,7 @@ shell/security, greetd in packaging/greetd).
 ### 12.17 First run and Quoi de neuf
 First run belongs to the ISO (ADR-0045); the seven-step board is the reference for that work. Quoi de neuf shows the signed
 notes of `grassfield-notes.json` (ADR-0033) after an update as a simple alert, in the one alert form of 12.10 (UI audit
-2026-12-09, 5.8: `AlertFrame` and `AlertButtons`): the Grassfield symbol, the bold title (never Fraunces), the version, three
+2026-12-09, 5.8: `AlertFrame` and `AlertButtons`): the Grassfield symbol, the bold title (never a heading role), the version, three
 highlights after a short horizon line, "Continuer"; it enters as an alert (from 96 %), not as a sprout.
 
 ### 12.18 Desktop
@@ -886,7 +896,7 @@ bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <re
 symbol at 24 px, or the `Spinner` while busy; one sentence at body size in the surface's secondary colour, with an optional
 callout detail; one optional action, and after a failure Show Details for the system's own text. Centred in a column of at
 most 320 px (`stateMessage.*`), or `leading` under a list or in a menu. A failure that needs an answer is an alert; work with a
-known length is a progress bar, the horizon line (12.22) with its amount in words. Never Fraunces, never colour alone. A missing service: the shell hides the control and
+known length is a progress bar, the horizon line (12.22) with its amount in words. Never a heading role, never colour alone. A missing service: the shell hides the control and
 Settings explains (`docs/specs/ui.md`, States). A failed action in the shell is said in the Feed (`Failures`). (UI audit 10.6.)
 
 **Illustration** (owner decision Q-55): an empty view or a first launch may show a small Highlands scene above its sentence, in
@@ -912,10 +922,10 @@ four pixels a module at most, always a whole number of device pixels. These draw
 
 ### 12.21 Section header
 `SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
-the title in the Headline role, Inter 13/600 in the text colour, in sentence case, with an optional description under it in
+the title in the Headline role, 13/600 in the text colour, in sentence case, with an optional description under it in
 Callout (12) in the surface's secondary colour, wrapping on the callout line height; both start at the labels' inset of the
 group below (`inset`). A long title wraps like its description (French, Text Size); the header ends with its gap to the group
-(`spacing.sm`), and its baseline is the title's first. Never Fraunces, never bold 700, never capitals, never a header card that
+(`spacing.sm`), and its baseline is the title's first. Never a heading role, never bold 700, never capitals, never a header card that
 repeats the page's title. It is a heading for assistive technologies. The sidebar's own section headers (12.9) are the sidebar's, not this caption.
 
 ### 12.22 Horizon line
@@ -971,7 +981,7 @@ The forms of the custom layouts. Their tokens name this section as their source.
 - **The Layout Editor**: the wallpaper stays visible, the windows leave. The zones are plates as above; a **divider** is a short
   round-ended handle in the middle of the gap between two zones, longer under the pointer, with the focus ring at the keyboard
   and both sizes beside it while it moves. It is not the horizon line, which says a progress or a wait (12.22). The actions sit
-  in one Mist panel at the bottom: the name (a field), Split, Merge, Undo, Cancel, Save. No heading in Fraunces: it is a tool.
+  in one Mist panel at the bottom: the name (a field), Split, Merge, Undo, Cancel, Save. No heading role: it is a tool.
   The zone or divider that the actions act on wears the drop ring's colour and weight; the panel steps to the top of the work area
   when what is chosen from the keyboard would lie under it, and moves where the pointer drags it. Mist never lies on Mist in one
   surface: the panel, the New menu and the question stand on an opaque ground of the class's own colour, so no zone's text shows
@@ -1047,10 +1057,10 @@ What Discover is entered by (Q-143, ADR-0107; `apps/store/qml/CategoryMosaic.qml
 - **Card**: 124 tall; the name (Title 15/600), the number of apps (Callout) at the top left; up to three app icons on plates of 44 at the bottom
   right. A plate is `color.brand.surface` with the icon tile's corner in both appearances; the icon takes 0.74 of it, so an icon of any shape keeps
   its margin. Never an icon alone on the colour.
-- **Large card**: two columns by two rows: the name at 26 in Inter Display (a card title is not a page title, R-5.3.2), its sentence, the
+- **Large card**: two columns by two rows: the name at 26 (a card title is not a page title, R-5.3.2), its sentence, the
   count; plates of 72, 72 and 116.
 - **Grid**: 16 between cards, two to four columns; the large card first, the others in the catalogue's order.
-- **Banner** of a category's page: 148 tall, the page title in Fraunces, white, and the sentence; three plates of 72. The words come first: the
+- **Banner** of a category's page: 148 tall, the page title, white, and the sentence; three plates of 72. The words come first: the
   plates that do not fit beside them, whole, are left out.
 - **States**: the pointer's card takes a veil of the brand ink (`opacity.o20`), at once, and loses it in `motion.fast` (Q-46): it darkens, so
   the text gains contrast. The keyboard's ring stands outside. The arrows go from card to card, Return or Space opens. Nothing moves, grows or lifts.
@@ -1096,6 +1106,7 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 
 | Thing | French | English | Not |
 |---|---|---|---|
+| The system's AI (Q-179) | José ; Demander à José, Dire à José | José; Ask José, Tell José | l'assistant, l'IA ; never the name of the model or of the service that answers, which is said beside it |
 | A program | app | app | application (but the folder « Applications » of the disk keeps its name) |
 | Sleep | mettre en veille, la veille, la mise en veille | sleep | suspendre l’activité, suspension |
 | Open and close a session | ouvrir / fermer la session, l’ouverture de session | log in, log out | se connecter, déconnexion |
@@ -1157,6 +1168,9 @@ Window, Help, Favourites, Tags) stay.
 ---
 
 ## 14. Verification
+
+What the lots built, below, is told as it was then: it names Fraunces, Inter and stroked symbols, which Grassfield Sans and Grassfield Glyphs replaced
+on 2026-12-30 (ADR-0121, ADR-0122). Sections 1 to 13 and 16 are what holds.
 
 | Check | Command | State on `design-tokens.json` + main `ffab149` |
 |---|---|---|
@@ -1278,7 +1292,7 @@ Lot 4 (2026-12-02):
   `material.highlightOpacity*`: lot 6); `glass.accentInkMix*`, `contrastMargin`, `grid*` and `backdropPad` moved to
   `mist.*`; `window.sidebarPanel*` (radius, rim, shadow). `Material.highlightOpacity`, `borderOpacity`, `borderColor`,
   `baseTintAlpha` and the Appearance glass helpers went (docs/specs/ui-api.md).
-- Symbols on the 24-unit grid (section 10): `tests/ci/icon_strokes.py` re-derived (it pinned 2 and 2.4); 172 regular
+- Symbols on the 24-unit grid (section 10): `icon_strokes.py` (replaced by `tests/ci/icon_glyphs.py`, ADR-0122) re-derived (it pinned 2 and 2.4); 172 regular
   symbols 2 → 1.75, 24 bold 2.4 → 2.25, drawings unchanged; `tst_visualaudit`'s twin test with them.
 - No Apple font alias in the session's fontconfig (R-4.6.2); `tests/shell/fontconfig_session.sh` rewritten. Window
   shadows on section 7 (range 60, offset 0 24, 0.28 / 0.16): `tst_windowshadow` (new); `window_edge.sh` and
@@ -1754,10 +1768,10 @@ evidence behind it: `docs/testing/ui-audit-2026-12-09.md`.
 | Layer | The surface meets it when | Checked by |
 |---|---|---|
 | Geometry | Every size, gap, radius and offset is a token that refers to a primitive of sections 3 and 6; edges fall on whole device pixels at 1, 1.25 and 2; strokes that run along a row or a column sit on the device grid; one alignment column per surface (a heading, its controls and its grid start on the same x) | `just check-literals`; a token-reference lint (lot B); `tst_pixelgrid`; captures at 1, 1.25, 2 |
-| Typography | Only the roles of section 5; Fraunces only for headings and the clock; no text under 11 px; changing numbers in tabular figures; one line or a designed wrap; every cut text ends in an ellipsis and shows its full text in a tooltip (R-8.5) | type-role lint (lot E); `ElidedText` (lot E); captures in French |
+| Typography | Only the roles of section 5; the heading roles only for page titles and the clock; no text under 11 px; changing numbers in tabular figures; one line or a designed wrap; every cut text ends in an ellipsis and shows its full text in a tooltip (R-8.5) | type-role lint (lot E); `ElidedText` (lot E); captures in French |
 | Colour and contrast | A2 in every state the surface shows (rest, hover, pressed, selected, inactive window, disabled), on every Mist level, both appearances; D1a for every colour; information never by colour alone (R-8.4); no information drawn as a disabled row | `just check-contrast`; `contrast-roles.json`; review |
 | Material | Every translucent surface is Highland Mist of its class (section 4.3), over a real blur, grain fixed to the screen; Opaque, Mist and Light Mist; Reduce Transparency and Increase Contrast | `tst_glassclasses`, `tst_mist`; captures per level |
-| Symbols and icons | One drawing per symbol (R-4.9.2), on the grid's weights or the chrome weight of section 10, at the optical sizes 16, 20, 24; app tiles of section 10; a Grassfield fallback tile for an app without an icon; no third-party set that imitates Apple's drawings | `tests/ci/icon_strokes.py`; a one-drawing lint (lot A); review |
+| Symbols and icons | One drawing per symbol (R-4.9.2), on the grid's weights or the chrome weight of section 10, at the optical sizes 16, 20, 24; app tiles of section 10; a Grassfield fallback tile for an app without an icon; no third-party set that imitates Apple's drawings | `tests/ci/icon_glyphs.py`; a one-drawing lint (lot A); review |
 | Components | One implementation per role (button, field, search field, segmented control, toolbar group, popover, menu, sheet, alert, section header, settings row, selection ring, close glyph, focus ring), every state drawn (rest, hover, pressed, focus-visible, disabled, checked, inactive window, dark, Increase Contrast, Reduce Transparency, Reduce Motion), hit targets of at least 24 px (R-5.4.3) | unit tests per component; a reimplementation lint (lot B) |
 | Motion | Durations from the scale of section 8 (0, 100, 120, 220, 350, 650 and the gesture tokens), curves from `motion.curve*`; one owner per surface (the shell or the compositor, never both fading it); a Reduce Motion form that is a fade of at most 100 ms; nothing longer than 650 ms but the ambient class (pulses, progress, saver), which has a still form; a motion that changes target keeps its speed (ADR-0059); nothing moves under the pointer during a click | `tst_motionroles`; `reduce-motion-compositor.sh`; frame captures |
 | Interaction | Hover and press show on the control within one frame and fade out on `motion.fast`; menus open at once; every control reachable by keyboard (toolbars and the menu bar included) with the focus ring of section 11 (3 px, 2 px gap, keyboard only); destructive actions confirm or undo | `tst_*` keyboard tests; Orca pass (R-8.2) |

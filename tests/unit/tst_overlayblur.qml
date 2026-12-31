@@ -112,6 +112,8 @@ TestCase {
         verify(source("shell/overlay/AgentUsagePopover.qml").indexOf("Popover {") >= 0, "the Agent Usage popover's glass has that corner");
         compare(PopupKinds.blurCorner("worldclock", undefined, Tokens), Tokens.radiusPopover);
         verify(source("shell/overlay/WorldClockPopover.qml").indexOf("Popover {") >= 0, "the World Clock popover's glass has that corner");
+        compare(PopupKinds.blurCorner("jose", undefined, Tokens), Tokens.radiusPopover);
+        verify(source("shell/jose/JosePanel.qml").indexOf("Popover {") >= 0, "José's panel has that corner");
         compare(PopupKinds.blurCorner("systemstats", undefined, Tokens), Tokens.radiusPopover);
         verify(source("shell/overlay/SystemStatsPopover.qml").indexOf("Popover {") >= 0, "the System Stats popover's glass has that corner");
         // So does In Progress (lot C: the bar's popovers on the one form), with its tail.
@@ -126,7 +128,7 @@ TestCase {
         // A Dock stack opens in a Mist panel (cahier des charges R-4.2.3) with a panel's corner (R-4.5.1): the blur takes it.
         compare(PopupKinds.blurCorner("dockstack", undefined, Tokens), Tokens.radiusPanel);
         verify(source("shell/overlay/StackPopup.qml").indexOf("radius: Tokens.radiusPanel") >= 0, "the stack's panel has that corner");
-        for (const kind of PopupKinds.kinds.filter(k => PopupKinds.dialogs.indexOf(k) < 0 && k !== "nowplaying" && k !== "agentusage" && k !== "systemstats" && k !== "worldclock" && k !== "ongoing" && k !== "emoji" && k !== "tilingSuggest" && k !== "dockstack"))
+        for (const kind of PopupKinds.kinds.filter(k => PopupKinds.dialogs.indexOf(k) < 0 && k !== "nowplaying" && k !== "agentusage" && k !== "systemstats" && k !== "worldclock" && k !== "jose" && k !== "ongoing" && k !== "emoji" && k !== "tilingSuggest" && k !== "dockstack"))
             compare(PopupKinds.blurCorner(kind, Tokens.radiusSheet, Tokens), Tokens.radiusMenu, kind + " takes a menu's corner");
     }
 

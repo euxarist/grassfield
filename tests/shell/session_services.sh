@@ -67,6 +67,19 @@ t = time.monotonic(); w.wait(20); a = time.monotonic() - t; w.wait(20); w.wait(0
 print("signals", a < 5, w.proc is None, time.monotonic() - t < 10)
 os.environ["GRASSFIELD_POWER_SUPPLY"] = d + "/none"
 print("exit-without-battery", m.main())
+# Stability audit 2026-12-30, ST-B10: a computer whose battery cannot be read at the start (here: one with a charge that is not
+# a number, one out of its bay) stays watched; only a computer without one ends the program (a power line and a mouse are none).
+class Stays(Exception): pass
+class Waited:
+    def wait(self, seconds): raise Stays()
+m.Signals = Waited
+os.environ["GRASSFIELD_POWER_SUPPLY"] = d
+try: stayed = m.main()
+except Stays: stayed = "watching"
+only = tempfile.mkdtemp()
+for name in ("AC0", "hidpp_battery_0"): os.symlink(d + "/" + name, only + "/" + name)
+os.environ["GRASSFIELD_POWER_SUPPLY"] = only
+print("unreadable-at-start", m.read_battery(d), m.has_battery(d), stayed, m.has_battery(only), m.main())
 # The next reading (stability audit 2026-11-30, 4.4): 30 s at or near a level, longer while the next level is far, at most 5 min.
 print("intervals", [round(m.next_interval(c, 30.0)) for c in (100, 50, 26, 22, 21, 20, 15, 11, 6, 5, 3, None)])
 PY
@@ -77,6 +90,8 @@ desc="low battery: the next reading comes before a fast drain (2 %/min) can pass
 check bash -c 'grep -qx "intervals \[300, 300, 90, 30, 30, 150, 75, 30, 30, 30, 30, 30\]" <<<"$1"' _ "$out"
 desc="low battery: reads sysfs, and a machine without a battery exits cleanly"
 check bash -c 'grep -qx "no battery None" <<<"$1" && grep -qx "battery (17, .Discharging.)" <<<"$1" && grep -qx "exit-without-battery 0" <<<"$1"' _ "$out"
+desc="low battery: a battery that cannot be read at the start is still watched; a power line and a mouse alone end the program (ST-B10)"
+check grep -qx "unreadable-at-start None True watching False 0" <<<"$out"
 desc="low battery: found by its type, whatever its name (CMB0, macsmc-battery); a mouse is not one; two count as one by their energy"
 check bash -c 'grep -qx "a mouse alone None" <<<"$1" && grep -qx "two (64, .Discharging.)" <<<"$1" && grep -qx "one charges (64, .Charging.)" <<<"$1" && grep -qx "one taken out (17, .Discharging.)" <<<"$1" && grep -qx "unreadable None" <<<"$1"' _ "$out"
 desc="low battery: a new level replaces the warning on the screen, with a battery for a symbol; it goes when the charger is back, never another server's notice"
@@ -215,6 +230,19 @@ LUA
   desc="autostart: the environment first, then what the person sees in one systemctl that waits for none, and the rest once the shell runs, the person's own hooks last"
   run_auto
   check bash -c '[[ $(wc -l <"$1") == 9 && $(sed -n 3,5p "$1" | sort -u) == "sleep 0.5" && $(sed -n 6p "$1") == "sleep 5" && $(sed -n 7p "$1") == "systemctl --user start --no-block grassfield-crash-watch.service "* && $(sed -n 8p "$1") == "files --seed-default-apps" && $(sed -n 9p "$1") == "hook post-boot" && $(sed -n 1p "$1") == "uwsm finalize WAYLAND_DISPLAY "* && $(sed -n 2p "$1") == "systemctl --user start --no-block grassfield-shell.service grassfield-security.service "* ]]' _ "$tmp/auto/log"
+  # Stability audit of 2026-12-30, ST-L10: the runtime directory outlives a session (another one open, lingering).
+  desc="autostart: the loop detector's ledger and the safe mode state of an earlier session are gone before the units start; nothing else of that directory is"
+  mkdir -p "$tmp/auto/run/grassfield"
+  for f in shell-failures shell-failures.new shell-safe-mode shell-safe-mode.new shell-failures-long shell-failures-long.new shell-safe-mode-again other; do echo old >"$tmp/auto/run/grassfield/$f"; done
+  printf '#!/bin/sh\necho "systemctl $*" >>"$AUTO_LOG"\ncase "$*" in *grassfield-shell.service*) ls "$XDG_RUNTIME_DIR/grassfield" >"$AUTO_LOG.seen" ;; esac\n' >"$tmp/auto/systemctl"
+  run_auto
+  check bash -c '[[ $(cat "$1.seen") == other ]]' _ "$tmp/auto/log"
+  desc="autostart: a runtime directory of ours that is a link is left alone"
+  rm -rf "$tmp/auto/run/grassfield"; mkdir -p "$tmp/auto/elsewhere"; echo keep >"$tmp/auto/elsewhere/shell-safe-mode"; ln -s "$tmp/auto/elsewhere" "$tmp/auto/run/grassfield"
+  run_auto
+  check bash -c '[[ $(cat "$1/elsewhere/shell-safe-mode") == keep ]] && grep -q -- "--no-block grassfield-shell.service" "$1/log"' _ "$tmp/auto"
+  rm -rf "$tmp/auto/run/grassfield" "$tmp/auto/elsewhere"
+  printf '#!/bin/sh\necho "systemctl $*" >>"$AUTO_LOG"\n' >"$tmp/auto/systemctl"
   desc="autostart: a shell that never starts holds the rest back for 20 seconds, no longer"
   NO_BEAT=1 run_auto; export -n NO_BEAT
   check bash -c '[[ $(grep -c "sleep 0.5" "$1") == 40 ]] && grep -q "no-block grassfield-crash-watch.service" "$1"' _ "$tmp/auto/log"
@@ -257,8 +285,12 @@ check bash -c 'grep -qx "OnCalendar=hourly" "$1" && grep -qx "Persistent=true" "
 for unit in "backup:run --scheduled" "restore:run-restore"; do
   desc="app-org.grassfield.Settings@${unit%%:*}.service: a oneshot behind everything else, session only, no core file, no Qt D-Bus message dump, a stop that reaches the program alone"
   check bash -c 'for l in "Type=oneshot" "ExecStart=/usr/lib/grassfield/grassfield-backup $2" "ConditionEnvironment=GRASSFIELD_SESSION=1" "Slice=background.slice" "IOSchedulingClass=idle" "LimitCORE=0" \
-    "UnsetEnvironment=QDBUS_DEBUG" "NoNewPrivileges=yes" "KillMode=mixed" "TimeoutStartSec=infinity"; do grep -qx -- "$l" "$1" || exit 1; done; ! grep -q "^\[Install\]" "$1"' _ "$pk/systemd/app-org.grassfield.Settings@${unit%%:*}.service" "${unit#*:}"
+    "UnsetEnvironment=QDBUS_DEBUG" "NoNewPrivileges=yes" "KillMode=mixed"; do grep -qx -- "$l" "$1" || exit 1; done; ! grep -q "^\[Install\]" "$1"' _ "$pk/systemd/app-org.grassfield.Settings@${unit%%:*}.service" "${unit#*:}"
 done
+# Stability audit 2026-12-30, ST-B09: a backup that hangs kept its unit active for ever, and the hourly timer starts nothing while it is.
+desc="app-org.grassfield.Settings@backup.service: a time limit half an hour after the program's own twelve hours (it ends its run and says why first); a restore, which a person waits for, has none"
+check bash -c 'grep -qx "TimeoutStartSec=12h 30min" "$1/app-org.grassfield.Settings@backup.service" && grep -qx "TimeoutStartSec=infinity" "$1/app-org.grassfield.Settings@restore.service" &&
+  grep -qx "constexpr int kRunLimitMs = 12 \* 3600 \* 1000;" "$2/apps/backup/src/engine.cpp"' _ "$pk/systemd" "$root"
 desc="app-org.grassfield.Settings@restore.service: gives a folder back its rights (a shared folder's set-group-ID is one), which RestrictSUIDSGID= refuses; the backup, which writes none, keeps it"
 check bash -c '! grep -q "^RestrictSUIDSGID=" "$1/app-org.grassfield.Settings@restore.service" && grep -qx "RestrictSUIDSGID=yes" "$1/app-org.grassfield.Settings@backup.service"' _ "$pk/systemd"
 # ADR-0041 step 2b (U31): pacman's local database watched by a path unit; its oneshot service waits for a transaction's
@@ -310,7 +342,7 @@ check bash -c 'grep -qx "Type=simple" "$1" && grep -qx "ExecStart=/usr/lib/grass
   grep -qx "Restart=always" "$1" && grep -qx "RestartSec=10" "$1" && grep -qx "StartLimitIntervalSec=300" "$1" && grep -qx "StartLimitBurst=5" "$1" &&
   grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "ProtectSystem=strict" "$1" && grep -qx "ProtectHome=read-only" "$1" && grep -qx "ReadWritePaths=%t" "$1" &&
   grep -qx "PrivateNetwork=yes" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qx "CapabilityBoundingSet=" "$1" &&
-  grep -qx "UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS" "$1" &&
+  grep -qx "UnsetEnvironment=QS_CONFIG_PATH QS_CONFIG_NAME QS_MANIFEST GRASSFIELD_SHELL_WATCHDOG_PRESSURE GRASSFIELD_SHELL_WATCHDOG_STAT GRASSFIELD_WATCHDOG_PERIOD GRASSFIELD_WATCHDOG_LOOKS" "$1" &&
   grep -qx "RuntimeDirectoryPreserve=yes" "$1" && ! grep -q "^Type=oneshot" "$1" && grep -qE "^  for unit in .* shell-watchdog; do$" "$2/packaging/arch/PKGBUILD"' _ "$u" "$root"
 # The password-prompt bridge (ADR-0035 D-9): it identifies its callers through /proc/<pid>/exe, so no option may put it in a
 # user namespace of its own (decision 9-8, as 2c-6); passwords pass through it.
@@ -327,6 +359,18 @@ desc="grassfield-menu-bridge.service: none of the options that would put it in a
 check bash -c '! grep -qE "^(PrivateUsers|PrivateTmp|PrivateDevices|PrivateNetwork|NetworkNamespacePath|PrivateIPC|IPCNamespacePath|PrivateMounts|PrivatePIDs|MountAPIVFS|BindLogSockets|BindPaths|BindReadOnlyPaths|TemporaryFileSystem|RootDirectory|RootImage|ExtensionDirectories|ExtensionImages|ProtectSystem|ProtectHome|ProtectProc|ProcSubset|ProtectKernelTunables|ProtectKernelModules|ProtectKernelLogs|ProtectControlGroups|ProtectClock|ProtectHostname|ReadWritePaths|ReadOnlyPaths|InaccessiblePaths|ExecPaths|NoExecPaths)=" "$1" && ! grep -q "^CapabilityBoundingSet=" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && grep -qx "MemoryDenyWriteExecute=yes" "$1"' _ "$pk/systemd/grassfield-menu-bridge.service"
 desc="grassfield-menu-bridge.service: ready once its names are owned (the shell finds the status items' list there), and never holds the session back"
 check bash -c 'grep -qx "Type=notify" "$1" && grep -qx "NotifyAccess=main" "$1" && grep -qx "TimeoutStartSec=5" "$1" && grep -q "sd_notify(0, \"READY=1\")" "$2"' _ "$pk/systemd/grassfield-menu-bridge.service" "$root/bridges/menu-bridge/src/main.cpp"
+# Stability audit 2026-12-30, ST-A02 and ST-B03: a service whose thread stands still is ended by its unit. The limit and the
+# "alive" line go together: a unit with WatchdogSec= whose program says nothing would be ended every minute.
+desc="the menu bridge, Connect, the password prompts and the portal: WatchdogSec= in the unit, only the main process may say \"alive\", and the program says it from its event loop (apps/watchdog.h, a timer and no thread)"
+check bash -c 'for pair in "grassfield-menu-bridge:bridges/menu-bridge/src/main.cpp:60" "grassfield-connect:bridges/connect/src/main.cpp:60" \
+    "grassfield-prompter:bridges/prompter/src/main.cpp:60" "grassfield-portal:apps/portal/src/main.cpp:45"; do
+    IFS=: read -r unit program seconds <<<"$pair"
+    grep -qx "WatchdogSec=$seconds" "$1/$unit.service" && grep -qx "NotifyAccess=main" "$1/$unit.service" && grep -q "grassfield::apps::watchdog::start(" "$2/$program" || exit 1
+  done
+  grep -q "QTimer" "$2/apps/watchdog.h" && ! grep -qE "std::thread|QThread|pthread_create" "$2/apps/watchdog.h"' _ "$pk/systemd" "$root"
+desc="the watchdog's end starts the three bridges again (Restart=on-failure); the portal stays Type=dbus without Restart= (the next call starts it), and is killed if it does not go"
+check bash -c 'for unit in grassfield-menu-bridge grassfield-connect grassfield-prompter; do grep -qx "Restart=on-failure" "$1/$unit.service" || exit 1; done
+  grep -qx "Type=dbus" "$1/grassfield-portal.service" && ! grep -q "^Restart=" "$1/grassfield-portal.service" && grep -qx "TimeoutAbortSec=10" "$1/grassfield-portal.service"' _ "$pk/systemd"
 desc="grassfield-prompter.service: the security process's unit is an argument (--peer-unit grassfield-security.service: the secret sheets run beside the polkit agent since ADR-0041 S3, ADR-0035 decision 9-7), the socket directory is kept for the menu bridge, no [Install]"
 check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-prompter --peer-unit grassfield-security.service" "$1" && grep -qx "RuntimeDirectory=grassfield" "$1" && grep -qx "RuntimeDirectoryPreserve=yes" "$1" && grep -qx "UMask=0077" "$1" && ! grep -q "^\[Install\]" "$1" && ! grep -q "^Environment=" "$1"' _ "$u"
 desc="grassfield-prompter: installed where its unit runs it, built, tested and packaged by the PKGBUILD, which declares gcr-4 and libsecret (step 9e)"
@@ -424,5 +468,69 @@ check bash -c 'for f in "$1"/*.service; do grep -q "^CapabilityBoundingSet=" "$f
   grep -E "^(PrivateUsers|PrivateTmp|PrivateDevices|PrivateNetwork|NetworkNamespacePath|PrivateIPC|IPCNamespacePath|PrivateMounts|PrivatePIDs|MountAPIVFS|BindLogSockets|BindPaths|BindReadOnlyPaths|TemporaryFileSystem|RootDirectory|RootImage|ExtensionDirectories|ExtensionImages|ProtectSystem|ProtectHome|ProtectProc|ProcSubset|ProtectKernelTunables|ProtectKernelModules|ProtectKernelLogs|ProtectControlGroups|ProtectClock|ProtectHostname|ReadWritePaths|ReadOnlyPaths|InaccessiblePaths|ExecPaths|NoExecPaths)=" "$f" |
     grep -qvE "=(no|false|0|)$" || { echo "  $f" >&2; exit 1; }
 done' _ "$pk/systemd"
+
+
+# --- a helper that stopped for good says so (stability audit of 2026-12-30, ST-L09) --------------------------------------
+# The five helper units ended silently at their start limit. Each names one small unit in OnFailure=; its program tells the
+# person in plain words, only about a unit that is failed, and starts it again only at a click. Stubs only: the units'
+# states are files ($hf/units/<unit>, none: active), notify-send answers $HF_ANSWER, at once or when $hf/release is there.
+hf=$tmp/helper-failed
+mkdir -p "$hf/bin" "$hf/lib" "$hf/units"
+cp "$pk/bin/grassfield-helper-failed" "$hf/lib/"
+printf '#!/bin/sh\n[ "${HF_GONE:-0}" = 1 ]\n' >"$hf/lib/session-gone"
+cat >"$hf/bin/systemctl" <<'SH'
+#!/bin/sh
+echo "systemctl $*" >>"$HF_DIR/log"
+for unit; do :; done
+case "$*" in "--user show -p ActiveState --value "*) cat "$HF_DIR/units/$unit" 2>/dev/null || echo active ;; esac
+SH
+printf '#!/bin/sh\necho "busctl" >>"$HF_DIR/log"\n[ "${HF_SERVER:-1}" = 1 ]\n' >"$hf/bin/busctl"
+cat >"$hf/bin/notify-send" <<'SH'
+#!/bin/sh
+line=notify-send; for a; do line="$line [$a]"; done  # (one write: several tell at once)
+echo "$line" >>"$HF_DIR/log"
+if [ "${HF_HOLD:-0}" = 1 ]; then n=0; while [ ! -e "$HF_DIR/release" ] && [ $n -lt 300 ]; do /usr/bin/sleep 0.05; n=$((n + 1)); done; fi
+[ -z "${HF_ANSWER:-}" ] || echo "$HF_ANSWER"
+SH
+printf '#!/bin/sh\necho "sleep $*" >>"$HF_DIR/log"\nexec /usr/bin/sleep 0.05\n' >"$hf/bin/sleep"
+chmod +x "$hf"/bin/* "$hf"/lib/*
+helper_failed() { # <failed units, a space between> [VAR=value...]: what it ran in $hf/log, its journal lines in $hf/err
+  rm -f "$hf"/units/* "$hf/release"; : >"$hf/log"
+  local u; for u in $1; do echo failed >"$hf/units/$u.service"; done
+  shift
+  env PATH="$hf/bin:$PATH" HF_DIR="$hf" "$@" timeout 60 bash "$hf/lib/grassfield-helper-failed" 2>"$hf/err"
+}
+started() { grep -E "^systemctl --user (start|restart|reset-failed|stop|kill)" "$hf/log" | tr "\n" "|"; }
+desc="a helper stopped for good: one notification in plain words, and nothing is started while the person has not clicked"
+helper_failed grassfield-automount
+check bash -c '[[ $(grep -c "^notify-send" "$1") == 1 && -z $2 ]] && grep -qF "[-A] [default=Start Again] [--] [A part of Grassfield stopped working] [USB drives and cards no longer open when you connect them. Click to start it again.]" "$1"' _ "$hf/log" "$(started)"
+desc="a helper stopped for good: a click clears the failed state and starts that unit again, and no other"
+helper_failed grassfield-battery-watch HF_ANSWER=default
+check bash -c 'grep -qF "[You are no longer warned when the battery is low. Click to start it again.]" "$1" && [[ $2 == "systemctl --user reset-failed grassfield-battery-watch.service|systemctl --user start --no-block grassfield-battery-watch.service|" ]]' _ "$hf/log" "$(started)"
+desc="a helper stopped for good: each of the five has its own sentence, in French too, and all five are told when all five stopped"
+helper_failed "grassfield-automount grassfield-battery-watch grassfield-crash-watch grassfield-file-manager grassfield-portal-settings" GRASSFIELD_LANG=fr
+check bash -c '[[ $(grep "^notify-send" "$1" | sort -u | wc -l) == 5 && $(grep -c "^notify-send.*Une partie de Grassfield a cessé de fonctionner.*Cliquez pour la relancer" "$1") == 5 ]] && ! grep -q "stopped working\|Click to" "$1"' _ "$hf/log"
+desc="a failure systemd restarts from (no unit is failed) tells nothing"
+helper_failed "" && echo activating >"$hf/units/grassfield-crash-watch.service" && : >"$hf/log" && env PATH="$hf/bin:$PATH" HF_DIR="$hf" bash "$hf/lib/grassfield-helper-failed" 2>"$hf/err"
+check bash -c '! grep -q "^notify-send\|^busctl" "$1"' _ "$hf/log"
+desc="a session that is ending tells nothing"
+helper_failed grassfield-crash-watch HF_GONE=1
+check bash -c '[[ ! -s $1 ]]' _ "$hf/log"
+desc="it asks about its five units and no other, and never starts, stops or kills one by itself (other failed units of the session are not its business)"
+helper_failed "grassfield-shell grassfield-security grassfield-menu-bridge grassfield-file-manager"
+check bash -c '[[ $(grep -c "^notify-send" "$1") == 1 && -z $2 ]] && ! grep "^systemctl" "$1" | grep -vqE "^systemctl --user show -p ActiveState --value grassfield-(automount|battery-watch|crash-watch|file-manager|portal-settings)\.service$"' _ "$hf/log" "$(started)"
+desc="a second helper that stops while the first notification waits for its click is told about too (the unit is active then: OnFailure= starts nothing)"
+(for _ in $(seq 1 200); do grep -q "^sleep 10" "$hf/log" 2>/dev/null && break; sleep 0.05; done; echo failed >"$hf/units/grassfield-portal-settings.service"
+  for _ in $(seq 1 200); do [[ $(grep -c "^notify-send" "$hf/log") -ge 2 ]] && break; sleep 0.05; done; : >"$hf/release") &
+helper_failed grassfield-automount HF_HOLD=1 HF_ANSWER=default; wait
+check bash -c '[[ $(grep -c "^notify-send" "$1") == 2 ]] && grep -q "Some apps no longer follow the appearance you chose" "$1" && grep -q "start --no-block grassfield-automount.service" "$1" && grep -q "start --no-block grassfield-portal-settings.service" "$1"' _ "$hf/log"
+desc="without a notification server nothing is sent (no other daemon is started by D-Bus), the journal says how to start the unit, and the wait is bounded"
+helper_failed grassfield-file-manager HF_SERVER=0
+check bash -c '! grep -q "^notify-send" "$1" && [[ $(grep -c "^busctl" "$1") == 60 ]] && grep -q "no notification server" "$2"' _ "$hf/log" "$hf/err"
+desc="each helper unit names the unit in OnFailure=, and no other unit does; it runs the program in the Grassfield session only, sandboxed, started by nothing else; the package installs both"
+check bash -c 'for u in automount battery-watch crash-watch file-manager portal-settings; do grep -qx "OnFailure=grassfield-helper-failed.service" "$1/systemd/grassfield-$u.service" && grep -q "^StartLimitBurst=" "$1/systemd/grassfield-$u.service" || exit 1; done
+  t="$1/systemd/grassfield-helper-failed.service"; [[ $(grep -l "grassfield-helper-failed" "$1"/systemd/*.service | grep -vc "grassfield-helper-failed.service$") == 5 ]] &&
+  grep -qx "ExecStart=/usr/lib/grassfield/grassfield-helper-failed" "$t" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$t" && grep -qx "NoNewPrivileges=yes" "$t" && grep -qx "ProtectHome=read-only" "$t" &&
+  ! grep -q "^\[Install\]\|^Restart=\|^OnFailure=" "$t" && ! grep -q "helper-failed" "$2" && grep -Eq "^  for unit in (.* )?helper-failed( .*)?; do" "$1/arch/PKGBUILD" && [[ -x $1/bin/grassfield-helper-failed ]]' _ "$pk" "$root/config/hypr/grassfield/autostart.lua"
 
 exit $fail

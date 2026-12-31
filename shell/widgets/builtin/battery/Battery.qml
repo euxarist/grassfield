@@ -47,6 +47,7 @@ WidgetBase {
             enabled: root.opensByKey && !root.preview
             acceptedButtons: Qt.LeftButton
             gesturePolicy: TapHandler.DragThreshold
+            longPressThreshold: 0
             onTapped: root.openRequested()
         }
     }

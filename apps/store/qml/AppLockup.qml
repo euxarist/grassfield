@@ -94,7 +94,7 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupNameSize
             font.weight: Tokens.storeLockupNameWeight
-            font.letterSpacing: Appearance.tracking(Tokens.storeLockupNameSize)
+            font.variableAxes: Appearance.axes(Tokens.storeLockupNameSize)
         }
 
         ElidedText {
@@ -105,7 +105,7 @@ FocusScope {
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupSummarySize
-            font.letterSpacing: Appearance.tracking(Tokens.storeLockupSummarySize)
+            font.variableAxes: Appearance.axes(Tokens.storeLockupSummarySize)
         }
 
         SourceBadge {
@@ -129,6 +129,7 @@ FocusScope {
     }
 
     TapHandler {
+        longPressThreshold: 0
         onTapped: {
             root.clicked = true;
             root.forceActiveFocus(Qt.MouseFocusReason);
@@ -140,6 +141,7 @@ FocusScope {
     // and with the keyboard the Menu key or Shift+F10, under the app (audit of 2026-12-26, A8-29).
     readonly property var host: root.Window.window
     TapHandler {
+        longPressThreshold: 0
         acceptedButtons: Qt.RightButton
         onTapped: eventPoint => {
             if (root.host && root.host.showAppMenu !== undefined)

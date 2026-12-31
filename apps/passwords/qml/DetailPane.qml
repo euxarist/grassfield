@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "CodeText.js" as CodeText
 
-// The password chosen: its site, its user name, the password (hidden until the person confirmed that it is them), when it was changed, and what is
-// to be said of it. The password itself is a plain text that cannot be selected: it leaves by the Copy button only, marked and for a minute.
+// The password chosen: its site, its user name, the password and the one-time code (hidden until the person confirmed that it is them), when it was changed, and
+// what is to be said of it. A secret is a plain text that cannot be selected: it leaves by its Copy button only, marked and for a minute. A code that stands alone
+// has the same pane, without a password.
 Flickable {
     id: root
 
@@ -12,7 +14,10 @@ Flickable {
     readonly property var backend: root.win.backend
     readonly property var entry: root.backend.entry
     readonly property bool login: root.entry.kind === "login"
+    // A one-time code whose password is not here.
+    readonly property bool lone: root.entry.kind === "code"
     readonly property bool shown: root.backend.shown !== ""
+    readonly property var codes: root.backend.codes
 
     contentHeight: column.height + 2 * Tokens.spacingLg
     clip: true
@@ -96,8 +101,8 @@ Flickable {
                 width: parent.width
 
                 Fact {
-                    label: root.login ? qsTr("Site") : qsTr("Network place")
-                    value: root.entry.site ?? ""
+                    label: root.login || root.lone ? qsTr("Site") : qsTr("Network place")
+                    value: root.entry.site ? root.entry.site : root.entry.title ?? ""
 
                     Button {
                         objectName: "openSite"
@@ -109,7 +114,7 @@ Flickable {
                     }
                 }
                 Fact {
-                    label: qsTr("User name")
+                    label: root.lone ? qsTr("Account") : qsTr("User name")
                     value: root.entry.user !== "" ? (root.entry.user ?? "") : qsTr("None")
 
                     Button {
@@ -117,17 +122,18 @@ Flickable {
                         visible: root.entry.user !== ""
                         push: true
                         text: qsTr("Copy")
-                        Accessible.name: qsTr("Copy the user name")
+                        Accessible.name: root.lone ? qsTr("Copy the account") : qsTr("Copy the user name")
                         onClicked: root.win.act(() => root.backend.copyUser())
                     }
                 }
                 Fact {
                     objectName: "password"
+                    visible: !root.lone
                     label: qsTr("Password")
                     // As many dots for every password: the length is not to be read before the confirmation.
                     value: root.shown ? root.backend.shown : "●●●●●●●●"
                     spoken: root.shown ? root.backend.shown : qsTr("hidden")
-                    last: changed.value === "" && !profile.visible
+                    last: !code.visible && changed.value === "" && !profile.visible
 
                     Button {
                         objectName: "show"
@@ -147,10 +153,74 @@ Flickable {
                     }
                 }
                 Fact {
+                    id: code
+                    objectName: "code"
+                    readonly property bool there: root.entry.code === true
+                    readonly property bool shown: root.codes.shown !== ""
+                    visible: root.login || root.lone
+                    //: A code of six digits that a site asks for after the password, and that changes every 30 seconds.
+                    label: qsTr("One-time code")
+                    // (as many dots for every code)
+                    value: !there ? qsTr("None") : shown ? CodeText.grouped(root.codes.shown) : "●●● ●●●"
+                    spoken: !there ? value : shown ? CodeText.spelled(root.codes.shown) : qsTr("hidden")
+                    figures: true
+                    last: changed.value === "" && !profile.visible
+
+                    beside: TimeLeft {
+                        objectName: "timeLeft"
+                        visible: code.shown
+                        remaining: root.codes.left
+                        period: root.codes.period
+                    }
+                    Button {
+                        objectName: "addCode"
+                        visible: !code.there
+                        push: true
+                        text: qsTr("Add…")
+                        Accessible.name: qsTr("Add a one-time code")
+                        onClicked: root.win.composeCode(false)
+                    }
+                    Button {
+                        objectName: "showCode"
+                        visible: code.there
+                        push: true
+                        enabled: !root.backend.waiting
+                        text: code.shown ? qsTr("Hide") : qsTr("Show")
+                        Accessible.name: code.shown ? qsTr("Hide the one-time code") : qsTr("Show the one-time code")
+                        onClicked: root.win.act(() => code.shown ? root.codes.conceal() : root.codes.reveal())
+                    }
+                    Button {
+                        objectName: "copyCode"
+                        visible: code.there
+                        push: true
+                        enabled: !root.backend.waiting
+                        text: qsTr("Copy")
+                        Accessible.name: qsTr("Copy the one-time code")
+                        onClicked: root.win.act(() => root.codes.copy())
+                    }
+                    ToolButton {
+                        id: codeMore
+                        objectName: "codeMore"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: code.there
+                        capsule: true
+                        compact: true
+                        menuButton: true
+                        enabled: !root.backend.waiting
+                        iconName: "ellipsis-circle"
+                        tint: Appearance.windowSecondary
+                        accessibleName: qsTr("More for the one-time code")
+                        onClicked: root.win.showCodeMenu(codeMore)
+                    }
+                }
+                Fact {
                     id: changed
                     visible: value !== ""
-                    //: The date a password was last changed.
-                    label: qsTr("Changed")
+                    label: root.lone
+                        //: The date a one-time code was added.
+                        ? qsTr("Added")
+                        //: The date a password was last changed.
+                        : qsTr("Changed")
                     value: root.entry.changed ?? ""
                     last: !profile.visible
                 }

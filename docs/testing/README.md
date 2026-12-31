@@ -110,6 +110,11 @@ wayland, x11 or mir session that is not closing (read from `loginctl` and from `
 cannot tell. There is no override. `tests/shell/update_migrate_refusal.sh` proves it with a stub docker (no container is ever
 started), including loginctl failing beside a wayland session file.
 
+**A whole session to break** (`just vm-bench`, `vm-bench.md`): an Omarchy machine of the stable channel with this tree's packages, in a
+QEMU virtual machine that needs no graphics card, no display and no KVM. The real compositor, extension, shell and login screen, to crash,
+freeze and fill on purpose, with captures of the screen and keys sent from outside. Its disk is built in one throwaway container through the
+wrapper above; nothing of the host is shared with it. The runs of the stability audit of 30 December 2026 are listed there.
+
 In the GF-010 VM (`scripts/gates/vm-drill.sh`, qemu/KVM, 4 vCPUs, 6 GB, user networking, started only at host load <= 8):
 
 ```

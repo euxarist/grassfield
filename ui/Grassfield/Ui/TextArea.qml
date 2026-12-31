@@ -30,6 +30,8 @@ Item {
     readonly property real verticalMargin: root.small ? Tokens.spacingXs : Tokens.spacingSm
 
     signal accepted
+    // Backspace while it is empty: the owner may take away what stands beside the text.
+    signal erasedEmpty
 
     function focusField(reason: int): void {
         edit.forceActiveFocus(reason);
@@ -102,6 +104,8 @@ Item {
             Keys.onTabPressed: event => edit.leave(event, !(event.modifiers & Qt.ShiftModifier))
             Keys.onBacktabPressed: event => edit.leave(event, false)
             Keys.onPressed: event => {
+                if (event.key === Qt.Key_Backspace && edit.text === "" && edit.preeditText === "" && !event.isAutoRepeat && !edit.readOnly)
+                    root.erasedEmpty();
                 if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter)
                     return;
                 if (root.acceptsReturn ? !(event.modifiers & Qt.ShiftModifier) : (event.modifiers & Qt.ControlModifier)) {

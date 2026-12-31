@@ -367,6 +367,7 @@ TEST_F(SyncTest, WhatAnotherAppPutThereStays)
         kdbx::Node *entry = kdbx::places(in).at(0).entry;
         kdbx::setField(*entry, kdbx::kNotes, "a note of mine");
         kdbx::setField(*entry, L("TimeOtp-Secret-Base32"), "ABC", true);
+        kdbx::setField(*entry, L("otp"), "otpauth://totp/a:ana?secret=JBSWY3DPEHPK3PXP", true);
         kdbx::Node *binary = entry->add(s("Binary"));
         binary->add(s("Key"), s("scan.pdf"));
         binary->add(s("Value"))->attributes.append({s("Ref"), s("0")});
@@ -389,6 +390,7 @@ TEST_F(SyncTest, WhatAnotherAppPutThereStays)
             ++seen;
             EXPECT_EQ(kdbx::field(*place.entry, kdbx::kNotes), "a note of mine");
             EXPECT_EQ(kdbx::field(*place.entry, L("TimeOtp-Secret-Base32")), "ABC");
+            EXPECT_EQ(kdbx::field(*place.entry, L("otp")), "otpauth://totp/a:ana?secret=JBSWY3DPEHPK3PXP");
             EXPECT_NE(place.entry->child(L("CustomData")), nullptr);
             EXPECT_NE(place.entry->child(L("Binary")), nullptr);
         }
@@ -790,6 +792,206 @@ TEST_F(SyncTest, DeleteIsForWhatWasAskedAbout)
     EXPECT_EQ(one->logins(), two->logins());
 }
 
+// The file cannot be written: what was deleted here does not come back, and goes there, after its question if it had one, once the file can be written.
+TEST_F(SyncTest, ADeletionWaitsForAFileThatCanBeWritten)
+{
+    for (const int gone : {1, 6}) {
+        SCOPED_TRACE(gone);
+        const bool asked = gone > 1;
+        const QByteArray name = "w" + QByteArray::number(gone);
+        file = dir.filePath(s("cloud/") + QString::fromLatin1(name));
+        const auto one = device(name.constData());
+        QStringList items;
+        for (int i = 0; i < 7; ++i)
+            items.append(one->login(("https://s" + QByteArray::number(i) + ".example").constData(), "ana", "x"));
+        ASSERT_EQ(one->create(file), Problem::None);
+        for (const QString &item : std::as_const(items).first(gone))
+            one->vault.kept.remove(item);
+        // (nothing is written there without the version from before, whose place is taken)
+        const QString before = dir.filePath(s("state-") + QString::fromLatin1(name) + s("/previous.kdbx"));
+        QFile::remove(before);
+        ASSERT_TRUE(QDir().mkpath(before + s("/taken")));
+        if (asked) {
+            EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+            EXPECT_EQ(one->go(SyncPlan::Gone::Delete).problem, Problem::CannotWrite);
+        } else {
+            EXPECT_EQ(one->go().problem, Problem::CannotWrite);
+        }
+        const Sync::Report next = one->go();
+        EXPECT_EQ(next.problem, asked ? Problem::GoneFromVault : Problem::CannotWrite);
+        EXPECT_EQ(next.gone, asked ? gone : 0);
+        EXPECT_EQ(next.received, 0);
+        EXPECT_EQ(one->logins().size(), 7 - gone);
+
+        ASSERT_TRUE(QDir(before).removeRecursively());
+        EXPECT_EQ(one->go(asked ? SyncPlan::Gone::Delete : SyncPlan::Gone::Ask).removed, gone);
+        const Sync::Report last = one->go();
+        EXPECT_EQ(last.problem, Problem::None);
+        EXPECT_EQ(last.received, 0);
+        EXPECT_EQ(one->logins().size(), 7 - gone);
+        elsewhere(file, [&](kdbx::File &in) { EXPECT_EQ(passwordsOf(in).size(), 7 - gone); });
+    }
+}
+
+// The Vault, or the file, is another one by the time that the person says "Delete": the logins that the question named go, those that are there again stay, and
+// what else is missing by then is asked about.
+TEST_F(SyncTest, TheAnswerIsForThoseThatTheQuestionNamed)
+{
+    const auto name = [](int i) { return QStringLiteral("https://s%1.example ana").arg(i); };
+    const auto begun = [&](const char *called) {
+        auto one = device(called);
+        file = dir.filePath(s("cloud/") + s(called) + s(".kdbx"));
+        for (int i = 0; i < 12; ++i)
+            one->login(qPrintable(QStringLiteral("https://s%1.example").arg(i)), "ana", "x");
+        EXPECT_EQ(one->create(file), Problem::None);
+        return one;
+    };
+    const auto lacks = [](const QMap<QString, FakeVault::Kept> &all, const QSet<int> &gone) {
+        QMap<QString, FakeVault::Kept> out = all;
+        for (const int i : gone)
+            out.removeIf([&](auto it) { return it.value().item.attributes.value(s("site")) == QStringLiteral("https://s%1.example").arg(i); });
+        return out;
+    };
+    const auto inFile = [&] {
+        QSet<int> out;
+        elsewhere(file, [&](kdbx::File &in) {
+            const QMap<QByteArray, QByteArray> all = passwordsOf(in);
+            for (int i = 0; i < 12; ++i) {
+                if (all.contains(QStringLiteral("https://s%1.example").arg(i).toUtf8()))
+                    out.insert(i);
+            }
+        });
+        return out;
+    };
+    const QSet<int> seven{0, 1, 2, 3, 4, 5, 6}, others{1, 2, 3, 4, 5, 6, 8, 9}, left{0, 7, 8, 9, 10, 11};
+
+    // Another keyring.
+    {
+        const auto one = begun("vault");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        Sync::Report report = one->go();
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 7);
+        one->vault.kept = lacks(keyring, others);
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 6);
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 2);
+        EXPECT_EQ(inFile(), left);
+        EXPECT_TRUE(one->logins().contains(name(0)));
+        // The next question is about the two others, and has its own answer.
+        EXPECT_EQ(one->go().gone, 2);
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.problem, Problem::None);
+        EXPECT_EQ(report.removed, 2);
+        EXPECT_EQ(inFile(), (QSet<int>{0, 7, 10, 11}));
+    }
+
+    // Another file: eight were deleted in the one that the question was about, and in this one the first is there and two others are deleted.
+    {
+        const auto one = begun("file");
+        const QByteArray before = bytes(file);
+        const auto deleted = [&](const QSet<int> &which) {
+            write(file, before);
+            elsewhere(file, [&](kdbx::File &in) {
+                for (const kdbx::Place &place : kdbx::places(in)) {
+                    const QByteArray site = kdbx::field(*place.entry, kdbx::kUrl);
+                    if (std::any_of(which.cbegin(), which.cend(), [&](int i) { return site == QStringLiteral("https://s%1.example").arg(i).toUtf8(); }))
+                        kdbx::removeEntry(in, place, g_clock + 1);
+                }
+            });
+        };
+        one->tick();
+        deleted(seven + QSet<int>{7});
+        one->tick();
+        Sync::Report report = one->go();
+        EXPECT_EQ(report.problem, Problem::GoneFromFile);
+        EXPECT_EQ(report.gone, 8);
+        deleted(others + QSet<int>{7});
+        one->tick();
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.problem, Problem::GoneFromFile);
+        EXPECT_EQ(report.gone, 2);
+        EXPECT_EQ(report.removed, 7);
+        for (int i = 0; i < 12; ++i)
+            EXPECT_EQ(one->logins().contains(name(i)), i == 0 || i > 7) << i;
+    }
+
+    // Another program of ours asked about more since: the window that is answered still shows the first question.
+    {
+        const auto one = begun("both");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        EXPECT_EQ(one->go().gone, 7);
+        const auto again = device("both");
+        one->vault.kept = lacks(keyring, seven + others);
+        again->vault.kept = one->vault.kept;
+        EXPECT_EQ(again->go().gone, 9);
+        const Sync::Report report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 7);
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 2);
+        EXPECT_EQ(inFile(), (QSet<int>{7, 8, 9, 10, 11}));
+    }
+
+    // It is answered while a run is about to ask about more.
+    {
+        const auto one = begun("during");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        EXPECT_EQ(one->go().gone, 7);
+        one->vault.kept = lacks(keyring, seven + others);
+        one->tick();
+        int ends = 0;
+        QList<Sync::Report> reports;
+        const auto connection = QObject::connect(&one->sync, &Sync::finished, [&](const Sync::Report &report) { reports.append(report), ++ends; });
+        one->sync.run();
+        ASSERT_TRUE(one->sync.running());
+        one->sync.run(SyncPlan::Gone::Delete);
+        ASSERT_TRUE(until([&] { return ends == 2; }));
+        QObject::disconnect(connection);
+        EXPECT_EQ(reports.at(0).gone, 9);
+        EXPECT_EQ(reports.at(0).removed, 0);
+        EXPECT_EQ(reports.at(1).removed, 7);
+        EXPECT_EQ(reports.at(1).gone, 2);
+        EXPECT_EQ(inFile(), (QSet<int>{7, 8, 9, 10, 11}));
+    }
+
+    // A question from before the state said which logins it named: it is asked once more.
+    {
+        auto one = begun("before");
+        const auto keyring = one->vault.kept;
+        one->vault.kept = lacks(keyring, seven);
+        EXPECT_EQ(one->go().gone, 7);
+        const QString state = dir.filePath(s("state-before/sync.json"));
+        QJsonObject kept = QJsonDocument::fromJson(bytes(state)).object();
+        QJsonArray pairs;
+        for (const QJsonValue &pair : kept.value(s("pairs")).toArray()) {
+            QJsonArray seven = pair.toArray();
+            EXPECT_EQ(seven.size(), 8);
+            seven.removeLast();
+            pairs.append(seven);
+        }
+        EXPECT_EQ(pairs.size(), 12);
+        kept.insert(s("pairs"), pairs);
+        write(state, QJsonDocument(kept).toJson());
+        const auto vault = one->vault.kept;
+        const int last = one->vault.last;
+        one = device("before");
+        one->vault.kept = vault;
+        one->vault.last = last;
+        EXPECT_EQ(one->sync.problem(), Problem::GoneFromVault);
+        Sync::Report report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 0);
+        EXPECT_EQ(report.problem, Problem::GoneFromVault);
+        EXPECT_EQ(report.gone, 7);
+        report = one->go(SyncPlan::Gone::Delete);
+        EXPECT_EQ(report.removed, 7);
+        EXPECT_EQ(report.problem, Problem::None);
+    }
+}
+
 // A run whose process ended had deleted a login here because it was deleted elsewhere. It is taken back there, and the next run is stopped before it comes: it
 // was not deleted by the person here, and the one after that brings it.
 TEST_F(SyncTest, ADeletionOfARunThatEndedThatIsTakenBack)
@@ -977,6 +1179,334 @@ TEST_F(SyncTest, WhatARunThatEndedLeft)
         EXPECT_EQ(two->logins().values(), QStringList(3, s("sixth"))) << ended;
         EXPECT_TRUE(QJsonDocument::fromJson(bytes(state)).object().value(s("begun")).toArray().isEmpty());
     }
+}
+
+// Two devices had each saved a login before they met, which made two entries of it, and a third one was adding the first of them to its Vault when its run
+// ended. By its next run the two are one entry, with the later password: what that device has came from the file, and is no later than what the file says.
+TEST_F(SyncTest, WhatARunThatEndedAddedIsInAnotherEntryNow)
+{
+    const auto one = device("one"), other = device("other");
+    auto two = device("two");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(other->join(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray empty = bytes(file);
+    one->login("https://a.example", "ana", "first");
+    one->go();
+    const QByteArray first = bytes(file);
+    write(file, empty);
+    other->login("https://a.example", "ana", "second");
+    other->go();
+    const QByteArray second = bytes(file);
+
+    write(file, first);
+    const QString state = dir.filePath(s("state-two/sync.json"));
+    QByteArray kept;
+    two->vault.meanwhile = [&] { kept = bytes(state); };
+    EXPECT_EQ(two->go().received, 1);
+    const QMap<QString, FakeVault::Kept> vault = two->vault.kept;
+    two = device("two");
+    write(state, kept);
+    two->vault.kept = vault;
+
+    write(file, second);
+    write(dir.filePath(s("cloud/Passwords.sync-conflict-20260103-030405-ABCDEFG.kdbx")), first);
+    other->go();
+    elsewhere(file, [](kdbx::File &in) { EXPECT_EQ(kdbx::places(in).size(), 1) << "the two are one"; });
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("second")}};
+    const Sync::Report report = two->go();
+    EXPECT_EQ(report.sent, 0);
+    EXPECT_EQ(report.received, 1);
+    for (const auto &each : {&one, &other, &std::as_const(two)}) {
+        (*each)->go();
+        EXPECT_EQ((*each)->logins(), all);
+    }
+}
+
+// A run had met a login in the file, and ended while it was writing another one in the Vault. The first is deleted before the next run: it was here.
+TEST_F(SyncTest, WhatARunThatEndedHadMetIsDeleted)
+{
+    auto one = device("one");
+    const auto two = device("two");
+    two->login("https://c.example", "ana", "c1");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    two->login("https://a.example", "ana", "first");
+    two->login("https://b.example", "ana", "b1");
+    two->go();
+    const QString mine = one->login("https://a.example", "ana", "second");
+    const QString state = dir.filePath(s("state-one/sync.json"));
+    QByteArray kept;
+    one->vault.meanwhile = [&] { kept = bytes(state); };
+    EXPECT_EQ(one->go().received, 1);
+    QMap<QString, FakeVault::Kept> vault = one->vault.kept;
+    ASSERT_EQ(vault.remove(mine), 1);
+    one = device("one");
+    write(state, kept);
+    one->vault.kept = vault;
+
+    EXPECT_EQ(one->go().removed, 1);
+    EXPECT_EQ(two->go().removed, 1);
+    const QMap<QString, QString> all{{s("https://b.example ana"), s("b1")}, {s("https://c.example ana"), s("c1")}};
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
+}
+
+// One login changed on two devices in the same second, and an older file took the place of the one that had the first of them before the other device saw it.
+// Nothing but the passwords themselves tells the two versions apart, and those are not all read at each run: each device has its own until the next change.
+TEST_F(SyncTest, TwoOfOneSecondAndAnOlderFile)
+{
+    const auto one = device("one"), two = device("two");
+    one->login("https://a.example", "ana", "before");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray earlier = bytes(file);
+    g_clock += 10;
+    one->login("https://a.example", "ana", "of one");
+    --g_clock;
+    two->login("https://a.example", "ana", "of two");
+    two->go();
+    write(file, earlier);
+    one->go();
+    EXPECT_EQ(two->go().problem, Problem::None);
+    const QString login = s("https://a.example ana");
+    EXPECT_EQ(one->logins().value(login), s("of one"));
+    EXPECT_EQ(two->logins().value(login), s("of two"));
+
+    one->login("https://a.example", "ana", "after");
+    one->go();
+    two->go();
+    EXPECT_EQ(one->logins().value(login), s("after"));
+    EXPECT_EQ(two->logins().value(login), s("after"));
+}
+
+// What such a run wrote is in no entry any more: its entry was deleted before the next one, and another one has a later password under that name. Nothing on this
+// device tells it from a password that was saved here at that time, so it counts as one: it stays, everywhere, and the other is in the history.
+TEST_F(SyncTest, WhatARunThatEndedWroteIsInNoEntry)
+{
+    const auto one = device("one");
+    auto two = device("two");
+    one->login("https://c.example", "ana", "always there");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QString first = one->login("https://a.example", "ana", "first");
+    one->go();
+    const QByteArray earlier = bytes(file);
+    one->vault.kept.remove(first);
+    EXPECT_EQ(one->go().removed, 1);
+    one->login("https://a.example", "ana", "second");
+    one->go();
+    const QByteArray later = bytes(file);
+
+    write(file, earlier);
+    const QString state = dir.filePath(s("state-two/sync.json"));
+    QByteArray kept;
+    two->vault.meanwhile = [&] { kept = bytes(state); };
+    EXPECT_EQ(two->go().received, 1);
+    const QMap<QString, FakeVault::Kept> vault = two->vault.kept;
+    two = device("two");
+    write(state, kept);
+    two->vault.kept = vault;
+
+    write(file, later);
+    two->go();
+    one->go();
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("first")}, {s("https://c.example ana"), s("always there")}};
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
+    elsewhere(file, [](kdbx::File &in) {
+        const QList<kdbx::Place> there = kdbx::places(in);
+        EXPECT_EQ(there.size(), 2);
+        EXPECT_TRUE(std::any_of(there.cbegin(), there.cend(), [](const kdbx::Place &place) { return kdbx::holds(*place.entry, "second"); })) << "the other is in the history";
+    });
+}
+
+// The keyring and the file of an earlier day are both back, from before two entries of a login became one, and the one that stayed is not in them. It was not
+// deleted, so what it said since is the later password, whichever of the two entries stays now.
+TEST_F(SyncTest, AnOldFileFromBeforeItsEntry)
+{
+    for (const char *name : {"first", "second", "third", "fourth"}) { // (nothing but the numbers of the entries tells them apart, and those are drawn)
+        const QString path = dir.filePath(s("cloud/%1.kdbx").arg(s(name)));
+        const auto one = device(qPrintable(s("one-") + s(name))), two = device(qPrintable(s("two-") + s(name)));
+        ASSERT_EQ(one->create(path), Problem::None);
+        ASSERT_EQ(two->join(path), Problem::None);
+        const QByteArray before = bytes(path);
+        one->login("https://a.example", "ana", "last week's");
+        one->go();
+        const QByteArray old = bytes(path);
+        const QMap<QString, FakeVault::Kept> vault = one->vault.kept;
+        write(path, before);
+        two->login("https://a.example", "ana", "today's");
+        two->go();
+        write(dir.filePath(s("cloud/%1.sync-conflict-20260103-030405-ABCDEFG.kdbx").arg(s(name))), old);
+        two->go();
+        EXPECT_EQ(one->go().received, 1);
+        one->vault.kept = vault;
+        write(path, old);
+
+        one->go();
+        two->go();
+        const QMap<QString, QString> all{{s("https://a.example ana"), s("today's")}};
+        EXPECT_EQ(two->logins(), all);
+        one->go();
+        EXPECT_EQ(one->logins(), all);
+    }
+}
+
+// The keyring of the first day was back, and a run brought it up to date; now that of the second day is, whose item of a login was made after the one of the
+// first day, and changed before it was. It is a keyring from before all the same: what it lacks is asked about.
+TEST_F(SyncTest, TheKeyringOfTheSecondDayAfterThatOfTheFirst)
+{
+    const auto one = device("one"), two = device("two");
+    const QString first = one->login("https://a.example", "ana", "first");
+    one->login("https://c.example", "ana", "always there");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QMap<QString, FakeVault::Kept> firstDay = one->vault.kept;
+    one->vault.kept.remove(first);
+    one->login("https://a.example", "ana", "second");
+    one->go();
+    const QMap<QString, FakeVault::Kept> secondDay = one->vault.kept;
+    one->vault.kept = firstDay;
+    EXPECT_EQ(one->go().received, 1);
+    one->login("https://b.example", "ana", "the third day");
+    one->go();
+    EXPECT_EQ(two->go().received, 2);
+    one->vault.kept = secondDay;
+
+    EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("second")}, {s("https://b.example ana"), s("the third day")}, {s("https://c.example ana"), s("always there")}};
+    two->go();
+    EXPECT_EQ(two->logins(), all);
+    one->go(SyncPlan::Gone::Restore);
+    EXPECT_EQ(one->logins(), all);
+}
+
+// The keyring of the first day was back twice. Between the two a run had brought it up to date, and the keyring of that moment is back now: its item has the date at
+// which that run wrote it, and not the one of the password, which the entry had before the one of today. When the person saves that password again in it, it is the
+// newest one.
+TEST_F(SyncTest, AnOldVaultThatARunHadWritten)
+{
+    for (const bool again : {false, true}) {
+        const QString path = dir.filePath(again ? s("cloud/again.kdbx") : s("cloud/not.kdbx"));
+        const auto one = device(again ? "one-again" : "one"), two = device(again ? "two-again" : "two");
+        one->login("https://c.example", "ana", "always there");
+        ASSERT_EQ(one->create(path), Problem::None);
+        const QMap<QString, FakeVault::Kept> firstDay = one->vault.kept;
+        one->login("https://a.example", "ana", "last week's");
+        one->login("https://b.example", "ana", "b1");
+        one->go();
+        ASSERT_EQ(two->join(path), Problem::None);
+        two->login("https://a.example", "ana", "today's");
+        one->vault.kept = firstDay;
+        EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+        EXPECT_EQ(one->go(SyncPlan::Gone::Restore).received, 2);
+        const QMap<QString, FakeVault::Kept> between = one->vault.kept;
+        two->go();
+        one->vault.kept = firstDay;
+        EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+        one->go(SyncPlan::Gone::Restore);
+        const auto all = [](const char *password) {
+            return QMap<QString, QString>{{s("https://a.example ana"), s(password)}, {s("https://b.example ana"), s("b1")}, {s("https://c.example ana"), s("always there")}};
+        };
+        ASSERT_EQ(one->logins(), all("today's"));
+        one->vault.kept = between;
+        if (again)
+            one->login("https://a.example", "ana", "last week's");
+
+        one->go();
+        two->go();
+        EXPECT_EQ(one->logins(), all(again ? "last week's" : "today's"));
+        EXPECT_EQ(two->logins(), all(again ? "last week's" : "today's"));
+    }
+}
+
+// Deleted on two devices, and one of them had a later password of it from a phone: that one is deleted too, for the copy that brings it again as well.
+TEST_F(SyncTest, WhatWasDeletedHereIsDeletedUpToItsLastVersion)
+{
+    const auto one = device("one"), two = device("two");
+    const QString mine = one->login("https://a.example", "ana", "first");
+    one->login("https://b.example", "ana", "b1");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray before = bytes(file);
+    elsewhere(file, [](kdbx::File &in) {
+        for (const kdbx::Place &place : kdbx::places(in)) {
+            if (kdbx::field(*place.entry, kdbx::kPassword) == "first") {
+                kdbx::remember(in, *place.entry, kdbx::version(*place.entry));
+                kdbx::setField(*place.entry, kdbx::kPassword, "the phone's", true);
+                kdbx::setEdited(*place.entry, kdbx::changedAt(*place.entry) + 30);
+            }
+        }
+    });
+    const QByteArray phone = bytes(file);
+    EXPECT_EQ(one->go().received, 1);
+    write(file, before);
+    for (const QString &id : two->vault.kept.keys()) {
+        if (two->vault.kept.value(id).secret == "first")
+            two->vault.kept.remove(id);
+    }
+    EXPECT_EQ(two->go().removed, 1);
+    ASSERT_EQ(one->vault.kept.remove(mine), 1);
+    one->go();
+    write(dir.filePath(s("cloud/Passwords.sync-conflict-20260103-030405-ABCDEFG.kdbx")), phone);
+    const QMap<QString, QString> all{{s("https://b.example ana"), s("b1")}};
+    one->go();
+    EXPECT_EQ(one->logins(), all);
+    two->go();
+    EXPECT_EQ(two->logins(), all);
+}
+
+// The file and the keyring of an earlier day are both back on one device, of one day or of two: what they say is of that day. Another device has the later password.
+TEST_F(SyncTest, AnOldFileWithAnOldVault)
+{
+    for (const bool same : {true, false}) {
+        const QString path = dir.filePath(same ? s("cloud/same.kdbx") : s("cloud/earlier.kdbx"));
+        const auto one = device(same ? "one" : "three"), two = device(same ? "two" : "four");
+        one->login("https://a.example", "ana", "last month's");
+        ASSERT_EQ(one->create(path), Problem::None);
+        ASSERT_EQ(two->join(path), Problem::None);
+        QByteArray old = bytes(path);
+        one->login("https://a.example", "ana", "last week's");
+        one->go();
+        EXPECT_EQ(two->go().received, 1);
+        if (same)
+            old = bytes(path);
+        const QMap<QString, FakeVault::Kept> vault = one->vault.kept;
+        two->login("https://a.example", "ana", "today's");
+        two->go();
+        EXPECT_EQ(one->go().received, 1);
+        write(path, old);
+        one->vault.kept = vault;
+        one->go();
+        const QMap<QString, QString> all{{s("https://a.example ana"), s("today's")}};
+        two->go();
+        EXPECT_EQ(two->logins(), all) << same;
+        one->go();
+        EXPECT_EQ(one->logins(), all) << same;
+        elsewhere(path, [](kdbx::File &in) { EXPECT_TRUE(kdbx::holds(*kdbx::places(in).at(0).entry, "last week's")) << "and that one is in the history"; });
+    }
+}
+
+// The person takes the password of last week again, and the file of last week comes back before the next run: that password is the newest one, of this day.
+TEST_F(SyncTest, AnOldFileThatSaysThePasswordOfToday)
+{
+    const auto one = device("one"), two = device("two");
+    one->login("https://a.example", "ana", "last week's");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray old = bytes(file);
+    one->login("https://a.example", "ana", "yesterday's");
+    one->go();
+    EXPECT_EQ(two->go().received, 1);
+    one->login("https://a.example", "ana", "last week's");
+    write(file, old);
+    one->go();
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("last week's")}};
+    EXPECT_EQ(two->go().received, 1);
+    EXPECT_EQ(two->logins(), all);
+    one->go();
+    EXPECT_EQ(one->logins(), all);
 }
 
 // What is about to be written in the Vault is kept first; where that cannot be, nothing is written there.

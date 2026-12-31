@@ -94,7 +94,9 @@ cat >"$tmp/choose.lua" <<'EOF'
 --      <instance signature | -> <runtime note content | -> [packaged file missing: gone]
 -- env: GF_PKG_SOURCE the packaged stamp's source line (default 1.0.0-1; "none": no second line), GF_SRC_VERSION the
 -- installed sources' VERSION (default 1.0.0-1; "none": no file), GF_SHOW_CALLS=1 prints the --vetted calls too,
--- GF_VETTED_TIMEOUT=1 a check that vouches for nothing was cut off (not a refusal).
+-- GF_VETTED_TIMEOUT=1 a check that vouches for nothing was cut off (not a refusal), GF_CRASH what grassfield-login found of
+-- the last session's compositor (the first line of login-compositor-crash; unset: no such file), GF_LOADED=1 the extension
+-- is loaded in this Hyprland now (unset: the module asks grassfield.probe itself, which has no plugin here).
 package.path = os.getenv("GF_ROOT") .. "/config/hypr/?.lua;" .. package.path
 local c = require("grassfield.compositor")
 local f = io.open(arg[1]); local vh = f:read("a"); f:close()
@@ -119,6 +121,7 @@ local env = {
   end,
   line = function(p)
     if p == note and arg[5] ~= "-" then return arg[5] end
+    if p == "/home/u/.local/state/grassfield/login-compositor-crash" then return os.getenv("GF_CRASH") end
     if p == "/usr/lib/grassfield/grassfield-compositor.abi" and arg[2] ~= "-" then return arg[2] == "EMPTY" and "" or arg[2] end
     return nil
   end,
@@ -132,6 +135,7 @@ local env = {
     return nil
   end,
 }
+if os.getenv("GF_LOADED") == "1" then env.loaded = function() return true end end
 local path, why = c.choose(env)
 print(why .. " " .. tostring(path) .. (os.getenv("GF_SHOW_CALLS") == "1" and (" [" .. table.concat(calls, ",") .. "]") or ""))
 EOF
@@ -219,6 +223,38 @@ if command -v Hyprland >/dev/null; then
     || bad "Hyprland --verify-config: the loader knows it is verifying ($(grep -m1 gf-probe <<<"$out"))"
 fi
 
+# ---- ADR-0041 step 6b (stability audit of 2026-12-30, ST-L01): the extension after a crash of the compositor ----
+expect "crash in the extension: the next session loads none, though the packaged build matches" \
+  "$(GF_CRASH=extension choose "$want" "$want" "$sig" -)" "crashed nil"
+expect "crash in the extension: nor the user's build, and the check is not even run" \
+  "$(GF_CRASH=extension GF_SHOW_CALLS=1 choose "$other" "$want" "$sig" -)" "crashed nil []"
+expect "crash elsewhere in the compositor: the extension loads as before" "$(GF_CRASH=other choose "$want" - "$sig" -)" "packaged $packaged"
+expect "crash: any other first line of the finding is no finding" "$(GF_CRASH='extension; rm -rf /' choose "$want" - "$sig" -)" "packaged $packaged"
+expect "crash in the extension: a reload in that session still loads none (no note was written)" \
+  "$(GF_CRASH=extension choose "$want" - "$sig" -)" "crashed nil"
+expect "crash in the extension: once the person turned it on again (it is loaded now) a reload names it, so Hyprland keeps it" \
+  "$(GF_CRASH=extension GF_LOADED=1 choose "$want" - "$sig" -)" "packaged $packaged"
+expect "crash in the extension: a build the first parse loaded all the same (the note) stays on a reload" \
+  "$(GF_CRASH=extension choose "$want" - "$sig" "$packaged")" "kept $packaged"
+expect "lua: the finding is read in the user's state directory, XDG_STATE_HOME first" \
+  "$(luamod "local seen = {}; local line = function(p) seen[#seen + 1] = p; return 'extension' end; print(c.crashed(function(n) return ({XDG_STATE_HOME = '/s', HOME = '/h'})[n] end, line), c.crashed(function(n) return ({HOME = '/h'})[n] end, line), c.crashed(function() return nil end, line), table.concat(seen, ' '))")" \
+  "extension	extension	nil	/s/grassfield/login-compositor-crash /h/.local/state/grassfield/login-compositor-crash"
+# The PID grassfield-login finds the report by: the session's own compositor only.
+mkdir -p "$tmp/pid-state/grassfield"
+pid_case() { # <stat text> <verifying> [GRASSFIELD_DEV] [GRASSFIELD_SESSION]
+  rm -f "$tmp/pid-state/grassfield/login-compositor-pid"
+  luamod "local vars = {XDG_STATE_HOME = '$tmp/pid-state', GRASSFIELD_DEV = '${3:-}', GRASSFIELD_SESSION = '${4:-}'}; io.write(tostring(c.record_pid({getenv = function(n) return vars[n] end, read = function(p) return p == '/proc/self/stat' and '$1' or nil end, verifying = $2})))"
+  echo " $(cat "$tmp/pid-state/grassfield/login-compositor-pid" 2>/dev/null)"
+}
+expect "pid: Hyprland's own, from /proc/self/stat" "$(pid_case '4242 (Hyprland) S 1 4242' false)" "true 4242"
+expect "pid: started through the hyprland link" "$(pid_case '4243 (hyprland) S 1 4243' false)" "true 4243"
+expect "pid: nothing in verify mode (another process than the session's)" "$(pid_case '4242 (Hyprland) S 1 4242' true)" "false "
+expect "pid: nothing from a process that is not Hyprland (session.lua under a plain Lua, as in these tests)" "$(pid_case '4242 (lua) S 1 4242' false)" "false "
+expect "pid: nothing from a development process (a nested Hyprland, ADR-0019)" "$(pid_case '4242 (Hyprland) S 1 4242' false 1)" "false "
+expect "pid: the session's compositor writes it even with GRASSFIELD_DEV left in its environment" "$(pid_case '4242 (Hyprland) S 1 4242' false 1 1)" "true 4242"
+expect "pid: the real detection: this interpreter is not Hyprland, and writes nothing" \
+  "$(rm -f "$tmp/pid-state/grassfield/login-compositor-pid"; XDG_STATE_HOME=$tmp/pid-state luamod "io.write(tostring(c.record_pid()))"; ls "$tmp/pid-state/grassfield")" "false"
+
 # ---- session.lua's runtime note (review of dac8e71): a start writes it, verify mode writes nothing ----
 # session.lua itself under plain Lua: hl and the other session modules are stubs, the choice is fixed to a plugin file
 # that exists; remember() and verifying() are the real ones. Verify mode is the real detection: the interpreter runs
@@ -238,12 +274,22 @@ local compositor = dofile(root .. "/config/hypr/grassfield/compositor.lua")
 compositor.choose = function() return os.getenv("GF_TEST_PLUGIN"), "packaged" end
 package.preload["grassfield.compositor"] = function() return compositor end
 local loaded = {}
+-- What the session says at its start (the commands of its hyprland.start handlers) and the options it sets.
+local started, said = {}, {}
 hl = {
   plugin = { load = function(p) loaded[#loaded + 1] = p end },
-  env = function() end, on = function() end, config = function() end, monitor = function() end, exec_cmd = function() end,
+  env = function() end, monitor = function() end,
+  on = function(event, fn) if event == "hyprland.start" then started[#started + 1] = fn end end,
+  config = function(t) if type(t.debug) == "table" and t.debug.suppress_errors ~= nil then print("suppress_errors=" .. tostring(t.debug.suppress_errors)) end end,
+  exec_cmd = function(cmd) said[#said + 1] = cmd end,
 }
 dofile(root .. "/config/hypr/session.lua")
 print("loaded=" .. tostring(loaded[1]))
+for _, fn in ipairs(started) do fn() end
+for _, cmd in ipairs(said) do
+  local text = cmd:match("notify%-send %-a Grassfield %-u (%a+ Grassfield '[^']*')")
+  if text then print("notice=" .. text) end
+end
 EOF
 printf 'plugin\n' >"$tmp/session-plugin.so"
 mkdir -p "$tmp/rt-start" "$tmp/rt-verify"
@@ -255,6 +301,38 @@ out=$(GF_ROOT=$root GRASSFIELD_CONFIG_DIR=$root/config/hypr GF_TEST_PLUGIN=$tmp/
   HYPRLAND_INSTANCE_SIGNATURE=$sig lua "$tmp/session-harness.lua" --verify-config 2>&1)
 expect "session.lua: verify mode still parses the loader" "$(grep '^loaded=' <<<"$out")" "loaded=$tmp/session-plugin.so"
 expect "session.lua: verify mode writes no runtime note" "$(ls -A "$tmp/rt-verify")" ""
+# ST-L01, ST-L03: what grassfield-login left for the session is said in the session's words, once, at its start.
+session() { # <state home> [lua arguments]
+  local state=$1; shift
+  GF_ROOT=$root GRASSFIELD_CONFIG_DIR=$root/config/hypr GF_TEST_PLUGIN=$tmp/session-plugin.so XDG_RUNTIME_DIR=$tmp/rt-start HOME=$tmp/session-home \
+    XDG_STATE_HOME=$state HYPRLAND_INSTANCE_SIGNATURE=$sig LC_ALL=${SESSION_LANG:-C} lua "$tmp/session-harness.lua" "$@" 2>&1
+}
+mkdir -p "$tmp/session-home" "$tmp/st-none/grassfield" "$tmp/st-crash/grassfield" "$tmp/st-ext/grassfield" "$tmp/st-config/grassfield"
+printf 'other\n/x/hyprlandCrashReport1.txt\n' >"$tmp/st-crash/grassfield/login-compositor-crash"
+printf 'extension\n/x/hyprlandCrashReport1.txt\n' >"$tmp/st-ext/grassfield/login-compositor-crash"
+printf 'require("grassfield.core"): core.lua:1: boom\n' >"$tmp/st-config/grassfield/login-config-error"
+out=$(session "$tmp/st-none")
+expect "session.lua: nothing left by the login: no notice, Hyprland's own error bar stays as it is" "$(grep -c '^notice=\|^suppress_errors=' <<<"$out")" "0"
+expect "session.lua: this session's process is no Hyprland here: no PID is left" "$(ls -A "$tmp/st-none/grassfield")" ""
+out=$(session "$tmp/st-crash")
+expect "session.lua: after a crash of the compositor the session says what happened, in plain words" \
+  "$(grep '^notice=' <<<"$out")" "notice=critical Grassfield 'Grassfield stopped unexpectedly. Your apps were closed.'"
+out=$(SESSION_LANG=fr_FR.UTF-8 session "$tmp/st-ext")
+expect "session.lua: the same after a crash in the extension, in French" \
+  "$(grep '^notice=' <<<"$out")" "notice=critical Grassfield 'Grassfield s’est arrêté de façon inattendue. Vos apps ont été fermées.'"
+out=$(session "$tmp/st-config")
+expect "session.lua: a configuration the login's verify refused is said in the session's own words, and Hyprland's bar stays (never suppress_errors)" \
+  "$(grep '^notice=\|^suppress_errors=' <<<"$out" | tr '\n' '|')" \
+  "notice=critical Grassfield 'Part of Grassfield’s configuration could not be read, so some shortcuts or settings may be missing. Updating Grassfield usually repairs it.'|"
+# The one-time notice about ~/.config/hypr is marked as shown only by a session that can show it (the login's verify reads
+# session.lua before every session).
+mkdir -p "$tmp/session-home/.config/hypr"; : >"$tmp/session-home/.config/hypr/bindings.lua"
+session "$tmp/st-none" --verify-config >/dev/null
+expect "session.lua: verify mode does not mark the notice about ~/.config/hypr as shown" "$(ls -A "$tmp/st-none/grassfield")" ""
+out=$(session "$tmp/st-none")
+expect "session.lua: the session marks it, and shows it" "$(ls -A "$tmp/st-none/grassfield"; grep -c '^notice=normal Grassfield .Grassfield has its own shortcuts' <<<"$out")" "hypr-user-notice
+1"
+rm -rf "$tmp/session-home/.config"
 
 # ---- the user rebuild and the vetting, on temporary directories ----
 lib=$tmp/lib src=$tmp/src tools=$tmp/tools cache=$tmp/cache
@@ -599,8 +677,25 @@ run "$script" --check; rc=$?
 expect "packaged build matches: --check exit 0" "$rc $(tail -n 1 "$tmp/out")" "0 match: $lib/grassfield-compositor.so"
 run "$script" --status
 expect "packaged build matches: --status" "$(head -n 1 "$tmp/out") $(grep '^path=' "$tmp/out")" "state=match path=$lib/grassfield-compositor.so"
+# ADR-0041 step 6b (ST-L01): the session loaded none after a crash in the extension: --status gives the reason with the match.
+mkdir -p "$tmp/crash-state/grassfield"
+run XDG_STATE_HOME="$tmp/crash-state" "$script" --status
+expect "--status: no finding of a crash: a match and no reason" "$(head -n 1 "$tmp/out") $(grep -c '^reason=' "$tmp/out")" "state=match 0"
+printf 'extension\n/x/hyprlandCrashReport1.txt\n' >"$tmp/crash-state/grassfield/login-compositor-crash"
+run XDG_STATE_HOME="$tmp/crash-state" "$script" --status; rc=$?
+expect "--status: after a crash in the extension: the match, and reason=crashed" "$rc $(head -n 1 "$tmp/out") $(grep '^reason=' "$tmp/out")" "0 state=match reason=crashed"
+printf 'other\n' >"$tmp/crash-state/grassfield/login-compositor-crash"
+run XDG_STATE_HOME="$tmp/crash-state" "$script" --status
+expect "--status: a crash elsewhere in the compositor is no reason: the extension is loaded" "$(grep -c '^reason=' "$tmp/out")" "0"
+rm "$tmp/crash-state/grassfield/login-compositor-crash"; printf 'extension\n' >"$tmp/crash-elsewhere"
+ln -s "$tmp/crash-elsewhere" "$tmp/crash-state/grassfield/login-compositor-crash"
+run XDG_STATE_HOME="$tmp/crash-state" "$script" --status
+expect "--status: a finding that is a link is not read" "$(grep -c '^reason=' "$tmp/out")" "0"
 cp "$lib/grassfield-compositor.abi" "$tmp/pkg.abi"
 printf '%s\nsource 0.1.0-1\n' "$want" >"$lib/grassfield-compositor.abi"
+printf 'extension\n' >"$tmp/crash-elsewhere"
+run XDG_STATE_HOME="$tmp/crash-state" "$script" --status
+expect "--status: a mismatch is said as a mismatch, whatever was found of a crash" "$(head -n 1 "$tmp/out") $(grep -c '^reason=crashed' "$tmp/out")" "state=mismatch 0"
 run "$script" --status
 expect "a packaged build of another Grassfield version does not match" "$(head -n 1 "$tmp/out")" "state=mismatch"
 echo "$want" >"$lib/grassfield-compositor.abi"

@@ -24,6 +24,8 @@ Item {
     property real screenWidth: 0
     // Space taken by the OSD pill (plus its gap) while it is on this screen.
     property real osdOffset: 0
+    // How much lower the stack starts because of an open panel (Banners.qml), 0 without one.
+    property real panelOffset: 0
     readonly property int pad: Tokens.spacingLg
     // The room on the cards' left inside the window: the notification shadow's reach (shadow.notificationBlur), never less than the
     // pad, so the shadow fades out inside the surface instead of being cut by its side (UI audit of 2026-12-12, O10: a 2 % black
@@ -212,7 +214,7 @@ Item {
         readonly property real stackHeight: Math.max(0, height - Tokens.notificationBannerGap)
 
         // Where the stack rests: `y` glides to it (the Behavior below), the glass is judged over it at once.
-        readonly property real restY: Tokens.menubarHeight + Tokens.notificationCenterInset + win.osdOffset
+        readonly property real restY: Tokens.menubarHeight + Tokens.notificationCenterInset + win.osdOffset + win.panelOffset
         // The height of the shown banners once every slot has opened or closed (stackHeight animates with them): the glass
         // is judged over the stack at rest, so an arrival or an exit does not re-judge every banner on each frame (audit B-02).
         property real restHeight: 0

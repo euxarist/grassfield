@@ -103,3 +103,15 @@ paths = [
 regexes = [
   '''^\s*key=0123456789ABCDEF0123456789ABCDEF01234567\s*$''',
 ]
+
+[[allowlists]]
+description = "The example key of RFC 6238, \"12345678901234567890\" in base32 and its first half, in the tests of the one-time codes: that value alone"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^tests/unit/passwords/tst_(codes|csv|otp|otpmigration|secretvault)\.cpp$''',
+]
+regexes = [
+  '''^(?:GEZDGNBVGY3TQOJQ){1,2}$''',
+]

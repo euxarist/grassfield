@@ -1,6 +1,7 @@
 #include "devices.h"
 
 #include "tool.h"
+#include "vaulttext.h"
 
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -234,9 +235,11 @@ void Devices::password(std::function<void(const QString &)> then)
                     if (result != Vault::Result::Ok) {
                         emit failed(said(result == Vault::Result::Locked ? Sync::Problem::VaultLocked : Sync::Problem::Vault));
                     } else if (look == m_look) {
-                        QString text = QString::fromUtf8(secret);
+                        QByteArray kept = grassfield::apps::fromVault(secret);
+                        QString text = QString::fromUtf8(kept);
                         then(text);
                         wipe(text);
+                        wipe(kept);
                     }
                     wipe(secret);
                 });

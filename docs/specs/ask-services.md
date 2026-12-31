@@ -1,26 +1,30 @@
 # A question to a service on the internet
 
-ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2). Search sends a question that was typed to a service the person chose, through the agent they
-already have and are signed in to, and shows the answer in the detail view (`docs/specs/command-palette.md` sections 3.7 and 3.8). Nothing else
+ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2), ADR-0123 D-2 and D-3. José sends a question to a service the person chose, through the agent they
+already have and are signed in to, and shows the answer in his panel (`docs/specs/jose.md`). What may go to a service is the table of its section 3, and nothing else
 of Grassfield is sent by this path. **Dedicated review R12 required.** Whether the terms of each service allow it is an open question of the legal
 review (`docs/legal/d1c-review-packet.md`); the owner decided on 2026-12-26 not to hold the merge back for its answer (Q-140, D-8). If the
 answer is no, a later change takes the row out.
 
 Files: `packaging/bin/grassfield-ask` (runs the agent), `shell/search/AskService.js` (what it says, read), `AskService.qml` (the helper's
-processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings/qml/SearchPage.qml`.
+processes), `Models.qml` (which service is there, the words of an end), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`), `shell/jose/Jose.qml`, `apps/settings/qml/SearchPage.qml`.
 
 ## 1. What the person sees
 - **Off until they turn it on** in Settings › Search, service by service. Off, the agent is never run; Settings only looks whether its file is
   there, to offer the switch.
-- **A row of its own**, one for each service that is on, in the group "Ask", under the one of the model of this computer: the text that will be sent,
+- **In José's panel**, one more choice for who answers, and under the field "Sent to Anthropic, with Claude". It answers once it was chosen in this session, there or by its row in Search, and never because the model of this computer stopped
+  (`docs/specs/jose.md` section 2).
+- **In Search, a row of its own**, one for each service that is on, in the group "Ask José", under the one of the model of this computer: the text that will be sent,
   word for word, and "Sent to Anthropic, with Claude" or "Sent to OpenAI, with Codex". It is there when the agent is signed in and can be limited to a question. As the other Ask rows, it is never chosen for
   the person: Return right after typing sends nothing.
-- **A text that the row does not show whole is shown whole first**, a long one or one of several lines: choosing the row opens it in the detail view, with
-  "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button, which answers once the text has been there for a moment (`panel.alertArmMs`): a second quick Return sends nothing. Esc, or typing something else, gives it up. The row shows a line
-  break as a space (`Search.qml`, `whole`).
-- **Only what was typed in the field.** The text commands, a file, a text or a picture of the screen, the diagnosis, Say and the menus go to a model
-  of this computer or nowhere. No row for them names a service.
+- **A text that the row does not show whole is not sent by it**, a long one or one of several lines: choosing the row puts it in José's field, and nothing leaves before a Return there, which answers once the place has been written under it for a moment
+  (`panel.alertArmMs`): a second quick Return sends nothing. The row shows a line break as a space (`Search.qml`, `whole`).
+- **A text the person gave** (selected, or read in a file they named) is shown whole in the panel first, with "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button (Q-183).
+- **What was said before goes along** when it went to the same service, and the panel says how many questions (`docs/specs/jose.md` section 5). What was asked on this computer never does.
+- **Never**: a picture, the menus, the diagnosis, the text of the day, a message, a notification or a memo. The text commands of Search and its file rows go to a model of this computer or nowhere.
+- **Actions (Say)**: a service can choose among them (Q-187), though neither was measured (`docs/specs/say.md` section 3). It gets the closed list and the sentence; Grassfield checks the answer and the person runs it.
 - **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Under a whole answer: "A model can be wrong.". Try Again goes to the same service.
+  When José answers from another place by then (another company, one instead of this computer, another program that holds Ollama's port) and the answer did not say so, one press sends nothing: the question is back in the field, over where it goes now. A text the person gave is shown whole again, with Send.
 - **A refusal is said, and nothing goes elsewhere**: signed out, set up for another server, a version that cannot be limited, the account refused,
   its limit reached, no network, three minutes passed. The service's own words are not shown.
 - **Installed with mise or asdf only**, a service keeps its row in Settings, without a switch, with why and what to do: its maker's installer or a package.
@@ -32,7 +36,7 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `serviceEndText`), `apps/settings
 ## 2. What is sent
 | | |
 |---|---|
-| By Grassfield | the text of the row, and one fixed instruction (`INSTRUCTIONS`: answer briefly, in the question's language, in plain text) |
+| By Grassfield | the question; the earlier questions and answers of the conversation that went to this same service, at most 6 and 24,000 characters; the text the person gave with it, after they read it whole; and one fixed instruction (`INSTRUCTIONS`: answer briefly, in the question's language, in plain text) |
 | By Claude Code, by itself | the date, the platform and version of the system, the name of the shell, the path of its working folder (always `/question`), the name of the model, a random identifier of this installation and of the question |
 | By Codex, by itself | its version, the platform and version of the system, the time of the question, random identifiers of this installation and of the question, the name of the model, the description of its own tools |
 
@@ -59,7 +63,9 @@ the agent how it is; `AGENT` alone reads a question on its standard input and pr
 - **The account's folder is the real one and can be written**, because the agent renews its sign-in there by replacing a file, under a lock that the person's
   other agents share. With the file shown alone, Codex asked for a renewal 23 times and could not keep one, which can sign the person out.
 - **The environment is chosen, not inherited:** a home folder that does not hold the person's name, a fixed PATH, the language. `CLAUDE_CONFIG_DIR` and
-  `CODEX_HOME` say which folder of the account is shown. `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and the like do not pass: they would change who pays or who receives.
+  `CODEX_HOME` say which folder of the account is shown; without them, Omarchy does when an account was chosen in its panel (`omarchy-agent-account-home`, audit IA-05). Only a
+  folder of its own accounts is taken (`~/.local/state/omarchy/agents/accounts/`, the person's, closed to others). One that is chosen and cannot be found ends the question: no other account is used in its place.
+  Settings then names it after Codex's own words: "ChatGPT · work". `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` and the like do not pass: they would change who pays or who receives.
 - **Claude Code's options:** `-p --restricted --tools "" --strict-mcp-config --no-session-persistence --disable-slash-commands`. No tool, no server, no hook, no
   settings nor instructions of the person or of a project, nothing kept.
 - **Codex's options:** `exec --ephemeral --ignore-user-config --ignore-rules --sandbox read-only --web-search disabled --no-subagents --no-read-memories`; 23
@@ -98,8 +104,8 @@ A development session asks no service: `AskService.qml` runs only the helper tha
 - `tests/shell/ask_agent_real.sh`: the person's real Claude Code and Codex against stand-ins for their services, **in a network without a way out** and
   with a dummy key: what is really sent; nothing of the person's; nine texts that look like commands or files; for Codex, the tools its service could name
   all the same; settings of the person that name another service, in every file either agent reads them from. **To run at each new version of an agent**, which can change its options. Skipped without an agent or bubblewrap.
-- `tests/shell/search_ask_service.sh`: the real Search and helper with the stand-in agent, from the switch to the answer.
-- `tests/unit/tst_searchaskservice.qml`, `tests/unit/tst_settingssearch.qml`.
+- `tests/shell/search_ask_service.sh`: the real Search, José and helper with the stand-in agent, from the switch to the answer and to a question that follows it.
+- `tests/unit/tst_searchaskservice.qml`, `tests/unit/tst_models.qml`, `tests/unit/tst_settingssearch.qml`.
 
 **Not verified:** a real answer from either service (no test may ask it), and the unit under a real user manager, whose stand-in runs the same
 command without its limits. Both are on the list for the owner's machine.

@@ -12,6 +12,7 @@
 #include "terminalsettings.h"
 #include "windowstate.h"
 
+#include <QThreadPool>
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QTimer>
@@ -81,6 +82,8 @@ public:
     Q_INVOKABLE static QString linkText(const QString &address);
     Q_INVOKABLE void copyText(const QString &text);
     Q_INVOKABLE bool copy(terminal::Session *session, bool styled);
+    // Ask José… about what is selected (apps/shellcall.h). He never runs anything here.
+    Q_INVOKABLE void askJose(terminal::Session *session) const;
     Q_INVOKABLE bool canPaste() const;
     // What a paste gives a program: the text, or the paths of copied files, quoted for the shell in front in `into`.
     Q_INVOKABLE QString clipboardText(terminal::Session *into = nullptr) const;
@@ -88,6 +91,11 @@ public:
     // Pastes into a session: "sent", "asks" (its text could run by itself: ask, then paste with `sure`), "" for nothing.
     Q_INVOKABLE QString paste(terminal::Session *session, const QString &text, bool sure);
     Q_INVOKABLE bool printText(terminal::Session *session);
+    // What a print takes of `text`: without the blank end, and its last kPrintLines lines when it has more (`cut`).
+    static constexpr int kPrintLines = 20000;
+    static QString printedText(QString text, bool *cut = nullptr);
+    // The PDF of a print, made on a worker thread; empty when it could not be made.
+    static QByteArray printedPdf(const QString &text, const QString &title);
 
     // The windows to bring back, at the start of the session's Terminal, and the ones there are now.
     Q_INVOKABLE QVariantList savedWindows();
@@ -112,6 +120,7 @@ private:
     void readAppearance();
     void applySettings();
     void apply(Session *session) const;
+    void shareMemory();
 
     Launch m_launch;
     TerminalSettings m_settings;
@@ -127,6 +136,7 @@ private:
     QTimer m_autoTimer;
     bool m_autoAppearance = false, m_macDevice = false;
     int m_exitCode = 0;
+    QThreadPool m_printer; // last: gone, with the print it makes, before the rest
 };
 
 } // namespace terminal

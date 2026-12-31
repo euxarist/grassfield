@@ -16,7 +16,7 @@ ElidedText {
     color: Appearance.windowSecondary
     font.family: Appearance.fontFamily
     font.pixelSize: Tokens.storeBadgeSize
-    font.letterSpacing: Appearance.tracking(Tokens.storeBadgeSize)
+    font.variableAxes: Appearance.axes(Tokens.storeBadgeSize)
     Accessible.role: Accessible.StaticText
     Accessible.name: qsTr("Source: %1").arg(root.text)
 }

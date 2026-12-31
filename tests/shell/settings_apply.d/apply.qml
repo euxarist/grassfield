@@ -87,6 +87,7 @@ ShellRoot {
         ["menubar.showCalm", false, () => Settings.menubarShowCalm === false],
         ["menubar.showScreenCapture", true, () => Settings.menubarShowScreenCapture === true],
         ["menubar.showWorldClock", true, () => Settings.menubarShowWorldClock === true],
+        ["menubar.showJose", false, () => Settings.menubarShowJose === false],
         ["menubar.worldClockZones", ["Asia/Tokyo"], () => Settings.menubarWorldClockZones.length === 1 && Settings.menubarWorldClockZones[0] === "Asia/Tokyo"],
         ["menubar.showSystemStats", true, () => Settings.menubarShowSystemStats === true],
         ["menubar.showDesktop", false, () => Settings.menubarShowDesktop === false],

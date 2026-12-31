@@ -151,7 +151,7 @@ FocusScope {
             required property string folderColor
             required property string folderGlyph
 
-            readonly property bool renaming: root.tab.isRenaming(root.model, page.url)
+            readonly property bool renaming: root?.tab?.isRenaming(root.model, page.url) ?? false
             readonly property real boxWidth: Math.max(0, page.width - 2 * Tokens.filesGalleryPreviewMargin)
             readonly property real boxHeight: Math.max(0, page.height - 2 * Tokens.filesGalleryPreviewMargin - caption.height - Tokens.spacingSm)
 

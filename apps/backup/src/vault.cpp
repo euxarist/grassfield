@@ -1,6 +1,7 @@
 #include "vault.h"
 
 #include "runmode.h"
+#include "vaulttext.h"
 
 #include <QFile>
 #include <QJsonDocument>
@@ -87,7 +88,7 @@ bool read(const QString &destination, bool mayAsk, Secret *secret)
             continue; // locked
         gsize length = 0;
         const gchar *data = secret_value_get(value, &length);
-        ok = unpack(QByteArray(data, qsizetype(length)), secret);
+        ok = unpack(apps::fromVault(QByteArray(data, qsizetype(length))), secret);
         secret_value_unref(value);
     }
     g_list_free_full(items, g_object_unref);
@@ -102,9 +103,11 @@ bool write(const QString &destination, const QString &name, const Secret &secret
         return writeTestFile(o);
     }
     GError *error = nullptr;
-    QByteArray packed = pack(secret);
+    // (in JSON a quote or a "\\" of a password is escaped)
+    QByteArray given = pack(secret), packed = apps::toVault(given);
     const bool ok = secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, QStringLiteral("Grassfield Backups: %1").arg(name).toUtf8().constData(),
                                                packed.constData(), nullptr, &error, "destination", destination.toUtf8().constData(), nullptr);
+    given.fill('\0');
     packed.fill('\0');
     report("save the key", error);
     return ok && !error;

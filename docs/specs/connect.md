@@ -91,7 +91,7 @@ their calls: itself, or the one of the same name, or the only one this computer 
 A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
 (`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
 
-`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo`, `Call` and `MessageFile` are what Messages asks; `MessagesChanged(device, thread)` says to ask again. Their
+`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo`, `Call` and `MessageFile` are what Messages asks (José asks the first two when the person lets him look through their messages, `docs/specs/jose.md` section 9); `MessagesChanged(device, thread)` says to ask again. Their
 JSON is in the XML file. They answer `off` or `.Unknown` for a device that is not paired or not allowed.
 
 `SendFiles(id, paths)` takes absolute paths of files and folders that can be read, 500 at most, or refuses them all.
@@ -99,7 +99,11 @@ JSON is in the XML file. They answer `off` or `.Unknown` for a device that is no
 ### `connect/1`, the socket to the shell
 
 `$XDG_RUNTIME_DIR/grassfield/connect.sock` (0600, one shell at a time), one JSON object a line, 256 KiB at most. Beside it the file `connect-ready` exists
-while the service listens: the shell watches that file and never polls.
+while the service listens: the shell watches that file and never polls for a service that is off. A link that is lost while that file is there (the
+service was killed and is back, or it turned a restarted shell away because it still held the one before) is tried again after 2 s, then twice as
+long each time, a minute at most; a `state` brings 2 s back. What the shell asked with a `seq` and that has no answer after 30 s is answered
+`failed` by the shell itself (nobody, for `people`), as when the service goes away, and an answer that comes later is ignored: the service answers
+by itself within 12 s (stability audit ST-C12; `shell/services/ConnectLogic.js`, `tests/shell/connect_link.sh`).
 
 | From the shell | |
 |---|---|
@@ -410,6 +414,17 @@ the session opens; the pointer that arrives is not stopped by a far edge; nothin
 
 A paired device that goes away stays in place, "Not Connected" with the time it was last seen: nothing jumps (P-7), also while the engine
 restarts. After a wake or a network change (logind, NetworkManager), `grassfield-connect` asks the engine to look again; it does not poll.
+
+What keeps the service itself going (stability audit 2026-12-30):
+- An engine that lists a device it does not serve, or whose way to the pointer ended, is started again: at once the first three times, then
+  after 5 s, twice as long each time, every 5 minutes at the slowest, and never for the last time (`Engine::restartDelayMs`; ST-B10: after three
+  it was left as it was for the session). The count starts again after 30 minutes without such a start.
+- A service whose thread stops going round is ended and started again by its unit (`WatchdogSec=60`, `Restart=on-failure`; ST-B03). It says
+  "alive" from its event loop every 20 s (`apps/watchdog.h`), so 40 s without a turn end it; its longest known wait there is a blocking call
+  to the bus daemon itself, 25 s at most.
+- What the engine, BlueZ, `obexd`, oFono or the portal answers is read only when it has the type that is expected (`DBusCast.h`): QtDBus
+  reads an answer as the type it is told without looking, and one of another type ended the service (ST-B02). Such an answer counts as
+  an empty one. The pointer's return reads a `Released` or `Activated` signal only once its sender is the portal's owner (ST-B06).
 
 ## States, each in light, dark, French and at 1366 × 768
 

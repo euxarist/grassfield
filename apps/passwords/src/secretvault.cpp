@@ -1,5 +1,7 @@
 #include "secretvault.h"
 
+#include "vaulttext.h"
+
 #include <QStringList>
 
 #include <cstdio>
@@ -224,6 +226,11 @@ void SecretVault::secret(const QString &id, std::function<void(Result, QByteArra
                                                     secret_value_unref(value);
                                                 }));
     });
+}
+
+bool SecretVault::plain() const
+{
+    return grassfield::apps::vaultIsText();
 }
 
 void SecretVault::add(const QString &label, const Attributes &attributes, const QByteArray &secret, Done done)

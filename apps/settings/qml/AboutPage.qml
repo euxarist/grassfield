@@ -7,7 +7,7 @@ import "Displays.js" as Displays
 import "General.js" as General
 
 // General > About, the brand first (cahier des charges R-0.4, R-5.3.2; UI audit of 2026-12-09, 5.10, which retired the picture
-// of a computer with its model name as the title): the Grassfield mark in the brand green and "Grassfield" in Fraunces at the
+// of a computer with its model name as the title): the Grassfield mark in the brand green and "Grassfield" at the
 // page role, the version under them, the Grassfield artwork in the appearance's light; then the facts: the computer's name
 // (editable: hostname1 through polkit, ADR-0030; not shown until hostname1 has named it), the computer's model, processor,
 // graphics and memory; the components Grassfield runs on; the displays; the start-up disk; Licences… (LicencesSheet). Copy puts the

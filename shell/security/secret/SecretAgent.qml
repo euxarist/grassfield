@@ -482,9 +482,11 @@ Scope {
             id: holder
             active: sheetModel.active
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: -win.height * Tokens.panelDialogRaise
+            // A tall sheet is raised by less, so its top stays on the screen. One taller than the screen has its bottom there: its buttons.
+            anchors.verticalCenterOffset: height > win.height ? (win.height - height) / 2 : -Math.min(win.height * Tokens.panelDialogRaise, (win.height - height) / 2)
             sourceComponent: SecretSheet {
                 model: sheetModel
+                room: win.height
                 // An app's theme icon (a plain name, SecretSheetModel.appIcon), only when the system theme has it (the host's
                 // lookup, as the polkit sheet's icon).
                 appIconSource: root.iconSource(sheetModel.appIcon)

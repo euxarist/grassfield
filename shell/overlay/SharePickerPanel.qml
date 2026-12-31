@@ -299,7 +299,7 @@ Dialog {
                             color: tile.blocked ? Appearance.colors.textSecondary : Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyMenuSize
-                            font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+                            font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
                         }
                     }
 

@@ -107,7 +107,14 @@ bool WindowsStore::write(const QVariantList &windows, bool opening) const
     if (!f.open(QIODevice::WriteOnly))
         return false;
     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    f.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), kVersion}, {QStringLiteral("opening"), opening}, {QStringLiteral("windows"), QJsonArray::fromVariantList(windows)}})
-                .toJson(QJsonDocument::Compact));
+    // All of it, or the file as it was (stability audit 2026-12-30, ST-F10): a disk that takes only a part of a text larger than
+    // Qt's buffer reports no error, and commit() then put the cut list, which reads as none, in place of the whole one.
+    const QByteArray bytes =
+        QJsonDocument(QJsonObject{{QStringLiteral("version"), kVersion}, {QStringLiteral("opening"), opening}, {QStringLiteral("windows"), QJsonArray::fromVariantList(windows)}})
+            .toJson(QJsonDocument::Compact);
+    if (f.write(bytes) != bytes.size()) {
+        f.cancelWriting();
+        return false;
+    }
     return f.commit();
 }

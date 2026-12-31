@@ -72,6 +72,12 @@ single instance.
    Every file shown is inspected (type sniffing, size, frames, text) on a worker thread (`PreviewApp.requestInspect`,
    `inspected`; the newest request counts): the window shows the file's name meanwhile, no message and no viewer, and a
    sidebar text plate's first lines are read on a worker too (`snippetFor`).
+   What still reads the file on the window's thread (reading a picture's text and codes, whether it may be printed or turned, the
+   actions of the menus, an office document and an archive, the file named at the start) first asks its disk, off that thread and for
+   half a second at most (`fileAnswers`, `apps/diskanswer.h`; stability audit ST-A09). A folder that does not answer, on a server that
+   is gone, is not waited for again until it does: an action says that it failed, and a file opened from there gives "The folder this
+   file is in is not answering. Try again later.". A PDF, an animation, a film or a sound already open is read by Qt's own players,
+   without that care.
 4. P4 PDF (`PdfView.qml`): QtPdf (`PdfMultiPageView`, pdfium, no JavaScript): continuous pages, zoom, fit to width,
    rotation, page navigation (PgUp/PgDn, Home/End, toolbar; Down and Up scroll by `preview.scrollStep` while something is left,
    A11-48), thumbnails, text search (Ctrl+F, Enter next, Shift+Enter previous, Esc closes). The match shown is said ("2 of 3"),
@@ -185,7 +191,10 @@ single instance.
     render); the GUI thread never blocks. The arrows and "n of N" appear when the list arrives (`files`, `startIndex`,
     `listing` change notifications); the viewer stays on the opened file (same file, same viewer, no flash). The
     listing is cancelled (a flag checked per directory entry, then the thread is joined) when the application quits or
-    the backend is destroyed. `GRASSFIELD_PREVIEW_TIMING=1` prints `TIMING first-frame` and `TIMING list-ready` on
+    the backend is destroyed. The quit is bounded (stability audit ST-A09, `PreviewApp::drain`): the listing is waited
+    for 1 s, then every worker that only reads for 5 s in all, and a turn or a copy being written for 30 s; a worker
+    still at work then (a disk that does not answer) is left behind with the process (`_exit`), and nothing is left
+    half-written (a turn and a copy are written whole, by rename). `GRASSFIELD_PREVIEW_TIMING=1` prints `TIMING first-frame` and `TIMING list-ready` on
     stderr. Measured offscreen (software renderer, machine at load 10 of 8 cores), time to the first frame: 1,000
     images 404-648 ms, 5,000 images 513-708 ms, 20,000 images 313-645 ms (no dependence on the folder size); the list
     is ready after about 0.6-1.0 s, 1.1-1.7 s and 2.8-4.3 s.
@@ -199,11 +208,11 @@ single instance.
       shown, nothing stored. The languages are asked once per window (`tesseract --list-langs`): the traineddata of the
       session's language (`Qt.locale().name`, "fr_FR" → `fra`, Chinese by script) then English, among the installed
       ones ("fra+eng"); none of them installed: no text (one journal line).
-    - The backend (`src/previewapp.cpp`, `src/previewlogic.cpp` `recognitionCommand`): three allowlisted commands, each
+    - The backend (`src/previewapp.cpp`, `apps/recognition.h` `recognitionCommand`): three allowlisted commands, each
       program looked up on the PATH at use time, an argument vector (never a shell): `tesseract --list-langs`;
       `tesseract stdin stdout --oem 1 --psm 3 --dpi 300 -l <langs> tsv` (Omarchy's `omarchy-capture-text` options, a whole
-      page's segmentation instead of its one block); `zbarimg -q -Sdisable -Sqrcode.enable -` (Omarchy's
-      `omarchy-capture-qr`: QR codes only, the other symbologies false-positive on screen content). `<langs>` is one to
+      page's segmentation instead of its one block); `zbarimg -q --nodbus -Sdisable -Sqrcode.enable pgm:-` (Omarchy's
+      `omarchy-capture-qr`: QR codes only, the other symbologies false-positive on screen content; asked for the text on its output and nothing else). `<langs>` is one to
       four `[A-Za-z0-9_]` names joined by `+`. The image is the file of the list (an absolute path to a regular file,
       not under /proc, /sys or /dev, an image by type), decoded by Qt in a worker thread with the viewer's caps, EXIF
       orientation applied, decoded at 4096 px per side where the format scales while decoding (JPEG) and scaled down to it
@@ -336,7 +345,7 @@ single instance.
 | P14 what can be printed, a picture and a Markdown document made into a PDF on a worker, the dev guard | `tests/unit/preview/tst_previewapp.cpp` (PrintsPicturesPdfsAndTextsOnly) | L0 |
 | P14 the PDF of a picture and of a text (pages, paper, orientation, black ink), the portal's call | `tests/unit/memos/tst_printdocument.cpp` (the shared `apps/printdocument.h`) | L0 |
 | P11-P12 viewer state, list arriving after the opened file | `tests/unit/tst_previewviewer.qml`, `tests/unit/tst_previewlisting.qml` | L0 |
-| Off the window's thread: inspection on a worker (newest answer kept), the SVG bound, the text pieces, sidebar snippets on a worker, one decode for both recognitions at nice 19 with one OpenMP thread, the battery rule | `tests/unit/preview/tst_previewapp.cpp`, `tst_previewlogic.cpp` (gtest), `tests/unit/tst_previewasync.qml` | L0 |
+| Off the window's thread: inspection on a worker (newest answer kept), the SVG bound, the text pieces, sidebar snippets on a worker, one decode for both recognitions at nice 19 with one OpenMP thread, the battery rule, a folder that does not answer | `tests/unit/preview/tst_previewapp.cpp`, `tst_previewlogic.cpp` (gtest), `tests/unit/tst_previewasync.qml` | L0 |
 | P11 browsing with the arrows, rotate/zoom, sidebar, info, Glance arrows | `tests/visual/preview-browse.sh` (nested, standalone) | L1 |
 | P5 Markdown: type, pictures (local images only, never fetched, never a device or FIFO, bounded), raw HTML as text, rendered HTML from the backend, long documents as source | `tests/unit/preview/tst_previewlogic.cpp` (Markdown.*), `tst_previewapp.cpp` (MarkdownIsRendered...) (gtest) | L0 |
 | P5 Markdown view: rendered then source, selection and copy of the text, pictures fitted, theme colours, web links only | `tests/unit/tst_previewmarkdown.qml` | L0 |

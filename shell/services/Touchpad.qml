@@ -106,9 +106,11 @@ Singleton {
         }
     }
 
-    // The kernel's notices, only while the trackpad is off.
-    Process {
-        running: root.off && Mode.session
+    // The kernel's notices, only while the trackpad is off. Kept: a watcher that ended left the trackpad off when the last mouse
+    // went (stability audit of 2026-12-30, ST-C06).
+    KeptProcess {
+        name: "the trackpad's device watcher (udevadm monitor)"
+        wanted: root.off && Mode.session
         command: ["udevadm", "monitor", "--udev", "--subsystem-match=input"]
         stdout: SplitParser {
             onRead: line => {

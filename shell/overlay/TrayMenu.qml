@@ -29,8 +29,10 @@ PopupMenu {
         Popups.close();
     }
 
+    // Its submenus are read as this menu opens them (TrayMenuNode).
     TrayMenuNode {
         id: node
         handle: root.trayItem ? root.trayItem.menu : null
+        menu: root
     }
 }

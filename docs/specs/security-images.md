@@ -69,7 +69,10 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
      Only `RLIMIT_AS` (1 GiB) and the CPU limit bound them: the review's 20-image SVG peaked at 583 MiB and rendered, a
      bigger one failed at the memory limit. Either way it happens in the helper's process, never in the shell.
 3. **Store** the result in a 0700 directory emptied at start, created with `O_CREAT|O_EXCL|O_NOFOLLOW`:
-   - ThemeIcons: `$XDG_RUNTIME_DIR/grassfield-icons-<display>/<n>.png`. At most 128 MiB in all; the least recently
+   - ThemeIcons: `$XDG_CACHE_HOME/grassfield/grassfield-icons-<display>/<n>.png` (`~/.cache` without the variable). In the
+     runtime folder until the stability audit of 2026-12-30 (ST-C02): that folder is memory, and these copies could fill it
+     for the whole session; the start removes what an earlier build left there and the directories of displays that are
+     gone (`PRIVACY.md`, "Kept on your computer"). At most 128 MiB in all; the least recently
      used copies are deleted to make room. Past 4096 keys, the least recently used quarter is forgotten and its files
      deleted. A file whose content changes under its name (a picture on the desktop or in a Dock stack) is asked for with its
      time and size (`ThemeIcons.pictureContent`): another stamp makes a new copy, and the old one shows until it is there.

@@ -240,4 +240,39 @@ TestCase {
             compare(new Set(words).size, words.length, "once each: " + line);
         }
     }
+
+    // The person's own affairs (ADR-0123 D-11): only what holds a word of the question goes, with who and when, and a short whole never goes whole.
+    function test_own() {
+        const items = [{from: "Messages", head: "With Ana, Sunday", text: "Ana, 14:05: the plumber comes on Tuesday"}, {from: "Memo", head: "Saturday", text: "Shoes 42\nLocker 218"}, {from: "Notification", head: "Bank, Friday, 09:12", text: "Your card was paid 12 €"}];
+        const f = Passages.openOwn(items);
+        verify(Passages.read(f, 60000));
+        compare(f.passages.map(p => p.text), ["With Ana, Sunday\nAna, 14:05: the plumber comes on Tuesday", "Saturday\nShoes 42\nLocker 218", "Bank, Friday, 09:12\nYour card was paid 12 €"]);
+        const found = q => Passages.choose(f, q, 0);
+        compare(found("When does the plumber come?").passages.map(p => p.own.from), ["Messages"]);
+        compare(found("When does the plumber come?").how, "words");
+        compare(found("what did Ana write").passages.length, 1, "who wrote it counts");
+        compare(found("which locker is mine").passages.map(p => p.own.head), ["Saturday"]);
+        compare(found("when is the concert"), {passages: [], how: "none", more: false}, "an hour in each of them is no answer");
+        compare(found("").how, "none");
+    }
+
+    // A long one is cut, and each piece says who and when; the next item never comes with it.
+    function test_ownLong() {
+        const line = "Ana, 14:05: " + "nothing of note, really, but for its length. ".repeat(8);
+        const f = Passages.openOwn([{from: "Messages", head: "With Ana, Sunday", text: Array(6).fill(line).join("\n") + "\nAna, 15:00: the violin is mended"}, {from: "Memo", head: "Saturday", text: "Eggs"}]);
+        verify(Passages.read(f, 60000));
+        verify(f.passages.length > 3 && f.passages.slice(0, -1).every(p => p.text.startsWith("With Ana, Sunday\n") && p.text.length < 1000));
+        const got = Passages.choose(f, "is the violin mended", 0);
+        compare(got.passages.length, 1);
+        verify(got.passages[0].text.indexOf("violin") > 0);
+    }
+
+    function test_requestOwn() {
+        const f = Passages.openOwn([{from: "Memo", head: "Saturday", text: "Locker 218"}]);
+        verify(Passages.read(f, 60000));
+        const said = Passages.requestOwn("which locker is mine", f.passages, "fr", "Sunday", "Me");
+        verify(said.startsWith("Someone has a question about their own memos, messages and notifications."));
+        verify(said.indexOf("\"Me\" is the one who asks. Today is Sunday.\n\n<text>\n<passage 1>\nSaturday\nLocker 218\n</passage 1>") > 0, said);
+        verify(Passages.request("which locker is mine", f.passages, "fr").startsWith("Someone has a question about a file. These passages come from it, each under its number.\n\n<text>\n<passage 1>"), "the measured request is as it was");
+    }
 }

@@ -197,6 +197,13 @@ Window {
         textEdit.cursorPosition = end;
     }
 
+    // About what is selected, else about the whole memo, which is selected so that the person sees it (docs/specs/jose.md section 7).
+    function askJose(): void {
+        if (textEdit.selectedText === "")
+            textEdit.selectAll();
+        memo.backend.askJose(textEdit.selectedText);
+    }
+
     function paste(): void {
         memo.pastePlain(memo.backend.clipboardText(false));
     }

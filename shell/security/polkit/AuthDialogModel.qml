@@ -3,10 +3,12 @@
 pragma Translator: "AuthDialogModel"
 import QtQuick
 import Grassfield.Ui
+import "../../lib/PlainLine.js" as PlainLine
 
 // State of the authorization dialog over one polkit AuthFlow (Quickshell.Services.Polkit).
 // Non-visual and free of Quickshell imports so tests drive it with a mock flow
-// (tests/security/tst_authdialogmodel.qml). Grassfield.Ui gives it the shared icon name rule (pure JS).
+// (tests/security/tst_authdialogmodel.qml). Grassfield.Ui gives it the shared icon name rule, shell/lib the plain
+// text rule (both pure JS).
 //
 // Never auto-approve: the only call that answers polkit is submit(), and only with a non-empty
 // password typed by the user while polkit asks for a response. Nothing here calls submit() on
@@ -33,8 +35,8 @@ QtObject {
     readonly property var storeRequest: flow ? storeRequestOf(flow.actionId, flow.message) : null
     // The program pkexec runs as root when the action is pkexec's own (it has no French): its path, else "".
     readonly property string execProgram: flow ? execProgramOf(flow.actionId, flow.message) : ""
-    readonly property string message: storeRequest ? storeMessage(storeRequest) : execProgram !== "" ? qsTr("Run “%1” with administrator rights").arg(execProgram)
-        : flow ? plainLine(flow.message, maxMessageLength) : ""
+    readonly property string message: storeRequest ? storeMessage(storeRequest) : execProgram !== "" ? qsTr("Run “%1” with administrator rights").arg(PlainLine.inQuotes(execProgram))
+        : !flow ? "" : flow.actionId === execActionId ? PlainLine.pathLine(String(flow.message ?? ""), maxMessageLength) : plainLine(flow.message, maxMessageLength)
     readonly property string actionId: flow ? plainLine(flow.actionId, maxDetailLength) : ""
     // The program polkit will run, when the request names it in a form this sheet reads (Grassfield Store's helper), else "":
     // an identifier, shown under the sheet's Details.
@@ -78,7 +80,7 @@ QtObject {
     // authenticator."): a device is awaited, the password field waits. Only while a message is shown, never for a bare
     // !responseRequired: between two prompts, or before pam_unix's first, a fast typist's first keys must not be dropped (a
     // password typed short is a wrong one, and pam_faillock counts it).
-    readonly property bool awaitingDevice: !!flow && !responseRequired && !priv.submitted && plainLine(flow.supplementaryMessage, maxDetailLength) !== ""
+    readonly property bool awaitingDevice: !!flow && !responseRequired && !priv.submitted && String(flow.supplementaryMessage ?? "").trim() !== ""
 
     // No device answers a request the user cannot see and answer (ADR-0045 OC-6, security review of e3542510, MAJOR-2; macOS:
     // a request made while locked is shown after the unlock, never answered by the unlock gesture). Quickshell starts PAM the
@@ -144,9 +146,11 @@ QtObject {
             f.cancelAuthenticationRequest();
     }
 
-    // PAM said something and asks nothing (Quickshell keeps the last line until another one comes).
+    // PAM said something and asks nothing (Quickshell keeps the last line until another one comes). What it said is read as it came:
+    // a line of
+    // signs that do not show is a line all the same, and a device may be waiting behind it.
     function pamTalks(f: var): bool {
-        return !!f && f.isResponseRequired !== true && plainLine(f.supplementaryMessage, maxDetailLength) !== "";
+        return !!f && (f.isResponseRequired !== true || f === priv.switched) && String(f.supplementaryMessage ?? "").trim() !== "";
     }
 
     // The user answered the request in the sheet (sent a password or cancelled it) and polkit has not asked again since: a
@@ -269,6 +273,8 @@ QtObject {
         // The request last seen and the replaced ones still watched (refuseReplaced).
         property var seen: null
         property var replaced: []
+        // The request whose account the person changed, until PAM asks again (selectIdentity).
+        property var switched: null
     }
 
     readonly property Private priv: Private {}
@@ -279,18 +285,11 @@ QtObject {
         return plainLine(identity.displayName || identity.string, maxDetailLength);
     }
 
-    // Untrusted text as one plain line: C0/C1 control characters (newlines, tabs, escapes) and
-    // line/paragraph separators become spaces, bidirectional overrides/isolates and marks are
-    // removed (no reordered or spoofed text), whitespace runs collapse, and the result is capped
-    // at maxLength characters with an ellipsis.
+    // Untrusted text as one plain line of at most maxLength characters: the secret sheets' rule (ADR-0035 9-13). No
+    // control, reordering or invisible character is left but a joiner or a selector beside what it changes, and a text made of
+    // empty places is empty.
     function plainLine(text: var, maxLength: int): string {
-        let t = String(text === undefined || text === null ? "" : text);
-        t = t.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ");
-        t = t.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
-        t = t.replace(/\s+/g, " ").trim();
-        if (maxLength > 0 && t.length > maxLength)
-            t = t.slice(0, maxLength - 1).trim() + "\u2026";
-        return t;
+        return PlainLine.flatten(String(text === undefined || text === null ? "" : text), maxLength);
     }
 
     // Grassfield Store's action (ADR-0037 b.1, SD2). Its policy's message ends with $(command_line), which polkitd expands
@@ -338,7 +337,7 @@ QtObject {
         if (actionId !== root.execActionId || typeof message !== "string")
             return "";
         const m = root.execPattern.exec(message);
-        return m ? plainLine(m[1], maxDetailLength) : "";
+        return m ? PlainLine.pathLine(m[1], maxDetailLength) : "";
     }
 
     function submit(password: string): bool {
@@ -364,8 +363,13 @@ QtObject {
     }
 
     function selectIdentity(identity: var): void {
-        if (active && identity && !priv.submitted)
-            flow.selectedIdentity = identity;
+        if (!active || !identity || priv.submitted)
+            return;
+        // PAM starts again for the other account, while the flow still says that a password is asked: what it says is listened to from now on
+        // (pamTalks), until a password is really asked, or sent.
+        if (flow.selectedIdentity !== identity)
+            priv.switched = flow;
+        flow.selectedIdentity = identity;
     }
 
     // `answered` is cleared only for a new request, never when the flow goes (the agent reads it at the end, in whichever order
@@ -383,6 +387,7 @@ QtObject {
         ignoreUnknownSignals: true
 
         function onIsResponseRequiredChanged(): void {
+            root.priv.switched = null;
             if (root.flow && root.flow.isResponseRequired) {
                 root.priv.submitted = false;
                 root.priv.answered = false;

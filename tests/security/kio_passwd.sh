@@ -630,6 +630,15 @@ print(items[0].retrieve_secret_sync(None).get_text() if items and not items[0].g
     say st2 "add sftp://after.example/ u after-pass"
     desc="...and the next store is remembered"
     check wait_until 10 kc_is "sftp-after.example:-1" "" u after-pass
+    local rings=$d/gk/data/keyrings
+    cp "$rings/default" "$d/default.before" 2>/dev/null
+    printf '[keyring]\ndisplay-name=text\n' >"$rings/text.keyring"
+    printf 'text' >"$rings/default"
+    say st2 'add sftp://sign.example/ u a\q-pass'
+    desc="a keyring without a password would change it: not sent there, kept in the session's cache"
+    check wait_until 5 bash -c 'grep -q "a password (sftp) is not remembered: a keyring without a password would change it" "$1"' _ "$d/bridge.log"
+    rm -f "$rings/text.keyring" "$rings/default"
+    [[ -f $d/default.before ]] && cp "$d/default.before" "$rings/default"
   fi
 
   # --- 17 the shell leaves ------------------------------------------------------------------------------------------------

@@ -144,7 +144,7 @@ Scope {
     function worded(how: string, text: string, told: string): void {
         const complete = how === "done" && text !== "";
         root.changed({
-            state: complete || how === "stopped" || how === "long" ? "done" : "failed",
+            state: complete || how === "stopped" || how === "long" && text !== "" ? "done" : "failed",
             text: text !== "" ? root.withWords(text) : root.measured,
             message: told,
             actions: root.further.concat([complete ? {id: "again", text: qsTr("Measure Again")} : {id: "explain", text: qsTr("Try Again")}, {id: "copy", text: qsTr("Copy")}])

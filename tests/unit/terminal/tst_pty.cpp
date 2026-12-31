@@ -5,7 +5,11 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QTemporaryDir>
+#include <atomic>
 #include <cerrno>
+#include <thread>
+#include <memory>
+#include <chrono>
 #include <csignal>
 #include <fcntl.h>
 #include <poll.h>
@@ -167,4 +171,53 @@ TEST(Pty, TheForegroundProgramIsNamed)
     readAll(p, &end);
     EXPECT_TRUE(processName(-1).isEmpty());
     EXPECT_EQ(foregroundGroup(-1), 0);
+}
+
+// ST-A04: whether a path is a folder is asked off the caller's thread and waited for a bounded time. A disk that does not answer
+// (a folder on a server that is gone) is not waited for again while the first question is still out.
+TEST(Pty, AFolderThatDoesNotAnswerIsNotWaitedFor)
+{
+    EXPECT_TRUE(folderAnswers(QStringLiteral("/usr")));
+    EXPECT_TRUE(folderAnswers(QStringLiteral("/usr"))) << "asked again each time";
+    EXPECT_FALSE(folderAnswers(QStringLiteral("/etc/passwd")));
+    EXPECT_FALSE(folderAnswers(QStringLiteral("/no/such/folder")));
+    EXPECT_FALSE(folderAnswers(QString()));
+
+    const auto asked = std::make_shared<std::atomic<int>>(0);
+    const auto answers = std::make_shared<std::atomic<bool>>(false);
+    const auto slow = [asked, answers](const QByteArray &) {
+        ++*asked;
+        while (!*answers)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        return true;
+    };
+    const QString path = QStringLiteral("/a/server/that/is/gone");
+    QElapsedTimer took;
+    took.start();
+    EXPECT_FALSE(folderAnswers(path, 200, slow));
+    EXPECT_GE(took.elapsed(), 150);
+    EXPECT_LT(took.elapsed(), 5000);
+    took.restart();
+    EXPECT_FALSE(folderAnswers(path, 200, slow));
+    EXPECT_FALSE(folderAnswers(path, 200, slow));
+    EXPECT_LT(took.elapsed(), 150) << "the first question is still out: its wait is over";
+    EXPECT_EQ(asked->load(), 1) << "and the disk is not asked a second time meanwhile";
+    // The server answers again: so does the question.
+    *answers = true;
+    bool folder = false;
+    // (for a time, not a number of turns: while the first question is out each turn is over at once, and 200 of them were
+    // when its thread had not woken up yet)
+    for (took.restart(); !folder && took.elapsed() < 5000; std::this_thread::sleep_for(std::chrono::milliseconds(5)))
+        folder = folderAnswers(path, 50, slow);
+    EXPECT_TRUE(folder);
+
+    // Asked without waiting (the folders of the panes to bring back, all at once), then waited for from when it was asked.
+    const QString other = QStringLiteral("/another/server");
+    *answers = false;
+    EXPECT_FALSE(folderAnswers(other, 0, slow));
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    took.restart();
+    EXPECT_FALSE(folderAnswers(other, 200, slow));
+    EXPECT_LT(took.elapsed(), 150);
+    *answers = true;
 }

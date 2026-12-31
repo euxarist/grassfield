@@ -5,7 +5,7 @@
   python3 -I tests/ci/line_heights.py --selftest  the scanner on fixed samples, with negative controls
 
 The line-height scale (typography.captionLineHeight 14, calloutLineHeight 15, bodyLineHeight 17, titleLineHeight 19 and the
-headings' 30, 39 and 51) is the distance between two lines of one size. Qt's default is the font's own line spacing (Inter: 15.7
+headings' 30, 39 and 51) is the distance between two lines of one size. Qt's default is the font's own line spacing (15.7
 at 13 px), so a paragraph that wraps without a line height sets its lines closer than the design system's, and differently in
 every app: the audit counted 159 such texts. A text-like object (Text, ElidedText, Label, or an instance of a component whose root
 is one) whose `wrapMode` is anything but Text.NoWrap must set `lineHeightMode: Text.FixedHeight` and a `lineHeight`. A component

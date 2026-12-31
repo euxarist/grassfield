@@ -34,6 +34,19 @@ ShellRoot {
     property var failures: []
     property int seq: 0
     property int writer: 1000
+    // How many times LockClient.locked changed since the step that counts.
+    property int blinks: 0
+    Connections {
+        target: LockClient
+        function onLockedChanged(): void {
+            root.blinks++;
+        }
+    }
+    Timer {
+        id: rewrite
+        interval: 100
+        onTriggered: root.write("unlocked")
+    }
     property bool beating: false
     property string beatState: "unlocked"
     property bool beatDark: false
@@ -171,7 +184,14 @@ ShellRoot {
                 root.write("unlocked");
                 root.beating = true;
             }],
+        [5000 + LockState.STALE_MS + LockState.HEARTBEAT_MS + 12000, () => {
+                // The file read between the two steps of a write over it (a full runtime folder: LockPublisher).
+                root.blinks = 0;
+                root.writeRaw("");
+                rewrite.start();
+            }],
         [5000 + LockState.STALE_MS + LockState.HEARTBEAT_MS + 13000, () => {
+                root.check("rewritten: an empty file for a tenth of a second never reads locked", !LockClient.locked && root.blinks === 0);
                 root.check("restarted: a new writer's beat reads unlocked", !LockClient.locked && !LockClient.stale);
                 root.beatDark = true;
                 root.beatSheet = true;

@@ -25,7 +25,8 @@ public:
         QByteArray secret;
     };
     QMap<QString, Kept> kept;
-    bool locked = false;
+    bool locked = false, text = false; // `text`: a Vault without a password
+    bool plain() const override { return text; }
     Result next = Result::Ok;
     QStringList log;
     int last = 0;

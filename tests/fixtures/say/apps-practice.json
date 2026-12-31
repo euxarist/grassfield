@@ -1,0 +1,667 @@
+{
+ "about": "Other sentences, to write the request of section 6 of docs/specs/say.md with: never the ones a model is measured on (apps.json).",
+ "pass": 80,
+ "apps": {
+  "en": [
+   {
+    "id": "calendar",
+    "name": "Calendar",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "chrome",
+    "name": "Chrome",
+    "genericName": "Web Browser",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "mail",
+    "name": "Mail",
+    "genericName": "Email Client",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "photos",
+    "name": "Photos",
+    "genericName": "Image Viewer",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "maps",
+    "name": "Maps",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "notes",
+    "name": "Notes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "vlc",
+    "name": "VLC",
+    "genericName": "Media Player",
+    "comment": "",
+    "keywords": []
+   }
+  ],
+  "fr": [
+   {
+    "id": "calendar",
+    "name": "Agenda",
+    "genericName": "Calendrier",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "chrome",
+    "name": "Chrome",
+    "genericName": "Navigateur Web",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "mail",
+    "name": "Courrier",
+    "genericName": "Client de messagerie",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "photos",
+    "name": "Photos",
+    "genericName": "Visionneuse d’images",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "maps",
+    "name": "Cartes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "notes",
+    "name": "Notes",
+    "genericName": "",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "vlc",
+    "name": "VLC",
+    "genericName": "Lecteur multimédia",
+    "comment": "",
+    "keywords": []
+   }
+  ]
+ },
+ "sentences": [
+  {
+   "lang": "en",
+   "say": "note that the plumber comes on Tuesday",
+   "steps": [
+    "memo the plumber comes on Tuesday"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "memo: gate code 7731",
+   "steps": [
+    "memo gate code 7731"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "jot this down, buy two bags of rice",
+   "steps": [
+    "memo buy two bags of rice"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "take a note, the meeting moved to room 4",
+   "steps": [
+    "memo the meeting moved to room 4"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Remember that Paul prefers tea",
+   "steps": [
+    "memo Paul prefers tea"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "new note saying return the library books",
+   "steps": [
+    "memo return the library books"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "where did my download go, show the folder",
+   "steps": [
+    "folder downloads"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "show the pictures folder",
+   "steps": [
+    "folder pictures"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "open my documents",
+   "steps": [
+    "folder documents"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "go to the desktop folder",
+   "steps": [
+    "folder desktop"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "open the bin",
+   "steps": [
+    "folder trash"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "my home folder please",
+   "steps": [
+    "folder home"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "I want to screenshot a window",
+   "steps": [
+    "capture window"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "screenshot",
+   "steps": [
+    "capture screen"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "film my screen",
+   "steps": [
+    "capture record"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "what I want is a shot of part of the screen",
+   "steps": [
+    "capture area"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "let me scribble on the screen",
+   "steps": [
+    "capture draw"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "get me the hex of that blue on screen",
+   "steps": [
+    "capture color"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "measure how wide this button is on the screen",
+   "steps": [
+    "capture ruler"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "dark mode and show my downloads",
+   "steps": [
+    "appearance dark",
+    "folder downloads"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "mute, then record the screen",
+   "steps": [
+    "mute on",
+    "capture record"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "write down oat flour, sugar and turn the volume to 20",
+   "steps": [
+    "memo oat flour, sugar",
+    "volume 20"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "remind me tomorrow at 9 to call Awa",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "empty the trash",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "delete my last note",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "find the invoice from March",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "screenshot this and mail it to Bob",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "rename the holiday folder",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "open the folder called Taxes",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "what did I write about the plumber?",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "open Maps",
+   "steps": [
+    "open maps"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "put Mail on the left",
+   "steps": [
+    "place left mail"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "note que le vaccin du chien est en mars",
+   "steps": [
+    "memo le vaccin du chien est en mars"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "prends note : racheter des piles AA",
+   "steps": [
+    "memo racheter des piles AA"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "mémo pain, beurre, œufs",
+   "steps": [
+    "memo pain, beurre, œufs"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "n'oublie pas que Lina est allergique aux noix",
+   "steps": [
+    "memo Lina est allergique aux noix"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "j'aimerais noter : rendre les clés à Marc",
+   "steps": [
+    "memo rendre les clés à Marc"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "ajoute une note avec le wifi du bureau s'appelle Baobab",
+   "steps": [
+    "memo le wifi du bureau s'appelle Baobab"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "montre mes téléchargements",
+   "steps": [
+    "folder downloads"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "ouvre le dossier images",
+   "steps": [
+    "folder pictures"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "je veux voir mes documents",
+   "steps": [
+    "folder documents"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "va dans mon dossier personnel",
+   "steps": [
+    "folder home"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "affiche la corbeille",
+   "steps": [
+    "folder trash"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "le dossier vidéos stp",
+   "steps": [
+    "folder videos"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "capture d'écran",
+   "steps": [
+    "capture screen"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "fais une capture de la fenêtre",
+   "steps": [
+    "capture window"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "capture une zone de l'écran",
+   "steps": [
+    "capture area"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "enregistre mon écran en vidéo",
+   "steps": [
+    "capture record"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "je veux annoter l'écran pendant que je présente",
+   "steps": [
+    "capture draw"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "quelle distance en pixels, sors la règle",
+   "steps": [
+    "capture ruler"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "pipette pour prendre une couleur à l'écran",
+   "steps": [
+    "capture color"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "mode sombre et ouvre mes images",
+   "steps": [
+    "appearance dark",
+    "folder pictures"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "coupe les notifications puis filme l'écran",
+   "steps": [
+    "calm on",
+    "capture record"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "note payer le loyer et mets le son à 30",
+   "steps": [
+    "memo payer le loyer",
+    "volume 30"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "rappelle-moi à 18 h d'appeler maman",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "vide la corbeille",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "supprime ce fichier",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "cherche mon CV dans les documents",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "fais une capture et envoie-la à Julie",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "relis-moi ma dernière note",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "crée un dossier Vacances",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "il y a quoi dans mes téléchargements ?",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "ouvre Agenda",
+   "steps": [
+    "open calendar"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "mets Courrier à droite",
+   "steps": [
+    "place right mail"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "keep this for later: boots size 41, brown",
+   "steps": [
+    "memo boots size 41, brown"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "note: lock the door at night",
+   "steps": [
+    "memo lock the door at night"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "write this down, open the window in the bathroom",
+   "steps": [
+    "memo open the window in the bathroom"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "where's the eyedropper, I need a color",
+   "steps": [
+    "capture color"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "I want to circle something for them to see",
+   "steps": [
+    "capture draw"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "how many pixels wide is this banner",
+   "steps": [
+    "capture ruler"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "record what I do on the screen",
+   "steps": [
+    "capture record"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "bring my documents up on the screen and Mail to the right",
+   "steps": [
+    "folder documents",
+    "place right mail"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "show the Holidays folder",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "go to the Work folder",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "retiens ça : casier 12, code 4090",
+   "steps": [
+    "memo casier 12, code 4090"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "note : baisser le chauffage avant de partir",
+   "steps": [
+    "memo baisser le chauffage avant de partir"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "je voudrais la couleur exacte de ce vert",
+   "steps": [
+    "capture color"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "mesure la largeur de cette image à l'écran",
+   "steps": [
+    "capture ruler"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "je veux dessiner sur l'écran",
+   "steps": [
+    "capture draw"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "filme ce que je fais",
+   "steps": [
+    "capture record"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "mets mes images à l'écran et Chrome à gauche",
+   "steps": [
+    "folder pictures",
+    "place left chrome"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "ouvre le dossier Travail",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "le dossier Factures s'il te plaît",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "coupe le son et prends une photo de l'écran",
+   "steps": [
+    "mute on",
+    "capture screen"
+   ]
+  }
+ ]
+}

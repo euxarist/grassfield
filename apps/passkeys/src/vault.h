@@ -1,8 +1,8 @@
 // The passkeys in the Vault, the session's Secret Service (docs/specs/passkeys.md; ADR-0117), under the schema org.grassfield.Passkey.
 //
 // An item's attributes, which a Secret Service shows even while it is locked, only find it: the site, the credential and the account's number,
-// the last two in base64url. The private key and the names are in the secret: the key alone on the first line (PKCS #8, base64url),
-// then one line of JSON.
+// the last two in base64url. The private key and the names are in the secret, on one line: the key (PKCS #8, base64url), a point, then JSON in
+// base64url. Before 1.0.0-rc22 it was two lines, the key and the JSON as it is, which a Vault without a password does not give back.
 //
 // Every call answers later, on this thread's main context. None is ever cancelled: one may hold the Vault's unlock prompt, which a cancel would
 // close under the person's hands (bridges/prompter, KioServer). A caller that no longer waits drops the answer. One that waits for a prompt gets
@@ -44,6 +44,10 @@ void write(const Item &item, std::function<void(bool)> done);
 void remove(const Bytes &credential, std::function<void(bool)> done);
 // `gone` each time the Secret Service leaves the bus, for as long as this process runs.
 void watch(std::function<void()> gone);
+
+// Before the Vault is asked anything: in the keyrings of `folder` that have no password, the passkeys of before 1.0.0-rc22 are put on one line, so that gnome-keyring
+// reads these files again, at its next start if it has refused them in this one. Nothing else of a file changes. How many passkeys it was.
+int mend(const QString &folder);
 
 // The text of a secret, and back; for the unit tests too. Each makes one copy of the key, the one it gives: whoever holds it wipes it.
 QByteArray pack(const Item &item);

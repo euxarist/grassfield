@@ -125,6 +125,16 @@ _no_hidden() {
   echo "PKGBUILD: hidden paths refused in $1: $found" >&2
   return 1
 }
+# _only_symbols <dir>: fails, naming them, when <dir> is a link or holds anything but directories and plain .svg files (a link, a QML or
+# script file).
+_only_symbols() {
+  local found
+  [[ -d $1 && ! -L $1 ]] || { echo "PKGBUILD: not a folder, refused in $1" >&2; return 1; }
+  found=$(find "$1" -mindepth 1 ! -type d ! \( -type f -name '*.svg' \) -print | head -n 5)
+  [[ -z $found ]] && return 0
+  echo "PKGBUILD: not a symbol, refused in $1: $found" >&2
+  return 1
+}
 
 prepare() {
   local repo
@@ -405,7 +415,7 @@ package_grassfield-desktop() {
   conflicts+=("grassfield-compositor<$pkgver-$pkgrel" "grassfield-store<$pkgver-$pkgrel" "grassfield-login-themes<$pkgver-$pkgrel")
   # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg and ui/Grassfield/Ui/mark/grassfield-mark-hills*.svg:
   # the owner's mark, which may be redistributed unmodified with Grassfield, owner decision Q-156: LicenseRef-Grassfield-logo); Unicode-derived grapheme tables Unicode-3.0; the
-  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).
+  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); Grassfield's typefaces OFL-1.1 (ADR-0121).
   license=(MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo)
   optdepends=(
     'grassfield-compositor: Grassfield titlebars and window controls, minimize, global menu protocol'
@@ -416,6 +426,8 @@ package_grassfield-desktop() {
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
     'hyprsunset: Night Light (grassfield-nightshift)'
     'orca: the screen reader (Settings > Accessibility)'
+    'speech-dispatcher: the answers of José read aloud (Settings > Search), with a voice such as espeak-ng'
+    'espeak-ng: a voice for speech-dispatcher, in French, in English and in many other languages'
     'squeekboard: the keyboard on the screen (Settings > Accessibility > Keyboard)'
     'dnsmasq: sharing the connection by Wi-Fi (Settings > Sharing)'
     'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'
@@ -427,7 +439,8 @@ package_grassfield-desktop() {
     'kdeconnect: Grassfield Connect, with phones, tablets and other computers (Settings > Connect installs it when it is turned on, ADR-0103)'
     'linux-omarchy-v4l2loopback: a phone as a camera that every app sees, with the kernel linux-omarchy (ADR-0119)'
     'v4l2loopback-dkms: the same with another kernel, with its headers'
-    'qrencode: the code that a phone reads to become a camera; without it, an address to type (an Omarchy base package)'
+    'qrencode: the code that a phone reads to become a camera, and the one of a setup key in Passwords; without it, an address or a key to type (an Omarchy base package)'
+    'zbar: reads QR codes in Preview, Capture Text and Passwords (an Omarchy base package)'
     'usbmuxd: the phones that speak AFC among the places of Files (ADR-0090; Android phones need nothing)'
     'libreoffice-fresh: the pages of office documents in Glance, made in a sandbox (libreoffice-still works too, ADR-0085)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
@@ -454,13 +467,17 @@ package_grassfield-desktop() {
   # The package must be the source apart from its import lines (a change only the package carries would escape every source test).
   python3 -I "$root/scripts/dev/migrate-qs-imports.py" --verify --src "$root/shell" "$pkgdir/usr/share/grassfield/shell" || return 1
 
-  # Design system as a regular QML module; icons copied into the module (repo symlink resolved).
+  # Design system as a regular QML module; icons copied into the module (repo symlink resolved), with the drawings for 16 and 20 px.
   install -d "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui"
   cp -a --no-preserve=ownership "$root/ui/Grassfield/Ui/." "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/"
-  _no_hidden "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui" || return 1
   rm -f "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
-  install -d "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
-  install -m644 "$root"/branding/icons/symbolic/*.svg "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons/"
+  cp -a --no-preserve=ownership "$root/branding/icons/symbolic" "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
+  # After the symbols, so that nothing but a symbol comes with them (the lock and the login screen import this module).
+  _only_symbols "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons" || return 1
+  _no_hidden "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui" || return 1
+  # The typefaces are installed for every program (ADR-0121), so the module does not carry them a second time.
+  rm -r "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/fonts"
+  install -Dm644 -t "$pkgdir/usr/share/fonts/grassfield" "$root"/ui/Grassfield/Ui/fonts/*.ttf
   # The Qt Quick Controls style "Grassfield" (module Grassfield, next to Grassfield.Ui): selected by Grassfield's own apps only.
   install -m644 "$root/ui/Grassfield/qmldir" "$root"/ui/Grassfield/*.qml "$pkgdir/usr/lib/qt6/qml/Grassfield/"
   # Both trees compiled beside their sources (ADR-0056 amendment 3): the first login after an update, and the login screen at every
@@ -606,7 +623,8 @@ package_grassfield-desktop() {
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
-  for unit in crash-watch battery-watch migrate-notify automount server-documents secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch login-language shell-watchdog; do
+  # (helper-failed: the unit that tells when one of the helpers stopped for good, stability audit ST-L09)
+  for unit in crash-watch battery-watch migrate-notify automount helper-failed server-documents secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch login-language shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.

@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 # A stand-in for the person's agent, copied under its name, "claude" or "codex" (tests/shell/ask_agent.sh, search_ask_service.sh). It does what the file
-# "says-<name>" beside it holds ({"told": what it answers about itself, by its arguments, "events", "wait", "code"}, and "by": the same for one question),
+# "says-<name>" beside it holds ({"told": what it answers about itself, by its arguments, "events", "wait", "code"}, and "by": the same for one question, or "SAY" for a request for actions),
 # and writes what it got: its name, its arguments, its environment, its folder and its standard input.
 import json
 import os
@@ -14,7 +14,8 @@ got = {"name": name, "args": sys.argv[1:], "env": dict(os.environ), "cwd": os.ge
 told = says["told"].get(" ".join(sys.argv[1:][-2:]))
 if told is None:
     got["text"] = sys.stdin.read()
-    says.update(says.get("by", {}).get(got["text"].strip(), {}))
+    asked = got["text"].strip()
+    says.update(says.get("by", {}).get("SAY" if "\n\nThe request: " in asked and "JSON object alone" in asked else asked, {}))
 with open(os.path.join(here, "got"), "a", encoding="utf-8") as f:
     f.write(json.dumps(got) + "\n")
 if told is not None:

@@ -127,6 +127,7 @@ Item {
 
         // Double click toggles between Zoom to Fit and Actual Size.
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.LeftButton
             enabled: root.doubleTapZoom
             onDoubleTapped: root.toggleActualSize()

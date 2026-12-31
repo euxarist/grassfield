@@ -181,7 +181,11 @@ local function terminal_aware(mods, key, terminal_mods)
   end
 end
 bind("SUPER + C", "Copy", terminal_aware("CTRL", "C", "CTRL SHIFT"))
-bind("SUPER + V", "Paste", terminal_aware("CTRL", "V", "CTRL SHIFT"))
+local paste = terminal_aware("CTRL", "V", "CTRL SHIFT")
+bind("SUPER + V", "Paste", paste)
+-- Omarchy's commands paste by this name (`hyprctl dispatch 'o.universal_paste'`: `omarchy-clipboard-paste-text --universal`, which Hex's dictation uses
+-- to write what it heard). Its clipboard.lua, which defines it, is not loaded here. `o` is Omarchy's own table (grassfield/omarchy.lua), nil without it.
+if type(o) == "table" then o.universal_paste = paste end
 bind("SUPER + X", "Cut", terminal_aware("CTRL", "X"))
 bind("SUPER + A", "Select all", terminal_aware("CTRL", "A"))
 -- Undo and Redo repeat while the keys are held.

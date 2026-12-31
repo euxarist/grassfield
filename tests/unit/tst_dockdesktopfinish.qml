@@ -69,8 +69,24 @@ TestCase {
             const block = dock.slice(at, dock.indexOf("}", at));
             verify(block.indexOf("Easing.BezierSpline") > 0 && block.indexOf("Easing.OutQuad") < 0, id + " on a role's curve");
         }
-        compare(dock.split("Popups.withPointer(true, ").length - 1, 4, "a click, a hold, a secondary click and a secondary click on the separator (dock.md item 30) open as the pointer's");
+        compare(dock.split("Popups.withPointer(true, ").length - 1, 5, "a click, a click whose release was late, a hold, a secondary click and a secondary click on the separator (dock.md item 30) open as the pointer's");
         verify(source("ui/tokens/tokens.json").indexOf('"rimOpacity": {"value": 0.34, "source": "Dock fidelity pass') < 0, "dock.rimOpacity goes");
+    }
+
+    // The menu a late release leaves is closed first; the application comes forward once its surface is gone, and the close does not hand
+    // the focus back to the window that was in front (2026-12-31: the application came forward and the previous one covered it again).
+    function test_aLateClickKeepsTheWindowItBrought() {
+        const dock = source("shell/dock/Dock.qml");
+        const from = dock.indexOf("tileHold.tookBack(");
+        const late = dock.slice(from, dock.indexOf("return;", from));
+        const steps = ["FocusReturn.skip();", "Popups.close();", 'Compositor.runAfterLayer("grassfield-overlay", () => Popups.withPointer(true, () => root.activateItem('];
+        let at = 0;
+        for (const step of steps) {
+            const next = late.indexOf(step, at);
+            verify(next >= at && next > 0, step);
+            at = next;
+        }
+        compare(late.split("activateItem(").length - 1, 1, "and only then");
     }
 
     function test_theBarButtonsOneRing() {

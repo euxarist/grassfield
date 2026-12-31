@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.apps
+import qs.jose
 import qs.notifications
 import qs.overview
 import qs.platform
@@ -107,6 +108,13 @@ ShellRoot {
         check("Notification Center does not open under a password sheet", !Notifications.centerOpen && SessionState.lastRefused === "notification center");
         Popups.open("controlcenter", "", 0, 0, "right", {});
         check("a panel does not open under a password sheet", !Popups.active && SessionState.lastRefused === "popup controlcenter");
+        Jose.press();
+        check("José reads no selection under a password sheet: " + SessionState.lastRefused, !Jose.open && SessionState.lastRefused === "jose key");
+        Jose.release();
+        Jose.askSelected();
+        check("nor for the menu of an app: " + SessionState.lastRefused, !Jose.open && SessionState.lastRefused === "jose selected");
+        Jose.askAbout("/etc/hostname.txt");
+        check("nor a file: " + SessionState.lastRefused, !Jose.open && Jose.given === null && SessionState.lastRefused === "jose about");
         Popups.open("system", "", 0, 0, "below", {});
         check("the Grassfield menu, which locks the session, does", Popups.active && Popups.kind === "system");
         Popups.closeNow();
@@ -255,6 +263,13 @@ ShellRoot {
         // ADR-0045 OC-3: Ctrl+Super+Space (IPC emoji toggle) asks Hyprland nothing and opens nothing.
         Emoji.toggle();
         check("locked: Emoji.toggle stays closed and places nothing", !Popups.active && !Emoji.placing);
+        // ADR-0123 D-5: Super+Shift+Space (IPC jose press, toggle) reads no selected text, opens no microphone and shows nothing.
+        Jose.press();
+        Jose.toggle();
+        Jose.askSelected();
+        Jose.askAbout("/etc/hostname.txt");
+        check("locked: José stays closed, without the selected text and without the voice", !Popups.active && !Jose.open && Jose.given === null && Jose.offered === null && Jose.voice.phase === "");
+        Jose.release();
         // Tiling step 3 (integrator review of 4ead6fb): the plugin's tile-hover event and Super+Ctrl+L go through here.
         TilingHover.show({address: "1", state: "open", light: {x: 0, y: 0, w: 14, h: 14}, tileable: true});
         TilingHover.show({address: "1", state: "enter", light: {x: 0, y: 0, w: 14, h: 14}, tileable: true});

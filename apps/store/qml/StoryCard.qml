@@ -37,7 +37,7 @@ FocusScope {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeCardEyebrowSize
         font.weight: Tokens.storeEyebrowWeight
-        font.letterSpacing: Appearance.tracking(Tokens.storeCardEyebrowSize)
+        font.variableAxes: Appearance.axes(Tokens.storeCardEyebrowSize)
     }
 
     ElidedText {
@@ -53,10 +53,10 @@ FocusScope {
         lineHeightMode: Text.FixedHeight
         lineHeight: Tokens.storeCardTitleLineHeight
         color: Appearance.colors.text
-        font.family: Appearance.fontFamilyFor(Tokens.storeCardTitleSize)
+        font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeCardTitleSize
         font.weight: Tokens.storeCardTitleWeight
-        font.letterSpacing: Appearance.trackingFor(Tokens.storeCardTitleSize)
+        font.variableAxes: Appearance.axes(Tokens.storeCardTitleSize)
     }
 
     ElidedText {
@@ -74,7 +74,7 @@ FocusScope {
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeCardBodySize
-        font.letterSpacing: Appearance.tracking(Tokens.storeCardBodySize)
+        font.variableAxes: Appearance.axes(Tokens.storeCardBodySize)
     }
 
     Rectangle {
@@ -101,6 +101,7 @@ FocusScope {
     }
 
     TapHandler {
+        longPressThreshold: 0
         onTapped: root.opened(root.app.id)
     }
 }

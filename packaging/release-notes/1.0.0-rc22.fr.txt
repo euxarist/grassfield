@@ -1,0 +1,12 @@
+José, l’IA du système, est dans la barre des menus : il répond et il agit.
+Mots de passe donne aussi les codes à six chiffres que demandent les sites.
+Grassfield a sa propre police, Grassfield Sans, et ses propres symboles.
+Après un plantage, la session dit ce qui s’est passé et laisse une issue.
+Demandez à José depuis Fichiers, Terminal, Mémos ou un texte sélectionné.
+Reprenez vos codes de Google Authenticator, d’une image de QR code ou d’une clé.
+Maintenez Super+Maj+Espace pour parler à José ; rien ne part avant Retour.
+Ce que José cherche dans vos mémos et vos messages reste sur cet ordinateur.
+Mots de passe entre vos appareils : le plus récent reste, dans plus de cas.
+Un import dit quels mots de passe et quels codes il laisse hors du Coffre.
+Un dossier réseau qui ne répond plus ne bloque plus Fichiers.
+Quitter une app qui a plusieurs fenêtres demande d’abord confirmation.

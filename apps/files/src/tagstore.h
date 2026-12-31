@@ -40,6 +40,10 @@ class Cache
 public:
     explicit Cache(qint64 ttlMs = 3000, int maxEntries = 8192);
     const Info &info(const QString &path);
+    // What is kept of an item that is not on a local disk, for the same time and without asking the disk (null when nothing is), and
+    // what a worker found of it (stability audit ST-F02: the reads of info() held the windows on a share that stopped answering).
+    const Info *kept(const QString &path) const;
+    void keep(const QString &path, const Info &info);
     void invalidate(const QString &path);
     void clear();
 

@@ -4,7 +4,7 @@ import Grassfield.Ui
 
 // grassfield-portal's print sheet (ADR-0035 D-7, steps 6a and 6b; docs/specs/system-dialogs.md section 7, PR1-PR6; owner
 // decisions Q-32 and Q-35; UI audit 2026-12-09, section 10.4): an application's Print… (xdg-desktop-portal's PreparePrint, or
-// Print with the document) on its window, in Grassfield's own form: the title in the window title style (Inter, never Fraunces:
+// Print with the document) on its window, in Grassfield's own form: the title in the window title style (never a heading role:
 // docs/design-system.md sections 5 and 12.10), then the settings as grouped rows, the form of Settings' groups (a caption over
 // rows on the group fill, the control at the row's end):
 // - Printer: CUPS's printers (the default first, then Add a printer…, which opens Settings > Printers), a Spinner while they are
@@ -696,7 +696,7 @@ Window {
                 spacing: Tokens.spacingLg
                 enabled: !sheetItem.keysHeld
 
-                // The sheet's title in the window title style (Inter 15/600; Fraunces is never used on a sheet).
+                // The sheet's title in the window title style (15/600; a heading role is never used on a sheet).
                 ElidedText {
                     width: parent.width
                     textFormat: Text.PlainText

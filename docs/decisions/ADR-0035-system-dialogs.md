@@ -3730,3 +3730,38 @@ that asks for a password has the keyboard.
 `grassfield-portal` quits 5 min after its last request instead of 60 s. A panel from a process that has gone costs 0.33 to 0.49 s of processor on the test
 bench, 0.09 s from one that is there; on a laptop in Low Power Mode that is one to one and a half seconds between "Attach a file" and the panel, for
 each file of a letter. It holds 140 to 160 MB in the meantime (shared libraries included) and does nothing.
+
+## Amendment 2026-12-31: nothing invisible in a prompt, and a title that is never cut (9-13, 9-18)
+
+**What was found.** Two readings of the prompts. Some characters that draw nothing still passed 9-13's rule: the Hangul fillers and the braille blank
+(a name made of them is an empty place in the sentence that says who asks), the variation selectors, the Khmer, shorthand and musical controls, the rest
+of the tag characters' block, and the private use characters that an installed font draws as nothing (Adwaita Mono's U+F89D and U+F89E). The authorization
+sheet had a shorter list of its own, which let every zero-width character through. And a sheet's title, capped at two lines (three for a network), lost its
+end, the words that say what is asked: "Un programme non identifié demande un nouveau mot de passe" at the normal text size, and most titles with a name at 1.3.
+
+**Decision.**
+- *One rule, everywhere.* Every character of Unicode's Default_Ignorable_Code_Point is removed, with the annotation marks and the noncharacters. Those
+  drawn as an empty place (the Hangul fillers, the braille blank, two Egyptian blanks, the two Gondi signs that only join letters) are a space, so a name made of them is an empty name. A private use
+  character is shown as U+FFFD: its drawing is the font's own. The characters were drawn one by one with the fonts of the test container, which is how the
+  blanks were found. The shell has the rule once, in `shell/lib/PlainLine.js`, for the secret sheets and the authorization sheet.
+- *What stays where it does something*: a joiner between two signs, or between two letters of a script that needs it (B-19), and U+FE0E or U+FE0F right after
+  the sign it changes. Between Latin letters a joiner draws nothing: it goes. The shell removed the joiners that the bridge kept, which broke Persian
+  words and emoji; it keeps them now.
+- *A sheet's title is shown whole*, on as many lines as it takes. The name in it is cut, with an ellipsis, past two of the sheet's lines as it is drawn.
+  Options: more lines for all, which a long name fills; a count of characters, which bounds nothing (U+FDFD is as wide as ten letters: forty of them made
+  a sheet higher than the screen); the drawn width. A network's name, 32 bytes, fits unless its letters are all wide; a device's address is under the title; an
+  app's whole name introduces its text when it sends one.
+- *A name in quotation marks stays between them*: its own, of any language, the signs drawn like them and several apostrophes in a row are drawn as one apostrophe (`PlainLine.inQuotes`), in a title, in "Asked by the
+  app" and in the program that pkexec runs.
+- *A path is the path of one file*: in the authorization sheet, a sign of the program's path that the rule removes, or reads as a space, shows as U+FFFD
+  (`PlainLine.pathLine`), so the line never is the path of another file.
+- *Another account chosen while a password is asked*: PAM starts again, so what it says counts from then on, as when nothing is asked.
+- *What PAM said is read as it came* to know whether a device is awaited: only its drawing is made plain.
+- *A tall sheet* is raised by less than `panel.dialogRaise` when its top would leave the screen; one taller than the screen keeps its bottom there, where the buttons are.
+  On a screen of fewer than forty lines of text, a program's description has two lines and not six.
+
+**Consequences.** Some text is drawn in its plain form in a prompt, never as another word: an ideographic variant (U+E0100 and after), a Mongolian letter
+with a free variation selector or the vowel separator, a Korean syllable of the old script written with a filler, and "©", "™", "ℹ", "‼" and a keycap, which
+lose their emoji colour. In the authorization sheet too now, as before in the others: a joiner at the end of a word (older Malayalam and Bengali spellings, a
+half letter shown alone), those of Adlam, and the flags made of tags (England's is a black flag). `tests/security/plain_text_rule.sh` holds the tables of the
+bridge and of the shell equal over all of Unicode.

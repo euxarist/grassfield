@@ -129,7 +129,9 @@ secrets, Bluetooth pairing; ADR-0010, ADR-0035). The rule: only those, nothing e
 
 A pull request that touches `shell/security/`, the prompter, the update helper, the polkit policy and rules in `packaging/pacman/`,
 the install script (`packaging/install/`) or package signing is flagged in its description and gets a second, dedicated review by
-a maintainer before merge. Expect more questions and slower merges there; that is the point. Their tests are in `tests/security/`.
+a maintainer before merge. So does one that touches the typeface or the symbols (`ui/Grassfield/Ui/fonts/`, `branding/type/`,
+`branding/glyphs/`, `branding/icons/symbolic/`): the lock and the password prompts draw them, and a letter drawn as another would deceive there.
+Expect more questions and slower merges there; that is the point. Their tests are in `tests/security/`.
 
 ## Pull requests
 

@@ -14,7 +14,9 @@ mode = sys.argv[3]
 
 
 def action(text, lang):
-    parts = text.split(" ")
+    parts = ["memo", text[5:]] if text.startswith("memo ") else text.split(" ")
+    if parts[0] == "memo":
+        return {"action": "memo", "value": parts[1]}
     names = {a["id"]: a["name"] for a in data["apps"][lang]}
     value = names[parts[1]] if parts[0] == "open" else int(parts[1]) if parts[1].isdigit() else parts[1]
     if parts[0] in ("calm", "nightlight"):  # the model's own words for these two (Say.js, MEANS)

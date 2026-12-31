@@ -605,6 +605,7 @@ FocusScope {
         }
 
         TapHandler {
+            longPressThreshold: 0
             onTapped: strip.stepped()
         }
 

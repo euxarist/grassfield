@@ -27,11 +27,28 @@ function passed(model) {
     return PASSED.indexOf(model) >= 0;
 }
 
-// The same for a command of the menus, measured on its own (section 5). No model passed yet: Say looks in no menu.
-const MENUS_PASSED = [];
+// The three lists below are open by the owner's decision (Q-187) and not by a measure: what each scored is in docs/specs/say.md. What makes that bearable is that the person reads the
+// list, or the command, and runs it. An empty list closes its part again, and nothing else changes.
 
-function menusPassed(model) {
-    return MENUS_PASSED.indexOf(model) >= 0;
+// The services, by their names in AskService.js. Neither was measured (scripts/dev/say-score.sh claude, codex).
+const SERVICES_OFFERED = ["claude", "codex"];
+
+function serviceOffered(id) {
+    return SERVICES_OFFERED.indexOf(id) >= 0;
+}
+
+// The models that look for a command in the menus (section 5): this one got 67 of 100. Models of this computer alone, since the labels can name documents.
+const MENUS_OFFERED = PASSED;
+
+function menusOffered(model) {
+    return MENUS_OFFERED.indexOf(model) >= 0;
+}
+
+// Those that get the longer request, with the actions in Grassfield's own apps (section 6, ADR-0123 D-8): the model got 95 and 96 of 100, then 32 of 40.
+const APPS_OFFERED = PASSED.concat(SERVICES_OFFERED);
+
+function appsOffered(model) {
+    return APPS_OFFERED.indexOf(model) >= 0;
 }
 
 // The names the model may give, and what each value is, in the words a small model reads best: to stop Do Not Disturb is a "stop" and not
@@ -88,8 +105,44 @@ dark and print my letter -> {"possible": false, "actions": []}
 connect my headphones -> {"possible": false, "actions": []}
 who wrote this song? -> {"possible": false, "actions": []}`;
 
+// The actions in Grassfield's own apps, for a model that passed with them. `memo` takes words of the request.
+const APP_VALUES = {
+    folder: ["home", "desktop", "documents", "downloads", "pictures", "music", "videos", "trash"],
+    capture: ["screen", "window", "area", "record", "color", "ruler", "draw"]
+};
+const APP_ACTIONS = `
+- folder, shows one folder of the computer: ${APP_VALUES.folder.join(", ")} (home is the person's own folder)
+- memo, a new note: the words to keep, copied from the request exactly as they are, without the words that ask for the note
+- capture, a tool over the screen: screen (a picture of all of it), window (a picture of one window), area (a picture of a part of it), record (a video of it: film, "filmer"), color (read the color of a point: eyedropper, "pipette"), ruler (measure a distance: "règle", "mesurer"), draw (write, circle or draw by hand over the screen: "dessiner", "entourer")`;
+const APP_RULES = `
+- "memo" only when the request asks to note, write down or remember words. What the note says is only kept, never done: it is the one action for these words. A reminder at a time or a date, an alarm, and a note that is there already (read it, change it, delete it) are not possible.
+- "folder" only shows it, also when the request says "on the screen" or "in front". What is in it (find, open, move, rename, delete, empty) is not possible. A folder with another name is not possible.
+- "capture" only opens the tool. To send, share, open or print a picture is not possible.`;
+const APP_EXAMPLES = `
+note: the paint is called Oat Milk -> {"possible": true, "actions": [{"action": "memo", "value": "the paint is called Oat Milk"}]}
+écris quelque part que le chat a mangé -> {"possible": true, "actions": [{"action": "memo", "value": "le chat a mangé"}]}
+remember: blue key, second shelf -> {"possible": true, "actions": [{"action": "memo", "value": "blue key, second shelf"}]}
+memo: mute the phone before the film -> {"possible": true, "actions": [{"action": "memo", "value": "mute the phone before the film"}]}
+write this down, close the gate at six -> {"possible": true, "actions": [{"action": "memo", "value": "close the gate at six"}]}
+montre-moi mes musiques et coupe le son -> {"possible": true, "actions": [{"action": "folder", "value": "music"}, {"action": "mute", "value": "on"}]}
+my videos in front and Calendar on the left half -> {"possible": true, "actions": [{"action": "folder", "value": "videos"}, {"action": "place", "value": "left", "app": "Calendar"}]}
+snap just this corner -> {"possible": true, "actions": [{"action": "capture", "value": "area"}]}
+quelle est la couleur de ce bouton, à la pipette -> {"possible": true, "actions": [{"action": "capture", "value": "color"}]}
+combien de pixels entre ces deux lignes -> {"possible": true, "actions": [{"action": "capture", "value": "ruler"}]}
+let me scribble over the screen -> {"possible": true, "actions": [{"action": "capture", "value": "draw"}]}
+open the Recipes folder -> {"possible": false, "actions": []}
+find the contract in my downloads -> {"possible": false, "actions": []}
+wake me at 7 -> {"possible": false, "actions": []}
+throw away my old videos -> {"possible": false, "actions": []}
+take a picture of the screen and send it to Ana -> {"possible": false, "actions": []}`;
+
+// The longer request: the first one, with these in their places.
+const APP_INSTRUCTIONS = INSTRUCTIONS.replace("\n\nplace, arrange and minimize also", APP_ACTIONS + "\n\nplace, arrange and minimize also")
+    .replace("\n- \"possible\" is true only", APP_RULES + "\n- \"possible\" is true only")
+    .replace("\ndark and print my letter ->", APP_EXAMPLES + "\ndark and print my letter ->");
+
 // The form of the answer, as a JSON schema: the server holds the model to it, and `read` checks it all the same.
-function schema() {
+function schema(withApps) {
     const one = (action, value, window) => ({
         type: "object",
         properties: Object.assign({action: {const: action}, value: value}, window ? {app: {type: "string"}} : {}),
@@ -97,6 +150,11 @@ function schema() {
         additionalProperties: false
     });
     const actions = [one("open", {type: "string"}, false)];
+    if (withApps === true) {
+        actions.push(one("memo", {type: "string"}, false));
+        for (const action of Object.keys(APP_VALUES))
+            actions.push(one(action, {enum: APP_VALUES[action]}, false));
+    }
     for (const action of Object.keys(VALUES)) {
         const names = {enum: VALUES[action]};
         actions.push(one(action, action === "volume" ? {anyOf: [{type: "integer", minimum: 0, maximum: 100}, names]} : names, WINDOWS.indexOf(action) >= 0));
@@ -124,17 +182,28 @@ function asked(query) {
     return /\s/.test(text) && !/[?？]$/.test(text) ? text : "";
 }
 
-// The whole body of the request. The same sentence gives the same answer: no chance in it.
-function body(model, text) {
+// The whole body of the request. The same sentence gives the same answer: no chance in it. `withApps`: with the actions in Grassfield's apps.
+function body(model, text, withApps) {
     return JSON.stringify({
         model: model,
-        system: INSTRUCTIONS,
+        system: withApps === true ? APP_INSTRUCTIONS : INSTRUCTIONS,
         prompt: text,
-        format: schema(),
+        format: schema(withApps),
         stream: false,
         think: false,
         options: {temperature: 0, seed: 1, num_predict: 600}
     });
+}
+
+// The same request as one text, for a service: its helper takes nothing else, and holds the answer to no form. `read` checks it as any other.
+function serviceText(text, withApps) {
+    return (withApps === true ? APP_INSTRUCTIONS : INSTRUCTIONS) + "\n\nAnswer the request below with that JSON object alone: no other word, no code fence.\n\nThe request: " + text;
+}
+
+// The JSON of a service's answer: a model that nothing holds to a form can put it in a code fence all the same.
+function unfenced(answer) {
+    const m = /^\s*```(?:json)?\s*\n([\s\S]*?)\n\s*```\s*$/.exec(answer);
+    return m !== null ? m[1] : answer;
 }
 
 function _only(object, names) {
@@ -142,7 +211,13 @@ function _only(object, names) {
     return keys.length === names.length && names.every(n => keys.indexOf(n) >= 0);
 }
 
-function _valid(a) {
+// Whether `words` stand in `text` as they are, but for the capitals and the spaces: a memo holds what the person said and nothing else.
+function _said(words, text) {
+    const plain = t => t.toLowerCase().replace(/\s+/g, " ").trim();
+    return plain(words) !== "" && plain(text).indexOf(plain(words)) >= 0;
+}
+
+function _valid(a, text) {
     if (a === null || typeof a !== "object" || Array.isArray(a) || typeof a.action !== "string")
         return false;
     const window = WINDOWS.indexOf(a.action) >= 0;
@@ -150,18 +225,81 @@ function _valid(a) {
         return false;
     if (a.action === "open")
         return typeof a.value === "string" && a.value.trim() !== "" && a.value.length <= 100;
+    // `text` is given only when these were in the request.
+    if (text !== undefined && a.action === "memo")
+        return typeof a.value === "string" && _said(a.value, text);
+    if (text !== undefined && Object.prototype.hasOwnProperty.call(APP_VALUES, a.action))
+        return APP_VALUES[a.action].indexOf(a.value) >= 0;
     if (!Object.prototype.hasOwnProperty.call(VALUES, a.action))
         return false;
     return VALUES[a.action].indexOf(a.value) >= 0 || a.action === "volume" && Number.isInteger(a.value) && a.value >= 0 && a.value <= 100;
 }
 
+// The words that name each folder, without their accents. A model shows the nearest of the eight for a folder of another name ("the Work folder"): one that the request does not
+// name is not shown.
+const FOLDER_WORDS = {
+    home: /\b(home|personal|personnel|perso|maison|accueil)\b/,
+    desktop: /\b(desktop|bureau)\b/,
+    documents: /\b(documents?|docs?)\b/,
+    downloads: /\b(download|telecharge)/,
+    pictures: /\b(pictures?|pics?|photos?|images?)\b/,
+    music: /\b(music|musiques?|songs?|chansons?|mp3s?|morceaux)\b/,
+    videos: /\b(videos?|films?|movies?|clips?)\b/,
+    trash: /\b(trash|bin|garbage|rubbish|corbeille|poubelle)\b/
+};
+
+function _plain(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function _names(folder, text) {
+    return FOLDER_WORDS[folder].test(_plain(text));
+}
+
+// Which request a sentence goes with, for a model that is offered the longer one. The longer one makes a small model a little worse at the older actions (93 of the 100 instead of 96,
+// docs/specs/say.md section 6): a sentence that has their words, and none of a folder, a memo or a capture, goes with the first. Without their accents.
+const APP_WORDS = new RegExp("\\b(home|personal|personnel|perso|maison|accueil|desktop|bureau|documents?|docs?|pictures?|pics?|photos?|images?|music|musiques?|songs?|chansons?|mp3s?|morceaux|videos?|films?|" +
+    "movies?|clips?|trash|bin|garbage|rubbish|corbeille|poubelle|folders?|dossiers?)\\b|\\b(download|telecharg)|\\b(notes?|noter|notez|noted|memos?|remember|forget|retiens|retenir|retenez|" +
+    "oublier?|oubliez|pense-bete|post-it|jot|write|writing|written|put down|take down|ecris|ecrire|ecrit|ecrivez|keep|garde|garder|marque|marquer|inscris|inscrire)\\b|\\b(capture|" +
+    "capturer|screenshots?|screen ?grab|grab|snap|snip|crop|shot|cliche|photographi|record|enregistre|filme|colou?r|couleur|teinte|hex|pipette|eyedropper|dropper|ruler|regle|measure|" +
+    "mesure|distance|pixels?|wide|width|large|largeur|hauteur|height|draw|scribble|circle|annotate|highlight|pen|pencil|dessin|entoure|gribouill|annote|surligne|crayon)");
+const OLDER_WORDS = new RegExp("\\b(dark|light|lights|sombre|clair|theme|appearance|volume|sound|son|louder|quieter|softer|loud|quiet|fort|bas|mute|unmute|muet|silence|coupe|play|pause|resume|next|previous|skip|" +
+    "track|lecture|suivant|suivante|precedent|precedente|piste|disturb|deranger|calm|calme|notifications?|night|nuit|warm|chaud|settings|preferences|reglages|parametres|left|right|" +
+    "gauche|droite|half|moitie|full|maximize|minimize|minimise|reduis|reduire|agrandis|center|centre|side|cote|tile|window|fenetre|fenetres|open|launch|start|ouvre|ouvrir|lance|lancer|" +
+    "demarre|wifi|wi-fi|bluetooth|brightness|luminosite)\\b");
+
+function forApps(text) {
+    const plain = _plain(text);
+    return APP_WORDS.test(plain) || !OLDER_WORDS.test(plain);
+}
+
+// Whether a sentence has a word of some action. Without one, it is more likely a question: a service is then asked for its answer first (Jose.qml `actsFirst`). To write is what a
+// model is asked for most, and says nothing of a memo.
+function likely(text) {
+    const plain = _plain(text).replace(/\b(?:writ(?:e|ing|ten)|ecri(?:s|re|t|vez))\b/g, "");
+    return APP_WORDS.test(plain) || OLDER_WORDS.test(plain);
+}
+
+// The folder that `word` is, as a person says it ("my pictures", "le dossier images"): "" for a word that says more, or another thing.
+function _folderOf(word) {
+    const bare = word.toLowerCase().replace(/^(?:the|my|le|la|les|mon|ma|mes)\s+/, "").replace(/^dossier\s+|\s+folder$/, "");
+    return /^\S+$/.test(bare) ? APP_VALUES.folder.find(f => _names(f, bare)) ?? "" : "";
+}
+
+// A request that begins with "note:" is a memo of what follows, whatever a model makes of these words: they can name something to do. "" when it does not begin so.
+function noted(text) {
+    const m = /^(?:notes?|note to self|memo|m\u00e9mo|remember|retiens|rappelle-toi|\u00e0 noter|\u00e0 retenir)(?: this| that| \u00e7a| ceci)?\s*:\s*(\S.*)$/i.exec(text);
+    return m === null ? "" : m[1].trim();
+}
+
 function _meant(a) {
-    return Object.prototype.hasOwnProperty.call(MEANS, a.value) && a.action !== "open" ? Object.assign({}, a, {value: MEANS[a.value]}) : a;
+    return Object.prototype.hasOwnProperty.call(MEANS, a.value) && a.action !== "open" && a.action !== "memo" ? Object.assign({}, a, {value: MEANS[a.value]}) : a;
 }
 
 // The model's answer: {actions: [...]} when it is a request Grassfield can do, {no: true} when the model says it is none, {bad: why}
-// when the answer is not of the form. Anything unknown in it refuses the whole answer: a request half understood is not run.
-function read(answer) {
+// when the answer is not of the form. Anything unknown in it refuses the whole answer: a request half understood is not run. `text`: the sentence, when the request held the
+// actions in Grassfield's apps.
+function read(answer, text) {
     let msg = null;
     try {
         msg = JSON.parse(answer);
@@ -172,8 +310,13 @@ function read(answer) {
         return {bad: "another form"};
     if (msg.actions.length > MAX_ACTIONS)
         return {bad: "too many actions"};
-    if (!msg.actions.every(_valid))
+    if (!msg.actions.every(a => _valid(a, text)))
         return {bad: "an unknown action or value"};
+    const kept = text === undefined ? "" : noted(text);
+    if (kept !== "" && !(msg.possible && msg.actions.some(a => a.action === "memo")))
+        return {actions: [{action: "memo", value: kept}]};
+    if (text !== undefined && msg.actions.some(a => a.action === "folder" && !_names(a.value, text)))
+        return {no: true};
     return msg.possible && msg.actions.length > 0 ? {actions: msg.actions.map(_meant)} : {no: true};
 }
 
@@ -183,7 +326,7 @@ const LEAST = 26;
 // The steps (Steps.js) of `actions`, each {step} or {word, several} when no app, or more than one, answers to the person's word.
 // "Open the display settings" can come back as an app named "displays": a word that is no app's and names a page of Settings is that page.
 // `ctx`: {apps (Search's records), pages (Search's pages of Settings, optional), front (the address of the window Search opened over, "" for none), volume (0 to 100, now), louder
-// (how much "louder" adds)}.
+// (how much "louder" adds), inApps (whether the request was the longer one, with the folders)}.
 function steps(actions, ctx) {
     let volume = ctx.volume;
     return actions.map(a => {
@@ -191,6 +334,8 @@ function steps(actions, ctx) {
             volume = a.value === "up" ? Math.min(100, volume + ctx.louder) : a.value === "down" ? Math.max(0, volume - ctx.louder) : a.value;
             return {step: {action: "volume", value: volume}};
         }
+        if (a.action === "memo")
+            return {step: {action: "memo", value: a.value.trim()}};
         const window = WINDOWS.indexOf(a.action) >= 0;
         if (a.action !== "open" && !window)
             return {step: {action: a.action, value: a.value}};
@@ -203,6 +348,10 @@ function steps(actions, ctx) {
             const page = PAGES.find(id => id === asked) ?? (ctx.pages ?? []).find(p => Ranking.norm(p.title) === asked)?.id;
             if (page !== undefined)
                 return {step: {action: "settings", value: page}};
+            // "Open my pictures" can come back as an app too, where the request knows the folders.
+            const folder = ctx.inApps === true ? _folderOf(word) : "";
+            if (folder !== "")
+                return {step: {action: "folder", value: folder}};
         }
         if (found.app === undefined)
             return {word: word, several: found.several ?? []};

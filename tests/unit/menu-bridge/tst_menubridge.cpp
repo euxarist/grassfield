@@ -1332,6 +1332,52 @@ TEST(Attribution, TheCrashWindowSlides) {
     EXPECT_EQ(reread.crashes(), penalty::kMaxCrashes - 1);
 }
 
+// Stability audit ST-B04: a bridge that gave up stayed so until the next session, although the ledger forgets a crash after an hour.
+// The ledger says for how long the verdict holds, the running bridge serves again after that long, and the person may ask at once.
+TEST(Attribution, ABridgeThatGaveUpServesAgainOnceTheCrashesAged) {
+    Clock       c;
+    QByteArray  data  = previousRun(c, {});
+    PenaltyBook after = book(c);
+    EXPECT_EQ(after.degradedForSec(), 0) << "nothing to wait for before it gave up";
+    const qint64 first = c.now;
+    for (int i = 1; i <= penalty::kMaxCrashes; ++i) {
+        after = book(c);
+        crashOutcome(c, after, data);
+        EXPECT_EQ(after.degradedForSec() > 0, i >= penalty::kMaxCrashes) << i;
+        data = after.serialize({}, kBoot, true);
+        if (i < penalty::kMaxCrashes)
+            c.now += 60;
+    }
+    ASSERT_TRUE(after.degraded());
+    // The same run, later: until the first crash is an hour old, and not one second longer.
+    EXPECT_EQ(after.degradedForSec(), first + penalty::kCrashWindowSec - c.now);
+    EXPECT_LE(after.degradedForSec(), penalty::kCrashWindowSec) << "never longer than the hour after the last crash";
+    c.now = first + penalty::kCrashWindowSec - 1;
+    EXPECT_TRUE(after.degraded());
+    EXPECT_EQ(after.degradedForSec(), 1);
+    c.now += 1;
+    EXPECT_FALSE(after.degraded()) << "the ledger ages while the bridge runs";
+    EXPECT_EQ(after.degradedForSec(), 0);
+    EXPECT_EQ(after.crashes(), penalty::kMaxCrashes - 1);
+    // One more crash while four are still in the hour: it gives up again, until the second one is an hour old.
+    after.recordCrash();
+    EXPECT_TRUE(after.degraded());
+    EXPECT_EQ(after.degradedForSec(), first + 60 + penalty::kCrashWindowSec - c.now);
+    // The person asks to try again: the crashes are forgotten at once, the applications' refusals are not.
+    QString why;
+    after.record(kApp, Offence::Oversized);
+    ASSERT_TRUE(after.refused(kApp, &why));
+    after.forgiveCrashes();
+    EXPECT_FALSE(after.degraded());
+    EXPECT_EQ(after.degradedForSec(), 0);
+    EXPECT_EQ(after.crashes(), 0);
+    EXPECT_TRUE(after.refused(kApp, &why));
+    // And the file of a bridge that was forgiven starts the count again.
+    PenaltyBook reread = book(c);
+    ASSERT_TRUE(reread.load(after.serialize({}, kBoot, false), kBoot, &why, nullptr)) << qPrintable(why);
+    EXPECT_EQ(reread.crashes(), 0);
+}
+
 TEST(Attribution, EveryCrashIsCountedPersistedAndMakesTheBridgeGiveUp) {
     Clock c;
     QByteArray data = previousRun(c, {});

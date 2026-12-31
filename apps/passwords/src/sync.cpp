@@ -1,6 +1,7 @@
 #include "sync.h"
 
 #include "kdbxentries.h"
+#include "vaulttext.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -117,6 +118,7 @@ struct Sync::Run
     int turn = 0;
     int tries = 0;
     SyncPlan::Gone gone = SyncPlan::Gone::Ask;
+    QSet<QString> named; // the entries that the answer is for
     QString path;
     QByteArray password;
     QList<Copy> copies; // beside the file when the run began
@@ -135,6 +137,7 @@ struct Sync::Run
     qint64 newest = 0;
     bool ahead = false; // something in it has a date that is still to come: nothing says how old it is
     QList<Copy> brought; // the copies whose changes are in `file`
+    QHash<QString, qint64> deleted; // what the file says was deleted, as it was read
     QHash<QString, int> tried; // the others that were looked at, and how many times that counts for (0: once)
     bool absorbed = false;
     bool wrote = false;
@@ -271,9 +274,11 @@ void Sync::load()
         QList<Pair> out;
         for (const QJsonValue &one : o.value(key).toArray()) {
             const QJsonArray pair = one.toArray();
-            // (without the date of its item it could be another one's: the two sides meet by their names again)
-            if (pair.size() == 7)
-                out.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool()});
+            // (without the date of its item it could be another one's: the two sides meet by their names again. One that does not say whether a question named it,
+            // from before that was kept, was not named.)
+            if (pair.size() == 7 || pair.size() == 8)
+                out.append({pair.at(0).toString(), pair.at(1).toString(), pair.at(2).toInteger(), pair.at(3).toInteger(), pair.at(4).toInteger(), pair.at(5).toInteger(), pair.at(6).toBool(),
+                            pair.at(7).toBool()});
         }
         return out;
     };
@@ -288,7 +293,7 @@ bool Sync::save() const
     const auto arrayOf = [](const QList<Pair> &all) {
         QJsonArray out;
         for (const Pair &pair : all)
-            out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked});
+            out.append(QJsonArray{pair.uuid, pair.item, pair.itemChanged, pair.entryChanged, pair.itemMade, pair.entryPlaced, pair.asked, pair.named});
         return out;
     };
     QJsonObject tried;
@@ -479,7 +484,7 @@ void Sync::keep(const QString &path, const QByteArray &password, Done done)
         // A Vault that does not hold the file's password is not the one that the pairs are of: it was made again, and its items are others.
         const bool known = result == Result::Ok && !contents.items.isEmpty();
         // The label is what a program that shows keyrings says; "" would be refused.
-        m_vault->add(QStringLiteral("Grassfield Passwords: the file shared between devices"), filePasswordAttributes(), *held, [this, path, known, done](Result result) {
+        m_vault->add(QStringLiteral("Grassfield Passwords: the file shared between devices"), filePasswordAttributes(), grassfield::apps::toVault(*held), [this, path, known, done](Result result) {
             if (result != Result::Ok) {
                 done(result == Result::Locked ? Problem::VaultLocked : Problem::Vault);
                 return;
@@ -566,13 +571,23 @@ void Sync::run(SyncPlan::Gone gone)
 {
     if (!on())
         return;
-    if (m_running) {
-        m_again = true;
-        if (gone != SyncPlan::Gone::Ask)
-            m_gone = gone;
-        return;
+    // What the window shows now: a run that is going on, or another process, may be about to ask about others.
+    if (gone != SyncPlan::Gone::Ask || !m_running) {
+        m_gone = gone;
+        m_named.clear();
+        for (const Pair &pair : std::as_const(m_state.pairs)) {
+            if (pair.named)
+                m_named.insert(pair.uuid);
+        }
     }
-    m_gone = gone;
+    if (m_running)
+        m_again = true;
+    else
+        start();
+}
+
+void Sync::start()
+{
     // Another process may be at it (the one systemd starts, or the window).
     m_lock = takeLock();
     if (!m_lock) {
@@ -642,6 +657,7 @@ void Sync::begin()
     run->turn = m_turn;
     // (the answer to a question is for this run alone)
     run->gone = std::exchange(m_gone, SyncPlan::Gone::Ask);
+    run->named = std::exchange(m_named, {});
     run->path = m_state.file;
     run->settled = QSet<QString>(m_state.merged.cbegin(), m_state.merged.cend());
     for (auto it = m_state.tried.cbegin(); it != m_state.tried.cend(); ++it) {
@@ -713,7 +729,9 @@ void Sync::unseal(const std::shared_ptr<Run> &run)
             return;
         }
         m_vault->secret(contents.items.constFirst().id, [this, run](Result result, QByteArray secret) {
-            run->password = QByteArray(secret.constData(), secret.size());
+            QByteArray text = grassfield::apps::fromVault(secret);
+            run->password = QByteArray(text.constData(), text.size());
+            wipe(text);
             wipe(secret);
             if (over(run))
                 return;
@@ -752,6 +770,7 @@ void Sync::open(const std::shared_ptr<Run> &run)
             run->problem = problemOf(error);
             if (!run->file)
                 return;
+            run->deleted = kdbx::gone(*run->file);
             // First the copies that another program made because two devices wrote at once: together they are what the devices know, and only that is
             // compared with the Vault. The others go on with the next run once the time is up.
             QElapsedTimer clock;
@@ -790,7 +809,10 @@ void Sync::opened(const std::shared_ptr<Run> &run)
     }
     // (a date that is still to come was a clock that was wrong, here or there)
     run->older = !run->ahead && m_state.newest <= now() + kClockSlack && run->newest < m_state.newest;
-    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, m_state.pairs, now(), run->gone, run->older, m_state.begun);
+    QList<Pair> pairs = m_state.pairs;
+    for (Pair &pair : pairs)
+        pair.named = pair.named && run->named.contains(pair.uuid);
+    run->plan = std::make_unique<SyncPlan>(*run->file, run->items, pairs, now(), run->gone, run->older, m_state.begun);
     run->needed = run->plan->needed();
     readNext(run, 0);
 }
@@ -876,6 +898,7 @@ bool Sync::note(const std::shared_ptr<Run> &run)
     QHash<QString, qint64> made;
     for (const Entry &item : std::as_const(run->items))
         made.insert(item.id, item.made);
+    const auto dated = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4 %5 %6").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.itemChanged).arg(pair.entryChanged).arg(pair.entryPlaced); };
     // (beside what an earlier one had begun, which is not in the state yet either)
     const auto nameOf = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.entryChanged); };
     QSet<QString> known;
@@ -887,13 +910,32 @@ bool Sync::note(const std::shared_ptr<Run> &run)
         if ((run->wrote || !one.needsFile) && !known.contains(nameOf(pair)))
             m_state.begun.append(pair);
     }
+    // What is the same on both sides already, in the file as it is on the disk: one of these that is deleted here before the next run was here. (Those that the
+    // person is asked about stay as they are.)
+    QList<Pair> same = run->wrote ? run->plan->settled + run->plan->waiting : run->plan->settled;
+    same.removeIf([](const Pair &pair) { return pair.asked; });
+    const auto itemOf = [](const Pair &pair) { return pair.item + QLatin1Char(' ') + QString::number(pair.itemMade); };
+    QSet<QString> held, there;
+    for (const Pair &pair : std::as_const(m_state.pairs)) {
+        for (const QString &name : {pair.uuid, itemOf(pair)}) {
+            if (pair.asked)
+                held.insert(name);
+        }
+        there.insert(dated(pair));
+    }
+    same.removeIf([&](const Pair &pair) { return held.contains(pair.uuid) || held.contains(itemOf(pair)) || there.contains(dated(pair)); });
+    QSet<QString> renewed;
+    for (const Pair &pair : std::as_const(same))
+        renewed << pair.uuid << itemOf(pair);
+    m_state.pairs.removeIf([&](const Pair &pair) { return renewed.contains(pair.uuid) || renewed.contains(itemOf(pair)); });
+    m_state.pairs += same;
     // And what the person is to be asked: this run puts right what told it.
     QSet<QString> asked;
     for (const Pair &pair : std::as_const(run->plan->settled)) {
         if (pair.asked)
             asked.insert(pair.uuid);
     }
-    bool news = m_state.begun.size() > before;
+    bool news = m_state.begun.size() > before || !same.isEmpty();
     for (Pair &pair : m_state.pairs) {
         if (!pair.asked && asked.contains(pair.uuid))
             pair.asked = news = true;
@@ -1053,24 +1095,29 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         known.insert(pair.uuid);
         known.insert(itemOf(pair));
     }
-    const QHash<QString, qint64> goneThere = kdbx::gone(*run->file);
+    // (what this run was to delete there is not deleted when the file could not be written)
+    const QHash<QString, qint64> goneThere = run->wrote ? kdbx::gone(*run->file) : run->deleted;
     QSet<QString> tookAway; // by an earlier run, which did not say so
     for (const Pair &pair : std::as_const(m_state.begun)) {
         if (pair.uuid.isEmpty())
             tookAway.insert(itemOf(pair));
     }
+    const bool stopped = run->turn != m_turn;
     for (const Pair &pair : std::as_const(m_state.pairs)) {
         // (deleted on one side, and on the other one by this run)
         const bool over = gone.contains(pair.item) || run->plan->letGo.contains(pair.uuid) || (!there(pair) && tookAway.contains(itemOf(pair))) || (run->wrote && !there(pair)) || (!there(pair) && goneThere.contains(pair.uuid));
-        if (!known.contains(pair.uuid) && !known.contains(itemOf(pair)) && !over)
+        if (!known.contains(pair.uuid) && !known.contains(itemOf(pair)) && !over) {
             pairs.append(pair);
+            // (a question of an earlier run, which is still the one that is shown only when this run did not end)
+            pairs.last().named = pair.named && stopped;
+        }
     }
-    const bool stopped = run->turn != m_turn;
     m_state.pairs = pairs;
     // What was not written after all is still as an earlier run may have left it.
     const bool whole = !stopped && run->doneWrites.size() == run->plan->writes.size();
     m_state.begun.removeIf([&](const Pair &pair) { return whole || pair.uuid.isEmpty() || known.contains(pair.uuid); });
-    m_state.gone = run->plan->goneFromFile + run->plan->goneFromVault;
+    // (the number that is shown is that of the logins that an answer is for)
+    m_state.gone = int(std::count_if(pairs.cbegin(), pairs.cend(), [](const Pair &pair) { return pair.named; }));
     if (run->problem == Problem::None) {
         // The copies whose changes are in the file now go to the Trash; one that cannot go is not brought in again.
         for (const Copy &copy : std::as_const(run->brought)) {
@@ -1119,6 +1166,7 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         return;
     }
     keepResult(done);
+    emit changed();
     run->count();
     run->plan.reset();
     run->file.reset();
@@ -1156,8 +1204,8 @@ void Sync::end(const std::shared_ptr<Run> &run, Problem problem)
     m_running = false;
     emit changed();
     emit finished(report);
-    if (std::exchange(m_again, false))
-        this->run(m_gone);
+    if (std::exchange(m_again, false) && on() && !m_running)
+        start();
 }
 
 } // namespace passwords

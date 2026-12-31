@@ -139,9 +139,14 @@ fifos_untouched() { # <scratch>: no watched FIFO was opened
 }
 
 copies_are_pngs() { # <scratch>: every file in the copy directory is a PNG of at most 256 x 256 pixels
-  python3 -I - "$1"/runtime <<'PY'
+  # The copies are in the cache folder (stability audit of 2026-12-30, ST-C02), and none is in the runtime folder.
+  python3 -I - "$1"/cache/grassfield "$1"/runtime <<'PY'
 import glob, os, sys
 files = [f for d in glob.glob(os.path.join(sys.argv[1], "grassfield-icons-*")) for f in glob.glob(os.path.join(d, "*"))]
+left = [f for d in glob.glob(os.path.join(sys.argv[2], "grassfield-icons-*")) for f in glob.glob(os.path.join(d, "*"))]
+if left:
+    print("a copy in the runtime folder:", os.path.basename(left[0]))
+    sys.exit(1)
 for f in files:
     head = open(f, "rb").read(24)
     w, h = int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
@@ -196,6 +201,28 @@ for kind in reg fifo link zero devnull svgfifo svgref gzsvg u16svg bompng commen
   copies_are_pngs "$s" >/dev/null || { ok=0; note="$note $(copies_are_pngs "$s" || true)"; }
   if ((ok)); then pass "$kind ($line)"; else bad "$kind: rc $rc, ${line:-no probe line} $note $(grep -E 'TypeError|ReferenceError' <<<"$out" | head -n 2)"; fi
 done
+
+# Stability audit of 2026-12-30, ST-C02: the copies (128 MiB at most) are kept in the account's cache folder, never in the
+# runtime folder, which is memory and which they could fill. The start removes what an earlier build left there and the
+# directories of displays that are gone (the cache outlives the session), and no other.
+s=$tmp/p1-place
+scratch "$s"
+printf '%s' "$png" | base64 -d >"$s/home/.local/share/icons/hicolor/48x48/apps/evil.png"
+mkdir -p "$s/runtime/grassfield-icons-none" "$s/cache/grassfield/grassfield-icons-wayland-77" "$s/cache/grassfield/grassfield-icons-wayland-78" "$s/cache/grassfield/other"
+: >"$s/runtime/grassfield-icons-none/1.png"; : >"$s/cache/grassfield/grassfield-icons-wayland-77/1.png"; : >"$s/cache/grassfield/grassfield-icons-wayland-78/1.png"
+: >"$s/runtime/wayland-78"; : >"$s/cache/grassfield/other/keep"
+probe "$s" reg
+here=$s/cache/grassfield/grassfield-icons-none
+if ((rc == 0)) && [[ $line == *" state=ok notif=copy "* ]] && compgen -G "$here/*.png" >/dev/null && [[ $(stat -c %a "$here") == 700 ]] && ! compgen -G "$s/runtime/grassfield-icons-*" >/dev/null; then
+  pass "ST-C02: the copies are made in the cache folder (0700), none in the runtime folder, and what an earlier build left there is removed"
+else
+  bad "ST-C02: the copies are not in the cache folder alone: rc $rc, ${line:-no probe line}, cache: $(ls "$here" 2>&1 | head -n 3 | tr '\n' ' '), runtime: $(ls "$s/runtime" | tr '\n' ' ')"
+fi
+if [[ ! -e $s/cache/grassfield/grassfield-icons-wayland-77 && -e $s/cache/grassfield/grassfield-icons-wayland-78/1.png && -e $s/cache/grassfield/other/keep ]]; then
+  pass "ST-C02: the directory of a display that is gone is removed at start; a running display's and anything else in the cache stay"
+else
+  bad "ST-C02: the cache after the start: $(ls "$s/cache/grassfield" | tr '\n' ' ')"
+fi
 
 # ---- Part 2 ----
 qprobe=$tmp/qt_icon_lookup

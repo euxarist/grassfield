@@ -25,8 +25,10 @@
 #include <memory>
 #include <thread>
 
+#include <csignal>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <unistd.h>
@@ -192,6 +194,135 @@ private:
     QByteArray m_dev;
     bool m_hadDev = false;
 };
+
+// ---- writeText: all of the text, or the file as it was (stability audit 2026-12-30, ST-F10) ----
+
+namespace {
+// No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full.
+struct SmallFiles {
+    explicit SmallFiles(rlim_t bytes)
+    {
+        ::getrlimit(RLIMIT_FSIZE, &was);
+        handler = ::signal(SIGXFSZ, SIG_IGN);
+        const rlimit small{bytes, was.rlim_max};
+        ::setrlimit(RLIMIT_FSIZE, &small);
+    }
+    ~SmallFiles()
+    {
+        ::setrlimit(RLIMIT_FSIZE, &was);
+        ::signal(SIGXFSZ, handler);
+    }
+    rlimit was{};
+    void (*handler)(int) = SIG_DFL;
+};
+} // namespace
+
+// Qt reports no error for a part of a text larger than its buffer (16 KiB), and QSaveFile::commit() then put the cut file in place of
+// the whole one: grassfield.json, a list of shortcuts or a login item cut in the middle.
+TEST_F(BackendTest, ATextTheDiskTakesOnlyAPartOfLeavesTheFileAsItWas)
+{
+    Backend backend;
+    const QString path = scratch(QStringLiteral("settings/grassfield.json"));
+    const auto read = [&path] {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(missing)");
+    };
+    ASSERT_EQ(backend.writeText(path, QStringLiteral("kept\n")), QString());
+    const QString large(40000, QLatin1Char('a'));
+    QString failure;
+    {
+        const SmallFiles limit(4096);
+        failure = backend.writeText(path, large);
+    }
+    EXPECT_NE(failure, QString()) << "a text cut at 4096 bytes was reported as written";
+    EXPECT_EQ(read(), QByteArray("kept\n")) << "the file was replaced by a part of the new text";
+    // A text within Qt's buffer: its own check already refused it.
+    {
+        const SmallFiles limit(16);
+        failure = backend.writeText(path, QString(2000, QLatin1Char('b')));
+    }
+    EXPECT_NE(failure, QString());
+    EXPECT_EQ(read(), QByteArray("kept\n"));
+    EXPECT_EQ(QDir(QFileInfo(path).path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("grassfield.json")}) << "no part of it is left beside";
+    // With room again the same text is written whole.
+    EXPECT_EQ(backend.writeText(path, large), QString());
+    EXPECT_EQ(read().size(), 40000);
+}
+
+// ---- replaceText: only onto the file that was read (stability audit 2026-12-30, ST-F08) ----
+
+// The shell writes grassfield.json too: a text made from a file that has changed since must not replace it (the shell's change
+// would be lost); the caller reads again. The check and the replace are one step under the lock on the file's folder.
+TEST_F(BackendTest, ATextMadeFromAFileThatChangedSinceIsNotWritten)
+{
+    Backend backend;
+    const QString path = scratch(QStringLiteral("shared/grassfield.json"));
+    const auto read = [&path] {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(missing)");
+    };
+    const QString stale = backend.staleText();
+    ASSERT_FALSE(stale.isEmpty());
+    // No file yet, and none was read: written (its folder is made).
+    EXPECT_EQ(backend.replaceText(path, false, QString(), QStringLiteral("{\"version\":1}\n")), QString());
+    EXPECT_EQ(read(), QByteArray("{\"version\":1}\n"));
+    // The file is what was read: replaced.
+    QVariantMap was = backend.readText(path);
+    EXPECT_EQ(backend.replaceText(path, was.value(QStringLiteral("exists")).toBool(), was.value(QStringLiteral("text")).toString(), QStringLiteral("{\"version\":1,\"a\":1}\n")), QString());
+    EXPECT_EQ(read(), QByteArray("{\"version\":1,\"a\":1}\n"));
+    // The shell wrote meanwhile: nothing is written, and the answer says so.
+    was = backend.readText(path);
+    ASSERT_EQ(backend.writeText(path, QStringLiteral("{\"version\":1,\"a\":1,\"shell\":true}\n")), QString());
+    EXPECT_EQ(backend.replaceText(path, true, was.value(QStringLiteral("text")).toString(), QStringLiteral("{\"version\":1,\"a\":2}\n")), stale);
+    EXPECT_EQ(read(), QByteArray("{\"version\":1,\"a\":1,\"shell\":true}\n")) << "the other writer's change was replaced";
+    // A file that appeared, and one that went, since the read.
+    EXPECT_EQ(backend.replaceText(path, false, QString(), QStringLiteral("{}\n")), stale);
+    ASSERT_TRUE(QFile::remove(path));
+    EXPECT_EQ(backend.replaceText(path, true, QStringLiteral("{\"version\":1,\"a\":1,\"shell\":true}\n"), QStringLiteral("{}\n")), stale);
+    EXPECT_EQ(read(), QByteArray("(missing)"));
+    EXPECT_EQ(QDir(QFileInfo(path).path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot), QStringList()) << "no lock file, no part of a text";
+}
+
+// The other writer holds the folder's lock while it looks at the file and renames: the replace waits for it, a moment at most.
+TEST_F(BackendTest, AReplaceWaitsForTheLockOnTheFilesFolder)
+{
+    Backend backend;
+    const QString path = scratch(QStringLiteral("locked/grassfield.json"));
+    ASSERT_EQ(backend.writeText(path, QStringLiteral("one\n")), QString());
+    // flock locks belong to the open file description: another descriptor of this process is another holder.
+    const int holder = ::open(QFile::encodeName(QFileInfo(path).path()).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    ASSERT_GE(holder, 0);
+    ASSERT_EQ(::flock(holder, LOCK_EX | LOCK_NB), 0);
+    std::thread other([holder] {
+        QThread::msleep(300);
+        ::close(holder);
+    });
+    QElapsedTimer waited;
+    waited.start();
+    const QString failure = backend.replaceText(path, true, QStringLiteral("one\n"), QStringLiteral("two\n"));
+    const qint64 ms = waited.elapsed();
+    other.join();
+    EXPECT_EQ(failure, QString());
+    EXPECT_GE(ms, 250) << "the replace did not wait for the lock";
+    EXPECT_LT(ms, 1900) << "the replace waited past the lock's release";
+    QFile f(path);
+    ASSERT_TRUE(f.open(QIODevice::ReadOnly));
+    EXPECT_EQ(f.readAll(), QByteArray("two\n"));
+    // Through a link, the lock is on the folder of the file itself, as the shell takes it.
+    const QString link = scratch(QStringLiteral("link.json"));
+    ASSERT_TRUE(QFile::link(path, link));
+    const int real = ::open(QFile::encodeName(QFileInfo(path).path()).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    ASSERT_GE(real, 0);
+    ASSERT_EQ(::flock(real, LOCK_EX | LOCK_NB), 0);
+    std::thread again([real] {
+        QThread::msleep(300);
+        ::close(real);
+    });
+    waited.restart();
+    EXPECT_EQ(backend.replaceText(link, true, QStringLiteral("two\n"), QStringLiteral("three\n")), QString());
+    EXPECT_GE(waited.elapsed(), 250) << "the lock of the folder the link is in was taken, not the file's";
+    again.join();
+}
 
 // ---- queries: one answer per request ----
 

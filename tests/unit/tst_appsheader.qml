@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "../../shell/apps/Model.js" as Model
 
 // The Apps panel of lot 5 (cahier des charges section 6.9, R-5.3.2, R-5.3.5, R-7.3, R-8.3, R-8.5; docs/design-system.md sections
-// 5, 8, 12.8 and 12.15; ADR-0068): one Mist overlay holding its heading "Apps" in Fraunces (the page role) and its search field
+// 5, 8, 12.8 and 12.15; ADR-0068): one Mist overlay holding its heading "Apps" (the page role) and its search field
 // on one row, then the chips and the grid; no separate field above the panel (ADR-0024's capsule). The row's geometry is
 // Model.headerLayout (pure); the window needs Quickshell, so its wiring is read as source, as tst_glassclasses does.
 TestCase {
@@ -170,9 +170,8 @@ TestCase {
 
     // ---- the heading and the field ---------------------------------------------------------------------------------------
 
-    function test_theHeadingIsFrauncesInThePageRole() {
-        tryCompare(HeadingFont, "ready", true, 5000);
-        compare(heading.font.family, HeadingFont.family);
+    function test_theHeadingIsInThePageRole() {
+        compare(heading.role, "page");
         compare(heading.font.pixelSize, Tokens.typographyHeading);
         compare(heading.Accessible.role, Accessible.Heading);
         compare(heading.Accessible.name, "Apps");

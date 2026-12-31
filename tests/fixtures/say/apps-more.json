@@ -1,0 +1,381 @@
+{
+ "about": "Forty more by the same agent, after the last change to how a sentence is sent. Never write the request with them.",
+ "pass": 38,
+ "apps": {
+  "en": [
+   {
+    "id": "files",
+    "name": "Files",
+    "genericName": "File Manager",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "firefox",
+    "name": "Firefox",
+    "genericName": "Web Browser",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "terminal",
+    "name": "Terminal",
+    "genericName": "Terminal Emulator",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "calculator",
+    "name": "Calculator",
+    "genericName": "Calculator",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "spotify",
+    "name": "Spotify",
+    "genericName": "Music Player",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "memos",
+    "name": "Memos",
+    "genericName": "Notes",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "sanaga",
+    "name": "Sanaga",
+    "genericName": "Code Editor",
+    "comment": "",
+    "keywords": []
+   }
+  ],
+  "fr": [
+   {
+    "id": "files",
+    "name": "Fichiers",
+    "genericName": "Gestionnaire de fichiers",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "firefox",
+    "name": "Firefox",
+    "genericName": "Navigateur web",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "terminal",
+    "name": "Terminal",
+    "genericName": "Émulateur de terminal",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "calculator",
+    "name": "Calculatrice",
+    "genericName": "Calculatrice",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "spotify",
+    "name": "Spotify",
+    "genericName": "Lecteur de musique",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "memos",
+    "name": "Mémos",
+    "genericName": "Notes",
+    "comment": "",
+    "keywords": []
+   },
+   {
+    "id": "sanaga",
+    "name": "Sanaga",
+    "genericName": "Éditeur de code",
+    "comment": "",
+    "keywords": []
+   }
+  ]
+ },
+ "sentences": [
+  {
+   "lang": "en",
+   "say": "Stuff I grabbed off the web, show me that folder",
+   "steps": [
+    "folder downloads"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Let me peek into the bin",
+   "steps": [
+    "folder trash"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "I feel like digging through my mp3s, bring up their folder",
+   "steps": [
+    "folder music"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Make a clip of what I'm doing on the display from now on",
+   "steps": [
+    "capture record"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Tell me what shade that orange is, I'll point at it",
+   "steps": [
+    "capture color"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "I want to check how tall this picture is on screen, in pixels",
+   "steps": [
+    "capture ruler"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Stick this in a note, spare key is under the blue flowerpot",
+   "steps": [
+    "memo spare key is under the blue flowerpot"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Make a note, Theo's locker is 212 and the padlock opens with 0916",
+   "steps": [
+    "memo Theo's locker is 212 and the padlock opens with 0916"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Stop notifications from popping up and snap the window I'm in",
+   "steps": [
+    "calm on",
+    "capture window"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Next track, and save these words in a note, tango class moved to room 4",
+   "steps": [
+    "media next",
+    "memo tango class moved to room 4"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Sound off, then give me a highlighter to mark up the screen",
+   "steps": [
+    "mute on",
+    "capture draw"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "My eyes are tired, switch the interface to dark",
+   "steps": [
+    "appearance dark"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "fifty percent volume is plenty",
+   "steps": [
+    "volume 50"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Make the screen colours warmer for the evening",
+   "steps": [
+    "nightlight on"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "Code editor on the right, browser on the left",
+   "steps": [
+    "place right sanaga",
+    "place left firefox"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "I need to add up some bills, get me the calculator",
+   "steps": [
+    "open calculator"
+   ]
+  },
+  {
+   "lang": "en",
+   "say": "What did I write in my note about the boiler?",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "Ping me in half an hour so I can call grandma back",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "Open the spreadsheet with the football club budget",
+   "steps": []
+  },
+  {
+   "lang": "en",
+   "say": "Louder please, and move my screenshots to the USB stick",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Direction le dossier où je garde mes films",
+   "steps": [
+    "folder videos"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Un petit tour dans mes documents, s'il te plaît",
+   "steps": [
+    "folder documents"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Ouvrir mon dossier utilisateur",
+   "steps": [
+    "folder home"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Envie de revoir mes photos, montre où elles sont rangées",
+   "steps": [
+    "folder pictures"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Immortalise tout ce que j'ai à l'écran",
+   "steps": [
+    "capture screen"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Il me faut une image de ce petit coin de l'écran, pas du reste",
+   "steps": [
+    "capture area"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Faut pas que j'oublie, note : place de parking 118, niveau moins 2",
+   "steps": [
+    "memo place de parking 118, niveau moins 2"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Mets par écrit que Maud prête son escabeau jusqu'à dimanche",
+   "steps": [
+    "memo Maud prête son escabeau jusqu'à dimanche"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Arrête la musique deux minutes et ouvre le dossier du bureau",
+   "steps": [
+    "media pause",
+    "folder desktop"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Un peu plus de son, et garde une trace écrite : tisane de mamie, thym et citron",
+   "steps": [
+    "volume up",
+    "memo tisane de mamie, thym et citron"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Sanaga sur la moitié droite, et je dois prélever une couleur à l'écran",
+   "steps": [
+    "place right sanaga",
+    "capture color"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Apparence automatique",
+   "steps": [
+    "appearance auto"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "J'ai envie d'aller sur Internet, lance le navigateur",
+   "steps": [
+    "open firefox"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Réactive le son, je l'avais coupé",
+   "steps": [
+    "mute off"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Plus aucune notification, je bosse",
+   "steps": [
+    "calm on"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Volume à 100, c'est la fête",
+   "steps": [
+    "volume 100"
+   ]
+  },
+  {
+   "lang": "fr",
+   "say": "Supprime la vidéo de samedi, elle pèse trop lourd",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Fais sonner l'ordi à 7 h demain matin",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Je voudrais consulter mon dossier Impôts 2025",
+   "steps": []
+  },
+  {
+   "lang": "fr",
+   "say": "Passe en clair et envoie la dernière photo à Inès",
+   "steps": []
+  }
+ ]
+}

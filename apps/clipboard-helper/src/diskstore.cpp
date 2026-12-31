@@ -1,5 +1,6 @@
 #include "diskstore.h"
 
+#include <QDateTime>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -7,8 +8,10 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
+#include <QTimeZone>
 
 #include <cerrno>
+#include <cstdio>
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -23,6 +26,11 @@ constexpr int kIndexVersion = 1;
 constexpr int kMaxIndexItems = 200;
 const char kItemMagic[] = "GFCLIP1\n";
 const QByteArray kPlainPart = "text/plain;charset=utf-8";
+// A store set aside (ST-A01): "<store>.unreadable-<UTC date>", and "-2", "-3"... when that name is taken.
+const QLatin1String kAsideMark(".unreadable-");
+const QLatin1String kAsideDate("yyyyMMdd-HHmmss");
+constexpr int kAsideDateLength = 15;
+constexpr int kMaxAsideTries = 100;
 
 enum class Read { Missing, Bad, Later, Ok };
 
@@ -33,14 +41,22 @@ bool transientError(int error)
     return error == EMFILE || error == ENFILE || error == ENOMEM || error == EIO || error == EINTR;
 }
 
-// Reads <name> in the directory <dirfd>: a regular file of the user, mode 0600, at most `max` bytes, read whole.
-Read readBounded(int dirfd, const char *name, qint64 max, QByteArray *out)
+// Reads <name> in the directory <dirfd>: a regular file of the user, mode 0600, at most `max` bytes, read whole. With `repair`
+// (the pinned store, ST-A01), a mode other than 0600 is set to 0600 and the file read when nobody else could have written it (no
+// write bit for the group or the others: a home folder restored without its modes gives 0644 or 0755); a file someone else
+// could have written is never read.
+Read readBounded(int dirfd, const char *name, qint64 max, QByteArray *out, bool repair = false)
 {
     const int fd = ::openat(dirfd, name, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
     if (fd < 0)
         return errno == ENOENT ? Read::Missing : transientError(errno) ? Read::Later : Read::Bad;
     struct stat st {};
-    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != ::getuid() || (st.st_mode & 07777) != 0600 || st.st_size > max) {
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != ::getuid() || st.st_size > max) {
+        ::close(fd);
+        return Read::Bad;
+    }
+    const mode_t mode = st.st_mode & 07777;
+    if (mode != 0600 && (!repair || (mode & 0022) != 0 || ::fchmod(fd, 0600) != 0)) {
         ::close(fd);
         return Read::Bad;
     }
@@ -96,11 +112,124 @@ int removeOthers(int dirfd, const QSet<QByteArray> &keep)
     }
     return removed;
 }
+
+// Whether <dirfd> holds an item file (a store whose index is missing: with items it is set aside, without it is only removed).
+bool hasItemFile(int dirfd)
+{
+    const int fd = ::dup(dirfd);
+    if (fd < 0)
+        return false;
+    DIR *d = ::fdopendir(fd);
+    if (!d) {
+        ::close(fd);
+        return false;
+    }
+    ::rewinddir(d);
+    bool found = false;
+    while (const dirent *e = ::readdir(d)) {
+        const QString name = QFile::decodeName(e->d_name);
+        if (!name.startsWith(QLatin1String("index.json")) && ownFileName(name)) {
+            found = true;
+            break;
+        }
+    }
+    ::closedir(d);
+    return found;
+}
+
+// Removes the store at <path>: its own files (ownFileName), the items before the index, then the directory; a link goes alone,
+// never what it points to. With the index last, a removal that is interrupted never leaves "items without an index", which
+// load() takes for a store to set aside. True when none of its files is left.
+bool removeStoreAt(const QByteArray &path)
+{
+    struct stat st {};
+    if (::lstat(path.constData(), &st) != 0)
+        return errno == ENOENT || errno == ENOTDIR;
+    if (S_ISLNK(st.st_mode)) {
+        return ::unlink(path.constData()) == 0; // the link, never what it points to
+    }
+    if (!S_ISDIR(st.st_mode))
+        return true;
+    const int dirfd = ::open(path.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (dirfd < 0)
+        return false;
+    DIR *d = ::fdopendir(dirfd);
+    if (!d) {
+        ::close(dirfd);
+        return false;
+    }
+    QList<QByteArray> names;
+    while (const dirent *e = ::readdir(d)) {
+        const QString name = QFile::decodeName(e->d_name);
+        if (ownFileName(name))
+            names << QByteArray(e->d_name);
+    }
+    std::stable_partition(names.begin(), names.end(), [](const QByteArray &name) { return !name.startsWith("index.json"); });
+    bool gone = true;
+    for (const QByteArray &name : std::as_const(names)) {
+        struct stat fst {};
+        if (::fstatat(dirfd, name.constData(), &fst, AT_SYMLINK_NOFOLLOW) != 0)
+            gone = errno == ENOENT && gone; // (a folder that is read and not searched: its files are still there)
+        else if (S_ISREG(fst.st_mode) || S_ISLNK(fst.st_mode))
+            gone = ::unlinkat(dirfd, name.constData(), 0) == 0 && gone;
+    }
+    ::closedir(d);
+    ::rmdir(path.constData());
+    return gone;
+}
 } // namespace
 
-DiskStore::DiskStore(const QString &dir)
+DiskStore::DiskStore(const QString &dir, Broken broken)
     : m_dir(dir)
+    , m_broken(broken)
 {
+}
+
+// A name for what is set aside now, free when `claim` says so (it makes or moves something there; EEXIST: the next name).
+QString DiskStore::claimAside(const std::function<bool(const QByteArray &)> &claim) const
+{
+    const QString base = m_dir + kAsideMark + QDateTime::currentDateTimeUtc().toString(kAsideDate);
+    for (int n = 1; n <= kMaxAsideTries; ++n) {
+        const QString name = n == 1 ? base : base + QLatin1Char('-') + QString::number(n);
+        if (claim(QFile::encodeName(name)))
+            return name;
+        if (errno != EEXIST && errno != ENOTEMPTY)
+            break;
+    }
+    return QString();
+}
+
+QString DiskStore::setAside() const
+{
+    const QByteArray path = QFile::encodeName(m_dir);
+    return claimAside([&path](const QByteArray &to) {
+        if (::renameat2(AT_FDCWD, path.constData(), AT_FDCWD, to.constData(), RENAME_NOREPLACE) == 0)
+            return true;
+        if (errno != EINVAL && errno != ENOSYS)
+            return false;
+        // A file system without RENAME_NOREPLACE: the name is checked, then taken.
+        struct stat st {};
+        if (::lstat(to.constData(), &st) == 0) {
+            errno = EEXIST;
+            return false;
+        }
+        return ::rename(path.constData(), to.constData()) == 0;
+    });
+}
+
+DiskStore::Loaded DiskStore::refuse()
+{
+    Loaded result;
+    if (m_broken == Broken::Delete) {
+        deleteAll();
+        result.status = Status::Deleted;
+        return result;
+    }
+    result.status = Status::SetAside;
+    result.aside = setAside();
+    if (result.aside.isEmpty())
+        m_readOnly = true; // it could not be moved: left where it is, and never written in this run
+    return result;
 }
 
 bool DiskStore::validId(const QByteArray &id)
@@ -219,11 +348,16 @@ DiskStore::Loaded DiskStore::load()
     struct stat st {};
     if (::lstat(path.constData(), &st) != 0)
         return result; // no store
-    if (!S_ISDIR(st.st_mode) || st.st_uid != ::getuid() || (st.st_mode & 07777) != 0700) {
-        deleteAll();
-        result.status = Status::Deleted;
-        return result;
+    const bool keep = m_broken == Broken::SetAside;
+    // The pinned store (ST-A01): the user's own directory with another mode (a home folder restored without its modes) is given
+    // its mode back, not refused: each file in it is still checked by itself (readBounded).
+    if (keep && S_ISDIR(st.st_mode) && st.st_uid == ::getuid() && (st.st_mode & 07777) != 0700) {
+        ::chmod(path.constData(), 0700);
+        if (::lstat(path.constData(), &st) != 0)
+            return result;
     }
+    if (!S_ISDIR(st.st_mode) || st.st_uid != ::getuid() || (st.st_mode & 07777) != 0700)
+        return refuse();
     const int dirfd = ::open(path.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (dirfd < 0) {
         if (transientError(errno)) {
@@ -231,21 +365,24 @@ DiskStore::Loaded DiskStore::load()
             m_readOnly = true;
             return result;
         }
-        deleteAll();
-        result.status = Status::Deleted;
-        return result;
+        return refuse();
     }
     QByteArray indexBytes;
-    const Read index = readBounded(dirfd, "index.json", kMaxIndexBytes, &indexBytes);
+    const Read index = readBounded(dirfd, "index.json", kMaxIndexBytes, &indexBytes, keep);
     if (index != Read::Ok) {
+        // Items without an index are not thrown away with it (deleteAll removes the index last, so they are not what an
+        // interrupted removal left).
+        const bool lost = keep && index == Read::Missing && hasItemFile(dirfd);
         ::close(dirfd);
         if (index == Read::Later) {
             m_readOnly = true; // as above
             return result;
         }
-        deleteAll();
-        result.status = index == Read::Missing ? Status::Empty : Status::Deleted;
-        return result;
+        if (index == Read::Missing && !lost) {
+            deleteAll();
+            return result; // Status::Empty
+        }
+        return refuse();
     }
     QJsonParseError error{};
     const QJsonDocument doc = QJsonDocument::fromJson(indexBytes, &error);
@@ -253,9 +390,7 @@ DiskStore::Loaded DiskStore::load()
     const QJsonValue version = root.value(QStringLiteral("version"));
     if (error.error != QJsonParseError::NoError || !doc.isObject() || !version.isDouble() || version.toDouble() != double(version.toInt())) {
         ::close(dirfd);
-        deleteAll();
-        result.status = Status::Deleted;
-        return result;
+        return refuse();
     }
     if (version.toInt() > kIndexVersion) {
         ::close(dirfd);
@@ -263,13 +398,14 @@ DiskStore::Loaded DiskStore::load()
         result.status = Status::Newer;
         return result;
     }
+    // An index older than version 1: no such format was ever written, so there is nothing to convert from and it is refused as
+    // any index that cannot be read. The day kIndexVersion is 2, the conversion from 1 goes here, before this check.
     const QJsonArray items = root.value(QStringLiteral("items")).toArray();
     if (version.toInt() != kIndexVersion || !root.value(QStringLiteral("items")).isArray() || items.size() > kMaxIndexItems) {
         ::close(dirfd);
-        deleteAll();
-        result.status = Status::Deleted;
-        return result;
+        return refuse();
     }
+    int asideFd = -1;
     for (const QJsonValue &value : items) {
         const QJsonObject o = value.toObject();
         const QByteArray id = o.value(QStringLiteral("id")).toString().toLatin1();
@@ -277,16 +413,37 @@ DiskStore::Loaded DiskStore::load()
         const QByteArray file = id + ".item";
         Item item;
         QByteArray bytes;
-        const Read read = validId(id) && kind != Kind::None ? readBounded(dirfd, file.constData(), kMaxItemBytes, &bytes) : Read::Bad;
+        const Read read = validId(id) && kind != Kind::None ? readBounded(dirfd, file.constData(), kMaxItemBytes, &bytes, keep) : Read::Bad;
         if (read == Read::Later) {
             ::close(dirfd);
+            if (asideFd >= 0)
+                ::close(asideFd);
             m_readOnly = true; // as above: no item is dropped from the index for an open that may work at the next start
             return Loaded{};
         }
         const bool good = read == Read::Ok && decodeItem(bytes, kind, &item);
         if (!good) {
-            if (validId(id))
+            if (validId(id) && keep && read != Read::Missing) {
+                // The pinned store: the file goes beside the store, in a directory made for this load.
+                if (asideFd < 0) {
+                    result.aside = claimAside([](const QByteArray &to) { return ::mkdir(to.constData(), 0700) == 0; });
+                    asideFd = result.aside.isEmpty()
+                        ? -1
+                        : ::open(QFile::encodeName(result.aside).constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+                }
+                if (asideFd < 0 || ::renameat(dirfd, file.constData(), asideFd, file.constData()) != 0) {
+                    // Nowhere to put it: the store is left as it is and never written in this run, as above.
+                    ::close(dirfd);
+                    if (asideFd >= 0)
+                        ::close(asideFd);
+                    m_readOnly = true;
+                    Loaded left;
+                    left.aside = result.aside;
+                    return left;
+                }
+            } else if (validId(id)) {
                 ::unlinkat(dirfd, file.constData(), 0);
+            }
             ++result.dropped;
             continue;
         }
@@ -300,11 +457,13 @@ DiskStore::Loaded DiskStore::load()
     }
     // What the index does not name: the file of an item removed or expired that a crash left behind (the index is written
     // first), the temporary of an interrupted write. Nothing would ever show or delete it, so it does not stay on disk.
-    QSet<QByteArray> keep{QByteArrayLiteral("index.json")};
+    QSet<QByteArray> kept{QByteArrayLiteral("index.json")};
     for (const Item &it : std::as_const(result.items))
-        keep.insert(it.id + ".item");
-    result.orphans = removeOthers(dirfd, keep);
+        kept.insert(it.id + ".item");
+    result.orphans = removeOthers(dirfd, kept);
     ::close(dirfd);
+    if (asideFd >= 0)
+        ::close(asideFd);
     result.status = Status::Loaded;
     if (result.dropped > 0)
         saveIndex(result.items);
@@ -454,35 +613,33 @@ void DiskStore::deleteAll()
 {
     if (m_readOnly)
         return;
-    const QByteArray path = QFile::encodeName(m_dir);
-    struct stat st {};
-    if (::lstat(path.constData(), &st) != 0)
+    removeStoreAt(QFile::encodeName(m_dir));
+}
+
+bool DiskStore::deleteAsked()
+{
+    return removeStoreAt(QFile::encodeName(m_dir));
+}
+
+void DiskStore::deleteSetAside(qint64 notAfterMs)
+{
+    const QString parent = m_dir.section(QLatin1Char('/'), 0, -2);
+    const QString prefix = m_dir.section(QLatin1Char('/'), -1) + kAsideMark;
+    DIR *d = ::opendir(QFile::encodeName(parent).constData());
+    if (!d)
         return;
-    if (S_ISLNK(st.st_mode)) {
-        ::unlink(path.constData()); // the link, never what it points to
-        return;
-    }
-    if (!S_ISDIR(st.st_mode))
-        return;
-    const int dirfd = ::open(path.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-    if (dirfd < 0)
-        return;
-    DIR *d = ::fdopendir(dirfd);
-    if (!d) {
-        ::close(dirfd);
-        return;
-    }
-    QList<QByteArray> names;
+    QStringList names;
     while (const dirent *e = ::readdir(d)) {
         const QString name = QFile::decodeName(e->d_name);
-        if (ownFileName(name))
-            names << QByteArray(e->d_name);
-    }
-    for (const QByteArray &name : std::as_const(names)) {
-        struct stat fst {};
-        if (::fstatat(dirfd, name.constData(), &fst, AT_SYMLINK_NOFOLLOW) == 0 && (S_ISREG(fst.st_mode) || S_ISLNK(fst.st_mode)))
-            ::unlinkat(dirfd, name.constData(), 0);
+        if (!name.startsWith(prefix))
+            continue;
+        QDateTime at = QDateTime::fromString(name.mid(prefix.size(), kAsideDateLength), kAsideDate);
+        at.setTimeZone(QTimeZone::UTC);
+        // A date that cannot be read is taken as before any clear: never fewer deletions (ADR-0034 §6).
+        if (!at.isValid() || at.toMSecsSinceEpoch() <= notAfterMs)
+            names << name;
     }
     ::closedir(d);
-    ::rmdir(path.constData());
+    for (const QString &name : std::as_const(names))
+        removeStoreAt(QFile::encodeName(parent + QLatin1Char('/') + name));
 }

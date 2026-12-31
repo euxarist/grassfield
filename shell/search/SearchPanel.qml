@@ -19,7 +19,7 @@ import "../lib/PointerGate.js" as PointerGate
 // charges section 6.6, ADR-0068; docs/design-system.md section 12.8; UI audit of 2026-12-09, 5.7, owner decision Q-35): ONE panel
 // of Highland Mist (the overlay class, the floating corner of the Apps panel) whose first row is the query's field, the shared
 // SearchField of Apps and Settings (the field is in the panel, as in Apps, not a separate capsule above it); the chips and the
-// results follow under it in the same panel, each group of results under its header in Inter 13/600 (never Fraunces: it is a
+// results follow under it in the same panel, each group of results under its header at 13/600 (never a heading role: it is a
 // list, R-5.3.2), each row in the type scale (body and callout). The Clipboard view (ADR-0034) uses the same field and panel:
 // the clipboard symbol and "Clipboard" in the field, the More button at the field row's end, the history's rows (a thumbnail with the source app's badge, the title, the kind and time, the pin
 // and copy buttons), the first-use prompt, the row menu and the More menu inside this window, and a preview panel beside it.
@@ -31,6 +31,9 @@ Variants {
     id: root
 
     required property var controller
+    // The most characters of a query: every key sends the whole text to each provider (the stability audit of 2026-12-30, ST-V04:
+    // a long pasted text held the shell; the calculator reads no more either, Calc.js).
+    readonly property int queryMaxLength: 1024
 
     model: Screens.list
 
@@ -690,17 +693,18 @@ Variants {
                 y: Tokens.searchFieldInset
                 width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
-                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
+                glyph: win.clipView ? "clipboard" : root.controller.timing ? "clock" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
                 // What the field is for, by name.
-                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
-                readonly property string what: names[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
+                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), timing: qsTr("When It Runs", "a command that runs by itself"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
+                readonly property string what: names[win.clipView ? "clipboard" : root.controller.timing ? "timing" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
                 placeholderText: what
                 accessibleName: what
-                readonly property var hows: ({clipboard: qsTr("Type to search the clipboard history"), naming: qsTr("Return keeps the command under this name, Escape does not"),
+                readonly property var hows: ({clipboard: qsTr("Type to search the clipboard history"), naming: qsTr("Return keeps the command under this name, Escape does not"), timing: qsTr("Return keeps this time, Escape does not"),
                     asking: qsTr("Return puts the question to the model with what is shown beside it"), search: qsTr("Type to search apps, files, calculations and commands")})
-                Accessible.description: hows[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
+                Accessible.description: hows[win.clipView ? "clipboard" : root.controller.timing ? "timing" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
                 focus: true
                 focusRing: false
+                maximumLength: root.queryMaxLength
                 // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.
                 escapeClears: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.
@@ -1062,7 +1066,7 @@ Variants {
                             positionViewAtIndex(currentIndex, ListView.Contain);
                     }
 
-                    // One row per result; the first row of a group draws the group's header above itself (Inter 13/600 in the secondary
+                    // One row per result; the first row of a group draws the group's header above itself (13/600 in the secondary
                     // colour, docs/design-system.md sections 5 and 12.8), its title in the body role and its line under it in the
                     // callout role (the type scale, UI audit 5.7). The selected row is a neutral fill under the ordinary text colours
                     // (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py) with the selection ring, concentric
@@ -1097,7 +1101,7 @@ Variants {
                         Accessible.focused: selected && win.shown && root.controller.zone === "field"
                         Accessible.onPressAction: root.controller.activate(info, false)
 
-                        // The group's header (cahier des charges section 6.6): Inter, never Fraunces (R-5.3.2), level with the icons.
+                        // The group's header (cahier des charges section 6.6): never a heading role (R-5.3.2), level with the icons.
                         ElidedText {
                             visible: row.header !== ""
                             x: Tokens.searchRowIconInset - Tokens.searchRowInset
@@ -1112,7 +1116,7 @@ Variants {
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyHeadlineSize
                             font.weight: Tokens.typographyTitleWeight
-                            font.letterSpacing: Appearance.tracking(Tokens.typographyHeadlineSize)
+                            font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)
                             Accessible.role: Accessible.Heading
                             Accessible.name: text
                         }
@@ -1296,7 +1300,7 @@ Variants {
                                     color: Appearance.colors.text
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.searchTitleSize
-                                    font.letterSpacing: Appearance.tracking(Tokens.searchTitleSize)
+                                    font.variableAxes: Appearance.axes(Tokens.searchTitleSize)
                                     font.weight: Tokens.typographyMenuWeight
                                 }
 
@@ -1309,7 +1313,7 @@ Variants {
                                     color: Appearance.colors.textSecondary
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.searchSubtitleSize
-                                    font.letterSpacing: Appearance.tracking(Tokens.searchSubtitleSize)
+                                    font.variableAxes: Appearance.axes(Tokens.searchSubtitleSize)
                                 }
                             }
 
@@ -1519,7 +1523,7 @@ Variants {
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

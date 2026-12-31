@@ -7,6 +7,7 @@
 
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 
 #include <cstdio>
@@ -185,4 +186,20 @@ TEST_F(PasskeysTest, AnAnswerComesOnce)
     until([] { return false; }, 2500);
     answers.sort();
     EXPECT_EQ(answers, (QStringList{s("loud -1 0"), s("none -1"), s("quick 0 2"), s("slow -1 0")}));
+}
+
+// The window closes while a program runs: it is stopped, and nobody hears of it.
+TEST_F(PasskeysTest, NoAnswerWithoutItsOwner)
+{
+    const QString pid = dir.filePath(s("pid"));
+    program(QByteArray("slow) echo $$ >'" + pid.toUtf8() + "'; exec sleep 30;;").constData());
+    auto owner = std::make_unique<QObject>();
+    int answers = 0;
+    runTool(owner.get(), path(), {s("slow")}, 20000, [&](int, const QByteArray &) { ++answers; });
+    ASSERT_TRUE(until([&] { return QFileInfo(pid).size() > 0; }));
+    owner.reset();
+    EXPECT_EQ(answers, 0);
+    QFile in(pid);
+    ASSERT_TRUE(in.open(QIODevice::ReadOnly));
+    EXPECT_FALSE(QFileInfo::exists(s("/proc/") + QString::fromLatin1(in.readAll().trimmed()))) << "it does not go on without the window";
 }

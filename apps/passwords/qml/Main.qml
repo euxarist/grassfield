@@ -20,10 +20,13 @@ Window {
     property bool keys: false
     readonly property var part: root.keys ? root.backend.passkeys : root.backend
     readonly property bool listed: root.keys ? root.part.state === "ready" : root.ready
-    readonly property bool asking: editSheet.shown || importSheet.shown || doneSheet.shown || deleteSheet.shown || forgetSheet.shown || exportSheet.shown || devicesSheet.shown || deviceFileSheet.shown || devicesOffSheet.shown
+    readonly property bool asking: editSheet.shown || importSheet.shown || doneSheet.shown || deleteSheet.shown || forgetSheet.shown || exportSheet.shown || codeSheet.shown || setupSheet.shown || dropCodeSheet.shown || pictureSheet.shown || devicesSheet.shown || deviceFileSheet.shown || devicesOffSheet.shown
     // Something stands between the passwords here and the file shared with the other devices.
     readonly property bool apart: root.backend.devices.on && (root.backend.devices.trouble !== "" || root.backend.devices.goneFrom !== "")
     readonly property bool chosen: !root.keys && root.ready && root.backend.current !== "" && !root.asking && !root.backend.waiting
+    // What is chosen has a password; it has one-time codes.
+    readonly property bool passworded: root.chosen && root.backend.entry.kind !== "code"
+    readonly property bool coded: root.chosen && root.backend.entry.code === true
     readonly property bool canCheck: root.ready && root.backend.total > 0 && !root.backend.waiting && !root.backend.working
     readonly property bool filtered: search.text !== "" || !root.keys && root.backend.onlyFlagged
     // The text that has the keyboard, or had it before the menu bar took it (the global menu's Edit acts on it). Never a password's field.
@@ -78,6 +81,20 @@ Window {
         fade.running = !failure;
     }
 
+    // The one-time codes that an import left where they were, for the question about the Trash: what is deleted is their only copy, or another key than the Vault’s.
+    function codesOut(): var {
+        const left = root.backend.codesLeft, there = root.backend.codesThere;
+        return [left === 0 ? "" : left === 1 ? qsTr("1 one-time code was not kept: look for it before you delete the only copy.")
+            : qsTr("%n one-time codes were not kept: look for them before you delete the only copy.", "", left),
+            there === 0 ? "" : there === 1 ? qsTr("1 one-time code was not added: one with its name is in the Vault already and stays. The two were not compared: check first that it works.")
+            : qsTr("%n one-time codes were not added: those with their names are in the Vault already and stay. They were not compared: check first that they work.", "", there)].filter(said => said !== "");
+    }
+
+    // What was done, what is to be looked at before the file goes, each on its line, and what the file still holds.
+    function beforeTheTrash(done: string, look: var, last: string): string {
+        return [done, ...look, last].join(look.length === 0 ? " " : "\n");
+    }
+
     // Whatever the person does next, the last sentence is over.
     function act(what: var): void {
         root.say("", true);
@@ -97,7 +114,7 @@ Window {
     function showPart(keys: bool): void {
         if (keys === root.keys)
             return;
-        root.backend.conceal();
+        root.backend.concealAll();
         root.act(() => root.keys = keys);
         if (keys)
             root.backend.passkeys.refresh();
@@ -110,6 +127,23 @@ Window {
             return;
         root.showPart(false);
         root.act(() => editSheet.openFor(true));
+    }
+
+    // A one-time code to add: of the login chosen, or `alone`.
+    function composeCode(alone: bool): void {
+        if (!root.ready || root.asking)
+            return;
+        root.showPart(false);
+        root.act(() => codeSheet.openFor(alone));
+    }
+
+    // Under the button of the detail.
+    function showCodeMenu(button: ToolButton): void {
+        const place = button.mapToItem(root.contentItem, 0, button.height + Tokens.spacingXs);
+        codeMenu.focusBack = button;
+        codeMenu.accessibleName = button.accessibleName;
+        codeMenu.byKeyboard = button.visualFocus;
+        codeMenu.openAt(place.x, place.y);
     }
 
     function check(): void {
@@ -156,7 +190,7 @@ Window {
         target: root.backend
         function onFailed(message: string): void {
             // (the sheet says it while it is there)
-            if (!editSheet.shown)
+            if (!editSheet.shown && !codeSheet.shown)
                 root.say(message, true);
         }
         function onTold(message: string): void {
@@ -165,15 +199,23 @@ Window {
         function onEditable(): void {
             editSheet.openFor(false);
         }
-        function onPlanned(added: int, changed: int, skipped: int): void {
-            importSheet.openFor(added, changed, skipped);
+        function onCodeKept(fromFile: bool): void {
+            if (fromFile)
+                pictureSheet.openFor(1);
         }
-        function onImported(added: int, changed: int, left: int): void {
-            doneSheet.openFor(added, changed, left);
+        function onCodesKept(codes: int, fromFile: bool): void {
+            if (fromFile)
+                pictureSheet.openFor(codes);
+        }
+        function onPlanned(added: int, changed: int, skipped: int, codes: int): void {
+            importSheet.openFor(added, changed, skipped, codes);
+        }
+        function onImported(added: int, changed: int, left: int, codes: int): void {
+            doneSheet.openFor(added, changed, left, codes);
         }
         // (the question about the imported file stays: no password is in it, and the file still is there)
         function onLockedAway(): void {
-            for (const sheet of [editSheet, importSheet, deleteSheet, forgetSheet, exportSheet, devicesSheet, deviceFileSheet, devicesOffSheet]) {
+            for (const sheet of [editSheet, importSheet, deleteSheet, forgetSheet, exportSheet, codeSheet, setupSheet, dropCodeSheet, devicesSheet, deviceFileSheet, devicesOffSheet]) {
                 if (sheet.shown)
                     sheet.cancel();
             }
@@ -194,9 +236,15 @@ Window {
     }
     Shortcut {
         sequence: "Ctrl+Shift+C"
-        enabled: root.chosen
+        enabled: root.passworded
         onActivated: root.act(() => root.backend.copyPassword())
         onActivatedAmbiguously: root.act(() => root.backend.copyPassword())
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+O"
+        enabled: root.coded
+        onActivated: root.act(() => root.backend.codes.copy())
+        onActivatedAmbiguously: root.act(() => root.backend.codes.copy())
     }
     Shortcut {
         sequence: "Ctrl+W"
@@ -504,8 +552,16 @@ Window {
         parent: root.contentItem
         focusBack: more
         accessibleName: qsTr("More")
-        items: [{id: "devices", text: qsTr("Between Devices…")}, {id: "import", text: qsTr("Import…")}, {id: "export", text: qsTr("Export…"), enabled: root.backend.total > 0}]
-        onChosen: id => id === "devices" ? root.showDevices() : id === "import" ? root.chooseImport() : root.askExport()
+        items: [{id: "code", text: qsTr("New One-Time Code…")}, {id: "devices", text: qsTr("Between Devices…")}, {id: "import", text: qsTr("Import…")}, {id: "export", text: qsTr("Export…"), enabled: root.backend.total > 0}]
+        onChosen: id => id === "code" ? root.composeCode(true) : id === "devices" ? root.showDevices() : id === "import" ? root.chooseImport() : root.askExport()
+    }
+
+    MenuPopup {
+        id: codeMenu
+        objectName: "codeMenu"
+        parent: root.contentItem
+        items: [{id: "setup", text: qsTr("Show the Setup Key…")}].concat(root.backend.entry.kind === "code" ? [] : [{id: "remove", text: qsTr("Remove the Code…"), destructive: true}])
+        onChosen: id => root.act(() => id === "setup" ? root.backend.codes.showSetup() : dropCodeSheet.open())
     }
 
     // The questions -----------------------------------------------------------------------------
@@ -520,12 +576,63 @@ Window {
         id: deleteSheet
         objectName: "deleteSheet"
         focusBack: list
-        title: qsTr("Delete the password of “%1”?").arg((root.backend.entry.title ?? "").slice(0, 100))
-        message: root.backend.entry.kind === "network" ? qsTr("Files will ask for it the next time. This can’t be undone.")
-            : root.backend.devices.on ? qsTr("Sanaga will no longer fill it, and it goes from your other devices too. This can’t be undone.") : qsTr("Sanaga will no longer fill it. This can’t be undone.")
+        readonly property bool lone: root.backend.entry.kind === "code"
+        readonly property bool both: !lone && root.backend.entry.code === true
+        title: (deleteSheet.lone ? qsTr("Delete the one-time code of “%1”?") : deleteSheet.both ? qsTr("Delete the password and the one-time code of “%1”?")
+            : qsTr("Delete the password of “%1”?")).arg((root.backend.entry.title ?? "").slice(0, 100))
+        message: deleteSheet.lone ? dropCodeSheet.warning + "\n" + qsTr("This can’t be undone.") : (deleteSheet.both ? dropCodeSheet.warning + "\n" : "")
+            + (root.backend.entry.kind === "network" ? qsTr("Files will ask for it the next time. This can’t be undone.")
+            : root.backend.devices.on ? qsTr("Sanaga will no longer fill it, and it goes from your other devices too. This can’t be undone.") : qsTr("Sanaga will no longer fill it. This can’t be undone."))
         destructive: true
         confirmText: qsTr("Delete")
         onAccepted: root.backend.remove()
+    }
+
+    CodeSheet {
+        id: codeSheet
+        objectName: "codeSheet"
+        backend: root.backend
+        focusBack: list
+        onPictureAsked: codePicture.open()
+    }
+
+    SetupSheet {
+        id: setupSheet
+        objectName: "setupSheet"
+        codes: root.backend.codes
+        focusBack: list
+    }
+
+    // The code alone, of a login that stays.
+    Sheet {
+        id: dropCodeSheet
+        objectName: "dropCodeSheet"
+        readonly property string warning: qsTr("The site will still ask for a code: turn that off there first, or check that you have another way in.")
+        focusBack: list
+        title: qsTr("Remove the one-time code of “%1”?").arg((root.backend.entry.title ?? "").slice(0, 100))
+        message: dropCodeSheet.warning + "\n" + qsTr("The password stays. This can’t be undone.")
+        destructive: true
+        confirmText: qsTr("Remove")
+        onAccepted: root.backend.removeCode()
+    }
+
+    Sheet {
+        id: pictureSheet
+        objectName: "pictureSheet"
+        focusBack: list
+        property int codes: 1
+        title: qsTr("Move the Picture to Trash?")
+        message: pictureSheet.codes === 1 && root.codesOut().length === 0 ? qsTr("The one-time code is added. The picture still holds its key: anyone who has it can make your codes. Empty the Trash afterwards.")
+            : root.beforeTheTrash(qsTr("One-time codes added: %1.").arg(pictureSheet.codes), root.codesOut(), qsTr("The picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards."))
+        confirmText: qsTr("Move to Trash")
+        cancelText: qsTr("Keep the Picture")
+        onAccepted: root.backend.trashFile()
+        onCanceled: root.backend.dropPlan()
+
+        function openFor(codes: int): void {
+            pictureSheet.codes = codes;
+            pictureSheet.open();
+        }
     }
 
     Sheet {
@@ -552,18 +659,22 @@ Window {
         property int added: 0
         property int changed: 0
         property int untouched: 0
+        property int codes: 0
         focusBack: list
         title: qsTr("Move the File to Trash?")
-        message: qsTr("Passwords added: %1. Changed: %2.").arg(doneSheet.added).arg(doneSheet.changed) + " "
-            + (doneSheet.untouched === 0 ? "" : (doneSheet.untouched === 1 ? qsTr("1 password was changed in the Vault meanwhile and stays as it is there.")
-                : qsTr("%n passwords were changed in the Vault meanwhile and stay as they are there.", "", doneSheet.untouched)) + " ")
-            + qsTr("The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.")
+        message: root.beforeTheTrash(qsTr("Passwords added: %1. Changed: %2.").arg(doneSheet.added).arg(doneSheet.changed) + (doneSheet.codes === 0 ? "" : " " + qsTr("One-time codes added: %1.").arg(doneSheet.codes)), [
+            doneSheet.untouched === 0 ? "" : doneSheet.untouched === 1 ? qsTr("1 password was changed in the Vault meanwhile and stays as it is there.")
+                : qsTr("%n passwords were changed in the Vault meanwhile and stay as they are there.", "", doneSheet.untouched),
+            root.backend.passwordsLeft === 0 ? "" : root.backend.passwordsLeft === 1 ? qsTr("1 password of the file was not kept: look for it in the file before you delete it.")
+                : qsTr("%n passwords of the file were not kept: look for them in the file before you delete it.", "", root.backend.passwordsLeft),
+            ...root.codesOut()].filter(said => said !== ""), qsTr("The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards."))
         confirmText: qsTr("Move to Trash")
         cancelText: qsTr("Keep the File")
         onAccepted: root.backend.trashFile()
         onCanceled: root.backend.dropPlan()
 
-        function openFor(added: int, changed: int, left: int): void {
+        function openFor(added: int, changed: int, left: int, codes: int): void {
+            doneSheet.codes = codes;
             doneSheet.added = added;
             doneSheet.changed = changed;
             doneSheet.untouched = left;
@@ -577,6 +688,7 @@ Window {
         focusBack: list
         title: qsTr("Export Your Passwords?")
         message: qsTr("The file holds all of them in clear: anyone, and any app, that opens it can read them. Delete it once it has served.")
+            + (root.backend.codes.count > 0 ? " " + qsTr("Your one-time codes are not in it.") : "")
         returnCancels: true
         confirmText: qsTr("Export…")
         onAccepted: exportFile.open()
@@ -648,6 +760,12 @@ Window {
         title: qsTr("Choose the file of your other device")
         nameFilters: [qsTr("KeePass files (%1)").arg("*.kdbx"), qsTr("All files (*)")]
         onAccepted: root.act(() => deviceFileSheet.openFor(deviceFile.selectedFile, false))
+    }
+    FileDialog {
+        id: codePicture
+        title: qsTr("Choose a picture of the QR code")
+        nameFilters: [qsTr("Pictures (%1)").arg("*.png *.jpg *.jpeg *.webp *.bmp *.gif"), qsTr("All files (*)")]
+        onAccepted: root.backend.codes.considerFile(codePicture.selectedFile)
     }
     FileDialog {
         id: importFile

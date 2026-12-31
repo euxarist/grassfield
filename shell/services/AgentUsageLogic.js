@@ -310,6 +310,25 @@ function updateArgs(kind, ids, disabled) {
     return args;
 }
 
+// The updater as the shell runs it (stability audit ST-C07, ST-C13). It asks the agents' services over the network: a run that
+// never ended kept every later one waiting behind it (the numbers froze until the shell restarted), so it is stopped after
+// updateLimitSec (far above a healthy run: one request per agent). And what it writes on its error output was taken whole, into
+// memory and then into the log: it goes through `tail`, which reads all of it and passes on its last updateLogBytes (the end is
+// where a failure says why; `head` would end the updater at its next line). Its standard output is passed on untouched.
+const updateLimitSec = 120;
+const updateLogBytes = 4096;
+
+// `limitSec`: tests only.
+function updateCommand(program, kind, ids, disabled, limitSec) {
+    return ["timeout", "-k", "2", String(limitSec === undefined ? updateLimitSec : limitSec), "sh", "-c", "{ \"$@\" 2>&1 >&3 | tail -c " + updateLogBytes + " >&2; } 3>&1", "sh", String(program)]
+        .concat(updateArgs(kind, ids, disabled));
+}
+
+// The exit status of an updater that was stopped (`timeout`: 124, or 137 when it had to be killed).
+function updateCut(exitCode) {
+    return exitCode === 124 || exitCode === 137;
+}
+
 // The agent ids from `find ... -name '*.json' -printf '%f\n'` output.
 function fileIds(output) {
     const ids = [];

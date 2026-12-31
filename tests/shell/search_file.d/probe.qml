@@ -213,7 +213,7 @@ ShellRoot {
             search.runDetailAction("ask");
             search.activateSelected(false);
             check("and nothing is asked yet", search.question === null && search.details.length === 1);
-            when("the reader", () => file.reader !== null && file.reader.didStart, () => settle.start());
+            when("the reader", () => file.source.reader !== null && file.source.reader.didStart, () => settle.start());
         });
     }
 
@@ -223,7 +223,7 @@ ShellRoot {
         onTriggered: {
             SessionState.locked = true;
             search.closeForLock();
-            root.check("the lock gives it up", root.file.path === "" && root.file.reader === null && search.detail === null && search.query === "");
+            root.check("the lock gives it up", root.file.path === "" && root.file.source.reader === null && search.detail === null && search.query === "");
             root.file.choose("/tmp/lease.pdf", "");
             root.check("never under the lock", root.file.path === "" && search.detail === null);
             SessionState.locked = false;

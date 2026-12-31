@@ -2,6 +2,7 @@
 // addresses, what a click may open, the socket to the shell, and the service against a fake engine on a private bus (skipped without a dbus-daemon).
 // The real engine with a pretend phone is tests/integration/connect_engine.sh.
 
+#include "DBusCast.h"
 #include "PhoneNotes.h"
 #include "Service.h"
 #include "Shell.h"
@@ -23,6 +24,7 @@
 #include <QJsonObject>
 #include <QLocalSocket>
 #include <QMetaMethod>
+#include <QPointF>
 #include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
@@ -30,8 +32,11 @@
 #include <QThread>
 #include <QXmlStreamReader>
 
+#include <csignal>
 #include <functional>
+#include <limits>
 #include <gtest/gtest.h>
+#include <sys/resource.h>
 #include <utility>
 
 using namespace gf::connect;
@@ -249,6 +254,57 @@ namespace {
         const QByteArray text = file.readAll();
         EXPECT_TRUE(text.contains("autoShare=false") && text.contains("sendPassword=false") && text.contains("other=1")) << text.toStdString();
         EXPECT_FALSE(config.quietClipboard(QStringLiteral("../../x")));
+    }
+
+    // No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full (the same means as
+    // tests/unit/settings/tst_backend.cpp).
+    struct SmallFiles {
+        explicit SmallFiles(rlim_t bytes) {
+            ::getrlimit(RLIMIT_FSIZE, &was);
+            handler = ::signal(SIGXFSZ, SIG_IGN);
+            const rlimit small{bytes, was.rlim_max};
+            ::setrlimit(RLIMIT_FSIZE, &small);
+        }
+        ~SmallFiles() {
+            ::setrlimit(RLIMIT_FSIZE, &was);
+            ::signal(SIGXFSZ, handler);
+        }
+        rlimit was{};
+        void (*handler)(int) = SIG_DFL;
+    };
+
+    // Stability audit 2026-12-30, ST-F10, in Connect: Qt reports no error for a part of a text larger than its buffer (16 KiB), and
+    // QSaveFile::commit() then put the cut file in place of the whole one. Here that file is what every phone may do.
+    TEST(Grants, AFileTheDiskTakesOnlyAPartOfLeavesThePermissionsAsTheyWere) {
+        const QTemporaryDir dir;
+        const QString       path      = dir.path() + QStringLiteral("/grassfield/connect.json");
+        const QString       clipboard = QStringLiteral("clipboard");
+        const auto          device    = [](int n) { return QStringLiteral("%1").arg(n, 32, 10, QLatin1Char('0')); };
+        const auto          read      = [&path] {
+            QFile file(path);
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("(missing)");
+        };
+        Grants grants(dir.path());
+        int    devices = 0;
+        while (QFileInfo(path).size() < 24 * 1024 && devices < 1000)
+            ASSERT_TRUE(grants.begin(device(devices++)));
+        ASSERT_GE(QFileInfo(path).size(), 24 * 1024);
+        const QByteArray before = read();
+        bool             saved  = true;
+        {
+            const SmallFiles limit(4096);
+            saved = grants.set(device(0), clipboard, !grants.of(device(0)).contains(clipboard));
+        }
+        EXPECT_FALSE(saved) << "a file cut at 4096 bytes was reported as written";
+        EXPECT_EQ(read(), before) << "the file was replaced by a part of the new one";
+        // Nothing changed in memory either, and the next start reads every device.
+        Grants again(dir.path());
+        EXPECT_EQ(again.of(device(0)), grants.of(device(0)));
+        EXPECT_EQ(again.of(device(devices - 1)), grants.of(device(devices - 1)));
+        EXPECT_FALSE(again.of(device(devices - 1)).isEmpty());
+        // With room again, it is written.
+        EXPECT_TRUE(grants.set(device(0), clipboard, !grants.of(device(0)).contains(clipboard)));
+        EXPECT_NE(read(), before);
     }
 
     TEST(Grants, KeepsWhatThePersonChose) {
@@ -470,7 +526,7 @@ namespace {
             if (call.member() == QLatin1String("activeConversations"))
                 return bus.send(call.createReply(QVariant(texts)));
             if (call.member() == QLatin1String("getDirectories"))
-                return bus.send(call.createReply(folders));
+                return bus.send(call.createReply(oddFolders.isValid() ? oddFolders : QVariant(folders)));
             if (call.member() == QLatin1String("replyToConversation"))
                 written.append(QStringLiteral("%1 %2").arg(args.value(0).toLongLong()).arg(args.value(1).toString()));
             if (call.member() == QLatin1String("sendWithoutConversation")) {
@@ -573,6 +629,7 @@ namespace {
         QMap<QString, QVariantMap>  notes; // by number
         QVariantList                texts; // the last SMS of each conversation
         QVariantMap                 folders;
+        QVariant                    oddFolders; // when set, the answer to getDirectories instead: of a type that is the engine's choice
         QStringList                 written; // SMS
         bool                        forgets = false; // answers, and writes nothing
         int                         sets = 0;
@@ -3003,6 +3060,32 @@ namespace {
         EXPECT_EQ(call(QStringLiteral("OpenFiles"), {kPhone}), QStringLiteral("Unknown"));
     }
 
+    // Stability audit ST-B02, as it was seen on the menu bridge: an answer is read as the type the reader names, and an a{ss} read as
+    // a{sv} is a segmentation fault inside libdbus. What comes over the bus is read by its signature here (DBusCast.h): without that
+    // this case dies.
+    TEST_F(OnABus, AnAnswerOfAnotherTypeIsNotRead) {
+        qDBusRegisterMetaType<QMap<QString, QString>>();
+        paired();
+        const QString mount = m_dir.path() + QLatin1Char('/') + kPhone;
+        engine->oddFolders  = QVariant::fromValue(QMap<QString, QString>{{mount + QStringLiteral("/storage/emulated/0"), QStringLiteral("Internal")}});
+        const auto files    = [this] { return shown().value(QLatin1String("files")).toObject(); };
+        QDBusMessage open   = QDBusMessage::createMethodCall(QLatin1String(kConnectService), QLatin1String(kConnectPath), QLatin1String(kConnectService), QStringLiteral("OpenFiles"));
+        open.setArguments({kPhone});
+        const QDBusPendingCall pending = m_userBus->asyncCall(open);
+        ASSERT_TRUE(waitFor([&] { return files().value(QLatin1String("state")).toString() == QLatin1String("opening"); }));
+        writeFile(m_dir.path() + QStringLiteral("/mounts"), "36 35 0:50 / " + mount.toUtf8() + " rw,nosuid - fuse.sshfs phone:/ rw\n");
+        ASSERT_TRUE(waitFor([&] { return pending.isFinished(); }));
+        EXPECT_FALSE(engine->calls.filter(QStringLiteral("/sftp getDirectories")).isEmpty());
+        // Nothing of that answer is taken: the phone opens at its mount, as when the engine lists no folder.
+        EXPECT_EQ(pending.reply().arguments().value(0).toString(), mount);
+        EXPECT_EQ(files().value(QLatin1String("folders")).toArray(), (QJsonArray{QJsonObject{{QStringLiteral("name"), QString()}, {QStringLiteral("path"), mount}}}));
+        // The same value in each form, through the reader itself.
+        EXPECT_TRUE(wire::mapOf(QStringLiteral("not a map")).isEmpty());
+        EXPECT_EQ(wire::mapOf(QVariantMap{{QStringLiteral("a"), 1}}).value(QStringLiteral("a")).toInt(), 1);
+        EXPECT_FALSE(wire::castOf<QPointF>(QVariantMap(), "(dd)").has_value());
+        EXPECT_TRUE(wire::interfacesOf(7).isEmpty());
+    }
+
     TEST_F(OnABus, APhonesMessagesAreReadAndAnswered) {
         const QString cards = m_dir.path() + QStringLiteral("/kpeoplevcard/kdeconnect-") + kPhone;
         writeFile(cards + QStringLiteral("/1.vcf"), "BEGIN:VCARD\nFN:Kofi Mensah\nTEL;CELL:+237 6 99 12 34 56\nEND:VCARD\n");
@@ -3090,4 +3173,24 @@ int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
+}
+
+// Stability audit ST-B10: an engine that needs another start gets one for as long as the session lasts (it got three, then none):
+// at once the first times, then later and later, never more than five minutes apart.
+TEST(EngineRestarts, TheWaitGrowsAndNeverEnds) {
+    EXPECT_EQ(Engine::restartDelayMs(0), 0);
+    EXPECT_EQ(Engine::restartDelayMs(Engine::kRestartsAtOnce - 1), 0);
+    EXPECT_EQ(Engine::restartDelayMs(Engine::kRestartsAtOnce), Engine::kRestartFirstMs);
+    EXPECT_EQ(Engine::restartDelayMs(Engine::kRestartsAtOnce + 1), 2 * Engine::kRestartFirstMs);
+    EXPECT_EQ(Engine::restartDelayMs(Engine::kRestartsAtOnce + 5), 32 * Engine::kRestartFirstMs);
+    int before = 0;
+    for (int earlier = 0; earlier < 64; ++earlier) {
+        const int wait = Engine::restartDelayMs(earlier);
+        EXPECT_GE(wait, before);
+        EXPECT_LE(wait, Engine::kRestartMaxMs);
+        before = wait;
+    }
+    EXPECT_EQ(Engine::restartDelayMs(64), Engine::kRestartMaxMs);
+    EXPECT_EQ(Engine::restartDelayMs(std::numeric_limits<int>::max()), Engine::kRestartMaxMs);
+    EXPECT_GT(Engine::kRestartQuietMs, Engine::kRestartMaxMs) << "a wait that is the longest is not taken for a quiet time";
 }

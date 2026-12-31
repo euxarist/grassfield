@@ -110,6 +110,8 @@ add AlertDetails
 add SelectionRing
 add SectionHeader
 add Popover
+add TextFace singleton
+remove HeadingFont -> TextFace
 add ElidedText
 add PixelGrid
 add SidebarRow
@@ -184,8 +186,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   Mist's grain alone (the ShaderEffect `Material` drew inline, moved out unchanged: `grainColor` and `strength` required, `origin`,
   `radius`, `itemSize`, `tile`, `grain`), palette-free so that the lock screen, which draws the dark palette whatever the appearance,
   lays the dark Mist's grain over its own Mist; `Material`'s grain is a `MistGrain` named `mistGrain`, its uniforms unchanged.
-  `ClockText`: the clock role of the heading face (Fraunces 96/400, Text Size applied) with digits in cells of one width (R-5.3.4),
-  `text`, `color` (required), `pixelSize`, `axes`, `cell`. No existing user changes. `Material.glassClass`, `Appearance.glassAlpha()`
+  `ClockText`: the clock role (Grassfield Sans 96/400, Text Size applied) with the face's tabular digits (R-5.3.4),
+  `text`, `color` (required), `pixelSize`, `fitWidth`, `drawnSize`, `axes`. No existing user changes. `Material.glassClass`, `Appearance.glassAlpha()`
   and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` have no user left (shell/security moved to Mist in lot 6); they go with
   the glass tokens. Tests: `tests/unit/tst_clocktext.qml`, `tst_mist.qml`, `tst_glassclasses.qml`, `tests/security/tst_lockmist.qml`,
   `tests/security/lock_palette.py`.
@@ -456,7 +458,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   (its TextEdit, read-only alias), `fieldFocused`, `focusField(reason)`, `small` (small text, for a card), `pixelRatio`. It grows from
   `minimumHeight` to `maximumHeight`, then scrolls; Tab goes to the next control. `accepted()` is Ctrl+Return, Return adds a line; with
   `acceptsReturn` (default false; a message) Return is `accepted()` and Shift+Return adds the line. Users: the comment of a card in
-  Files, the message of Messages. Test: `tests/unit/tst_controlstext.qml`.
+  Files, the message of Messages, the question of José. Test: `tests/unit/tst_controlstext.qml`.
+- 2026-12-30 `TextArea.erasedEmpty()` (signal): Backspace in the empty field. José takes off the text that stands beside the question (`docs/specs/jose.md` section 6). Test: `tests/shell/jose_key.sh`.
 
 - 2026-12-26 `Sheet.panelWidth` (real, default `control.sheetWidth`): a sheet that shows steps side by side asks for more; it still narrows
   with its window. Test: `tests/unit/tst_connectapp.qml`.

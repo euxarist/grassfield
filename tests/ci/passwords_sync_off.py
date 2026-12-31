@@ -72,7 +72,7 @@ for folder in ("packaging", "config", "shell", "apps", "bridges", "scripts"):
 
 # The question.
 actions = {action.get("id"): action.find("defaults") for action in ET.parse(ROOT / "packaging/passwords/org.grassfield.passwords.policy").getroot().iter("action")}
-for name, active in (("reveal", "auth_self_keep"), ("export", "auth_self"), ("devices", "auth_self")):
+for name, active in (("reveal", "auth_self_keep"), ("export", "auth_self"), ("devices", "auth_self"), ("setup-key", "auth_self")):
     defaults = actions.get(f"org.grassfield.passwords.{name}")
     if defaults is None:
         errors.append(f"org.grassfield.passwords.{name} is gone")

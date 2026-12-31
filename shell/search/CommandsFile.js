@@ -2,6 +2,7 @@
 .import Grassfield.Ui as Ui
 .import "PlainText.js" as PlainText
 .import "Steps.js" as Steps
+.import "When.js" as When
 
 // The commands.json v1 format and its validator (ADR-0067 D-8, command-palette.md slice E1a). Pure: no file, no process.
 // The shell's CommandStore (E1b) is the one writer of the file; it runs every request, and every read, through here.
@@ -15,7 +16,8 @@
 //    "replacements": [{"id": "text.<uuid>", "replace": "brb", "with": "be right back"}],
 //    "aiCommands":   [{"id": "ai.<uuid>", "name": "Summarize", "prompt": "Summarize: {clipboard}"}],
 //    "kept":         [{"id": "kept.<uuid>", "name": "Work mode", "steps": [{"action": "appearance", "value": "dark"},
-//                      {"action": "place", "value": "left", "app": "org.grassfield.Files"}]}]}
+//                      {"action": "place", "value": "left", "app": "org.grassfield.Files"}],
+//                      "when": {"at": "08:30", "days": [1, 2, 3, 4, 5]} (or {"display": "connected"}; When.js: it then runs by itself)}]}
 //
 // Every list may be missing (an empty one). A key not listed here, a wrong type, a value out of its bounds, a duplicate id,
 // slot, chord or quick key refuses the whole file: the result is {ok: false, path, reason}, never a partly accepted one.
@@ -334,7 +336,7 @@ function checkAiCommand(it, at) {
 
 // A list of actions the person kept (ADR-0094 D-13): the closed list of Steps.js and nothing else, whoever wrote the file.
 function checkKept(it, at) {
-    if (!isObject(it) || !onlyKeys(it, ["id", "name", "steps"]))
+    if (!isObject(it) || !onlyKeys(it, ["id", "name", "steps", "when"]))
         return fail(at, "shape");
     const bad = checkId(it.id, "kept.", at + ".id");
     if (bad)
@@ -347,7 +349,13 @@ function checkKept(it, at) {
         if (!Steps.validKept(it.steps[i]))
             return fail(at + ".steps[" + i + "]", "step");
     }
-    return {ok: true, value: {id: it.id, name: it.name, steps: it.steps.map(s => Object.assign({}, s))}};
+    const value = {id: it.id, name: it.name, steps: it.steps.map(s => Object.assign({}, s))};
+    if (it.when === undefined)
+        return {ok: true, value: value};
+    // What runs by itself (When.js), and only a list that may.
+    if (!When.valid(it.when) || !When.allowed(it.steps))
+        return fail(at + ".when", "when");
+    return {ok: true, value: Object.assign(value, {when: it.when.days === undefined ? {display: it.when.display} : {at: it.when.at, days: it.when.days.slice()}})};
 }
 
 const CHECKERS = {
@@ -457,7 +465,7 @@ function parseText(text) {
 
 const MAX_REQUEST = 65536;      // one IPC call, in UTF-8 bytes (ADR-0067 D-8)
 const IPC_LISTS = ["links", "replacements", "aiCommands"];     // what the Settings app may change over IPC (never a key binding)
-const IMPORT_LISTS = IPC_LISTS.concat(["kept"]);                // what an import adds: nothing of it runs by itself
+const IMPORT_LISTS = IPC_LISTS.concat(["kept"]);                // what an import adds: nothing of it runs by itself (mergeImport leaves `when` out)
 const ID_PREFIX = {links: "link.", replacements: "text.", aiCommands: "ai."};
 
 // The identity of an item inside its list.
@@ -565,7 +573,8 @@ function mergeImport(data, incoming) {
                 continue;
             }
             have[x.id] = true;
-            next[list].push(copy(x));
+            // A command of someone else's file waits for the person: it does not run by itself.
+            next[list].push(copy(list === "kept" ? {id: x.id, name: x.name, steps: x.steps} : x));
             added++;
         }
     }

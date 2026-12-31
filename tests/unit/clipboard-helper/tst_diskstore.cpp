@@ -1,5 +1,6 @@
 // The clipboard stores on disk (ADR-0034 §5): 0700 directories and 0600 files whatever the umask, bounded reads, a store that
-// breaks a rule deleted (never followed through a link), an item file that does only that item, a newer index left alone.
+// breaks a rule deleted (never followed through a link), an item file that does only that item, a newer index left alone. The
+// pinned store (DiskStorePinned, ST-A01): modes repaired, what cannot be read set aside, nothing erased.
 #include "diskstore.h"
 
 #include <QDir>
@@ -126,6 +127,24 @@ TEST(DiskStore, AnOpenThatFailsForLackOfDescriptorsKeepsTheStore)
     ASSERT_EQ(again.status, DiskStore::Status::Loaded);
     ASSERT_EQ(again.items.size(), 1);
     EXPECT_EQ(again.items.first().plain, QStringLiteral("kept"));
+
+    // What this run may not write stays where it is, unless the person clears it: the clear is recorded as done, so it is done.
+    store.deleteAll();
+    EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/00000000000000d1.item")));
+    if (::geteuid() != 0) {
+        // A folder that cannot be opened, or that only lists its files: nothing is deleted, and it is said (the clear is then not recorded as done).
+        for (const mode_t mode : {0, 0400}) {
+            ASSERT_EQ(::chmod(QFile::encodeName(dir).constData(), mode), 0);
+            EXPECT_FALSE(store.deleteAsked()) << mode;
+        }
+        ASSERT_EQ(::chmod(QFile::encodeName(dir).constData(), 0700), 0);
+        EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/00000000000000d1.item")));
+    }
+    EXPECT_TRUE(store.deleteAsked());
+    EXPECT_TRUE(store.deleteAsked()) << "nothing is left of one that is not there";
+    EXPECT_FALSE(QFile::exists(dir + QStringLiteral("/00000000000000d1.item")));
+    EXPECT_FALSE(QFile::exists(dir + QStringLiteral("/index.json")));
+    EXPECT_EQ(DiskStore(dir).load().status, DiskStore::Status::Empty);
 }
 
 TEST(DiskStore, BrokenRulesDeleteTheStore)
@@ -281,6 +300,235 @@ TEST(DiskStore, FilesTheIndexDoesNotNameGoAtLoad)
     EXPECT_TRUE(QFile::exists(target)) << "the link goes, never what it points to";
     EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/00000000000000a7.item")));
     EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/notes.txt"))) << "a file that is not the store's is left";
+}
+
+// --- The pinned store (Broken::SetAside, ST-A01): nothing the person pinned is erased for a rule it breaks -----------------
+
+namespace
+{
+const DiskStore::Broken kAside = DiskStore::Broken::SetAside;
+
+QStringList asides(const QString &dir)
+{
+    const QFileInfo info(dir);
+    return QDir(info.path()).entryList({info.fileName() + QStringLiteral(".unreadable-*")},
+                                       QDir::AllEntries | QDir::System | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name);
+}
+
+void overwrite(const QString &path, const QByteArray &bytes)
+{
+    QFile f(path);
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    f.write(bytes);
+}
+} // namespace
+
+// A home folder restored without its modes: the user's own directory and files are given their modes back and read.
+TEST(DiskStorePinned, AnotherModeIsRepairedNotErased)
+{
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + QStringLiteral("/pinned");
+    QList<Item> items{text("00000000000000b1", QStringLiteral("kept"), 1)};
+    ASSERT_TRUE(DiskStore(dir, kAside).save(items.first(), items));
+    ::chmod(QFile::encodeName(dir).constData(), 0755);
+    ::chmod(QFile::encodeName(dir + QStringLiteral("/index.json")).constData(), 0644);
+    ::chmod(QFile::encodeName(dir + QStringLiteral("/00000000000000b1.item")).constData(), 0755);
+
+    DiskStore store(dir, kAside);
+    const DiskStore::Loaded loaded = store.load();
+    ASSERT_EQ(loaded.status, DiskStore::Status::Loaded);
+    ASSERT_EQ(loaded.items.size(), 1);
+    EXPECT_EQ(loaded.items.first().plain, QStringLiteral("kept"));
+    EXPECT_EQ(loaded.dropped, 0);
+    EXPECT_FALSE(store.readOnly());
+    EXPECT_EQ(modeOf(dir), mode_t(0700));
+    EXPECT_EQ(modeOf(dir + QStringLiteral("/index.json")), mode_t(0600));
+    EXPECT_EQ(modeOf(dir + QStringLiteral("/00000000000000b1.item")), mode_t(0600));
+    EXPECT_TRUE(asides(dir).isEmpty());
+
+    // A directory nobody could enter (0000) is the user's all the same.
+    ::chmod(QFile::encodeName(dir).constData(), 0);
+    EXPECT_EQ(DiskStore(dir, kAside).load().items.size(), 1);
+    EXPECT_EQ(modeOf(dir), mode_t(0700));
+}
+
+// A file the group or the others could have written is not read: the store is set aside whole, unread, and nothing is erased.
+TEST(DiskStorePinned, AnIndexSomeoneElseCouldWriteSetsTheStoreAside)
+{
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + QStringLiteral("/pinned");
+    QList<Item> items{text("00000000000000b2", QStringLiteral("x"), 1)};
+    ASSERT_TRUE(DiskStore(dir, kAside).save(items.first(), items));
+    ::chmod(QFile::encodeName(dir + QStringLiteral("/index.json")).constData(), 0666);
+
+    DiskStore store(dir, kAside);
+    const DiskStore::Loaded loaded = store.load();
+    EXPECT_EQ(loaded.status, DiskStore::Status::SetAside);
+    EXPECT_TRUE(loaded.items.isEmpty());
+    EXPECT_FALSE(QFileInfo::exists(dir));
+    const QStringList set = asides(dir);
+    ASSERT_EQ(set.size(), 1);
+    EXPECT_EQ(loaded.aside, tmp.path() + QLatin1Char('/') + set.first());
+    EXPECT_TRUE(QFile::exists(loaded.aside + QStringLiteral("/index.json")));
+    EXPECT_TRUE(QFile::exists(loaded.aside + QStringLiteral("/00000000000000b2.item")));
+    EXPECT_EQ(modeOf(loaded.aside + QStringLiteral("/index.json")), mode_t(0666)) << "moved as it was, not touched";
+
+    // The store works again from empty: a new pin is kept, and the next load reads it.
+    EXPECT_FALSE(store.readOnly());
+    QList<Item> next{text("00000000000000b3", QStringLiteral("new"), 2)};
+    ASSERT_TRUE(store.save(next.first(), next));
+    EXPECT_EQ(DiskStore(dir, kAside).load().items.size(), 1);
+    EXPECT_EQ(asides(dir).size(), 1);
+}
+
+// An index that cannot be read (not JSON, too large, of a version before 1, without its list, a link): set aside, the items too.
+TEST(DiskStorePinned, AnIndexThatCannotBeReadSetsTheStoreAside)
+{
+    const QList<QByteArray> bad{
+        QByteArray("{not json"),
+        QByteArray(DiskStore::kMaxIndexBytes + 1, ' '),
+        QByteArray("{\"version\":0,\"items\":[{\"id\":\"00000000000000b4\",\"kind\":\"text\"}]}"),
+        QByteArray("{\"version\":-3,\"items\":[]}"),
+        QByteArray("{\"version\":1.5,\"items\":[]}"),
+        QByteArray("{\"version\":1,\"items\":7}"),
+        QByteArray("[]"),
+    };
+    for (const QByteArray &index : bad) {
+        QTemporaryDir tmp;
+        const QString dir = tmp.path() + QStringLiteral("/pinned");
+        QList<Item> items{text("00000000000000b4", QStringLiteral("x"), 1)};
+        ASSERT_TRUE(DiskStore(dir, kAside).save(items.first(), items));
+        overwrite(dir + QStringLiteral("/index.json"), index);
+        const DiskStore::Loaded loaded = DiskStore(dir, kAside).load();
+        EXPECT_EQ(loaded.status, DiskStore::Status::SetAside) << index.left(40).constData();
+        EXPECT_FALSE(QFileInfo::exists(dir));
+        ASSERT_FALSE(loaded.aside.isEmpty());
+        EXPECT_TRUE(QFile::exists(loaded.aside + QStringLiteral("/00000000000000b4.item"))) << index.left(40).constData();
+        EXPECT_EQ(QFileInfo(loaded.aside + QStringLiteral("/index.json")).size(), index.size());
+    }
+
+    // A symlinked index: the store is set aside with its link, the target neither read nor touched.
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + QStringLiteral("/pinned");
+    QList<Item> items{text("00000000000000b4", QStringLiteral("x"), 1)};
+    ASSERT_TRUE(DiskStore(dir, kAside).save(items.first(), items));
+    const QString target = tmp.path() + QStringLiteral("/target.json");
+    overwrite(target, "{\"version\":1,\"items\":[]}");
+    QFile::remove(dir + QStringLiteral("/index.json"));
+    ASSERT_TRUE(QFile::link(target, dir + QStringLiteral("/index.json")));
+    const DiskStore::Loaded loaded = DiskStore(dir, kAside).load();
+    EXPECT_EQ(loaded.status, DiskStore::Status::SetAside);
+    EXPECT_TRUE(QFileInfo(loaded.aside + QStringLiteral("/index.json")).isSymLink());
+    EXPECT_TRUE(QFile::exists(loaded.aside + QStringLiteral("/00000000000000b4.item")));
+    EXPECT_TRUE(QFile::exists(target));
+}
+
+// Items whose index is gone are set aside; a directory with nothing of the store in it is only removed, as before.
+TEST(DiskStorePinned, AMissingIndex)
+{
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + QStringLiteral("/pinned");
+    QList<Item> items{text("00000000000000b5", QStringLiteral("x"), 1)};
+    ASSERT_TRUE(DiskStore(dir, kAside).save(items.first(), items));
+    ASSERT_TRUE(QFile::remove(dir + QStringLiteral("/index.json")));
+    const DiskStore::Loaded loaded = DiskStore(dir, kAside).load();
+    EXPECT_EQ(loaded.status, DiskStore::Status::SetAside);
+    EXPECT_TRUE(QFile::exists(loaded.aside + QStringLiteral("/00000000000000b5.item")));
+
+    ASSERT_TRUE(QDir().mkpath(dir));
+    ::chmod(QFile::encodeName(dir).constData(), 0700);
+    const DiskStore::Loaded empty = DiskStore(dir, kAside).load();
+    EXPECT_EQ(empty.status, DiskStore::Status::Empty);
+    EXPECT_TRUE(empty.aside.isEmpty());
+    EXPECT_FALSE(QFileInfo::exists(dir));
+    EXPECT_EQ(asides(dir).size(), 1);
+}
+
+// What is at the store's place and is not the user's directory (a link here; another owner's directory needs root to build):
+// moved aside, never followed, never read.
+TEST(DiskStorePinned, ALinkInPlaceOfTheStoreIsSetAsideNotFollowed)
+{
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + QStringLiteral("/pinned");
+    const QString elsewhere = tmp.path() + QStringLiteral("/elsewhere");
+    QList<Item> items{text("00000000000000b6", QStringLiteral("x"), 1)};
+    ASSERT_TRUE(DiskStore(elsewhere, kAside).save(items.first(), items));
+    ASSERT_TRUE(QFile::link(elsewhere, dir));
+    const DiskStore::Loaded loaded = DiskStore(dir, kAside).load();
+    EXPECT_EQ(loaded.status, DiskStore::Status::SetAside);
+    EXPECT_TRUE(loaded.items.isEmpty()) << "not read through the link";
+    EXPECT_FALSE(QFileInfo(dir).isSymLink());
+    EXPECT_TRUE(QFileInfo(loaded.aside).isSymLink());
+    EXPECT_TRUE(QFile::exists(elsewhere + QStringLiteral("/00000000000000b6.item")));
+}
+
+// An item file that does not decode goes beside the store alone; the others are read and the index no longer names it.
+TEST(DiskStorePinned, ABrokenItemIsSetAsideAlone)
+{
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + QStringLiteral("/pinned");
+    QList<Item> items{text("00000000000000c1", QStringLiteral("one"), 1), text("00000000000000c2", QStringLiteral("two"), 2),
+                      text("00000000000000c3", QStringLiteral("three"), 3)};
+    DiskStore store(dir, kAside);
+    for (const Item &it : std::as_const(items))
+        ASSERT_TRUE(store.save(it, items));
+    const QByteArray broken("GFCLIP1\n1\ntext/plain;charset=utf-8\n999\nshort");
+    overwrite(dir + QStringLiteral("/00000000000000c1.item"), broken);
+    ::chmod(QFile::encodeName(dir + QStringLiteral("/00000000000000c3.item")).constData(), 0622); // someone else could write it
+    ASSERT_TRUE(QFile::remove(dir + QStringLiteral("/00000000000000c2.item")));
+    ASSERT_TRUE(store.saveItemFile(items.at(1)));
+
+    const DiskStore::Loaded loaded = DiskStore(dir, kAside).load();
+    ASSERT_EQ(loaded.status, DiskStore::Status::Loaded);
+    EXPECT_EQ(loaded.dropped, 2);
+    ASSERT_EQ(loaded.items.size(), 1);
+    EXPECT_EQ(loaded.items.first().plain, QStringLiteral("two"));
+    EXPECT_FALSE(QFile::exists(dir + QStringLiteral("/00000000000000c1.item")));
+    ASSERT_EQ(asides(dir).size(), 1);
+    EXPECT_EQ(modeOf(loaded.aside), mode_t(0700));
+    QFile moved(loaded.aside + QStringLiteral("/00000000000000c1.item"));
+    ASSERT_TRUE(moved.open(QIODevice::ReadOnly));
+    EXPECT_EQ(moved.readAll(), broken);
+    EXPECT_TRUE(QFile::exists(loaded.aside + QStringLiteral("/00000000000000c3.item")));
+
+    const DiskStore::Loaded again = DiskStore(dir, kAside).load();
+    EXPECT_EQ(again.dropped, 0) << "the index was written again without them";
+    EXPECT_EQ(again.items.size(), 1);
+    EXPECT_EQ(asides(dir).size(), 1);
+}
+
+// Two stores set aside in the same second get two names; a clear of the pinned items deletes what was set aside (all of it, or
+// what was set aside before the clear was asked), and only that.
+TEST(DiskStorePinned, SetAsideNamesAndTheirClear)
+{
+    QTemporaryDir tmp;
+    const QString dir = tmp.path() + QStringLiteral("/pinned");
+    QList<Item> items{text("00000000000000c4", QStringLiteral("x"), 1)};
+    QStringList made;
+    for (int i = 0; i < 3; ++i) {
+        ASSERT_TRUE(DiskStore(dir, kAside).save(items.first(), items));
+        overwrite(dir + QStringLiteral("/index.json"), "{");
+        const DiskStore::Loaded loaded = DiskStore(dir, kAside).load();
+        ASSERT_EQ(loaded.status, DiskStore::Status::SetAside);
+        ASSERT_FALSE(made.contains(loaded.aside));
+        made << loaded.aside;
+    }
+    ASSERT_EQ(asides(dir).size(), 3);
+    // One from long ago, and a neighbour that is not this store's.
+    const QString old = dir + QStringLiteral(".unreadable-20200101-000000");
+    ASSERT_TRUE(QDir().rename(made.takeLast(), old));
+    const QString other = tmp.path() + QStringLiteral("/history.unreadable-20200101-000000");
+    ASSERT_TRUE(QDir().mkpath(other));
+    ASSERT_TRUE(DiskStore(dir, kAside).save(items.first(), items));
+
+    DiskStore store(dir, kAside);
+    store.deleteSetAside(1600000000000); // a clear asked in 2020-09: only what was set aside before it
+    EXPECT_FALSE(QFileInfo::exists(old));
+    EXPECT_EQ(asides(dir).size(), 2);
+    store.deleteSetAside();
+    EXPECT_TRUE(asides(dir).isEmpty());
+    EXPECT_TRUE(QFileInfo::exists(other));
+    EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/index.json"))) << "the store itself is deleteAll's";
 }
 
 // The clears carried out, recorded beside the stores (review of f7cd664): 0600, read with the stores' rules, a broken record read

@@ -117,7 +117,7 @@ TestCase {
 
     // The Switcher's own form (UI audit of 2026-12-09, 5.8; owner decision Q-35): the floating corner, the horizon ring round the
     // chosen app (the Overview's selection ring, in the horizon line's colour with the text colour as its fallback) and the
-    // name in the headline role, Inter 13/600; no neutral plate, no ring kept for Increase Contrast alone.
+    // name in the headline role, 13/600; no neutral plate, no ring kept for Increase Contrast alone.
     function test_theSwitcherWearsTheHorizonRing() {
         compare(Tokens.switcherPanelRadius, Tokens.radiusPanel, "the floating role");
         compare(Tokens.switcherRingWidth, Tokens.overviewSelectionWidth, "the Overview's ring");
@@ -131,7 +131,7 @@ TestCase {
         verify(/SelectionRing \{\s*objectName: "switcherRing"[\s\S]{0,200}shapeRadius: Tokens\.switcherSelectionRadius[\s\S]{0,120}ringColor: win\.ringColor/.test(text), "the one selection ring, round the card");
         verify(!/border\.width: Tokens\.switcherRingWidth/.test(text), "not redrawn by hand");
         verify(text.indexOf("Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)") >= 0, "the horizon line's colour, the text colour where it falls short");
-        verify(/font\.pixelSize: Tokens\.switcherNameSize[\s\S]{0,120}font\.weight: Tokens\.typographyTitleWeight/.test(text), "Inter 13/600");
+        verify(/font\.pixelSize: Tokens\.switcherNameSize[\s\S]{0,120}font\.weight: Tokens\.typographyTitleWeight/.test(text), "13/600");
         verify(!/\bFocusRing \{/.test(text), "no second ring for Increase Contrast alone");
         verify(text.indexOf("Tokens.materialSelectionOpacity") < 0, "no neutral plate");
         verify(!/macOS/.test(text), "no macOS justification");

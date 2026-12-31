@@ -4,10 +4,49 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc22 (release candidate, 2026-12-31)
 
+What the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José (Q-178 to Q-187), the one-time codes (Q-175), Grassfield's own typeface and symbols (Q-176, Q-177), and a question before an app with
+several windows quits (Q-188). With them, the corrections of the stability audit, and those of Passwords and of the password prompts.
+
+- **José, the system's AI, has a place of his own.** His name is in the menu bar; a click, or Super+Shift+Space, opens a panel to ask, to follow up, and to have things done. Fold it and the answer goes on. A model of this
+  computer answers, or your own account at Claude or Codex once you turn it on, and the place is written under the field before you send. He keeps nothing: the conversation goes with the session, or with New Conversation
+  (Q-179 to Q-182, ADR-0123, `docs/specs/jose.md`).
+- **Ask José… from where you are**: in Files, Viewer, Terminal and Memos, and over the text you selected in any app. A service gets a text of yours only once you have seen it whole and chosen Send. A command that he writes is pasted, never
+  run (Q-183).
+- **He does things, once you have read the list**: windows, settings, a folder, a memo, a capture, a command of the menus of the app in front, and Undo All takes back what can be. A command that you keep can wait for a time or for
+  a display. José can be wrong: with Claude or Codex, in Grassfield's apps and in the menus, he was turned on below the score we ask of ourselves (Q-187).
+- **By voice**: hold the key, and the dictation tool you chose listens until you let go. Nothing is sent before Return. Answers can be read aloud, if you turn it on.
+- **In your own things**: José can look through your memos, messages and notifications for an answer, each off until you turn it on. They go to a model of this computer only, never to a service (Q-184).
+- **Ask** says what it is waiting for, answers in short, and says when a model gave nothing. It uses the account that you chose in Omarchy.
+- **One-time codes in Passwords.** The app gives the code that many sites ask for after the password, in the place of an authenticator app. Add one by its key, its address or a picture of the QR code; the current code shows
+  before anything is kept, to compare it or to type it on the site. An account whose password is not here can have its code too. You confirm that it is you before a code shows or is copied, as for a password (Q-175, R-6.20.10 to R-6.20.12, ADR-0125).
+- **From another authenticator, and to another one.** The export code of Google Authenticator and the CSV files of other password managers bring their codes, shown line by line before anything is added. "Show the Setup Key" gives a code
+  to your phone too, as a QR code and in letters. The codes stay in the Vault of this computer: they are not in the file for your other devices, nor in a file you export. Keep the recovery codes of each site in another place (R-6.20.11 to R-6.20.14).
+- **Passwords between your devices**: when the work was cut short, or when a file or a keyring of an earlier day comes back, the latest password stays and the one before is in the history. "Delete", when many are gone, takes
+  away those that the question counted and no other.
+- **An import says what it leaves**: the passwords and the codes of the file that were not kept, before the file goes to the Trash.
+- **What the apps keep in the Vault is the same at the next login**, also when the Vault has no password, as Omarchy makes it: the passkeys, the passwords of Agenda and the keys of Backups are written in a form that it reads back.
+  A passkey made with rc21 could keep such a Vault from opening: sign in once after the update, restart the computer, and it opens with all that it held. Passwords says when such a Vault would change a password (one with `\`, or a
+  space first), and leaves it out; so do the passwords of shares and those that come from KWallet, which stay where they were. It does not look yet at one that a browser saves there, nor at one that comes from the file shared
+  with your other devices: with one of these signs, it is wrong here after the next login; the file has the right one until that login is changed here. A Vault with a password changes none.
+- **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
 - **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
   alone closes at once (Q-188, R-7.8, by euxarist).
+- **A password prompt always says what is asked**, whole, whatever the name of the program, the network or the device, and with larger text too: only a very long name is cut. And a name in it can no longer be
+  an empty place, and the characters that show nothing are taken out of it.
+- **Grassfield Sans, a typeface drawn for Grassfield**, sets everything: text, titles, the clock, the lock screen, the windows' titles, and the programs that use the system's font. It replaces Inter and
+  Fraunces. It has nine weights, an italic, Greek, Cyrillic, Hebrew and Arabic, and a drawing for small text and another for large. The font you chose for Terminal and code does not change; Grassfield
+  Mono is there if you want it, in Settings (Q-176, ADR-0121).
+- **Grassfield Glyphs, the symbols drawn with it**, replace the former ones in the menu bar, the apps and the panels. Each has a drawing of its own for each size, so it is sharp when small. The app icons do
+  not change (Q-177, ADR-0122).
+- **The session stays up** (the stability audit of 30 December, 84 findings; ADR-0124). After a crash that comes from Grassfield's extension, the next session starts without it, says so, and turns it on again at a click. When the
+  desktop or its security part cannot start, a notice says it, and Super+Shift+Q logs out. After several failures, safe mode offers Omarchy's own desktop. The desktop starts again by itself when it stopped hearing the
+  compositor, and one that is only slow is left alone.
+- **A network folder that stops answering** no longer freezes Files, Terminal or Viewer: the window says so, and the rest goes on. Log Out waits for a copy that is under way.
+- **What you kept stays**: the clipboard's pinned items, and settings changed in two places at once or on a full disk. An app of Grassfield's that does not answer says so when it is opened again.
+- **The Dock and the menus on a slow computer**: a click held behind a slow frame is still a click, and the menu of an app with hundreds of rows opens at once.
+- **At 125 %, no menu cuts its longest line** ("Verrouil… l'écran"), and the names in Files' sidebar have even letters. In Help, every topic's name is whole.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 

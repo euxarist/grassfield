@@ -945,6 +945,26 @@ TEST_F(PrintTest, NoSheetGoesToGtkAndItsAnswerIsRelayed)
     EXPECT_TRUE(system.jobs.isEmpty());
 }
 
+// Stability audit ST-B02: x-d-p-gtk's settings are read as a{sv} only when they are one. An a{ss} there was read as a{sv} all the
+// same, which is a segmentation fault inside libdbus (seen on the menu bridge): without the look at the signature this case dies.
+TEST_F(PrintTest, AnAnswerFromGtkOfAnotherTypeIsNotRead)
+{
+    qDBusRegisterMetaType<QMap<QString, QString>>();
+    printer->setUiLoader([] { return false; });
+    auto reply = prepare(kHandle, {}, {}, {});
+    ASSERT_TRUE(waitFor([&] { return gtk.calls.size() == 1; }));
+    const QMap<QString, QString> strings{{QStringLiteral("n-copies"), QStringLiteral("1")}};
+    gtkBus->send(gtk.held.createReply(QVariantList{QVariant::fromValue(0u),
+                                                   QVariantMap{{QStringLiteral("settings"), QVariant::fromValue(strings)},
+                                                               {QStringLiteral("page-setup"), QVariant::fromValue(strings)},
+                                                               {QStringLiteral("token"), QVariant::fromValue(78u)}}}));
+    ASSERT_TRUE(waitFor([&] { return reply->done; }));
+    EXPECT_EQ(reply->response, 0u);
+    EXPECT_TRUE(mapOf(reply->results.value("settings")).isEmpty());
+    EXPECT_TRUE(mapOf(reply->results.value("page-setup")).isEmpty());
+    EXPECT_EQ(reply->results.value("token").toUInt(), 78u);
+}
+
 // Close during the sheet: it goes, and nothing is answered after.
 // SP-16: a Print with a ticket whose request is closed while its job runs: Save as PDF stops writing (no file, no temporary
 // file left), and a CUPS job is told to stop; the frontend gets its answer at once.

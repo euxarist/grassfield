@@ -4,9 +4,14 @@
 
 #include <array>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 #include <optional>
 #include <span>
+#include <sstream>
+#include <string>
+#include <string_view>
 #include <vector>
 
 using namespace gf::minimize;
@@ -372,4 +377,45 @@ TEST(MinimizeTakeover, AFadeContinuesFromItsAlpha) {
     const double ms = fadeElapsedFor(Kind::Restore, out.alpha);
     EXPECT_NEAR(fadeFrameAt(Kind::Restore, Box{0, 0, 10, 10}, ms).alpha, out.alpha, 1e-6);
     EXPECT_NEAR(fadeFrameAt(Kind::Minimize, Box{0, 0, 10, 10}, fadeElapsedFor(Kind::Minimize, 0.25F)).alpha, 0.25F, 1e-6);
+}
+
+namespace {
+    // The text of the plugin's source `file` from `from` to the first `to` after it ("" when either is missing).
+    std::string sourceBetween(const char* file, std::string_view from, std::string_view to) {
+        std::ifstream     in(std::filesystem::path{GF_PLUGIN_SOURCE_DIR} / file);
+        std::stringstream ss;
+        ss << in.rdbuf();
+        const std::string text  = ss.str();
+        const auto        start = text.find(from);
+        if (start == std::string::npos)
+            return {};
+        const auto end = text.find(to, start + from.size());
+        return end == std::string::npos ? std::string{} : text.substr(start, end - start);
+    }
+} // namespace
+
+// Stability audit of 2026-12-30, ST-P12: restore() took the window's recorded place out of the list before it moved the
+// window, so a restore that failed (no active workspace on the target display, Hyprland refusing the move) lost it, and the
+// next one put the window on the focused display at whatever size it had. The place is read, and dropped once the window
+// is back on a Desktop.
+TEST(MinimizeSource, ARestoreThatFailsKeepsTheWindowsRecordedPlace) {
+    const auto restore = sourceBetween("Minimize.cpp", "    void restore(uint64_t address, std::optional<mz::Box> target) {", "\n    }\n");
+    ASSERT_FALSE(restore.empty()) << GF_PLUGIN_SOURCE_DIR;
+    const auto read   = restore.find("recordedPlace(w)");
+    const auto move   = restore.find("Config::Actions::moveToWorkspace(");
+    const auto failed = restore.find("failed\"", move);
+    const auto forget = restore.find("forgetPlace(w)");
+    ASSERT_NE(read, std::string::npos);
+    ASSERT_NE(move, std::string::npos);
+    ASSERT_NE(failed, std::string::npos);
+    ASSERT_NE(forget, std::string::npos);
+    EXPECT_LT(read, move);
+    EXPECT_LT(failed, forget) << "dropped after the move succeeded, past both early returns";
+    EXPECT_EQ(restore.find("forgetPlace(w)", forget + 1), std::string::npos);
+    // Nothing takes a place out of the list while reading it any more.
+    EXPECT_TRUE(sourceBetween("Minimize.cpp", "takePlace(", "\n").empty());
+    const auto reader = sourceBetween("Minimize.cpp", "std::optional<mz::SavedPlace> recordedPlace(const PHLWINDOW& w) {", "\n    }\n");
+    ASSERT_FALSE(reader.empty());
+    EXPECT_EQ(reader.find("erase"), std::string::npos);
+    EXPECT_EQ(reader.find("std::move"), std::string::npos);
 }

@@ -285,12 +285,15 @@ Singleton {
     property bool toolChecked: false
     property bool toolMissing: false
 
+    // Both bounded (stability audit ST-C07): the first settles toolChecked, the second lets the state be read (cut, the read fails:
+    // the defaults).
     Process {
-        command: ["test", "-x", root.tool]
+        command: ["timeout", "-k", "1", "10", "test", "-x", root.tool]
         running: true
         // qmllint disable signal-handler-parameters
         onExited: exitCode => {
-            root.toolMissing = exitCode !== 0;
+            // Cut (124, or 137 after the kill): not known, so not said missing; the helper's own failure says so when it is used.
+            root.toolMissing = exitCode !== 0 && exitCode !== 124 && exitCode !== 137;
             root.toolChecked = true;
         }
         // qmllint enable signal-handler-parameters
@@ -299,7 +302,7 @@ Singleton {
     // The state directory may not exist yet.
     Process {
         id: mkdir
-        command: ["mkdir", "-p", "-m", "700", root.stateDir]
+        command: ["timeout", "-k", "1", "10", "mkdir", "-p", "-m", "700", root.stateDir]
         running: true
         onRunningChanged: if (!running)
             stateReader.path = root.stateFile

@@ -32,7 +32,12 @@ Singleton {
         case "open":
         case "settings":
         case "minimize":
+        case "folder":
+        case "memo":
             return true;
+        case "capture":
+            // Its helper does one thing at a time: a countdown or a recording has it.
+            return CaptureState.phase === "idle";
         case "place":
             return root.windows.canTile;
         case "arrange":
@@ -113,6 +118,14 @@ Singleton {
         case "settings":
             SettingsApp.openSection(step.value);
             break;
+        case "folder":
+            AppActions.showFolder(step.value);
+            break;
+        case "memo":
+            return AppActions.writeMemo(step.value);
+        case "capture":
+            CaptureState.toolWanted(step.value);
+            break;
         case "place":
             return root.windows.tile(top, step.value);
         case "arrange":
@@ -158,6 +171,8 @@ Singleton {
     property var left: []
     property var records: []
     property var goOn: null
+    // A list waits for a window: another one that starts would end it.
+    readonly property bool busy: root.goOn !== null
 
     // The last list that ran, as it was asked, for the person to keep (Kept.qml). In memory only.
     property var last: []
@@ -170,6 +185,8 @@ Singleton {
                 return "window";
             if (step.action === "open")
                 return Apps.lookup(step.value) ? "" : "app";
+            if (step.action === "memo")
+                return AppActions.hasMemos ? "" : "app";
             if (!root.available(step.action))
                 return "computer";
             if (!StepsJs.ACTIONS[step.action].window || root.windowOf(step) !== null)

@@ -509,6 +509,7 @@ Item {
 
     // A press selects at once (a drag of an unselected icon moves it alone); a double tap opens.
     TapHandler {
+        longPressThreshold: 0
         acceptedButtons: Qt.LeftButton
         enabled: !root.renaming
         onPressedChanged: if (pressed)

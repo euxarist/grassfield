@@ -120,7 +120,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC6: one filter shows no pop-up; several show "Show:" (Open) or "Format:" (Save, where the extension follows); each choice is
   a pop-up or a check box.
 - FC7: the UI loads at the first request; no window in 3 s, a window made that has not drawn 12 s later (`setDrawDeadlineMs`), a QML
-  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 5 minutes after its last request (4b-11). The panels never read the disk on the GUI thread: a
+  that does not load, or no display: the call goes to x-d-p-gtk; the process quits 5 minutes after its last request (4b-11). A process whose GUI thread stops going round for 30 s is ended by its unit (`WatchdogSec=45`, "alive" every 15 s from the event loop, `apps/watchdog.h`; stability audit ST-A02: it kept its bus name, and every application's panels waited on it); the next call starts another, as after a crash (no `Restart=`: a portal that hangs at each start is not started in a loop). Its longest known wait is a panel's first load, the 15 s of this rule. A process started before the display answered does not wait that long (stability audit ST-A11): it looks for the display every 5 s and, once it answers and no request has been open for 1 s, quits as when idle, so that the next call starts one with its panels (it reads `WAYLAND_DISPLAY` from its own environment: with none there, it stays as before). The panels never read the disk on the GUI thread: a
   folder that has not answered for 1 s (5 s at most for many names; a share gone, a sleeping disk) is passed over when a
   panel opens, never hiding the application's own folder, is dimmed in the sidebar until it answers, and Save, Go to Folder
   and SaveFiles say "“name” isn't responding." there; another application's panel is never held up (4b-18).
@@ -660,7 +660,9 @@ never as a red bar over the screen.
   set of errors posts one notice "Some settings could not be applied" whose body lists the first three lines as text, then
   "and N more"; the same set after a reload posts nothing; a reload that leaves no error withdraws the notice. No terminal,
   no journal (decision 3-6); the shell logs the count, never the lines. On 0.56.2 the answer is always empty and no notice
-  shows.
+  shows. The query is stopped after 5 s and its answer is read up to 256 KiB (stability audit ST-C07, ST-C13;
+  `ConfigErrors.js` `bounded`, `tests/shell/tool_bounds`): a compositor that does not answer, or answers without end, changes
+  nothing and is asked again at the next reload.
 
 ### Acceptance criteria
 - A-CE1 (L0, `tests/unit/tst_configerrors.qml`, `tests/shell/config_errors.sh`) Hyprland's reply parsed (none: `[""]`),
@@ -722,7 +724,10 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   integrator's review of PR #95); "Disks" for udiskie's helper `grassfield-askpass` in any namespaces (udiskie's unit runs
   it in its own, decision 9-26 amended); anything
   else, or no `ProcessFD`, "Unidentified program" and the path); then the caller's `title`, `message`, `description`
-  as plain text, flattened and capped, in the secondary style, framed and introduced as the caller's; `warning` in red in that
+  as plain text, flattened (no character that draws nothing or an empty place: ADR-0035 9-13, amended on 2026-12-31) and capped, in the
+  secondary style, framed and introduced as the caller's; the sheet's own title is never cut, a name in it is cut
+  past two lines as drawn, there and in the line that introduces the caller's text, and its own quotation marks are apostrophes
+  (`SecretSheetModel.titleName`); only when the sheet is taller than the screen the caller's text loses lines, its description's first and no more than it takes, so that the title and the buttons stay in sight; `warning` in red in that
   frame (step 9b, decision 9-18: under the field it read as the sheet's own error); a secure field (`password-new`: New and
   Verify fields and a strength bar from the length, decision 9-17); `choice-label` as a check box; the buttons are always
   Grassfield's "Cancel" and "OK", never the caller's `continue-label` / `cancel-label` (step 9b, decision 9-16); a `confirm`
@@ -753,6 +758,12 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   and again when NetworkManager comes back on the bus, decision 9-27); it takes them again when the shell reconnects; a
   request in flight when the shell disconnects is answered "no" (gcr: cancelled; NetworkManager: `NoSecrets`; KIO: its
   AuthInfo unmodified, then `org.kde.kpasswdserver6` is released 1 s later, step 9e, decisions 9-36, 9-37).
+  The bridge itself (stability audit 2026-12-30): a bridge that found no system bus at its start (the bus was itself starting
+  again) looks for it after 5 s, twice as long each time, every 5 minutes at the slowest; once it is there the bridge exits 1,
+  as it does when that connection closes, and its unit starts it again with the NetworkManager and Bluetooth agents (ST-B10:
+  they were missing for the rest of the session). A bridge whose thread stops going round is ended and started again by its
+  unit (`WatchdogSec=60`; ST-B03): it says "alive" from its event loop every 20 s (`apps/watchdog.h`), so 40 s without a
+  turn end it; its longest known waits there are the greeting of a bus it connects to (GDBus's 25 s) and calls of 1 and 2 s.
 - SC7 udiskie (built in step 9c: `bridges/prompter/src/askpass.cpp`, decisions 9-25, 9-26): `grassfield-automount.service`
   runs udiskie (through `packaging/bin/grassfield-automount`, which holds it while the session is locked) with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
   `grassfield-askpass udiskie <device>` opens a gcr prompt (title "Encrypted Disk", message "Enter a password to unlock the
@@ -827,14 +838,16 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   calls answered meanwhile). A call that may hold one of gnome-keyring's unlock prompts is never cancelled while that
   Secret Service runs (gnome-keyring 51.1 aborts when an unlock prompt waiting behind another is dismissed); a store holds
   one of 8 places for at most 120 s; the stores and searches sent to a Secret Service that leaves the bus end at once
-  (ADR-0035 9-50).
+  (ADR-0035 9-50). A password that a keyring without a password would change (`apps/vaulttext.h`, `docs/specs/passwords.md`)
+  is not stored: it stays in the session's cache, while its window lives when it has one.
 - SC10 the Secret Service handover (ADR-0035 D-12, owner decision Q17-b, step 2c; `grassfield-secrets-handover`, a user unit
   the session starts before the shell). Nothing for the user to do. At the session's start a ksecretd left over from an
   earlier session that still holds `org.freedesktop.secrets` is made to quit, so apps opened from the Dock find the keychain;
   the shell waits for that at most 10 s. Once per user, everything KWallet holds is copied into the keychain: the passwords
   that libsecret clients (Chromium, git helpers) saved while it held that name, and KWallet's own entries, which QtKeychain
   apps now look up in the keychain (ADR-0035 decision 2c-10); never over an item the keychain already holds (of two items
-  with the same attributes, the most recently changed; never an empty value). KWallet keeps its copies. A user whose own
+  with the same attributes, the most recently changed; never an empty value, nor, when the keychain has no password, one
+  that its text file would change: `apps/vaulttext.h`, `docs/specs/passwords.md`). KWallet keeps its copies. A user whose own
   `kwalletrc` gives the Secret Service back to KWallet is left alone. KWallet asks for its password only when something must
   move and the wallet is locked (its own dialog, K2), the keychain only when it is locked or does not exist yet, and the
   handover asks at most once, ever (decision 2c-9). The notices name the Vault (design-system section 13; the UI audit of
@@ -1133,7 +1146,7 @@ Rules (fail closed: no answer is ever invented):
 - A-SC9 (L0) the handover against fakes on a private bus (`tests/integration/secrets_handover.sh`): the items move once and
   an item the keychain holds is kept; KWallet's own entries (stored as kwalletd 6.29 stores them) move too, and so does an
   older entry KWallet lists only once open; nothing is final from a locked listing that lists nothing; an empty value is
-  not copied; a refused or unanswered question creates nothing, ends the handover for good with its notice, and the next
+  not copied, nor one with a line break into a keychain without a password; a refused or unanswered question creates nothing, ends the handover for good with its notice, and the next
   login asks nothing; a missing default keychain is created; a leftover ksecretd quits, or gets SIGTERM, before readiness;
   a holder that is another program, or a Secret Service that is not gnome-keyring, is left alone and nothing is read or
   written; both notices in English and French; of two items with the same attributes only the newest moves; the user's own
@@ -1249,7 +1262,8 @@ apply to every app.
   `enable-animations`), from the Grassfield settings file, watched (its nearest existing parent while its directory does not
   exist yet) and read as ADR-0020 §2 requires: never without a bound (a FIFO, a device or a directory is never read, at most
   1 MiB, read whole), on a worker thread, one read at a time: a read that hangs is not waited for (ADR-0020's 5 s cut, logged
-  once), the calls are answered at once with the last settings all along, and the start waits 3 s at most for the first read;
+  once) and is given up then: a later change of the file gets a read of its own beside it (at most three given-up reads wait at
+  once; one that answers after a later read changes nothing; stability audit ST-A10), the calls are answered at once with the last settings all along, and the start waits 3 s at most for the first read;
   a malformed or unreadable file keeps the last good settings (defaults only at start); a missing file means the schema's
   defaults. `auto` follows `AutoAppearance`'s schedule: the clock is checked again every minute as the shell does, the file
   never (ADR-0035 decision 2b-8). A key it does not own answers `org.freedesktop.portal.Error.NotFound` (the frontend then
@@ -1420,8 +1434,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
 - **Surface.** Highland Mist of the panel class (`Material { mistClass: "panel" }`) at the sheet's radius (`radius.sheet`, the
   window's own corner); the window is clear under it so that the compositor's blur shows through. The compositor draws the
   shadow.
-- **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style (Inter
-  15/600, `window.titleSize`); Fraunces is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
+- **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style
+  (15/600, `window.titleSize`); a heading role is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
 - **Grouped rows**, the form of Settings' groups (a caption in the headline style over rows on the group fill, `radius.group`,
   a hairline between rows, the title at the row's leading edge and its control at its trailing edge; `files.printRowHeight`
   and `files.printRowInset` refer to Settings' rows). No right-aligned label form, no label ending in a colon:

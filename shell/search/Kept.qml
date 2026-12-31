@@ -2,8 +2,10 @@ import qs.platform
 import qs.services
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import "Kept.js" as Logic
 import "Steps.js" as StepsJs
+import "When.js" as When
 
 // The commands a person keeps (ADR-0094 D-13; docs/specs/keep.md): a list of actions that ran becomes a command of their own, in
 // commands.json. It runs without a model, always the same way, and only what the closed list allows: the steps are checked when the
@@ -20,7 +22,11 @@ Scope {
     // The list being named: {id ("" for a new command), steps}, null when none is.
     property var naming: null
 
-    // The command deleted last, while Search is open: {id, name, steps}, null for none. Until Search closes a row brings it back, with its keys.
+    // The command whose time is being typed: {id, name, steps}, null for none.
+    property var timing: null
+    readonly property bool asking: root.naming !== null || root.timing !== null
+
+    // The command deleted last, while Search is open, as it was, null for none. Until Search closes a row brings it back, with its keys.
     property var gone: null
     property bool shown: false
     onShownChanged: if (!root.shown)
@@ -39,7 +45,7 @@ Scope {
 
     // Names the last list that ran, or renames a command.
     function begin(typed: string): void {
-        if (Steps.last.length === 0 || Steps.last.length > StepsJs.MAX_STEPS)
+        if (!StepsJs.keepable(Steps.last))
             return;
         const steps = Steps.last.map(s => StepsJs.toKept(s));
         root.naming = {id: "", steps: steps};
@@ -54,12 +60,61 @@ Scope {
         root.asked(k.name);
     }
 
+    // Asks when the command runs by itself.
+    function time(id: string): void {
+        const k = root.kept.find(x => x.id === id);
+        if (k === undefined || !When.allowed(k.steps))
+            return;
+        root.timing = {id: id, name: k.name, steps: k.steps};
+        root.asked(k.when !== undefined ? root.whenText(k.when) : "");
+    }
+
+    function stopTiming(id: string): void {
+        const k = root.kept.find(x => x.id === id);
+        if (k !== undefined && !SessionState.refuses("search"))
+            root.write({id: k.id, name: k.name, steps: k.steps}, "update");
+    }
+
     function cancel(): void {
         root.naming = null;
+        root.timing = null;
+    }
+
+    readonly property var whenWords: ({
+            all: qsTr("Every day at %1", "%1: a time"),
+            week: qsTr("Monday to Friday at %1", "%1: a time"),
+            weekend: qsTr("Saturday and Sunday at %1", "%1: a time"),
+            some: qsTr("%1 at %2", "%1: days of the week, %2: a time"),
+            connected: qsTr("When a display is connected"),
+            removed: qsTr("When a display is disconnected")
+        })
+
+    // When it runs, in words that `When.read` reads too: the person changes them.
+    function whenText(when: var): string {
+        if (when.display !== undefined)
+            return root.whenWords[when.display];
+        const [h, min] = when.at.split(":").map(Number);
+        const time = Appearance.timeText(new Date(2001, 0, 1, h, min));
+        const group = When.group(when.days);
+        const said = group !== "" ? root.whenWords[group].arg(time) : root.whenWords.some.arg(when.days.map(d => Qt.locale().dayName(d)).join(", ")).arg(time);
+        return said.charAt(0).toUpperCase() + said.slice(1);
+    }
+
+    function read(text: string): var {
+        return When.read(text, !/15/.test(Appearance.timeText(new Date(2001, 0, 1, 15, 0))));
+    }
+
+    function timeRow(text: string): var {
+        const when = root.read(text);
+        const title = when !== null ? qsTr("Run “%1”: %2", "%1: a command of the person's own, %2: when").arg(root.timing.name).arg(root.whenText(when))
+            : text.trim() === "" ? qsTr("Type a time and its days, or “display connected”") : qsTr("Not understood. Try “Monday to Friday at 8:30”");
+        return {kind: "keep", key: "keep", title: title, subtitle: root.titles(root.timing.steps).join(", "), glyph: "clock"};
     }
 
     // The row under the field while a name is typed.
     function row(text: string): var {
+        if (root.timing !== null)
+            return root.timeRow(text);
         const v = Logic.verdict(text, root.naming, root.kept);
         const title = {
             none: () => qsTr("Type a name for this command"),
@@ -71,17 +126,35 @@ Scope {
         return {kind: "keep", key: "keep", title: title[v.does](), subtitle: root.titles(root.naming.steps).join(", "), glyph: "pin"};
     }
 
+    // Writes a command; false, and a sentence, when it could not.
+    function write(item: var, mode: string): bool {
+        const r = root.store.change("kept", item, mode);
+        if (!r.ok)
+            root.told(r.reason === "file-invalid" ? qsTr("Your commands could not be read, so nothing was changed") : qsTr("This command could not be kept"));
+        return r.ok;
+    }
+
+    // Return on the row of a time: whether it was written.
+    function saveTime(text: string): bool {
+        const when = root.read(text);
+        if (when === null || SessionState.refuses("search") || !root.write(Object.assign({}, root.timing, {when: when}), "update"))
+            return false;
+        root.timing = null;
+        return true;
+    }
+
     // Return on that row. The name it was kept under, "" when nothing was written.
     function save(text: string): string {
         const v = Logic.verdict(text, root.naming, root.kept);
         if (v.does === "none" || v.does === "taken" || SessionState.refuses("search"))
             return "";
         const item = {id: v.id ?? "kept." + root.newId(), name: v.name, steps: root.naming.steps};
-        const r = root.store.change("kept", item, v.does === "keep" ? "add" : "update");
-        if (!r.ok) {
-            root.told(r.reason === "file-invalid" ? qsTr("Your commands could not be read, so nothing was changed") : qsTr("This command could not be kept"));
+        // Another name, or another list that may run by itself too: it still runs when it did.
+        const when = root.kept.find(k => k.id === item.id)?.when;
+        if (when !== undefined && When.allowed(item.steps))
+            item.when = when;
+        if (!root.write(item, v.does === "keep" ? "add" : "update"))
             return "";
-        }
         // Its keys, if it has any, are under its name in the lists of shortcuts.
         SessionConfig.renameCommands({[item.id]: v.name});
         root.naming = null;
@@ -100,7 +173,7 @@ Scope {
         if (item === undefined || SessionState.refuses("search"))
             return;
         root.settle();
-        root.gone = {id: item.id, name: item.name, steps: item.steps};
+        root.gone = Object.assign({}, item);
         if (!root.store.remove("kept", id).ok)
             root.gone = null;
         else if (!root.shown)
@@ -140,19 +213,10 @@ Scope {
     // Why the command cannot run now, "" when it can: all of its list runs, or none of it.
     function obstacle(id: string): string {
         const k = root.kept.find(x => x.id === id);
-        if (k === undefined)
-            return "";
-        const why = Steps.obstacles(root.steps(id));
-        const at = why.findIndex(w => w !== "");
-        if (at < 0)
-            return "";
-        const what = root.describe(k.steps[at]);
-        return {
-            app: qsTr("Can’t run: the app is not installed (%1)"),
-            window: qsTr("Can’t run: no such window is open (%1)"),
-            computer: qsTr("Can’t run on this computer now (%1)")
-        }[why[at]].arg(what);
+        return k !== undefined ? StepWords.obstacle(root.steps(id), k.steps) : "";
     }
+
+    readonly property var timedWords: [qsTr("runs by itself"), qsTr("automation"), qsTr("schedule")]
 
     readonly property var back: root.gone === null ? [] : [{
             id: "kept.back",
@@ -174,17 +238,19 @@ Scope {
     readonly property var entries: root.back.concat(kept.map(k => ({
         id: k.id,
         title: k.name,
-        subtitle: root.titles(k.steps).join(", "),
-        keywords: [],
-        keywordsEn: [],
-        glyph: "pin",
+        subtitle: (k.when !== undefined ? [root.whenText(k.when)] : []).concat([root.titles(k.steps).join(", ")]).join(" · "),
+        keywords: k.when !== undefined ? root.timedWords : [],
+        keywordsEn: k.when !== undefined ? ["runs by itself", "automation", "automatic", "schedule"] : [],
+        glyph: k.when !== undefined ? "clock" : "pin",
         kind: "kept",
         provider: "kept",
         available: true,
         run: () => Steps.run(root.steps(k.id)),
         actions: [
             {id: "rename", title: qsTr("Rename…"), stays: true, run: () => root.rename(k.id)},
+        ].concat(When.allowed(k.steps) ? [{id: "when", title: k.when !== undefined ? qsTr("Change When It Runs…") : qsTr("Run by Itself…"), stays: true, run: () => root.time(k.id)}] : [],
+            k.when !== undefined ? [{id: "stop", title: qsTr("Stop Running by Itself"), stays: true, run: () => root.stopTiming(k.id)}] : [], [
             {id: "delete", title: qsTr("Delete Command"), destructive: true, stays: true, run: () => root.remove(k.id)}
-        ]
+        ])
     })))
 }

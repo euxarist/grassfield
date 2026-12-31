@@ -1,5 +1,6 @@
 #include "Transfers.h"
 
+#include "DBusCast.h"
 #include "Log.h"
 #include "Timers.h"
 
@@ -67,7 +68,7 @@ namespace gf::connect {
             m_reports        = true;
             const int number = ++m_next;
             View&     view   = m_views[number];
-            view.state       = qdbus_cast<QVariantMap>(message.arguments().value(2));
+            view.state       = wire::mapOf(message.arguments().value(2));
             name(view);
             view.timer = new QTimer(this);
             view.timer->setSingleShot(true);
@@ -80,7 +81,7 @@ namespace gf::connect {
         if (message.interface() != kView || !fromEngine || !m_views.contains(number))
             return false;
         if (message.member() == QLatin1String("update")) {
-            const QVariantMap changes = qdbus_cast<QVariantMap>(message.arguments().value(0));
+            const QVariantMap changes = wire::mapOf(message.arguments().value(0));
             View&             view    = m_views[number];
             for (auto it = changes.cbegin(); it != changes.cend() && view.state.size() < kMaxKeys; ++it)
                 view.state.insert(it.key(), it.value());

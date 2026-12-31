@@ -10,7 +10,7 @@ Grassfield's own code is MIT (root `LICENSE`, ADR-0005 accepted by the owner 202
 
 | Package | `license=` | Why |
 |---|---|---|
-| `grassfield-desktop` | `MIT`, `CC-BY-SA-4.0`, `Unicode-3.0`, `BSD-3-Clause`, `OFL-1.1`, `LicenseRef-Grassfield-logo` | own code; own art (symbolic icons, cursor templates, app icons, `BRANDING.md`); the Unicode-derived grapheme tables (section 5a); the clipboard helper's code generated from `hyprland-lock-notify-v1.xml` (section 2a) and the texts of Hyprland's own dialog (section 1); the Fraunces typeface (section 4); the Grassfield logo, the owner's mark, which anyone may redistribute unmodified with Grassfield (`TRADEMARKS.md`, owner decision Q-156) |
+| `grassfield-desktop` | `MIT`, `CC-BY-SA-4.0`, `Unicode-3.0`, `BSD-3-Clause`, `OFL-1.1`, `LicenseRef-Grassfield-logo` | own code; own art (symbolic icons, cursor templates, app icons, `BRANDING.md`); the Unicode-derived grapheme tables (section 5a); the clipboard helper's code generated from `hyprland-lock-notify-v1.xml` (section 2a) and the texts of Hyprland's own dialog (section 1); the Grassfield Sans and Grassfield Mono typefaces (section 4); the Grassfield logo, the owner's mark, which anyone may redistribute unmodified with Grassfield (`TRADEMARKS.md`, owner decision Q-156) |
 | `grassfield-compositor` | `MIT`, `LGPL-2.1-or-later`, `BSD-3-Clause` | own code; server code generated from the KDE appmenu protocol XML; server code generated from wayland-protocols' xdg-toplevel-drag XML (MIT, section 1); Hyprland headers compiled in |
 | `grassfield-store` | `MIT`, `CC-BY-SA-4.0` | own code; its own icon |
 | `grassfield-icons` | `MIT`, `CC-BY-SA-4.0`, `GPL-3.0-only` | own glyphs; the icon drawn here for GNOME Files; the third-party icon pack (section 5) |
@@ -29,7 +29,7 @@ Licence texts shipped with the packages (`/usr/share/licenses/<package>/`):
 | `BRANDING.md` | grassfield-desktop, -store, -icons, -login-themes | `branding/LICENSES.md`, provenance of icons and wallpaper |
 | `CC-BY-SA-4.0.txt` | grassfield-desktop, -store, -icons, -login-themes | the licence of Grassfield's own art |
 | `CC0-1.0.txt`, `CC-BY-2.0.txt`, `CC-BY-3.0.txt`, `CC-BY-4.0.txt` | grassfield-wallpapers | the licences of the photographs (section 5c) |
-| `OFL-1.1.txt` | grassfield-desktop | the licence of Fraunces (`ui/Grassfield/Ui/fonts/OFL.txt`, section 4) |
+| `OFL-1.1.txt` | grassfield-desktop | the licence of Grassfield Sans and Grassfield Mono (`ui/Grassfield/Ui/fonts/OFL.txt`, section 4) |
 | `grassfield-logo.txt` | grassfield-desktop, -login-themes | the licence of the logo's files (`LicenseRef-Grassfield-logo`) |
 | `TRADEMARKS.md` | grassfield-desktop | the use of the name and the logo; the names of others |
 | `omarchy-MIT.txt` | grassfield-desktop | Omarchy's LICENSE, verbatim (v4.0.4: "Copyright (c) David Heinemeier Hansson"), and the files adapted from it (section 3) |
@@ -117,7 +117,8 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | rclone 1.76.1 (package rclone, optional) | started by restic for `grassfield-backup` (`rclone serve restic --stdio`, a separate process, the account in its environment), and by it for `obscure -` and `listremotes`: backups to a shared folder, a WebDAV server or a cloud (ADR-0104 section 8); not linked | MIT per pacman |
 | libpipewire (package libpipewire) | linked by `grassfield-phone-camera`: the phone's pictures as a camera of PipeWire, where v4l2loopback is not installed (ADR-0119); already installed with pipewire | MIT per pacman; headers: MIT |
 | v4l2loopback (packages linux-omarchy-v4l2loopback or v4l2loopback-dkms, optional) | a module of the kernel that the person installs: a camera that every app sees; `grassfield-phone-camera` writes pictures to its device (ADR-0119); not linked, nothing of it copied | GPL-2.0-or-later per its repository |
-| qrencode (package qrencode, optional) | run by `grassfield-phone-camera` for the code a phone reads (ADR-0119), as Omarchy's own Share Network code is made; not linked | GPL per pacman |
+| qrencode (package qrencode, optional) | run by `grassfield-phone-camera` for the code a phone reads (ADR-0119), as Omarchy's own Share Network code is made, and by `grassfield-passwords` for the setup key of a one-time code, on its standard input (ADR-0125); not linked | GPL per pacman |
+| zbar (package zbar, optional) | `zbarimg`, run by `grassfield-preview`, `grassfield-capture` and `grassfield-passwords` to read a QR code (ADR-0066, ADR-0125), the picture on its standard input; not linked | LGPL-2.1-or-later per pacman |
 | libghostty-vt 1.1.0 (package libghostty-vt; 1.0 is enough) | linked by `grassfield-terminal`: the terminal's state, its parser, its key, mouse and paste encoders, search, selection and the Kitty image and keyboard protocols (ADR-0102); nothing of its source is copied | MIT per pacman and the project's LICENSE ("Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors") |
 | ghostty-terminfo 1.4.0 (package ghostty-terminfo) | the `xterm-ghostty` entry of the system's terminfo database, named by `TERM` in the Terminal's panes (ADR-0102) | MIT per pacman |
 | ghostty-shell-integration 1.4.0 (package ghostty-shell-integration) | scripts the person's own shell reads in the Terminal's panes: they mark prompts, commands and folders (ADR-0102); read from `/usr/share/ghostty/shell-integration`, never copied, nothing links to them | MIT per pacman; the bash and zsh scripts' own headers say GPL-3.0-or-later (they derive from Kitty's) |
@@ -136,8 +137,9 @@ Also installed or offered by the packages, and only run, called over D-Bus or re
 | wireplumber, pipewire, grim, slurp, libei, brightnessctl | MIT (pipewire also LGPL-2.1-or-later) |
 | kio-extras, kded, xdg-desktop-portal-gtk | LGPL-2.0-or-later; LGPL-2.0-only and LGPL-3.0-only for kded |
 | bluez-utils, inotify-tools | GPL-2.0-only |
+| speech-dispatcher | "GPL2" and "FDL" per pacman |
 | pacman-contrib, sshfs, gnome-keyring, plocate, localsearch, dnsmasq, papers, plymouth | GPL-2.0-or-later |
-| wl-clipboard, fakeroot, squeekboard; iio-sensor-proxy, greetd, gpu-screen-recorder | GPL-3.0-or-later; GPL-3.0-only for the last three |
+| wl-clipboard, fakeroot, squeekboard, espeak-ng; iio-sensor-proxy, greetd, gpu-screen-recorder | GPL-3.0-or-later; GPL-3.0-only for the last three |
 | usbmuxd | "GPL2 GPL3" |
 | libcups, tesseract and its language data | Apache-2.0 (libcups with an exception) |
 | hyprsunset, hyprcursor | BSD-3-Clause |
@@ -211,7 +213,7 @@ Grassfield source headers name `omacom/omarchy`, branch quattro; both are record
 | `config/hypr/grassfield/omarchy.lua`, `config/hypr/grassfield/input.lua` | `default/hypr/input.lua` | the reading of `vconsole.conf`, the keyboard's defaults, the list of layouts without Latin letters |
 | `apps/settings/qml/Fingerprint.js` | the fingerprint setup | the order in which fingers are proposed |
 | `shell/notifications/Sanitizer.js` | the notifications' text | the table of character names |
-| `apps/preview/src/previewlogic.cpp`, `packaging/bin/grassfield-capture` | `bin/omarchy-capture-text`, `bin/omarchy-capture-qr`, `bin/omarchy-capture-screenrecording` | the arguments given to tesseract, zbarimg and gpu-screen-recorder |
+| `apps/recognition.h`, `packaging/bin/grassfield-capture` | `bin/omarchy-capture-text`, `bin/omarchy-capture-qr`, `bin/omarchy-capture-screenrecording` | the arguments given to tesseract, zbarimg and gpu-screen-recorder |
 
 Other files follow the behaviour of an Omarchy command without its text: `docs/upstream/omarchy.lock` pins each such command and names the
 Grassfield file that depends on it.
@@ -253,20 +255,18 @@ Run-time use without copying: `config/hypr/grassfield/omarchy.lua` requires Omar
 
 Inter 4.1 (package `inter-font`): SIL OFL 1.1, "Copyright (c) 2016 The Inter Project Authors
 (https://github.com/rsms/inter)" (`/usr/share/licenses/inter-font/LICENSE.txt`); pacman says `OFL-1.1-RFN`.
-Referenced by family name, not bundled or modified. Noto Sans is the fallback family (OFL-1.1-no-RFN per pacman).
-The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) only names
-Inter and Inter Display, for the generic names (`sans-serif`, `system-ui` and the system's own "UI" families); since lot 4
+Referenced by family name, not bundled or modified: it draws the characters that Grassfield Sans does not have. Noto Sans is the fallback family (OFL-1.1-no-RFN per pacman).
+The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) names
+Grassfield Sans, then Inter, for the generic names (`sans-serif`, `system-ui` and the system's own "UI" families); since lot 4
 of ADR-0068 (cahier des charges R-4.6.2) it aliases no Apple font name, and no Apple font is used, shipped or required.
 
-Fraunces (variable: opsz 9–144, wght 100–900, SOFT, WONK; ADR-0069): SIL OFL 1.1, "Copyright 2018 The Fraunces Project
-Authors (https://github.com/undercasetype/Fraunces)", no Reserved Font Name (the font file's own name table says 2020). Shipped unmodified in the Grassfield.Ui module as
-`ui/Grassfield/Ui/fonts/Fraunces-VF.ttf` (the google/fonts file `ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf` at commit
-d6d38578, sha256 177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb, renamed only), with its licence beside it
-(`ui/Grassfield/Ui/fonts/OFL.txt`); installed with the module under `/usr/lib/qt6/qml/Grassfield/Ui/fonts/`. Headings only.
+Grassfield Sans and Grassfield Mono are Grassfield's own work (ADR-0121), not a third party's: "Copyright 2026 The Grassfield contributors", SIL OFL 1.1, no
+Reserved Font Name (confirmed by the owner on 2026-12-31). Twelve files in `ui/Grassfield/Ui/fonts/`, their licence beside them (`OFL.txt`), written by the programs of
+`branding/type/`; the package installs them in `/usr/share/fonts/grassfield/`. No outline comes from another font.
 
 ## 5. Icons and wallpaper
 
-Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own (`ls branding/icons/symbolic/*.svg | wc -l` prints 167 (165 symbolic icons and the two logo files))
+Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own, Grassfield Glyphs (ADR-0122; `ls branding/icons/symbolic/*.svg | wc -l` prints 174 (172 symbolic icons and the two logo files); `16/` and `20/` hold their drawings for those sizes)
 (CC-BY-SA-4.0); the procedural wallpaper is QML code in `ui/Grassfield/Ui/GrassfieldArtwork.qml`.
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield

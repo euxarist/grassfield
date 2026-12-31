@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 30 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 31 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -31,11 +31,14 @@ there keeps no log of its own.
 - **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in.
 - **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
-- **Ask, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
-  and your own account there. That program adds facts about your system and a number that identifies your installation. Grassfield keeps
-  neither the question nor the answer. Their own privacy rules apply.
-- **Ask, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
-  computer, the question goes through it: Search then names that program before you ask.
+- **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
+  and your own account there. The earlier questions of the same conversation go with them, with their answers, when they went to that same
+  company: José's panel says how many. A text you give him with a question goes only after he showed it to you whole. When you
+  tell him to do something, your sentence goes with the list of what he can do, and nothing of your computer. That program adds facts
+  about your system and a number that identifies your installation. Nothing goes there before you choose that service, by its row in Search or
+  by its name in José's panel: he never goes from your computer to a service by himself. Their own privacy rules apply.
+- **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
+  computer, the question goes through it: José then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
   reads the sign-ins and keys these services' tools keep on your computer, and sends each to its own service.
 - **Agents**: what an agent you connect reads of your session goes to the company that runs its model.
@@ -59,14 +62,35 @@ there keeps no log of its own.
 
 Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
 
+- **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
+- **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
+  shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
+  that Grassfield knows is in front. If one was in front since he last read a selection, the next text he finds may come from it: he does not take it by himself, and it goes only to a model of this computer.
+- **Ask José… in Files, Viewer, Terminal and Memos**: gives him the file or the text you selected. With nothing selected, he gets the whole memo in Memos, what the last command said in
+  Terminal, and the file that is open in Viewer. His panel says what he got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
+  A text he gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when he sees the same text again over another app. **What he cannot know**: where
+  a text was selected. If you select one in Memos or Messages, then open him for the first time over another app, it is a text like any other: a service you chose can get it, once he showed it to you whole and you chose Send.
+- **The menus of the app in front**: when you tell José to do something he has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
+  They never go to a service on the internet, nor through another program. Nothing of them is kept.
+- **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
+- **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
+- **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you press Look Through My Things. They are read on this computer, at that moment. The passages that
+  hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is written on the disk. The passages that went with a question stay in
+  the conversation, in memory, until you choose New Conversation or your session ends, even once you turned the switch off.
+- **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
+- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
+  what it hears is written in its own rules. When José's panel closes before the words are there, or you press Escape as they are written, that tool is told to drop them. Voxtype (its
+  recent versions) and Hex can, Hex while you still hold the key; another one may still write them where the keyboard is by then.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never
   written: only the app, the phone's name and the time. Settings > Notifications sets a day, or nothing at all.
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always
   on the disk, until you remove it. Copies that a password manager marks as secret are never recorded.
 - **Memos**: their text, until you delete them.
-- **Passwords**: the app shows and changes those your browser Sanaga and your network places keep in the Vault, which your session's password encrypts. It keeps
+- **Passwords**: the app shows and changes those your browser Sanaga and your network places keep in the Vault, which your session's password encrypts, unless your computer's keyring has none, as Omarchy sets it up: then the Vault is not encrypted. It keeps
   no copy, and sends nothing: it asks nobody whether one has leaked. A file you export holds your passwords in clear, until you delete it; so does the file you
-  import, which the app offers to move to Trash. If you turn on "Between Devices" (off at first), a KeePass file in the folder you choose holds the passwords of
+  import, with the keys of your one-time codes if it has them, which the app offers to move to Trash. The keys of your one-time codes are in the Vault too: the app sends them
+  nowhere and writes them in no file, neither the one you export nor the one between your devices. Like your passwords, they are in the backups you make, inside the Vault, as it is: encrypted or not. What you add one from still holds its key: a picture you choose is read
+  here, and the app offers to move it to Trash once the code is added; a picture you paste stays in the clipboard, and in its history if that is on, until you delete it there. If you turn on "Between Devices" (off at first), a KeePass file in the folder you choose holds the passwords of
   your websites too, encrypted with a password you choose. Grassfield sends it nowhere: the program that carries that folder does, and whoever gets the file can
   open it with its password only. Its password stays in the Vault. The app remembers where the file and the copies beside it are and when things changed, without a
   user name, a site or a password, and keeps the encrypted file as it was before its last change. Turned off, those go, and the file stays until you delete it.
@@ -104,6 +128,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 - **What you made for Search**: your own commands, links and text replacements, with the names you gave them, until you delete them.
+- **Small copies of the pictures on the screen**: the session draws app icons, album covers and the previews of your files from small
+  copies it makes itself (256 pixels at most), so that no app can make it read a file of its choosing. They are in your cache folder
+  (`~/.cache/grassfield`), 128 MiB at most, and are deleted each time the session starts.
 
 ## Your choices
 

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs.lib
 import qs.services
 import QtQuick
 import Quickshell
@@ -317,13 +318,16 @@ Item {
                 return;
             if (mouse.button === Qt.RightButton)
                 root.menuRequested(mouse.x, mouse.y);
-            else if (!root.editing || root.folder)
+            else if (!hold.done && (!root.editing || root.folder))
                 root.activated();
         }
-        onPressAndHold: mouse => {
-            if (mouse.button === Qt.LeftButton && !root.editing && !dragging)
-                root.holdStarted();
-        }
-        pressAndHoldInterval: Tokens.launcherHoldDelay
+    }
+
+    HoldPress {
+        id: hold
+        down: area.containsPress && (area.pressedButtons & Qt.LeftButton) !== 0 && !area.dragging
+        duration: Tokens.launcherHoldDelay
+        onHeld: if (!root.editing)
+            root.holdStarted()
     }
 }

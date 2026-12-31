@@ -201,7 +201,13 @@ bool writeState(const QString &path, const ActivityState &state)
     if (!f.open(QIODevice::WriteOnly))
         return false;
     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    f.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
+    // All of it, or the file as it was (stability audit ST-F10): Qt reports no error for a part of a text larger than its buffer
+    // (16 KiB) that a full disk took, and commit() would then put the cut file in place of the whole one.
+    const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
+    if (f.write(bytes) != bytes.size()) {
+        f.cancelWriting();
+        return false;
+    }
     return f.commit();
 }
 

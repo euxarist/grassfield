@@ -148,7 +148,11 @@ bool writeDockTile(const QString &folder, const QByteArray &text)
     if (!f.open(QIODevice::WriteOnly))
         return false;
     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    f.write(text);
+    // All of it, or the file as it was (stability audit ST-F10: a part that a full disk took is not committed).
+    if (f.write(text) != text.size()) {
+        f.cancelWriting();
+        return false;
+    }
     return f.commit();
 }
 

@@ -50,13 +50,35 @@ FocusScope {
     readonly property real frameScale: frame.scale
     readonly property real frameOpacity: frame.opacity
     readonly property real pad: frame.pad
-    // Rendered line caps of the caller's text (elided past them; assistive technologies read the whole block).
-    // A network's sentence holds the network's name: three lines, so a French one is not cut (audit 2, A2a-01).
-    readonly property int titleLines: root.model.network ? 3 : 2
-    readonly property int messageLines: 3
-    readonly property int descriptionLines: 6
+    // Rendered line caps of an unidentified program's path and of the caller's text (elided past them; assistive technologies
+    // read the whole block). The sheet's own title has none: it is never cut (SecretSheetModel.titleName bounds the name in it).
+    readonly property int pathLines: 2
+    // Fewer only when the sheet is taller than the screen, so that its title and its buttons stay there: `cut` lines, one at a time, no
+    // more than it takes. (GnuPG's prompt is whole when it fits, in eight lines with large text: which key it asks for is in the last ones.)
+    readonly property int callerTitleLines: root.cut > 7 ? 1 : 2
+    readonly property int messageLines: root.cut > 6 ? 2 : 3
+    readonly property int descriptionLines: 8 - Math.min(root.cut, 6)
+    property int cut: 0
+    // The height of the screen (SecretAgent).
+    property real room: 0
     readonly property int warningLines: 2
     readonly property int choiceLines: 2
+
+    onRoomChanged: root.refit()
+    onHeldNoticeChanged: root.refit() // (what comes and goes above the buttons: the lines come back with the room)
+    onHeightChanged: Qt.callLater(root.fit)
+
+    function refit(): void {
+        root.cut = 0;
+        Qt.callLater(root.fit);
+    }
+    function fit(): void {
+        while (root.room > 0 && root.height > root.room && root.cut < 8) {
+            root.cut++;
+            callerColumn.forceLayout();
+            frame.settle();
+        }
+    }
 
     width: frame.width
     height: frame.height
@@ -187,6 +209,13 @@ FocusScope {
     Connections {
         target: root.model
 
+        function onRequestChanged(): void {
+            root.refit();
+        }
+        function onErrorChanged(): void {
+            root.refit();
+        }
+
         function onClearRequested(): void {
             field.clear();
             newField.clear();
@@ -245,8 +274,6 @@ FocusScope {
             wrapMode: Text.Wrap
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyBodyLineHeight
-            maximumLineCount: root.titleLines
-            elide: Text.ElideRight
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
@@ -302,7 +329,7 @@ FocusScope {
             wrapMode: Text.WrapAnywhere
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyCaptionLineHeight
-            maximumLineCount: root.titleLines
+            maximumLineCount: root.pathLines
             elide: Text.ElideMiddle
             Accessible.role: Accessible.StaticText
             Accessible.name: text
@@ -393,6 +420,8 @@ FocusScope {
                 width: parent.width - 2 * Tokens.spacingSm
                 spacing: Tokens.spacingXs
 
+                // Upright, as every text of these sheets: it names the program, and an italic draws several Cyrillic letters as Latin ones
+                // (т, п, и, д as m, n, u, g), so one name could pass for another.
                 Text {
                     objectName: "secretCallerIntro"
                     width: parent.width
@@ -401,7 +430,6 @@ FocusScope {
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
-                    font.italic: true
                     wrapMode: Text.Wrap
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Tokens.typographyCaptionLineHeight
@@ -410,7 +438,7 @@ FocusScope {
                 }
 
                 Repeater {
-                    model: [{key: "title", text: root.model.callerTitle, lines: root.titleLines}, {key: "message", text: root.model.callerMessage, lines: root.messageLines}, {key: "description", text: root.model.callerDescription, lines: root.descriptionLines}]
+                    model: [{key: "title", text: root.model.callerTitle, lines: root.callerTitleLines}, {key: "message", text: root.model.callerMessage, lines: root.messageLines}, {key: "description", text: root.model.callerDescription, lines: root.descriptionLines}]
 
                     ElidedText {
                         required property var modelData

@@ -1,6 +1,7 @@
 #include "archivecontents.h"
 
 #include "confine.h"
+#include "diskanswer.h"
 #include "filelogic.h"
 
 #include <QCollator>
@@ -270,6 +271,11 @@ void ArchiveContents::fail(const QString &error)
 void ArchiveContents::start()
 {
     m_answer.clear();
+    // On a disk that does not answer, the open below would hold the window (ST-A09).
+    if (!grassfield::apps::fileAnswers(m_path)) {
+        fail(tr("This file cannot be read."));
+        return;
+    }
     // The file as it is now: its name is never read again.
     const int file = ::open(QFile::encodeName(m_path).constData(), O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);
     struct stat is{};

@@ -54,6 +54,8 @@ for entry in "$root"/shell/security/* "$root"/shell/security/qmldir; do
   ln -sf "$entry" "$scratch/qsroot/qs/security/$(basename "$entry")"
 done
 ln -s "$root/shell/lib" "$scratch/qsroot/qs/lib"
+# The same folder where the copies' relative imports find it (../../lib from run/secret and run/polkit).
+ln -s "$root/shell/lib" "$scratch/lib"
 # Grassfield.Ui: the real files but PasswordField.qml (Grassfield.Ui's since the login screen shares it, ADR-0071), which run()
 # takes from the case under test (a mutant may change it: opus review of step 9c, MINOR).
 mkdir -p "$scratch/uiroot/Grassfield/Ui"
@@ -249,6 +251,8 @@ remember-not-sent#Prompter.js#            if (login.remember === "off" || login.
 keyring-notice-missing#SecretSheetModel.qml#request.login.keyring === "unprotected" ? qsTr(#request.login.keyring === "never" ? qsTr(
 fixed-name-editable#SecretSheet.qml#            readOnly: !visible || !enabled || root.model.nameReadOnly#            readOnly: !visible || !enabled
 retry-not-said#SecretSheetModel.qml#request.login.retry === true ? qsTr("The name or password was not accepted. Try again.") : "";#false ? qsTr("The name or password was not accepted. Try again.") : "";
+title-cut-again (GF-RQ-003)#SecretSheet.qml#            lineHeight: Tokens.typographyBodyLineHeight\n            Accessible.role: Accessible.Heading#            lineHeight: Tokens.typographyBodyLineHeight\n            maximumLineCount: 3\n            elide: Text.ElideRight\n            Accessible.role: Accessible.Heading
+long-name-whole (GF-RQ-003)#SecretSheetModel.qml#        return titleMetrics.font.pixelSize > 0 ? titleMetrics.elidedText(inside, Qt.ElideRight, titleNameWidth) : inside;#        return inside;
 server-free-text-accepted#Prompter.js#    if (typeof m.server !== "string" || m.server.length > CAPS.server || !SERVER_PATTERN.test(m.server))#    if (typeof m.server !== "string" || m.server.length > CAPS.server)
 network-password-always-shown#SecretSheet.qml#            reveal: root.model.network && root.model.showPassword#            reveal: root.model.network
 show-password-not-reset#SecretSheetModel.qml#    onClearRequested: root.showPassword = false#    onClearRequested: {}

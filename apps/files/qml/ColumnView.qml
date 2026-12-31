@@ -262,7 +262,7 @@ FocusScope {
         readonly property bool active: root.activeColumn === col.index
 
         // The folder's own width (files.md, "Widths"), or the one its edge has while it moves; never wider than the view.
-        readonly property real ownWidth: root.tab.viewsRevision >= 0 ? root.tab.columnWidthOf(col.url) : 0
+        readonly property real ownWidth: root.tab && root.tab.viewsRevision >= 0 ? root.tab.columnWidthOf(col.url) : 0
         property real draggedWidth: 0
 
         function keepWidth(width: real): void {
@@ -468,7 +468,7 @@ FocusScope {
                 readonly property string gitSign: entry.model.gitSign ?? ""
                 readonly property string gitText: entry.model.gitText ?? ""
 
-                readonly property bool renaming: root.tab.isRenaming(col.model, entry.url)
+                readonly property bool renaming: root?.tab?.isRenaming(col.model, entry.url) ?? false
                 // The one selection rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent in
                 // the column the keyboard works in while the window is key; the path's folders in the other columns, and every
                 // selection of a window in the background, the inactive selection.

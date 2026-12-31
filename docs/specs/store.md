@@ -67,14 +67,14 @@ Window and navigation (step 2)
 - SR3. Back and forward in the toolbar capsule (as Settings): a product page or a category list pushes; Back returns with the
   scroll position kept.
 - SR3a. Headings (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; UI audit 2026-12-09): a page's
-  title is a `Heading` in Fraunces, the page role (`PageTitle.qml`), its top at `store.pageHeadingTop` (64: the toolbar band
+  title is a `Heading` in the page role (`PageTitle.qml`), its top at `store.pageHeadingTop` (64: the toolbar band
   and Settings' content top, so the Store and Settings put their page headings at one height), the content `spacing.xl`
   under it (`ScrollPage.headerHeight`: a section title follows, one step further than Settings' groups); a page without a title starts at `store.heroTop`. A section's title inside a page
   (a shelf's title, What's New, Information, Permissions, an Installed group, System and Flatpak in Updates) is the small heading role
   (`SectionHeading.qml`), and so is the hero card's title (two lines at most). Running text, buttons, rows and the sidebar
-  stay in Inter. A Discover card's title is on the type scale's 26 (`store.cardTitleSize` refers to `typography.headingSmall`)
-  in Inter Display (a card title is not a page title, R-5.3.2), up to three lines 30 apart (`typography.headingSmallLineHeight`),
-  following Text Size (UI audit of 2026-12-12, T6 and T7: it was Inter 25 with lines 28 apart).
+  keep the text roles. A Discover card's title is on the type scale's 26 (`store.cardTitleSize` refers to `typography.headingSmall`)
+  in weight 600 (a card title is not a page title, R-5.3.2), up to three lines 30 apart (`typography.headingSmallLineHeight`),
+  following Text Size (UI audit of 2026-12-12, T6 and T7: it was 25 with lines 28 apart).
 
 Page loading (owner decision Q-53; docs/design-system.md section 12.22): while the catalogue loads or refreshes, or a search runs,
 the horizon line runs along the toolbar's bottom edge, indeterminate (`HorizonProgress`, accessible name "Loading"), a still full
@@ -130,7 +130,7 @@ Search (step 2)
   <mediatype>`, the older `<mimetypes>`), those of the type itself first, then those of its parents in the MIME
   database's order (a C file: text editors), by name in each; titled "Apps for “PNG image” Documents" (« Apps pour les
   documents « … » »), else "No apps in the Store open “…” documents." A malformed type opens nothing. A second launch
-  hands its page to the running Store (one Store per user, SD35).
+  hands its page to the running Store (one Store per user, SD35). A running Store that says nothing for 2 s is not waited for (stability audit ST-A03, `apps/secondstart.h`): when it was started less than 20 s ago it is still starting and the launch leaves, its request queued; otherwise the launch shows a notification, "Grassfield Store is not answering" with how to stop it (Stop an App), and ends with status 1. It never opens a second Store.
 - SR7. AUR results (only when the AUR source is turned on, ADR-0037 ST2/ST7) appear after Return in their own section "From
   the AUR (not reviewed)" (« Depuis l’AUR (non vérifié) »), with votes and the out-of-date flag: the AUR's search by name,
   the most voted first (at most 50), the names a repository has left out (their own pages install them). Until Return,
@@ -142,8 +142,8 @@ Search (step 2)
 
 Categories (step 2; ADR-0107)
 - SR8. The catalog's categories, in the sidebar and on Discover (SR4b); there is no page of categories any more, and `--page=categories`, which
-  versions before it opened, is Discover. A category's page opens on its ground (`CategoryBanner`): its name, the page's title in
-  Fraunces, its sentence and up to three of its apps on plates, those that fit beside the title; then its apps, sorted by name, with a
+  versions before it opened, is Discover. A category's page opens on its ground (`CategoryBanner`): its name, the page's title as a
+  page heading, its sentence and up to three of its apps on plates, those that fit beside the title; then its apps, sorted by name, with a
   source filter (All, and one per enabled source) when there is more than one. Apps that our catalog does not list are placed by their
   AppStream categories. A list of apps has no rules between its rows: the space parts them.
 
@@ -267,7 +267,10 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   `grassfield-store-helper.service` (`systemd-run --wait`, KillMode=mixed, TimeoutStopSec=30 min, as
   grassfield-update-helper does, SU-03) under a sleep, idle and shutdown inhibitor while pacman runs: a log out, a shutdown
   that stops the user's manager or the Store's end cannot kill pacman mid-transaction; a stop of the unit before pacman
-  changes anything ends the run (exit 1), after that it goes on to its end. The Store follows the unit by its status files
+  changes anything ends the run (exit 1), after that it goes on to its end. The script in Omarchy's terminal
+  (`grassfield-store-run`: setups, the AUR, Get Flatpak) takes the same inhibitor for as long as its recipe runs (stability
+  audit ST-A06), in a session of its own so that Ctrl+C in the terminal does not end it before the recipe has; it still runs in
+  the user's terminal, so closing that terminal ends it (Known limitations). The Store follows the unit by its status files
   (`<op>.started`, `<op>.exit`) when pkexec ends first, as after a restart. The running one shows progress: what came of
   the download ("Downloading: 45 MB of 312 MB", « Téléchargement : 45 Mo sur 312 Mo »; the helper says how much, `<op>.received`,
   since pacman's download folder is closed to users; before it "Preparing the installation…", after it "Checking what was
@@ -302,7 +305,10 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   helper or script, and the system, and reported as done (silently), still running (followed again), interrupted ("15 of 110
   packages were installed", with "Try Again"), or not finished; a stale `db.lck` is explained with Arch's recovery as text to
   copy, never removed by the Store (a notice at the bottom of the page, its Details… showing `sudo rm
-  /var/lib/pacman/db.lck` to copy, only when no pacman runs). Closing the window while an operation runs or waits leaves the
+  /var/lib/pacman/db.lck` to copy, only when no package manager runs: pacman's lock is an empty file that names nobody
+  (pacman 7.1) and whose holder an unprivileged process cannot read, so the Store looks for the programs that take it or run
+  pacman, by name (`mayHoldPacmanLock`: pacman, pacman-static, makepkg, yay, paru, pamac and its daemon, packagekitd; stability
+  audit ST-A12), not for pacman alone). Closing the window while an operation runs or waits leaves the
   Store without a window until all of them ended (SD13, amended: audit 2, S2-21): what waits is installed in its turn, the menu
   bar's In Progress shows the one that runs or waits (with Stop), a notification says how each one ended ("“GIMP” is installed",
   "“VLC” could not be installed"; a click opens the Store), and a failure is kept in `store.json` and said once when the Store
@@ -400,7 +406,7 @@ Catalog and network (step 1)
   display only: a package it names must exist in pacman's database.
 
 Settings window (Ctrl+, ; step 2 reads, step 3 writes). Each group under its caption, Grassfield.Ui's one section header
-(`SectionHeader`, Inter 13/600 in sentence case, docs/design-system.md section 12.21).
+(`SectionHeader`, 13/600 in sentence case, docs/design-system.md section 12.21).
 - SR28. "Sources": switches for the optional sources, both off until turned on, each with one line saying what it means: AUR;
   Flathub, shown only when the `flatpak` package is installed. Without it, the line "Flathub needs Flatpak, which installs
   its apps in your own folder." and "Install Flatpak…" (ADR-0037 SD24): its sheet, over the settings window, says what Flatpak
@@ -497,7 +503,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 | A fetched AppStream package whose signature does not pass pacman's rule (ADR-0037 c, S19) | not used, not cached; "Arch's app data could not be verified" in the settings window; pacman's descriptions only |
 | Arch's AppStream package, or its `.sig`, that could not be downloaded | "Arch's app data couldn't be downloaded. Check for updates, then try again." with "Open Updates" (settings window, an empty page); the catalog alone is used, or nothing (Try Again) |
 | A catalog whose `channel` is not the channel it was fetched from | not used, as a bad signature |
-| A stale `db.lck` with no pacman running | an explanation and Arch's recovery as text; the Store never removes it |
+| A stale `db.lck` with no package manager running (SR20) | an explanation and Arch's recovery as text; the Store never removes it |
 | An uninstall that would break another installed package | the sheet names the packages that need it; nothing runs |
 | A catalog with a bad or missing signature, a key not trusted or revoked, a lower serial, an invalid top level | not used, not cached; the previous catalog stays; one line in the settings window "The catalog could not be verified" |
 | A catalog entry that breaks a rule (unknown repo, bad name, http URL, oversized icon, wrong hash) | that entry is dropped, the rest is used |

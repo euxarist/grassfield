@@ -16,13 +16,14 @@ if [[ " $* " == *" --asan "* ]]; then
   cxxflags+=(-g -fsanitize=address,undefined -fno-omit-frame-pointer)
   suffix="-asan"
 fi
-core=("$here"/src/{passwordlogic,csv,secretvault,confirmation,tool,passkeys,kdbx,kdbxentries,syncplan,sync,synconce,devices,passwordsapp}.cpp "$root"/apps/messages/src/rowmodel.cpp
+core=("$here"/src/{passwordlogic,otp,otpmigration,otppicture,csv,secretvault,confirmation,tool,passkeys,kdbx,kdbxentries,syncplan,sync,synconce,devices,codes,passwordsapp}.cpp
+  "$root"/apps/messages/src/rowmodel.cpp "$root"/apps/phone-camera/src/code.cpp
   "$root"/apps/screenshot/src/appearance.cpp)
 includes=(-I"$here/src" -I"$here/.." -I"$root/apps/messages/src" -I"$root/apps/screenshot/src" -I"$root/ui/i18n")
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 generated=()
-for m in "$here"/src/{passwordsapp,confirmation,passkeys,sync,devices} "$root/apps/messages/src/rowmodel" "$root/apps/screenshot/src/appearance"; do
+for m in "$here"/src/{passwordsapp,confirmation,passkeys,sync,devices,codes} "$root/apps/messages/src/rowmodel" "$root/apps/screenshot/src/appearance"; do
   "$moc" "$m.h" -o "$out/moc_passwords_${m##*/}$suffix.cpp"
   generated+=("$out/moc_passwords_${m##*/}$suffix.cpp")
 done

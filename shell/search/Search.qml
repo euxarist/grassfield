@@ -11,7 +11,6 @@ import Grassfield.Ui
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "Actions.js" as Actions
 import "Ask.js" as Ask
-import "AskService.js" as Services
 import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
@@ -24,9 +23,9 @@ import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
 import "Menus.js" as MenusJs
 import "Ranking.js" as Ranking
+import "Say.js" as SayJs
 import "Scripts.js" as ScriptsJs
 import "Units.js" as Units
-import "../apps/Model.js" as Model // layering-exception: GF-087
 
 // Search (spec docs/specs/search.md): a centered floating field with grouped results.
 // This Scope owns the state and all providers; SearchPanel renders it, one overlay window per
@@ -61,7 +60,7 @@ Scope {
     property var rows: []
     property var items: []
     // The header each row draws above itself: its group's title on the group's first row, "" on the others and in the Clipboard
-    // view (whose field already says "Clipboard"). Group headers are Inter 13/600 (docs/design-system.md sections 5 and 12.8).
+    // view (whose field already says "Clipboard"). Group headers are 13/600 (docs/design-system.md sections 5 and 12.8).
     property var rowHeaders: []
     // The list's model (KeyedRows.js, audit B-05): one row {key, itemIndex, header} per result, updated in place by key, so a
     // result that stays keeps its delegate from one keystroke to the next. The row shows items[itemIndex].
@@ -149,13 +148,8 @@ Scope {
     // a failed lock stays locked.
     readonly property bool lockAvailable: true
 
-    // The pages of Grassfield Settings the provider offers (REQ-SRCH-PRV-d1): every page Settings has on this machine, under its
-    // own name and words (Grassfield.Ui SearchIndex, the list and the matcher of Settings' own search). A machine's pointing
-    // devices are not known here: both pages are offered, and Settings opens the one it has.
-    readonly property var settingsPageList: {
-        const pages = SearchIndex.available(SearchIndex.pages(), {battery: Battery.present, mouse: true, trackpad: true});
-        return pages.concat(SearchIndex.placesOf(pages));
-    }
+    // The pages of Grassfield Settings the provider offers, each under its own name and words.
+    readonly property var settingsPageList: StepWords.pages
 
     function settingsHub(page: var): string {
         const hub = page.parent !== undefined ? settingsPageList.find(p => p.id === page.parent) : undefined;
@@ -244,11 +238,7 @@ Scope {
         // The window a paste may go to: the one active now, never the desktop (FocusReturn remembers the same one).
         const target = DesktopState.holdsKeyboard ? null : Compositor.activeWindow();
         Clipboard.watchTarget(target ? target.address : "");
-        localModel.look();
-        // Off, nothing of it is asked but by Settings.
-        for (const s of askServices)
-            if (s.enabled)
-                s.look();
+        Models.look();
         screenName = focusedScreenName();
         // A text on the screen that is being chosen is given up.
         about.cancel();
@@ -349,14 +339,7 @@ Scope {
     // ---- providers -----------------------------------------------------------------------
 
     function rebuildApps(): void {
-        const out = [];
-        for (const e of Apps.listed()) {
-            // Name, generic name, comment and keywords in the shell's language (Apps.localized).
-            out.push({id: e.id, name: Apps.displayName(e), genericName: Apps.displayGenericName(e), comment: Apps.displayComment(e),
-                keywords: Apps.displayKeywords(e), icon: e.icon, entry: e});
-        }
-        // Two apps of one name are told apart (Files and Files (GNOME)), as in Apps; nothing is hidden.
-        appRecords = Model.disambiguate(out);
+        appRecords = StepWords.apps();
     }
 
     // The command catalogue (Commands.js, ADR-0067 D-2): providers hand their entries over, Search only ranks and dispatches.
@@ -405,7 +388,6 @@ Scope {
         id: builtins
         screenName: root.screenName
         apps: root.appRecords
-        pages: root.settingsPageList
         onStartSaver: root.startScreenSaver()
         onKeep: keeper.begin("")
     }
@@ -434,7 +416,7 @@ Scope {
 
     Kept {
         id: keeper
-        store: commandStoreItem
+        store: root.commandStore
         describe: builtins.describe
         front: builtins.windowAddress
         shown: root.open
@@ -444,7 +426,7 @@ Scope {
 
     // A command changed (kept, renamed, deleted, or edited in the file): the rows follow, and the selection stays on its row.
     Connections {
-        target: commandStoreItem
+        target: root.commandStore
 
         function onChanged(): void {
             root.recompute();
@@ -452,7 +434,9 @@ Scope {
     }
 
     // While the person names the list of actions they keep, the field holds the name and the only row is what Return does.
-    readonly property bool naming: keeper.naming !== null
+    // The same field asks when a kept command runs by itself.
+    readonly property bool naming: keeper.asking
+    readonly property bool timing: keeper.timing !== null
 
     // While a part of the screen or a file is shown, the field asks about it, and the only row is that question.
     readonly property bool asking: about.holding || askingFile
@@ -491,7 +475,7 @@ Scope {
         onChanged: patch => root.updateDetail(why.levelId, patch)
         model: root.localModel.model
         place: root.localPlace
-        onAsked: text => root.putQuestion({text: text, quick: true}, why.levelId, text => why.wording(text), (how, text) => why.worded(how, text, root.endText(how, text === "", root.localPlace)))
+        onAsked: text => root.putQuestion({kind: "measures", text: text, quick: true}, why.levelId, text => why.wording(text), (how, text) => why.worded(how, text, Models.endText(how, text === "", root.localPlace)))
         onLeft: root.hide()
     }
 
@@ -505,7 +489,7 @@ Scope {
         onChanged: patch => root.updateDetail(brief.levelId, patch)
         model: root.localModel.model
         place: root.localPlace
-        onAsked: text => root.putQuestion({text: text, quick: true}, brief.levelId, text => brief.wording(text), (how, text) => brief.worded(how, text, root.endText(how, text === "", root.localPlace)))
+        onAsked: text => root.putQuestion({kind: "day", text: text, quick: true}, brief.levelId, text => brief.wording(text), (how, text) => brief.worded(how, text, Models.endText(how, text === "", root.localPlace)))
     }
 
     readonly property alias keptCommands: keeper
@@ -520,7 +504,7 @@ Scope {
             root.openDetail(level);
         }
         onChanged: (id, patch) => root.updateDetail(id, patch)
-        onAsked: request => root.putQuestion(request, texts.answerId, text => root.updateDetail(texts.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(texts.answerId, why, text))
+        onAsked: request => root.putQuestion(Object.assign({kind: "given"}, request), texts.answerId, text => root.updateDetail(texts.answerId, {text: text, message: ""}), (why, text) => root.answerEnded(texts.answerId, why, text))
     }
 
     About {
@@ -528,7 +512,7 @@ Scope {
         model: root.localModel.model
         place: root.localPlace
         reader: root.localModel.reader
-        readerPlace: root.placeOf(reader)
+        readerPlace: Models.placeOf(reader)
         query: root.query
         title: texts.title
         onLeft: root.hide()
@@ -540,8 +524,8 @@ Scope {
                 root.compute();
         }
         onChanged: patch => root.updateDetail(textId, patch)
-        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(about.answerId, {text: text, message: ""}), (why, text) => {
-            root.answerEnded(about.answerId, why, text, null, about.here);
+        onAsked: request => root.putQuestion(Object.assign({kind: request.picture ? "picture" : "given"}, request), answerId, text => root.updateDetail(about.answerId, {text: text, message: ""}), (why, text) => {
+            root.answerEnded(about.answerId, why, text, about.here);
             about.answered(why);
         })
         onTold: message => root.updateDetail(answerId, {message: message})
@@ -570,34 +554,12 @@ Scope {
             if (failed)
                 root.compute();
         }
-        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(fileAbout.answerId, {text: text, message: ""}), (why, text) => {
+        onAsked: request => root.putQuestion(Object.assign({kind: "given"}, request), answerId, text => root.updateDetail(fileAbout.answerId, {text: text, message: ""}), (why, text) => {
             root.answerEnded(fileAbout.answerId, why, text);
             fileAbout.answered(text);
         })
         onCommand: (what, to, text) => texts.ask(what, to, text)
         onWanted: path => root.activate(root.mkPath("file", path, false, ""), false)
-    }
-
-    Say {
-        id: saying
-        model: root.localModel.model
-        place: root.localPlace
-        apps: root.appRecords
-        pages: root.settingsPageList
-        front: builtins.windowAddress
-        describe: builtins.describe
-        menuApp: menus.app
-        menuCommands: menus.commands
-        choose: command => menus.choose(MenusJs.key(command))
-        onShown: level => {
-            root.dropQuestion();
-            root.openDetail(level);
-        }
-        onChanged: patch => root.updateDetail(saying.levelId, patch)
-        onAsked: request => root.putQuestion(request, saying.levelId, () => {}, (how, text, answer) => saying.answered(how, answer, root.endText(how, false, root.localPlace)))
-        onQuestion: text => root.askModel(text, "")
-        onKeep: text => keeper.begin(text)
-        onLeft: root.hide()
     }
 
     // Its level closed: nothing goes on being measured, and no text is kept.
@@ -606,8 +568,6 @@ Scope {
             about.forget();
         if (fileAbout.path !== "" && !details.some(l => l.id === fileAbout.textId))
             fileAbout.forget();
-        if (saying.sentence !== "" && !details.some(l => l.id === saying.levelId))
-            saying.forget();
         if (why.running && !details.some(l => l.id === why.levelId))
             why.stop();
         if (brief.day !== "" && !details.some(l => l.id === brief.levelId))
@@ -648,17 +608,7 @@ Scope {
             glyph: h.page.icon, page: h.page.id};
     }
 
-    // Where a text goes, in words, on every row that sends one.
-    readonly property string placeWords: qsTr("On this computer, with %1", "where a question goes; %1 is a model's name")
-    // A program of the person's that passes the question on, over the network perhaps: never said to be this computer.
-    readonly property string passedWords: qsTr("Through %1, with %2", "where a question goes; %1 is the name of a program that passes it on, perhaps to another computer; %2 a model's name")
-    readonly property string namelessWords: qsTr("Through a program that can’t be named, with %1", "where a question goes; %1 is a model's name")
-    readonly property string localPlace: placeOf(localModel.model)
-
-    function placeOf(name: string): string {
-        const by = localModel.by;
-        return by === "" ? placeWords.arg(name) : by === "?" ? namelessWords.arg(name) : passedWords.arg(by).arg(name);
-    }
+    readonly property string localPlace: Models.localPlace
 
     // The rows of a text command: on the text typed in the field, which the row shows, or on the copied one, which its view shows first.
     function mkText(t: var): var {
@@ -669,7 +619,16 @@ Scope {
     // The rows that ask (ADR-0094): what is sent, word for word, and where it goes. `service`: an AskService, null for the model of this computer.
     function mkAsk(text: string, service: var): var {
         const id = service?.service.id ?? "";
-        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+        return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? Models.servicePlace(service.service) : localPlace, glyph: "lightbulb"};
+    }
+
+    // The rows that turn a sentence into actions, none when it is no request or nothing is offered for it (Say.js): the model of this computer, else each service the person turned on.
+    function mkSay(sentence: string): var {
+        const asked = SayJs.asked(sentence);
+        const row = (id, place) => ({kind: "say", key: id === "" ? "say" : "say:" + id, to: id, title: asked, subtitle: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet").arg(place), glyph: "list"});
+        if (asked === "")
+            return [];
+        return SayJs.passed(localModel.model) ? [row("", localPlace)] : askServices.filter(s => s.ready && SayJs.serviceOffered(s.service.id)).map(s => row(s.service.id, Models.servicePlace(s.service)));
     }
 
     // The panel's width: less than the token on a narrow display (SearchPanel.qml).
@@ -686,15 +645,9 @@ Scope {
         font {
             family: Appearance.fontFamily
             pixelSize: Tokens.searchTitleSize
-            letterSpacing: Appearance.tracking(Tokens.searchTitleSize)
+            variableAxes: Appearance.axes(Tokens.searchTitleSize)
             weight: Tokens.typographyMenuWeight
         }
-    }
-
-    readonly property string serviceWords: qsTr("Sent to %1, with %2", "where a question goes; %1 is a company's name, %2 its model's")
-
-    function servicePlace(service: var): string {
-        return serviceWords.arg(service.to).arg(service.name);
     }
 
     // The icon the desktop and Files show for the same file (its type in the shared MIME database; audit A4-24), and a picture's own
@@ -733,7 +686,7 @@ Scope {
     // "task call Ewa tomorrow" (Tasks.asked): the row Return adds it with.
     function mkTask(asked: var): var {
         const more = Tasks.askedText(asked);
-        return {kind: "task", key: "task", title: asked.text, glyph: "checklist", asked: asked, ordered: !Tasks.full,
+        return {kind: "task", key: "task", title: asked.text, glyph: "tasks", asked: asked, ordered: !Tasks.full,
             subtitle: Tasks.full ? qsTr("The list is full: finish one first.") : (more !== "" ? more + " " : "") + qsTr("(%1 adds it)", "a key: Return").arg(keyNames.enter)};
     }
 
@@ -751,7 +704,7 @@ Scope {
         if (naming) {
             typedCommand = null;
             chips = [];
-            groups = [{id: "keep", title: qsTr("New Command"), items: [keeper.row(query)]}];
+            groups = [{id: "keep", title: timing ? qsTr("When It Runs", "a command that runs by itself") : qsTr("New Command"), items: [keeper.row(query)]}];
             setResults(groups[0].items.map(it => Object.assign({groupId: "keep"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "keep"}]);
             selected = 0;
             return;
@@ -924,11 +877,11 @@ Scope {
         const sentence = askable && filter === "" ? Ask.question(query) : "";
         // What it sets are commands. A sentence that is a command already needs no model to become one.
         const local = localModel.model !== "";
-        const said = showCommands && diagnosis === null && text === null && countdown === null ? saying.row(sentence) : null;
-        if (said !== null)
-            g.push({id: "say", title: qsTr("Say", "the results' group whose row turns a sentence into actions"), items: [said]});
+        const said = showCommands && diagnosis === null && text === null && countdown === null ? mkSay(sentence) : [];
+        if (said.length > 0)
+            g.push({id: "say", title: qsTr("Tell José", "the results' group whose row turns a sentence into actions; José is the name of the system's AI"), items: said});
         if (sentence !== "")
-            g.push({id: "ask", title: qsTr("Ask", "the results' group whose row asks a model"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
+            g.push({id: "ask", title: qsTr("Ask José", "the results' group whose row asks a model; José is the name of the system's AI"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
 
         const flat = [];
         const rowList = [];
@@ -1210,6 +1163,25 @@ Scope {
 
     // ---- activation ----------------------------------------------------------------------
 
+    // The Ask and Say rows open José with their text (ADR-0123 D-1; shell.qml wires it: he is another feature). `to`: the service it goes to, "" for the model of this
+    // computer; `act`: the actions of the sentence are wanted. `by`: the way the row said; `whole`: it showed all of the text.
+    signal jose(text: string, to: string, act: bool, by: string, whole: bool)
+
+    function toJose(text: string, to: string, act: bool): void {
+        if (SessionState.refuses("search"))
+            return;
+        // Opened before this closes: the window that had the keyboard stays the one to give it back to (FocusReturn), and the one a list of actions means by "this window".
+        jose(text, to, act, toldBy, whole(text));
+        hide();
+    }
+
+    // José's Keep…: the list that ran last is named in Search (Kept.qml).
+    function keepLast(text: string): void {
+        show("");
+        if (open)
+            keeper.begin(text);
+    }
+
     function activate(item: var, reveal: bool): void {
         if (!item)
             return;
@@ -1307,6 +1279,14 @@ Scope {
                 Apps.searchWeb(query.trim());
             return;
         case "keep":
+            if (timing) {
+                const timed = keeper.timing.name;
+                if (keeper.saveTime(query)) {
+                    showQuery(timed);
+                    say(qsTr("It runs by itself from now on. Press Tab on it to change that or to stop it"), true);
+                }
+                return;
+            }
             const name = keeper.save(query);
             if (name !== "") {
                 showQuery(name);
@@ -1324,15 +1304,14 @@ Scope {
             clipPaste(item, false);
             return;
         case "say":
-            if (!readFirst(item.title, () => saying.start(item.title), false))
-                saying.start(item.title);
+            toJose(item.title, item.to, true);
             return;
         case "about":
             if (!tooSoon())
                 askAbout();
             return;
         case "ask":
-            askModel(item.text, item.to, false);
+            toJose(item.text, item.to, false);
             return;
         case "text":
             if (item.text === "")
@@ -1413,7 +1392,7 @@ Scope {
     // {id, name}, null for none.
     property var byKey: null
     readonly property bool keyReady: {
-        if (byKey === null || commandStoreItem.status === "loading")
+        if (byKey === null || root.commandStore.status === "loading")
             return false;
         if ((byKey.id.startsWith("text.") && localModel.looking) || (byKey.id === "set.nightlight" && NightShift.reading))
             return false;
@@ -1660,7 +1639,7 @@ Scope {
 
     // The view `id` says `words` now. `opened`: it was another one before.
     function notePlace(id: string, words: var, opened: bool): void {
-        const places = [localPlace, placeOf(localModel.reader)];
+        const places = [localPlace, Models.placeOf(localModel.reader)];
         const says = words.some(w => typeof w === "string" && places.some(p => w.includes(p)));
         if (says || opened)
             viewsBy[id] = says ? localModel.by : undefined;
@@ -1717,7 +1696,7 @@ Scope {
     function showDetails(next: var): void {
         ringDetail(-1);
         detailCopied = false;
-        if (question !== null && !next.some(l => l.id === question.level))
+        if (asker.busy && !next.some(l => l.id === askedLevel))
             dropQuestion();
         if (!next.some(l => l.id === "ask")) {
             askedText = "";
@@ -1747,12 +1726,11 @@ Scope {
             copyDetail(true);
             return;
         case "stop":
-            if (question !== null)
-                question.handle.stop();
+            asker.stop();
             return;
         }
         toldBy = viewsBy[detail.id] ?? localModel.by;
-        if (id === "again" && localModel.by !== "" && askedBy !== localModel.by && againWhole())
+        if (id === "again" && localModel.by !== "" && asker.by !== localModel.by && againWhole())
             return;
         if (id === "ask" && (detail.id === about.textId || detail.id === fileAbout.textId)) {
             askAbout();
@@ -1768,14 +1746,8 @@ Scope {
             about.action(id);
         else if (detail.id === fileAbout.textId || detail.id === fileAbout.answerId)
             fileAbout.action(id);
-        else if (detail.id === saying.levelId)
-            saying.action(id);
-        else if (id === "again")
-            askModel(askedText, askedTo, askedBy === localModel.by);
         else if (id === "send" && askedThen !== null)
             askedThen();
-        else if (id === "send")
-            askModel(askedText, askedTo, true);
     }
 
     // The question typed about what is on the screen or a file: its row, or Ask.
@@ -1801,10 +1773,6 @@ Scope {
             return readFirst(about.question, () => about.ask(about.question), about.pictured);
         if (detail.id === fileAbout.answerId)
             return readFirst(fileAbout.question, () => fileAbout.ask(fileAbout.question, fileAbout.given), false);
-        if (detail.id === saying.levelId) {
-            const sentence = saying.sentence;
-            return readFirst(sentence, () => saying.start(sentence), false);
-        }
         return false;
     }
 
@@ -1857,26 +1825,19 @@ Scope {
 
     // ---- Ask (ADR-0094) --------------------------------------------------------------------
 
-    // The person's own Ollama. The Ask row follows it: found a moment after Search opened, it joins the results.
-    readonly property LocalModel localModel: LocalModel {
-        // Once everything that names the model has followed it: the rows' words and the text commands.
-        onModelChanged: Qt.callLater(root.modelChanged)
-        onByChanged: Qt.callLater(root.modelChanged)
-    }
+    // The models are Models.qml's, for all of the shell (ADR-0123 D-2). The Ask rows follow them: found a moment after Search opened, one joins the results.
+    readonly property LocalModel localModel: Models.local
+    readonly property var askServices: Models.services
+    readonly property bool askable: Models.any
 
-    // The services a question can be sent to (AskService.js), each off until the person turns it on.
-    readonly property AskService claude: AskService {
-        service: Services.SERVICES[0]
-        enabled: Settings.searchAskServicesClaude
-        onReadyChanged: Qt.callLater(root.modelChanged)
+    Connections {
+        target: Models
+
+        // Once everything that names the model has followed it: the rows' words and the text commands.
+        function onSignatureChanged(): void {
+            Qt.callLater(root.modelChanged);
+        }
     }
-    readonly property AskService codex: AskService {
-        service: Services.SERVICES[1]
-        enabled: Settings.searchAskServicesCodex
-        onReadyChanged: Qt.callLater(root.modelChanged)
-    }
-    readonly property var askServices: [claude, codex]
-    readonly property bool askable: localModel.model !== "" || askServices.some(s => s.ready)
 
     function modelChanged(): void {
         if (!open || clipboardView)
@@ -1886,25 +1847,21 @@ Scope {
         fileHitsOnly = false;
     }
 
-    // The question being answered: {handle, answer, level (the view it writes in), shown(text), ended(why, text, answer)}, null when none is. A new question, its view closed, Search closed and the lock
-    // each end it, and nothing it still sends is read.
-    property var question: null
-    // The text of the last one, for Try Again (the view's title is shortened), and the service it went to, "" for the model of this computer.
+    // The question of a text command, of the diagnosis, or about the screen or a file; Ask and Say are José's (Jose.qml). A new question, its view closed, Search closed
+    // and the lock each end it.
+    Asking {
+        id: asker
+        onMoved: root.sayPlaceAgain()
+    }
+    readonly property var question: asker.question
+    // The text that waits for Send, and what Send does.
     property string askedText: ""
-    property string askedTo: ""
-    // What the last question was told to go through (LocalModel.by): through another program, it is a text that the person has not read whole.
-    property string askedBy: ""
-    // What Send does in the place of a question of Ask, null for that one.
     property var askedThen: null
     // The text that waits for Send is about a picture.
     property bool askedPictured: false
 
     function dropQuestion(): void {
-        const q = question;
-        question = null;
-        askPaint.stop();
-        if (q !== null && q.handle !== null)
-            q.handle.stop();
+        asker.drop();
     }
 
     // `text` through another program than Ollama, when its row does not show it whole: shown whole first, with Send, which does `then`. False: nothing to show.
@@ -1913,18 +1870,6 @@ Scope {
         if (localModel.by === "" || text === "" || whole(text) || SessionState.refuses("search"))
             return false;
         dropQuestion();
-        if (!reviewed(text, null, pictured))
-            return false;
-        askedThen = then;
-        return true;
-    }
-
-    function unsent(): string {
-        return qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(placeOf(askedPictured ? localModel.reader : localModel.model));
-    }
-
-    // The view of a text before it leaves, for `service` or, when it is null, through what LocalModel.by names.
-    function reviewed(text: string, service: var, pictured: bool): bool {
         askedPictured = pictured;
         if (!openDetail({
             id: "ask",
@@ -1932,137 +1877,28 @@ Scope {
             subtitle: qsTr("Not sent yet"),
             state: "done",
             text: text,
-            message: service !== null ? qsTr("%1 gets this text when you choose Send, and nothing before.", "%1: a company's name; under the text, shown whole").arg(service.service.to)
-                : unsent(),
-            actions: [{id: "send", text: service !== null ? qsTr("Send to %1", "%1: a company's name").arg(service.service.to) : qsTr("Send")}]
+            message: unsent(),
+            actions: [{id: "send", text: qsTr("Send")}]
         }))
             return false;
         askedText = text;
-        askedTo = service !== null ? service.service.id : "";
-        askedBy = localModel.by;
-        askedThen = null;
+        askedThen = then;
         return true;
     }
 
-    // Shows the view of a question of the person's and puts it where its row said (`to`), never elsewhere. Only from an Ask row, from Try Again and from
-    // Send, each showing the text and where it goes. A text that may leave this computer, for a service or through another program than Ollama, and that
-    // its row does not show whole, is first shown whole, with Send: `seen`, it was.
-    function askModel(text: string, to: string, seen: bool): void {
-        const service = askServices.find(s => s.service.id === to) ?? null;
-        if (to !== "" ? !service?.enabled : localModel.model === "")
-            return;
-        if (SessionState.refuses("search"))
-            return;
-        dropQuestion();
-        const row = mkAsk(text, service);
-        if ((service !== null || localModel.by !== "") && !seen && !whole(text)) {
-            reviewed(text, service, false);
-            return;
-        }
-        if (!openDetail({
-            id: "ask",
-            title: row.title,
-            subtitle: row.subtitle,
-            state: "waiting",
-            message: qsTr("Waiting for an answer…"),
-            actions: [{id: "stop", text: qsTr("Stop")}]
-        }))
-            return;
-        askedText = text;
-        askedTo = to;
-        askedThen = null;
-        putQuestion({text: text, service: service}, "ask", text => root.updateDetail("ask", {text: text, message: ""}), (why, text) => root.answerEnded("ask", why, text, service));
+    function unsent(): string {
+        return Models.unsent(null, askedPictured ? localModel.reader : localModel.model);
     }
 
-    // Puts `request` ({text, quick, room}, LocalModel.js) to the model of this computer, or its text alone to `request.service`; its answer goes to the
-    // open level `level`: `shown` as it comes, `ended` once, with how it ended (`endText` says it), the text as it is read and the answer as it came.
+    // Puts `request` ({kind, text, quick, room}, Asking.qml) to the model of this computer; its answer goes to the open level `level`, and ends with it: `shown` as it comes, `ended` once.
+    property string askedLevel: ""
     function putQuestion(request: var, level: string, shown: var, ended: var): void {
-        const q = {handle: null, answer: "", level: level, shown: shown, ended: ended};
-        dropQuestion();
-        question = q;
-        askedBy = toldBy;
-        const on = {
-            piece: piece => {
-                if (root.question !== q)
-                    return;
-                q.answer += piece;
-                if (q.answer.length > Details.MAX_TEXT)
-                    root.questionEnded("long");
-                else if (!askPaint.running)
-                    askPaint.start();
-            },
-            end: why => {
-                if (root.question === q)
-                    root.questionEnded(why);
-            }
-        };
-        const handle = request.service ? request.service.ask(request.text, on) : localModel.ask(Object.assign({by: toldBy}, request), on);
-        // It may have ended at once (Ollama gone since the row was drawn).
-        if (question === q)
-            q.handle = handle;
+        askedLevel = level;
+        asker.put(Object.assign({by: toldBy}, request), shown, ended);
     }
 
-    // The words of the answer come one by one: they are drawn a few times a second, not each time.
-    Timer {
-        id: askPaint
-        interval: Tokens.motionFast
-        onTriggered: {
-            const text = root.question !== null ? Ask.shown(root.question.answer, true) : "";
-            if (text !== "")
-                root.question.shown(text);
-        }
-    }
-
-    // The answer ended, `why` as LocalModel.js says it, or "long" (more than the view holds).
-    function questionEnded(why: string): void {
-        const answer = question.answer;
-        const ended = question.ended;
-        dropQuestion();
-        if (why === "moved")
-            sayPlaceAgain();
-        ended(why, Ask.shown(answer), answer);
-    }
-
-    // How an answer ended, in words, "" when there is nothing to say. `place`: where the question would go now.
-    function endText(why: string, empty: bool, place: string): string {
-        const told = {
-            done: empty ? qsTr("The model gave no answer") : "",
-            stopped: qsTr("Stopped"),
-            long: qsTr("The answer is too long: this is its start"),
-            absent: qsTr("Ollama isn’t running on this computer any more"),
-            moved: qsTr("Nothing was sent, because it would go another way than it was said: %1", "%1: for example Through ssh, with llama3.2").arg(place),
-            model: qsTr("This model isn’t installed any more"),
-            room: qsTr("This is too long for this model"),
-            memory: qsTr("There isn’t enough free memory for this model"),
-            silent: qsTr("The model stopped answering"),
-            cut: qsTr("The answer was interrupted")
-        };
-        return told[why] ?? qsTr("The model could not answer");
-    }
-
-    // The same for a question sent to a service. It says who refused, and never offers another destination.
-    function serviceEndText(why: string, empty: bool, service: var): string {
-        const told = {
-            done: empty ? qsTr("The model gave no answer") : "",
-            stopped: qsTr("Stopped"),
-            long: qsTr("The answer is too long: this is its start"),
-            absent: qsTr("%1 isn’t installed on this computer any more", "%1: a program's name").arg(service.agent),
-            shim: qsTr("%1 is here only through mise or asdf now, so nothing was sent", "%1: a program's name").arg(service.agent),
-            "signed-out": qsTr("%1 is signed out: sign in to it, then try again", "%1: a program's name").arg(service.agent),
-            old: qsTr("This version of %1 can’t be limited to a question, so nothing was sent", "%1: a program's name").arg(service.agent),
-            unbounded: qsTr("%1 could not be limited to a question, so it was stopped", "%1: a program's name").arg(service.agent),
-            elsewhere: qsTr("%1 is set up to send elsewhere than to %2, so nothing was sent", "%1: a program's name; %2: a company's").arg(service.agent).arg(service.to),
-            account: qsTr("%1 refused the account of %2", "%1: a company's name; %2: a program's").arg(service.to).arg(service.agent),
-            limit: qsTr("Your account at %1 has reached its limit for now", "%1: a company's name").arg(service.to),
-            network: qsTr("%1 could not be reached", "%1: a company's name").arg(service.to),
-            timeout: qsTr("The answer took too long")
-        };
-        return told[why] ?? qsTr("%1 could not answer", "%1: a model's name").arg(service.name);
-    }
-
-    // The answer of the level `level` ended. What came is kept, whatever the end. `service`: the one it was sent to, null for the model of this computer,
-    // whose `place` it is when it is not localPlace.
-    function answerEnded(level: string, why: string, text: string, service: var, place: var): void {
+    // The answer of the level `level` ended. What came is kept, whatever the end. `place`: where it would go now, when it is not localPlace.
+    function answerEnded(level: string, why: string, text: string, place: var): void {
         const actions = [];
         if (text !== "") {
             actions.push({id: "copy", text: qsTr("Copy")});
@@ -2073,8 +1909,8 @@ Scope {
             actions.push({id: "again", text: qsTr("Try Again")});
         updateDetail(level, {
             text: text,
-            state: why === "done" && text !== "" || why === "stopped" || why === "long" ? "done" : "failed",
-            message: (service ? serviceEndText(why, text === "", service.service) : endText(why, text === "", place ?? localPlace)) || qsTr("A model can be wrong.", "under a whole answer"),
+            state: (why === "done" || why === "long") && text !== "" || why === "stopped" ? "done" : "failed",
+            message: Models.endText(why, text === "", place ?? localPlace) || qsTr("A model can be wrong.", "under a whole answer"),
             actions: actions
         });
     }
@@ -2407,23 +2243,44 @@ Scope {
 
     // Recent documents, read only. Read again when the file changes (a moment after the last write: apps rewrite it on each
     // file they open), not on every opening of Search: the whole file was parsed on the GUI thread during the fade-in (audit
-    // B-20).
+    // B-20). Read and parsed by recent-documents.py, in a process of its own: nothing caps the file's size, and a large one
+    // read here stopped the GUI thread for seconds (stability audit ST-C03). This FileView only watches it (preload off, no
+    // text()).
     FileView {
         id: recentFile
         path: root.dataHome + "/recently-used.xbel"
+        preload: false
         printErrors: false
         watchChanges: true
         onFileChanged: recentReload.restart()
-        onLoaded: {
-            root.recentList = Files.parseXbel(recentFile.text(), root.filesRoot);
-            root.recompute();
+    }
+
+    Process {
+        id: recentRead
+        running: true
+        command: Files.recentCommand(Quickshell.shellPath("search/recent-documents.py"), recentFile.path, root.filesRoot)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Not an answer (the helper was stopped by its time limit): the list in memory stays.
+                const list = Files.parseRecentAnswer(text, root.filesRoot);
+                if (list === null)
+                    return;
+                root.recentList = list;
+                root.recompute();
+            }
         }
     }
 
     Timer {
         id: recentReload
         interval: 1000
-        onTriggered: recentFile.reload()
+        onTriggered: {
+            // A read that runs has an older file: this one waits for its end.
+            if (recentRead.running)
+                recentReload.restart();
+            else
+                recentRead.running = true;
+        }
     }
 
     Connections {
@@ -2466,26 +2323,20 @@ Scope {
 
     // commands.json: quick keys, shortcuts, favorites, links, replacements, AI commands (E1b). Search and the Settings app change
     // it only through this store.
-    readonly property CommandStore commandStore: commandStoreItem
-
-    CommandStore {
-        id: commandStoreItem
-        // The predicate of SessionState.refuses(): locked (confirmed or not); the request path asks it first, this one covers an import in flight.
-        locked: SessionState.locked
-    }
+    readonly property CommandStore commandStore: OwnCommands.store
 
     // The Settings app's requests (IPC `addItem`, `updateItem`, `removeItem`, `importFile`, `importResult`), as an answer in JSON:
     // `{"ok": true}` or `{"ok": false, "reason": ...}`. Nothing changes while the session is locked, whichever way the call came.
     function commandRequest(op: string, payload: string): string {
         if (SessionState.refuses("search"))
             return JSON.stringify({ok: false, reason: "locked"});
-        return JSON.stringify(commandStoreItem.request(op, payload));
+        return JSON.stringify(root.commandStore.request(op, payload));
     }
 
     function commandImportResult(): string {
         if (SessionState.refuses("search"))
             return JSON.stringify({ok: false, reason: "locked"});
-        return JSON.stringify(commandStoreItem.lastImport);
+        return JSON.stringify(root.commandStore.lastImport);
     }
 
     // The handler itself, for the tests that call its functions as a client would.
@@ -2611,6 +2462,8 @@ Scope {
         if (Apps.hiddenReady)
             rebuildApps();
         prepare.running = true;
+        // The store of the commands is there before Search, and stays after it.
+        root.commandStore.look();
     }
 
     SearchPanel {

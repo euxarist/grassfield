@@ -7,7 +7,9 @@
 #include <QFile>
 #include <QTemporaryDir>
 
+#include <csignal>
 #include <memory>
+#include <sys/resource.h>
 
 #include <gtest/gtest.h>
 
@@ -55,6 +57,24 @@ protected:
 
     std::unique_ptr<QTemporaryDir> m_dir;
     QString m_file;
+};
+
+// No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full.
+struct SmallFiles {
+    explicit SmallFiles(rlim_t bytes)
+    {
+        ::getrlimit(RLIMIT_FSIZE, &was);
+        handler = ::signal(SIGXFSZ, SIG_IGN);
+        const rlimit small{bytes, was.rlim_max};
+        ::setrlimit(RLIMIT_FSIZE, &small);
+    }
+    ~SmallFiles()
+    {
+        ::setrlimit(RLIMIT_FSIZE, &was);
+        ::signal(SIGXFSZ, handler);
+    }
+    rlimit was{};
+    void (*handler)(int) = SIG_DFL;
 };
 } // namespace
 
@@ -160,4 +180,37 @@ TEST_F(WindowsStoreTest, ADamagedFileGivesNoWindow)
     ASSERT_TRUE(QDir().mkpath(m_file)); // a folder in its place
     EXPECT_TRUE(WindowsStore(m_file).windows().isEmpty());
     EXPECT_FALSE(WindowsStore(m_file).save({window({tab(QStringLiteral("file:///a"))})}));
+}
+
+// Stability audit 2026-12-30, ST-F10: Qt reports no error for a part of a text larger than its buffer (16 KiB) written, and
+// QSaveFile::commit() then put the cut list, which reads as no window at all, in place of the whole one.
+TEST_F(WindowsStoreTest, AListTheDiskTakesOnlyAPartOfStaysAsItWas)
+{
+    const auto read = [this] {
+        QFile f(m_file);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(missing)");
+    };
+    ASSERT_TRUE(WindowsStore(m_file).save({window({tab(QStringLiteral("file:///a"))})}));
+    const QByteArray before = read();
+    // Two windows of many tabs: larger than Qt's buffer, far under what the store keeps.
+    QVariantList longTabs;
+    for (int i = 0; i < WindowsStore::kMaxTabs; ++i)
+        longTabs << tab(QStringLiteral("file:///%1/").arg(i) + QString(600, QLatin1Char('x')));
+    const QVariantList many(2, window(longTabs));
+    bool saved = true;
+    {
+        const SmallFiles limit(4096);
+        saved = WindowsStore(m_file).save(many);
+    }
+    EXPECT_FALSE(saved) << "a list cut at 4096 bytes was reported as written";
+    EXPECT_EQ(read(), before) << "the list was replaced by a part of the new one";
+    const QVariantList kept = WindowsStore(m_file).windows();
+    ASSERT_EQ(kept.size(), 1);
+    EXPECT_EQ(urls(kept.constFirst().toMap()), QStringList{QStringLiteral("file:///a")});
+    // With room again, the same list is written whole.
+    ASSERT_TRUE(WindowsStore(m_file).save(many));
+    EXPECT_GT(read().size(), 16384) << "the list of this test is larger than Qt's buffer";
+    const QVariantList whole = WindowsStore(m_file).windows();
+    ASSERT_EQ(whole.size(), 2);
+    EXPECT_EQ(urls(whole.constLast().toMap()).size(), WindowsStore::kMaxTabs);
 }

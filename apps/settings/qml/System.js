@@ -886,11 +886,13 @@ function parseDdcLevel(text) {
     return parseInt(t, 10) / 100;
 }
 
-// Set it: a whole percentage (the command keeps it within 1..100).
+// Set it: a whole percentage, never below 1 %, as for the built-in panel (setBrightness) and as the shell sends it
+// (BrightnessLogic.MIN_SET): a display at 0 may show nothing, and it may be the only one. Omarchy's command keeps what it is
+// given within 1..100 too (4.6.3); the floor no longer rests on that alone (stability audit 2026-12-30, ST-F11).
 function setDdcBrightness(output, level) {
     if (!validConnector(output) || typeof level !== "number" || isNaN(level))
         return null;
-    return DDC_BOUND.concat(["omarchy-brightness-display-ddc", output, Math.round(Math.max(0, Math.min(1, level)) * 100) + "%"]);
+    return DDC_BOUND.concat(["omarchy-brightness-display-ddc", output, Math.max(1, Math.round(Math.min(1, level) * 100)) + "%"]);
 }
 
 // Displays > Contrast and Input source of an external display (R-6.14.7, ADR-0079 section 3): Omarchy's command sets the
