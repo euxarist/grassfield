@@ -4,6 +4,11 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+- **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
+  alone closes at once (Q-188, R-7.8, by euxarist).
+
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
 What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174, and the last corrections of the usage audit and of its security review.
