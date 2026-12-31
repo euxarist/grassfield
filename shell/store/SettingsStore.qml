@@ -142,11 +142,12 @@ Scope {
         property int updates: 0
         property int wallpaper: 0
         property int agents: 0
+        property int jose: 0
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
         "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "privacy", "icons",
-        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents"]
+        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents", "jose"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
     function sectionOf(path: string): string {
