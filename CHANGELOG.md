@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## 1.0.0-rc22 (release candidate, 2026-12-31)
 
-Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José, by Q-178 to Q-187, and the one-time codes, by Q-175. With them, corrections of Passwords.
+Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José, by Q-178 to Q-187, and the one-time codes, by Q-175. With them, a question before an app with several windows quits (Q-188), and corrections of Passwords.
 
 - **José, the system's AI, has a place of his own.** His name is in the menu bar; a click, or Super+Shift+Space, opens a panel to ask, to follow up, and to have things done. Fold it and the answer goes on. A model of this
   computer answers, or your own account at Claude or Codex once you turn it on, and the place is written under the field before you send. He keeps nothing: the conversation goes with the session, or with New Conversation
@@ -29,6 +29,8 @@ Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): 
   A passkey made with rc21 could keep such a Vault from opening: it opens again at the second login after the update, with all that it held. Passwords says when such a Vault would change a password (one with `\`, or a
   space first), and leaves it out; so do the passwords of shares and those that come from KWallet, which stay where they were.
 - **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
+- **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
+  alone closes at once (Q-188, R-7.8, by euxarist).
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
