@@ -1,0 +1,8 @@
+José, the system’s AI, lives in the menu bar: ask, follow up, have things done.
+One-time codes in Passwords: the six digits that sites ask for.
+Ask José from Files, Terminal, Memos, or over the text you selected.
+Bring your codes from Google Authenticator, a picture of a QR code or a key.
+Hold Super+Shift+Space to speak to José; nothing is sent before Return.
+What José looks for in your memos and messages stays on this computer.
+Passwords between your devices: the latest one stays, in more cases.
+An import says which passwords and codes it leaves out of the Vault.

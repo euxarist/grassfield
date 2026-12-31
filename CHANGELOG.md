@@ -4,6 +4,29 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc22 (release candidate, 2026-12-31)
+
+Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): José, by Q-178 to Q-187, and the one-time codes, by Q-175. With them, corrections of Passwords.
+
+- **José, the system's AI, has a place of his own.** His name is in the menu bar; a click, or Super+Shift+Space, opens a panel to ask, to follow up, and to have things done. Fold it and the answer goes on. A model of this
+  computer answers, or your own account at Claude or Codex once you turn it on, and the place is written under the field before you send. He keeps nothing: the conversation goes with the session, or with New Conversation
+  (Q-179 to Q-182, ADR-0123, `docs/specs/jose.md`).
+- **Ask José… from where you are**: in Files, Viewer, Terminal and Memos, and over the text you selected in any app. A service gets a text of yours only once you have seen it whole and chosen Send. A command that he writes is pasted, never
+  run (Q-183).
+- **He does things, once you have read the list**: windows, settings, a folder, a memo, a capture, a command of the menus of the app in front, and Undo All takes back what can be. A command that you keep can wait for a time or for
+  a display. José can be wrong: with Claude or Codex, in Grassfield's apps and in the menus, he was turned on below the score we ask of ourselves (Q-187).
+- **By voice**: hold the key, and the dictation tool you chose listens until you let go. Nothing is sent before Return. Answers can be read aloud, if you turn it on.
+- **In your own things**: José can look through your memos, messages and notifications for an answer, each off until you turn it on. They go to a model of this computer only, never to a service (Q-184).
+- **Ask** says what it is waiting for, answers in short, and says when a model gave nothing. It uses the account that you chose in Omarchy.
+- **One-time codes in Passwords.** The app gives the code that many sites ask for after the password, in the place of an authenticator app. Add one by its key, its address or a picture of the QR code; the current code shows
+  before anything is kept, to compare it or to type it on the site. An account whose password is not here can have its code too. You confirm that it is you before a code shows or is copied, as for a password (Q-175, R-6.20.10 to R-6.20.12, ADR-0121).
+- **From another authenticator, and to another one.** The export code of Google Authenticator and the CSV files of other password managers bring their codes, shown line by line before anything is added. "Show the Setup Key" gives a code
+  to your phone too, as a QR code and in letters. The codes stay in the Vault of this computer: they are not in the file for your other devices, nor in a file you export. Keep the recovery codes of each site in another place (R-6.20.11 to R-6.20.14).
+- **Passwords between your devices**: when the work was cut short, or when a file or a keyring of an earlier day comes back, the latest password stays and the one before is in the history. "Delete", when many are gone, takes
+  away those that the question counted and no other.
+- **An import says what it leaves**: the passwords and the codes of the file that were not kept, before the file goes to the Trash.
+- **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
+
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
 What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174, and the last corrections of the usage audit and of its security review.
