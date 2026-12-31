@@ -55,6 +55,63 @@ if dev_live_pid "$tmp/empty.pid" >/dev/null; then fail "empty start time counted
 # 3c. Fails closed: without ps/pgrep on PATH nothing may be signalled.
 if (PATH=/nonexistent dev_may_signal "$victim"); then fail "signalling allowed without ps/pgrep"; else pass "no ps/pgrep: nothing may be signalled"; fi
 
+# 3e. A nested compositor that runs a child under its own name (seen on a development build of Hyprland): the child is in its group and
+# session, and is no reason to refuse the one that may be stopped. Stand-ins of this test alone, named Hyprland: a shell that starts another
+# one, which does not hear SIGTERM. dev_stop asks for the host's namespace; the records are this test's own, so it is answered here.
+cp "$(command -v bash)" "$tmp/Hyprland"
+# Starts a stand-in in a session of its own; $1 is what it runs. Sets "lead"; "$tmp/kid" has the child's PID.
+stand_in() {
+  rm -f "$tmp/kid"
+  (GF_KID=$tmp/kid GF_SELF=$tmp/Hyprland setsid "$tmp/Hyprland" -c "$1" "$tmp/Hyprland" --config "$tmp/tree/config/hypr/dev.lua" \
+    </dev/null >/dev/null 2>&1 & echo $! >"$tmp/lead")
+  lead=$(<"$tmp/lead")
+  for _ in $(seq 1 60); do [[ -s $tmp/kid && $(cat "/proc/$(<"$tmp/kid")/comm" 2>/dev/null) == Hyprland ]] && break; sleep 0.05; done
+  kid=$(<"$tmp/kid")
+}
+running() { [[ -r /proc/$1/stat && $(awk '/^State:/ {print $2}' "/proc/$1/status" 2>/dev/null) != Z ]]; }
+deaf='trap "" TERM; echo $$ >"$GF_KID"; while :; do sleep 0.2; done'
+with_child='"$GF_SELF" -c '"'$deaf'"' & wait'
+# Its parent ends at once: in the same group, but nothing says any more who started it.
+orphan='("$GF_SELF" -c '"'$deaf'"' &) ; while :; do sleep 0.2; done'
+
+stand_in "$with_child"
+if dev_may_signal "$lead" "$lead"; then pass "a nested compositor with a child of its name may be stopped"; else fail "a nested compositor with a child of its name is refused"; fi
+if dev_may_signal "$kid" "$lead"; then fail "the child may be signalled by itself"; else pass "the child is not signalled by itself"; fi
+if dev_may_signal "$lead"; then fail "a compositor nobody allowed may be signalled"; else pass "a compositor nobody allowed is protected, with a child or not"; fi
+first=$lead first_kid=$kid
+stand_in "$with_child"
+if dev_may_signal "$lead" "$first" || dev_may_signal "$kid" "$first"; then fail "another compositor may be signalled"; else pass "another compositor and its child stay protected"; fi
+kill -9 -- "-$lead"
+dev_record_pid "$tmp/nested.pid" "$first"
+(dev_host_namespace() { :; }; dev_stop "$tmp/nested.pid" nested "$first") >/dev/null 2>&1
+for _ in $(seq 1 20); do running "$first_kid" || break; sleep 0.05; done
+if running "$first" || running "$first_kid"; then fail "the compositor or its child that ignores SIGTERM still runs"; kill -9 -- "-$first" 2>/dev/null; else pass "the compositor stops, and its child that ignores SIGTERM"; fi
+
+# A compositor started from inside it, in a session of its own (a nested session in the nested one), is another one: the program that leads
+# its session is refused.
+stand_in 'setsid bash -c '"'"'"$GF_SELF" -c "trap \"\" TERM; echo \$\$ >\"\$GF_KID\"; while :; do sleep 0.2; done" & wait'"'"' & wait'
+apart=$(ps -o sid= -p "$kid" | tr -d ' ')
+if [[ -z $apart || $apart == "$lead" || $(cat "/proc/$apart/comm") == Hyprland ]]; then fail "the stand-in has no session of its own to try"
+elif dev_may_signal "$apart" "$lead"; then fail "the session of a compositor started from inside may be signalled"; else pass "the session of a compositor started from inside stays protected"; fi
+kill -9 -- "-$lead" "-$apart" 2>/dev/null
+
+# 3f. nested-down.sh itself, in a tree of this test's own: a compositor it refuses keeps the records that name it, one it stops leaves none.
+mkdir -p "$tmp/tree/scripts/dev" "$tmp/tree/.dev"
+git -C "$tmp/tree" init -q
+cp "$root/scripts/dev/nested-down.sh" "$root/scripts/dev/pidfile.sh" "$tmp/tree/scripts/dev/"
+echo 'dev_host_namespace() { :; }' >>"$tmp/tree/scripts/dev/pidfile.sh"
+records() { dev_record_pid "$tmp/tree/.dev/nested.pid" "$lead"; echo sig >"$tmp/tree/.dev/nested.instance"; echo wayland-9 >"$tmp/tree/.dev/nested.wayland"; }
+stand_in "$orphan"
+records
+if bash "$tmp/tree/scripts/dev/nested-down.sh" >/dev/null 2>&1 || ! running "$lead"; then fail "a group with a compositor of unknown origin was signalled"; else pass "a group with a compositor of unknown origin is refused"; fi
+if [[ -s $tmp/tree/.dev/nested.pid && -s $tmp/tree/.dev/nested.instance && -s $tmp/tree/.dev/nested.wayland ]]; then pass "refused: its records stay"; else fail "refused: its records are gone while it runs"; fi
+kill -9 -- "-$lead"
+stand_in "$with_child"
+records
+if bash "$tmp/tree/scripts/dev/nested-down.sh" >/dev/null 2>&1 && ! running "$lead" && [[ -z $(ls "$tmp/tree/.dev"/nested.* 2>/dev/null) ]]; then pass "nested-down stops it and removes its records"; else fail "nested-down does not stop it"; fi
+kill -9 -- "-$lead" 2>/dev/null
+rm -f "$tmp/Hyprland"
+
 if dev_host_namespace; then
   # 3d. A process named like a compositor is never signalled, whatever pgrep and hyprctl report.
   cp /usr/bin/sleep "$tmp/Hyprland"

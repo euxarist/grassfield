@@ -10,6 +10,8 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 
+#include <cstdio>
+
 using namespace passwords;
 
 namespace {
@@ -28,13 +30,16 @@ bool until(const std::function<bool()> &done, int ms = 10000)
 class PasskeysTest : public testing::Test
 {
 protected:
-    // The program: what it is called with goes to a file, and the rest is the case of the test.
+    // The program: what it is called with goes to a file, and the rest is the case of the test. It is written beside and put in its place: the
+    // system refuses to write in a program that is just starting (ETXTBSY), and one that runs still reads the former one to its end.
     void program(const char *cases)
     {
-        QFile file(path());
+        QFile file(path() + s(".new"));
         ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write("#!/usr/bin/bash\necho \"$*\" >>'" + dir.filePath(s("asked")).toUtf8() + "'\ncase $1 in\n" + cases + "\nesac\n");
         ASSERT_TRUE(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        file.close();
+        ASSERT_EQ(std::rename(QFile::encodeName(file.fileName()).constData(), QFile::encodeName(path()).constData()), 0);
     }
     QString path() const { return dir.filePath(s("grassfield-passkeys")); }
     QStringList asked() const
@@ -118,7 +123,8 @@ TEST_F(PasskeysTest, RemoveSaysWhatCameOfIt)
                                                                                                                 {"echo '{\"state\":\"done\"}'; sed -i 's/{\"id\".*1}//' \"$0\"", false, "Passkey removed."}}) {
         program(list(end).constData());
         keys->refresh();
-        ASSERT_TRUE(until([&] { return keys->state() == s("ready") && keys->total() == 1; }));
+        // Both of its questions were asked: one that comes late would be taken for what "forget" asks.
+        ASSERT_TRUE(until([&] { return keys->state() == s("ready") && keys->total() == 1 && asked() == (QStringList{s("--list"), s("--status")}); }));
         keys->setCurrent(s("one"));
         said.clear();
         QFile::remove(dir.filePath(s("asked")));
@@ -129,8 +135,8 @@ TEST_F(PasskeysTest, RemoveSaysWhatCameOfIt)
         EXPECT_TRUE(asked().contains(s("--forget one")));
         ASSERT_TRUE(until([&] { return asked().contains(s("--list")) && keys->total() == (kept ? 1 : 0); }));
         EXPECT_EQ(keys->current().isEmpty(), !kept);
+        QFile::remove(dir.filePath(s("asked")));
     }
-    QFile::remove(dir.filePath(s("asked")));
     keys->forget(); // nothing is chosen
     until([] { return false; }, 50);
     EXPECT_TRUE(asked().isEmpty());
