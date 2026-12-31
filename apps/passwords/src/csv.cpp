@@ -124,20 +124,20 @@ CsvLogins readCsv(const QByteArray &bytes)
         const QStringList &row = rows.at(i);
         const QString address = row.value(site), name = row.value(user), secret = row.value(password);
         const bool given = !secret.isEmpty();
-        const auto skip = [&](const QString &where, const char *why, bool password) {
-            out.skipped.append({shown(where), shown(name), QLatin1String(why), password});
+        const QString key = row.value(totp).trimmed();
+        const auto skip = [&](const QString &where, const char *why, bool password, bool code) {
+            out.skipped.append({shown(where), shown(name), QLatin1String(why), password, code});
         };
         if (type >= 0 && row.value(type) != QLatin1String("login")) {
-            skip(address.isEmpty() ? row.value(title) : address, "site", given);
+            skip(address.isEmpty() ? row.value(title) : address, "site", given, !key.isEmpty());
             continue;
         }
         const QStringList each = bitwarden ? address.split(QLatin1Char(',')) : QStringList{address};
         if (each.size() > kMaxAddresses) {
-            skip(address, "many", given);
+            skip(address, "many", given, !key.isEmpty());
             continue;
         }
         Otp otp;
-        const QString key = row.value(totp).trimmed();
         const bool withCode = !key.isEmpty() && readOtp(key, &otp) == OtpError::None;
         const bool otherCode = !key.isEmpty() && !withCode;
         addresses += int(each.size());
@@ -157,29 +157,31 @@ CsvLogins readCsv(const QByteArray &bytes)
                 otp.account = otpName(name);
             const QPair<QString, QString> names{QLatin1Char(':') + otp.issuer, otp.account};
             if (otp.issuer.isEmpty() && otp.account.isEmpty()) {
-                skip(address, "site", given);
+                skip(address, "site", given, true);
             } else if (const auto first = seen.constFind(names); first != seen.cend()) {
-                skip(otp.issuer, !sameCodes(out.logins.at(*first).code, otp) ? "otherKey" : given ? "site" : "twice", given);
+                const bool same = sameCodes(out.logins.at(*first).code, otp);
+                skip(otp.issuer, !same ? "otherKey" : given ? "site" : "twice", given, !same);
             } else if (const QString code = otpAddress(otp); code.isEmpty()) {
-                skip(otp.issuer, "code", given);
+                skip(otp.issuer, "code", given, true);
             } else {
                 seen.insert(names, out.logins.size());
                 out.logins.append({{}, otp.account, {}, code, false, otp.issuer, given});
             }
         } else if (sites.isEmpty()) {
-            skip(address.isEmpty() ? row.value(title) : address, "site", given);
+            skip(address.isEmpty() ? row.value(title) : address, "site", given, otherCode);
         } else if (!keepableUser(name)) {
-            skip(address, "user", given);
+            skip(address, "user", given, !key.isEmpty());
         } else if (!withPassword && !withCode) {
-            skip(address, !given && otherCode ? "code" : "password", given);
+            skip(address, !given && otherCode ? "code" : "password", given, otherCode);
         } else {
             if (!withPassword && given)
-                skip(address, "password", true);
+                skip(address, "password", true, false);
             for (const QString &one : std::as_const(sites)) {
                 if (const auto first = seen.constFind({one, name}); first != seen.cend()) {
                     const Login &kept = out.logins.at(*first);
                     const bool otherPassword = withPassword && secret != kept.password, otherKey = withCode && !sameCodes(kept.code, otp);
-                    skip(one, otherPassword || (otherKey && kept.code.isEmpty()) ? "otherLine" : otherKey ? "otherKey" : "twice", otherPassword);
+                    skip(one, otherPassword || (otherKey && kept.code.isEmpty()) ? "otherLine" : otherKey ? "otherKey" : "twice", otherPassword,
+                         otherKey || (otherCode && !kept.otherCode));
                     continue;
                 }
                 seen.insert({one, name}, out.logins.size());

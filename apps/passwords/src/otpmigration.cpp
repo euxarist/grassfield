@@ -177,7 +177,7 @@ Migration readMigration(const QString &text)
                 seen.insert(names, out.found.logins.size());
                 out.found.logins.append(Login{{}, otp.account, {}, address, false, otp.issuer, false});
             } else if (whole) {
-                out.found.skipped.append({otp.issuer, otp.account, why.isEmpty() ? QStringLiteral("code") : why, false});
+                out.found.skipped.append({otp.issuer, otp.account, why.isEmpty() ? QStringLiteral("code") : why, false, why != QLatin1String("twice")});
             }
             wipe(otp);
         } else if (whole && field->number == 3) {

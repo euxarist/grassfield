@@ -36,7 +36,7 @@ Sheet {
 
     // The password and the one-time code of a line: two things, that may be one.
     function both(row: var): string {
-        const code = row.code === "added" ? qsTr("code added") : row.code === "there" ? qsTr("code already there") : row.code === "other" ? qsTr("code cannot be kept") : "";
+        const code = row.code === "added" ? qsTr("code added") : row.code === "there" ? qsTr("a code is there already and stays: not compared") : row.code === "other" ? qsTr("code cannot be kept") : "";
         return row.what === "none" ? code.charAt(0).toLocaleUpperCase() + code.slice(1) : code === "" ? root.said(row.what) : root.said(row.what) + ", " + code;
     }
 
@@ -134,8 +134,12 @@ Sheet {
                     objectName: "what"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
+                    // (a long one takes two lines: the site keeps its half)
+                    width: Math.min(implicitWidth, Math.round(parent.width / 2))
                     text: root.both(line.row)
                     textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    horizontalAlignment: Text.AlignRight
                     color: line.row.what === "added" || line.row.what === "changed" || line.row.code === "added" ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize

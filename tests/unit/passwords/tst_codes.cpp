@@ -621,6 +621,8 @@ TEST_F(CodesTest, AnExportCode)
             EXPECT_FALSE(value.toString().contains(s("GEZD")) || value.toString().contains(s("secret=")));
     }
     EXPECT_EQ(rows, (QStringList{s("Bank|ana|none|added"), s("Forge|ana@example.org|none|there"), s("Counted|ana|code|")}));
+    EXPECT_EQ(app->codesThere(), 1);
+    EXPECT_EQ(app->codesLeft(), 1);
     // Nothing of the Vault was read for it, and nothing is written before the person says so.
     EXPECT_EQ(confirmation.asked, 0);
     EXPECT_TRUE(vault.log.filter(s("secret ")).isEmpty() && vault.log.filter(s("add ")).isEmpty());
@@ -649,6 +651,7 @@ TEST_F(CodesTest, AnExportCode)
     codes->considerFile(QUrl::fromLocalFile(picture));
     ASSERT_TRUE(until([&] { return planned.size() == 2; }));
     EXPECT_EQ(planned.last(), (QList<int>{0, 0, 0, 2}));
+    EXPECT_EQ(app->codesThere() + app->codesLeft(), 0);
     EXPECT_TRUE(app->planNote().isEmpty());
     EXPECT_EQ(drafted, 0);
     app->applyPlan();
@@ -856,6 +859,8 @@ TEST_F(CodesTest, AnImportBringsTheCodesToo)
     answer(Answer::Granted);
     EXPECT_EQ(planned, (QList<QList<int>>{{3, 0, 2, 4}}));
     EXPECT_EQ(app->passwordsLeft(), 1);
+    EXPECT_EQ(app->codesThere(), 2);
+    EXPECT_EQ(app->codesLeft(), 1);
     QStringList rows;
     for (int i = 0; i < app->plan()->count(); ++i) {
         const QVariantMap row = app->plan()->at(i);
@@ -871,8 +876,10 @@ TEST_F(CodesTest, AnImportBringsTheCodesToo)
     app->applyPlan();
     settle();
     settle();
-    EXPECT_EQ(imported, (QList<QList<int>>{{3, 0, 1, 3}}));
+    EXPECT_EQ(imported, (QList<QList<int>>{{3, 0, 0, 3}}));
     EXPECT_EQ(app->passwordsLeft(), 1) << "the question about the Trash says it again";
+    EXPECT_EQ(app->codesThere(), 3) << "and the one that came meanwhile";
+    EXPECT_EQ(app->codesLeft(), 1);
     EXPECT_EQ(at(codeAttributes({}, s("https://new.example"), s("zoe"))), "otpauth://totp/new.example:zoe?secret=GEZDGNBVGY3TQOJQ&issuer=new.example");
     EXPECT_EQ(at(codeAttributes({}, s("https://shop.example"), s("ana"))), "otpauth://totp/shop.example:ana?secret=GEZDGNBVGY3TQOJQ&issuer=shop.example");
     EXPECT_EQ(at(codeAttributes(s("Bank"), s("zoe"))), "otpauth://totp/?secret=JBSWY3DPEHPK3PXPJBSWY3DP");
@@ -880,7 +887,7 @@ TEST_F(CodesTest, AnImportBringsTheCodesToo)
     EXPECT_EQ(vault.log.filter(s("set ")).size(), 0);
     EXPECT_EQ(codes->count(), 6);
     app->dropPlan();
-    EXPECT_EQ(app->passwordsLeft(), 0);
+    EXPECT_EQ(app->passwordsLeft() + app->codesThere() + app->codesLeft(), 0);
     EXPECT_EQ(confirmation.asked, 1);
 }
 
@@ -900,4 +907,5 @@ TEST_F(CodesTest, AnImportLeavesTheCodeWithThePassword)
     settle();
     EXPECT_EQ(at(codeAttributes({}, s("https://shop.example"), s("ana"))), QByteArray());
     EXPECT_EQ(vault.kept.value(shop).secret, "browser");
+    EXPECT_EQ(app->codesLeft(), 1) << "the question about the Trash says it";
 }

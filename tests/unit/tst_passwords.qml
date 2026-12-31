@@ -72,6 +72,8 @@ TestCase {
             signal codesKept(int codes, bool fromFile)
             property string planNote: ""
             property int passwordsLeft: 0
+            property int codesLeft: 0
+            property int codesThere: 0
             signal lockedAway
             function note(what: string): void {
                 fake.asked.push(what);
@@ -457,7 +459,7 @@ TestCase {
         compare(rows.count, 5);
         compare(sheet.title, "Import 2 Passwords?");
         verify(sheet.message.includes("2 one-time codes added."), sheet.message);
-        compare([0, 1, 2, 3, 4].map(i => findChild(rows.itemAtIndex(i), "what").text), ["Password changed", "Added, code added", "Not a website", "Code added", "Already there, code already there"]);
+        compare([0, 1, 2, 3, 4].map(i => findChild(rows.itemAtIndex(i), "what").text), ["Password changed", "Added, code added", "Not a website", "Code added", "Already there, a code is there already and stays: not compared"]);
         compare(testCase.backend.asked, []);
         testCase.press(sheet, "Cancel");
         compare(testCase.backend.asked, ["dropPlan"]);
@@ -499,6 +501,34 @@ TestCase {
         testCase.backend.imported(0, 0, 0, 1);
         verify(!testCase.opened("doneSheet").message.includes("not kept"));
         testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+    }
+
+    // The codes too, of a file or of a picture: those that are not kept, and those whose name has a code already. Nothing says that the two are the same.
+    function test_an_import_says_which_codes_it_leaves(): void {
+        const there = "1 one-time code was not added: one with its name is in the Vault already and stays. The two were not compared: check first that it works.";
+        testCase.backend.codesThere = 1;
+        testCase.backend.imported(0, 0, 0, 1);
+        const done = testCase.opened("doneSheet");
+        verify(done.message.includes(there), done.message);
+        verify(!done.message.includes("not kept"), done.message);
+        testCase.backend.codesThere = 2;
+        testCase.backend.codesLeft = 1;
+        verify(done.message.includes("1 one-time code was not kept: look for it before you delete the only copy.\n2 one-time codes were not added:"), done.message);
+        verify(done.message.startsWith("Passwords added: 0. Changed: 0. One-time codes added: 1.\n"), done.message);
+        testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+        testCase.backend.codesLeft = 0;
+        testCase.backend.codesThere = 1;
+        testCase.backend.codesKept(1, true);
+        const picture = testCase.opened("pictureSheet");
+        compare(picture.message, "One-time codes added: 1.\n" + there + "\nThe picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards.");
+        testCase.press(picture, "Keep the Picture");
+        tryCompare(picture, "shown", false);
+        testCase.backend.codesThere = 0;
+        testCase.backend.codesKept(1, true);
+        verify(testCase.opened("pictureSheet").message.startsWith("The one-time code is added."), picture.message);
+        testCase.press(picture, "Keep the Picture");
     }
 
     function test_what_an_import_left_alone(): void {

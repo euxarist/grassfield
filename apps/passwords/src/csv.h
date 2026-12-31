@@ -40,11 +40,12 @@ struct CsvLogins
     QList<Login> logins;
     // Why the other lines are not kept: "site" (no website's address), "many" (past kMaxAddresses), "password" (none, or one that cannot be kept), "code" (no password, and a
     // code that cannot be kept), "user"; or the file has these names before, and the first is kept: "twice" (it has all this line has), "otherLine", "otherKey".
-    // {the address as the file gives it, bounded; the user; the reason; it has a password, that is not kept}
+    // {the address as the file gives it, bounded; the user; the reason; it has a password, that is not kept; it has a code, that is not kept}
     struct Skipped
     {
         QString site, user, why;
         bool password = false;
+        bool code = false;
     };
     QList<Skipped> skipped;
 };

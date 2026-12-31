@@ -109,6 +109,26 @@ TEST(Csv, APasswordThatIsLeftOutIsCounted)
     EXPECT_EQ(left(bitwarden + ",,login,Many,,,0,\"" + QByteArray("https://a.example,").repeated(kMaxAddresses + 1) + "\",ana,p,\n"), 1);
 }
 
+// The codes that are not kept as well: a kind that is not made here, and a key whose line goes nowhere.
+TEST(Csv, ACodeThatIsLeftOutIsCounted)
+{
+    const auto left = [](const QByteArray &lines) {
+        const CsvLogins file = readCsv("name,url,username,password,totp\n" + lines);
+        return std::count_if(file.logins.cbegin(), file.logins.cend(), [](const Login &login) { return login.otherCode; })
+            + std::count_if(file.skipped.cbegin(), file.skipped.cend(), [](const CsvLogins::Skipped &one) { return one.code; });
+    };
+    const QByteArray key = "GEZDGNBVGY3TQOJQ", other = "JBSWY3DPEHPK3PXP", counted = "steam://" + key, first = "A,https://a.example,ana,p," + key + "\n", alone = "Bank,,ana,," + key + "\n";
+    EXPECT_EQ(left(first + alone), 0);
+    // (a kind that is not made here; with a password, without one, without a website)
+    EXPECT_EQ(left("A,https://a.example,ana,p," + counted + "\nB,https://b.example,ana,," + counted + "\nC,,ana,," + counted + "\n"), 3);
+    // (nobody's name; a user name that cannot be kept)
+    EXPECT_EQ(left(",,,," + key + "\nA,https://a.example,\"a\nb\",p," + key + "\n"), 2);
+    // Again: the same key is there, another one is not.
+    EXPECT_EQ(left(first + "A,https://a.example,ana,p," + key + "\nA,https://a.example,ana,q,\n" + alone + alone), 0);
+    EXPECT_EQ(left(first + "A,https://a.example,ana,p," + other + "\n" + alone + "Bank,,ana,," + other + "\n"), 2);
+    EXPECT_EQ(left("A,https://a.example,ana,p,\nA,https://a.example,ana,p," + key + "\nA,https://a.example,ana,p," + counted + "\n"), 2);
+}
+
 // Two lines for one login: the first is kept, and what the other one has more is not called the same.
 TEST(Csv, TwiceIsTheSameTwice)
 {

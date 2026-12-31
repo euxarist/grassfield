@@ -62,6 +62,7 @@ A person who takes it up wants to stop using the other app. So it must take the 
 | The picture that was used | The window offers the Trash | It still holds the key, like the CSV file of an import |
 | A CSV line with a code and no website | An account that stands alone, under its own name. A password on that line is left out: the line says it, the plan counts it, and so does the question about the Trash | Those of an authenticator are such lines. A password without a website is given to no site |
 | Two keys of one name in a file or an export code | The first is kept, and the line of the other one says that another key has this name | An item is found by its names. "Twice" is for the same key only |
+| A code whose names the Vault has already | It is not added, the line says that the two were not compared, and the question about the Trash says how many there are | The one that is here works until the site says otherwise, and the file may be of the day before. To compare them, or to choose, is the person's |
 | An order when a login is deleted | The login, then its code | If the second fails, the code is in the list by itself, and the window says so |
 | An order for another user name | Both are there under the new name before either goes under the old one | An error or a lock leaves a code too many, never one too few |
 | The clock of the computer | Not checked | The system keeps it. The sheet says to look at it when the site refuses the code |

@@ -81,6 +81,20 @@ Window {
         fade.running = !failure;
     }
 
+    // The one-time codes that an import left where they were, for the question about the Trash: what is deleted is their only copy, or another key than the Vault’s.
+    function codesOut(): var {
+        const left = root.backend.codesLeft, there = root.backend.codesThere;
+        return [left === 0 ? "" : left === 1 ? qsTr("1 one-time code was not kept: look for it before you delete the only copy.")
+            : qsTr("%n one-time codes were not kept: look for them before you delete the only copy.", "", left),
+            there === 0 ? "" : there === 1 ? qsTr("1 one-time code was not added: one with its name is in the Vault already and stays. The two were not compared: check first that it works.")
+            : qsTr("%n one-time codes were not added: those with their names are in the Vault already and stay. They were not compared: check first that they work.", "", there)].filter(said => said !== "");
+    }
+
+    // What was done, what is to be looked at before the file goes, each on its line, and what the file still holds.
+    function beforeTheTrash(done: string, look: var, last: string): string {
+        return [done, ...look, last].join(look.length === 0 ? " " : "\n");
+    }
+
     // Whatever the person does next, the last sentence is over.
     function act(what: var): void {
         root.say("", true);
@@ -608,8 +622,8 @@ Window {
         focusBack: list
         property int codes: 1
         title: qsTr("Move the Picture to Trash?")
-        message: pictureSheet.codes === 1 ? qsTr("The one-time code is added. The picture still holds its key: anyone who has it can make your codes. Empty the Trash afterwards.")
-            : qsTr("One-time codes added: %1.").arg(pictureSheet.codes) + " " + qsTr("The picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards.")
+        message: pictureSheet.codes === 1 && root.codesOut().length === 0 ? qsTr("The one-time code is added. The picture still holds its key: anyone who has it can make your codes. Empty the Trash afterwards.")
+            : root.beforeTheTrash(qsTr("One-time codes added: %1.").arg(pictureSheet.codes), root.codesOut(), qsTr("The picture still holds the keys: anyone who has it can make your codes. Empty the Trash afterwards."))
         confirmText: qsTr("Move to Trash")
         cancelText: qsTr("Keep the Picture")
         onAccepted: root.backend.trashFile()
@@ -648,13 +662,12 @@ Window {
         property int codes: 0
         focusBack: list
         title: qsTr("Move the File to Trash?")
-        message: qsTr("Passwords added: %1. Changed: %2.").arg(doneSheet.added).arg(doneSheet.changed) + " "
-            + (doneSheet.codes === 0 ? "" : qsTr("One-time codes added: %1.").arg(doneSheet.codes) + " ")
-            + (doneSheet.untouched === 0 ? "" : (doneSheet.untouched === 1 ? qsTr("1 password was changed in the Vault meanwhile and stays as it is there.")
-                : qsTr("%n passwords were changed in the Vault meanwhile and stay as they are there.", "", doneSheet.untouched)) + " ")
-            + (root.backend.passwordsLeft === 0 ? "" : (root.backend.passwordsLeft === 1 ? qsTr("1 password of the file was not kept: look for it in the file before you delete it.")
-                : qsTr("%n passwords of the file were not kept: look for them in the file before you delete it.", "", root.backend.passwordsLeft)) + " ")
-            + qsTr("The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.")
+        message: root.beforeTheTrash(qsTr("Passwords added: %1. Changed: %2.").arg(doneSheet.added).arg(doneSheet.changed) + (doneSheet.codes === 0 ? "" : " " + qsTr("One-time codes added: %1.").arg(doneSheet.codes)), [
+            doneSheet.untouched === 0 ? "" : doneSheet.untouched === 1 ? qsTr("1 password was changed in the Vault meanwhile and stays as it is there.")
+                : qsTr("%n passwords were changed in the Vault meanwhile and stay as they are there.", "", doneSheet.untouched),
+            root.backend.passwordsLeft === 0 ? "" : root.backend.passwordsLeft === 1 ? qsTr("1 password of the file was not kept: look for it in the file before you delete it.")
+                : qsTr("%n passwords of the file were not kept: look for them in the file before you delete it.", "", root.backend.passwordsLeft),
+            ...root.codesOut()].filter(said => said !== ""), qsTr("The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards."))
         confirmText: qsTr("Move to Trash")
         cancelText: qsTr("Keep the File")
         onAccepted: root.backend.trashFile()

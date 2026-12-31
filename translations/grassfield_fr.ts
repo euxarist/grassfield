@@ -21545,12 +21545,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>code ajouté</translation>
     </message>
     <message>
-        <source>code already there</source>
-        <translation>code déjà présent</translation>
-    </message>
-    <message>
         <source>code cannot be kept</source>
         <translation>code impossible à garder</translation>
+    </message>
+    <message>
+        <source>a code is there already and stays: not compared</source>
+        <translation>un code y est déjà et reste&#xa0;: non comparé</translation>
     </message>
     <message>
         <source>Added</source>
@@ -24803,6 +24803,28 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Passwords</source>
         <translation>Mots de passe</translation>
+    </message>
+    <message>
+        <source>1 one-time code was not kept: look for it before you delete the only copy.</source>
+        <translation>1 code à usage unique n’a pas été gardé&#xa0;: retrouvez-le avant d’en supprimer la seule copie.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n one-time codes were not kept: look for them before you delete the only copy.</source>
+        <translation>
+            <numerusform>%n code à usage unique n’a pas été gardé&#xa0;: retrouvez-le avant d’en supprimer la seule copie.</numerusform>
+            <numerusform>%n codes à usage unique n’ont pas été gardés&#xa0;: retrouvez-les avant d’en supprimer la seule copie.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 one-time code was not added: one with its name is in the Vault already and stays. The two were not compared: check first that it works.</source>
+        <translation>1 code à usage unique n’a pas été ajouté&#xa0;: un code de ce nom est déjà dans le Coffre et y reste. Les deux n’ont pas été comparés&#xa0;: vérifiez d’abord qu’il fonctionne.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n one-time codes were not added: those with their names are in the Vault already and stay. They were not compared: check first that they work.</source>
+        <translation>
+            <numerusform>%n code à usage unique n’a pas été ajouté&#xa0;: un code de ce nom est déjà dans le Coffre et y reste. Les deux n’ont pas été comparés&#xa0;: vérifiez d’abord qu’il fonctionne.</numerusform>
+            <numerusform>%n codes à usage unique n’ont pas été ajoutés&#xa0;: des codes de ces noms sont déjà dans le Coffre et y restent. Ils n’ont pas été comparés&#xa0;: vérifiez d’abord qu’ils fonctionnent.</numerusform>
+        </translation>
     </message>
     <message>
         <source>What the window shows</source>

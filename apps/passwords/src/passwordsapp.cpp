@@ -923,6 +923,9 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
     const auto same = std::make_shared<QSet<int>>();
     m_passwordsLeft = int(std::count_if(file->logins.cbegin(), file->logins.cend(), [](const Login &login) { return login.passwordLeft; })
                           + std::count_if(file->skipped.cbegin(), file->skipped.cend(), [](const CsvLogins::Skipped &line) { return line.password; }));
+    m_codesLeft = int(std::count_if(file->logins.cbegin(), file->logins.cend(), [](const Login &login) { return login.otherCode; })
+                      + std::count_if(file->skipped.cbegin(), file->skipped.cend(), [](const CsvLogins::Skipped &line) { return line.code; }));
+    m_codesThere = 0;
     setWorking(true);
     this->read(
         at.keys(),
@@ -962,12 +965,14 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
                 line.insert(QStringLiteral("code"), code ? QStringLiteral("added") : there ? QStringLiteral("there") : login.otherCode ? QStringLiteral("other") : QString());
                 (!password ? (code ? coded : skipped) : id.isEmpty() ? added : altered).append(line);
                 codes += code;
+                m_codesThere += there;
                 if (password || code)
                     m_changes.append({id, dates.value(id), login, password, code});
             }
             for (int i = 0; i < file->skipped.size(); ++i)
                 skipped.append(row(file->skipped.at(i).site, file->skipped.at(i).user, file->skipped.at(i).why, i));
             m_planRows.setRows(altered + added + coded + skipped);
+            emit changed();
             emit planned(int(added.size()), int(altered.size()), int(skipped.size()), codes);
         });
 }
@@ -999,6 +1004,7 @@ void PasswordsApp::applyPlan()
                 wipe(change.login.password);
                 wipe(change.login.code);
                 ++m_left;
+                m_codesLeft += change.code;
             }
         }
         m_changes = std::move(planned);
@@ -1041,6 +1047,8 @@ void PasswordsApp::applyNext(int at)
         if (!same) {
             // (its code too: the browser's login may be another account than the file's)
             ++m_left;
+            m_codesLeft += change.code;
+            emit changed();
             applyNext(at + 1);
         } else if (change.id.isEmpty()) {
             const Attributes attributes = loginAttributes(change.login.site, change.login.user);
@@ -1081,7 +1089,9 @@ void PasswordsApp::applyCode(int at)
             return;
         }
         if (!contents.items.isEmpty()) {
-            ++m_left;
+            // (it came since the plan was on screen)
+            ++m_codesThere;
+            emit changed();
             applyNext(at + 1);
             return;
         }
@@ -1133,12 +1143,13 @@ void PasswordsApp::dropPlan()
 {
     wipePlan();
     m_planOfCodes = false;
-    m_passwordsLeft = 0;
+    m_passwordsLeft = m_codesLeft = m_codesThere = 0;
     m_file.clear();
 }
 
 void PasswordsApp::trashFile()
 {
+    m_passwordsLeft = m_codesLeft = m_codesThere = 0;
     if (m_file.isEmpty())
         return;
     if (QFile::moveToTrash(m_file))

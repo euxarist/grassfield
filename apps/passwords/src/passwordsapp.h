@@ -57,8 +57,11 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(QString planNote READ planNote NOTIFY changed)
     // How many passwords of the file the import leaves out: said before it, and again before the file goes to the Trash.
     Q_PROPERTY(int passwordsLeft READ passwordsLeft NOTIFY changed)
+    // Its codes that are not kept, and those that were not added because the Vault has one with their name: that one stays, and nothing says that it is the same.
+    Q_PROPERTY(int codesLeft READ codesLeft NOTIFY changed)
+    Q_PROPERTY(int codesThere READ codesThere NOTIFY changed)
     // What an import would do: rows {key, site, user, what, code}. `what`: "added", "changed", "none" (the line only has a code), "left" (it has a password too, without
-    // a website), or why it is skipped (csv.h, or "same"). `code`: "added", "there" (the account has one, which stays), "other" (one that cannot be kept), or "".
+    // a website), or why it is skipped (csv.h, or "same"). `code`: "added", "there" (the Vault has one with these names, which stays: it is not compared with the file’s), "other" (one that cannot be kept), or "".
     Q_PROPERTY(messages::RowModel *plan READ plan CONSTANT)
     // The window has the keyboard (Main.qml): a password shows only then.
     Q_PROPERTY(bool front READ front WRITE setFront NOTIFY changed)
@@ -108,6 +111,8 @@ public:
     RowModel *plan() { return &m_planRows; }
     QString planNote() const { return m_planNote; }
     int passwordsLeft() const { return m_passwordsLeft; }
+    int codesLeft() const { return m_codesLeft; }
+    int codesThere() const { return m_codesThere; }
     bool front() const { return m_front; }
     void setFront(bool front);
     Passkeys *passkeys() { return &m_passkeys; }
@@ -237,7 +242,7 @@ private:
     RowModel m_planRows;
     QString m_planNote;
     bool m_planOfCodes = false;
-    int m_passwordsLeft = 0;
+    int m_passwordsLeft = 0, m_codesLeft = 0, m_codesThere = 0;
     Passkeys m_passkeys;
     Devices m_devices;
     Codes m_codes;
