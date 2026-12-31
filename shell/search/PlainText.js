@@ -8,11 +8,11 @@
 // soft hyphen, combining grapheme joiner, Hangul and other fillers, the Mongolian vowel separator and free variation
 // selectors, zero-width characters, bidirectional marks, embeddings, overrides and isolates, line and paragraph separators,
 // the invisible operators, the braille blank, variation selectors, the byte order mark, the specials, the interlinear
-// annotation marks, the non-characters and, as surrogate pairs, the Egyptian blanks, the shorthand and musical format controls
-// and the ignorable block of the tag characters (U+E0000 to U+E0FFF).
+// annotation marks, the non-characters and, as surrogate pairs, the two Gondi signs that only join letters, the Egyptian blanks,
+// the shorthand and musical format controls and the ignorable block of the tag characters (U+E0000 to U+E0FFF).
 const HIDDEN = new RegExp("[\\u0000-\\u001f\\u007f-\\u009f\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5\\u180b-\\u180f\\u200b-\\u200f"
     + "\\u2028-\\u202e\\u2060-\\u206f\\u2800\\u3164\\ufdd0-\\ufdef\\ufe00-\\ufe0f\\ufeff\\uffa0\\ufff0-\\uffff]"
-    + "|\\ud80d[\\udc41\\udc42]|\\ud82f[\\udca0-\\udca3]|\\ud834[\\udd73-\\udd7a]|[\\udb40-\\udb43][\\udc00-\\udfff]"
+    + "|\\ud807[\\udd45\\udd97]|\\ud80d[\\udc41\\udc42]|\\ud82f[\\udca0-\\udca3]|\\ud834[\\udd73-\\udd7a]|[\\udb40-\\udb43][\\udc00-\\udfff]"
     + "|[\\ud83f\\ud87f\\ud8bf\\ud8ff\\ud93f\\ud97f\\ud9bf\\ud9ff\\uda3f\\uda7f\\udabf\\udaff\\udb3f\\udb7f\\udbbf\\udbff][\\udffe\\udfff]");
 
 // True when `s` holds a character that draws nothing or reorders text.
