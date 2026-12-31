@@ -571,6 +571,28 @@ TestCase {
         compare(ask({}), {num_batch: LocalModel.BATCH}, "Ollama let it go");
     }
 
+    // A room that was asked for and not given is not kept: the next question would fail for it too.
+    function test_askForgetsARoomThatFailed() {
+        const d = detector();
+        detectNow(d);
+        const ask = (r, line) => {
+            const h = d.ask(Object.assign({model: "llama3.2:3b", text: "t", quick: true}, r), {piece: () => {}, end: () => {}});
+            const s = streams[streams.length - 1];
+            if (line !== null)
+                s.line(JSON.stringify(line));
+            else
+                h.stop();
+            return JSON.parse(s.input).options.num_ctx;
+        };
+        ask({room: 32768}, {error: "model requires more system memory (20.1 GiB) than is available (7.9 GiB)"});
+        compare(ask({}, {response: "x", done: true}), undefined);
+        ask({room: 8192}, {response: "x", done: true});
+        ask({room: 32768}, null);
+        compare(ask({}, {response: "x", done: true}), 8192, "stopped before a word: what was loaded before");
+        ask({room: 32768}, {error: "model requires more system memory (20.1 GiB) than is available (7.9 GiB)"});
+        compare(ask({}, {response: "x", done: true}), undefined);
+    }
+
     // The fixed instruction goes with a question of the person's, and with nothing else (Q-181).
     function test_askBrief() {
         const plain = JSON.parse(LocalModel.askBody({model: "m", text: "t"}, 0));

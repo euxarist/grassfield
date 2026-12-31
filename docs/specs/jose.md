@@ -85,7 +85,8 @@ where it goes; otherwise it waits in the field, for a Return.
 - **Held** for `jose.holdMs`, it opens the microphone of the person's dictation tool; let go of any of its keys, the tool writes in the field. Nothing is sent before Return, and the Return a tool types at the
   end of its text is not the person's.
 - Hyprland tells a key let go only with the modifiers the bind names, so `bindings.lua` binds the end of the hold on the key and on each of its modifiers, and tells the shell once. If none is heard, the
-  microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds and when the screen locks.
+  microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds, when the screen locks and when the shell ends in order; a tool whose start never returned is told to stop all the same, after
+  `jose.voiceWriteMs`. After a crash of the shell, only the tool's own limit closes it.
 - On a Hyprland that cannot send a key to the shell (no event dispatcher), the key only opens and folds.
 
 **The voice** (`shell/jose/Voice.qml`, `voice.sh`). Grassfield hears nothing itself: it starts and stops the tool chosen in Omarchy (`omarchy-dictation`), else `voxtype record`. It needs Dictation turned on
@@ -95,7 +96,9 @@ tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone 
 **The selected text** (`shell/jose/Selected.qml`): what is selected in the app in front, read once when José opens by his key. Not when he opens by a click in the bar, from Search or from an app.
 - **New since the last time**, it stands beside the question with its first words and their number. Backspace in the empty field, or its button, takes it off.
 - **The same as the last time**, it is offered ("Use the Selected Text"), because it may have nothing to do with the question.
-- A text a password manager marks is not read, and the panel says so; so does a text longer than what a model is given (`TextCommands.MAX_TEXT`).
+- A text a password manager marks is not read, and the panel says so. **Over a password manager nothing is read at all**: what is selected there with the mouse carries no mark. They are those of
+  `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. A password selected there, then José opened over another app, is not seen for what it is.
+- A text longer than what a model is given (`TextCommands.MAX_TEXT`) is not read either, and the panel says so.
 - Beside a text, Ask comes first and Return asks: a sentence such as "make it shorter" is about the text, not about the windows. Show Actions stays the second button.
 - A service gets it only after the panel showed it whole, with Send (Q-179).
 
@@ -127,7 +130,9 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 **A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Paste the Command, Copy the Command.
 - **José never runs it.** It is pasted without its last line break, so Return stays the person's.
 - Over a terminal, only one line without any control character can be pasted, a command as well as a whole answer: a terminal runs each line it is given. The rest can be copied.
-- What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted.
+  The window that counts is the one the panel is open over when Paste is pressed, not the one the question was asked over: an answer of several lines is then copied, and the panel says why it was not pasted.
+- What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted. The reasoning a model writes into its answer is left out of it before anything is made of it
+  (`Ask.said`), and a command that is not word for word in what the panel shows gets no button.
 - Two commands in one answer, or a block that never ends: only the whole answer can be copied.
 
 Measured with `qwen3.5:4b` on 2026-12-30, five questions, by hand: 4 of the 5 were commands; 3 of them stood apart, one came without its marks and can only be copied with its sentence.
@@ -162,7 +167,7 @@ button **Look Through My Things**. There is no calendar: Grassfield has no app f
 | Messages | `grassfield-connect`, for each phone whose messages are allowed (`docs/specs/messages.md`); it is not started for this | the end (40 messages) of the 12 latest conversations of a phone, by days |
 | Notifications | the Feed | those that are there; not those of an app that never shows its text |
 
-- `affairs.py` reads the first two in a process of its own, for six seconds at most and 400,000 characters of each. A phone sends its messages little by little: when it did not say everything in time, the panel says that some may be missing.
+- `affairs.py` reads the first two in a process of its own, for six seconds at most and 400,000 characters of each. A phone sends its conversations and their messages little by little: they are read again until no more come; when it did not say everything in time, the panel says that some may be missing.
   Its arguments name phones, never a word of the question.
 - A passage says who wrote it and when, for the model as for the person, and the model is told what day it is. What a message asks of its reader is not an order: the request says so, as for a file (`docs/specs/text-commands.md` section 7), and an
   answer runs nothing.

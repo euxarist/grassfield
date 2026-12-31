@@ -15,20 +15,23 @@ function question(query) {
     return text.length >= MIN_LENGTH ? text : "";
 }
 
+// The answer without the reasoning written into it (<think>…</think> first): "" while that is all there is. What is done with an answer is done with this: nobody has read the rest.
+function said(answer) {
+    const text = String(answer).replace(/^\s+/, "");
+    if (!text.startsWith("<think>"))
+        return text;
+    const end = text.indexOf("</think>");
+    return end < 0 ? "" : text.slice(end + "</think>".length).replace(/^\s+/, "");
+}
+
 // The answer as it is shown. A model writes Markdown whatever it is asked, and the view draws plain text only (PV-8), so the marks
 // that would stand in the way are taken off: headings, bold, bullets (a bullet for all three signs) and the fences of a code block,
-// whose lines stay as they are. A reasoning written into the answer itself (<think>…</think> first) is left out; while it goes on,
-// there is nothing to show yet. `going`: the answer is still being written, so a mark its last line has only begun is not shown either.
+// whose lines stay as they are. A reasoning written into the answer itself (`said`) is left out; while it goes on, there is nothing
+// to show yet. `going`: the answer is still being written, so a mark its last line has only begun is not shown either.
 function shown(answer, going) {
-    let text = String(answer).replace(/^\s+/, "");
-    if (text.startsWith("<think>")) {
-        const end = text.indexOf("</think>");
-        if (end < 0)
-            return "";
-        text = text.slice(end + "</think>".length);
-    } else if ("<think>".startsWith(text)) {
-        return ""; // its first letters
-    }
+    const text = said(answer);
+    if ("<think>".startsWith(text))
+        return ""; // nothing, or its first letters
     let code = false;
     const out = [];
     for (const line of text.replace(/^\s+|\s+$/g, "").split("\n")) {

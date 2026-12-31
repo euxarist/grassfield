@@ -3,6 +3,7 @@ About 1.0 About.qml
 BuiltinCommands 1.0 BuiltinCommands.qml
 Callees 1.0 Callees.qml
 CommandStore 1.0 CommandStore.qml
+singleton OwnCommands 1.0 OwnCommands.qml
 ByItself 1.0 ByItself.qml
 Kept 1.0 Kept.qml
 DetailPane 1.0 DetailPane.qml

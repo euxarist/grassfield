@@ -414,7 +414,7 @@ Scope {
 
     Kept {
         id: keeper
-        store: commandStoreItem
+        store: root.commandStore
         describe: builtins.describe
         front: builtins.windowAddress
         shown: root.open
@@ -424,7 +424,7 @@ Scope {
 
     // A command changed (kept, renamed, deleted, or edited in the file): the rows follow, and the selection stays on its row.
     Connections {
-        target: commandStoreItem
+        target: root.commandStore
 
         function onChanged(): void {
             root.recompute();
@@ -1353,7 +1353,7 @@ Scope {
     // {id, name}, null for none.
     property var byKey: null
     readonly property bool keyReady: {
-        if (byKey === null || commandStoreItem.status === "loading")
+        if (byKey === null || root.commandStore.status === "loading")
             return false;
         if ((byKey.id.startsWith("text.") && localModel.looking) || (byKey.id === "set.nightlight" && NightShift.reading))
             return false;
@@ -2261,26 +2261,20 @@ Scope {
 
     // commands.json: quick keys, shortcuts, favorites, links, replacements, AI commands (E1b). Search and the Settings app change
     // it only through this store.
-    readonly property CommandStore commandStore: commandStoreItem
-
-    CommandStore {
-        id: commandStoreItem
-        // The predicate of SessionState.refuses(): locked (confirmed or not); the request path asks it first, this one covers an import in flight.
-        locked: SessionState.locked
-    }
+    readonly property CommandStore commandStore: OwnCommands.store
 
     // The Settings app's requests (IPC `addItem`, `updateItem`, `removeItem`, `importFile`, `importResult`), as an answer in JSON:
     // `{"ok": true}` or `{"ok": false, "reason": ...}`. Nothing changes while the session is locked, whichever way the call came.
     function commandRequest(op: string, payload: string): string {
         if (SessionState.refuses("search"))
             return JSON.stringify({ok: false, reason: "locked"});
-        return JSON.stringify(commandStoreItem.request(op, payload));
+        return JSON.stringify(root.commandStore.request(op, payload));
     }
 
     function commandImportResult(): string {
         if (SessionState.refuses("search"))
             return JSON.stringify({ok: false, reason: "locked"});
-        return JSON.stringify(commandStoreItem.lastImport);
+        return JSON.stringify(root.commandStore.lastImport);
     }
 
     // The handler itself, for the tests that call its functions as a client would.

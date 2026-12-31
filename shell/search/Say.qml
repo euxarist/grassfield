@@ -49,6 +49,9 @@ Scope {
     property string sentence: ""
     property var list: []
     property double since: 0
+    // As the sentence found things when it left: {service, model, inApps, front, app, commands}. José's panel can fold and open over another window, and its text can go somewhere
+    // else, before the answer is there or read: "this window", the menus and the way to read the answer stay those of the sentence.
+    property var from: null
     // The commands the model chooses among now (Say.js `menuLines`), and the one that is shown, null for none.
     property var among: []
     property var command: null
@@ -86,6 +89,7 @@ Scope {
             turnsOn: qsTr("It is off now: running this turns it on."),
             inUse: qsTr("It is already the one in use."),
             chosen: qsTr("Chosen in the menus of the app."),
+            elsewhere: qsTr("Another window is in front now, so nothing was chosen."),
             bad: qsTr("The model’s answer can’t be used, so nothing was run."),
             forGood: qsTr("%1 (can’t be undone)", "%1: an action, for example Open Files"),
             failed: qsTr("%1 (could not be done)", "%1: an action"),
@@ -119,6 +123,7 @@ Scope {
         root.forget();
         root.shown({id: root.levelId, title: text, subtitle: root.place, state: "waiting", message: root.words.choosing, actions: [{id: "stop", text: root.words.stop}]});
         root.sentence = text;
+        root.from = {service: root.service, model: root.model, inApps: root.inApps, front: root.front, app: root.menuApp, commands: root.menuCommands};
         root.asked(root.service !== "" ? {kind: "typed", text: Logic.serviceText(text, root.inApps)} : {kind: "typed", text: text, body: Logic.body(root.model, text, root.inApps)});
     }
 
@@ -131,7 +136,7 @@ Scope {
             root.changed({state: how === "stopped" ? "done" : "failed", message: told, actions: [{id: "again", text: root.words.again}]});
             return;
         }
-        let r = how !== "done" ? {bad: "too long"} : among.length > 0 ? Logic.readMenu(answer, among) : Logic.read(root.service !== "" ? Logic.unfenced(answer) : answer, root.inApps ? root.sentence : undefined);
+        let r = how !== "done" ? {bad: "too long"} : among.length > 0 ? Logic.readMenu(answer, among) : Logic.read(root.from.service !== "" ? Logic.unfenced(answer) : answer, root.from.inApps ? root.sentence : undefined);
         if (r.command !== undefined) {
             root.offer(r.command);
             return;
@@ -142,30 +147,31 @@ Scope {
         if (instead !== null)
             r = {actions: instead};
         if (r.actions === undefined) {
-            const no = among.length === 0 ? root.words.no : root.menuApp !== "" ? root.words.noMenu.arg(root.menuApp) : root.words.noMenuFront;
+            const no = among.length === 0 ? root.words.no : root.from.app !== "" ? root.words.noMenu.arg(root.from.app) : root.words.noMenuFront;
             root.changed({state: r.bad !== undefined ? "failed" : "done", message: r.bad !== undefined ? root.words.bad : no, actions: [{id: "ask", text: root.words.ask}]});
             return;
         }
         root.present(Logic.steps(r.actions, {
             apps: root.apps,
             pages: root.pages,
-            front: root.front,
+            front: root.from.front,
             volume: Steps.available("volume") ? Steps.state({action: "volume"}) : 0,
             louder: root.louder,
-            inApps: root.inApps
+            inApps: root.from.inApps
         }));
     }
 
     // The same model looks for the sentence in the menus (Say.js `looksInMenus`); `instead`: what the closed list has for it, null for nothing. False when there
     // are no menus to look in, with a service, or with a model that is not offered them.
     function look(instead: var): bool {
-        const among = root.service === "" && Logic.menusOffered(root.model) ? Logic.menuLines(root.menuCommands) : [];
+        const from = root.from;
+        const among = from.service === "" && Logic.menusOffered(from.model) ? Logic.menuLines(from.commands) : [];
         if (among.length === 0)
             return false;
         root.among = among;
         root.instead = instead;
-        root.changed({message: root.menuApp !== "" ? root.words.looking.arg(root.menuApp) : root.words.lookingFront});
-        root.asked({kind: "menus", text: root.sentence, body: Logic.menuBody(root.model, root.sentence, among)});
+        root.changed({message: from.app !== "" ? root.words.looking.arg(from.app) : root.words.lookingFront});
+        root.asked({kind: "menus", text: root.sentence, body: Logic.menuBody(from.model, root.sentence, among)});
         return true;
     }
 
@@ -173,7 +179,7 @@ Scope {
     // or off. "Show Ruler" also hides it: a model reads that wrong, so it is said from the menu's own state. Nothing here can undo it.
     function offer(command: var): void {
         const path = command.path.concat([command.label]).join(" › ");
-        const place = root.menuApp !== "" ? root.words.place.arg(root.menuApp).arg(path) : path;
+        const place = root.from.app !== "" ? root.words.place.arg(root.from.app).arg(path) : path;
         const state = command.on === null ? root.words.nothingYet : !command.on ? root.words.turnsOn : command.choice ? root.words.inUse : root.words.turnsOff;
         root.changed({state: "done", text: root.lines([root.words.forGood.arg(place)]), message: state, actions: [{id: "run", text: root.words.run}]});
         root.command = command;
@@ -240,7 +246,7 @@ Scope {
         if (command !== null) {
             // Its menu may have changed since: it is then refused. Else the panel folds, for the application to have the keyboard.
             root.command = null;
-            const refused = root.choose(command);
+            const refused = root.front === root.from.front ? root.choose(command) : root.words.elsewhere;
             if (refused === "") {
                 root.changed({message: root.words.chosen, actions: []});
                 root.left();
@@ -297,6 +303,7 @@ Scope {
     // The level closed: the sentence and its list are forgotten. A list that runs goes on.
     function forget(): void {
         root.sentence = "";
+        root.from = null;
         root.list = [];
         root.among = [];
         root.instead = null;

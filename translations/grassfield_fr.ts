@@ -20668,6 +20668,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Envoyer à %1</translation>
     </message>
     <message>
+        <source>José answers from somewhere else now. Read where, under the field, then press Return.</source>
+        <translation>José répond d’ailleurs maintenant. Lisez d’où, sous le champ, puis appuyez sur Retour.</translation>
+    </message>
+    <message>
         <source>%1. A model can be wrong.</source>
         <comment>under a whole answer; %1: where the question went, for example On this computer, with llama3.2</comment>
         <translation>%1. Un modèle peut se tromper.</translation>
@@ -20675,6 +20679,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The text could not be copied</source>
         <translation>Le texte n’a pas pu être copié</translation>
+    </message>
+    <message>
+        <source>Copied, not pasted: this terminal would run its lines at once.</source>
+        <translation>Copié, mais pas collé&#xa0;: ce terminal lancerait ses lignes aussitôt.</translation>
     </message>
     <message>
         <source>Stopped when the screen was locked</source>
@@ -20691,6 +20699,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The selected text is marked as a password: it is not read.</source>
         <translation>Le texte sélectionné est marqué comme un mot de passe&#xa0;: il n’est pas lu.</translation>
+    </message>
+    <message>
+        <source>This app holds passwords: the text selected in it is not read.</source>
+        <translation>Cette app garde des mots de passe&#xa0;: le texte qui y est sélectionné n’est pas lu.</translation>
     </message>
     <message>
         <source>No text is selected, or this app does not let it be read. Copy it, then paste it here.</source>
@@ -20989,18 +21001,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>This command could not be kept</source>
         <translation>Cette commande n’a pas pu être gardée</translation>
-    </message>
-    <message>
-        <source>Can’t run: the app is not installed (%1)</source>
-        <translation>Impossible&#xa0;: l’app n’est pas installée (%1)</translation>
-    </message>
-    <message>
-        <source>Can’t run: no such window is open (%1)</source>
-        <translation>Impossible&#xa0;: aucune fenêtre de ce genre n’est ouverte (%1)</translation>
-    </message>
-    <message>
-        <source>Can’t run on this computer now (%1)</source>
-        <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
     </message>
     <message>
         <source>runs by itself</source>
@@ -29728,6 +29728,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Choisi dans les menus de l’app.</translation>
     </message>
     <message>
+        <source>Another window is in front now, so nothing was chosen.</source>
+        <translation>Une autre fenêtre est devant maintenant&#xa0;: rien n’a été choisi.</translation>
+    </message>
+    <message>
         <source>The model’s answer can’t be used, so nothing was run.</source>
         <translation>La réponse du modèle est inutilisable&#xa0;: rien n’a été exécuté.</translation>
     </message>
@@ -34161,6 +34165,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 </context>
 <context>
     <name>StepWords</name>
+    <message>
+        <source>Can’t run: the app is not installed (%1)</source>
+        <translation>Impossible&#xa0;: l’app n’est pas installée (%1)</translation>
+    </message>
+    <message>
+        <source>Can’t run: no such window is open (%1)</source>
+        <translation>Impossible&#xa0;: aucune fenêtre de ce genre n’est ouverte (%1)</translation>
+    </message>
+    <message>
+        <source>Can’t run on this computer now (%1)</source>
+        <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
+    </message>
     <message>
         <source>Left</source>
         <translation>Gauche</translation>

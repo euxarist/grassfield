@@ -209,9 +209,17 @@ ShellRoot {
             root.over("org.mozilla.firefox");
             ask("what uses the port 8080 here", () => {
                 check("outside a terminal the whole answer is copied or pasted: " + ids(), ids() === "copy paste" && Jose.last.command === "");
-                Jose.clear();
+                // The panel folds, then opens over a terminal: the button is still there, and its lines would run at once.
                 Popups.close();
-                memo();
+                Jose.show();
+                root.over("org.grassfield.Terminal");
+                Jose.run("paste");
+                when("the copy", () => Jose.copied, () => {
+                    check("several lines are copied for a terminal, not pasted: " + Jose.last.message, Jose.open && Jose.last.message === "Copied, not pasted: this terminal would run its lines at once.");
+                    Jose.clear();
+                    Popups.close();
+                    memo();
+                });
             });
         });
     }

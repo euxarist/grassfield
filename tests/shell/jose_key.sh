@@ -83,8 +83,8 @@ asked = open(sys.argv[1], encoding="utf-8").read().splitlines()
 if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:]) != {types}:
     sys.exit("asked: %r" % asked)
 PY
-desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order"
-check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start stop start stop " && ! -e $1/early ]]' - "$tmp/clip"
+desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool never said that it had started"
+check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start stop start stop stop " && ! -e $1/early ]]' - "$tmp/clip"
 [[ -s $tmp/clip/dictation ]] && tr '\n' ' ' <"$tmp/clip/dictation" && echo
 desc="5 the proxy and any other place saw nothing"
 check bash -c '[[ -s $1 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' - "$tmp/seen"

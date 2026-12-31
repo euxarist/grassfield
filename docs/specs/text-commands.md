@@ -38,7 +38,7 @@ the person's.
 
 **Room.** Ollama gives a model 4,096 tokens unless it is asked, and cuts the start of a longer request without a word (checked with Ollama
 0.40.25). So:
-- a text command asks for the room its text and its answer need (`Texts.room`: 4,096 to 32,768 tokens; more memory for a long text);
+- a text command asks for the room its text and its answer need (`Texts.room`: 4,096 to 32,768 tokens; more memory for a long text); the next question keeps that room while the model is loaded with it, and only once the model answered with it;
 - every request, Ask's included, forbids the cut (`truncate: false`, `shift: false`): too long is then an error, said as "This is too long
   for this model", and an answer that runs out of room stops and says that it is only the start.
 

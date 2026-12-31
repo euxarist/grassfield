@@ -9,16 +9,13 @@ import "When.js" as When
 // The kept commands that run by themselves (ADR-0113 D-9, docs/specs/keep.md section 4): at a time of their days, or when a display comes or goes. No model, no list that
 // asks for the person, nothing while the session is locked, and a time that passed meanwhile stays passed. A notice says what ran; a click on it puts it back.
 //
-// No timer of its own: the minute the menu bar's clock already waits for (WallTicker), held only while a command has a time.
+// shell.qml has it from the first desktop to the end of the session, whether Search is there or not. No timer of its own: the minute the menu bar's clock already waits for
+// (WallTicker), held only while a command has a time.
 Scope {
     id: root
 
     // The commands kept (CommandsFile.js `kept`).
-    property var kept: []
-    // Why a command cannot run now, "" when it can (Kept.qml).
-    property var obstacle: id => ""
-    // What a list does, in words.
-    property var titles: steps => []
+    readonly property var kept: OwnCommands.store.data.kept
 
     readonly property var timed: root.kept.filter(k => k.when !== undefined && k.when.at !== undefined && When.allowed(k.steps))
     readonly property var onDisplays: root.kept.filter(k => k.when !== undefined && k.when.display !== undefined && When.allowed(k.steps))
@@ -113,8 +110,8 @@ Scope {
             root.waiting = [];
             return;
         }
-        const missing = root.obstacle(k.id);
         const steps = k.steps.map(s => Object.assign({}, s));
+        const missing = StepWords.obstacle(steps, steps);
         root.going = missing === "" ? {name: k.name, steps: steps} : null;
         if (missing !== "" || !Steps.run(steps)) {
             root.going = null;
@@ -130,7 +127,7 @@ Scope {
             if (root.going === null || results[0].step !== root.going.steps[0])
                 return;
             const steps = root.going.steps;
-            const did = root.titles(results.filter(r => r.done).map(r => r.step)).join(", ");
+            const did = results.filter(r => r.done).map(r => StepWords.describe(r.step)).join(", ");
             const name = root.going.name;
             root.going = null;
             if (did === "")

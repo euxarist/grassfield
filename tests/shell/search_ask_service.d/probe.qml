@@ -210,6 +210,15 @@ ShellRoot {
     // Things to do, chosen by a service: shown, and run by the person alone.
     function acts(): void {
         check("the reason in our words: " + root.last.message, root.last.state === "failed" && root.last.message.indexOf("limit") >= 0 && root.last.message.indexOf("canary") < 0 && ids() === "again");
+        // The same, had it been asked of this computer: it does not leave for a company by one press.
+        Jose.last = Object.assign({}, Jose.last, {to: "", at: "local", place: "On this computer"});
+        press("again");
+        check("Try Again does not change to a company: " + JSON.stringify([root.last, Jose.draft, Jose.note]), root.last.state === "failed" && Jose.draft === "limit me" && Jose.note.startsWith("José answers from somewhere else now."));
+        Jose.submit();
+        check("nor by a second Return", root.last.state === "failed" && Jose.draft === "limit me");
+        Jose.last = Object.assign({}, Jose.last, {act: true, actions: [{id: "ask", text: "Ask"}]});
+        press("ask");
+        check("nor does a sentence that is asked after all", root.last.state === "failed" && Jose.draft === "limit me");
         Jose.clear();
         search.show("");
         search.setQuery("dark mode and show my downloads");

@@ -475,6 +475,7 @@ function create(deps) {
     function ask(request, on) {
         let over = false;
         let sent = false;
+        let answers = false;
         let room = 0;
         let stopStream = function () {};
         let cancelStall = function () {};
@@ -484,8 +485,11 @@ function create(deps) {
             over = true;
             cancelStall();
             stopStream();
-            if (sent)
+            // Loaded with that room once it says something. A model that could not start keeps no room: the next question asks for its own.
+            if (answers)
                 loaded = {model: request.model, room: room > 0 ? room : 0, at: d.now()};
+            else if (sent && why !== "stopped" && loaded.model === request.model)
+                loaded = {model: "", room: 0, at: 0};
             on.end(why);
         };
         const handle = {stop: () => end("stopped")};
@@ -530,6 +534,7 @@ function create(deps) {
                     end(l.bad ? "failed" : askFailure(l.error));
                     return;
                 }
+                answers = true;
                 if (l.text !== "")
                     on.piece(l.text);
                 if (l.done)

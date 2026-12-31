@@ -24,7 +24,7 @@ MAX_FILE = 16 << 20  # as Memos (memostore.h)
 MAX_MEMOS, MEMO_CHARS = 300, 20000
 MAX_THREADS, MAX_LINES, LINE_CHARS = 12, 40, 2000
 ALL_CHARS = 400000
-SECONDS, STEP = 6.0, 0.3
+SECONDS, STEP, SETTLED = 6.0, 0.3, 2
 CONNECT = ("org.grassfield.Connect1", "/org/grassfield/Connect1", "org.grassfield.Connect1")
 
 
@@ -133,18 +133,29 @@ def ends(phone, threads, until):
     return said, False
 
 
-def messages(phone, until):
+def newest(phone, until):
+    """The phone's conversations, the newest first, and whether some may not have come in time. It says them one after the other once it is asked, and is "ready" at the first: they are
+    read again until no more come."""
+    before, still = [], 0
     while True:
         said = ask("Conversations", "s", phone)
         state = said.get("state") if said else "off"
-        if state != "waiting":
-            break
+        if state not in ("waiting", "ready"):
+            return [], False
+        if state == "ready":
+            listed = said.get("threads")
+            threads = [t for t in listed if isinstance(t, dict) and number(t.get("thread"))] if isinstance(listed, list) else []
+            still = still + 1 if len(threads) == len(before) else 0
+            before = threads
+            if still == SETTLED:
+                return before[:MAX_THREADS], False
         if time.monotonic() + STEP > until:
-            return [], True
+            return before[:MAX_THREADS], True
         time.sleep(STEP)
-    if state != "ready" or not isinstance(said.get("threads"), list):
-        return [], False
-    threads = [t for t in said["threads"] if isinstance(t, dict) and number(t.get("thread"))][:MAX_THREADS]
+
+
+def messages(phone, until):
+    threads, slow = newest(phone, until)
     known, late = ends(phone, [t["thread"] for t in threads], until)
     out = []
     for thread in threads:
@@ -156,7 +167,7 @@ def messages(phone, until):
                 lines.append({"from": str(m.get("from") or who)[:120] if m.get("state") == "received" else "", "time": number(m.get("date")), "text": text})
         if lines:
             out.append({"with": who, "lines": lines[-MAX_LINES:]})
-    return out, late
+    return out, slow or late
 
 
 def within(items, size):
@@ -174,7 +185,7 @@ def main(args):
     until = time.monotonic() + SECONDS
     talks, late = [], False
     for phone in [a for a in args if a != "--memos"][:4]:
-        if re.fullmatch(r"[0-9A-Za-z_:-]{1,64}", phone):
+        if re.fullmatch(r"[0-9A-Za-z_:][0-9A-Za-z_:-]{0,63}", phone):
             more, slow = messages(phone, until)
             talks, late = talks + more, late or slow
     talks.sort(key=lambda t: -t["lines"][-1]["time"])

@@ -18,6 +18,19 @@ Singleton {
         return Builtin.stepTitle(root.words, step, name);
     }
 
+    // Why the list `steps` cannot run now, "" when it can: all of a list runs, or none of it. `named`: the same steps as they are said, where a window that is not there has no step.
+    function obstacle(steps: var, named: var): string {
+        const why = Steps.obstacles(steps);
+        const at = why.findIndex(w => w !== "");
+        return at < 0 ? "" : root.missing[why[at]].arg(root.describe(named[at]));
+    }
+
+    readonly property var missing: ({
+            app: qsTr("Can’t run: the app is not installed (%1)"),
+            window: qsTr("Can’t run: no such window is open (%1)"),
+            computer: qsTr("Can’t run on this computer now (%1)")
+        })
+
     // The pages of Grassfield Settings (REQ-SRCH-PRV-d1): every page Settings has on this machine, under its
     // own name and words (Grassfield.Ui SearchIndex, the list and the matcher of Settings' own search). A machine's pointing
     // devices are not known here: both pages are offered, and Settings opens the one it has.

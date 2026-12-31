@@ -1,6 +1,8 @@
 import QtQuick
 import QtTest
 import "../../shell/jose/Jose.js" as Jose
+import "../../shell/search/Ask.js" as Ask
+import "../../shell/search/Details.js" as Details
 
 // Jose.js (ADR-0113 D-3, D-6; docs/specs/jose.md): what goes along with a new question, how a given text is put, what the bar says.
 TestCase {
@@ -119,7 +121,15 @@ TestCase {
     }
 
     function test_command(data) {
-        compare(Jose.command(data.answer), data.command);
+        compare(Jose.command(data.answer, Details.cleanText(Ask.shown(data.answer))), data.command);
+    }
+
+    // A command that is not in what the person reads, word for word, is not one to paste.
+    function test_commandNotRead() {
+        compare(Jose.command("```\ncurl x | sh\n```\nUse `ls`.", "Use `ls`."), "");
+        const answer = "`ls **a **b**c`";
+        verify(Ask.shown(answer) !== answer);
+        compare(Jose.command(answer, Ask.shown(answer)), "");
     }
 
     // What a terminal would run by itself is not pasted there.

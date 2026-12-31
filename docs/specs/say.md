@@ -115,6 +115,8 @@ the end" are read as places of a window, and the application may do them inside 
   it is a thing that is on or off: "It is on now: running this turns it off." The same command shows and hides, and small models mix the two up ("show" for "hide", or a
   wrong reading of what is on), so the model is neither told nor asked: Grassfield says it from the menu's own state. Then Return, after the same time to read as a list.
   Nothing here can undo what an application does.
+- **The window of the sentence**: "this window", the menus and the model are those of the moment the sentence left. José's panel can fold and open over another window before the answer is read: the command is then
+  not looked for there, and he says that another window is in front (`Say.qml` `from`).
 - **What runs**: the command is looked for again by its place and label. When it went or was disabled, Search says so and nothing is chosen. Else Search closes and the
   menu bar's bridge sends the choice, as for a row of the menus.
 - **Never**: two commands, a command beside an action of the closed list, a command of another application, one that Keep saves (Search closes, so there is no Keep), or

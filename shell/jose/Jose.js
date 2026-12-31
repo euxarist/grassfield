@@ -112,8 +112,8 @@ function path(text) {
 // ---- a command he wrote ----------------------------------------------------------------------------------------------------------------
 
 // What an answer says to type: its only code block, or the only line that is nothing but code. "" when there is none or more than one. Without the sign of the prompt, without the line
-// break at its end, without what does not show.
-function command(answer) {
+// break at its end, without what does not show. `read`: the answer as the person reads it; what is not in it word for word is no command to paste.
+function command(answer, read) {
     const lines = Details.cleanText(String(answer)).split("\n");
     const blocks = [], alone = [];
     let block = null;
@@ -137,7 +137,8 @@ function command(answer) {
     if (block !== null || found.length !== 1)
         return "";
     const text = found[0].replace(/^\s*\n|\s+$/g, "");
-    return text.indexOf("\n") < 0 ? text.trim().replace(/^[$#]\s+/, "") : text;
+    const said = text.indexOf("\n") < 0 ? text.trim().replace(/^[$#]\s+/, "") : text;
+    return read.indexOf(said) >= 0 ? said : "";
 }
 
 // Whether a terminal takes `text` without running any of it: Return stays the person's.

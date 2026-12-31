@@ -42,6 +42,8 @@ cp tests/shell/jose_affairs.d/probe.qml "$tmp/cfg/shell.qml"
 
 mkdir -p "$tmp/bin" "$tmp/data/grassfield/memos"
 cp tests/shell/jose_affairs.d/busctl "$tmp/bin/"
+printf '#!/bin/sh\nsleep 0.2\nprintf "A lease that came late.\\fGFDT1 text 1 1\\n"\n' >"$tmp/bin/reader"
+chmod +x "$tmp/bin/reader"
 python3 -I - "$tmp/data/grassfield/memos/memos.json" <<'PY'
 import json, sys
 page = '<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0//EN"><html><head><style type="text/css">\np, li { white-space: pre-wrap; }\n</style></head><body style=" font-size:13px;">\n%s</body></html>'
@@ -60,7 +62,7 @@ for _ in {1..100}; do [[ -s $tmp/ready ]] && break; sleep 0.05; done
 p=http://127.0.0.1:$proxy
 env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u no_proxy -u NO_PROXY http_proxy=$p https_proxy=$p all_proxy=$p HTTP_PROXY=$p HTTPS_PROXY=$p \
   ALL_PROXY=$p DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent HOME="$tmp/home" GRASSFIELD_DEV=1 \
-  GRASSFIELD_LOCAL_MODEL=1 GF_BUS_SEEN="$tmp/bus" XDG_DATA_HOME="$tmp/data" PATH="$tmp/bin:$PATH" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" \
+  GRASSFIELD_LOCAL_MODEL=1 GF_BUS_SEEN="$tmp/bus" GF_FILE_SEEN="$tmp/read" GRASSFIELD_DOCUMENT_TEXT="$tmp/bin/reader" XDG_DATA_HOME="$tmp/data" PATH="$tmp/bin:$PATH" GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" \
   GRASSFIELD_LANG=en LC_ALL=C.UTF-8 QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" XDG_RUNTIME_DIR="$rt" \
   XDG_CACHE_HOME="$tmp/cache" PIPEWIRE_REMOTE=none QT_QPA_PLATFORM=offscreen timeout 60 qs -p "$tmp/cfg" --no-color >"$tmp/out" 2>&1 || true
 sleep 0.3 # the last closed connection reaches the log
@@ -122,4 +124,7 @@ check test -z "$bad"
 desc="8 a phone that does not answer is waited for some seconds, then said to be late; one that is not allowed gives nothing"
 check test "$(alone /nonexistent slow)" = '{"memos": [], "messages": [], "late": true}'
 check test "$(alone /nonexistent off nobody '--no;phone')" = "$none"
+desc="9 a phone that says its conversations one after the other is read until no more come"
+rm -f "$tmp/alone".*
+check test "$(alone /nonexistent pixel | python3 -I -c 'import json, sys; d = json.load(sys.stdin); print(len(d["messages"]), sum(len(m["lines"]) for m in d["messages"]), d["late"])')" = "2 4 False"
 exit $fail

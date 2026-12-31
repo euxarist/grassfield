@@ -50,6 +50,8 @@ A kept command can have **one** trigger: a time with its days, or a display that
   and comes back.
 - **All of it runs, or none of it**, as by hand. Two commands for the same moment run one after the other, in the order of the file.
 - **A notice says it each time**: "“Work mode” ran by itself", what it did, and a click on it puts it back, unless another list ran since. One that could not run says what is missing. Under Calm the notice waits in the Feed.
+- **Search need not be there**: `shell.qml` has `ByItself.qml` from the first desktop to the end of the session, over the one store of the person's commands (`OwnCommands.qml`), which Search uses too. Search itself is
+  destroyed ten minutes after its last use.
 - **At rest**: no timer of its own. The minute the menu bar's clock waits for is held while a command has a time, and nothing runs when none has.
 
-Tests: `tests/unit/tst_searchwhen.qml`, `tst_searchkept.qml`; `tests/shell/search_keep.sh`, part `itself` (the real Search, store, services and notices at hours that are given). Not verified: a real sleep, a real dock.
+Tests: `tests/unit/tst_searchwhen.qml`, `tst_searchkept.qml`; `tests/shell/search_keep.sh`, part `itself` (the real Search, store, services and notices at hours that are given) and `alone` (without Search). Not verified: a real sleep, a real dock.

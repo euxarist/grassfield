@@ -366,7 +366,13 @@ ShellRoot {
     }
 
     // What runs without the person (docs/specs/keep.md section 4), at hours that are given.
-    readonly property var auto: search.keptCommands.byItself
+    readonly property var auto: automatic
+
+    // As shell.qml has it: beside Search, which comes and goes.
+    ByItself {
+        id: automatic
+    }
+
     // Wednesday 30 December 2026, 08:30.
     readonly property double morning: new Date(2026, 11, 30, 8, 30).getTime()
     readonly property string said: "Monday to Friday at " + Appearance.timeText(new Date(morning))

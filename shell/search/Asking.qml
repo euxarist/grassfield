@@ -21,7 +21,7 @@ Scope {
 
     // Puts `request` to the model of this computer, or its text alone to `request.service` (an AskService): {kind (Models.js), text, by (what the person was told), and what
     // LocalModel.js `ask` takes}. `shown(text)` as the answer comes, `ended(why, text, answer)` once: how it ended (Models.endText says it), the text as it is read and the answer
-    // as it came. A text that may not go there ends as "refused".
+    // as it came, without its reasoning (Ask.said). A text that may not go there ends as "refused".
     function put(request: var, shown: var, ended: var): void {
         const q = {handle: null, answer: "", shown: shown, ended: ended};
         root.drop();
@@ -75,7 +75,7 @@ Scope {
         root.drop();
         if (why === "moved")
             root.moved();
-        ended(why, Ask.shown(answer), answer);
+        ended(why, Ask.shown(answer), Ask.said(answer));
     }
 
     // The words of the answer come one by one: they are drawn a few times a second, not each time.

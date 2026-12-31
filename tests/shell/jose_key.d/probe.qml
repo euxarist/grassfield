@@ -189,6 +189,30 @@ ShellRoot {
         });
     }
 
+    // A tool whose start never returns has opened the microphone maybe: it is told to close it.
+    function stuck(): void {
+        Jose.voice.writeMs = 300;
+        shell("rm \"$1/broken\"; touch \"$1/stuck\"", () => {
+            Jose.press();
+            when("the microphone", () => Jose.voice.phase === "listening", () => {
+                Jose.release();
+                when("the wait to end", () => Jose.voice.phase === "", () => after(300, passwords));
+            });
+        });
+    }
+
+    // What is selected in a password manager with the mouse carries no mark: the app is known by its name.
+    function passwords(): void {
+        Popups.close();
+        select("tr0ub4dor", root.plain, () => {
+            Jose.readSelected("org.keepassxc.KeePassXC", false);
+            after(400, () => {
+                check("nothing is read there, and it is said: " + Jose.note, Jose.open && Jose.given === null && Jose.offered === null && Jose.note === "This app holds passwords: the text selected in it is not read.");
+                finish();
+            });
+        });
+    }
+
     function locked(): void {
         Jose.press();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
@@ -202,7 +226,7 @@ ShellRoot {
                     when("a tool that does not start", () => Jose.voice.why !== "", () => {
                         check("a failure is said: " + named("joseVoice").text, Jose.voice.phase === "" && named("joseVoice").text === "The dictation tool did not start.");
                         Jose.release();
-                        after(200, finish);
+                        after(200, stuck);
                     });
                 });
             });

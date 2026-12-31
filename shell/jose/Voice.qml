@@ -19,6 +19,8 @@ Scope {
     property string phase: ""
     // Why holding the key did nothing: "off", "none" (no tool), "failed". Until the panel opens again.
     property string why: ""
+    // How long the tool may take to write once it is told to stop (a property: a test waits less).
+    property int writeMs: Tokens.joseVoiceWriteMs
     // A text that was written at once ended then: its Return may be the tool's.
     property double writtenAt: 0
 
@@ -62,6 +64,10 @@ Scope {
         root.tell("stop");
     }
 
+    function order(what: string): var {
+        return root.standIn !== "" ? [root.standIn, what] : ["sh", Quickshell.shellPath("jose/voice.sh"), what];
+    }
+
     // One at a time, in order: a stop asked while the tool starts waits for it.
     property string next: ""
     function tell(what: string): void {
@@ -70,9 +76,13 @@ Scope {
             return;
         }
         tool.what = what;
-        tool.command = root.standIn !== "" ? [root.standIn, what] : ["sh", Quickshell.shellPath("jose/voice.sh"), what];
+        tool.command = root.order(what);
         tool.running = true;
     }
+
+    // The shell ends or is loaded again while the microphone is open, or before the stop could be said.
+    Component.onDestruction: if (root.phase === "listening" || root.next === "stop")
+        Quickshell.execDetached(root.order("stop"))
 
     onPanelChanged: {
         if (root.panel)
@@ -121,12 +131,18 @@ Scope {
         onTriggered: root.stop()
     }
 
-    // Nothing was heard, or the tool does not say.
+    // Nothing was heard, or the tool does not say. One whose start never returned is told to stop all the same.
     Timer {
         id: written
-        interval: Tokens.joseVoiceWriteMs
-        onTriggered: if (root.phase === "writing")
-            root.phase = ""
+        interval: root.writeMs
+        onTriggered: {
+            if (root.next === "stop") {
+                root.next = "";
+                Quickshell.execDetached(root.order("stop"));
+            }
+            if (root.phase === "writing")
+                root.phase = "";
+        }
     }
 
     Connections {

@@ -865,6 +865,11 @@ ShellRoot {
         running: !root.desktopShown
         onTriggered: root.desktopShown = true
     }
+    // The person's commands that run by themselves (docs/specs/keep.md section 4). Not in Search, which is destroyed a while after its last use: they run without it.
+    LazyLoader {
+        activeAsync: root.desktopShown
+        ByItself {}
+    }
     SurfaceDemand {
         id: searchDemand
         inUse: root.searchSurface ? root.searchSurface.open : false

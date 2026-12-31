@@ -207,8 +207,22 @@ ShellRoot {
             read(() => {
                 Jose.run("stop");
                 shows("stopped", "done", "", "Stopped", "again");
-                say("close the tab", stale);
+                say("rename the tab", moved);
             });
+        });
+    }
+
+    // The panel folds, then opens over another window, with a command to read: it is not looked for in the menus of that one.
+    function moved(): void {
+        shows("a command of the window of the sentence", "done", "• Tabs › Rename Tab (can’t be undone)", "Nothing has changed yet.", "run");
+        const there = Jose.front;
+        read(() => {
+            Jose.front = "2b";
+            Jose.run("run");
+            shows("another window is in front", "failed", "• Tabs › Rename Tab (can’t be undone)", "Another window is in front now, so nothing was chosen.", "again");
+            check("nothing is chosen there", Jose.open && MenuBridge.pendingActivation === "");
+            Jose.front = there;
+            say("close the tab", stale);
         });
     }
 

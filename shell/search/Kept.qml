@@ -213,31 +213,10 @@ Scope {
     // Why the command cannot run now, "" when it can: all of its list runs, or none of it.
     function obstacle(id: string): string {
         const k = root.kept.find(x => x.id === id);
-        if (k === undefined)
-            return "";
-        const why = Steps.obstacles(root.steps(id));
-        const at = why.findIndex(w => w !== "");
-        if (at < 0)
-            return "";
-        const what = root.describe(k.steps[at]);
-        return {
-            app: qsTr("Can’t run: the app is not installed (%1)"),
-            window: qsTr("Can’t run: no such window is open (%1)"),
-            computer: qsTr("Can’t run on this computer now (%1)")
-        }[why[at]].arg(what);
+        return k !== undefined ? StepWords.obstacle(root.steps(id), k.steps) : "";
     }
 
     readonly property var timedWords: [qsTr("runs by itself"), qsTr("automation"), qsTr("schedule")]
-
-    readonly property alias byItself: automatic
-
-    ByItself {
-        id: automatic
-
-        kept: root.kept
-        obstacle: id => root.obstacle(id)
-        titles: steps => root.titles(steps)
-    }
 
     readonly property var back: root.gone === null ? [] : [{
             id: "kept.back",

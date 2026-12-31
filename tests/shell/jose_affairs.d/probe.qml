@@ -151,10 +151,21 @@ ShellRoot {
                 check("the answer stands over what it cites", Jose.last.state === "done" && Jose.last.quotes.length === 1 && Jose.last.quotes[0].text.indexOf("plumber") > 0);
                 check("they stay for the next question", Jose.ofAffairs && Jose.given.file !== null);
                 ask("which locker is mine", () => {
-                    Popups.close();
-                    when("the panel to fold", () => !Jose.open, folded);
+                    instead();
                 });
             });
+        });
+    }
+
+    // A file was being read when they were asked for: it does not come in their place.
+    function instead(): void {
+        Jose.askAbout("/nowhere/lease hold.pdf");
+        check("a file is read: " + Jose.note, Jose.reading && !Jose.ofAffairs);
+        Jose.lookThrough();
+        when("what is there, not the file", () => Jose.given !== null && !Jose.reading, () => {
+            check("theirs: " + JSON.stringify(Jose.given), Jose.ofAffairs && JSON.stringify(Jose.given.file).indexOf("lease") < 0 && JSON.stringify(Jose.given.file).indexOf("Locker") > 0);
+            Popups.close();
+            when("the panel to fold", () => !Jose.open, folded);
         });
     }
 

@@ -113,7 +113,7 @@ menus = [b for b in bodies if b["prompt"].startswith("The menus:")]
 start = re.search(r"MENU_INSTRUCTIONS = `([^`]*)`", open(sys.argv[2], encoding="utf-8").read()).group(1)
 problems = []
 asked = [b["prompt"].rsplit("The request: ", 1)[1] for b in menus]
-said = ["stop the snails"] * 3 + ["dark and quit", "leave the garden", "open the letter", "two tabs side by side", "this window on the left", "never answered in menus", "close the tab", "close the tab", "rename the tab"]
+said = ["stop the snails"] * 3 + ["dark and quit", "leave the garden", "open the letter", "two tabs side by side", "this window on the left", "never answered in menus", "rename the tab", "close the tab", "close the tab", "rename the tab"]
 if asked != said:
     problems.append("the sentences asked over the menus: %r" % asked)
 if [b["prompt"] for b in first] != said[:6] + ["dark mode please"] + said[6:8] + ["zqx on the left"] + said[8:] + ["stop the snails"]:

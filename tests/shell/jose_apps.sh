@@ -88,8 +88,8 @@ told = ["at a terminal of Linux" in b.get("system", "") for b in bodies]
 if told != [False, False, False, True, False]:
     sys.exit("told: %r" % told)
 PY
-desc="4 the command is copied without a line break at its end, and nothing else was copied"
-check cmp "$tmp/clip/copied" <(printf 'lsof -i :8080')
+desc="4 the command is copied without a line break at its end, then the whole of an answer, and nothing else was copied"
+check cmp "$tmp/clip/copied" <(printf '%s\0' 'lsof -i :8080' $'$ lsof -i :8080\nIt says which program has that port.')
 desc="5 the reader was asked for the files that were chosen, once each"
 check seen "$tmp/read" reads <<'PY'
 import json, sys

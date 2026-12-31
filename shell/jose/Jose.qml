@@ -116,12 +116,15 @@ Singleton {
             paste: qsTr("Paste"),
             send: qsTr("Send"),
             sendTo: qsTr("Send to %1", "%1: a company's name"),
+            moved: qsTr("José answers from somewhere else now. Read where, under the field, then press Return."),
             wrong: qsTr("%1. A model can be wrong.", "under a whole answer; %1: where the question went, for example On this computer, with llama3.2"),
             notCopied: qsTr("The text could not be copied"),
+            onlyCopied: qsTr("Copied, not pasted: this terminal would run its lines at once."),
             locked: qsTr("Stopped when the screen was locked"),
             selected: qsTr("Selected text"),
             tooLong: qsTr("The selected text is too long: a model gets %1 characters at most."),
             secret: qsTr("The selected text is marked as a password: it is not read."),
+            holdsPasswords: qsTr("This app holds passwords: the text selected in it is not read."),
             nothing: qsTr("No text is selected, or this app does not let it be read. Copy it, then paste it here."),
             pasteCommand: qsTr("Paste the Command", "a button: writes the command in the terminal, without running it"),
             copyCommand: qsTr("Copy the Command"),
@@ -198,18 +201,27 @@ Singleton {
         if (root.open)
             return;
         // Before the panel takes the keyboard: some apps drop their selection with it.
-        root.frontAppId = Compositor.focusedAppId;
-        selected.read(false);
-        root.show();
+        root.readSelected(Compositor.focusedAppId, false);
     }
 
     // Ask José… in the menu of an app (ADR-0113 D-7): about what is selected there, or about the file it shows. The panel opens; nothing is asked and nothing is answered to the app.
     function askSelected(): void {
-        if (SessionState.refuses("jose selected"))
-            return;
-        root.frontAppId = Compositor.focusedAppId;
-        selected.read(true);
+        if (!SessionState.refuses("jose selected"))
+            root.readSelected(Compositor.focusedAppId, true);
+    }
+
+    // The password managers, read as the session starts; null when they are not known.
+    readonly property var passwordApps: Clipboard.protectedClasses
+
+    // Not over a password manager: what is selected there with the mouse carries no mark (as for the clipboard's history, ClipboardLogic.js).
+    function readSelected(appId: string, asked: bool): void {
+        root.frontAppId = appId;
+        const holdsPasswords = ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps);
+        if (!holdsPasswords)
+            selected.read(asked);
         root.show();
+        if (holdsPasswords && root.open)
+            root.note = root.words.holdsPasswords;
     }
 
     function askAbout(path: string): void {
@@ -251,6 +263,8 @@ Singleton {
             return;
         root.offered = null;
         root.note = "";
+        // A file that is still being read would come in their place.
+        fileText.stop();
         root.given = {kind: "own", name: root.words.affairs, path: "", file: null, text: "", words: 0, start: root.words.looking};
         affairs.look();
     }
@@ -461,6 +475,8 @@ Singleton {
         acting.forget();
         root.past = Logic.shown(root.past, root.last);
         root.last = e;
+        if (root.note === root.words.moved)
+            root.note = "";
         root.since = Date.now();
         root.copied = false;
     }
@@ -496,7 +512,7 @@ Singleton {
         const actions = [];
         // In a terminal, what would run there by itself is not pasted: only one line, and Return stays the person's.
         const pastes = t => Clipboard.pasteReady && (!root.last.terminal || Logic.oneLine(t));
-        const command = root.last.terminal && why === "done" ? Logic.command(answer) : "";
+        const command = root.last.terminal && why === "done" ? Logic.command(answer, text) : "";
         if (command !== "" && command !== text) {
             if (pastes(command))
                 actions.push({id: "pasteCommand", text: root.words.pasteCommand});
@@ -621,7 +637,15 @@ Singleton {
         }
         if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
             return;
-        if (e.act) {
+        if ((id === "again" || id === "ask") && e.given === null && root.to !== "" && e.to !== root.to) {
+            // It was asked of this computer, or of another company: one press does not send it to this one. The question is in the field again, over where it goes now.
+            if (root.draft === "") {
+                root.draft = e.asked;
+                root.toAsk = id === "ask" || !e.act ? e.asked : "";
+            }
+            root.placeSince = Date.now();
+            root.note = root.words.moved;
+        } else if (e.act) {
             // Tried again: in the place of the one that failed.
             if (id === "again")
                 root.last = null;
@@ -646,7 +670,8 @@ Singleton {
         root.put();
     }
 
-    // The same question, to where the panel says now. A text that was given is read again first when that is another place.
+    // The same question, to the same place, or another way to the model of this computer (`run` keeps it from another company). A text that was given is read again first when that
+    // is another place, a company included.
     function again(): void {
         const e = root.last;
         if (!Models.takes(e.kind, root.to))
@@ -674,15 +699,18 @@ Singleton {
         root.given = null;
         root.offered = null;
         root.draft = "";
+        root.note = "";
         root.unseen = false;
     }
 
     // The text goes to wl-copy on its standard input: the arguments of a process can be read by others. `paste`: the panel then folds, and it is pasted into the window it
-    // opened over (ADR-0034 section 4).
+    // opened over (ADR-0034 section 4). Asked over one window, an answer can be pasted into another: a terminal would run the lines of one that has several, so it is only copied.
     function copy(text: string, paste: bool): void {
         if (text === "" || copier.running)
             return;
-        copier.paste = paste;
+        copier.paste = paste && (!root.terminal || Logic.oneLine(text));
+        if (paste && !copier.paste)
+            root.patch({message: root.words.onlyCopied});
         copier.pending = text;
         copier.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Jose copy");
         copier.stdinEnabled = true;
