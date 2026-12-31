@@ -79,14 +79,14 @@ check seen "$tmp/clip/asked" reads <<'PY'
 import sys
 types, text = "--primary --list-types", "--primary --no-newline --type text/plain;charset=utf-8"
 asked = open(sys.argv[1], encoding="utf-8").read().splitlines()
-# Two openings over a text, one over a password, the others over nothing, and the last over an app that is known a moment later.
-if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-3]) != {types} or asked[-3:] != [types, text, types]:
+# Two openings over a text, one over a password, the others over nothing, and the last two over an app that is known a moment later, then over another.
+if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-6]) != {types} or asked[-6:] != [types, text, types] * 2:
     sys.exit("asked: %r" % asked)
 PY
 desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool is slow to say that it has started"
-check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start cancel start cancel cancel start cancel start stop stop stop " && ! -e $1/early ]]' - "$tmp/clip"
+check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start cancel start cancel cancel start cancel start stop cancel start cancel start stop stop stop " && ! -e $1/early ]]' - "$tmp/clip"
 [[ -s $tmp/clip/dictation ]] && tr '\n' ' ' <"$tmp/clip/dictation" && echo
-desc="4b the real order: words are given up where the tool can, any other tool is told to stop, and it is said that it will write"
+desc="4b the real order: words are given up where the tool can, those of Hex go nowhere, any other tool is told to stop, and it is said that it will write"
 # order TOOL WHAT: what shell/jose/voice.sh runs with Omarchy's choice TOOL ("" for a computer without Omarchy, "none" for one without a tool, "old" for a Voxtype that cannot give up), and its answer
 order() {
   local d="$tmp/order"
@@ -96,7 +96,8 @@ order() {
     printf '#!/bin/sh\necho "voxtype $*"\n' >"$d/voxtype"
     printf '#!/bin/sh\necho "omarchy-dictation $*"\n' >"$d/omarchy-dictation"
     printf '#!/bin/sh\necho "%s"\n' "$1" >"$d/omarchy-default-dictation"
-    printf '#!/bin/sh\n' >"$d/hex"
+    printf '#!/bin/sh\necho "the words"\n[ "$*" = "dictation stop --print" ]\n' >"$d/hex"
+    printf '#!/bin/sh\n' >"$d/superwhisper"
     chmod +x "$d"/*
     [[ $1 != "" && $1 != old ]] || rm "$d"/omarchy-*
     [[ $1 != old ]] || printf '[ "$2" != cancel ]\n' >>"$d/voxtype"
@@ -105,7 +106,7 @@ order() {
   PATH="$d" /bin/sh "$root/shell/jose/voice.sh" "$2" || rc=$?
   echo "$rc"
 }
-check test "$(for t in "" voxtype hex none old; do order "$t" start; order "$t" cancel; done | tr '\n' ';')" = "voxtype record start;0;voxtype record cancel;0;omarchy-dictation start;0;voxtype record cancel;0;omarchy-dictation start;0;omarchy-dictation stop;4;127;127;voxtype record start;0;voxtype record cancel;voxtype record stop;4;"
+check test "$(for t in "" voxtype hex superwhisper none old; do order "$t" start; order "$t" cancel; done | tr '\n' ';')" = "voxtype record start;0;voxtype record cancel;0;omarchy-dictation start;0;voxtype record cancel;0;omarchy-dictation start;0;0;omarchy-dictation start;0;omarchy-dictation stop;4;127;127;voxtype record start;0;voxtype record cancel;voxtype record stop;4;"
 desc="5 the proxy and any other place saw nothing"
 check bash -c '[[ -s $1 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' - "$tmp/seen"
 desc="6 nothing that was selected or said is in the shell's log"

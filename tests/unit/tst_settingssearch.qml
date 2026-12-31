@@ -287,7 +287,16 @@ TestCase {
         compare(toggle("Claude").visible, false);
         compare(row(t, "Claude account").visible, false, "said once");
         compare(toggle("Codex").visible, true);
-        verify(row(t, "Codex").subtitle.indexOf("Sends what you typed to OpenAI") === 0);
+        verify(row(t, "Codex").subtitle.indexOf("Sends your question, and what goes with it, to OpenAI") === 0);
+    }
+
+    // The page says all that a service gets, and what José's panel sends without Search (docs/specs/ask-services.md section 2).
+    function test_whatGoesToAService() {
+        const t = make([twoModels], {}, [claude(false, "found")]);
+        tryVerify(() => row(t, "Claude").visible, 3000);
+        const said = find(t.page, i => String(i.captionDetail ?? "").indexOf("goes to a service before you choose it") > 0)?.captionDetail ?? "";
+        for (const part of ["Return", "earlier ones", "their answers", "the passages of a file", "shown them to you whole", "the list of what José can do"])
+            verify(said.indexOf(part) > 0, part + " is in: " + said);
     }
 
     function test_noService_data() {

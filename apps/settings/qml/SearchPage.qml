@@ -47,11 +47,11 @@ SettingsPage {
     readonly property var services: [
         {
             id: "claude", name: "Claude", to: "Anthropic", agent: "Claude Code",
-            says: qsTr("Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.")
+            says: qsTr("Sends your question, and what goes with it, to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.")
         },
         {
             id: "codex", name: "Codex", to: "OpenAI", agent: "Codex",
-            says: qsTr("Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.")
+            says: qsTr("Sends your question, and what goes with it, to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.")
         }
     ]
     // How each is, by its id, as the shell says it (AskService.qml `summary`): {on, state, account}; nothing while no shell has answered.
@@ -330,7 +330,7 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("José", "the name of the system's AI")
-        captionDetail: qsTr("José answers with a model that Ollama runs. When you choose it, Search gives that model what you typed, or what it shows you, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.")
+        captionDetail: qsTr("José answers with a model that Ollama runs. That model gets what you type, what was said before in the same conversation, and what you ask about: a selected text, a file, what Search shows you, or your own things if you allow it below. When you ask for something to be done, it also gets the list of what José can do, and the names in the menus of the app in front when that list is not enough. All of it stays on this computer, unless a program of yours takes it to another one: Search and José’s panel say where it goes.")
 
         SettingsRow {
             place: "ask"
@@ -438,7 +438,7 @@ SettingsPage {
     SettingsGroup {
         visible: root.services.some(s => root.serviceShown(s.id))
         caption: qsTr("José With a Service on the Internet", "above the services, such as Claude, that can answer in the place of a model of this computer")
-        captionDetail: qsTr("Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.")
+        captionDetail: qsTr("Nothing goes to a service before you choose it: by its row in Search, or by its name in José’s panel, where Return then sends what you type until you choose another. With your question go the earlier ones that went to it in the same conversation, with their answers; the text or the passages of a file you ask about, once José has shown them to you whole; and, when you ask for something to be done, the list of what José can do. José never goes from this computer to a service by himself.")
 
         Repeater {
             model: [].concat(...root.services.map(s => [{service: s, account: false}, {service: s, account: true}]))

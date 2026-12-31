@@ -142,7 +142,8 @@ FocusScope {
             id: who
             objectName: "joseWho"
             anchors.verticalCenter: parent.verticalCenter
-            visible: Jose.choices.length > 1
+            // One service alone is a choice too, until it is made.
+            visible: Jose.choices.length > 1 || Jose.unchosen
             enabled: !Jose.waiting
             width: Math.min(implicitWidth, tools.x - Tokens.spacingSm)
             model: Jose.choices.map(c => ({id: c.id, text: c.name}))
@@ -251,7 +252,7 @@ FocusScope {
             Words {
                 objectName: "joseNobody"
                 width: said.width
-                visible: root.last === null && !Jose.able
+                visible: root.last === null && !Jose.able && !Jose.unchosen
                 color: Appearance.colors.textSecondary
                 text: Models.looking ? qsTr("Looking for a model on this computer…")
                     : qsTr("José needs a model to answer: one of Ollama on this computer, or your account at Claude or Codex. Nothing is sent until you choose one.")
@@ -408,7 +409,7 @@ FocusScope {
             objectName: "joseField"
             width: parent.width
             acceptsReturn: true
-            enabled: Jose.able || Models.looking || Jose.given !== null
+            enabled: Jose.able || Jose.unchosen || Models.looking || Jose.given !== null
             maximumHeight: Tokens.joseFieldMaxHeight
             placeholderText: root.last === null ? qsTr("Ask José, or say what to do") : qsTr("Ask something else")
             accessibleName: qsTr("Ask José")
@@ -462,7 +463,7 @@ FocusScope {
                 size: Tokens.typographyCalloutSize
                 lineHeight: Tokens.typographyCalloutLineHeight
                 color: Appearance.colors.textSecondary
-                text: !Jose.able ? "" : Jose.turns.length === 0 ? Jose.place
+                text: Jose.unchosen ? qsTr("No model of this computer answers now. Nothing goes to a service until you choose it above.") : !Jose.able ? "" : Jose.turns.length === 0 ? Jose.place
                     : qsTr("%1. %2", "%1: where the question goes; %2: what goes with it").arg(Jose.place).arg(Jose.turns.length === 1 ? qsTr("The question before and its answer go with this one") : qsTr("%n earlier questions and their answers go with this one", "", Jose.turns.length))
             }
 
@@ -473,7 +474,7 @@ FocusScope {
 
                 Button {
                     objectName: "joseSettings"
-                    visible: !Jose.able && !Models.looking
+                    visible: !Jose.able && !Jose.unchosen && !Models.looking
                     text: qsTr("Open Settings…")
                     onClicked: {
                         Popups.close();

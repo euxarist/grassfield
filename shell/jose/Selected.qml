@@ -8,7 +8,8 @@ import "../search/TextCommands.js" as Copied
 Scope {
     id: root
 
-    signal came(text: string, isNew: bool)
+    // `was`: `seenKind` when it is the text of the last reading, else "given".
+    signal came(text: string, isNew: bool, was: string)
     // There is one, and it is not taken: "long", or "secret" (marked as a password). When it was asked for, also why there is none (TextCommands.copied).
     signal missed(why: string)
 
@@ -16,6 +17,8 @@ Scope {
     property bool asked: false
     // The selection of the last reading.
     property string seen: ""
+    // What it was found to be (Jose.qml): "own" for a memo's or a message's, or while its app is not known, "secret" for one read over a password manager, else "given".
+    property string seenKind: "given"
 
     function read(asked: bool): void {
         root.asked = asked;
@@ -40,9 +43,9 @@ Scope {
                     root.missed(c.why);
                 return;
             }
-            const isNew = root.asked || c.text !== root.seen;
+            const same = c.text === root.seen;
             root.seen = c.text;
-            root.came(c.text, isNew);
+            root.came(c.text, root.asked || !same, same ? root.seenKind : "given");
         }
     }
 }
