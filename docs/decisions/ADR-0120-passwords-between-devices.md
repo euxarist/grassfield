@@ -76,4 +76,4 @@ The owner asked for "synchronisation between devices" with the password manager.
 - What another program than Grassfield deletes for good is dated of that moment, by its clock: a password that another device had saved before that date, and that had not arrived yet, goes with it, and no history has it. In the recycle bin it is another matter: the entry says which version was
   deleted.
 - grassfield-desktop links zlib, which qt6-base already brings.
-- Not here: the passkeys between devices, sharing with somebody, the one-time codes (ADR-0121 keeps them on this computer), a file on the phone's side (it is KeePassDX's, KeePassium's or Strongbox's).
+- Not here: the passkeys between devices, sharing with somebody, the one-time codes (ADR-0121 leaves them in the Vault), a file on the phone's side (it is KeePassDX's, KeePassium's or Strongbox's).

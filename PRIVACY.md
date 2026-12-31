@@ -67,7 +67,7 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Passwords**: the app shows and changes those your browser Sanaga and your network places keep in the Vault, which your session's password encrypts. It keeps
   no copy, and sends nothing: it asks nobody whether one has leaked. A file you export holds your passwords in clear, until you delete it; so does the file you
   import, with the keys of your one-time codes if it has them, which the app offers to move to Trash. The keys of your one-time codes are in the Vault too: the app sends them
-  nowhere and writes them in no file, neither the one you export nor the one between your devices. What you add one from still holds its key: a picture you choose is read
+  nowhere and writes them in no file, neither the one you export nor the one between your devices. Like your passwords, they are in the backups you make, inside the encrypted Vault. What you add one from still holds its key: a picture you choose is read
   here, and the app offers to move it to Trash once the code is added; a picture you paste stays in the clipboard, and in its history if that is on, until you delete it there. If you turn on "Between Devices" (off at first), a KeePass file in the folder you choose holds the passwords of
   your websites too, encrypted with a password you choose. Grassfield sends it nowhere: the program that carries that folder does, and whoever gets the file can
   open it with its password only. Its password stays in the Vault. The app remembers where the file and the copies beside it are and when things changed, without a

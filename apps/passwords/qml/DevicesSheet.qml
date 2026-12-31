@@ -66,7 +66,7 @@ Sheet {
         Words {
             objectName: "devicesLimits"
             width: parent.width
-            text: qsTr("Your network places, your passkeys and your one-time codes stay here. Grassfield has no server and sends nothing itself.")
+            text: qsTr("Your network places, your passkeys and your one-time codes are not in the file. Grassfield has no server and sends nothing itself.")
             color: Appearance.windowSecondary
         }
         Flow {
@@ -160,7 +160,7 @@ Sheet {
             objectName: "devicesCodes"
             visible: root.win.backend.codes.count > 0
             width: parent.width
-            text: qsTr("Your one-time codes are not in the file: they stay on this computer.")
+            text: qsTr("Your one-time codes are not in the file. They are only in the Vault of this computer, and in its backups.")
             color: Appearance.windowSecondary
         }
         Notice {

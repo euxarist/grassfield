@@ -8444,8 +8444,8 @@
         <translation>Code à usage unique de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Type this code on the site if it asks for one, then add it here. Keep the recovery codes of the site in another place: the key stays on this computer only.</source>
-        <translation>Tapez ce code sur le site s’il en demande un, puis ajoutez-le ici. Gardez ailleurs les codes de secours du site&#xa0;: la clé reste sur cet ordinateur seulement.</translation>
+        <source>Type this code on the site if it asks for one, then add it here. Keep the recovery codes of the site in another place: the key is only in the Vault of this computer, and in its backups.</source>
+        <translation>Tapez ce code sur le site s’il en demande un, puis ajoutez-le ici. Gardez ailleurs les codes de secours du site&#xa0;: la clé est seulement dans le Coffre de cet ordinateur, et dans ses sauvegardes.</translation>
     </message>
     <message>
         <source>When you turn on sign-in with a code, the site shows a QR code and a key. Type the key, or choose a picture of the code.</source>
@@ -11281,8 +11281,8 @@
         <translation>Terminé</translation>
     </message>
     <message>
-        <source>Your network places, your passkeys and your one-time codes stay here. Grassfield has no server and sends nothing itself.</source>
-        <translation>Vos emplacements réseau, vos clés d’accès et vos codes à usage unique restent ici. Grassfield n’a pas de serveur et n’envoie rien lui-même.</translation>
+        <source>Your network places, your passkeys and your one-time codes are not in the file. Grassfield has no server and sends nothing itself.</source>
+        <translation>Vos emplacements réseau, vos clés d’accès et vos codes à usage unique ne sont pas dans le fichier. Grassfield n’a pas de serveur et n’envoie rien lui-même.</translation>
     </message>
     <message>
         <source>Create a File…</source>
@@ -11351,8 +11351,8 @@
         <translation>Copier le mot de passe du fichier</translation>
     </message>
     <message>
-        <source>Your one-time codes are not in the file: they stay on this computer.</source>
-        <translation>Vos codes à usage unique ne sont pas dans le fichier&#xa0;: ils restent sur cet ordinateur.</translation>
+        <source>Your one-time codes are not in the file. They are only in the Vault of this computer, and in its backups.</source>
+        <translation>Vos codes à usage unique ne sont pas dans le fichier. Ils sont seulement dans le Coffre de cet ordinateur, et dans ses sauvegardes.</translation>
     </message>
     <message>
         <source>1 password is no longer in the file. Nothing was deleted here: was it you, on another device?</source>

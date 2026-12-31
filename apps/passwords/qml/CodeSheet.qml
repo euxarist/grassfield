@@ -21,7 +21,7 @@ Sheet {
     signal pictureAsked
 
     title: root.alone ? qsTr("New One-Time Code") : qsTr("One-Time Code of “%1”").arg((root.backend.entry.title ?? "").slice(0, 100))
-    message: root.read ? qsTr("Type this code on the site if it asks for one, then add it here. Keep the recovery codes of the site in another place: the key stays on this computer only.")
+    message: root.read ? qsTr("Type this code on the site if it asks for one, then add it here. Keep the recovery codes of the site in another place: the key is only in the Vault of this computer, and in its backups.")
         : qsTr("When you turn on sign-in with a code, the site shows a QR code and a key. Type the key, or choose a picture of the code.")
             + (root.alone ? " " + qsTr("If the password of the site is here, choose it in the list first, and add the code there.") : "")
             + " " + qsTr("The export code of Google Authenticator works too.")
