@@ -4,6 +4,13 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+- **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
+  alone closes at once (Q-188, R-7.8, by euxarist).
+- **A password prompt always says what is asked**, whole, whatever the name of the program, the network or the device, and with larger text too: only a very long name is cut. And a name in it can no longer be
+  an empty place, and the characters that show nothing are taken out of it.
+
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
 What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174, and the last corrections of the usage audit and of its security review.
@@ -45,8 +52,6 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
   the command palette. Find takes accented words in capitals and small letters alike (UT-08, UT-09).
 - **Connect** tells two devices of the same name apart, everywhere they are named (UC-10). A no to a pairing asked from the computer stands, in whatever order the phone's answer comes.
   On a computer that is busy starting, Settings › Connect no longer shows an error in the place of the computer's name, and an address added then no longer takes the place of the others.
-- **A password prompt always says what is asked**, whole, whatever the name of the program, the network or the device, and with larger text too: only a very long name is cut. And a name in it can no longer be
-  an empty place, and the characters that show nothing are taken out of it.
 - **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
 - **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
   over them.

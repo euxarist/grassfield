@@ -5,6 +5,7 @@ import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Quitting.js" as Quitting
 
 // Session power actions behind confirmation dialogs. In the nested dev session
 // (GRASSFIELD_DEV=1) sleep, restart and shut down never reach systemctl: they would act on the
@@ -76,6 +77,20 @@ Singleton {
         systemctl("suspend");
     }
 
+    // Quit of an application: its `windows` are asked to close (never a kill). Several ask first, for one key closes them all: true when
+    // the question was put, on `screen` (none: the active display). Return quits: an app with unsaved work still asks for itself.
+    function quitApp(windows: var, screen): bool {
+        const counted = Quitting.counted(windows, w => Compositor.ownerOf(w));
+        if (!Quitting.asks(counted.length)) {
+            windows.forEach(w => Compositor.close(w));
+            return false;
+        }
+        const appId = Compositor.appIdOf(windows[0]);
+        const name = Apps.nameFor(appId);
+        Popups.confirm(qsTranslate("Power", "Quit “%1”?").arg(name), qsTranslate("Power", "Its %n windows will close.", "", counted.length), qsTranslate("Power", "Quit"), "quitapp", {windows: windows.slice(), appId: appId, name: name, named: Quitting.named(counted, 3, name)}, false, screen ?? "");
+        return true;
+    }
+
     // Executes a confirmed action id (see the system menu).
     function run(action: string, args: var): void {
         switch (action) {
@@ -107,6 +122,9 @@ Singleton {
             WindowSets.remove(args.id); // Mise en place, once confirmed
             Popups.openCentered("windowsets", {});
 
+            return;
+        case "quitapp":
+            Quitting.remaining(args.windows, Compositor.toplevels ? Compositor.toplevels.values : []).forEach(w => Compositor.close(w));
             return;
         case "clearclipboard":
             // Search's More menu > Clear History… once confirmed (owner decision Q-37): every unpinned item.

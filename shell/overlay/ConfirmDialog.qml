@@ -22,6 +22,14 @@ Dialog {
     // unknown: power would claim one). Never the Grassfield mark (ADR-0040 IQ-B1 B: a dialog shows its subject's symbol).
     readonly property var glyphs: ({"restart": "power", "shutdown": "power", "logout": "person", "forcequit": "close-glyph", "emptytrash": "trash", "clearclipboard": "clipboard", "removewindowset": "arrange"})
     icon: glyphs[info.action] ?? "info"
+    // Quit is about an application: its own icon, and the names of the windows that will close.
+    readonly property var quitting: info.action === "quitapp" ? info.args : null
+    appSubject: quitting !== null
+    subjectName: quitting ? quitting.name : ""
+    appIcon: {
+        const entry = quitting ? Apps.lookup(quitting.appId) : null;
+        return entry ? ThemeIcons.appIcon(entry.icon, "") : "";
+    }
     title: info.title ? info.title : ""
     message: countsDown ? PopupKinds.countdownMessage(info.action, secondsLeft) : (info.message ? info.message : "")
 
@@ -73,6 +81,31 @@ Dialog {
             font.weight: Tokens.typographyMenuWeight
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyBodyLineHeight
+        },
+        Column {
+            objectName: "confirmWindows"
+            width: parent ? parent.width : 0
+            visible: root.quitting !== null
+            spacing: Tokens.spacingXs
+
+            Repeater {
+                model: root.quitting ? root.quitting.named.titles.concat(root.quitting.named.more > 0 ? [qsTr("and %n more", "", root.quitting.named.more)] : []) : []
+
+                Text {
+                    required property string modelData
+                    width: parent ? parent.width : 0
+                    text: modelData
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    color: Appearance.colors.textSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyBodySize
+                    font.weight: Tokens.typographySmallWeight
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyBodyLineHeight
+                }
+            }
         }
     ]
 
