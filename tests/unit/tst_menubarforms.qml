@@ -37,7 +37,7 @@ TestCase {
         verify(!/"wifiIconScale"|"volumeIconScale"/.test(tokens), "the scale tokens are retired");
     }
 
-    // Grassfield Glyphs (ADR-0114; tests/ci/icon_glyphs.py checks every file): a weak signal keeps Wi-Fi's whole shape, the
+    // Grassfield Glyphs (ADR-0122; tests/ci/icon_glyphs.py checks every file): a weak signal keeps Wi-Fi's whole shape, the
     // missing arcs faint; a full one has none.
     function test_wifiKeepsItsShape() {
         for (const dir of ["../../branding/icons/symbolic/", "../../ui/Grassfield/Ui/icons-bar/"]) {

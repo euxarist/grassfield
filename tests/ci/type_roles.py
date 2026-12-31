@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The heading roles stay on the display surfaces, and every text takes its family and its optical size through Appearance (cahier des charges
-R-5.3.1, R-5.3.2; docs/design-system.md section 5; ADR-0113; finish plan J3).
+R-5.3.1, R-5.3.2; docs/design-system.md section 5; ADR-0121; finish plan J3).
 
   python3 -I tests/ci/type_roles.py             check shell/, apps/, ui/Grassfield/ and packaging/greetd/ui, exit 1 on any problem
   python3 -I tests/ci/type_roles.py --selftest  the scanner on fixed samples, with negative controls

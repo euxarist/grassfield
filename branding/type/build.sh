@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Grassfield Sans and Grassfield Mono from their sources (ADR-0113).
+# Grassfield Sans and Grassfield Mono from their sources (ADR-0121).
 #
 #   branding/type/build.sh OUT        writes the twelve files that ui/Grassfield/Ui/fonts/ holds; OUT is a new folder
 #

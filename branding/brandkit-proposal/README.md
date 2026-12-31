@@ -42,7 +42,7 @@ Contrastes calculés : encre/blanc **17,88:1**, vert Grassfield/blanc **5,89:1**
 
 ## Typographie
 
-**Grassfield Sans**, la police de Grassfield (cahier § 5.3, Q-174), pour tout : les titres et le nom en 500, le texte en 400 ou 500, la taille optique qui suit la taille. Garder une hiérarchie simple : titre 48/52, intertitre 34/39, corps 16/24 px comme point de départ web. Dans les signatures, le nom est tracé (des formes, pas du texte) : aucune police n’est nécessaire pour les afficher ou les imprimer. La planche lit la police dans le dépôt (`ui/Grassfield/Ui/fonts/`, licence OFL jointe).
+**Grassfield Sans**, la police de Grassfield (cahier § 5.3, Q-176), pour tout : les titres et le nom en 500, le texte en 400 ou 500, la taille optique qui suit la taille. Garder une hiérarchie simple : titre 48/52, intertitre 34/39, corps 16/24 px comme point de départ web. Dans les signatures, le nom est tracé (des formes, pas du texte) : aucune police n’est nécessaire pour les afficher ou les imprimer. La planche lit la police dans le dépôt (`ui/Grassfield/Ui/fonts/`, licence OFL jointe).
 
 ## Ton et applications
 

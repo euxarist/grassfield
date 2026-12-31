@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Headings (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; ADR-0113): a Heading takes the size of its role from
+// Headings (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; ADR-0121): a Heading takes the size of its role from
 // the tokens, follows Text Size and never density, is set in Grassfield Sans at the heading weight with the optical size following the
 // size, reads as a heading, and ends a text too long with an ellipsis.
 TestCase {

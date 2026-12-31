@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The shipped font files are Grassfield Sans and Grassfield Mono as recorded in branding/type (ADR-0113).
+"""The shipped font files are Grassfield Sans and Grassfield Mono as recorded in branding/type (ADR-0121).
 
   python3 -I tests/ci/type_files.py             check ui/Grassfield/Ui/fonts, exit 1 on any problem
   python3 -I tests/ci/type_files.py --selftest  check that a file changed in each of the ways below is refused

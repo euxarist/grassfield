@@ -1,6 +1,6 @@
 # Grassfield Sans and Grassfield Mono: the sources
 
-The typefaces of Grassfield (ADR-0113, `docs/design-system.md` section 5). `ui/Grassfield/Ui/fonts/` holds the twelve files that ship;
+The typefaces of Grassfield (ADR-0121, `docs/design-system.md` section 5). `ui/Grassfield/Ui/fonts/` holds the twelve files that ship;
 this folder holds what draws them.
 
 | Path | What it is |

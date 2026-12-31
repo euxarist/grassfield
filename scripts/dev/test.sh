@@ -128,7 +128,7 @@ fi
 # Scratch dir for tests that write files (removed on exit).
 export GRASSFIELD_TEST_TMP="$root/.dev/test-tmp.$$"
 mkdir -p "$GRASSFIELD_TEST_TMP"
-# Text is measured in this tree's typefaces (ADR-0113), as in a dev session.
+# Text is measured in this tree's typefaces (ADR-0121), as in a dev session.
 FONTCONFIG_FILE=$(. scripts/dev/devenv.sh && echo "$FONTCONFIG_FILE") && export FONTCONFIG_FILE
 trap 'rm -rf "$GRASSFIELD_TEST_TMP"' EXIT
 
@@ -530,14 +530,14 @@ if want logic; then
   python3 -I tests/ci/kde_colors.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/kde_colors.py "$rc" PASS
-  # The symbols of Grassfield Glyphs (R-4.9.2, ADR-0114: three sizes, two weights, as branding/glyphs drew them): the readers on samples,
+  # The symbols of Grassfield Glyphs (R-4.9.2, ADR-0122: three sizes, two weights, as branding/glyphs drew them): the readers on samples,
   # then every shipped file.
   rc=0
   python3 -I tests/ci/icon_glyphs.py --selftest || rc=1
   python3 -I tests/ci/icon_glyphs.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/icon_glyphs.py "$rc" PASS
-  # Grassfield Sans and Grassfield Mono as branding/type records them (ADR-0113): the names, the licence, the weights, the letters, and
+  # Grassfield Sans and Grassfield Mono as branding/type records them (ADR-0121): the names, the licence, the weights, the letters, and
   # nothing hidden in the files; first, files changed on purpose.
   rc=0
   python3 -I tests/ci/type_files.py --selftest || rc=1

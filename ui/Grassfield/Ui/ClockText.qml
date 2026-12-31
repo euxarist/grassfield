@@ -1,6 +1,6 @@
 import QtQuick
 
-// The clock (cahier des charges R-5.3.2, R-5.3.4, R-5.3.5; docs/design-system.md section 5; ADR-0068, ADR-0113): Grassfield Sans at
+// The clock (cahier des charges R-5.3.2, R-5.3.4, R-5.3.5; docs/design-system.md section 5; ADR-0068, ADR-0121): Grassfield Sans at
 // the clock role, typography.clockSize (96, following Text Size, never density) and typography.clockWeight, its optical size following
 // the size asked for (TextFace.axes), so a time shrunk to its tile keeps its shapes and its proportions. The digits are the face's tabular ones, so the time never moves sideways as it changes; the time is one
 // text, so the face raises its colon between the digits. For the lock screen, the first run (docs/design-system.md section 5, "Clock")

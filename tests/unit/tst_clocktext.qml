@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// The clock role (cahier des charges R-5.3.2, R-5.3.4, R-5.3.5; docs/design-system.md section 5; ADR-0068, ADR-0113): ClockText is
+// The clock role (cahier des charges R-5.3.2, R-5.3.4, R-5.3.5; docs/design-system.md section 5; ADR-0068, ADR-0121): ClockText is
 // set in Grassfield Sans at typography.clockSize and typography.clockWeight, the optical size following the size, follows Text Size and
 // never density, and takes the face's tabular digits: a time never moves sideways as its digits change. It is palette-free (the
 // colour is the host's, the lock screen's dark palette whatever the appearance) and its text is ignored by assistive technologies

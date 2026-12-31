@@ -1,6 +1,6 @@
 # Grassfield Glyphs: the sources
 
-The symbols of Grassfield (ADR-0114, `docs/design-system.md` section 10). Each is a short line of text: centre lines on a grid of 24
+The symbols of Grassfield (ADR-0122, `docs/design-system.md` section 10). Each is a short line of text: centre lines on a grid of 24
 units, which `build.py` turns into outlines with the stroke and the opening ends of Grassfield Sans.
 
 | Path | What it is |

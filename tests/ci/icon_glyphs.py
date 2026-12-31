@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every symbol is one of Grassfield Glyphs, drawn once, for the three sizes and in two weights (R-4.9.2, ADR-0114).
+"""Every symbol is one of Grassfield Glyphs, drawn once, for the three sizes and in two weights (R-4.9.2, ADR-0122).
 
   python3 -I tests/ci/icon_glyphs.py             check the files that branding/glyphs/names.txt lists, exit 1 on any problem
   python3 -I tests/ci/icon_glyphs.py --selftest  the readers on fixed samples, with negative controls

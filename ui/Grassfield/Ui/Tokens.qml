@@ -208,9 +208,9 @@ QtObject {
 
     // the generic monospace family: code and plain-text views (Viewer) and figures that must line up; the fontconfig default; no alias borrows another system's font names (R-4.6.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property string typographyMonoFamily: "monospace"
-    // the text face, and the headings and the clock: Grassfield's own family, drawn for the session (R-5.3.1, R-5.3.2, owner decision Q-174); the package installs it for the computer [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    // the text face, and the headings and the clock: Grassfield's own family, drawn for the session (R-5.3.1, R-5.3.2, owner decision Q-176); the package installs it for the computer [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0121]
     readonly property string typographyFamily: "Grassfield Sans"
-    // the family of a character Grassfield Sans does not have, and of the whole text should the face be missing: the text face until rc20, a dependency of the package (R-5.3.1; R-4.6.3: no clone) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    // the family of a character Grassfield Sans does not have, and of the whole text should the face be missing: the text face until rc20, a dependency of the package (R-5.3.1; R-4.6.3: no clone) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0121]
     readonly property string typographyFallbackFamily: "Inter"
     // menu bar titles and menu rows, px: Body, menus, 13 (docs/design-system.md section 5); follows Text Size as every other text (it did not: UI audit of 2026-12-12, T6; the bar keeps its height, 24, and its text at 1.3 still fits it, tst_textsizelayout) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int typographyMenuSize: Math.round(13 * Appearance.textScale)
@@ -230,23 +230,23 @@ QtObject {
     readonly property int typographyTitleSize: Math.round(15 * Appearance.textScale)
     // small text (Callout, Caption) is regular (docs/design-system.md section 5: Callout 12/400, Caption 11/400) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
     readonly property int typographySmallWeight: 400
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyHeadingWeight: 500
-    // the optical size follows the size (R-5.3.1): the bottom of the axis of Grassfield Sans, whose small sizes are wider, looser and sturdier [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    // the optical size follows the size (R-5.3.1): the bottom of the axis of Grassfield Sans, whose small sizes are wider, looser and sturdier [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0121]
     readonly property int typographyOpticalMin: 9
-    // the top of that axis: from 72 px the drawing no longer changes [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0113]
+    // the top of that axis: from 72 px the drawing no longer changes [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; ADR-0121]
     readonly property int typographyOpticalMax: 72
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyClockWeight: 400
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyHeadingLarge: Math.round(44 * Appearance.textScale)
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyHeading: Math.round(34 * Appearance.textScale)
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyHeadingSmall: Math.round(26 * Appearance.textScale)
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyClockSize: Math.round(96 * Appearance.textScale)
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyHeadlineSize: Math.round(13 * Appearance.textScale)
     // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Caption (11): its lines 14 apart, the room a second line of a label or of metadata takes (docs/design-system.md section 5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-09.md]
     readonly property int typographyCaptionLineHeight: Math.round(14 * Appearance.textScale)
@@ -262,7 +262,7 @@ QtObject {
     readonly property int typographyHeadingLineHeight: Math.round(39 * Appearance.textScale)
     // R-5.1.3, R-5.3: a step of the line-height scale, the distance between two lines of one type size; follows the text size (textScale) as its text does. Heading large (44): its lines 51 apart, the display steps set at about 1.15 their size on a whole pixel (UI audit of 2026-12-12, T7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]
     readonly property int typographyHeadingLargeLineHeight: Math.round(51 * Appearance.textScale)
-    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0113]
+    // R-5.3: one family, Grassfield Sans, for the text and the titles; type scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068; ADR-0121]
     readonly property int typographyCalloutSize: Math.round(12 * Appearance.textScale)
 
     // R-5.1.3, R-5.4: a primitive of the spacing scale (4, 8, 12, 16, 24, 32), scaled by density [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -688,7 +688,7 @@ QtObject {
     readonly property int menuItemHeight: 24
     // the narrowest a menu is drawn, px, so a short menu stays a menu, not a tooltip; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuMinWidth: 150
-    // the widest a menu grows, px, times Text Size (its rows grow with it); 400 until Grassfield Sans, whose text is 2 to 3 % wider than Inter's (ADR-0113): a longer row (a recent file, a tray or app menu label, a sound device) is shortened in its middle instead of widening the menu off the screen (UI audit 2026-11-05 U10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
+    // the widest a menu grows, px, times Text Size (its rows grow with it); 400 until Grassfield Sans, whose text is 2 to 3 % wider than Inter's (ADR-0121): a longer row (a recent file, a tray or app menu label, a sound device) is shortened in its middle instead of widening the menu off the screen (UI audit 2026-11-05 U10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuMaxWidth: Math.round(416 * Appearance.textScale)
     // the widest an item's name is drawn inside a menu row (Compress, Glance at, Copy, Cut “name”), px, times Text Size: a longer file name is shortened in its middle, its start and extension kept, so the item menu keeps its usual width (owner report 2026-11-07: the menu grew to menu.maxWidth with a long name) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates; docs/specs/files.md]
     readonly property int menuNameMaxWidth: Math.round(160 * Appearance.textScale)

@@ -1,6 +1,6 @@
 import QtQuick
 
-// A heading (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; ADR-0113): the page titles of Settings, the
+// A heading (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; ADR-0121): the page titles of Settings, the
 // Store, About Grassfield, the Apps panel and Le Fil, the first run, the brand. `role` picks the size of the hierarchy: "large"
 // (typography.headingLarge, 44), "page" (typography.heading, 34, the default) or "small" (typography.headingSmall, 26); each
 // follows Text Size (textScale) and never density. The weight comes from the tokens, the optical size from the size

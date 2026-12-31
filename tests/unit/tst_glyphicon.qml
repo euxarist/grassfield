@@ -4,7 +4,7 @@ import QtQuick.Effects
 import QtTest
 import Grassfield.Ui
 
-// Each symbol has a drawing for 24, 20 and 16 px (ADR-0114): the icon takes the one whose lines fall on the device pixels.
+// Each symbol has a drawing for 24, 20 and 16 px (ADR-0122): the icon takes the one whose lines fall on the device pixels.
 //
 // Symbolic glyphs without an offscreen pass per icon (audit B-07): Icon recoloured its hidden Image with a MultiEffect, which
 // wraps a PreserveAspectFit Image in its own ShaderEffectSource (one FBO and one unbatched draw per icon, three per notification

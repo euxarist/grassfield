@@ -4,7 +4,7 @@ Status: Accepted (lot 1 of ADR-0068, 2026-12-02) · Date: 2026-12-02 · Decider:
 direction change, which leaves the packaging choice of ADR-0068 "Not verified, open questions" to the integrator) · Number: 0069
 (the next free number: `docs/decisions/` ends at ADR-0068)
 
-**Superseded by ADR-0113** (2026-12-30, owner decision Q-174): Grassfield Sans takes the place of Fraunces, whose file left the repository; the typeface ships in `/usr/share/fonts/grassfield/`, not
+**Superseded by ADR-0121** (2026-12-30, owner decision Q-176): Grassfield Sans takes the place of Fraunces, whose file left the repository; the typeface ships in `/usr/share/fonts/grassfield/`, not
 in the module.
 
 ## Context

@@ -1,8 +1,8 @@
-# ADR-0114: Grassfield Glyphs, the symbols of the system
+# ADR-0122: Grassfield Glyphs, the symbols of the system
 
-Status: Accepted (asked by the owner, Q-175; the licence, that of Grassfield's art, confirmed by the owner on 2026-12-31 with ADR-0113's) · Date: 2026-12-30 ·
+Status: Accepted (asked by the owner, Q-177; the licence, that of Grassfield's art, confirmed by the owner on 2026-12-31 with ADR-0121's) · Date: 2026-12-30 ·
 Decider: owner (the set, "in the system completely, for the next release candidate"); the lead, by delegation, for the way ·
-Supersedes: the drawings of ADR-0003 as amended on 2026-12-02 (stroke 1.75, round caps) · Related: ADR-0113 (Grassfield Sans), ADR-0014 (icon modes), R-4.9.2
+Supersedes: the drawings of ADR-0003 as amended on 2026-12-02 (stroke 1.75, round caps) · Related: ADR-0121 (Grassfield Sans), ADR-0014 (icon modes), R-4.9.2
 
 ## Context
 
@@ -35,7 +35,7 @@ Ways looked at:
 
 ## Consequences
 
-- Exception to Q-163 (no new feature before the 1.0), asked by the owner (Q-175).
+- Exception to Q-163 (no new feature before the 1.0), asked by the owner (Q-177).
 - `boot.glyphStroke` is retired: the boot screen's lock is the shared symbol, filled.
 - `tests/ci/icon_strokes.py`, which measured strokes, is replaced by `tests/ci/icon_glyphs.py`.
 - The menu bar's weak Wi-Fi keeps the whole shape, its missing arcs paler (30 %), instead of showing fewer arcs.

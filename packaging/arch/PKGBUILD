@@ -392,7 +392,7 @@ package_grassfield-desktop() {
   conflicts+=("grassfield-compositor<$pkgver-$pkgrel" "grassfield-store<$pkgver-$pkgrel" "grassfield-login-themes<$pkgver-$pkgrel")
   # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg and ui/Grassfield/Ui/mark/grassfield-mark-hills*.svg:
   # the owner's mark, which may be redistributed unmodified with Grassfield, owner decision Q-156: LicenseRef-Grassfield-logo); Unicode-derived grapheme tables Unicode-3.0; the
-  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); Grassfield's typefaces OFL-1.1 (ADR-0113).
+  # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); Connect's input program is generated from three MIT protocols (packaging/licenses/connect-protocols-notices.txt); Grassfield's typefaces OFL-1.1 (ADR-0121).
   license=(MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo)
   optdepends=(
     'grassfield-compositor: Grassfield titlebars and window controls, minimize, global menu protocol'
@@ -444,7 +444,7 @@ package_grassfield-desktop() {
   # After the symbols, so that nothing but a symbol comes with them (the lock and the login screen import this module).
   _only_symbols "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons" || return 1
   _no_hidden "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui" || return 1
-  # The typefaces are installed for every program (ADR-0113), so the module does not carry them a second time.
+  # The typefaces are installed for every program (ADR-0121), so the module does not carry them a second time.
   rm -r "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/fonts"
   install -Dm644 -t "$pkgdir/usr/share/fonts/grassfield" "$root"/ui/Grassfield/Ui/fonts/*.ttf
   # The Qt Quick Controls style "Grassfield" (module Grassfield, next to Grassfield.Ui): selected by Grassfield's own apps only.

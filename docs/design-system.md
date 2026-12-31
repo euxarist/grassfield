@@ -277,7 +277,7 @@ The Mist follows the light of the Highlands: where an output shows a wallpaper w
 | Callout | Grassfield Sans | 12 / 400 | Secondary lines |
 | Caption | Grassfield Sans | 11 / 400 | Labels under icons, metadata |
 
-- **One family for the whole system** (owner decision Q-174, ADR-0113): `typography.family` "Grassfield Sans", then `fallbackFamily`
+- **One family for the whole system** (owner decision Q-176, ADR-0121): `typography.family` "Grassfield Sans", then `fallbackFamily`
   "Inter" for a character it does not have. Tokens: `headingWeight` 500, `headingLarge` 44, `heading` 34, `headingSmall` 26,
   `clockSize` 96, `clockWeight` 400, `headlineSize` 13, `calloutSize` 12.
 - **The optical size follows the size** (the `opsz` axis, 9 to 72): small text is wider, looser and sturdier, a title tighter and
@@ -463,7 +463,7 @@ Apple sound.
   Apple artwork or symbol. The system apps first (`branding/icons/apps/`). **One optical size** (audit of 2026-12-24): the tile
   spans 112 of the 128 grid, as the icon pack's, so no icon of the Dock looks larger or smaller than its neighbour (ADR-0040,
   amendment of that date); two apps of the default Dock never share a ground colour and a silhouette.
-- **Symbols**: Grassfield Glyphs (owner decision Q-175, ADR-0114): a 24-unit grid, a line of 1.75 at 24 px (two weights: 1.75
+- **Symbols**: Grassfield Glyphs (owner decision Q-177, ADR-0122): a 24-unit grid, a line of 1.75 at 24 px (two weights: 1.75
   regular, 2.25 bold), ends that open slightly as Grassfield Sans' stems do, dots in lozenges, a gap where one part passes before
   another. Filled outlines, **one drawing for each optical size**, on whole pixels: `Icon` takes the one that fits the device pixels it
   fills (`PixelGrid.symbolDrawing`). Optical sizes 16 / 20 / 24 and no other (owner decision Q-49: menus and small buttons 16, toolbars, sidebars and rows 20; the 14,
@@ -1164,7 +1164,7 @@ Window, Help, Favourites, Tags) stay.
 ## 14. Verification
 
 What the lots built, below, is told as it was then: it names Fraunces, Inter and stroked symbols, which Grassfield Sans and Grassfield Glyphs replaced
-on 2026-12-30 (ADR-0113, ADR-0114). Sections 1 to 13 and 16 are what holds.
+on 2026-12-30 (ADR-0121, ADR-0122). Sections 1 to 13 and 16 are what holds.
 
 | Check | Command | State on `design-tokens.json` + main `ffab149` |
 |---|---|---|
@@ -1286,7 +1286,7 @@ Lot 4 (2026-12-02):
   `material.highlightOpacity*`: lot 6); `glass.accentInkMix*`, `contrastMargin`, `grid*` and `backdropPad` moved to
   `mist.*`; `window.sidebarPanel*` (radius, rim, shadow). `Material.highlightOpacity`, `borderOpacity`, `borderColor`,
   `baseTintAlpha` and the Appearance glass helpers went (docs/specs/ui-api.md).
-- Symbols on the 24-unit grid (section 10): `icon_strokes.py` (replaced by `tests/ci/icon_glyphs.py`, ADR-0114) re-derived (it pinned 2 and 2.4); 172 regular
+- Symbols on the 24-unit grid (section 10): `icon_strokes.py` (replaced by `tests/ci/icon_glyphs.py`, ADR-0122) re-derived (it pinned 2 and 2.4); 172 regular
   symbols 2 → 1.75, 24 bold 2.4 → 2.25, drawings unchanged; `tst_visualaudit`'s twin test with them.
 - No Apple font alias in the session's fontconfig (R-4.6.2); `tests/shell/fontconfig_session.sh` rewritten. Window
   shadows on section 7 (range 60, offset 0 24, 0.28 / 0.16): `tst_windowshadow` (new); `window_edge.sh` and

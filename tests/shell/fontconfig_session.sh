@@ -2,7 +2,7 @@
 # ADR-0003, ADR-0068: the Grassfield session fontconfig (packaging/fontconfig/fonts.conf), resolved with fc-match under
 # FONTCONFIG_FILE. Cahier des charges R-4.6.2: no alias with the name of another platform's system font (the file names
 # none, and the session resolves each such name exactly as the system does); a list that goes on to system-ui or sans-serif
-# ends on Grassfield Sans (ADR-0113), through the generic rules. Hermetic: HOME, XDG_CONFIG_HOME and XDG_CACHE_HOME point at a scratch directory,
+# ends on Grassfield Sans (ADR-0121), through the generic rules. Hermetic: HOME, XDG_CONFIG_HOME and XDG_CACHE_HOME point at a scratch directory,
 # so the owner's ~/.config/fontconfig, ~/.local/share/fonts and ~/.cache are never read or written; the typefaces are this checkout's,
 # put in the scratch home's own font directory, whatever the computer has. Every case runs twice:
 # with no user config, and with an Omarchy-like one (omarchy-font-set's ~/.config/fontconfig/fonts.conf plus the package

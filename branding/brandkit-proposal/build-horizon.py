@@ -147,7 +147,7 @@ from pathlib import Path
 
 INK, GREEN, WHITE = '#0C1A15', '#27723F', '#FFFFFF'   # color.brand.ink, color.brand.green (ui/tokens/tokens.json)
 # The name "Grassfield" as outlines of Grassfield Sans (ui/Grassfield/Ui/fonts/GrassfieldSans-Regular.ttf: weight 500, optical
-# size 72; cahier R-5.3.2 and Q-174), its left edge on x 0 and its baseline on y 0, 869 units wide. No font is needed to show it.
+# size 72; cahier R-5.3.2 and Q-176), its left edge on x 0 and its baseline on y 0, 869 units wide. No font is needed to show it.
 NAME_WIDTH = 869.2
 NAME = (
     'M846.2 0L869.2 0Q868.4 -7.7 867.9 -17.8Q867.3 -27.9 866.9 -39.6Q866.5 -51.2 866.2 -63.6Q866 -76 865.8 -88.3Q865.7 '
@@ -237,7 +237,7 @@ def name_path(k, tx, ty):
 
 
 def kit():
-    """The brand kit: the symbol alone (1000 units wide, centred) and the two lockups with the name in Grassfield Sans, outlined (Q-174);
+    """The brand kit: the symbol alone (1000 units wide, centred) and the two lockups with the name in Grassfield Sans, outlined (Q-176);
     in the horizontal lockup the hills' foot sits on the name's baseline."""
     out = {}
     s = 1000 / 96

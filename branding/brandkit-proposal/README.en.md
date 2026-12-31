@@ -42,7 +42,7 @@ Computed contrasts: ink/white **17.88:1**, Vert Grassfield/white **5.89:1**, Ver
 
 ## Typography
 
-**Grassfield Sans**, Grassfield's own typeface (cahier § 5.3, Q-174), for everything: headings and the name at 500, text at 400 or 500, the optical size following the size. Keep a simple hierarchy: heading 48/52, subheading 34/39, body 16/24 px as a starting point for the web. In the signatures the name is drawn (shapes, not text): no font is needed to show or print them. The board reads the typeface from the repository (`ui/Grassfield/Ui/fonts/`, its OFL licence beside it).
+**Grassfield Sans**, Grassfield's own typeface (cahier § 5.3, Q-176), for everything: headings and the name at 500, text at 400 or 500, the optical size following the size. Keep a simple hierarchy: heading 48/52, subheading 34/39, body 16/24 px as a starting point for the web. In the signatures the name is drawn (shapes, not text): no font is needed to show or print them. The board reads the typeface from the repository (`ui/Grassfield/Ui/fonts/`, its OFL licence beside it).
 
 ## Tone and applications
 

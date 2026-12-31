@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 
 // Grassfield Sans, the one face of the interface: its text, its titles and its clock (cahier des charges R-5.3.1, R-5.3.2;
-// docs/design-system.md section 5; ADR-0113). The package installs it for the whole computer (/usr/share/fonts/grassfield); a dev session
+// docs/design-system.md section 5; ADR-0121). The package installs it for the whole computer (/usr/share/fonts/grassfield); a dev session
 // and the tests find this module's own files through fontconfig (scripts/dev/devenv.sh). Reads nothing of the appearance: the lock face
 // is drawn with it.
 QtObject {

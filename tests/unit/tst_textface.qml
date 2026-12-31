@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// The text face (cahier des charges R-5.3.1; docs/design-system.md section 5; ADR-0113): Grassfield Sans is the font drawn, each weight
+// The text face (cahier des charges R-5.3.1; docs/design-system.md section 5; ADR-0121): Grassfield Sans is the font drawn, each weight
 // of it, and a text's optical size follows its size.
 TestCase {
     id: testCase
@@ -53,7 +53,7 @@ TestCase {
         verify(small > body && body > large, small + ", " + body + ", " + large);
     }
 
-    // The two files of a style (ADR-0113): each weight of the interface is drawn by its own shapes, so a heavier one is wider.
+    // The two files of a style (ADR-0121): each weight of the interface is drawn by its own shapes, so a heavier one is wider.
     function test_theWeightsAreDrawn() {
         let last = 0;
         for (const weight of [400, 500, 600, 700]) {

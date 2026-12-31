@@ -254,13 +254,13 @@ The session fontconfig (`packaging/fontconfig/fonts.conf`, ADR-0003) names
 Grassfield Sans, then Inter, for the generic names (`sans-serif`, `system-ui` and the system's own "UI" families); since lot 4
 of ADR-0068 (cahier des charges R-4.6.2) it aliases no Apple font name, and no Apple font is used, shipped or required.
 
-Grassfield Sans and Grassfield Mono are Grassfield's own work (ADR-0113), not a third party's: "Copyright 2026 The Grassfield contributors", SIL OFL 1.1, no
+Grassfield Sans and Grassfield Mono are Grassfield's own work (ADR-0121), not a third party's: "Copyright 2026 The Grassfield contributors", SIL OFL 1.1, no
 Reserved Font Name (confirmed by the owner on 2026-12-31). Twelve files in `ui/Grassfield/Ui/fonts/`, their licence beside them (`OFL.txt`), written by the programs of
 `branding/type/`; the package installs them in `/usr/share/fonts/grassfield/`. No outline comes from another font.
 
 ## 5. Icons and wallpaper
 
-Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own, Grassfield Glyphs (ADR-0114; `ls branding/icons/symbolic/*.svg | wc -l` prints 167 (165 symbolic icons and the two logo files); `16/` and `20/` hold their drawings for those sizes)
+Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symbolic icons are Grassfield's own, Grassfield Glyphs (ADR-0122; `ls branding/icons/symbolic/*.svg | wc -l` prints 167 (165 symbolic icons and the two logo files); `16/` and `20/` hold their drawings for those sizes)
 (CC-BY-SA-4.0); the procedural wallpaper is QML code in `ui/Grassfield/Ui/GrassfieldArtwork.qml`.
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield

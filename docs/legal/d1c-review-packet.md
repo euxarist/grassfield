@@ -45,7 +45,7 @@ charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consult
 - **The Overview's layout** is kept (Q-13); D1b reopens it if it fails.
 - **Omarchy's own fontconfig** (`50-omarchy.conf`, package `omarchy-settings`) maps `-apple-system` and
   `BlinkMacSystemFont` to Liberation Sans; Grassfield's session no longer names them (ADR-0003 amendment of 2026-12-02).
-- **Grassfield Sans and Grassfield Glyphs** (owner decisions Q-174, Q-175; ADR-0113, ADR-0114, 2026-12-30): a typeface and a set of symbols drawn for
+- **Grassfield Sans and Grassfield Glyphs** (owner decisions Q-176, Q-177; ADR-0121, ADR-0122, 2026-12-30): a typeface and a set of symbols drawn for
   Grassfield by programs that an AI assistant wrote, from the owner's directions (`branding/type/`, `branding/glyphs/`). No outline comes from another font or set.
   To look at: who holds the rights on them, the name "Grassfield Sans" beside other fonts' names, the licences (OFL 1.1 and CC-BY-SA-4.0, to be confirmed by
   the owner before the public release), and a likeness that a type designer would see. No designer outside the project has reviewed them.

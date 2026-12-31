@@ -1,9 +1,9 @@
-# ADR-0113: Grassfield Sans, one typeface for the whole system
+# ADR-0121: Grassfield Sans, one typeface for the whole system
 
-Status: Accepted (asked by the owner, Q-174; the licence confirmed by the owner on 2026-12-31, see Decision 6) · Date: 2026-12-30 ·
+Status: Accepted (asked by the owner, Q-176; the licence confirmed by the owner on 2026-12-31, see Decision 6) · Date: 2026-12-30 ·
 Decider: owner (the face, its name, "in the system completely, for the next release candidate"); the lead, by delegation, for the way ·
 Supersedes: ADR-0069 (Fraunces in the UI module), the family choice of ADR-0003 (Inter for the text) and of ADR-0068 (Q-5, Fraunces for the titles) ·
-Related: ADR-0114 (Grassfield Glyphs), ADR-0005 (licences), R-4.6, R-5.3
+Related: ADR-0122 (Grassfield Glyphs), ADR-0005 (licences), R-4.6, R-5.3
 
 ## Context
 
@@ -43,7 +43,7 @@ Ways looked at:
 
 ## Consequences
 
-- Exception to Q-163 (no new feature before the 1.0), asked by the owner (Q-174).
+- Exception to Q-163 (no new feature before the 1.0), asked by the owner (Q-176).
 - Of the three signatures, "Fraunces for the titles" becomes "Grassfield Sans, drawn for it". Gate D1b (what people recognise) is to be run with it.
 - The package grows by 8.7 MB, less the 0.4 MB of Fraunces.
 - The widths change: over the French words of the interface, a line is 2 % wider than in Inter on average and 7 % at most in nineteen cases of twenty (3 % and 9 % for the strong weight). `menu.maxWidth` goes
