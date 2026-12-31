@@ -1034,13 +1034,32 @@ Item {
                 shown("p700" + k);
                 const title = named("secretTitle"), ok = named("secretOk");
                 tryVerify(() => title.lineCount > 1, 1000);
+                const above = () => title.mapToItem(rig, 0, 0).y + Math.floor(768 / 1.25) - rig.height;
+                tryVerify(() => above() >= 0, 1000, scale + ": the title stays on the smallest screen");
                 const bottom = ok.mapToItem(rig, 0, ok.height).y;
                 verify(bottom <= rig.height, scale + ": the buttons end at " + bottom + " of " + rig.height);
                 verify(ok.mapToItem(rig, 0, 0).y > 0, "and are there");
                 // And the title, on the smallest screen (1366 x 768 at 125 %: 614 high, 14 more than here): the line that says whose text
                 // follows holds no more of a name than the title does.
-                const top = title.mapToItem(rig, 0, 0).y + Math.floor(768 / 1.25) - rig.height;
-                verify(top >= 0, scale + ": the title begins at " + top);
+                verify(above() >= 0, scale + ": the title begins at " + above());
+                rig.secret.model.cancel();
+                tryVerify(() => !rig.secret.model.active, 4000);
+            }
+            Appearance.textScale = 1;
+        }
+
+        // What GnuPG asks fits on a small screen, so it is whole: the key it is for is in its last lines.
+        function test_15g_aPromptThatFitsIsWhole() {
+            const text = "Please enter the passphrase to unlock the OpenPGP secret key:\n\u201cAna Mbarga <ana.mbarga@example.org>\u201d\n4096-bit RSA key, ID 0123456789ABCDEF,\ncreated 2024-05-17 (main key ID FEDCBA9876543210).";
+            for (const scale of [1, 1.3]) {
+                Appearance.textScale = scale;
+                const id = "p80" + scale * 10;
+                client.prompt(id, {requester: {role: "gnupg", name: "", desktopId: "", icon: "", path: "/usr/bin/gpg-agent", identified: true, onBehalf: true}, texts: {title: "Passphrase", message: "", description: text, warning: "", "continue": "", cancel: ""}});
+                shown(id);
+                const said = named("secretCaller_description");
+                tryVerify(() => said.lineCount > 2, 1000);
+                wait(50);
+                verify(!said.truncated, scale + ": " + said.lineCount + " lines");
                 rig.secret.model.cancel();
                 tryVerify(() => !rig.secret.model.active, 4000);
             }

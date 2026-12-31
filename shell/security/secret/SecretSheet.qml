@@ -53,16 +53,31 @@ FocusScope {
     // Rendered line caps of an unidentified program's path and of the caller's text (elided past them; assistive technologies
     // read the whole block). The sheet's own title has none: it is never cut (SecretSheetModel.titleName bounds the name in it).
     readonly property int pathLines: 2
-    // Fewer on a small screen, or with large text: the sheet then fits, its title and its buttons with it.
-    readonly property bool small: root.room > 0 && root.room < root.fullLines * Tokens.typographyBodyLineHeight
-    readonly property int callerTitleLines: root.small ? 1 : 2
-    readonly property int messageLines: root.small ? 2 : 3
-    readonly property int descriptionLines: root.small ? 2 : 6
-    readonly property int fullLines: 40
+    // Fewer only when the sheet is taller than the screen, so that its title and its buttons stay there: `cut` lines, one at a time, no
+    // more than it takes. (GnuPG's prompt is whole when it fits, in eight lines with large text: which key it asks for is in the last ones.)
+    readonly property int callerTitleLines: root.cut > 7 ? 1 : 2
+    readonly property int messageLines: root.cut > 6 ? 2 : 3
+    readonly property int descriptionLines: 8 - Math.min(root.cut, 6)
+    property int cut: 0
     // The height of the screen (SecretAgent).
     property real room: 0
     readonly property int warningLines: 2
     readonly property int choiceLines: 2
+
+    onRoomChanged: root.refit()
+    onHeightChanged: Qt.callLater(root.fit)
+
+    function refit(): void {
+        root.cut = 0;
+        Qt.callLater(root.fit);
+    }
+    function fit(): void {
+        while (root.room > 0 && root.height > root.room && root.cut < 8) {
+            root.cut++;
+            callerColumn.forceLayout();
+            callerBlock.parent.forceLayout();
+        }
+    }
 
     width: frame.width
     height: frame.height
@@ -192,6 +207,10 @@ FocusScope {
 
     Connections {
         target: root.model
+
+        function onRequestChanged(): void {
+            root.refit();
+        }
 
         function onClearRequested(): void {
             field.clear();
@@ -383,6 +402,7 @@ FocusScope {
 
         // The caller's text, framed and introduced as the caller's (spec SC3, SC3b): nothing in the sheet vouches for it.
         Rectangle {
+            id: callerBlock
             objectName: "secretCallerBlock"
             width: parent.width
             height: callerColumn.implicitHeight + 2 * Tokens.spacingSm

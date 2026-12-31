@@ -97,8 +97,8 @@ function flatten(text, cap) {
 // A name in a sentence of Grassfield's, between Grassfield's quotation marks: its own become an apostrophe, so it never seems to
 // end before it does. The marks of every language, the signs drawn like them, and two or more apostrophes or angle brackets in a row.
 function inQuotes(name) {
-    const marks = /["\u00ab\u00bb\u02ba\u02dd\u02ee\u05f4\u201c-\u201f\u2033\u2034\u2036\u2037\u2039\u203a\u2057\u226a\u226b\u275d-\u2760\u276e-\u2771\u27ea\u27eb\u2aa1\u2aa2\u2e42\u3003\u300a\u300b\u301d-\u301f\uff02]|\ud83d[\ude76-\ude78]/g;
-    return String(name).replace(marks, "'").replace(/['`\u00b4\u02b9\u02bb-\u02bf\u02c8\u02ca\u02cb\u0374\u0384\u055a\u05f3\u1fbd\u1fbf\u1fef\u1ffd\u1ffe\u2018-\u201b\u2032\u2035\u275b\u275c\uff07]{2,}|[<>\u2329\u232a\u27e8\u27e9\u3008\u3009]{2,}/g, "'");
+    const marks = /["\u00ab\u00bb\u02ba\u02dd\u02ee\u05f4\u201c-\u201f\u2033\u2034\u2036\u2037\u2039\u203a\u2057\u226a\u226b\u275d-\u2760\u276e-\u2771\u27ea\u27eb\u2aa1\u2aa2\u2e42\u3003\u300a\u300b\u301d-\u301f\uff02]|\ud83d[\ude76-\ude78]|[<>\u2329\u232a\u27e8\u27e9\u3008\u3009]{2,}/g;
+    return String(name).replace(marks, "'").replace(/['`\u00b4\u02b9\u02bb-\u02bf\u02c8\u02ca\u02cb\u0374\u0384\u055a\u05f3\u1fbd\u1fbf\u1fef\u1ffd\u1ffe\u2018-\u201b\u2032\u2035\u275b\u275c\uff07]{2,}/g, "'");
 }
 
 // The path of a program that is about to run, as one plain line: a sign that flatten() would take out, or read as a space, shows as
