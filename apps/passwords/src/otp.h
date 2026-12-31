@@ -36,8 +36,11 @@ enum class OtpError {
 // Under it, what was typed is a password or a word: the shortest keys that sites give have sixteen characters.
 constexpr int kMinOtpKey = 10;
 constexpr int kMaxOtpKey = 128;
-constexpr int kMaxOtpText = 4096;
 constexpr int kMaxOtpName = 256;
+// What is read is bounded, and so is what is kept: the longest address that otpAddress() makes has to be under it, or it would never be read again. Its names are
+// there three times (the site's twice), nine letters for each of theirs at most (three bytes, written %E5); a key takes eight letters for five bytes.
+constexpr int kMaxOtpText = 8192;
+static_assert(3 * 9 * kMaxOtpName + kMaxOtpKey * 8 / 5 + 256 <= kMaxOtpText);
 constexpr int kMinOtpPeriod = 10;
 constexpr int kMaxOtpPeriod = 300;
 
@@ -45,8 +48,10 @@ constexpr int kMaxOtpPeriod = 300;
 OtpError readOtp(const QString &text, Otp *out);
 // The same bounds, for one that was read otherwise.
 OtpError checkOtp(const Otp &otp);
-// The one form that is kept: what is not said has its usual value (SHA-1, six digits, 30 s).
+// The one form that is kept: what is not said has its usual value (SHA-1, six digits, 30 s). It is read back before it is given: "" when it would not make the same codes.
 QString otpAddress(const Otp &otp);
+// The codes of this address are these, at every moment, whatever the names.
+bool sameCodes(const QString &address, const Otp &otp);
 // The key to type elsewhere, in groups of four.
 QString otpKeyText(const Otp &otp);
 

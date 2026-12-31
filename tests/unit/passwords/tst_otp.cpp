@@ -197,6 +197,34 @@ TEST(Otp, TheFormThatIsKept)
     }
 }
 
+// The longest names and the longest key there can be: what is kept is within what is read.
+TEST(Otp, TheLongestFormThatIsKept)
+{
+    const QString longest(kMaxOtpName, QChar(0x5b57)); // three bytes, nine letters in an address
+    Otp otp;
+    otp.key = QByteArray(kMaxOtpKey, '\xff');
+    otp.issuer = otpName(longest + s("more"));
+    otp.account = otpName(longest);
+    otp.algorithm = QCryptographicHash::Sha256;
+    otp.digits = 8;
+    otp.period = kMaxOtpPeriod;
+    const QString address = otpAddress(otp);
+    ASSERT_FALSE(address.isEmpty());
+    const Otp again = read(address);
+    EXPECT_EQ(again.key, otp.key);
+    EXPECT_EQ(again.issuer, longest);
+    EXPECT_EQ(again.account, longest);
+    EXPECT_TRUE(sameCodes(address, otp));
+    otp.period = 60;
+    EXPECT_FALSE(sameCodes(address, otp));
+    // One that would not be read again is none.
+    otp.issuer = longest.repeated(4);
+    EXPECT_EQ(otpAddress(otp), QString());
+    otp.issuer.clear();
+    otp.digits = 9;
+    EXPECT_EQ(otpAddress(otp), QString());
+}
+
 // Anything: no answer but the ones there are, and what is taken is within the bounds.
 TEST(Otp, AnythingAtAll)
 {

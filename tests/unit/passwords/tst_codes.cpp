@@ -469,6 +469,21 @@ TEST_F(CodesTest, AddedAlone)
     EXPECT_EQ(app->entry().value(s("title")), s("My Bank"));
 }
 
+// The names may be long, in any script: what was kept shows its code.
+TEST_F(CodesTest, TheLongestNames)
+{
+    codes->begin(true);
+    EXPECT_EQ(codes->consider(s(kKey)), QString());
+    codes->add(QString(300, QChar(0x5b57)), QString(300, QChar(0x5b57)));
+    settle();
+    ASSERT_EQ(kept.size(), 1);
+    EXPECT_EQ(app->entry().value(s("title")).toString().size(), kMaxOtpName);
+    codes->reveal();
+    answer(Answer::Granted);
+    EXPECT_EQ(codes->shown(), s("287082"));
+    EXPECT_FALSE(said.last().contains(s("cannot be read"))) << qPrintable(said.last());
+}
+
 TEST_F(CodesTest, AKeyThatIsThereIsNeverWrittenOver)
 {
     app->setCurrent(mail);

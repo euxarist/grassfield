@@ -156,7 +156,17 @@ QString otpAddress(const Otp &otp)
         out += QStringLiteral("&digits=%1").arg(otp.digits);
     if (otp.period != 30)
         out += QStringLiteral("&period=%1").arg(otp.period);
+    if (!sameCodes(out, otp))
+        wipe(out);
     return out;
+}
+
+bool sameCodes(const QString &address, const Otp &otp)
+{
+    Otp read;
+    const bool same = readOtp(address, &read) == OtpError::None && read.key == otp.key && read.algorithm == otp.algorithm && read.digits == otp.digits && read.period == otp.period;
+    wipe(read);
+    return same;
 }
 
 QString otpKeyText(const Otp &otp)

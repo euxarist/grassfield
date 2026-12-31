@@ -340,6 +340,10 @@ void Codes::add(const QString &issuer, const QString &account)
     wipe(otp);
     m_writing = true;
     const auto finish = [this, secret, attributes, file = m_file](Vault::Result result) {
+    if (secret->isEmpty()) {
+        emit failed(tr("This code cannot be kept."));
+        return;
+    }
         m_writing = false;
         wipe(*secret);
         if (result == Vault::Result::Ok) {
