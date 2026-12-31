@@ -134,6 +134,13 @@ private:
     QHash<QString, qint64> m_gone; // what the file said was deleted, when it came
     QSet<QString> m_several; // the names that are more than one account of a site
     QMultiHash<QString, Pair> m_begun; // by entry, and by item; more than one when several runs did not end
+    QSet<qint64> m_added; // the dates of those whose login was to be a new one
+    struct Version
+    {
+        QString uuid;
+        qint64 changed = 0;
+    };
+    QMultiHash<QString, Version> m_said; // name -> what the entries say of it, or said, with the date of one that was begun
     QSet<QString> m_written; // the entries that have something of the Vault that the file on the disk does not
     QList<Pair> m_leaveFile, m_traces;
     QSet<QString> m_held; // the names that wait for an answer

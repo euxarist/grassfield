@@ -32,6 +32,22 @@ QString text(const kdbx::Node &entry, QLatin1StringView key)
     return QString::fromUtf8(kdbx::field(entry, key));
 }
 
+QString keyOf(const kdbx::Node &version)
+{
+    return keyOf(text(version, kdbx::kProfile), siteOf(text(version, kdbx::kUrl)), text(version, kdbx::kUser));
+}
+
+// What an entry says, then what it said.
+QList<const kdbx::Node *> versionsOf(const kdbx::Node &entry)
+{
+    QList<const kdbx::Node *> out{&entry};
+    if (const kdbx::Node *history = entry.child(QLatin1StringView("History"))) {
+        for (const auto &one : history->children)
+            out.append(one.get());
+    }
+    return out;
+}
+
 // What an address says after the site: "" for the site alone.
 QString pathOf(const kdbx::Node &entry)
 {
@@ -102,6 +118,7 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
     // (an item is its number and when it was made)
     const auto itemOf = [](const Pair &pair) { return pair.item + QLatin1Char(' ') + QString::number(pair.itemMade); };
     QSet<QString> tookAway; // the items that a run that did not end removed for the file
+    QSet<qint64> begunAt;
     for (const Pair &pair : begun) {
         if (pair.uuid.isEmpty()) {
             tookAway.insert(itemOf(pair));
@@ -110,6 +127,15 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         m_begun.insert(pair.uuid, pair);
         if (!pair.item.isEmpty())
             m_begun.insert(pair.item, pair);
+        else
+            m_added.insert(pair.entryChanged);
+        begunAt.insert(pair.entryChanged);
+    }
+    for (auto login = m_logins.cbegin(); login != m_logins.cend() && !begunAt.isEmpty(); ++login) {
+        for (const kdbx::Node *version : versionsOf(*login->entry)) {
+            if (begunAt.contains(kdbx::changedAt(*version)))
+                m_said.insert(keyOf(*version), {login.key(), kdbx::changedAt(*version)});
+        }
     }
 
     QList<Pair> fromVault, traces, doubtful, answered; // `doubtful`: traces too, of a Vault that was taken for another one; `answered`: those that a question named
@@ -337,17 +363,41 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     std::optional<FileLogin> login;
     // A run that did not end had begun to write an entry here, and what is here is what that entry said then: nothing changed here since. (The entry may have
     // become one with another since: then that one has it in its history.)
+    const auto isAsBegun = [&](const QString &uuid, qint64 changed, std::optional<qint64> placed) {
+        login = m_logins.value(uuid);
+        here.known = true, here.moved = false, here.old = false, here.deleted = false;
+        here.elsewhere = keyOf(*login) != keyOf(item);
+        here.pair = {uuid, item.id, item.changed, changed, item.made, placed.value_or(login->placed)};
+    };
     for (const QString &uuid : {newest, here.known ? pair.uuid : QString()}) {
         const auto entry = m_logins.constFind(uuid);
         const QList<Pair> all = entry != m_logins.constEnd() ? m_begun.values(uuid) + m_begun.values(item.id) : QList<Pair>();
         const auto begun = std::find_if(all.cbegin(), all.cend(), [&](const Pair &one) { return kdbx::holds(*entry->entry, secret, one.entryChanged); });
         if (begun == all.cend())
             continue;
-        login = *entry;
-        here.known = true, here.moved = false, here.old = false, here.deleted = false;
-        here.elsewhere = keyOf(*login) != keyOf(item);
-        here.pair = {uuid, item.id, item.changed, begun->entryChanged, item.made, begun->entryPlaced};
+        isAsBegun(uuid, begun->entryChanged, begun->uuid == uuid ? std::optional(begun->entryPlaced) : std::nullopt);
         break;
+    }
+    // Its entry may have another name since, and nobody knows the item of a login that such a run added: the version that it was made from tells it, by the
+    // name, the password and the date that it had.
+    if (!login) {
+        const QList<Version> all = m_said.values(keyOf(item));
+        const QList<Pair> ours = m_begun.values(item.id);
+        QString uuid;
+        qint64 changed = 0;
+        for (const Version &one : all) {
+            if (!(!here.known && m_added.contains(one.changed)) && std::none_of(ours.cbegin(), ours.cend(), [&](const Pair &begun) { return begun.entryChanged == one.changed; }))
+                continue;
+            const FileLogin &entry = *m_logins.constFind(one.uuid);
+            const QList<const kdbx::Node *> versions = versionsOf(*entry.entry);
+            const bool says = std::any_of(versions.cbegin(), versions.cend(), [&](const kdbx::Node *version) {
+                return kdbx::changedAt(*version) == one.changed && kdbx::field(*version, kdbx::kPassword) == secret && keyOf(*version) == keyOf(item);
+            });
+            if (says && (uuid.isEmpty() || one.uuid == newest || (uuid != newest && isLater(entry, m_logins.value(uuid)))))
+                uuid = one.uuid, changed = one.changed;
+        }
+        if (!uuid.isEmpty())
+            isAsBegun(uuid, changed, std::nullopt);
     }
     if (!login && own != m_logins.constEnd() && (here.elsewhere || newest.isEmpty() || newest == pair.uuid))
         login = *own;

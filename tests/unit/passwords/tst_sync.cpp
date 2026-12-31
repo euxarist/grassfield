@@ -1181,6 +1181,77 @@ TEST_F(SyncTest, WhatARunThatEndedLeft)
     }
 }
 
+// Two devices had each saved a login before they met, which made two entries of it, and a third one was adding the first of them to its Vault when its run
+// ended. By its next run the two are one entry, with the later password: what that device has came from the file, and is no later than what the file says.
+TEST_F(SyncTest, WhatARunThatEndedAddedIsInAnotherEntryNow)
+{
+    const auto one = device("one"), other = device("other");
+    auto two = device("two");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(other->join(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray empty = bytes(file);
+    one->login("https://a.example", "ana", "first");
+    one->go();
+    const QByteArray first = bytes(file);
+    write(file, empty);
+    other->login("https://a.example", "ana", "second");
+    other->go();
+    const QByteArray second = bytes(file);
+
+    write(file, first);
+    const QString state = dir.filePath(s("state-two/sync.json"));
+    QByteArray kept;
+    two->vault.meanwhile = [&] { kept = bytes(state); };
+    EXPECT_EQ(two->go().received, 1);
+    const QMap<QString, FakeVault::Kept> vault = two->vault.kept;
+    two = device("two");
+    write(state, kept);
+    two->vault.kept = vault;
+
+    write(file, second);
+    write(dir.filePath(s("cloud/Passwords.sync-conflict-20260103-030405-ABCDEFG.kdbx")), first);
+    other->go();
+    elsewhere(file, [](kdbx::File &in) { EXPECT_EQ(kdbx::places(in).size(), 1) << "the two are one"; });
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("second")}};
+    const Sync::Report report = two->go();
+    EXPECT_EQ(report.sent, 0);
+    EXPECT_EQ(report.received, 1);
+    for (const auto &each : {&one, &other, &std::as_const(two)}) {
+        (*each)->go();
+        EXPECT_EQ((*each)->logins(), all);
+    }
+}
+
+// A run had met a login in the file, and ended while it was writing another one in the Vault. The first is deleted before the next run: it was here.
+TEST_F(SyncTest, WhatARunThatEndedHadMetIsDeleted)
+{
+    auto one = device("one");
+    const auto two = device("two");
+    two->login("https://c.example", "ana", "c1");
+    ASSERT_EQ(two->create(file), Problem::None);
+    ASSERT_EQ(one->join(file), Problem::None);
+    two->login("https://a.example", "ana", "first");
+    two->login("https://b.example", "ana", "b1");
+    two->go();
+    const QString mine = one->login("https://a.example", "ana", "second");
+    const QString state = dir.filePath(s("state-one/sync.json"));
+    QByteArray kept;
+    one->vault.meanwhile = [&] { kept = bytes(state); };
+    EXPECT_EQ(one->go().received, 1);
+    QMap<QString, FakeVault::Kept> vault = one->vault.kept;
+    ASSERT_EQ(vault.remove(mine), 1);
+    one = device("one");
+    write(state, kept);
+    one->vault.kept = vault;
+
+    EXPECT_EQ(one->go().removed, 1);
+    EXPECT_EQ(two->go().removed, 1);
+    const QMap<QString, QString> all{{s("https://b.example ana"), s("b1")}, {s("https://c.example ana"), s("c1")}};
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
+}
+
 // What is about to be written in the Vault is kept first; where that cannot be, nothing is written there.
 TEST_F(SyncTest, NothingIsWrittenThatCannotBeNoted)
 {

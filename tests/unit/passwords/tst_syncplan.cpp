@@ -400,6 +400,49 @@ TEST_F(SyncPlanTest, WhatARunThatDidNotEndWrote)
     EXPECT_EQ(done->writes.at(0).secret, "third");
 }
 
+// It was adding a login, whose item nobody knows: the version of the file that it was made from tells it, in the entry where it is now.
+TEST_F(SyncPlanTest, WhatARunThatDidNotEndAdded)
+{
+    const Pair begun{s("an entry that became one with another"), {}, 0, 200, 0, 200};
+    const auto entry = [&](const char *user) {
+        SetUp();
+        const QString uuid = put("https://a.example", "ana", "second", 200);
+        kdbx::remember(*file, *at(uuid), kdbx::version(*at(uuid)));
+        kdbx::setField(*at(uuid), kdbx::kPassword, "third");
+        kdbx::setField(*at(uuid), kdbx::kUser, user);
+        kdbx::setEdited(*at(uuid), 300);
+        return uuid;
+    };
+    const QList<Entry> items{login("9", "https://a.example", "ana", 800)};
+    entry("ana");
+    auto done = plan(items, {{s("9"), "second"}}, {}, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).item, s("9"));
+    EXPECT_EQ(done->writes.at(0).secret, "third");
+    // Its entry has another name now: so has the login.
+    QString uuid = entry("bob");
+    done = plan(items, {{s("9"), "second"}}, {}, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_FALSE(done->fileChanged);
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).item, s("9"));
+    EXPECT_EQ(done->writes.at(0).attributes.value(s("user")), s("bob"));
+    EXPECT_EQ(done->writes.at(0).secret, "third");
+    // Another login with that password; the same one with another password; one that was known, whose earlier password the person took again: each is the person's.
+    uuid = entry("ana");
+    done = plan({login("9", "https://b.example", "ana", 800)}, {{s("9"), "second"}}, {}, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_EQ(done->sent, 1);
+    EXPECT_EQ(kdbx::field(*at(uuid), kdbx::kPassword), "third");
+    entry("ana");
+    done = plan(items, {{s("9"), "the person's"}}, {}, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_EQ(done->sent, 1);
+    uuid = entry("ana");
+    done = plan(items, {{s("9"), "second"}}, {{uuid, s("9"), 310, 300}}, SyncPlan::Gone::Ask, false, {begun});
+    EXPECT_EQ(done->sent, 1);
+    EXPECT_EQ(kdbx::field(*at(uuid), kdbx::kPassword), "second");
+    EXPECT_EQ(changedAt(*at(uuid)), 800);
+}
+
 // A program whose clock is behind changed it last: what is deleted here is all that the entry says, and no copy brings it back.
 TEST_F(SyncPlanTest, WhatIsDeletedAfterAClockThatIsBehind)
 {

@@ -895,6 +895,7 @@ bool Sync::note(const std::shared_ptr<Run> &run)
     QHash<QString, qint64> made;
     for (const Entry &item : std::as_const(run->items))
         made.insert(item.id, item.made);
+    const auto dated = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4 %5 %6").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.itemChanged).arg(pair.entryChanged).arg(pair.entryPlaced); };
     // (beside what an earlier one had begun, which is not in the state yet either)
     const auto nameOf = [](const Pair &pair) { return QStringLiteral("%1 %2 %3 %4").arg(pair.uuid, pair.item).arg(pair.itemMade).arg(pair.entryChanged); };
     QSet<QString> known;
@@ -906,13 +907,32 @@ bool Sync::note(const std::shared_ptr<Run> &run)
         if ((run->wrote || !one.needsFile) && !known.contains(nameOf(pair)))
             m_state.begun.append(pair);
     }
+    // What is the same on both sides already, in the file as it is on the disk: one of these that is deleted here before the next run was here. (Those that the
+    // person is asked about stay as they are.)
+    QList<Pair> same = run->wrote ? run->plan->settled + run->plan->waiting : run->plan->settled;
+    same.removeIf([](const Pair &pair) { return pair.asked; });
+    const auto itemOf = [](const Pair &pair) { return pair.item + QLatin1Char(' ') + QString::number(pair.itemMade); };
+    QSet<QString> held, there;
+    for (const Pair &pair : std::as_const(m_state.pairs)) {
+        for (const QString &name : {pair.uuid, itemOf(pair)}) {
+            if (pair.asked)
+                held.insert(name);
+        }
+        there.insert(dated(pair));
+    }
+    same.removeIf([&](const Pair &pair) { return held.contains(pair.uuid) || held.contains(itemOf(pair)) || there.contains(dated(pair)); });
+    QSet<QString> renewed;
+    for (const Pair &pair : std::as_const(same))
+        renewed << pair.uuid << itemOf(pair);
+    m_state.pairs.removeIf([&](const Pair &pair) { return renewed.contains(pair.uuid) || renewed.contains(itemOf(pair)); });
+    m_state.pairs += same;
     // And what the person is to be asked: this run puts right what told it.
     QSet<QString> asked;
     for (const Pair &pair : std::as_const(run->plan->settled)) {
         if (pair.asked)
             asked.insert(pair.uuid);
     }
-    bool news = m_state.begun.size() > before;
+    bool news = m_state.begun.size() > before || !same.isEmpty();
     for (Pair &pair : m_state.pairs) {
         if (!pair.asked && asked.contains(pair.uuid))
             pair.asked = news = true;
