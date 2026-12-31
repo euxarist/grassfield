@@ -1030,7 +1030,7 @@ Item {
             for (const scale of [1, 1.3]) {
                 Appearance.textScale = scale;
                 k++;
-                client.prompt("p700" + k, {requester: app, passwordNew: true, strength: true, choice: "Remember", texts: {title: words(128), message: words(256), description: words(1000), warning: words(256), "continue": "", cancel: ""}});
+                client.prompt("p700" + k, {requester: app, passwordNew: true, strength: true, choice: {label: "Remember", chosen: false}, texts: {title: words(128), message: words(256), description: words(1000), warning: words(256), "continue": "", cancel: ""}});
                 shown("p700" + k);
                 const title = named("secretTitle"), ok = named("secretOk");
                 tryVerify(() => title.lineCount > 1, 1000);
