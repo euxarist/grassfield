@@ -140,6 +140,8 @@ Sheet {
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignRight
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     color: line.row.what === "added" || line.row.what === "changed" || line.row.code === "added" ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
