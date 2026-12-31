@@ -1108,7 +1108,8 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/polkit/AuthDialogModel.qml#readonly property bool refusesUnseen: !answerable && pamTalks(request)#readonly property bool refusesUnseen: !answerable && pamTalks(flow)' \
   'shell/security/polkit/AuthDialogModel.qml#readonly property bool refusesUnseen: !answerable && pamTalks(request)#readonly property bool refusesUnseen: !answerable && pamTalks(request) && !priv.submitted' \
   'shell/security/polkit/AuthDialogModel.qml#    property bool answerable: false#    property bool answerable: true' \
-  'shell/security/polkit/AuthDialogModel.qml#        return !!f && f.isResponseRequired !== true && #        return !!f && ' \
+  'shell/security/polkit/AuthDialogModel.qml#        return !!f && (f.isResponseRequired !== true || f === priv.switched) && #        return !!f && ' \
+  'shell/security/polkit/AuthDialogModel.qml#(f.isResponseRequired !== true || f === priv.switched)#f.isResponseRequired !== true' \
   'shell/security/polkit/AuthAgent.qml#        request: root.agent !== null ? root.agent.flow : null#        request: root.agentActive && !root.waiting ? root.agent.flow : null' \
   'shell/security/polkit/AuthAgent.qml#        answerable: !SheetSession.locked && #        answerable: ' \
   'shell/security/polkit/AuthAgent.qml#answerable: !SheetSession.locked && !SheetSession.saverShown && #answerable: !SheetSession.locked && ' \
