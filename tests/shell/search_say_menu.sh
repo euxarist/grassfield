@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Say and the menus of the application in front, end to end (ADR-0094 D-14; docs/specs/say.md section 5): the real Search, its LocalModel, the real curl and the
+# Say and the menus of the application in front, end to end (ADR-0094 D-14; docs/specs/say.md section 5): the real Search and José, his models, the real curl and the
 # real MenuBridge, offscreen, against stand-ins for Ollama (search_say.d/ollama.py) and for the menu bridge (search_menu.d/bridge.py). search_say_menu.d/probe.qml
 # says sentences and runs one; then what each stand-in got is read: the menus went to the model only when the closed list had nothing, or a place for the window in
-# front, and one choice reached the application. No model passed over menus yet (`Say.MENUS_PASSED`): the stand-in's name is put in a copy of Say.js for this, and a
-# first run with the list as it ships must send no menu at all.
+# front, and one choice reached the application. The model is offered the menus by the owner's decision (Q-187, `Say.MENUS_OFFERED`): a first run with that list empty, in a
+# copy of Say.js, must send no menu at all.
 # In a network namespace of its own when the machine allows one, so that the owner's Ollama is never asked; else on the machine's
 # loopback when the port is free, else SKIP. No bus and no compositor. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
@@ -82,16 +82,19 @@ run() { # run OUT [VAR=VALUE]: the probe, its log in OUT
     XDG_CACHE_HOME="$tmp/cache" XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/data" PIPEWIRE_REMOTE=none \
     QT_QPA_PLATFORM=offscreen "$@" timeout 60 qs -p "$tmp/cfg" --no-color >"$out" 2>&1 || true
 }
-run "$tmp/shipped" SAY_MENU_SHIPPED=1
-if grep -q "search-say-menu: PASS" "$tmp/shipped" && [[ $(grep -c . "$tmp/seen") == 1 ]] && ! grep -q "The menus:" "$tmp/seen"; then
-  echo "PASS: search_say_menu: with no model that passed, no menu is sent"
+rm "$tmp/cfg/search/Say.js"
+sed 's/^const MENUS_OFFERED = .*/const MENUS_OFFERED = [];/' shell/search/Say.js >"$tmp/cfg/search/Say.js"
+! cmp -s shell/search/Say.js "$tmp/cfg/search/Say.js" || { echo "FAIL: search_say_menu: MENUS_OFFERED is not where it is looked for"; exit 1; }
+run "$tmp/closed" SAY_MENU_CLOSED=1
+if grep -q "search-say-menu: PASS" "$tmp/closed" && [[ $(grep -c . "$tmp/seen") == 1 ]] && ! grep -q "The menus:" "$tmp/seen"; then
+  echo "PASS: search_say_menu: with the list closed, no menu is sent"
 else
-  echo "FAIL: search_say_menu: with no model that passed: $(grep -o 'search-say-menu: .*' "$tmp/shipped" | head -n 1 || true)"
+  echo "FAIL: search_say_menu: with the list closed: $(grep -o 'search-say-menu: .*' "$tmp/closed" | head -n 1 || true)"
   fail=1
 fi
 : >"$tmp/seen"
 rm "$tmp/cfg/search/Say.js"
-sed 's/^const MENUS_PASSED = .*/const MENUS_PASSED = ["qwen3.5:4b"];/' shell/search/Say.js >"$tmp/cfg/search/Say.js"
+ln -s "$root/shell/search/Say.js" "$tmp/cfg/search/Say.js"
 run "$tmp/out"
 sleep 0.3 # the last closed connection reaches the log
 if grep -q "search-say-menu: PASS" "$tmp/out"; then
@@ -110,7 +113,7 @@ menus = [b for b in bodies if b["prompt"].startswith("The menus:")]
 start = re.search(r"MENU_INSTRUCTIONS = `([^`]*)`", open(sys.argv[2], encoding="utf-8").read()).group(1)
 problems = []
 asked = [b["prompt"].rsplit("The request: ", 1)[1] for b in menus]
-said = ["stop the snails"] * 3 + ["dark and quit", "leave the garden", "open the letter", "two tabs side by side", "this window on the left", "never answered in menus", "close the tab", "close the tab", "rename the tab"]
+said = ["stop the snails"] * 3 + ["dark and quit", "leave the garden", "open the letter", "two tabs side by side", "this window on the left", "never answered in menus", "rename the tab", "close the tab", "close the tab", "rename the tab"]
 if asked != said:
     problems.append("the sentences asked over the menus: %r" % asked)
 if [b["prompt"] for b in first] != said[:6] + ["dark mode please"] + said[6:8] + ["zqx on the left"] + said[8:] + ["stop the snails"]:
@@ -142,7 +145,7 @@ else
   echo "FAIL: search_say_menu: what the application was told"
   fail=1
 fi
-if ! grep -rniE "divorce|snail|the tab" <(grep -v "search-say-menu: FAIL" "$tmp/out" "$tmp/shipped") "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"; then
+if ! grep -rniE "divorce|snail|the tab" <(grep -v "search-say-menu: FAIL" "$tmp/out" "$tmp/closed") "$tmp/state" "$tmp/config" "$tmp/cache" "$rt"; then
   echo "PASS: search_say_menu: no label and no sentence is in the shell's log or in what it keeps"
 else
   echo "FAIL: search_say_menu: a label or a sentence is kept"

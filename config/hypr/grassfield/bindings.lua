@@ -358,17 +358,18 @@ if layouts + methods >= 2 then
   bind("CTRL + ALT + SPACE", "Next input source", following, { locked = true })
 end
 
--- Dictation (ADR-0045 OC-5, Settings > Keyboard > Dictation): Ctrl-Super-X starts and stops Omarchy's voxtype. Omarchy 4.0.6's own
+-- Dictation (ADR-0045 OC-5, Settings > Keyboard > Dictation): Ctrl-Super-X starts and stops the dictation tool chosen in Omarchy. 4.0.6's own
 -- binding (default/hypr/bindings/voxtype.lua) runs `voxtype record toggle`; 4.5 removed that file and toggles the configured
--- backend from default/hypr/bindings/dictation.lua (`omarchy-dictation toggle`, Alt-Space). The key follows both: where `omarchy-default-dictation` names a backend (4.5)
--- it runs `omarchy-dictation toggle`, else (4.0.6, or 4.5 with no backend chosen) `voxtype record toggle`. Its push-to-talk on plain F9 is not
--- bound, the function keys stay the applications'. The key exists only where voxtype is installed when this file is read
--- (Omarchy's voxtype install and removal both read the configuration again: `hyprctl reload`), and never in a dev session (the
--- owner's voxtype daemon would type into the owner's session). The switch, keyboard.dictation of grassfield.json, is read when
+-- backend from default/hypr/bindings/dictation.lua (`omarchy-dictation toggle`, Alt-Space): Voxtype, and since 4.6 Superwhisper (its default)
+-- or Hex. The key follows both: where `omarchy-default-dictation` names a backend whose program is there it runs `omarchy-dictation toggle`,
+-- else (4.0.6, no backend chosen, or its program removed) `voxtype record toggle`. Its push-to-talk on plain F9 and on the right Alt key is not
+-- bound, the function keys stay the applications'. The key exists only where one of these programs is installed when this file is read, by
+-- Omarchy's own rule (the backend's name is its program's; every install and removal reads the configuration again: `hyprctl reload`), and
+-- never in a dev session (the owner's dictation tool would type into the owner's session). The switch, keyboard.dictation of grassfield.json, is read when
 -- the key is pressed, by the command the key starts (so it needs no reload when it changes, and nothing is read on the
 -- compositor's thread): a regular file only, through `timeout` (a FIFO in its place never blocks it), matched on the key
 -- `"dictation": true` (the contract names no other key dictation, and a JSON string cannot hold that text unescaped). While
--- voxtype is installed the key is Grassfield's even with the switch off; it then does nothing. The command starts with `test`,
+-- a tool is installed the key is Grassfield's even with the switch off; it then does nothing. The command starts with `test`,
 -- never `[`: Hyprland's exec reads a leading `[...]` as window rules and would drop the check (tests/shell/exec_rules_prefix.sh).
 -- Looked up on PATH by Lua alone (grassfield.probe.on_path, CIO-10): no `command -v` shell on Hyprland's main thread at each parse.
 local function command_present(name)
@@ -384,12 +385,31 @@ local function settings_file()
   return base .. "/grassfield/grassfield.json"
 end
 
-if not dev_session and command_present("voxtype") then
+-- The tool chosen in Omarchy ("superwhisper", "hex", "voxtype"), nil when none is or the name is not one: the first line of its own file.
+local function dictation_backend()
+  local xdg = os.getenv("XDG_CONFIG_HOME")
+  local path = ((xdg and xdg ~= "") and xdg or ((os.getenv("HOME") or "") .. "/.config")) .. "/omarchy/defaults/dictation"
+  local ok, probe = pcall(require, "grassfield.probe")
+  local text, unavailable = nil, true
+  if ok and probe.read_file then text, unavailable = probe.read_file(path, 256) end
+  if unavailable then
+    local f = io.open(path, "r")
+    if f then
+      text = f:read(256)
+      f:close()
+    end
+  end
+  return type(text) == "string" and text:match("^([a-z0-9][a-z0-9-]*)%f[%s%z]") or nil
+end
+
+local backend = not dev_session and dictation_backend() or nil
+if not dev_session and (backend and command_present(backend) or command_present("voxtype")) then
   local file = settings_file()
   if not file:find("%c") then
     local q = "'" .. file:gsub("'", "'\\''") .. "'"
     bind("SUPER + CTRL + X", "Start or stop dictation", hl.dsp.exec_cmd("test -f " .. q .. " && timeout 2 grep -Eq '\"dictation\"[[:space:]]*:[[:space:]]*true' -- "
-      .. q .. " && { if command -v omarchy-dictation >/dev/null 2>&1 && omarchy-default-dictation >/dev/null 2>&1; then"
+      .. q .. " && { if command -v omarchy-dictation >/dev/null 2>&1 && tool=$(omarchy-default-dictation 2>/dev/null)"
+      .. " && command -v \"$tool\" >/dev/null 2>&1; then"
       .. " exec omarchy-dictation toggle; else exec voxtype record toggle; fi; }"))
   end
 end
@@ -407,6 +427,46 @@ bind("SUPER + ALT + RETURN", "Show or hide the drop-down terminal", hl.dsp.exec_
 
 -- Shell surfaces (handled by grassfield-shell IPC targets)
 bind("SUPER + SPACE", "Search", shell("search", "toggle"))
+-- José (Q-182; ADR-0123 D-5, docs/specs/jose.md section 6): a tap opens or folds his panel; held, it opens the microphone of the dictation tool, and
+-- letting go closes it. Hyprland runs a release bind only with the very modifiers it names, so a hold ends with the release of any key of the
+-- chord: Super let go first would otherwise leave the microphone open. The shell ends a hold by itself too (Voice.qml). `qs ipc` calls can arrive in
+-- any order, so without the event dispatcher the key only opens and folds.
+do
+  local chord, name, held = "SUPER + SHIFT + SPACE", "José", false
+  if in_process then
+    local function let_go()
+      if not held then return end
+      held = false
+      hl.dispatch(shell("jose", "release"))
+    end
+    bind(chord, name, function()
+      held = true
+      hl.dispatch(shell("jose", "press"))
+    end)
+    bind(chord, name, let_go, { release = true })
+    local sides = { SUPER = { "Super_L", "Super_R" }, CTRL = { "Control_L", "Control_R" }, ALT = { "Alt_L", "Alt_R" }, SHIFT = { "Shift_L", "Shift_R" } }
+    local now_keys = own and own.keys(keys_of.chord(chord), name) or { keys_of.chord(chord) }
+    for _, now in ipairs(now_keys) do
+      local mods = {}
+      for word in now:gmatch("%u+") do if sides[word] then mods[#mods + 1] = word end end
+      for i, mod in ipairs(mods) do
+        local others = {}
+        for j, other in ipairs(mods) do if j ~= i then others[#others + 1] = other end end
+        -- With and without itself: which of the two Hyprland reports for a modifier's own release is not the same for every key.
+        for _, with in ipairs({ mods, others }) do
+          for _, side in ipairs(sides[mod]) do
+            local parts = {}
+            for _, m in ipairs(with) do parts[#parts + 1] = m end
+            parts[#parts + 1] = side
+            hl.bind(table.concat(parts, " + "), let_go, { release = true, non_consuming = true, transparent = true, description = "José’s key let go" })
+          end
+        end
+      end
+    end
+  else
+    bind(chord, name, shell("jose", "toggle"))
+  end
+end
 -- The clipboard history in Search (ADR-0034, docs/specs/clipboard.md CB-5): opens Search in its Clipboard view; again closes it.
 bind("SUPER + CTRL + V", "Clipboard history", shell("search", "clipboard"))
 -- Emoji & Characters (owner decision Q-25; ADR-0045 OC-3, docs/specs/clipboard.md ES-1): the popover at the pointer; again

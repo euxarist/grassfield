@@ -56,6 +56,7 @@ echo "cpu  1000 0 0 5000 0 0 0 0 0 0" >"$m/stat"
 echo '[]' >"$m/quiet.json"
 echo '[{"exe":"/usr/bin/Inkscape"}]' >"$m/crash.json"
 echo '[{"exe":"/usr/bin/Snail"}]' >"$m/snail.json"
+echo '[{"exe":"/usr/bin/Sphinx"}]' >"$m/sphinx.json"
 cp "$m/quiet.json" "$m/short.json"
 cp "$m/quiet.json" "$m/crashes.json"
 (for i in $(seq 400); do echo "cpu  1000 0 0 $((5000 + 40 * i)) 0 0 0 0 0 0" >"$m/stat.new" && mv "$m/stat.new" "$m/stat" && sleep 0.1; done) &
@@ -77,18 +78,20 @@ desc="1 the probe: $(grep -o 'search-explain: .*' "$tmp/out" | head -n 1 || true
 check grep -q "search-explain: PASS" "$tmp/out"
 grep -q "search-explain: PASS" "$tmp/out" || tail -n 20 "$tmp/out"
 seen() { python3 -I - "$tmp/seen" "$1"; }
-desc="2 each request is the model's name and what was found, nothing else"
+desc="2 each request is the model's name and the day or what was found, nothing else"
 check seen requests <<'PY'
 import json, sys
 entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
 facts = []
+if "what one person's computer knows of their day" not in bodies[0]["prompt"] or any("of their day" in b["prompt"] for b in bodies[1:]):
+    sys.exit("day: %r" % bodies[0])
 for b in bodies:
-    if set(b) != {"model", "prompt", "stream", "truncate", "shift", "think"} or b["model"] != "test:1b" or b["think"] is not False:
+    if set(b) != {"model", "prompt", "stream", "truncate", "shift", "think", "options"} or b["options"] != {"num_batch": 128} or b["model"] != "test:1b" or b["think"] is not False:
         sys.exit("seen: %r" % b)
     facts.append([l for l in b["prompt"].split("\n") if l.startswith("- ")])
 crash = "- %s closed unexpectedly in the last hour."
-if facts != [[crash % "Inkscape"]] + [[crash % "Snail"]] * 3:
+if facts != [[]] + [[crash % "Inkscape"]] + [[crash % "Sphinx"]] + [[crash % "Snail"]] * 3:
     sys.exit("facts: %r" % facts)
 PY
 desc="3 the proxy and any other place saw nothing"
@@ -96,5 +99,5 @@ check bash -c '[[ -s $1 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' -
 desc="4 Stop, a new query and closing Search closed the connection"
 check test "$(grep -c '"at": "closed"' "$tmp/seen")" = 3
 desc="5 nothing of a request is in the shell's log"
-check bash -c '! grep -E "finds their computer|Inkscape|Snail" "$1"' - "$tmp/out"
+check bash -c '! grep -E "finds their computer|Inkscape|Sphinx|Snail" "$1"' - "$tmp/out"
 exit $fail

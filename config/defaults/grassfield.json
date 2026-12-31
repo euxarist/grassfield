@@ -236,6 +236,7 @@
     "showCalm": true,
     "showScreenCapture": false,
     "showSystemStats": false,
+    "showJose": true,
     "showWorldClock": false,
     "worldClockZones": [],
     "showDesktop": true,
@@ -330,6 +331,14 @@
     "askServices": {
       "claude": false,
       "codex": false
+    }
+  },
+  "jose": {
+    "readAloud": false,
+    "looksIn": {
+      "memos": false,
+      "messages": false,
+      "notifications": false
     }
   },
   "agents": {

@@ -716,7 +716,7 @@ TestCase {
         };
         const store = createTemporaryObject(storeComp, testCase);
         const page = createTemporaryObject(keyboardComp, testCase, {backend: s.backend, store: store});
-        verify(!page.voxtype);
+        compare(page.tool, "");
         const asked = [];
         page.setupRequested.connect(id => asked.push(id));
         const setUp = find(page, i => i.text === "Set Up…" && i.push !== undefined);
@@ -724,10 +724,10 @@ TestCase {
         setUp.clicked();
         compare(asked, ["dictation-setup"]);
         const toggle = find(page, i => i.accessibleName === "Dictation" && i.toggled !== undefined);
-        verify(!toggle.enabled, "no switch without voxtype");
+        verify(!toggle.enabled, "no switch without a dictation tool");
         // Installed meanwhile in the terminal: found when Settings is active again.
         s.backend.commands = ["voxtype"];
-        page.voxtype = s.backend.hasCommand("voxtype");
+        page.tool = page.dictationTool();
         verify(toggle.enabled);
         toggle.toggled(true);
         compare(store.writes, [{key: "keyboard.dictation", value: true}]);

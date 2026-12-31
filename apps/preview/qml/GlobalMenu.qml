@@ -92,6 +92,13 @@ Platform.MenuBar {
             onTriggered: bar.view.selectAll()
         }
         Platform.MenuSeparator {}
+        // About the text that is selected, else about the file (docs/specs/jose.md section 7).
+        Platform.MenuItem {
+            text: qsTr("Ask José…")
+            enabled: bar.win.canAskJose
+            onTriggered: bar.win.askJose()
+        }
+        Platform.MenuSeparator {}
         Platform.MenuItem {
             text: qsTr("Find…")
             shortcut: "Ctrl+F"

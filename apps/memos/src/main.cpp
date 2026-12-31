@@ -1,6 +1,7 @@
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLibraryInfo>
@@ -11,9 +12,11 @@
 #include <QUrl>
 
 #include <csignal>
+#include <cstdio>
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "appscope.h"
 #include "globalmenu.h"
 #include "hyprframes.h"
 #include "inputcolors.h"
@@ -110,11 +113,24 @@ int main(int argc, char *argv[])
     parser.setApplicationDescription(QObject::tr("Keep short notes on the desktop."));
     parser.addHelpOption();
     parser.addVersionOption();
+    const QCommandLineOption newMemo(QStringLiteral("new"), QObject::tr("Open a memo that holds the text read on the standard input."));
+    parser.addOption(newMemo);
     parser.process(app);
 
     // One instance (ADR-0051 D-2): a second launch brings the running app's memos forward with its activation token.
     memos::MemosInstance instance;
     QDBusConnection bus = QDBusConnection::sessionBus();
+    // The text comes on the standard input: the arguments of a process are read by every other one.
+    if (parser.isSet(newMemo)) {
+        QFile input;
+        if (!bus.isConnected() || !input.open(stdin, QIODevice::ReadOnly))
+            return 1;
+        const QString text = QString::fromUtf8(input.read(memos::MemosInstance::kMaxText * 4LL));
+        return memos::handNewMemo(bus, text, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"),
+                                  [] { return grassfield::apps::startApplication(QCoreApplication::applicationFilePath(), {}); })
+            ? 0
+            : 1;
+    }
     if (bus.isConnected() && memos::claimOrHandOver(bus, &instance, qEnvironmentVariable("XDG_ACTIVATION_TOKEN")) == memos::Launch::Leave)
         return 0;
     // And one writer of the store, with or without a session bus (M4 of the 2026-11 audit: without a bus connection both
@@ -169,5 +185,12 @@ int main(int argc, char *argv[])
             qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
         QMetaObject::invokeMethod(root, "activate");
     });
+    instance.onNewMemo = [root](const QString &token, const QString &text) {
+        if (!token.isEmpty())
+            qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
+        bool made = false;
+        QMetaObject::invokeMethod(root, "newMemoWith", qReturnArg(made), text);
+        return made;
+    };
     return app.exec();
 }

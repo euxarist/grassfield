@@ -144,11 +144,12 @@ Scope {
         property int updates: 0
         property int wallpaper: 0
         property int agents: 0
+        property int jose: 0
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
         "calm", "day", "profiles", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "privacy", "icons",
-        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents"]
+        "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents", "jose"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
     function sectionOf(path: string): string {
@@ -516,6 +517,7 @@ Scope {
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
     // The World Clock item, and its cities besides your own (tzdata zone names, in order).
     readonly property bool menubarShowWorldClock: read("menubar.showWorldClock")
+    readonly property bool menubarShowJose: read("menubar.showJose")
     readonly property var menubarWorldClockZones: stable("menubarWorldClockZones", read("menubar.worldClockZones"))
     // The System Stats item, off by default (Q-125): nothing is read while it is off.
     readonly property bool menubarShowSystemStats: read("menubar.showSystemStats")
@@ -608,6 +610,12 @@ Scope {
     readonly property string searchLocalModelModel: read("search.localModel.model")
     readonly property bool searchAskServicesClaude: read("search.askServices.claude")
     readonly property bool searchAskServicesCodex: read("search.askServices.codex")
+    // José (ADR-0123): what is read aloud.
+    readonly property bool joseReadAloud: read("jose.readAloud")
+    // What he may look through when he is asked to (docs/specs/jose.md section 9).
+    readonly property bool joseLooksInMemos: read("jose.looksIn.memos")
+    readonly property bool joseLooksInMessages: read("jose.looksIn.messages")
+    readonly property bool joseLooksInNotifications: read("jose.looksIn.notifications")
     // Act (ADR-0094 D-4): the session answers the person's own agent.
     readonly property bool agentsEnabled: read("agents.enabled")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the

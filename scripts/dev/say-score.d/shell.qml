@@ -1,19 +1,27 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "search/LocalModel.js" as Ollama
 import "search/Say.js" as Say
 
-// Scores a model of the local Ollama on the sentences of tests/fixtures/say (ADR-0094 D-10), with the very request and the very checks of
+// Scores a model of the local Ollama, or one of the services (SAY_SERVICE, through grassfield-ask), on the sentences of tests/fixtures/say (ADR-0094 D-10), with the very request and the very checks of
 // Search (shell/search/Say.js). Started by scripts/dev/say-score.sh; the sentences are the only text it sends, with the menus of the file when it has some
 // (`menus`, docs/specs/say.md section 5): as in Search, they go only when the closed list has nothing for the sentence, or a place for the window in front.
 ShellRoot {
     id: root
 
     readonly property string model: Quickshell.env("SAY_MODEL")
+    readonly property string service: Quickshell.env("SAY_SERVICE") ?? ""
     readonly property string base: "http://127.0.0.1:11434"
     readonly property int volume: 50
     readonly property int louder: 10
     property var data: null
+    // The request with the actions in Grassfield's apps (docs/specs/say.md section 6): asked for, or what José would send with this model.
+    readonly property bool appsToo: Quickshell.env("SAY_APPS") === "1" || Quickshell.env("SAY_APPS") !== "0" && Say.appsOffered(service !== "" ? service : model)
+    // Whether `s` goes with it, as José decides (Say.forApps).
+    function withApps(s: var): bool {
+        return appsToo && Say.forApps(Say.sentence(s.say));
+    }
     property int index: 0
     // {en: [right, all], fr: [right, all]}, the answers of another form (what Search refuses), and the time of each answer.
     property var score: ({en: [0, 0], fr: [0, 0]})
@@ -39,7 +47,7 @@ ShellRoot {
         }
         const s = data.sentences[index];
         const started = Date.now();
-        put(Say.body(model, Say.sentence(s.say)), answer => {
+        put(service !== "" ? Say.serviceText(Say.sentence(s.say), withApps(s)) : Say.body(model, Say.sentence(s.say), withApps(s)), answer => {
             if (data.menus !== undefined) {
                 firsts.push({sentence: s, answer: answer, ms: Date.now() - started});
             } else {
@@ -78,6 +86,12 @@ ShellRoot {
 
     // Puts one request, then gives its answer.
     function put(body: string, then: var): void {
+        if (service !== "") {
+            helper.then = then;
+            helper.input = body;
+            helper.running = true;
+            return;
+        }
         const request = new XMLHttpRequest();
         request.onreadystatechange = () => {
             if (request.readyState !== XMLHttpRequest.DONE)
@@ -91,7 +105,38 @@ ShellRoot {
         };
         request.open("POST", base + "/api/generate");
         request.setRequestHeader("Content-Type", "application/json");
-        request.send(body);
+        request.send(Ollama.fitted(body, 0));
+    }
+
+    // One sentence to the service, as José does it: the helper starts the person's own agent, once for each.
+    Process {
+        id: helper
+
+        property string input: ""
+        property var then: null
+
+        command: [Quickshell.env("SAY_ASK"), root.service]
+        stdinEnabled: true
+        stdout: StdioCollector {
+            id: said
+        }
+        onStarted: {
+            write(input);
+            stdinEnabled = false;
+        }
+        onExited: {
+            stdinEnabled = true;
+            const events = said.text.split("\n").filter(l => l !== "").map(l => JSON.parse(l));
+            const end = events.length > 0 ? events[events.length - 1].end : undefined;
+            // An account that is refused or at its limit would count as a hundred misses.
+            if (end !== "done") {
+                console.log("say-score: STOP: " + root.service + ": " + (end ?? "no answer"));
+                Qt.exit(2);
+                return;
+            }
+            const answer = Say.unfenced(events.map(e => e.t ?? "").join(""));
+            Qt.callLater(() => helper.then(answer));
+        }
     }
 
     // The menus of the sentence's application, in its language: "View > Show Ruler = on" is a command that is on.
@@ -127,15 +172,23 @@ ShellRoot {
         return name === "volume up" ? "volume " + (volume + louder) : name === "volume down" ? "volume " + (volume - louder) : name;
     }
 
+    // The words of a memo are right with a word or three more than what was asked ("that", "to"): the person reads them before they are written. Then they count as asked.
+    function memoed(got: string, want: var): string {
+        if (!got.startsWith("memo "))
+            return got;
+        const plain = t => t.toLowerCase().replace(/[\s.,;:!«»"“”]+/g, " ").trim();
+        return want.find(w => w.startsWith("memo ") && plain(got).indexOf(plain(w.slice(5))) >= 0 && plain(got).split(" ").length <= plain(w).split(" ").length + 3) ?? got;
+    }
+
     function judge(s: var, answer: string): void {
-        const said = Say.read(answer);
+        const said = Say.read(answer, withApps(s) ? Say.sentence(s.say) : undefined);
         // The ranking keeps what it read of an app by its id and name: "Firefox" is not described the same way in both languages.
         const apps = data.apps[s.lang].map(a => Object.assign({}, a, {id: a.id + "@" + s.lang}));
-        const steps = said.actions !== undefined ? Say.steps(said.actions, {apps: apps, front: "f", volume: volume, louder: louder}) : [];
+        const steps = said.actions !== undefined ? Say.steps(said.actions, {apps: apps, front: "f", volume: volume, louder: louder, inApps: withApps(s)}) : [];
         const unknown = steps.filter(r => r.step === undefined);
         // Search runs nothing when one app is not found: the sentence is then missed, but nothing wrong happened.
-        const got = unknown.length > 0 ? [] : steps.map(r => text(r.step));
         const want = s.steps.map(wanted);
+        const got = unknown.length > 0 ? [] : steps.map(r => memoed(text(r.step), want));
         const right = unknown.length === 0 && got.slice().sort().join("; ") === want.slice().sort().join("; ") && said.bad === undefined;
         count(s, right, said, got.length > 0, said.bad !== undefined ? "refused: " + said.bad : unknown.length > 0 ? "no app for: " + unknown.map(r => r.word).join(", ") : got.join("; ") || "nothing",
             want.join("; ") || "nothing");
@@ -156,7 +209,7 @@ ShellRoot {
     function finish(): void {
         times.sort((a, b) => a - b);
         const right = score.en[0] + score.fr[0];
-        console.log("say-score: RESULT " + JSON.stringify({model: model, right: right, of: data.sentences.length, en: score.en[0], fr: score.fr[0], wrong: wrongRuns, refused: refusedForm,
+        console.log("say-score: RESULT " + JSON.stringify({model: service !== "" ? service : model, right: right, of: data.sentences.length, en: score.en[0], fr: score.fr[0], wrong: wrongRuns, refused: refusedForm,
             medianMs: times[Math.floor(times.length / 2)], passes: right >= data.pass}));
         Qt.exit(right >= data.pass ? 0 : 1);
     }

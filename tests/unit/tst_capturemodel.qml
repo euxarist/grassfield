@@ -21,6 +21,13 @@ TestCase {
 
         })
 
+    // The words José and Search use for a mode of the toolbar; a tool of its own is none.
+    function test_modeNamed() {
+        const named = ["screen", "window", "area", "record", "color", "draw", "x"].map(Model.modeNamed);
+        compare(named, ["screen", "window", "selection", "recordScreen", "", "", ""]);
+        verify(named.filter(n => n !== "").every(n => Model.available(n, true)));
+    }
+
     function test_modesInOrder() {
         compare(Model.MODES.map(m => m.id), ["screen", "window", "selection", "text", "recordScreen", "recordSelection"]);
         compare(Model.MODES.map(m => m.glyph), ["capture-screen", "capture-window", "capture-selection", "capture-text", "record-screen", "record-selection"]);

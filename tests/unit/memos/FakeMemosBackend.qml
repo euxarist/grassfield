@@ -152,6 +152,11 @@ QtObject {
         root.quits++;
     }
 
+    property var askedJose: []
+    function askJose(selected) {
+        root.askedJose = root.askedJose.concat([selected]);
+    }
+
     function clipboardText(selection) {
         return selection ? root.selection : root.clipboard;
     }

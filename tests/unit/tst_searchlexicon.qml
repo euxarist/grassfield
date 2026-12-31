@@ -12,7 +12,7 @@ TestCase {
     name: "SearchLexicon"
 
     readonly property var files: ["shell/search/Search.qml", "shell/search/SearchPanel.qml", "shell/search/BuiltinCommands.qml",
-        "shell/search/Scripts.qml", "shell/search/CommandStore.qml", "ui/Grassfield/Ui/SearchIndex.js", "shell/apps/AppsWindow.qml",
+        "shell/search/StepWords.qml", "shell/jose/Jose.qml", "shell/jose/JosePanel.qml", "shell/search/Models.qml", "shell/search/Scripts.qml", "shell/search/CommandStore.qml", "ui/Grassfield/Ui/SearchIndex.js", "shell/apps/AppsWindow.qml",
         "shell/apps/AppsController.qml", "shell/apps/AppsCell.qml", "shell/apps/AppsChip.qml"]
 
     // Apple's words the lexicon replaces in a title or a label (R-4.8.5; docs/design-system.md section 13), and Spotlight's own
@@ -69,7 +69,7 @@ TestCase {
             verify(search.indexOf(word) >= 0, "Search says " + word);
         const builtin = strings(source("shell/search/BuiltinCommands.qml"));
         for (const word of ["Turn Calm On", "Turn Calm Off", "Calm for 1 Hour", "Calm Until Tomorrow"])
-            verify(builtin.indexOf(word) >= 0, "the toggles say " + word);
+            verify(strings(source("shell/search/StepWords.qml")).indexOf(word) >= 0, "the toggles say " + word);
         // The former names stay keywords (lower case), so a habit still finds the rows.
         for (const word of ["focus", "software update", "do not disturb"])
             verify(search.some(s => s.indexOf(word) >= 0), "Search still finds " + word);
@@ -100,7 +100,7 @@ TestCase {
         verify(/id: panel[\s\S]*?Material \{\s*mistClass: "overlay"\s*anchors\.fill: parent\s*radius: Tokens\.searchPanelRadius[\s\S]*?SearchField \{\s*id: field/.test(panel), "the field inside the panel's Mist");
         verify(/Region \{\s*id: blur\s*item: panel\s*radius: Tokens\.searchPanelRadius/.test(panel), "one blur region for the panel");
         verify(/SearchField \{\s*id: field\s*x: Tokens\.searchFieldInset\s*y: Tokens\.searchFieldInset/.test(panel), "the panel's first row");
-        verify(panel.indexOf('glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"') >= 0, "the Clipboard view's symbol in the field, the one of a name being typed, and the ones of a question about a file, a picture and a text");
+        verify(panel.indexOf('glyph: win.clipView ? "clipboard" : root.controller.timing ? "clock" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"') >= 0, "the Clipboard view's symbol in the field, the ones of a name and of a time being typed, and the ones of a question about a file, a picture and a text");
         verify(panel.indexOf("focusRing: false") >= 0, "the caret marks the field, which keeps the text focus");
         // Where Apps opens, on the device grid as Apps rounds its panel (UI audit of 2026-12-12, P3; PixelGrid, ADR-0073).
         verify(panel.indexOf("y: PixelGrid.snap(win.height * Tokens.searchTopFraction, PixelGrid.ratio(win, Screen.devicePixelRatio))") >= 0, "where Apps opens");
@@ -126,8 +126,8 @@ TestCase {
 
     function test_noMacOSJustificationInTheComments() {
         // R-4.8.4: comments cite a rule or an ADR, never "as macOS does".
-        const all = ["Search.qml", "SearchPanel.qml", "BuiltinCommands.qml", "BuiltinCommands.js", "KeyedRows.js", "Filters.js",
-            "ClipboardView.js", "Numbers.js", "Ranking.js", "Units.js", "Actions.js"];
+        const all = ["Search.qml", "SearchPanel.qml", "BuiltinCommands.qml", "BuiltinCommands.js", "StepWords.qml", "Models.qml", "Models.js", "Asking.qml", "KeyedRows.js", "Filters.js",
+            "../jose/Jose.qml", "../jose/JosePanel.qml", "../jose/Jose.js", "ClipboardView.js", "Numbers.js", "Ranking.js", "Units.js", "Actions.js"];
         for (const f of all)
             verify(!/macOS|Spotlight|Apple|Tahoe|Raycast's/.test(source("shell/search/" + f)), f);
     }

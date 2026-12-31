@@ -18,7 +18,7 @@ Scope {
     // The last look (LocalModel.js).
     property var found: Ollama.ABSENT
     // The model a question goes to, "" when none is offered.
-    readonly property string model: root.enabled && root.found.state === "present" ? Ollama.chooseModel(root.found.models, root.wanted) : ""
+    readonly property string model: root.enabled && root.found.state === "present" ? Ollama.chooseModel(root.found.models, root.wanted, Say.PASSED) : ""
 
     // The one a picture goes to: the same if it reads pictures, else the first that does.
     readonly property string reader: root.model !== "" ? Ollama.chooseModel(root.found.readers, root.model) : ""
@@ -45,7 +45,8 @@ Scope {
     }
 
     // What Settings > Search shows, after a look: {state: "off" | "looking" | "absent" | "present", models: [{name, size, say (whether Say is
-    // offered with it)}], sayWith (a model that it is offered with), other (another account holds Ollama's port), by (as above)}.
+    // offered with it)}], sayWith (a model that it is offered with), other (another account holds Ollama's port),
+    // omarchy (Omarchy's own local models are served, which are not asked), by (as above)}.
     function summary(): var {
         root.look();
         const present = root.enabled && root.found.state === "present";
@@ -54,11 +55,13 @@ Scope {
             models: present ? root.found.models.map(name => ({name: name, size: root.found.sizes[name], say: Say.passed(name)})) : [],
             sayWith: Say.PASSED[0],
             other: root.enabled && root.found.state === "absent" && root.found.reason === "bad-uid",
+            omarchy: root.enabled && !present && root.found.omarchy === true,
             by: present ? root.by : ""
         };
     }
 
-    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), picture (it goes to `reader`), by (what the person was told)}. "moved" is told once `by` is the new one,
+    // LocalModel.js's `ask`. `request`: {text, quick (no reasoning first), brief (a question of the person's: with the fixed instruction), terminal (asked over a terminal), turns (what was said before),
+    // picture (it goes to `reader`), by (what the person was told)}. "moved" is told once `by` is the new one,
     // so that the person reads where the model is now.
     function ask(request: var, on: var): var {
         return detector.ask(Object.assign({}, request, {

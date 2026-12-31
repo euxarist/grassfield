@@ -23,6 +23,7 @@ import qs.agent
 import qs.capture
 import qs.desktop
 import qs.dock
+import qs.jose
 import qs.layouts
 import qs.lib
 import qs.apps
@@ -905,6 +906,11 @@ ShellRoot {
         running: !root.desktopShown
         onTriggered: root.desktopShown = true
     }
+    // The person's commands that run by themselves (docs/specs/keep.md section 4). Not in Search, which is destroyed a while after its last use: they run without it.
+    LazyLoader {
+        activeAsync: root.desktopShown
+        ByItself {}
+    }
     SurfaceDemand {
         id: searchDemand
         inUse: root.searchSurface ? root.searchSurface.open : false
@@ -917,6 +923,7 @@ ShellRoot {
         Search {
             ipcEnabled: false
             onStartScreenSaver: saver.start()
+            onJose: (text, to, act, by, whole) => Jose.receive(text, to, act, by, whole)
             helpPages: guide.pages
             HelpPages {
                 id: guide
@@ -924,6 +931,14 @@ ShellRoot {
         }
     }
     readonly property var searchSurface: searchLoader.item
+    // José's Keep…: the list that ran becomes a command, named in Search.
+    Connections {
+        target: Jose
+
+        function onKeep(text: string): void {
+            root.searchNow()?.keepLast(text);
+        }
+    }
     // Search built now, for a request that must be answered at once (the Settings app's commands.json requests): null while a
     // dev session holds it (`deferred`).
     function searchNow(): var {

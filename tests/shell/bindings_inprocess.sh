@@ -82,6 +82,51 @@ end
 print("format " .. module.tracked.format(0) .. " " .. module.tracked.format(0.12345) .. " " .. module.tracked.format(0.5) .. " " .. module.tracked.format(1.2) .. " " .. module.tracked.format(0.00001) .. " " .. module.tracked.format(0.99996))
 LUA
 
+# José's key: pressed, then every way its keys can be let go, in the order of the binds.
+cat >"$tmp/jose.lua" <<'LUA'
+local repo, own = arg[1], arg[2]
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+local binds, sent = {}, {}
+local function proxy(path)
+  return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end, __call = function(_, ...) return { dsp = path, args = { ... } } end })
+end
+hl = setmetatable({ bind = function(keys, d, opts) binds[#binds + 1] = { keys = keys, d = d, opts = opts or {} } end,
+  dispatch = function(d) sent[#sent + 1] = d.args[1] end, get_layers = function() return {} end, get_config = function() return nil end },
+  { __index = function() return function() end end })
+hl.dsp = proxy("dsp")
+require("grassfield.bindings")
+local press, release = nil, {}
+for _, b in ipairs(binds) do
+  if type(b.d) == "function" then
+    sent = {}
+    b.d()
+    if sent[1] == "gfkey/1 jose press" then
+      press = b
+      print("press " .. b.keys .. (b.opts.repeating and " repeating" or ""))
+    end
+  end
+end
+local function settle() for _, b in ipairs(binds) do if b.opts.release and type(b.d) == "function" then b.d() end end end
+-- A release bind does nothing by itself, and tells the shell once after a press.
+for _, b in ipairs(binds) do
+  if b.opts.release and type(b.d) == "function" then
+    settle()
+    sent = {}
+    b.d()
+    local alone = #sent
+    press.d()
+    sent = {}
+    b.d()
+    b.d()
+    if sent[1] == "gfkey/1 jose release" then print("release " .. b.keys .. " " .. alone .. " " .. #sent .. (b.opts.non_consuming and " passes" or "")) end
+  end
+end
+LUA
+jose=$(env -i PATH="$PATH" GRASSFIELD_CONFIG_HOME="$tmp" lua "$tmp/jose.lua" "$root")
+printf '{ "José", "SUPER + SHIFT + SPACE", "CTRL + ALT + J" },\n' >"$tmp/shortcuts.lua"
+moved=$(env -i PATH="$PATH" GRASSFIELD_CONFIG_HOME="$tmp" lua "$tmp/jose.lua" "$root")
+rm "$tmp/shortcuts.lua"
+
 on=$(env -i PATH="$PATH" lua "$tmp/run.lua" "$root" event)
 off=$(env -i PATH="$PATH" lua "$tmp/run.lua" "$root" none)
 echo "$on" | sed 's/^/    /'
@@ -102,6 +147,20 @@ desc="no shell key starts a process: the only qs ipc command of the bindings is 
 check bash -c '[[ $(grep -P "^bind\t" <<<"$1" | grep -c "qs ipc") == 1 ]] &&
   grep -P "^bind\tSUPER \+ CTRL \+ Q\tdsp.exec_cmd\t" <<<"$1" | grep -q "qs ipc -p .*security.qml.* call lock lock" &&
   grep -P "^bind\tSUPER \+ CTRL \+ Q\t" <<<"$1" | grep -q "omarchy-shell lock lock"' _ "$on"
+desc="José's key says when it goes down, and once when any of its keys is let go"
+check test "$jose" = "press SUPER + SHIFT + SPACE
+release SUPER + SHIFT + SPACE 0 1
+release SUPER + SHIFT + Super_L 0 1 passes
+release SUPER + SHIFT + Super_R 0 1 passes
+release SHIFT + Super_L 0 1 passes
+release SHIFT + Super_R 0 1 passes
+release SUPER + SHIFT + Shift_L 0 1 passes
+release SUPER + SHIFT + Shift_R 0 1 passes
+release SUPER + Shift_L 0 1 passes
+release SUPER + Shift_R 0 1 passes"
+desc="so do the keys the person gave it"
+check bash -c 'grep -qx "press CTRL + ALT + J" <<<"$1" && grep -qx "release CTRL + ALT + J 0 1" <<<"$1" && grep -qx "release CTRL + ALT + Control_L 0 1 passes" <<<"$1" &&
+  grep -qx "release CTRL + Alt_R 0 1 passes" <<<"$1" && ! grep -q "SPACE\|Super\|Shift" <<<"$1"' _ "$moved"
 desc="Overview (3 fingers up/down) and Apps (4-finger pinch in/out) follow the fingers: begin at 0, updates, an end that commits after a full swipe"
 check bash -c 'for g in "3 up	.*	gfgesture/1 overview-open begin 0	gfgesture/1 overview-open update 1	gfgesture/1 overview-open end 1 commit" \
     "3 down	.*	gfgesture/1 overview-close begin 0	gfgesture/1 overview-close update 0.6	gfgesture/1 overview-close end 0.6 commit" \
@@ -114,6 +173,8 @@ desc="a short slow gesture goes back, a cancelled one says cancel"
 check bash -c 'grep -qP "^short\tup\tgfgesture/1 overview-open end 0.05 back$" <<<"$1" && grep -qP "^cancel\tup\tgfgesture/1 overview-open cancel 0.05$" <<<"$1"' _ "$on"
 desc="progress is written as the shell parses it: 0, 1 or 0.xxxx"
 check grep -qx "format 0 0.1235 0.5 1 0 1" <<<"$on"
+desc="without the event dispatcher José's key only opens and folds"
+check bash -c 'grep -qP "^bind\tSUPER \+ SHIFT \+ SPACE\tdsp.exec_cmd\t.* call jose toggle$" <<<"$1" && ! grep -q "jose press\|jose release" <<<"$1"' _ "$off"
 desc="without the event dispatcher (an older Hyprland) every shell key and gesture uses qs ipc as before"
 check bash -c 'grep -qx "in_process false" <<<"$1" &&
   grep -qP "^bind\tSUPER \+ SPACE\tdsp.exec_cmd\t.*qs ipc -p .* call search toggle$" <<<"$1" &&

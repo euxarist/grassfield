@@ -237,9 +237,17 @@ Scope {
     // Pick Colour and Ruler (the toolbar's buttons, Search): the screen is frozen for them once what asked is gone, and CaptureFrozen
     // shows it. Nothing while the helper is busy: a recording or a countdown owns its state. Draw on Screen draws over the live
     // screen, a recording's too: it needs no helper.
+    // A mode of the toolbar opens the toolbar in it (José: "capture this window"); the person takes the picture.
     function startTool(name: string): void {
         if (SessionState.refuses("screen tool"))
             return;
+        const asked = Model.modeNamed(name);
+        if (asked !== "") {
+            show();
+            if (open && Model.available(asked, canRecord))
+                mode = asked;
+            return;
+        }
         if (name === "draw") {
             drawLoader.active = true;
             if (drawing !== null)
@@ -355,7 +363,7 @@ Scope {
         }
     }
 
-    // Search asks for a tool (CaptureState.toolWanted), as the toolbar's button does.
+    // Search or José asks for a tool (CaptureState.toolWanted), as the toolbar's button does.
     Connections {
         target: CaptureState
 

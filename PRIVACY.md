@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 30 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 31 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -31,11 +31,13 @@ there keeps no log of its own.
 - **Weather and World Clock**: the place, or your IP address when you gave no place, to wttr.in.
 - **Picture of the day**: Wikimedia Commons or NASA see which picture is asked for.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
-- **Ask, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
-  and your own account there. That program adds facts about your system and a number that identifies your installation. Grassfield keeps
-  neither the question nor the answer. Their own privacy rules apply.
-- **Ask, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
-  computer, the question goes through it: Search then names that program before you ask.
+- **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
+  and your own account there. The earlier questions of the same conversation go with them, with their answers, when they went to that same
+  company: José's panel says how many. A text you give him with a question goes only after he showed it to you whole. When you
+  tell him to do something, your sentence goes with the list of what he can do, and nothing of your computer. That program adds facts
+  about your system and a number that identifies your installation. Their own privacy rules apply.
+- **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
+  computer, the question goes through it: José then names that program before you ask.
 - **Agent Usage**: every fifteen minutes, Omarchy's own program asks each AI service you use what is left of your subscription. To do so it
   reads the sign-ins and keys these services' tools keep on your computer, and sends each to its own service.
 - **Agents**: what an agent you connect reads of your session goes to the company that runs its model.
@@ -59,6 +61,21 @@ there keeps no log of its own.
 
 Nothing in this list is sent to Grassfield. These files belong to your user account; Grassfield does not encrypt them itself.
 
+- **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
+- **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
+  shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
+  that Grassfield knows is in front.
+- **Ask José… in Files, Preview, Terminal and Memos**: gives him the file or the text you selected, and nothing leaves before you ask. A file is read
+  on this computer; its name and its place are given to no model. A text taken from Memos or Messages goes only to a model of this computer.
+- **The menus of the app in front**: when you tell José to do something he has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
+  They never go to a service on the internet, nor through another program. Nothing of them is kept.
+- **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
+- **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
+- **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you press Look Through My Things. They are read on this computer, at that moment. The passages that
+  hold the words of your question are shown, and go with it to the model of this computer, never to a service on the internet. Nothing of them is kept.
+- **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
+- **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
+  what it hears is written in its own rules.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never
   written: only the app, the phone's name and the time. Settings > Notifications sets a day, or nothing at all.
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always

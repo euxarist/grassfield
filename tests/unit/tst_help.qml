@@ -22,7 +22,7 @@ TestCase {
 
     function test_everyPageIsWhole() {
         const ids = guide.pages.map(p => p.id);
-        compare(ids.length, 12);
+        compare(ids.length, 13);
         compare(new Set(ids).size, ids.length);
         for (const page of guide.pages) {
             verify(page.title.length > 0, page.id);

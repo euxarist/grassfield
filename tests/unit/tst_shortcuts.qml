@@ -226,6 +226,7 @@ TestCase {
             power: ["shell.qml"],
             layouts: ["shell.qml"],
             search: ["shell.qml", "search/Search.qml"],
+            jose: ["jose/Jose.qml"],
             emoji: ["services/Emoji.qml"],
             page: ["services/ContinuePage.qml"],
             apps: ["shell.qml", "apps/AppsController.qml"],

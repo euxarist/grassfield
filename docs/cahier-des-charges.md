@@ -43,6 +43,12 @@
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-175)** : les codes à usage unique dans l'app Mots de passe, dans la rc22.
 - **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
 - **30 décembre 2026** : les mots de passe d'un appareil à l'autre, par un fichier KeePass que la personne choisit (§ 6.20, R-6.20.7, ADR-0120), demandés avec Q-174.
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-178)** : préparer l'IA à tous les niveaux du système avec les abonnements Claude et Codex de la personne, sans attendre les deux sociétés ; un refus désactive le service concerné.
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-179)** : l'IA du système s'appelle « José » (§ 6.15).
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-180)** : José entre en entier dans la 1.0, avec son panneau (§ 12, lot 14).
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-181)** : José vit dans la barre de menus (§ 6.1, § 6.15).
+- **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-182 à Q-186)** : la touche de José, et ce qui peut partir (§ 6.15, ADR-0123).
+- **Décision du propriétaire du 31 décembre 2026 (§ 13, Q-187)** : trois parties de José sont allumées sans avoir atteint leur seuil (§ 6.15).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -343,6 +349,7 @@ Pour chaque composant : ce qui est construit et conservé, puis ce qui change. L
 
 ### 6.1 Barre de menus globale
 *Conservé* : une barre sur chaque écran, menu de l'app active (pont DBusMenu et appmenu pour Qt, KDE et Chromium), éléments d'état, bande adaptée au fond d'écran, activités en cours.
+*Ajouté* : le nom de **José**, à droite avec les éléments d'état ; son panneau s'ouvre dessous (§ 6.15, Q-181).
 *Change* : la barre est **transparente par défaut** (décision Q-19) : le texte et les glyphes suivent le ton du fond d'écran sous la barre. Quand une bande est nécessaire, c'est la Brume (classe barre) qui remplace le verre : réglage « Afficher l'arrière-plan de la barre des menus », fond d'écran sur lequel aucun des deux tons de texte ne tient 4,5:1, fenêtre plein écran, Réduire la transparence (bande opaque), Augmenter le contraste. **Une règle pour tous les écrans** (décision Q-45) : dès qu'un écran a besoin de la bande (fond d'écran trop chargé, fenêtre plein écran), la barre de chaque écran l'affiche ; seul le réglage choisi pour un écran précis reste propre à cet écran. Le nom du bureau s'affiche à droite ; les glyphes d'état sont redessinés sur la grille Grassfield (R-4.9.2) ; un mode compact suit les densités. Le plateau des icônes d'état d'apps tierces reste à construire.
 
 ### 6.2 Dock
@@ -453,12 +460,14 @@ Fichiers est le gestionnaire de fichiers de la session. Regard montre un éléme
 
 ### 6.15 Demander, Dire et Agir (ADR-0094)
 Grassfield utilise les modèles et les agents que la personne a déjà : Ollama, Claude Code, Codex. Il n'en installe aucun et ne garde aucune clé. **Le modèle propose, seule la personne lance** (Q-81).
-- **Demander** : une ligne de la Recherche. Un texte part, un texte revient. Il n'est jamais lu comme une action.
-- **Dire** : la personne écrit ce qu'elle veut (« mode travail : sombre, Calme, Fichiers à gauche »). Le modèle choisit dans une liste fermée, Grassfield vérifie et affiche les actions, Retour les exécute, **Tout annuler** les défait. Ce qui ne s'annule pas est signalé avant Retour. Seulement avec un modèle de l'ordinateur, et seulement s'il propose la bonne action au moins 95 fois sur 100.
+- **José** est le nom de l'IA du système (Q-179), le même dans toutes les langues : « Demander à José », « Dire à José ». C'est un nom, pas un personnage : ni visage, ni phrase à la première personne. Une réponse parlée est prévue, éteinte d'origine (lot 14). Son nom est dans la barre de menus, et son panneau s'ouvre dessous, en Brume (Q-181) ; la ligne d'horizon y montre l'écoute, l'attente et la réponse prête, toujours avec un mot. José n'est pas un modèle : la ligne dit toujours lequel répond et où part le texte (« Sur cet ordinateur, avec qwen3.5:4b », « Envoyé à Anthropic, avec Claude »). Un agent de la personne (Agir) garde son propre nom.
+- **Ce qui peut partir** (Q-183, Q-184) : un texte ou un document va à Claude ou à Codex si la personne a activé le service, et après avoir été montré en entier. Ses messages, ses notifications et ses mémos restent sur l'ordinateur. Grassfield ne garde aucune clé d'API (Q-186).
+- **Demander** : une ligne de la Recherche, ou le panneau de José (Super+Maj+Espace, Q-182). Un texte part, un texte revient. Il n'est jamais lu comme une action. Une question peut en suivre une autre ; la conversation reste en mémoire.
+- **Dire** : la personne écrit ce qu'elle veut (« mode travail : sombre, Calme, Fichiers à gauche »). Le modèle choisit dans une liste fermée, Grassfield vérifie et affiche les actions, Retour les exécute, **Tout annuler** les défait. Ce qui ne s'annule pas est signalé avant Retour. Le seuil est de 95 bonnes actions sur 100. Le propriétaire a allumé trois parties qui ne l'ont pas atteint (Q-187) : Dire avec Claude ou Codex (jamais mesuré), les actions dans les apps Grassfield, et les menus de l'app active. La personne lit toujours la liste avant de lancer.
 - **Pourquoi** : « pourquoi ça rame ? ». Un diagnostic mesuré, qui marche sans modèle ; un modèle de l'ordinateur peut le mettre en mots.
 - **Un texte ou une zone de l'écran** : la personne le choisit, il est montré avant l'envoi. Jamais de lecture continue de l'écran, jamais d'écoute permanente.
 - **Garder** : une demande réussie devient une commande avec son raccourci, qui marche ensuite sans modèle. **Retrouver** : un fichier par son contenu, sa date et son type.
-- **Les menus de l'app active** se cherchent dans la Recherche. Dire peut en proposer un, avec un modèle de l'ordinateur seulement ; pas dans la 1.0, car aucun modèle n'a atteint le seuil (67 sur 100, il en faut 95 ; Q-82).
+- **Les menus de l'app active** se cherchent dans la Recherche. Dire peut en proposer un, avec un modèle de l'ordinateur seulement, joint par Ollama lui-même : les menus peuvent nommer des documents. Allumé par décision du propriétaire (Q-187) avec 67 bonnes réponses sur 100.
 - **Agir** : un agent lancé par la personne pilote Grassfield par une liste fermée de commandes (apparence, son, Calme, Éclairage nocturne, fenêtres).
 - Un modèle distant est **désactivé par défaut** et s'active service par service. La destination est écrite sur la ligne (« Sur cet ordinateur », « Envoyé à Anthropic ») et le texte est visible avant l'envoi.
 - Demander à Claude ou à Codex est fusionné **sans attendre la réponse de la revue juridique** (Q-140). La revue est fermée (Q-155) et les deux services restent (Q-157) ; la question est posée par écrit à chaque société, et un non retire le sien.
@@ -729,10 +738,11 @@ La 1.0 publique attend la fin du changement de direction, les dispositions et ou
 | 11 | Présentation (R-6.14.10) | `compositor/`, `shell/capture/`, `apps/screenshot/` |
 | 12 | Clavier (R-6.14.11, R-6.14.12 ; revue R12) | `apps/settings/`, `config/hypr/`, `shell/` |
 | 13 | Demander, Dire et Agir (§ 6.15, ADR-0094), une pull request par tranche (26) :<br>• 1. Demander avec Ollama ;<br>• 2. Dire, voir, annuler ;<br>• 3. Pourquoi ;<br>• 4. un texte ou une zone de l'écran ;<br>• 5. garder et retrouver ;<br>• 6. les menus des apps ;<br>• 7. les agents, avec accord ;<br>• 8. Demander avec Claude Code puis Codex, sans attendre l'avis juridique (Q-140).<br>Revue de sécurité (R12) pour les tranches marquées dans l'ADR. Une tranche qui rate son seuil ou sa revue est retirée, la 1.0 n'attend pas (Q-82) | `shell/search/`, `shell/platform/`, `packaging/bin/`, `apps/settings/`, `docs/specs/security.md` |
+| 14 | José (§ 6.15, Q-178 à Q-187, ADR-0123), une pull request par étape de `docs/release/jose-plan.md` : le socle, le panneau, le texte sélectionné et la voix, les apps, les actions, les déclencheurs, la réponse à voix haute, les affaires de la personne. Un ADR et la revue R12 avant le code de chaque étape qui envoie ou lit quelque chose de nouveau. Une étape qui rate est laissée de côté (Q-82), sauf les trois de Q-187 | `shell/`, `apps/`, `packaging/bin/`, `docs/specs/` |
 
-D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
+D1b n'attend pas les lots 8 à 14 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
 
-**Après les lots : la preuve.** Les lots 0 à 13 sont dans `main` depuis la rc16. Jusqu'à la 1.0, aucune fonctionnalité nouvelle (Q-163) : on corrige, on mesure, on teste, on documente ou on retire. L'ordre du travail et ce qui prouve chaque étape sont dans `docs/release/1.0-plan.md`.
+**Après les lots : la preuve.** Les lots 0 à 13 sont dans `main` depuis la rc16 ; le lot 14, José, est à faire (Q-180). Hors de ce lot, aucune fonctionnalité nouvelle jusqu'à la 1.0 (Q-163) : on corrige, on mesure, on teste, on documente ou on retire. L'ordre du travail et ce qui prouve chaque étape sont dans `docs/release/1.0-plan.md`.
 
 ---
 
@@ -915,6 +925,16 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
 | Q-174 | 30 déc. | Les neuf idées, et quand | **Toutes, dans une seule candidate**, avec le capot (Q-170), l'app Téléphone (Q-171) et la vitesse de charge (Q-173) : profils ; fenêtres par groupes de travail ; widgets avec lesquels on agit ; clavier et souris partagés ; mots de passe ; fichiers entre appareils ; écran externe sans fil ; téléphone comme caméra et scanner ; point du jour. Décision du propriétaire, septième exception à Q-163. La rc21 n'est pas étiquetée avant qu'ils y soient. Une partie que le matériel ou un tiers empêche est dite dans les notes, jamais annoncée comme faite (`docs/release/1.0-plan.md`, § 5). |
 | Q-175 | 30 déc. | Les codes à usage unique | **Dans l'app Mots de passe, dans la rc22** : elle donne aussi les codes à six chiffres que les sites demandent après le mot de passe. Demande du propriétaire, huitième exception à Q-163. Les règles s'ajoutent au § 6.20 avec le code. |
+| Q-178 | 30 déc. | L'IA à tous les niveaux du système, avec les abonnements Claude et Codex de la personne | **On la prépare sans attendre la réponse d'Anthropic ni celle d'OpenAI**, sous réserve : un refus **désactive** le service concerné, et rien d'autre. Il faut donc que chaque service s'éteigne d'un seul endroit, et que tout le reste marche sans lui. Prolonge Q-140 et Q-157. Après la 1.0, comme toute nouveauté (Q-163) : `docs/release/1.0-plan.md`, § 5. |
+| Q-179 | 30 déc. | Le nom de l'IA du système | **« José »**, dans toutes les langues. Demande du propriétaire. Demander et Dire restent les verbes ; la forme ne change pas (§ 6.15) : un nom, sans visage ni personnage. Le modèle qui répond et la destination restent écrits. Sans recherche d'antériorité, comme les autres noms (Q-156). |
+| Q-180 | 30 déc. | José : avant ou après la 1.0 ? | **Tout avant la 1.0** : son panneau et ses fonctions, `docs/release/jose-plan.md`. C'est le lot 14 (§ 12), onzième exception à Q-163, et la plus grande. Remplace « après la 1.0 » dans Q-178. Une étape qui rate son seuil ou sa relecture de sécurité est laissée de côté et ne retient pas la 1.0, comme pour le lot 13 (Q-82). |
+| Q-181 | 30 déc. | Où vit José ? | **Dans la barre de menus** : son nom, et son panneau dessous. Idée du propriétaire, à la place d'un panneau au-dessus du Dock. Réduit, il ne reste que son nom et la ligne d'horizon (`docs/release/jose-plan.md`, § 2). |
+| Q-182 | 30 déc. | Quelle touche ouvre José ? | **Super+Maj+Espace**, à côté de celle de la Recherche. Un appui ouvre le panneau, la maintenir ouvre le micro (ADR-0123 D-5). |
+| Q-183 | 30 déc. | Un texte ou un document peut-il partir à Claude ou à Codex ? | **Oui**, si le service est activé et après avoir été montré en entier (ADR-0123 D-2). |
+| Q-184 | 30 déc. | Et les messages, les notifications, les mémos ? | **Non** : un modèle de l'ordinateur seulement, et seulement par Ollama lui-même (ADR-0123 D-2, D-11). |
+| Q-185 | 30 déc. | Demander au modèle de l'ordinateur de répondre brièvement ? | **Oui** (IA-07) : il reçoit le texte tapé et une consigne fixe (ADR-0123 D-12). |
+| Q-186 | 30 déc. | Une clé d'API dans Grassfield ? | **Non**, tant qu'Anthropic n'a pas répondu (ADR-0123 D-2). |
+| Q-187 | 31 déc. | Allumer ce que José fait sans avoir atteint 95 sur 100 ? | **Oui**, les trois parties : Dire avec Claude ou Codex (jamais mesuré), les actions dans les apps Grassfield (95 et 96 sur 100, puis 32 sur 40), une commande des menus de l'app active (67 sur 100). Demande du propriétaire, exception à Q-82 pour le seuil seulement : la revue R12 reste due avant la fusion. Rien ne se lance sans que la personne ait lu la liste (Q-81), et les menus ne vont jamais à un service. |
 
 Toutes les questions de direction sont tranchées.
 

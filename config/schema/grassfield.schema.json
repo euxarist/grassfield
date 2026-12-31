@@ -1531,6 +1531,11 @@
           "description": "Show the System Stats item in the menu bar: the processor's recent load as a small graph with its figure; a click opens its popover (processor, graphics, memory, network, disks and the busiest processes). Optional (it gives way when the bar is crowded). Nothing is read while it is off. Default false.",
           "default": false
         },
+        "showJose": {
+          "type": "boolean",
+          "description": "Show José's name in the menu bar: a click opens his panel, and while it is folded the name says that an answer is awaited or ready (Q-181, ADR-0123). His key and Search work without it. Default true.",
+          "default": true
+        },
         "showWorldClock": {
           "type": "boolean",
           "description": "Show the World Clock item in the menu bar: a globe whose popover gives the time, the day, the daylight and the weather (wttr.in, asked only while the popover is open) of your own city and of the cities in menubar.worldClockZones. Optional (it gives way when the bar is crowded). Default false; Search's World Clock turns it on.",
@@ -2235,6 +2240,40 @@
               "type": "boolean",
               "default": false,
               "description": "Search offers a row that sends the typed question to OpenAI, through the Codex installed on this computer (Settings > Search > Ask). Off: that program is never run."
+            }
+          }
+        }
+      }
+    },
+    "jose": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "José, the system's AI (ADR-0123, docs/specs/jose.md).",
+      "properties": {
+        "readAloud": {
+          "type": "boolean",
+          "default": false,
+          "description": "José's answers are read aloud once they are whole, by the voices of this computer (speech-dispatcher; Settings > Search > José)."
+        },
+        "looksIn": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What José may look through when the person asks him to, for a model of this computer only (ADR-0123 D-11, docs/specs/jose.md section 9).",
+          "properties": {
+            "memos": {
+              "type": "boolean",
+              "default": false,
+              "description": "The memos of Grassfield Memos."
+            },
+            "messages": {
+              "type": "boolean",
+              "default": false,
+              "description": "The messages of the phones that Connect gives."
+            },
+            "notifications": {
+              "type": "boolean",
+              "default": false,
+              "description": "The notifications that are in the Feed."
             }
           }
         }

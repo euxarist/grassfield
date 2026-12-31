@@ -140,6 +140,10 @@ Grassfield has since ADR-0034. Corrected with this ADR.
   dictation on macOS.
 - The key runs `voxtype record toggle` only when the setting is on and `voxtype` exists; Omarchy's push-to-talk on plain F9 is
   not bound (plain function keys stay the apps').
+- Amended on 2026-12-30 (IA-02, `docs/testing/ai-fluidity-audit-2026-12-30.md`): the tool is the one chosen in Omarchy (4.5 and
+  later), Superwhisper or Hex as well as Voxtype, when its program is installed. The model, the language and the removal stay
+  Voxtype's. Nothing says that the speech is local for another tool. Omarchy's `o.universal_paste` is defined in this session,
+  as Super+V, because Hex's words are written with it.
 
 ### OC-6 Fingerprint & Security Key (priority 2)
 - A Settings pane "Fingerprint & Security Key" after Lock Screen. Fingerprint: shown when `omarchy-hw-fingerprint` finds a

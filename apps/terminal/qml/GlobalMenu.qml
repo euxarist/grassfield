@@ -50,6 +50,8 @@ Platform.MenuBar {
         Action { action: "select-all" }
         Action { action: "select-output" }
         Platform.MenuSeparator {}
+        Action { action: "ask-jose" }
+        Platform.MenuSeparator {}
         Action { action: "find" }
         Action { action: "find-next" }
         Action { action: "find-previous" }

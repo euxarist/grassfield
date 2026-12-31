@@ -416,6 +416,8 @@ package_grassfield-desktop() {
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
     'hyprsunset: Night Light (grassfield-nightshift)'
     'orca: the screen reader (Settings > Accessibility)'
+    'speech-dispatcher: the answers of José read aloud (Settings > Search), with a voice such as espeak-ng'
+    'espeak-ng: a voice for speech-dispatcher, in French, in English and in many other languages'
     'squeekboard: the keyboard on the screen (Settings > Accessibility > Keyboard)'
     'dnsmasq: sharing the connection by Wi-Fi (Settings > Sharing)'
     'iio-sensor-proxy: a picture that turns with the computer (Settings > Displays)'

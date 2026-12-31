@@ -7,6 +7,7 @@
 #include "appscope.h"
 #include "printdocument.h"
 #include "runmode.h"
+#include "shellcall.h"
 #include "chromecaps.h"
 #include "autoappearance.h"
 #include "clockhours.h"
@@ -1439,6 +1440,19 @@ void PreviewApp::showInFiles(int index)
     const QString path = actionPath(index);
     if (!path.isEmpty() && !grassfield::apps::runmode::dev() && !openItem(index, QStringLiteral("show")))
         emit actionFailed(QStringLiteral("open"), QFileInfo(path).fileName());
+}
+
+bool PreviewApp::joseReads(int index) const
+{
+    return grassfield::apps::joseReads(actionPath(index));
+}
+
+void PreviewApp::askJose(int index, const QString &selected) const
+{
+    if (selected.isEmpty())
+        grassfield::apps::askJoseAbout(actionPath(index));
+    else
+        grassfield::apps::askJoseOf(selected);
 }
 
 bool PreviewApp::localSendAvailable() const

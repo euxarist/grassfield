@@ -426,7 +426,7 @@ TestCase {
         compare(page("default-apps").parent, "general", "Default Apps is a sub-pane of General");
         // Both searches take the list from there.
         verify(source("apps/settings/qml/Main.qml").indexOf("SearchIndex.pages()") >= 0);
-        verify(source("shell/search/Search.qml").indexOf("SearchIndex.pages()") >= 0);
+        verify(source("shell/search/StepWords.qml").indexOf("SearchIndex.pages()") >= 0);
     }
 
     function test_showItemsOnDesktop() {

@@ -1,7 +1,7 @@
 # Text commands: summarize, improve, translate, explain
 
 ADR-0094 D-12 and D-13 (slices 4.1 to 4.3 and 5.3, built): `shell/search/TextCommands.js`, `TextCommands.qml`, `copied-text.sh`; `About.qml` for sections 5 and 6;
-`Passages.js`, `FileAbout.qml` and `apps/portal/src/documenttext.cpp` for section 7. They need the local model of Ask
+`Passages.js`, `FileText.qml` (the reader and the passages, which José uses too: `docs/specs/jose.md` section 7), `FileAbout.qml` and `apps/portal/src/documenttext.cpp` for section 7. They need the local model of Ask
 (`docs/specs/command-palette.md` A2) and go with it: no model, or Ask turned off in Settings › Search, and they are not offered.
 
 ## 1. Two ways in
@@ -38,7 +38,7 @@ the person's.
 
 **Room.** Ollama gives a model 4,096 tokens unless it is asked, and cuts the start of a longer request without a word (checked with Ollama
 0.40.25). So:
-- a text command asks for the room its text and its answer need (`Texts.room`: 4,096 to 32,768 tokens; more memory for a long text);
+- a text command asks for the room its text and its answer need (`Texts.room`: 4,096 to 32,768 tokens; more memory for a long text); the next question keeps that room while the model is loaded with it, and only once the model answered with it;
 - every request, Ask's included, forbids the cut (`truncate: false`, `shift: false`): too long is then an error, said as "This is too long
   for this model", and an answer that runs out of room stops and says that it is only the start.
 

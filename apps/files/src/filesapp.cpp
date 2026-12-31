@@ -1,4 +1,5 @@
 #include "filesapp.h"
+#include "shellcall.h"
 #include "actionjob.h"
 #include "applicationslogic.h"
 #include "archivefolder.h"
@@ -3228,6 +3229,17 @@ void FilesApp::useAsWallpaper(const QUrl &url) const
 {
     if (isPicture(url))
         askShell(FileLogic::useAsWallpaperCall(grassfield::apps::runmode::shellIpcArgs(), QDir::cleanPath(url.toLocalFile())));
+}
+
+bool FilesApp::joseReads(const QUrl &url) const
+{
+    return url.isLocalFile() && grassfield::apps::joseReads(url.fileName());
+}
+
+void FilesApp::askJose(const QUrl &url) const
+{
+    if (joseReads(url))
+        grassfield::apps::askJoseAbout(QDir::cleanPath(url.toLocalFile()));
 }
 
 void FilesApp::readUsedBy(const QUrl &url)

@@ -138,7 +138,8 @@ TestCase {
     // Every name and value of the instructions and of the schema is one Steps.js takes, and none is missing.
     function test_theListIsTheClosedList() {
         const known = Object.keys(Say.VALUES).concat(["open"]).sort();
-        compare(known, Object.keys(Steps.ACTIONS).sort());
+        const inApps = Object.keys(Say.APP_VALUES).concat(["memo"]);
+        compare(known.concat(inApps).sort(), Object.keys(Steps.ACTIONS).sort());
         for (const action of Object.keys(Say.VALUES)) {
             verify(Say.INSTRUCTIONS.indexOf("\n- " + action) >= 0, action);
             for (const value of Say.VALUES[action]) {
@@ -150,6 +151,108 @@ TestCase {
         for (const never of ["shutdown", "restart", "lock", "trash", "wifi on", "delete", "send", "run"])
             verify(!new RegExp("\n- " + never).test(Say.INSTRUCTIONS), never);
         compare(Say.schema().properties.actions.items.anyOf.map(o => o.properties.action.const).sort(), known);
+    }
+
+    // The longer request (docs/specs/say.md section 6) is the first one with the actions in Grassfield's apps in their places, and only a model that passed with it gets it.
+    function test_theActionsInTheApps() {
+        const long = Say.APP_INSTRUCTIONS;
+        for (const part of [Say.APP_ACTIONS, Say.APP_RULES, Say.APP_EXAMPLES])
+            compare(long.split(part).length, 2);
+        compare(long.replace(Say.APP_ACTIONS, "").replace(Say.APP_RULES, "").replace(Say.APP_EXAMPLES, ""), Say.INSTRUCTIONS);
+        for (const action of Object.keys(Say.APP_VALUES)) {
+            compare(Say.APP_VALUES[action], Steps.ACTIONS[action].values);
+            verify(long.indexOf("\n- " + action + ", ") >= 0);
+            verify(Say.APP_VALUES[action].every(v => long.indexOf(v) >= 0));
+        }
+        const b = JSON.parse(Say.body("some-model", "note: milk", true));
+        compare(b.system, long);
+        compare(b.format.properties.actions.items.anyOf.map(o => o.properties.action.const).sort(), Object.keys(Steps.ACTIONS).sort());
+        verify(Say.serviceText("note: milk", true).startsWith(long));
+        for (const other of ["", "some-model", "me/qwen3.5:4b"])
+            verify(!Say.appsOffered(other), other);
+        verify(Say.APPS_OFFERED.every(m => Say.passed(m) || Say.serviceOffered(m)));
+    }
+
+    // The longer request goes with a sentence that may be about a folder, a memo or a capture; the first one with what clearly speaks of the older actions alone.
+    function test_forApps_data() {
+        const d = (text, apps) => ({tag: text, text: text, apps: apps});
+        return [d("mode sombre et ouvre Firefox", false), d("Files on the left half", false), d("volume 30", false), d("couper le son", false), d("dark mode, and note: buy milk", true), d("montre mes Téléchargements", true),
+            d("la pipette", true), d("something no one foresaw", true), d("rappelle le numéro de Léa quelque part", true)];
+    }
+
+    function test_forApps(data) {
+        compare(Say.forApps(data.text), data.apps);
+    }
+
+    function test_likely() {
+        for (const text of ["mode sombre", "Files on the left", "note: buy milk", "montre mes Téléchargements", "écris une note : le code est 4512"])
+            verify(Say.likely(text), text);
+        for (const text of ["Explique-moi la photosynthèse", "write me a poem about the sea", "écris un mail à mon propriétaire", "et en anglais"])
+            verify(!Say.likely(text), text);
+    }
+
+    function test_readInTheApps_data() {
+        const text = "Note: the  code is 4512, and show my Downloads";
+        return [
+            {tag: "both", actions: [{action: "memo", value: "the code is 4512"}, {action: "folder", value: "downloads"}], text: text, steps: ["memo the code is 4512", "folder downloads"]},
+            {tag: "words the person did not say", actions: [{action: "memo", value: "the code is 4513"}], text: text, steps: null},
+            {tag: "an empty memo", actions: [{action: "memo", value: " "}], text: text, steps: null},
+            {tag: "a memo that is no text", actions: [{action: "memo", value: 4512}], text: text, steps: null},
+            {tag: "a folder it has not", actions: [{action: "folder", value: "taxes"}], text: text, steps: null},
+            {tag: "a tool", actions: [{action: "capture", value: "window"}], text: "a picture of this window", steps: ["capture window"]},
+            {tag: "the word start in a memo stays", actions: [{action: "memo", value: "start"}], text: "note start", steps: ["memo start"]},
+            {tag: "not in the request, not in the answer", actions: [{action: "folder", value: "downloads"}], text: undefined, steps: null}
+        ];
+    }
+
+    function test_readInTheApps(data) {
+        const said = Say.read(answer(data.actions), data.text);
+        compare(said.bad !== undefined, data.steps === null);
+        if (data.steps !== null) {
+            const steps = Say.steps(said.actions, ctx()).map(i => i.step);
+            compare(steps.map(s => s.action + " " + s.value), data.steps);
+            verify(steps.every(s => Steps.valid(s) && !Steps.undoable(s)));
+        }
+    }
+
+    // The nearest of the eight folders is not the one the person named.
+    function test_aFolderIsNamed_data() {
+        const d = (text, folder, shown) => ({tag: text, text: text, folder: folder, shown: shown});
+        return [d("open the Recipes folder", "documents", false), d("le dossier Impôts", "home", false), d("affiche mes téléchargements", "downloads", true), d("open the bin", "trash", true),
+            d("le BUREAU stp", "desktop", true), d("mon dossier perso", "home", true), d("robin's folder", "trash", false), d("mes vidéos", "videos", true)];
+    }
+
+    function test_aFolderIsNamed(data) {
+        const said = Say.read(answer([{action: "folder", value: data.folder}, {action: "mute", value: "on"}]), data.text);
+        compare(said.bad, undefined);
+        compare(said.actions !== undefined, data.shown, "all of it, or nothing");
+    }
+
+    // What begins with "note:" is kept, whatever the model makes of the words after it.
+    function test_noted_data() {
+        const d = (text, words) => ({tag: text, text: text, words: words});
+        return [d("Note: open the shutters", "open the shutters"), d("note : fermer le volet", "fermer le volet"), d("retiens ça : casier 4", "casier 4"), d("Mémo : 12 œufs", "12 œufs"),
+            d("note the volume", ""), d("open a note: dark mode", ""), d("note:", ""), d("notebook: dark", "")];
+    }
+
+    function test_noted(data) {
+        compare(Say.noted(data.text), data.words);
+        const other = [{action: "appearance", value: "dark"}];
+        const kept = [{action: "memo", value: data.words}];
+        compare(Say.read(answer(other), data.text).actions, data.words === "" ? other : kept);
+        compare(Say.read("{\"possible\": false, \"actions\": []}", data.text), data.words === "" ? {no: true} : {actions: kept});
+        compare(Say.read(answer(other), undefined).actions, other, "only where memos are offered");
+    }
+
+    // "Open my pictures" that comes back as an app no one has: the folder, where the request was the longer one.
+    function test_aFolderReadAsAnApp() {
+        const open = word => [{action: "open", value: word, app: ""}];
+        compare(Say.steps(open("pictures"), Object.assign(ctx(), {inApps: true}))[0].step, {action: "folder", value: "pictures"});
+        for (const [word, folder] of [["mes images", "pictures"], ["Téléchargements", "downloads"], ["le dossier vidéos", "videos"], ["my Documents folder", "documents"]])
+            compare(Say.steps(open(word), Object.assign(ctx(), {inApps: true}))[0].step, {action: "folder", value: folder});
+        verify(Say.steps(open("photos of Ana"), Object.assign(ctx(), {inApps: true}))[0].step === undefined);
+        verify(Say.steps(open("pictures"), ctx())[0].step === undefined);
+        verify(Say.steps(open("taxes"), Object.assign(ctx(), {inApps: true}))[0].step === undefined);
     }
 
     function test_asked_data() {
@@ -176,11 +279,12 @@ TestCase {
         verify(Say.PASSED.every(m => Say.passed(m)));
     }
 
-    // Over menus, a measure of its own (docs/specs/say.md section 5): one that passed there passed the closed list too.
-    function test_menusPassed() {
-        for (const other of ["", "qwen3.5", "me/qwen3.5:4b", "llama3.2:3b"])
-            verify(!Say.menusPassed(other), other);
-        verify(Say.MENUS_PASSED.every(m => Say.menusPassed(m) && Say.passed(m)));
+    // Over menus (docs/specs/say.md section 5): never a service, and only one that passed with the closed list.
+    function test_menusOffered() {
+        for (const other of ["", "qwen3.5", "me/qwen3.5:4b", "llama3.2:3b", "claude", "codex"])
+            verify(!Say.menusOffered(other), other);
+        verify(Say.menusOffered("qwen3.5:4b"));
+        verify(Say.MENUS_OFFERED.every(m => Say.menusOffered(m) && Say.passed(m)));
     }
 
     function test_sentence() {
@@ -262,6 +366,16 @@ TestCase {
         compare([fresh.sentences.length, fresh.sentences.filter(s => s.lang === "fr").length], [40, 20]);
         checkSentences(f);
         checkSentences(fresh);
+        const apps = load("apps"), practice = load("apps-practice");
+        compare([apps.sentences.length, apps.pass, apps.sentences.filter(s => s.lang === "fr").length], [100, 95, 50]);
+        verify(apps.sentences.filter(s => s.steps.length === 0).length >= 16, "enough to refuse");
+        checkSentences(apps);
+        checkSentences(practice);
+        for (const p of practice.sentences)
+            verify(!apps.sentences.some(s => s.say.toLowerCase() === p.say.toLowerCase()), p.say);
+        for (const s of apps.sentences.concat(practice.sentences))
+            for (const m of s.steps.filter(t => t.startsWith("memo ")))
+                verify(Say._said(m.slice(5), s.say), s.say);
     }
 
     // The sentences over menus: each command they accept is in the menus, in both languages, and one in ten or more asks for something no command does.
@@ -291,7 +405,7 @@ TestCase {
         for (const s of f.sentences) {
             compare(Say.sentence(s.say), s.say);
             for (const text of s.steps) {
-                const [action, value, app] = text.split(" ");
+                const [action, value, app] = text.startsWith("memo ") ? ["memo", text.slice(5)] : text.split(" ");
                 const step = {action: action, value: action === "volume" ? ({up: 60, down: 40}[value] ?? Number(value)) : value};
                 if (app !== undefined)
                     Object.assign(step, app === "-" ? {window: "a1"} : {app: app});
@@ -302,6 +416,19 @@ TestCase {
         }
         // No sentence is one of the examples the model is given.
         for (const s of f.sentences)
-            verify(Say.INSTRUCTIONS.toLowerCase().indexOf("\n" + s.say.toLowerCase() + " ->") < 0, s.say);
+            verify(Say.APP_INSTRUCTIONS.toLowerCase().indexOf("\n" + s.say.toLowerCase() + " ->") < 0, s.say);
+    }
+
+    // A service gets the same instructions as one text, and its answer is read as any other (ADR-0123 D-8).
+    function test_aService(): void {
+        verify(Say.serviceOffered("claude") && Say.serviceOffered("codex"), "open by the owner's decision (Q-187)");
+        verify(!Say.serviceOffered("") && !Say.passed("claude"), "which is not a measure");
+        const text = Say.serviceText("dark mode");
+        verify(text.startsWith(Say.INSTRUCTIONS));
+        verify(text.endsWith("The request: dark mode"));
+        const answer = '{"possible": true, "actions": [{"action": "appearance", "value": "dark"}]}';
+        compare(Say.unfenced("```json\n" + answer + "\n```"), answer);
+        compare(Say.unfenced(answer), answer);
+        compare(Say.unfenced("Here: ```" + answer + "```"), "Here: ```" + answer + "```", "words around it are no answer of the form");
     }
 }

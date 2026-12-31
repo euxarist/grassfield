@@ -379,6 +379,21 @@ TestCase {
         compare(win.session.matchCount, 0);
     }
 
+    // Ask José… (docs/specs/jose.md section 7): about the selection, else about what the last command said.
+    function test_askJose() {
+        const win = window(), m = manager, session = win.session;
+        verify(win.can("ask-jose"));
+        m.act(win, "ask-jose", false);
+        compare(session.log.filter(l => l === "select-output").length, 1, "the output is selected, so that the person sees what goes");
+        compare(m.backend.log.filter(l => l === "ask José").length, 1);
+        session.hasSelection = true;
+        m.act(win, "ask-jose", false);
+        compare(session.log.filter(l => l === "select-output").length, 1, "a selection stays what it is");
+        session.hasSelection = false;
+        session.marked = false;
+        verify(!win.can("ask-jose"), "nothing to ask about");
+    }
+
     function test_palette() {
         const win = window(), m = manager, palette = win.commands;
         m.act(win, "command-palette", false);

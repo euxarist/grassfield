@@ -61,29 +61,18 @@ Scope {
 
     // What a step does, in the words of its row.
     function describe(step: var): string {
-        const app = step.action === "open" ? step.value : step.app;
-        const name = step.action === "settings" ? root.pages.find(p => p.id === step.value)?.title ?? step.value : app !== undefined ? Apps.displayName(Apps.lookup(app)) || app : "";
-        return Builtin.stepTitle(root.words, step, name);
+        return StepWords.describe(step);
     }
-
-    // The Settings pages Search lists: [{id, title}].
-    property var pages: []
 
     // Search's own records of the apps (names in the shell's language).
     property var apps: []
-
-    readonly property var places: ({
-            "left": qsTr("Left"), "right": qsTr("Right"), "top": qsTr("Top"), "bottom": qsTr("Bottom"),
-            "top-left": qsTr("Top Left"), "top-right": qsTr("Top Right"), "bottom-left": qsTr("Bottom Left"), "bottom-right": qsTr("Bottom Right"),
-            "fill": qsTr("Fill"), "center": qsTr("Centre"), "previous": qsTr("Return to Previous Size")
-        })
 
     function typedWindow(query: string): var {
         // One word names no window and what to do with it.
         if (query.indexOf(" ") < 0)
             return null;
         const open = Steps.openApps();
-        const places = Object.assign({}, Steps.available("place") ? root.places : {});
+        const places = Object.assign({}, Steps.available("place") ? StepWords.places : {});
         delete places.previous;
         const ask = StepsJs.windowAsked(query, {
             places: places,
@@ -134,15 +123,16 @@ Scope {
             fn(top);
     }
 
-    readonly property var words: ({
+    // StepWords holds those of the closed list: José says them too.
+    readonly property var words: Object.assign({
             subtitleSystem: qsTr("System command"),
             subtitleWindow: qsTr("Window"),
             undo: qsTr("Undo"), undoAll: qsTr("Undo All"), undoWords: [qsTr("undo"), qsTr("put back")],
             appearance: qsTr("Toggle Appearance"), appearanceWords: [qsTr("appearance"), qsTr("theme")],
             appearanceDark: qsTr("Dark"), appearanceLight: qsTr("Light"),
-            darkAppearance: qsTr("Dark Appearance"), darkWords: [qsTr("dark mode"), qsTr("dark")],
-            lightAppearance: qsTr("Light Appearance"), lightWords: [qsTr("light mode"), qsTr("light")],
-            autoAppearance: qsTr("Automatic Appearance"), autoWords: [qsTr("appearance"), qsTr("theme")],
+            darkWords: [qsTr("dark mode"), qsTr("dark")],
+            lightWords: [qsTr("light mode"), qsTr("light")],
+            autoWords: [qsTr("appearance"), qsTr("theme")],
             trashEmpty: qsTr("Empty Trash"), trashEmptyWords: [qsTr("empty the trash"), qsTr("delete everything")],
             saver: qsTr("Start Screen Saver"), saverWords: [qsTr("screensaver")],
             trashOpen: qsTr("Open Trash"), trashOpenWords: [qsTr("trash"), qsTr("bin")],
@@ -153,13 +143,12 @@ Scope {
             shortcuts: qsTr("Keyboard Shortcuts"), shortcutsWords: [qsTr("shortcuts"), qsTr("keys")],
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
-            volumeSetFmt: qsTr("Set Volume to %1%"),
-            mute: qsTr("Mute"), unmute: qsTr("Unmute"), muteWords: [qsTr("silence"), qsTr("sound")],
+            muteWords: [qsTr("silence"), qsTr("sound")],
             stateMuted: qsTr("Muted"), stateNotMuted: qsTr("Sound on"),
-            play: qsTr("Play"), pause: qsTr("Pause"), playWords: [qsTr("music"), qsTr("media")],
+            playWords: [qsTr("music"), qsTr("media")],
             statePlaying: qsTr("Playing"), statePaused: qsTr("Paused"),
-            nextTrack: qsTr("Next Track"), nextTrackWords: [qsTr("skip"), qsTr("next song")],
-            previousTrack: qsTr("Previous Track"), previousTrackWords: [qsTr("previous song"), qsTr("back")],
+            nextTrackWords: [qsTr("skip"), qsTr("next song")],
+            previousTrackWords: [qsTr("previous song"), qsTr("back")],
             subtitleCapture: qsTr("Capture"),
             pickColor: qsTr("Pick Colour"), pickColorWords: [qsTr("colour picker"), qsTr("eyedropper"), qsTr("hexadecimal")],
             ruler: qsTr("Ruler"), rulerWords: [qsTr("measure"), qsTr("distance"), qsTr("pixels")],
@@ -167,21 +156,12 @@ Scope {
             findPointer: qsTr("Find Pointer"), findPointerWords: [qsTr("cursor"), qsTr("mouse")],
             clicksTurnOn: qsTr("Turn Show Clicks On"), clicksTurnOff: qsTr("Turn Show Clicks Off"), clicksWords: [qsTr("pointer"), qsTr("presentation")],
             tileWord: qsTr("window"),
-            tileFmt: qsTr("Move Window: %1"),
-            arrangeFmt: qsTr("Arrange Windows: %1"),
-            places: root.places,
-            layouts: {
-                "left-right": qsTr("Left & Right"), "right-left": qsTr("Right & Left"), "top-bottom": qsTr("Top & Bottom"), "bottom-top": qsTr("Bottom & Top"),
-                "quarters": qsTr("Quarters"), "left-quarters": qsTr("Left & Quarters"), "right-quarters": qsTr("Right & Quarters"),
-                "top-quarters": qsTr("Top & Quarters"), "bottom-quarters": qsTr("Bottom & Quarters")
-            },
             activeLayout: qsTr("Active Layout"),
             nextLayout: qsTr("Next Layout"), editLayouts: qsTr("Edit Layouts…"), layoutWords: [qsTr("layouts"), qsTr("zones"), qsTr("tiling")],
             nextDisplay: qsTr("Move Window to Next Display"), previousDisplay: qsTr("Move Window to Previous Display"),
             displayWords: [qsTr("monitor"), qsTr("screen")],
-            openFmt: qsTr("Open %1", "an app's name"), settingsFmt: qsTr("Open Settings: %1", "a Settings page's name"), keep: qsTr("Keep as a Command…"), keepWords: [qsTr("keep"), qsTr("new command")],
-            tileNamedFmt: qsTr("Move %1: %2", "an app's name, then a place on the screen"), minimizeNamedFmt: qsTr("Minimize %1", "an app's name"),
-            minimize: qsTr("Minimize Window"), minimizeWords: [qsTr("minimize"), qsTr("hide")],
+            keep: qsTr("Keep as a Command…"), keepWords: [qsTr("keep"), qsTr("new command")],
+            minimizeWords: [qsTr("minimize"), qsTr("hide")],
             keepOn: qsTr("Keep Window on Top"), keepOff: qsTr("Stop Keeping Window on Top"), keepOnWords: [qsTr("keep on top"), qsTr("above the others")],
             miniature: qsTr("Open Live Miniature"), closeMiniatures: qsTr("Close Live Miniatures"), miniatureWords: [qsTr("miniature"), qsTr("floating picture")],
             setFmt: qsTr("Mise en Place: %1"), saveSet: qsTr("Save Mise en Place…"), manageSets: qsTr("Mise en Place…"), setWords: [qsTr("set of apps"), qsTr("workspace")],
@@ -194,8 +174,6 @@ Scope {
             airplaneTurnOn: qsTr("Turn Airplane Mode On"), airplaneTurnOff: qsTr("Turn Airplane Mode Off"), airplaneWords: [qsTr("flight mode"), qsTr("radios")],
             // The lexicon's name (R-4.8.5; Q-42: Calm, the one mode); "quiet" and "do not disturb" stay keywords, so a habit
             // still finds the toggle.
-            calmTurnOn: qsTr("Turn Calm On"), calmTurnOff: qsTr("Turn Calm Off"),
-            calmHour: qsTr("Calm for 1 Hour"), calmTomorrow: qsTr("Calm Until Tomorrow"),
             calmName: qsTr("calm"), calmWords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("focus"), qsTr("silence"), qsTr("notifications")],
             cities: qsTr("World Clock"), citiesWords: [qsTr("time in other cities"), qsTr("time zones")], citiesHint: qsTr("Time and weather of your cities (weather from wttr.in)"),
             wirelessOn: qsTr("Connect a Wireless Display"), wirelessOff: qsTr("Disconnect the Wireless Display"), wirelessWords: [qsTr("television"), qsTr("cast")],
@@ -203,11 +181,11 @@ Scope {
             hibernate: qsTr("Hibernate"), hibernateWords: [qsTr("hibernation")],
             trackpadOn: qsTr("Turn Trackpad On"), trackpadOff: qsTr("Turn Trackpad Off"), trackpadWords: [qsTr("trackpad"), qsTr("touchpad")],
             timer: qsTr("New Timer or Reminder"), timerWords: [qsTr("timer"), qsTr("reminder"), qsTr("alarm")], timerHint: qsTr("Or type it here: “timer 10 min”, “reminder 3 pm call Awa”"),
-            nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off"), nightLightWords: [qsTr("warm colors"), qsTr("blue light")],
+            nightLightWords: [qsTr("warm colors"), qsTr("blue light")],
             awakeTurnOn: qsTr("Turn Stay Awake On"), awakeTurnOff: qsTr("Turn Stay Awake Off"),
             awakeHalfHour: qsTr("Stay Awake for 30 Minutes"), awakeHour: qsTr("Stay Awake for 1 Hour"), awakeTwoHours: qsTr("Stay Awake for 2 Hours"),
             awakeName: qsTr("stay awake"), awakeWords: [qsTr("keep the display on"), qsTr("prevent sleep")]
-        })
+        }, StepWords.words)
 
     readonly property var entries: {
         const t = root.words;
@@ -224,7 +202,7 @@ Scope {
             mediaAvailable: Media.available,
             playing: Media.playing,
             undo: Steps.undoable.map(r => root.describe(r.step)),
-            last: Steps.last.length <= StepsJs.MAX_STEPS ? Steps.last.map(s => root.describe(s)) : []
+            last: StepsJs.keepable(Steps.last) ? Steps.last.map(s => root.describe(s)) : []
         };
         const actSystem = {
             set: root.set,

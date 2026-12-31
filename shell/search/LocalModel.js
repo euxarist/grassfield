@@ -15,6 +15,10 @@
 const PORT = 11434;
 // The only bases ever requested (127.0.0.1 first, then [::1]).
 const BASES = ["http://127.0.0.1:11434", "http://[::1]:11434"];
+// Where Omarchy's own local models begin to answer (`omarchy models use`): never asked, only seen, for Settings to say it.
+const OMARCHY_PORT = 11435;
+// Where a question goes: alone, or after others.
+const PATHS = ["/api/generate", "/api/chat"];
 const CACHE_MS = 60000;
 // Nothing found stands for a moment only: the person may be starting Ollama at that very time.
 const ABSENT_CACHE_MS = 5000;
@@ -30,6 +34,20 @@ const CONNECT_S = 5;
 const STALL_MS = 180000;
 // What curl exits with when nothing listens.
 const CURL_REFUSED = 7;
+// Ollama keeps a model loaded five minutes after its last word, with the room it was loaded with; a little less, for what the clock and the way take.
+const LOADED_MS = 270000;
+// How many tokens the model reads at a time. Ollama reads 512, and a model of a recurrent kind (Qwen 3.5) then reads again up to that many tokens it has just
+// read: the end of Say's instructions, before each sentence (IA-06). The same number for every request: another one would load the model again.
+const BATCH = 128;
+// What goes with a question that the person typed (Q-185, ADR-0123 D-12): the same as the services get (grassfield-ask, INSTRUCTIONS).
+const BRIEF = "Answer directly and briefly, in the language of the question, in plain text without formatting. You have no tools and cannot see or change anything on the computer.";
+// The same to someone who asks from a terminal (ADR-0123 D-7): a command stands apart from what is said of it, so that it can be pasted alone.
+const BRIEF_TERMINAL = "Answer directly and briefly, in the language of the question. You have no tools and cannot see or change anything on the computer. The person is at a terminal of Linux: when they ask for a command, "
+    + "write the command alone in a ``` block, on one line, then one short sentence that says what it does. Otherwise use no formatting.";
+
+function brief(r) {
+    return r.brief !== true ? "" : r.terminal === true ? BRIEF_TERMINAL : BRIEF;
+}
 
 // ---- /proc/net/tcp and tcp6 -------------------------------------------------------------------------------------------------
 
@@ -57,9 +75,10 @@ function _kind(hex) {
     return "";
 }
 
-// Rows of a /proc/net/tcp{,6} text: [{kind, port, state, uid}] for every LISTEN (state 0A) entry on PORT whose address can be
+// Rows of a /proc/net/tcp{,6} text: [{kind, port, state, uid}] for every LISTEN (state 0A) entry on `port` (PORT for none) whose address can be
 // reached through the loopback. Malformed lines are skipped.
-function parseProcNet(text) {
+function parseProcNet(text, port) {
+    const wanted = port ?? PORT;
     const out = [];
     if (typeof text !== "string")
         return out;
@@ -69,12 +88,12 @@ function parseProcNet(text) {
         if (f.length < 8)
             continue;
         const m = /^([0-9A-Fa-f]{8}|[0-9A-Fa-f]{32}):([0-9A-Fa-f]{4})$/.exec(f[1]);
-        if (!m || parseInt(m[2], 16) !== PORT || f[3].toUpperCase() !== "0A")
+        if (!m || parseInt(m[2], 16) !== wanted || f[3].toUpperCase() !== "0A")
             continue;
         const kind = _kind(m[1]);
         const uid = /^[0-9]+$/.test(f[7]) ? parseInt(f[7], 10) : -1;
         if (kind !== "" && uid >= 0)
-            out.push({kind: kind, port: PORT, state: "LISTEN", uid: uid});
+            out.push({kind: kind, port: wanted, state: "LISTEN", uid: uid});
     }
     return out;
 }
@@ -124,6 +143,11 @@ function passedBy(held, own) {
 // The same from what readIdentity gave.
 function passedOn(id) {
     return passedBy(id.held, parseProcNet(id.tcp).concat(parseProcNet(id.tcp6)).filter(r => r.uid === id.uid).length);
+}
+
+// Whether a program of the person's listens where Omarchy's local models begin.
+function omarchyServes(id) {
+    return parseProcNet(id.tcp, OMARCHY_PORT).concat(parseProcNet(id.tcp6, OMARCHY_PORT)).some(r => r.uid === id.uid);
 }
 
 // {ok, reason} for the listener(s) on 127.0.0.1:11434 / [::1]:11434 (and the wildcard sockets that also answer there): at
@@ -219,31 +243,54 @@ function parseReaders(text) {
     return o && Array.isArray(o.models) ? o.models.filter(m => isLocalModel(m) && Array.isArray(m.capabilities) && m.capabilities.indexOf("vision") >= 0).map(m => m.name).sort() : [];
 }
 
-// The model to use: the setting when it is still installed, else the first one ("" without any).
-function chooseModel(models, wanted) {
+// The model to use: the setting when it is still installed, else the first of those that `passed` a measure (Say.js), else the first one ("" without any).
+function chooseModel(models, wanted, passed) {
     if (!Array.isArray(models) || models.length === 0)
         return "";
-    return typeof wanted === "string" && models.indexOf(wanted) >= 0 ? wanted : models[0];
+    if (typeof wanted === "string" && models.indexOf(wanted) >= 0)
+        return wanted;
+    return models.find(m => Array.isArray(passed) && passed.indexOf(m) >= 0) ?? models[0];
 }
 
-// ---- one question (POST /api/generate, answered as one JSON object a line) ---------------------------------------------------
+// ---- one question (POST to one of PATHS, answered as one JSON object a line) -----------------------------------------------
 
-// The argument vector that posts to `base`, null for any address but the two constants. The text is never in it: a process's
+// The argument vector that posts to `base` + `path` (the first of PATHS for none), null for any address but these constants. The text is never in it: a process's
 // arguments can be read by others. -q comes first (no ~/.curlrc, which could name a proxy or a redirect).
-function askCommand(base) {
-    if (BASES.indexOf(base) < 0)
+function askCommand(base, path) {
+    const to = path ?? PATHS[0];
+    if (BASES.indexOf(base) < 0 || PATHS.indexOf(to) < 0)
         return null;
     return ["curl", "-q", "--silent", "--no-buffer", "--noproxy", "*", "--proto", "=http", "--max-redirs", "0", "--globoff",
         "--connect-timeout", String(CONNECT_S), "--header", "Content-Type: application/json", "--header", "Expect:",
-        "--data-binary", "@-", base + "/api/generate"];
+        "--data-binary", "@-", base + to];
 }
 
-// The whole of what is sent: the model's name and the text, nothing added to it. A text longer than the model can read is an error, and
+// The whole of what is sent: the model's name and the text, with BRIEF beside it when it is a question of the person's (`brief`; `terminal`: asked over a terminal), nothing else added. A text longer than the model can read is an error, and
 // an answer longer than its room stops there: Ollama would cut the start of the text without a word (`truncate`, `shift`). `quick`: a model that reasons first is told not to (one
 // that never does takes the option too). `room`: how many tokens the text and its answer need, when that is more than a question's. `picture`: one, in base64.
-function askBody(model, text, quick, room, picture) {
-    return JSON.stringify(Object.assign({model: model, prompt: text, stream: true, truncate: false, shift: false}, quick === true ? {think: false} : {},
-        room > 0 ? {options: {num_ctx: room}} : {}, picture ? {images: [picture]} : {}));
+// `turns`: [{asked, answered}], what was said before in the same conversation (ADR-0123 D-3), oldest first; the text then goes to the second of PATHS.
+function askBody(r, room) {
+    const rest = Object.assign({stream: true, truncate: false, shift: false}, r.quick === true ? {think: false} : {}, {options: _options(room)});
+    if (!follows(r))
+        return JSON.stringify(Object.assign({model: r.model, prompt: r.text}, brief(r) !== "" ? {system: brief(r)} : {}, rest, r.picture ? {images: [r.picture]} : {}));
+    const messages = brief(r) !== "" ? [{role: "system", content: brief(r)}] : [];
+    for (const t of r.turns)
+        messages.push({role: "user", content: t.asked}, {role: "assistant", content: t.answered});
+    return JSON.stringify(Object.assign({model: r.model, messages: messages.concat([{role: "user", content: r.text}])}, rest));
+}
+
+function follows(r) {
+    return Array.isArray(r.turns) && r.turns.length > 0;
+}
+
+function _options(room) {
+    return Object.assign({num_batch: BATCH}, room > 0 ? {num_ctx: room} : {});
+}
+
+// The body `body` of a request of another form, with what every request asks of Ollama, and `room` when it asks for none.
+function fitted(body, room) {
+    const o = _json(body);
+    return o === null ? body : JSON.stringify(Object.assign(o, {options: Object.assign(_options(room), o.options)}));
 }
 
 // One line of the answer: {text, done, full, error, bad}. `full`: it ended because the model had no room left. `error` is Ollama's own sentence, `bad` a line that is not Ollama's. A model's
@@ -253,12 +300,13 @@ function askLine(line) {
     if (typeof line !== "string" || line.trim() === "")
         return out;
     const o = _json(line);
-    if (!o || (typeof o.response !== "string" && typeof o.error !== "string"))
+    const said = typeof o?.response === "string" ? o.response : o?.message?.content;
+    if (!o || (typeof said !== "string" && typeof o.error !== "string"))
         out.bad = true;
     else if (typeof o.error === "string")
         out.error = o.error === "" ? "error" : o.error;
     else
-        Object.assign(out, {text: o.response, done: o.done === true, full: o.done === true && o.done_reason === "length"});
+        Object.assign(out, {text: said, done: o.done === true, full: o.done === true && o.done_reason === "length"});
     return out;
 }
 
@@ -275,7 +323,7 @@ function askFailure(error) {
 
 // ---- the detector -----------------------------------------------------------------------------------------------------------
 
-const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, readers: [], base: "", by: ""};
+const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, readers: [], base: "", by: "", omarchy: false};
 
 // deps:
 //   newRequest()          -> an XMLHttpRequest-like (open, send, abort, onreadystatechange, readyState, status, responseText)
@@ -294,6 +342,8 @@ function create(deps) {
     let waiting = null;
     // The last Ollama found, kept past the cache's 60 s: a question is put to one of its models, after its own listener check.
     let known = null;
+    // The model used last, the room it was given and when: another room would load it again (2.9 s, audit IA-08).
+    let loaded = {model: "", room: 0, at: 0};
 
     function log(msg) {
         if (typeof d.log === "function")
@@ -373,11 +423,11 @@ function create(deps) {
             if (!c.ok) {
                 if (c.reason === "bad-uid")
                     log("port " + PORT + " is held by uid " + c.uid + ", not offered");
-                cb(result("absent", c.reason));
+                cb(Object.assign(result("absent", c.reason), {omarchy: omarchyServes(id)}));
                 return;
             }
             const by = passedOn(id);
-            tryBase(0, r => cb(Object.assign(r, {by: r.state === "present" ? by : ""})));
+            tryBase(0, r => cb(Object.assign(r, {by: r.state === "present" ? by : "", omarchy: omarchyServes(id)})));
         });
     }
 
@@ -410,7 +460,13 @@ function create(deps) {
         });
     }
 
-    // ask({model, text, quick, room, picture, body, by}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
+    // The room to ask for: what the text needs, or more when the model is still loaded with more.
+    function roomFor(model, needed) {
+        const age = d.now() - loaded.at;
+        return loaded.model === model && age >= 0 && age < LOADED_MS && loaded.room > (needed > 0 ? needed : 0) ? loaded.room : needed;
+    }
+
+    // ask({model, text, quick, brief, turns, room, picture, body, by}, {piece(text), end(why)}) -> {stop()}: puts `text` to `model`; `body`: the whole of what is sent, for a
     // request of another form (Say.js `body`); `by`: what the person was told that passes it on (`passedBy`), the last look's for none. `piece` gets the answer as it comes; `end`
     // is called once: "done", "stopped", "absent" (no Ollama any more, or the port is another user's), "moved"
     // (another program holds the port than the one the person was told), "model", "memory",
@@ -418,6 +474,9 @@ function create(deps) {
     // The listener is checked again right before the text leaves, whose it is and which program: the detection may be a minute old.
     function ask(request, on) {
         let over = false;
+        let sent = false;
+        let answers = false;
+        let room = 0;
         let stopStream = function () {};
         let cancelStall = function () {};
         const end = why => {
@@ -426,6 +485,11 @@ function create(deps) {
             over = true;
             cancelStall();
             stopStream();
+            // Loaded with that room once it says something. A model that could not start keeps no room: the next question asks for its own.
+            if (answers)
+                loaded = {model: request.model, room: room > 0 ? room : 0, at: d.now()};
+            else if (sent && why !== "stopped" && loaded.model === request.model)
+                loaded = {model: "", room: 0, at: 0};
             on.end(why);
         };
         const handle = {stop: () => end("stopped")};
@@ -459,7 +523,9 @@ function create(deps) {
                 end("moved");
                 return;
             }
-            stopStream = d.startStream(askCommand(from.base), typeof request.body === "string" ? request.body : askBody(request.model, text, request.quick, request.room, request.picture), line => {
+            room = roomFor(request.model, request.room);
+            sent = true;
+            stopStream = d.startStream(askCommand(from.base, follows(request) ? PATHS[1] : PATHS[0]), typeof request.body === "string" ? fitted(request.body, room) : askBody(request, room), line => {
                 if (over)
                     return;
                 beat();
@@ -468,6 +534,7 @@ function create(deps) {
                     end(l.bad ? "failed" : askFailure(l.error));
                     return;
                 }
+                answers = true;
                 if (l.text !== "")
                     on.piece(l.text);
                 if (l.done)

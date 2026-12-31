@@ -103,6 +103,23 @@ QtObject {
         return null;
     }
 
+    // A memo that holds `text` (MemosInstance NewMemo), in front: an empty one that is open takes it, as it would what the person types.
+    function newMemoWith(text: string): bool {
+        if (root.backend.refusal !== "")
+            return false;
+        const front = MemoLogic.frontMemo(root.windows, root.lastActive);
+        const w = root.windows.find(m => m.editor.length === 0) ?? root.createNear(front ? front.memoId : "", 0);
+        if (!w)
+            return false;
+        if (w.collapsed)
+            w.setCollapsed(false);
+        w.pastePlain(text);
+        w.flush();
+        w.raise();
+        w.requestActivate();
+        return true;
+    }
+
     // `height`: the new memo's height, memos.windowHeight unless given (the first memo of a first launch opens taller).
     function createNear(frontId: string, height: int): var {
         const h = height > 0 ? height : Tokens.memosWindowHeight;

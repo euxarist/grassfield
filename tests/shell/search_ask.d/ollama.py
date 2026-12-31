@@ -4,9 +4,11 @@
 
 One line of JSON in LOG for each thing seen: {"at": "ollama" | "proxy" | "elsewhere", "path", "body"}, and {"at": "closed"} when the
 asker went away before the end of an answer. What the question holds chooses the answer: "turn into NAME" gives this program that name, "slow" says one word then waits, "redirect"
-answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle, "cite it" cites a passage that there is and one that there is not. The words of Explain
-(tests/shell/search_explain.sh, a request with `think`) always hold "slow": only "Snail" makes those wait. `lo` brings the loopback up first (a new
-network namespace starts without it). Prints "ready" once the three listen.
+answers 307 to ELSEWHERE_PORT, "memory" answers Ollama's error, "cut" stops in the middle, "cite it" cites a passage that there is and one that there is not, "port 8080" says a command and what it does. A question that
+starts with "reason" is put to a model that reasons first, unless it is told not to, and has no room left for its answer; one that starts with "never stops" to a model that
+reasons whatever it is told; one that starts with "a tale" fills the room with its answer; one that starts with "aloud" gets three sentences and a block of code. The words of Explain (tests/shell/search_explain.sh) hold "slow" without starting with
+it: only "Snail" makes those wait, and "Sphinx" gives them no answer. `lo` brings the loopback up first (a new network namespace starts without it). Prints "ready" once the three listen.
+OLLAMA_STAND_IN_ALSO: more models that it has, their names with a comma between them.
 """
 import ctypes
 import fcntl
@@ -52,7 +54,8 @@ def handler(name):
             if name == "ollama" and self.path == "/api/version":
                 self.whole(200, b'{"version":"0.40.25"}')
             elif name == "ollama" and self.path == "/api/tags":
-                models = [{"name": "test:1b", "model": "test:1b", "size": 2000000000, "capabilities": ["completion"]},
+                also = [{"name": n, "model": n, "size": 2000000000, "capabilities": ["completion"]} for n in os.environ.get("OLLAMA_STAND_IN_ALSO", "").split(",") if n]
+                models = also + [{"name": "test:1b", "model": "test:1b", "size": 2000000000, "capabilities": ["completion"]},
                           {"name": "vision:1b", "model": "vision:1b", "size": 2000000000, "capabilities": ["completion", "vision"]},
                           {"name": "away:cloud", "model": "away:cloud", "size": 400, "remote_host": "https://ollama.com:443"}]
                 self.whole(200, json.dumps({"models": models}).encode())
@@ -61,8 +64,9 @@ def handler(name):
 
         do_CONNECT = do_GET
 
-        def chunk(self, response, done=False):
-            data = (json.dumps({"model": "test:1b", "response": response, "done": done}, ensure_ascii=False) + "\n").encode()
+        def chunk(self, response, done=False, **more):
+            said = {"message": {"role": "assistant", "content": response}} if self.path == "/api/chat" else {"response": response}
+            data = (json.dumps({"model": "test:1b", **said, "done": done, **more}, ensure_ascii=False) + "\n").encode()
             self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
             self.wfile.flush()
 
@@ -93,8 +97,33 @@ def handler(name):
                 self.chunk("", True)
                 self.wfile.write(b"0\r\n\r\n")
                 return
+            if "port 8080" in body:
+                for piece in ("```bash\n$ lsof", " -i :8080\n```\n", "It says which\u202e program", " has that port."):
+                    self.chunk(piece)
+                self.chunk("", True)
+                self.wfile.write(b"0\r\n\r\n")
+                return
+            asked = json.loads(body)
+            # A question that follows others is in the last of them (/api/chat).
+            prompt = asked["messages"][-1]["content"] if "messages" in asked else asked.get("prompt", "")
+            if prompt.startswith("never stops") or "Sphinx" in body or prompt.startswith("reason") and asked.get("think") is not False:
+                for word in ("The person", " wants", " a lake."):
+                    self.chunk("", thinking=word)
+                self.chunk("", True, done_reason="length")
+                self.wfile.write(b"0\r\n\r\n")
+                return
+            if prompt.startswith("aloud"):
+                for piece in ("Lakes are ", "**still**. The water", " is deep.\n\n```\nls\n```\nIt is cold in the winter."):
+                    self.chunk(piece)
+                self.chunk("", True)
+                self.wfile.write(b"0\r\n\r\n")
+                return
             self.chunk("Un **lac**")
-            if "Snail" in body or "slow" in body and "think" not in json.loads(body):
+            if prompt.startswith("a tale"):
+                self.chunk(" sans", True, done_reason="length")
+                self.wfile.write(b"0\r\n\r\n")
+                return
+            if "Snail" in body or prompt.startswith("slow"):
                 # The asker's end of the connection becomes readable, and empty, when it closes.
                 if select.select([self.connection], [], [], 20)[0] and self.connection.recv(1) == b"":
                     log(at="closed")

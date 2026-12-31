@@ -40,7 +40,7 @@ Singleton {
     property var state: CaptureFile.parse("")
     readonly property string phase: root.state.phase
     readonly property bool recording: root.phase === "recording"
-    // A tool was chosen in Search ("color", "ruler", "draw"): Capture starts it.
+    // A tool was chosen in Search ("color", "ruler", "draw"), or José was asked for a picture too ("screen", "window", "area", "record"): Capture starts it.
     signal toolWanted(string name)
     // "shot" or "recording" while a capture runs ("" when the helper does not say).
     readonly property string kind: root.state.kind

@@ -267,6 +267,11 @@ void MemosApp::openEmojiPanel()
     grassfield::apps::openEmojiPanel();
 }
 
+void MemosApp::askJose(const QString &selected) const
+{
+    grassfield::apps::askJoseOf(selected);
+}
+
 void MemosApp::refreshFrames()
 {
     if (!m_frames) {

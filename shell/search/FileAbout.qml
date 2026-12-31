@@ -1,15 +1,13 @@
 pragma ComponentBehavior: Bound
-import qs.lib
 import qs.services
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import "Details.js" as Details
 import "Passages.js" as Passages
 import "TextCommands.js" as Texts
 
-// A file that Search found, asked about (ADR-0094 D-13; docs/specs/text-commands.md section 7). Its text is read on this computer by a
-// confined process (apps/portal/src/documenttext.h), never by the shell. The field then asks about it: the passages that go with the
+// A file that Search found, asked about (ADR-0094 D-13; docs/specs/text-commands.md section 7). Its text is read on this computer by
+// FileText.qml. The field then asks about it: the passages that go with the
 // question are chosen here, without a model, and shown while the question is typed; the answer stands over those it cites. Nothing
 // goes to the model before, nothing is written or kept: it goes with its view.
 Scope {
@@ -33,11 +31,9 @@ Scope {
     property string query: ""
     // A text command's name on a button (TextCommands.title).
     property var title: (what, to) => ""
-    // The reader and its first argument: none in a dev session without GRASSFIELD_DOCUMENT_TEXT.
-    property var tool: {
-        const path = Mode.dev ? Mode.devValue("DOCUMENT_TEXT") : "/usr/lib/grassfield/grassfield-portal";
-        return path === "" ? [] : [path, "--document-text"];
-    }
+    readonly property alias source: fileText
+    // The reader and its first argument.
+    property alias tool: fileText.tool
 
     readonly property string textId: "file"
     readonly property string answerId: "file-answer"
@@ -59,7 +55,6 @@ Scope {
 
     // Not in the functions below: Quickshell gives a text there the file of the button that called them (docs/specs/i18n.md).
     readonly property var words: ({
-            reading: qsTr("Reading the file…"),
             type: qsTr("Type a question about this file"),
             waiting: qsTr("Waiting for an answer…"),
             ask: qsTr("Ask", "a button: puts the question typed in the field"),
@@ -67,25 +62,12 @@ Scope {
             stop: qsTr("Stop"),
             open: qsTr("Open"),
             allFirst: qsTr("The whole file goes with your question. Nothing is sent before you ask."),
-            someFirst: qsTr("Type a question: what the file says about it shows here, and goes with it. Nothing is sent before you ask."),
-            all: qsTr("The whole file goes with the question:"),
-            some: qsTr("Goes with the question, chosen among %1 passages:", "above the passages of a file that are put to a model with the question"),
-            start: qsTr("The file has none of these words. Its start goes with the question:"),
-            part: qsTr("Only the start of this file was read."),
-            cited: qsTr("What the answer cites:", "above passages of a file"),
-            uncited: qsTr("The answer cites nothing. What the model was given:", "above passages of a file"),
-            page: qsTr("%1 · Page %2", "above a passage of a file: its number, and its page"),
-            line: qsTr("%1 · Line %2", "above a passage of a file: its number, and its first line"),
-            password: qsTr("This file is protected by a password."),
-            kind: qsTr("This file holds no text that can be read here."),
-            none: qsTr("No text was found in this file: its pages may be pictures. Open it, then use Ask About Text on the Screen."),
-            absent: qsTr("This file isn’t there any more."),
-            broken: qsTr("This file could not be read.")
+            someFirst: qsTr("Type a question: what the file says about it shows here, and goes with it. Nothing is sent before you ask.")
         })
 
     // Whether the action is offered on a file: by its name; the reader looks at what it holds.
     function reads(path: string): bool {
-        return root.model !== "" && root.tool.length > 0 && Passages.readable(path);
+        return root.model !== "" && fileText.reads(path);
     }
 
     // ---- the file -----------------------------------------------------------------------------------------------------------------
@@ -98,82 +80,19 @@ Scope {
         root.from = query;
         root.opened();
         root.path = path;
-        root.shown({id: root.textId, title: path.slice(path.lastIndexOf("/") + 1), subtitle: root.place, state: "waiting", message: root.words.reading});
-        // In a scope of its own: a document can take memory that is not the shell's.
-        const p = readerProc.createObject(root, {path: path, command: Apps.helperScoped(root.tool.concat([path]), "Grassfield Search file")}) as Process;
-        root.reader = p;
-        p.running = true;
-        deadline.restart();
+        root.shown({id: root.textId, title: path.slice(path.lastIndexOf("/") + 1), subtitle: root.place, state: "waiting", message: fileText.words.reading});
+        fileText.read(path);
     }
 
-    property var reader: null
-
-    Component {
-        id: readerProc
-
-        Process {
-            id: proc
-            property string path: ""
-            // A program that cannot start ends without having started, and says no exit.
-            property bool didStart: false
-            onStarted: didStart = true
-            onRunningChanged: {
-                if (!running && !didStart)
-                    root.read(proc, -1, "");
-            }
-            stdout: StdioCollector {
-                id: out
-            }
-            // qmllint disable signal-handler-parameters
-            onExited: exitCode => {
-                // qmllint enable signal-handler-parameters
-                root.read(proc, exitCode, out.text);
-            }
-        }
-    }
-
-    // The reader stops by itself after some seconds; a file on a network that does not answer holds it for longer.
-    Timer {
-        id: deadline
-        interval: 20000
-        onTriggered: root.read(root.reader, -1, "")
-    }
-
-    function read(proc: var, code: int, text: string): void {
-        if (proc === null)
-            return;
-        const mine = proc === root.reader;
-        if (mine) {
-            deadline.stop();
-            root.reader = null;
-        }
-        proc.running = false;
-        proc.destroy(200);
-        if (!mine || !root.holding)
-            return;
-        const doc = Passages.parse(code, text);
-        if (doc.why !== "") {
-            root.failed = true;
-            root.changed(root.textId, {state: "failed", message: root.words[doc.why === "failed" ? "broken" : doc.why], actions: doc.why === "absent" ? [] : [{id: "open", text: root.words.open}]});
-            return;
-        }
-        cutter.file = Passages.open(doc);
-        cutter.start();
-    }
-
-    // Cut and counted a little at a time: a book never holds the shell.
-    Timer {
-        id: cutter
-        property var file: null
-        interval: 1
-        repeat: true
-        onTriggered: {
-            if (!Passages.read(cutter.file, 6))
-                return;
-            cutter.stop();
-            root.file = cutter.file;
-            cutter.file = null;
+    FileText {
+        id: fileText
+        onOpened: file => {
+            root.file = file;
             root.show();
+        }
+        onRefused: why => {
+            root.failed = true;
+            root.changed(root.textId, {state: "failed", message: fileText.words[why], actions: why === "absent" ? [] : [{id: "open", text: root.words.open}]});
         }
     }
 
@@ -193,16 +112,7 @@ Scope {
     function show(): void {
         const f = root.file;
         root.chosen = root.typed !== "" ? Passages.choose(f, root.typed, root.turn) : {passages: root.whole ? f.passages : Passages.start(f, Passages.ROOM), how: root.whole ? "allFirst" : "someFirst"};
-        const told = root.chosen.how === "words" ? root.words.some.arg(f.passages.length.toLocaleString(Qt.locale(), "f", 0)) : root.words[root.chosen.how];
-        root.changed(root.textId, {state: "done", message: "", quotesTitle: f.whole ? told : root.words.part + " " + told, quotes: root.quotes(root.chosen, null), actions: root.actions()});
-    }
-
-    // The passages `numbers` of `from` (all of them for null), each under its number and its place.
-    function quotes(from: var, numbers: var): var {
-        return from.passages.map((p, i) => ({
-                    head: p.page > 0 ? root.words.page.arg(i + 1).arg(p.page) : p.line > 0 ? root.words.line.arg(i + 1).arg(p.line) : String(i + 1),
-                    text: p.text
-                })).filter((q, i) => numbers === null || numbers.indexOf(i + 1) >= 0);
+        root.changed(root.textId, {state: "done", message: "", quotesTitle: fileText.told(f, root.chosen.how, root.words), quotes: fileText.quotes(root.chosen, null), actions: root.actions()});
     }
 
     // What Return does first: a question once one is typed, else the text commands on a file that is all there.
@@ -264,18 +174,13 @@ Scope {
     function answered(text: string): void {
         if (text === "" || root.given === null)
             return;
-        const cited = Passages.cited(text, root.given.passages.length);
-        root.changed(root.answerId, {quotesTitle: cited.length > 0 ? root.words.cited : root.words.uncited, quotes: root.quotes(root.given, cited.length > 0 ? cited : null)});
+        const cited = fileText.cited(text, root.given);
+        root.changed(root.answerId, {quotesTitle: cited.title, quotes: cited.quotes});
     }
 
     // Its view closed: it is forgotten, and what is still being read is given up.
     function forget(): void {
-        deadline.stop();
-        cutter.stop();
-        cutter.file = null;
-        if (root.reader !== null)
-            root.reader.running = false;
-        root.reader = null;
+        fileText.stop();
         root.path = "";
         root.from = "";
         root.file = null;

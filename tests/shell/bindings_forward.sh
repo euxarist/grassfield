@@ -398,7 +398,16 @@ hl = setmetatable({
 }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
 package.path = repo .. "/config/hypr/?.lua;" .. package.path
+if arg[4] == "omarchy" then o = {} end
 require("grassfield.forwarding")
+if arg[4] == "omarchy" then
+  -- `hyprctl dispatch 'o.universal_paste'` runs what the name holds.
+  o.universal_paste()
+  local a = dispatched[1].args[1]
+  print(a.mods .. "," .. a.key)
+  os.exit(0)
+end
+assert(o == nil, "without Omarchy's table none is made")
 local function first(keys) dispatched = {}; binds[keys](); local a = dispatched[1].args[1]; return a.mods .. "," .. a.key end
 print(holder .. " " .. tostring(layer_exclusive) .. " alt-left=" .. first("ALT + LEFT") .. " super-up=" .. first("SUPER + UP") .. " super-backspace=" .. first("SUPER + BACKSPACE"))
 LUA
@@ -413,6 +422,10 @@ desc="CIO-08: with a terminal active and Search holding the keys, Alt+Left reach
 check bash -c '[[ $1 == "layer:grassfield-search false alt-left=CTRL,Left super-up=CTRL,Home" && $2 == "window:foot false alt-left=ALT,Left super-up=CTRL,Home" &&
   $3 == "window:org.grassfield.Files false alt-left=CTRL,Left super-up=CTRL,Up" && $4 == "none-plugin true alt-left=CTRL,Left super-up=CTRL,Home" &&
   $5 == "none-plugin false alt-left=ALT,Left super-up=CTRL,Home" ]]' _ "$h1" "$h2" "$h3" "$h4" "$h5"
+# IA-02: Hex's dictation writes what it heard with Omarchy's `o.universal_paste`, defined by a file this session does not load.
+universal() { lua "$tmp/holder.lua" "$root" "$1" 0 omarchy; }
+desc="IA-02: Omarchy's o.universal_paste pastes as Super+V does: Ctrl+Shift+V in a terminal, Ctrl+V in Search and in a window"
+check test "$(universal window:foot) $(universal layer:grassfield-search) $(universal window:kate)" = "CTRL SHIFT,V CTRL,V CTRL,V"
 # A4-10: on the desktop Super+Backspace moves the selected files to the Trash, as in Files; any other panel deletes to the line's start.
 back() { lua "$tmp/holder.lua" "$root" "$1" 0 | sed 's/.* super-backspace=//'; }
 desc="A4-10: Super+Backspace is Ctrl+Backspace for the desktop's icons and for Files, Shift+Home first anywhere else"

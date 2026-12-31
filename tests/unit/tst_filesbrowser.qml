@@ -214,6 +214,15 @@ TestCase {
     QtObject {
         id: fakeApp
         property var versions: fakeVersions
+        // Ask José: the files his panel was opened over.
+        property var askedJose: []
+        property string joseCan: ""
+        function joseReads(target: url): bool {
+            return String(target) === fakeApp.joseCan;
+        }
+        function askJose(target: url): void {
+            fakeApp.askedJose = fakeApp.askedJose.concat([String(target)]);
+        }
         // New Terminal at Folder: the folders a terminal was opened in.
         property var terminals: []
         // Use as Wallpaper on one picture (Settings > Wallpaper takes the same kinds).
@@ -1857,6 +1866,31 @@ TestCase {
         verify(!has(tab.backgroundMenu(folder)), "not on a server");
         folder.url = here;
         fakeVersions.set = false;
+    }
+
+    // Ask José… (docs/specs/jose.md section 7): one file that he can read, never a folder's worth, never from the Trash.
+    function test_askJose() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        for (const name of ["beach.jpg", "lease.pdf"])
+            folder.append({name: name, url: "file:///home/u/" + name, iconName: "", thumbnail: "", largeThumbnail: "", emblem: "", isDir: false,
+                           folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        fakeApp.joseCan = "file:///home/u/lease.pdf";
+        const at = folder.count - 1, other = at - 1;
+        const has = () => tab.itemMenu(folder).some(i => i.id === "askJose");
+        folder.selected = [at];
+        folder.selectedCount = 1;
+        verify(has());
+        fakeApp.askedJose = [];
+        tab.runAction("askJose", folder);
+        compare(fakeApp.askedJose, [fakeApp.joseCan]);
+        folder.selected = [other];
+        verify(!has(), "not what he cannot read");
+        folder.selected = [other, at];
+        folder.selectedCount = 2;
+        verify(!has(), "one file at a time");
+        folder.remove(other, 2);
     }
 
     // Cut (owner request 2026-11-07, decision F-18, over the Finder's F-6): Cut before Copy in the item menu, Ctrl+X, and Esc

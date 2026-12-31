@@ -137,8 +137,9 @@ Also installed or offered by the packages, and only run, called over D-Bus or re
 | wireplumber, pipewire, grim, slurp, libei, brightnessctl | MIT (pipewire also LGPL-2.1-or-later) |
 | kio-extras, kded, xdg-desktop-portal-gtk | LGPL-2.0-or-later; LGPL-2.0-only and LGPL-3.0-only for kded |
 | bluez-utils, inotify-tools | GPL-2.0-only |
+| speech-dispatcher | "GPL2" and "FDL" per pacman |
 | pacman-contrib, sshfs, gnome-keyring, plocate, localsearch, dnsmasq, papers, plymouth | GPL-2.0-or-later |
-| wl-clipboard, fakeroot, squeekboard; iio-sensor-proxy, greetd, gpu-screen-recorder | GPL-3.0-or-later; GPL-3.0-only for the last three |
+| wl-clipboard, fakeroot, squeekboard, espeak-ng; iio-sensor-proxy, greetd, gpu-screen-recorder | GPL-3.0-or-later; GPL-3.0-only for the last three |
 | usbmuxd | "GPL2 GPL3" |
 | libcups, tesseract and its language data | Apache-2.0 (libcups with an exception) |
 | hyprsunset, hyprcursor | BSD-3-Clause |

@@ -1321,6 +1321,8 @@ QtObject {
     readonly property int searchStepWindowWaitMs: 8000
     // estimate: how often that window is looked for, only during the wait [ref: docs/specs/command-palette.md; ADR-0094]
     readonly property int searchStepWindowPollMs: 100
+    // estimate: how long the displays stay as they are before a kept command that waits for one runs: a dock brings several, and after a sleep one can go and come back (keep.md section 4) [ref: docs/specs/keep.md; ADR-0123]
+    readonly property int searchDisplaySettleMs: 2000
     // estimate: the Actions list to the right edge of the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
@@ -4187,6 +4189,23 @@ QtObject {
 
     // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
     readonly property int gtkTabIndicatorWidth: 4
+
+    // José's panel, px: an answer reads at 65 to 75 letters a line, and the panel leaves more than half of a 1366 px display to the windows (Q-181) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int josePanelWidth: 520
+    // José's panel at its tallest, px: above the Dock at 1366 x 768 (CLAUDE.md section 4); a longer conversation scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int josePanelMaxHeight: 600
+    // the inset of the content of José's panel: the menu bar's popovers read as one family [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int josePadding: quicksettingsPadding
+    // José's field at its tallest, px: five lines of text, then it scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int joseFieldMaxHeight: 120
+    // José's key held for that long starts the dictation tool, ms: longer than a tap, shorter than a wait (Q-182) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int joseHoldMs: 350
+    // the longest the microphone stays open for one press of José's key, ms, when its release never comes: longer than anyone holds a key to speak [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int joseVoiceMaxMs: 120000
+    // how long José says that the dictation tool is writing when the tool does not say so itself, ms: a sentence recognised on a processor alone (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int joseVoiceWriteMs: 20000
+    // between José's open panel and the notification banners, which come under it, px [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0123]
+    readonly property int joseBannerGap: panelPopupMargin
 
     // the Agent Usage popover's width, px: a subscription's name, tier and limit line fit on one row beside the meter, and the longest French note wraps to two lines [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
     readonly property int agentUsagePopoverWidth: 360

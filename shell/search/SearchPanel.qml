@@ -690,15 +690,15 @@ Variants {
                 y: Tokens.searchFieldInset
                 width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
-                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
+                glyph: win.clipView ? "clipboard" : root.controller.timing ? "clock" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
                 // What the field is for, by name.
-                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
-                readonly property string what: names[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
+                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), timing: qsTr("When It Runs", "a command that runs by itself"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
+                readonly property string what: names[win.clipView ? "clipboard" : root.controller.timing ? "timing" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
                 placeholderText: what
                 accessibleName: what
-                readonly property var hows: ({clipboard: qsTr("Type to search the clipboard history"), naming: qsTr("Return keeps the command under this name, Escape does not"),
+                readonly property var hows: ({clipboard: qsTr("Type to search the clipboard history"), naming: qsTr("Return keeps the command under this name, Escape does not"), timing: qsTr("Return keeps this time, Escape does not"),
                     asking: qsTr("Return puts the question to the model with what is shown beside it"), search: qsTr("Type to search apps, files, calculations and commands")})
-                Accessible.description: hows[win.clipView ? "clipboard" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
+                Accessible.description: hows[win.clipView ? "clipboard" : root.controller.timing ? "timing" : root.controller.naming ? "naming" : root.controller.asking ? "asking" : "search"]
                 focus: true
                 focusRing: false
                 // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.

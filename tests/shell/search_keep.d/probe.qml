@@ -3,6 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
+import qs.lib
+import qs.notifications
 import qs.platform
 import qs.search
 import qs.services
@@ -263,7 +265,7 @@ ShellRoot {
         Steps.tiling = fakeTiling;
         // Not what the hour says.
         Settings.setAppearance("light");
-        when("the file", () => search.commandStore.status !== "loading" && !Settings.dark, () => ({make: make, read: read, bad: bad, keys: keys})[Quickshell.env("KEEP_PART")]());
+        when("the file", () => search.commandStore.status !== "loading" && !Settings.dark, () => ({make: make, read: read, bad: bad, keys: keys, itself: itself})[Quickshell.env("KEEP_PART")]());
     }
 
     // The keys the person gave commands: each runs one without Search, or Search says why not.
@@ -360,6 +362,114 @@ ShellRoot {
                     });
                 });
             });
+        });
+    }
+
+    // What runs without the person (docs/specs/keep.md section 4), at hours that are given.
+    readonly property var auto: automatic
+
+    // As shell.qml has it: beside Search, which comes and goes.
+    ByItself {
+        id: automatic
+    }
+
+    // Wednesday 30 December 2026, 08:30.
+    readonly property double morning: new Date(2026, 11, 30, 8, 30).getTime()
+    readonly property string said: "Monday to Friday at " + Appearance.timeText(new Date(morning))
+
+    function notices(): var {
+        return Notifications.history.filter(e => e.summary.indexOf("by itself") >= 0 || e.summary.indexOf("did not run") >= 0);
+    }
+
+    function at(ms: double): void {
+        auto.last = morning - 60000;
+        auto.look(ms);
+    }
+
+    function itself(): void {
+        check("the file is read: " + search.commandStore.invalidReason, root.file.length === 4 && auto.timed.length === 0 && auto.held === "");
+        search.show("evening");
+        check("a command without a time has one line", search.items[0].title === "Evening" && search.items[0].subtitle === "Dark Appearance");
+        act("Evening", "when");
+        check("the field asks when", search.naming && search.timing && search.query === "" && search.items.length === 1 && search.items[0].title.startsWith("Type a time"));
+        search.activateSelected(false);
+        check("nothing, no time", search.timing && root.file[0].when === undefined);
+        search.setQuery("when it rains");
+        check("what is not a time is said: " + search.items[0].title, search.items[0].title.startsWith("Not understood"));
+        search.activateSelected(false);
+        check("and changes nothing", search.timing && root.file[0].when === undefined);
+        search.setQuery("weekdays at 8:30");
+        check("what is understood is said: " + search.items[0].title, search.items[0].title === "Run “Evening”: " + said);
+        search.activateSelected(false);
+        check("kept: " + JSON.stringify(root.file[0]), !search.naming && JSON.stringify(root.file[0].when) === JSON.stringify({at: "08:30", days: [1, 2, 3, 4, 5]}));
+        check("read on its row: " + search.items[0].subtitle, search.query === "Evening" && search.items[0].subtitle === said + " · Dark Appearance");
+        check("the minute is held", auto.held === "minute");
+        auto.last = 5;
+        WallTicker.minute = new Date(0);
+        check("and looked at when it comes", auto.last > 5);
+        search.setQuery("automation");
+        check("what runs by itself is found together", row("Evening") !== undefined && row("Front") === undefined);
+        search.setQuery("evening");
+        act("Evening", "when");
+        check("the time comes back to be changed", search.query === said && search.items[0].title === "Run “Evening”: " + said);
+        search.cancelNaming();
+        search.setQuery("front");
+        search.selected = search.items.findIndex(i => i.title === "Front");
+        check("a list for the window in front has no time", search.openActions() && !search.actionList.some(a => a.id === "x:when"));
+        search.closeActions();
+        search.setQuery("evening");
+        act("Evening", "rename");
+        search.setQuery("Night");
+        search.activateSelected(false);
+        check("another name, the same time", root.file[0].name === "Night" && root.file[0].when !== undefined);
+        search.hide();
+
+        SessionState.locked = true;
+        at(morning + 50);
+        check("nothing under the lock", !Settings.dark && Steps.goOn === null && notices().length === 0);
+        SessionState.locked = false;
+        at(morning + 40);
+        check("not made up for after it", !Settings.dark);
+        at(morning + 86400000 + 90000);
+        check("nor after a sleep", !Settings.dark && notices().length === 0);
+        at(morning + 3 * 86400000 + 50);
+        check("not on a Saturday", !Settings.dark);
+        auto.ran = {};
+        at(morning + 50);
+        when("its hour", () => Settings.dark && notices().length === 1, () => {
+            const n = notices()[0];
+            check("a notice says so: " + n.summary + " " + n.body, n.summary === "“Night” ran by itself" && n.body === "Dark Appearance. Click to undo.");
+            Notifications.internalActions[n.key]();
+            when("its undo", () => !Settings.dark, () => {
+                at(morning + 60);
+                check("once for each time", !Settings.dark && notices().length === 1);
+                displays();
+            });
+        });
+    }
+
+    function displays(): void {
+        const here = ["eDP-1"], more = ["eDP-1", "DP-1"];
+        check("the displays there were are known from the start", auto.before.length > 0 && auto.before.join() === Screens.names.join());
+        auto.settled(here);
+        auto.settled([]);
+        auto.settled(here);
+        check("one in the place of another, or all of them asleep, starts nothing", auto.going === null && !Settings.dark);
+        auto.settled(more);
+        when("the command of a display, and the one that cannot run", () => Settings.dark && notices().length === 3, () => {
+            const gone = notices().find(n => n.summary === "“Gone app” did not run");
+            check("what is missing is said: " + JSON.stringify(notices().map(n => n.summary)), gone !== undefined && gone.body.startsWith("Can’t run: the app is not installed"));
+            check("and nothing of it ran", notices().some(n => n.summary === "“Desk” ran by itself"));
+            auto.settled(here);
+            check("a display that goes starts nothing of theirs", auto.going === null && auto.waiting.length === 0);
+            search.show("desk");
+            act("Desk", "stop");
+            check("stopped", root.file[2].name === "Desk" && root.file[2].when === undefined && search.items[0].subtitle === "Dark Appearance, Open Settings: Sound" && search.open);
+            search.setQuery("night");
+            act("Night", "stop");
+            search.hide();
+            check("no time, no minute held", auto.held === "");
+            when("the file to be written", () => !search.commandStore.writing, () => finish());
         });
     }
 

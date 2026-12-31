@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 31 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -33,11 +33,14 @@ programme qui y répond ne tient aucun journal.
 - **Météo et horloge mondiale** : le lieu, ou votre adresse IP si vous n'avez pas donné de lieu, à wttr.in.
 - **Image du jour** : Wikimedia Commons ou la NASA voient quelle image est demandée.
 - **Rechercher sur le web** : les mots tapés, au moteur de recherche de votre navigateur, ou à DuckDuckGo s'il n'en indique aucun.
-- **Demander, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
-  ordinateur et avec votre propre compte. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre
-  installation. Grassfield ne garde ni la question ni la réponse. Leurs propres règles de confidentialité s'appliquent.
-- **Demander, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
-  SSH vers un autre ordinateur, la question passe par lui : la recherche nomme alors ce programme avant que vous demandiez.
+- **Demander à José, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
+  ordinateur et avec votre propre compte. Les questions d'avant de la même conversation partent avec eux, avec leurs réponses, quand elles
+  étaient allées à cette même société : le panneau de José dit combien. Un texte que vous lui donnez avec une question ne part qu'après vous
+  avoir été montré en entier. Quand vous lui dites de faire quelque chose, votre phrase part avec la liste de ce qu'il sait faire, et rien de votre
+  ordinateur. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre installation. Leurs
+  propres règles de confidentialité s'appliquent.
+- **Demander à José, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
+  SSH vers un autre ordinateur, la question passe par lui : José nomme alors ce programme avant que vous demandiez.
 - **Usage des agents** : toutes les quinze minutes, un programme d'Omarchy demande à chaque service d'IA que vous utilisez ce qui reste de
   votre abonnement. Pour cela, il lit les identifiants et les clés que les outils de ces services gardent sur votre ordinateur, et envoie
   chacun à son propre service.
@@ -64,6 +67,24 @@ programme qui y répond ne tient aucun journal.
 
 Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à votre compte ; Grassfield ne les chiffre pas lui-même.
 
+- **Ce que vous dites à José** : jamais sur le disque. La conversation reste en mémoire jusqu'à ce que vous en commenciez une autre ou que votre
+  session se termine.
+- **Le texte que vous avez sélectionné** : lu quand vous ouvrez José avec sa touche, et à aucun autre moment, pour que vous puissiez l'interroger.
+  Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
+  et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant.
+- **Interroger José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné, et rien ne part avant
+  votre question. Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte pris dans les Mémos ou
+  dans Messages ne va qu'à un modèle de cet ordinateur.
+- **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'il n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
+  de cet ordinateur, et vers lui seul. Jamais vers un service sur internet, ni par un autre programme. Rien n'en est gardé.
+- **Un mémo que vous demandez à José d'écrire** : va de lui aux Mémos sur cet ordinateur, et y est gardé comme les autres.
+- **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
+  n'est interrogé quand elle se lance.
+- **Vos mémos, messages et notifications** : José n'y cherche que si vous le permettez, un interrupteur pour chacun, éteint au départ, et seulement quand vous appuyez sur Chercher dans mes affaires. Ils sont lus sur cet ordinateur, à ce
+  moment-là. Les passages qui ont les mots de votre question sont montrés, et partent avec elle vers le modèle de cet ordinateur, jamais vers un service sur internet. Rien n'en est gardé.
+- **Une réponse lue à voix haute** : éteint au départ. La voix est une voix de cet ordinateur, et rien de la réponse n'en sort pour cela.
+- **Votre voix** : Grassfield ne l'entend pas. Pendant que vous tenez la touche de José, l'outil de dictée que vous avez choisi écoute et écrit.
+  Où cet outil envoie ce qu'il entend est écrit dans ses propres règles.
 - **Notifications** : les 200 dernières, sept jours au plus, avec leur texte. Le texte des notifications venues de votre téléphone n'est
   jamais écrit : seulement l'app, le nom du téléphone et l'heure. Réglages > Notifications permet un jour, ou rien du tout.
 - **Historique du presse-papiers** : éteint d'origine. Une fois activé, il reste en mémoire, sauf si vous choisissez de le garder sur le

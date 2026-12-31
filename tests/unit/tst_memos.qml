@@ -104,6 +104,19 @@ TestCase {
 
     // ---- MemoLogic.js ----
 
+    // Ask José… (docs/specs/jose.md section 7): about what is selected, else about the whole memo, selected so that the person sees it.
+    function test_askJose() {
+        const t = makeMemo({});
+        t.win.editor.text = "";
+        t.win.editor.insert(0, "milk, bread");
+        t.win.editor.select(0, 4);
+        t.win.askJose();
+        t.win.editor.deselect();
+        t.win.askJose();
+        compare(t.backend.askedJose, ["milk", "milk, bread"]);
+        compare(t.win.editor.selectedText, "milk, bread");
+    }
+
     function test_logicColours() {
         // Six papers drawn from the palette (owner decision Q-33), in their own order.
         compare(MemoLogic.colors, ["gold", "sage", "lichen", "lake", "earth", "light"]);
@@ -782,6 +795,23 @@ TestCase {
         m.backend.saveResult = false;
         m.main.deleteMemo(m.main.windows[0]);
         compare(m.backend.quits, 1);
+    }
+
+    // A memo written by José (docs/specs/memos.md, New Memo from the shell): an empty one that is open takes the text, else a new one; as it is, and saved.
+    function test_aMemoWithItsText() {
+        const m = makeMain([{id: "a", color: "yellow", html: "<p>one</p>", width: 240, height: 200, collapsed: false, translucent: false}]);
+        verify(m.main.newMemoWith("Buy <b>milk</b>\nand bread"));
+        compare(m.main.windows.length, 2);
+        const inserted = () => m.backend.formatter.calls.filter(c => c.name === "insert").map(c => [c.args[0], c.args[3]]);
+        compare(inserted(), [[m.main.windows[1].editor.textDocument, "Buy <b>milk</b>\nand bread"]], "into the new memo, as plain text");
+        verify(m.main.newMemoWith("Second"));
+        compare(m.main.windows.length, 2, "an empty memo that is open takes it (the fake writes nothing into one)");
+        compare(inserted().length, 2);
+        compare(inserted()[1][0], m.main.windows[1].editor.textDocument);
+        m.backend.refusal = "newer";
+        verify(!m.main.newMemoWith("Third"), "a store that cannot be written takes none");
+        compare(m.main.windows.length, 2);
+        cleanupMain(m);
     }
 
     // M3: New Memo near a memo waits for the frames (where the front memo is now); with none it opens at once.

@@ -50,5 +50,9 @@ TestCase {
         compare(Ask.shown("<think>I wonder</think>\n\nIt is a lake"), "It is a lake");
         compare(Ask.shown("Say <think> twice"), "Say <think> twice");
         compare(Ask.shown("<this is not it"), "<this is not it");
+        // What a button takes is what was read.
+        compare(Ask.said("<think>I wonder\n```\nrm x\n```"), "");
+        compare(Ask.said(" <think>```\nrm x\n```</think>\n`ls`"), "`ls`");
+        compare(Ask.said("**It** is a lake"), "**It** is a lake");
     }
 }

@@ -142,6 +142,9 @@ QtObject {
     function copy(session: var, styled: bool): void {
         root.note(styled ? "copy with colours" : "copy the selection");
     }
+    function askJose(session: var): void {
+        root.note("ask José");
+    }
     function canPaste(): bool {
         return root.clipboard !== "";
     }

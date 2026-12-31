@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Say end to end (ADR-0094 D-10; docs/specs/say.md): the real Search, its LocalModel, the real curl and the real services, offscreen, in a session
+# Say end to end (ADR-0094 D-10; docs/specs/say.md): the real Search and José, his models, the real curl and the real services, offscreen, in a session
 # that is not a dev one, over files, apps and a mixer of the test's own, against a stand-in for Ollama (search_say.d/ollama.py) on the only port
 # the shell knows. search_say.d/probe.qml says sentences, reads the lists, runs one, undoes it and keeps another; then what Ollama got is read: the
 # very request of Say.js with the sentence in it, and nothing of this computer.
@@ -86,19 +86,25 @@ if python3 -I - "$tmp/seen" "$tmp/answers.json" shell/search/Say.js <<'PY'; then
 import json, re, sys
 seen = open(sys.argv[1], encoding="utf-8").read().splitlines()
 bodies = [json.loads(line) for line in seen if line != "closed"]
-says = [b for b in bodies if "system" in b]
+says = [b for b in bodies if "format" in b]
 known = set(json.load(open(sys.argv[2], encoding="utf-8"))) | {"never answered"}
 start = re.search(r"INSTRUCTIONS = `([^$]*)", open(sys.argv[3], encoding="utf-8").read()).group(1)
 problems = []
 if {b["prompt"] for b in says} != known:
     problems.append("the sentences: %r" % sorted(b["prompt"] for b in says))
-if len({json.dumps({k: v for k, v in b.items() if k != "prompt"}, sort_keys=True) for b in says}) != 1:
-    problems.append("something else than the sentence changes from one request to the next")
+# Two requests: the first one, and the one with the actions in Grassfield's apps for a sentence that may be about them (Say.js `forApps`).
+longer = [b for b in says if "\n- folder, " in b["system"]]
+if {b["prompt"] for b in says if b not in longer} != {"dark, louder and paper left", "open paper then this window left", "work mode: dark", "work mode: light"}:
+    problems.append("the sentences of the longer request: %r" % sorted({b["prompt"] for b in longer}))
+for which in (longer, [b for b in says if b not in longer]):
+    if len({json.dumps({k: v for k, v in b.items() if k != "prompt"}, sort_keys=True) for b in which}) != 1:
+        problems.append("something else than the sentence changes from one request to the next")
 if not says[0]["system"].startswith(start) or says[0]["model"] != "qwen3.5:4b" or "format" not in says[0]:
     problems.append("not the request of Say.js")
 if re.search("papaya|a1|a2|/home|org[.]test", json.dumps([{k: v for k, v in b.items()} for b in says]), re.I):
     problems.append("something of this computer is in it")
-if [b for b in bodies if "system" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "stream": True, "truncate": False, "shift": False}]:
+brief = next(l for l in open("shell/search/LocalModel.js", encoding="utf-8") if l.startswith("const BRIEF = ")).split('"')[1]
+if [b for b in bodies if "format" not in b] != [{"model": "qwen3.5:4b", "prompt": "no json here", "system": brief, "stream": True, "truncate": False, "shift": False, "think": False, "options": {"num_batch": 128}}]:
     problems.append("a question asked by itself")
 if seen.count("closed") != 1:
     problems.append("Stop did not close the connection")

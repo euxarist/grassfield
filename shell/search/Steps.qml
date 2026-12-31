@@ -32,7 +32,12 @@ Singleton {
         case "open":
         case "settings":
         case "minimize":
+        case "folder":
+        case "memo":
             return true;
+        case "capture":
+            // Its helper does one thing at a time: a countdown or a recording has it.
+            return CaptureState.phase === "idle";
         case "place":
             return root.windows.canTile;
         case "arrange":
@@ -113,6 +118,14 @@ Singleton {
         case "settings":
             SettingsApp.openSection(step.value);
             break;
+        case "folder":
+            AppActions.showFolder(step.value);
+            break;
+        case "memo":
+            return AppActions.writeMemo(step.value);
+        case "capture":
+            CaptureState.toolWanted(step.value);
+            break;
         case "place":
             return root.windows.tile(top, step.value);
         case "arrange":
@@ -170,6 +183,8 @@ Singleton {
                 return "window";
             if (step.action === "open")
                 return Apps.lookup(step.value) ? "" : "app";
+            if (step.action === "memo")
+                return AppActions.hasMemos ? "" : "app";
             if (!root.available(step.action))
                 return "computer";
             if (!StepsJs.ACTIONS[step.action].window || root.windowOf(step) !== null)

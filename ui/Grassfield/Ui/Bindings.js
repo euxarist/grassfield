@@ -41,6 +41,7 @@ const GROUPS = [
         QT_TRANSLATE_NOOP("Bindings", "Show or hide the drop-down terminal"),
         QT_TRANSLATE_NOOP("Bindings", "Apps"),
         QT_TRANSLATE_NOOP("Bindings", "Search"),
+        QT_TRANSLATE_NOOP("Bindings", "José"),
         QT_TRANSLATE_NOOP("Bindings", "Files"),
         QT_TRANSLATE_NOOP("Bindings", "Grassfield Settings"),
         QT_TRANSLATE_NOOP("Bindings", "Web browser"),

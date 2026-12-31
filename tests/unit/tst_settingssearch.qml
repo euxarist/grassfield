@@ -54,8 +54,9 @@ TestCase {
             property int asked: 0
             signal finished(string tag, bool ok, string output)
             property bool installed: false
+            property bool voice: false
             function hasCommand(name: string): bool {
-                return name === "ollama" && installed;
+                return name === "ollama" && installed || name === "spd-say" && voice;
             }
             function askShellForModels(tag: string): void {
                 const a = answers[Math.min(asked, answers.length - 1)];
@@ -112,21 +113,74 @@ TestCase {
         const some = Object.assign({}, twoModels, {sayWith: "mistral:7b", models: twoModels.models.map(m => Object.assign({say: m.name === "mistral:7b"}, m))});
         const t = make([some]);
         tryVerify(() => row(t, "Say what you want done").visible);
+        compare(named(t.page.contentItem, "Model").value, "mistral:7b", "without a choice, the one that passed, as the shell does");
+        verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
+        t.store.set("search.localModel.model", "llama3.2:3b");
         verify(row(t, "Say what you want done").subtitle.indexOf("Not with this model") === 0, row(t, "Say what you want done").subtitle);
         verify(row(t, "Say what you want done").subtitle.indexOf("mistral:7b") > 0, "it names one that did");
         t.store.set("search.localModel.model", "mistral:7b");
         verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
         t.store.set("search.localModel.enabled", false);
         verify(!row(t, "Say what you want done").visible);
+        t.store.set("search.askServices.claude", true);
+        verify(row(t, "Say what you want done").visible, "a service that is on does it too (Q-187)");
+        verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
         const old = make([twoModels]);
         tryVerify(() => row(old, "Model").visible);
         verify(!row(old, "Say what you want done").visible, "a shell that does not say it");
     }
 
+    // The answers read aloud (ADR-0123 D-10): off as shipped, offered once there is a voice; without one, the line that installs it.
+    function test_readAloud() {
+        const t = make([twoModels]);
+        const aloud = () => row(t, "Read Answers Aloud");
+        verify(aloud().visible);
+        verify(aloud().subtitle.endsWith("grassland install speech-dispatcher espeak-ng"), aloud().subtitle);
+        const toggle = named(t.page.contentItem, "Read Answers Aloud");
+        verify(!toggle.visible && !toggle.checked, "no switch that would do nothing");
+        t.page.watchMs = 10;
+        const copy = find(aloud(), i => i.push === true && i.text !== undefined);
+        verify(copy.visible);
+        copy.clicked();
+        compare(t.page.voiceCopied, true);
+        t.backend.voice = true;
+        t.page.findVoice();
+        tryVerify(() => toggle.visible);
+        verify(!copy.visible);
+        verify(aloud().subtitle.indexOf("Escape stops him") > 0);
+        toggle.toggled(true);
+        compare(last(t.store), {"jose.readAloud": true});
+        t.store.set("accessibility.screenReader", true);
+        verify(aloud().subtitle.indexOf("screen reader is on") > 0);
+        t.store.set("search.localModel.enabled", false);
+        verify(!aloud().visible, "nobody answers");
+        t.store.set("search.askServices.claude", true);
+        verify(aloud().visible, "a service does");
+    }
+
+    // What José may look through (ADR-0123 D-11): nothing as shipped, one switch each, and no row without a model of this computer.
+    function test_looksIn_data() {
+        return [{tag: "memos", title: "Look Through My Memos"}, {tag: "messages", title: "Look Through My Messages"}, {tag: "notifications", title: "Look Through My Notifications"}];
+    }
+
+    function test_looksIn(data) {
+        const t = make([twoModels]);
+        verify(row(t, data.title).visible);
+        const toggle = named(t.page.contentItem, data.title);
+        verify(!toggle.checked, "off as shipped");
+        toggle.toggled(true);
+        const e = {};
+        e["jose.looksIn." + data.tag] = true;
+        compare(last(t.store), e);
+        t.store.set("search.localModel.enabled", false);
+        t.store.set("search.askServices.claude", true);
+        verify(!row(t, data.title).visible, "a service never gets them");
+    }
+
     function test_askSwitch() {
         const t = make([twoModels]);
         tryVerify(() => row(t, "Model").visible);
-        const toggle = named(t.page.contentItem, "Ask a model from Search");
+        const toggle = named(t.page.contentItem, "Ask José from Search");
         verify(toggle.checked, "on by default: it does nothing without a model");
         toggle.toggled(false);
         compare(last(t.store), {"search.localModel.enabled": false});

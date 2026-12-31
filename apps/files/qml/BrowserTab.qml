@@ -1625,6 +1625,8 @@ FocusScope {
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
+        if (count === 1 && root.joseTarget(model) !== "")
+            items.push({id: "askJose", text: qsTr("Ask José…")});
         const quick = root.quickActionItems(model, false);
         if (quick.length > 0)
             items.push({id: "quickActions", text: qsTr("Quick Actions"), submenu: quick});
@@ -1800,6 +1802,12 @@ FocusScope {
         return m.selectedCount > 0 ? root.itemMenu(m) : root.backgroundMenu(m);
     }
 
+    // The one file selected, when José can read it (docs/specs/jose.md section 7), else "".
+    function joseTarget(model: var): var {
+        const urls = model.isTrash ? [] : model.selectedUrls();
+        return urls.length === 1 && root.app.joseReads !== undefined && root.app.joseReads(urls[0]) ? urls[0] : "";
+    }
+
     // A panel's menus: no file operation (the application does that with what it gets), only looking and arranging; New
     // Folder where the panel makes folders (FilePanel.canMakeFolder).
     function chooserMenu(model: var, onItems: bool): var {
@@ -1946,6 +1954,9 @@ FocusScope {
             break;
         case "glance":
             root.glance();
+            break;
+        case "askJose":
+            root.app.askJose(root.joseTarget(model));
             break;
         case "rename":
             root.renameSelection();

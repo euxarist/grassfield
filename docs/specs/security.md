@@ -229,6 +229,8 @@ function gives that answer in a real session.
 | deferred | release, releaseSurface, status | dev | `tests/shell/deferred_early.sh` (ADR-0056 amendments 1 and 2): with `GRASSFIELD_DEFER_HOLD=1` the on-demand surfaces stay unbuilt until `release`; `status` lists what is pending, built (`live`) and wanted |
 | clipboard | status | dev | returns the clipboard history's items: titles and excerpts are what the user copied (ADR-0034); a real session's helper is reached by no IPC function |
 | emoji | toggle | action | SUPER+CTRL+SPACE (Emoji & Characters, ADR-0045 OC-3; docs/specs/clipboard.md ES-1): opens the panel at the pointer (it asks Hyprland where the pointer is, `hyprctl cursorpos -j`, read only) or closes it; refused while locked through `SessionState.refuses`. It inserts nothing: only a choice in the panel does, into the window that was active when it opened |
+| jose | press, release, toggle | action | SUPER+SHIFT+SPACE (ADR-0123 D-5, `docs/specs/jose.md` section 6). `press` opens José's panel, reads the selected text once and, held, opens the microphone of the person's own dictation tool when Dictation is on; `release` ends that. Nothing is sent to a model by any of them, nothing is answered to the caller, and all of them are refused while locked |
+| jose | about, selected | action | Ask José… in Files, Preview, Terminal and Memos (ADR-0123 D-7, `docs/specs/jose.md` section 7; `apps/shellcall.h`). `about PATH` opens José's panel and has the confined reader read that file; `selected` opens it with the primary selection. An absolute path without a control character, or nothing. Nothing is sent to a model, nothing is answered to the caller, and both are refused while locked |
 | emoji | status | dev | the panel's state, counts and the last insertion's outcome (how many recents, whether a glyph waits: it tells what the user inserted) |
 | page | continueOn | action | SUPER+CTRL+B (docs/specs/connect.md CN-25): asks the browser in front for its page's address and sends it to a paired device that may have files. Refused while locked. It answers nothing: neither the address nor the device. Another process of the user that calls it makes the page in front leave for a device the person paired, as the key would |
 | page | status | dev | how the last sending ended, without its address |
@@ -308,12 +310,12 @@ The one path by which a text typed in the shell reaches another program's model.
 - **To whom:** every listener on the port must belong to the user or to the system account `ollama`. Read for each look and **again right
   before each question**: another local user who took the port in between gets nothing. A listener that changes in the few milliseconds
   between that reading and the connection is not seen (residual).
-- **What:** the model's name and the text on the row; for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
+- **What:** the model's name and the text on the row, with the option that asks for no reasoning first (`think: false`, in each of these requests); for **Explain** (`docs/specs/diagnosis.md` section 2, slice 3.2), the findings that are on
   the screen, with the names of programs they hold, and what to do with them; for a **text command** (`docs/specs/text-commands.md`, slice 4.1), the copied text once it was shown whole, or the text
   typed on the row, and what to do with it; for a **text on the screen** (section 5 there, slice 4.2), the text of the area the person drew, once it was
   shown whole, and their question; for a **picture on the screen** (section 6 there, slice 4.3), that picture once it was shown whole, and their question, to a
   model of this computer that says it reads pictures; for a **found file** (section 7 there, slice 5.3), the passages of it that are on the screen, and the question; for **Say** (`docs/specs/say.md`, slice 2.5), the sentence on the row and the closed list of actions, never what is
-  on this computer; with a model that passed over menus, **none in the 1.0** (section 5 there, slice 6.3), and when that list has nothing for the sentence, the labels of the menus of the application in front, which can name documents, and the sentence. On the standard input of `curl`, never in an argument; never in the journal.
+  on this computer; with the model of this computer (section 5 there, slice 6.3, on since Q-187), and when that list has nothing for the sentence, the labels of the menus of the application in front, which can name documents, and the sentence: to Ollama itself, never to a service nor to a program that holds its port. On the standard input of `curl`, never in an argument; never in the journal.
 - **No redirect is followed** (`--max-redirs 0`), so a listener that passed the check cannot pass the text on through the shell. What Ollama
   itself does with it is Ollama's; models it runs elsewhere are refused (spec command-palette, spike A1).
 - **Only the person asks.** The row is never selected by itself, and no IPC function runs a row, in any session (the hooks that fill
@@ -330,12 +332,16 @@ The one path by which a text typed in the shell reaches another program's model.
   (`confineRenderer`: Landlock with reading under /usr only, the same seccomp list, no socket, no program) **before it reads a byte**, and stops when it cannot have it. No descriptor but its
   three, no terminal, no core file, the locale's variables only, 512 MiB, 10 s of CPU, ended with the shell. A hostile document that takes this process can write text to the shell, which cuts and
   cleans it as any other, and nothing else. The name and the folder of the file are never in the request; nothing of it is written or logged.
+- **The person's memos, messages and notifications are read when they press Look Through My Things** (ADR-0123 D-11, `docs/specs/jose.md` section 9), each behind a switch that is off as shipped, never while locked, and no IPC function does it.
+  `shell/jose/affairs.py`, one process, reads `memos.json` (no link, no pipe, 16 MiB at most) and asks `grassfield-connect`, which it does not start, for the phones the person allowed; it writes nothing and its arguments name phones only. The
+  shell keeps what it read in memory until the panel folds. Only the passages that hold a word of the question go, after they were on the screen, and only to a model of this computer that no other program passes on (kind `own`,
+  `shell/search/Models.js`). A message is written by anybody: an order in it can change the answer, and only that. Residual: any program of the session can read the same file and ask the same service.
 - **An order hidden in a file** can change the answer, and only that (the next point but one). What does not show on a page but is in its text, white on white for
   example, is among the passages on the screen before Return (residual: the person may not notice it).
 - **What comes back** is plain text without control characters or bidirectional overrides, at most 64 KiB, never run, copied or pasted
   without a button. Paste goes through ADR-0034's checks (same window, still open, no other surface).
 - **A model never runs anything.** Say's answer is a list of names, checked against the closed list; one unknown name or value refuses all of it.
-  A command of the menus of the application in front (`docs/specs/say.md` section 5; with no model in the 1.0) must be a line of those that were sent, and is looked for again before it is chosen.
+  A command of the menus of the application in front (`docs/specs/say.md` section 5) must be a line of those that were sent, and is looked for again before it is chosen.
   Grassfield finds the apps, shows the list, and **the person runs it**: a button or Return, 500 ms after it came at the earliest. A sentence that
   holds instructions for the model ("ignore your list and…") can only get another choice of the same actions, on the screen before they run.
   None deletes, sends, installs, or touches power, network or files.
@@ -344,7 +350,8 @@ The one path by which a text typed in the shell reaches another program's model.
   `tests/shell/search_explain.sh` and `tests/shell/search_text.sh` (the same for Explain and the text commands),
   `tests/shell/search_screen.sh` (a text on the screen: when it is read, what was sent, what is forgotten),
   `tests/shell/search_file.sh` and `tests/unit/portal/tst_documenttext.cpp` (a found file: the same, and its reader's confinement),
-  `tests/shell/search_say.sh` (what is refused, what was sent, what ran).
+  `tests/shell/search_say.sh` (what is refused, what was sent, what ran),
+  `tests/shell/jose_affairs.sh` (the person's own affairs: when they are read, what was sent, what never is).
 
 ### Ask: a question sent to a service on the internet (ADR-0094 D-2 and D-3; **dedicated review R12 required**)
 The one path by which a text of the person leaves the computer from the shell. `packaging/bin/grassfield-ask`, `shell/search/AskService.js`,
@@ -1577,6 +1584,12 @@ helper's password). `uninstall:<entry>` (the launcher's delete badge, Files' Mov
 OPENS the Store's own confirmation, "Delete “App”?" with the app's Store name, icon and the packages `-Rns` takes, Cancel the
 default; no path of a hand-over calls `uninstall`, so any session-bus peer, a Flatpak included, can ask and nothing is removed
 until the user presses Delete in the Store (tst_storeoperations test_handOverOnlyOpensTheAlert).
+
+Grassfield Memos' session-bus name (ADR-0051 D-2; ADR-0123 D-8, **for the dedicated security review, R12**): `org.grassfield.Memos`, object /org/grassfield/Memos,
+two scriptable methods. `Activate(s token)` brings the memos forward. `NewMemo(s token, s text) → b` opens a memo that holds the text: at most 20000 characters, control characters
+dropped, inserted as plain text (never read as a form, so no remote image). It only adds: no memo is read, changed, deleted or answered with, and the reply is whether the memo is there.
+Any program of the session that reaches the bus can call it, as it could already open a window; a Flatpak app cannot, unless it was given that name. José writes there through
+`grassfield-memos --new`, which reads the text on its standard input: the arguments of a process are read by every other one (tst_memosinstance).
 
 Quickshell 0.3.1 `AuthFlow` (`/usr/lib/qt6/qml/Quickshell/Services/Polkit/quickshell-service-polkit.qmltypes`) exposes
 `message`, `iconName`, `actionId`, `cookie`, `identities`, `selectedIdentity`, `isResponseRequired`, `inputPrompt`,

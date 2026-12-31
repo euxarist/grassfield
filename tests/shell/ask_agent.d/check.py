@@ -47,7 +47,7 @@ def variant(name, **constants):
 
 
 tools = {"SYSTEMD_RUN": repr(os.path.join(bin_, "systemd-run")), "SYSTEMCTL": repr(os.path.join(bin_, "systemctl")), "BWRAP": repr(os.path.join(bin_, "bwrap")), "PLACES": repr((os.path.join(tmp, "none"), bin_)),
-         "MANAGED": repr({"claude": managed, "codex": managed})}
+         "MANAGED": repr({"claude": managed, "codex": managed}), "OMARCHY_ACCOUNT": repr(os.path.join(tmp, "omarchy-agent-account-home"))}
 test = variant("ask-test", **tools)
 fast = variant("ask-fast", ANSWER_SECONDS="1", GRACE_SECONDS="0.5", **tools)
 small = variant("ask-small", MAX_ANSWER="10", **tools)
@@ -334,6 +334,42 @@ check("codex: it is asked for its options, its account and its features first", 
 events, code, got, units, err = ask({}, env={"CODEX_HOME": kept}, **codex)
 box = units[0]["command"]
 check("codex: the account is taken where the person keeps it", got[-1]["env"].get("CODEX_HOME") == "/home/ask/.codex" and ["--bind", kept, "/home/ask/.codex"] in [box[i:i + 3] for i in range(len(box))], box)
+# The account chosen in Omarchy: its command says where it is, and only one of its own folders is taken.
+omarchy = os.path.join(tmp, "omarchy-agent-account-home")
+accounts = os.path.join(tmp, "state", "omarchy", "agents", "accounts", "codex")
+work = os.path.join(accounts, "work")
+os.makedirs(work, 0o700)
+shared = os.path.join(accounts, "shared")
+os.mkdir(shared)
+os.chmod(shared, 0o777)
+os.symlink(kept, os.path.join(accounts, "away"))
+state = {"XDG_STATE_HOME": os.path.join(tmp, "state")}
+
+
+def chosen(line):
+    with open(omarchy, "w", encoding="utf-8") as f:
+        f.write("#!/bin/sh\n%s\n" % line)
+    os.chmod(omarchy, 0o755)
+
+
+def folder_of(units):
+    return next(units[0]["command"][i + 1] for i in range(len(units[0]["command"])) if units[0]["command"][i] == "--bind")
+
+
+chosen("[ \"$*\" = codex ] && printf '%s\\n' '" + work + "'")
+_, _, got, chosen_units, err = ask({}, env=state, **codex)
+check("codex: the account chosen in Omarchy is the one asked", folder_of(chosen_units) == work and got[-1]["env"].get("CODEX_HOME") == "/home/ask/.codex", err)
+_, _, got, chosen_units, err = ask({}, env={**state, "CODEX_HOME": kept}, **codex)
+check("codex: the person's own variable comes first", folder_of(chosen_units) == kept, err)
+chosen("true")
+_, _, got, chosen_units, err = ask({}, env=state, **codex)
+check("codex: Omarchy's first account is the agent's own", "CODEX_HOME" not in got[-1]["env"], err)
+for name, line in (("that is not there", "echo '%s/gone'" % accounts), ("outside of Omarchy's folder", "echo '%s'" % kept), ("behind a link", "echo '%s/away'" % accounts),
+                   ("others can write in", "echo '%s'" % shared), ("of another agent", "echo '%s'" % os.path.join(os.path.dirname(accounts), "claude")), ("that cannot be told", "exit 1")):
+    chosen(line)
+    events, code, got, chosen_units, err = ask({}, env=state, **codex)
+    check("codex: not asked with an account " + name, events == [{"end": "error"}] and code == 1 and not any("text" in g for g in got), (events, err))
+os.remove(omarchy)
 for name, state, says in (
         ("signed out", "signed-out", {"status": "Not logged in"}),
         ("a status of another form", "error", {"status": "Hello"}),

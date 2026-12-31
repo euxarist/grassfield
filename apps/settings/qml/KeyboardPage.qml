@@ -50,8 +50,14 @@ SettingsPage {
         root.backend.query(["hyprctl", "binds", "-j"], "keyboard.binds", 5000, true);
     }
 
-    // Omarchy's voxtype is installed (looked for on PATH, nothing runs), again whenever Settings is active again.
-    property bool voxtype: root.backend.hasCommand("voxtype")
+    // The dictation tool chosen in Omarchy, "" for none (its file is read and its program looked for on PATH, nothing runs), again whenever Settings
+    // is active again. The model, the language and the removal are Voxtype's alone.
+    property string tool: root.dictationTool()
+    readonly property bool voxtype: root.tool === "voxtype"
+
+    function dictationTool(): string {
+        return Dictation.tool(root.backend.readText(root.backend.xdgConfigDir + "/omarchy/defaults/dictation").text, name => root.backend.hasCommand(name));
+    }
 
     // Dictation in the session's language (Dictation.js): its code and name, "" in English; what Voxtype's file has, read again with `voxtype`; and
     // what stands in the way.
@@ -470,17 +476,21 @@ SettingsPage {
     }
 
     // Dictation (ADR-0045 OC-5), under Text Input: the switch, the shortcut (Ctrl-Super-X, Omarchy's, or the
-    // person's own, which bindings.lua binds where voxtype is installed), the speech model and the removal. Recognition is local (Omarchy's
-    // voxtype, a Whisper model): nothing leaves the computer. Without voxtype, Set Up… opens Omarchy's installer in its
-    // terminal behind a sheet that says why (Main.qml: TerminalSetupSheet); voxtype is looked for again when Settings is active.
+    // person's own, which bindings.lua binds where a tool is installed), then for Voxtype the speech model and the removal. Voxtype's recognition is
+    // local (a Whisper model): nothing leaves the computer. Another tool (Superwhisper, Omarchy 4.6's default, or Hex) has its own settings, and
+    // Superwhisper also works with services: the page names it and does not say where the speech goes. Without a tool, Set Up… opens Omarchy's
+    // installer of Voxtype in its terminal behind a sheet that says why (Main.qml: TerminalSetupSheet); a tool is looked for again when Settings is active.
     SettingsGroup {
         caption: qsTr("Dictation")
-        captionDetail: qsTr("Use dictation wherever you can type text. To start and stop dictating, use the shortcut. Speech is recognised on this computer.")
+        captionDetail: root.tool === "" || root.voxtype ? qsTr("Use dictation wherever you can type text. To start and stop dictating, use the shortcut. Speech is recognised on this computer.")
+            : qsTr("Use dictation wherever you can type text. To start and stop dictating, use the shortcut. %1 recognises your speech: its own settings say whether that stays on this computer.",
+                "%1: the name of the dictation tool, for example Superwhisper").arg(Dictation.toolName(root.tool))
         footnote: root.speechFailed ? qsTr("Dictation could not be set to %1. Log out and in again, or choose the language in Voxtype.", "%1: a language's own name").arg(root.spokenName) : ""
 
         SettingsRow {
             title: qsTr("Dictation")
-            subtitle: root.voxtype ? "" : root.spoken === "" ? qsTr("Dictation needs Voxtype, which Omarchy installs with its speech model.")
+            subtitle: root.voxtype ? "" : root.tool !== "" ? qsTr("With %1, chosen in Omarchy", "%1: the name of the dictation tool, for example Superwhisper").arg(Dictation.toolName(root.tool))
+                : root.spoken === "" ? qsTr("Dictation needs Voxtype, which Omarchy installs with its speech model.")
                 : qsTr("Dictation needs Voxtype. Omarchy installs it with a speech model that understands English only: for %1, choose another one here afterwards.",
                     "%1: a language's own name").arg(root.spokenName)
 
@@ -488,7 +498,7 @@ SettingsPage {
                 spacing: Tokens.settingsAccessoryGap
 
                 Button {
-                    visible: !root.voxtype
+                    visible: root.tool === ""
                     anchors.verticalCenter: parent.verticalCenter
                     push: true
                     text: qsTr("Set Up…")
@@ -499,15 +509,15 @@ SettingsPage {
                 Toggle {
                     anchors.verticalCenter: parent.verticalCenter
                     accessibleName: qsTr("Dictation")
-                    enabled: root.voxtype
-                    checked: root.voxtype && root.store.value("keyboard.dictation")
+                    enabled: root.tool !== ""
+                    checked: root.tool !== "" && root.store.value("keyboard.dictation")
                     onToggled: c => root.store.set("keyboard.dictation", c)
                 }
             }
         }
 
         SettingsRow {
-            visible: root.voxtype
+            visible: root.tool !== ""
             title: qsTr("Shortcut")
             valueText: shortcutKeys.keys("Start or stop dictation", "SUPER + CTRL + X", qsTr("Super+Ctrl+X")) || qsTr("None")
 
@@ -553,7 +563,7 @@ SettingsPage {
 
     ActiveAgain {
         onReturned: {
-            root.voxtype = root.backend.hasCommand("voxtype");
+            root.tool = root.dictationTool();
             root.readSpeech();
             root.askOptions();
         }
