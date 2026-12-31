@@ -211,6 +211,7 @@ model, which changed nothing. The two others found none: "quand passe le plombie
 **Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the messages of a real phone, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
 
 ## 10. Known limits, to be looked at after the 1.0
+- **A shell that starts again** forgets that a password manager was in front, and which text was a password or the person's own: a text selected there before is then a text like any other. A service still gets it only once it was shown whole.
 - **Nobody left to answer**: when the model of this computer is gone, Try Again under an answer that failed does nothing until the person chooses who answers.
 - **A window whose app Hyprland does not name** is not known for a terminal: an answer of several lines can be pasted there, by a press on Paste.
 - **The Return of a dictation tool** is told from the person's for `jose.voiceWriteMs` (20 s) at most when the tool does not say that it has written: for that long, a Return of the person's may do nothing.

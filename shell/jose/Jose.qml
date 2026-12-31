@@ -255,6 +255,7 @@ Singleton {
     property bool nearPasswords: false
     readonly property string inFront: Compositor.focusedAppId
     onInFrontChanged: root.passed(root.inFront)
+    onPasswordAppsChanged: root.passed(root.inFront)
 
     function passed(appId: string): void {
         if (root.passwordApps !== null && ClipboardLogic.isProtectedClass(appId, root.passwordApps))
