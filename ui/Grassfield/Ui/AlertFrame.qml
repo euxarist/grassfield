@@ -110,6 +110,11 @@ FocusScope {
         }
     }
 
+    // `height` is that of the content as it is now, without waiting for the next frame.
+    function settle(): void {
+        column.forceLayout();
+    }
+
     // On creation, and each time it shows again (a notice kept in its window, shown when needed).
     function enter(): void {
         if (root.entrance && root.visible)

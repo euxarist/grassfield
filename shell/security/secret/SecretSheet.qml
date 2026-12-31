@@ -75,7 +75,7 @@ FocusScope {
         while (root.room > 0 && root.height > root.room && root.cut < 8) {
             root.cut++;
             callerColumn.forceLayout();
-            callerBlock.parent.forceLayout();
+            frame.settle();
         }
     }
 
@@ -402,7 +402,6 @@ FocusScope {
 
         // The caller's text, framed and introduced as the caller's (spec SC3, SC3b): nothing in the sheet vouches for it.
         Rectangle {
-            id: callerBlock
             objectName: "secretCallerBlock"
             width: parent.width
             height: callerColumn.implicitHeight + 2 * Tokens.spacingSm
