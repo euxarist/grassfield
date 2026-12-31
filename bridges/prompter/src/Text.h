@@ -22,14 +22,15 @@ namespace gf::prompter {
     } // namespace caps
 
     // One line of plain text, at most `cap` UTF-16 code units:
-    // - C0 and C1 control characters (tab, line feed and carriage return included), DEL, and the line and paragraph
-    //   separators U+2028 and U+2029 become spaces;
-    // - characters that change how other text is shown and show nothing themselves are removed: bidirectional marks,
-    //   embeddings, overrides and isolates (U+061C, U+200E, U+200F, U+202A-U+202E, U+2066-U+2069), zero-width and invisible
-    //   formatting characters (U+00AD, U+034F, U+180E, U+200B, U+2060-U+2064, U+FEFF), the joiners U+200C and U+200D
-    //   except between two letters, marks or symbols (emoji ZWJ sequences, Persian and Indic text: B-19), interlinear annotation
-    //   (U+FFF9-U+FFFB), tag characters (U+E0000-U+E007F) and noncharacters;
-    // - an unpaired surrogate becomes U+FFFD;
+    // - C0 and C1 control characters (tab, line feed and carriage return included), DEL, the line and paragraph separators
+    //   U+2028 and U+2029, and the characters drawn as an empty place (the Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, the
+    //   braille blank U+2800, the Egyptian blanks U+13441 and U+13442) become spaces: a name made of them is an empty name;
+    // - characters that show nothing themselves are removed: Unicode's Default_Ignorable_Code_Point (bidirectional marks,
+    //   embeddings, overrides and isolates, zero-width and invisible formatting characters, variation selectors, tag characters),
+    //   interlinear annotation (U+FFF9-U+FFFB) and noncharacters. Two stay where they do something: a joiner (U+200C, U+200D)
+    //   between two emoji or two letters or marks of a script that needs it (Persian, Arabic, Indic: B-19), and U+FE0E or
+    //   U+FE0F right after the sign it changes;
+    // - an unpaired surrogate and a private use character (its drawing is the font's own, and may be nothing) become U+FFFD;
     // - every run of white space becomes one space, and the ends are trimmed;
     // - text longer than `cap` is cut on a code point boundary and ends with the ellipsis U+2026, the whole within `cap`.
     QString flatten(const QString& text, int cap);

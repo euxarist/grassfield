@@ -50,9 +50,10 @@ FocusScope {
     readonly property real frameScale: frame.scale
     readonly property real frameOpacity: frame.opacity
     readonly property real pad: frame.pad
-    // Rendered line caps of the caller's text (elided past them; assistive technologies read the whole block).
-    // A network's sentence holds the network's name: three lines, so a French one is not cut (audit 2, A2a-01).
-    readonly property int titleLines: root.model.network ? 3 : 2
+    // Rendered line caps of an unidentified program's path and of the caller's text (elided past them; assistive technologies
+    // read the whole block). The sheet's own title has none: it is never cut (SecretSheetModel.titleName bounds the name in it).
+    readonly property int pathLines: 2
+    readonly property int callerTitleLines: 2
     readonly property int messageLines: 3
     readonly property int descriptionLines: 6
     readonly property int warningLines: 2
@@ -245,8 +246,6 @@ FocusScope {
             wrapMode: Text.Wrap
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyBodyLineHeight
-            maximumLineCount: root.titleLines
-            elide: Text.ElideRight
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
@@ -302,7 +301,7 @@ FocusScope {
             wrapMode: Text.WrapAnywhere
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyCaptionLineHeight
-            maximumLineCount: root.titleLines
+            maximumLineCount: root.pathLines
             elide: Text.ElideMiddle
             Accessible.role: Accessible.StaticText
             Accessible.name: text
@@ -410,7 +409,7 @@ FocusScope {
                 }
 
                 Repeater {
-                    model: [{key: "title", text: root.model.callerTitle, lines: root.titleLines}, {key: "message", text: root.model.callerMessage, lines: root.messageLines}, {key: "description", text: root.model.callerDescription, lines: root.descriptionLines}]
+                    model: [{key: "title", text: root.model.callerTitle, lines: root.callerTitleLines}, {key: "message", text: root.model.callerMessage, lines: root.messageLines}, {key: "description", text: root.model.callerDescription, lines: root.descriptionLines}]
 
                     ElidedText {
                         required property var modelData
