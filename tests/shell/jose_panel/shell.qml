@@ -61,6 +61,10 @@ ShellRoot {
             root.check("where a question goes is under the field: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "On this computer, with llama3.2:3b");
             root.check("the field has the keyboard", root.named("joseField", null).editor.activeFocus);
             root.check("Ask waits for a question", !root.named("joseAsk", null).enabled);
+            Jose.draft = "a";
+            root.check("one letter is no question: Ask waits still, and Return sends nothing", root.named("joseField", null).text === "a" && !root.named("joseAsk", null).enabled);
+            Jose.submit();
+            Jose.draft = "";
             root.check("nothing was said, so nothing is new", !root.named("joseNew", null).visible);
             root.check("it is short (" + panel.height + ")", panel.height < 200);
         }},

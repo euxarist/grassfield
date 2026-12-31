@@ -31,6 +31,8 @@ Singleton {
 
     // What the field holds: it stays when the panel folds.
     property string draft: ""
+    // Long enough to be a question (Ask.js): Return and the button Ask do nothing before.
+    readonly property bool asks: Ask.question(root.draft) !== ""
     // The exchanges (Jose.js), the last one apart: only it changes and has buttons. null when nothing was asked yet.
     property var past: []
     property var last: null

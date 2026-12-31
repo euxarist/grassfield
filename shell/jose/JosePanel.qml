@@ -482,7 +482,7 @@ FocusScope {
                 Button {
                     objectName: "joseAsk"
                     visible: Jose.able
-                    enabled: field.text.trim() !== "" && !Jose.waiting && !Jose.reading && Jose.chosen?.how !== "none"
+                    enabled: Jose.asks && !Jose.waiting && !Jose.reading && Jose.chosen?.how !== "none"
                     primary: enabled && !Jose.actsFirst
                     text: qsTr("Ask", "a button: puts the sentence to the model as a question")
                     onClicked: Jose.ask()
