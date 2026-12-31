@@ -17,6 +17,7 @@ public:
     void list(const QList<Attributes> &searches, std::function<void(Result, const Contents &)> done) override;
     void unlock(Done done) override;
     void secret(const QString &id, std::function<void(Result, QByteArray)> done) override;
+    bool plain() const override;
     void add(const QString &label, const Attributes &attributes, const QByteArray &secret, Done done) override;
     void setSecret(const QString &id, const QByteArray &secret, Done done) override;
     void remove(const QString &id, Done done) override;

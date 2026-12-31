@@ -90,7 +90,7 @@ QString quotedField(const QString &text)
 }
 } // namespace
 
-CsvLogins readCsv(const QByteArray &bytes)
+CsvLogins readCsv(const QByteArray &bytes, bool plainVault)
 {
     CsvLogins out;
     if (bytes.size() > kMaxFile) {
@@ -148,7 +148,7 @@ CsvLogins readCsv(const QByteArray &bytes)
             if (entryOf({{}, loginAttributes(origin, name), {}, 0, false}, &entry) && !sites.contains(origin))
                 sites.append(origin);
         }
-        const bool withPassword = given && keepable(secret, kMaxPassword);
+        const bool changes = plainVault && !survives(secret), withPassword = given && keepable(secret, kMaxPassword) && !changes;
         if (sites.isEmpty() && withCode) {
             // No website, and a code all the same: an account that stands alone, under the name it has. A password is nobody's without a website: the line says it is left.
             if (otp.issuer.isEmpty())
@@ -172,10 +172,10 @@ CsvLogins readCsv(const QByteArray &bytes)
         } else if (!keepableUser(name)) {
             skip(address, "user", given, !key.isEmpty());
         } else if (!withPassword && !withCode) {
-            skip(address, !given && otherCode ? "code" : "password", given, otherCode);
+            skip(address, !given && otherCode ? "code" : given && changes ? "changes" : "password", given, otherCode);
         } else {
             if (!withPassword && given)
-                skip(address, "password", true, false);
+                skip(address, changes ? "changes" : "password", true, false);
             for (const QString &one : std::as_const(sites)) {
                 if (const auto first = seen.constFind({one, name}); first != seen.cend()) {
                     const Login &kept = out.logins.at(*first);

@@ -7,6 +7,7 @@
 #  6 the key of a one-time code is an item that Sanaga's words never find, and a password saved again leaves it there
 #  4 a locked Vault says so and gives nothing; no prompt is asked for
 #  5 without a Secret Service the answer is "absent"
+#  7 a Vault without a password (Omarchy's own) is a text file: the app knows it, and what is written in one line without a "\\" is the same after a restart
 # Needs gnome-keyring-daemon, secret-tool, dbus-run-session, gdbus and the gtest headers; SKIPs without them.
 #
 #   tests/integration/passwords_vault.sh
@@ -70,11 +71,27 @@ ok "and is saved" found 'saved again' application sanaga profile "" site https:/
 gdbus call --session --dest org.freedesktop.secrets --object-path /org/freedesktop/secrets --method org.freedesktop.Secret.Service.Lock \
   "['/org/freedesktop/secrets/collection/login']" >/dev/null
 ok "a locked Vault says that it is" gtest ALockedVaultGivesNothing
+ok "and that it has a password" gtest OneWithAPasswordIsNoTextFile
 # A keyring never opened since the session began: only its file is there.
 leaves
 gnome-keyring-daemon --foreground --components=secrets >/dev/null 2>&1 &
 answers
 ok "and so does one that was never opened" gtest ALockedVaultGivesNothing
+
+# 7
+leaves
+rings=$XDG_DATA_HOME/keyrings; rm -f "$rings"/*
+printf '[keyring]\ndisplay-name=Default keyring\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' >"$rings/Default_keyring.keyring"
+printf 'Default_keyring' >"$rings/default"
+restart() { leaves; gnome-keyring-daemon --foreground --components=secrets >/dev/null 2>&1 & answers; }
+restart
+ok "a Vault without a password is known for one" gtest OneWithoutAPasswordIsATextFile
+one='MIGHAgEA_-x.eyJzaXRlIjoiYSJ9'
+printf '%s' "$one" | secret-tool store --label one -- kind one
+printf 'a\\nb' | secret-tool store --label escaped -- kind escaped
+restart
+ok "what holds none of its signs is the same after a restart" found "$one" kind one
+ok "a backslash is not (why the app refuses one here)" bash -c '[[ $(secret-tool lookup -- kind escaped) != "a\\nb" ]]'
 exit "$failed"
 INSIDE
 cat >"$scratch/bus.conf" <<'CONF'

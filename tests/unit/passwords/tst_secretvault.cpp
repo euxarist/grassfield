@@ -1,6 +1,7 @@
 // The Vault through libsecret, against the gnome-keyring of tests/integration/passwords_vault.sh: a throwaway one on a private bus, in which that script put,
 // with secret-tool as Sanaga does, two logins and secrets that are not to be listed. Skipped anywhere else: never a person's own Vault.
 #include "secretvault.h"
+#include "vaulttext.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -180,6 +181,32 @@ TEST_F(RealVault, ACodeIsAnItemOfItsOwn)
     EXPECT_EQ(run([&](auto done) { vault.remove(codes.value(s("Forge")).id, done); }), Result::Ok);
     EXPECT_EQ(list(nullptr, {codeSearch()}).size(), 1);
     EXPECT_EQ(logins(), before);
+}
+
+// What the other apps write there (apps/vaulttext.h): the signs that a Vault without a password would read as something else are not in it.
+TEST(VaultText, NothingInItIsReadAsAnythingElse)
+{
+    using namespace grassfield::apps;
+    for (const QByteArray &secret : {QByteArray("two\nlines"), QByteArray("{\"password\":\"a\\\"b\"}"), QByteArray(" before"), QByteArray("tab\t"), QByteArray("line\r"), QByteArray("base64url:YQ"), QByteArray("\\")}) {
+        const QByteArray text = toVault(secret);
+        EXPECT_TRUE(text.startsWith("base64url:")) << secret.constData();
+        EXPECT_FALSE(text.contains('\n') || text.contains('\\') || text.contains('\r'));
+        EXPECT_EQ(fromVault(text), secret);
+    }
+    for (const QByteArray &secret : {QByteArray(), QByteArray("{\"key\":\"0f\"}"), QByteArray("abcd efgh"), QByteArray("after "), QByteArray("été ☀")}) {
+        EXPECT_EQ(toVault(secret), secret);
+        EXPECT_EQ(fromVault(secret), secret);
+    }
+}
+
+TEST_F(RealVault, OneWithAPasswordIsNoTextFile)
+{
+    EXPECT_FALSE(vault.plain());
+}
+
+TEST_F(RealVault, OneWithoutAPasswordIsATextFile)
+{
+    EXPECT_TRUE(vault.plain());
 }
 
 TEST_F(RealVault, ALockedVaultGivesNothing)

@@ -25,6 +25,8 @@ Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): 
 - **Passwords between your devices**: when the work was cut short, or when a file or a keyring of an earlier day comes back, the latest password stays and the one before is in the history. "Delete", when many are gone, takes
   away those that the question counted and no other.
 - **An import says what it leaves**: the passwords and the codes of the file that were not kept, before the file goes to the Trash.
+- **What the apps keep in the Vault is the same at the next login**, also when the Vault has no password, as Omarchy makes it: the passkeys, the passwords of Agenda and the keys of Backups are written in a form that it reads back.
+  Passwords says when such a Vault would change a password (one with `\`, or a space first), and leaves it out.
 - **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)

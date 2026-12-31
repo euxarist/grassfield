@@ -10,6 +10,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 
@@ -69,8 +71,10 @@ vault::Item item()
 TEST(Vault, ReadsBackWhatItKeeps)
 {
     const QByteArray secret = vault::pack(item());
-    EXPECT_EQ(secret.count('\n'), 1);
-    EXPECT_FALSE(secret.sliced(secret.indexOf('\n')).contains(secret.first(secret.indexOf('\n')))) << "the key is on its own line only";
+    // A Vault without a password is a text file: a line break would have it refused whole at the next login, and a "\\" be read as an escape.
+    EXPECT_EQ(secret.count('.'), 1);
+    EXPECT_TRUE(std::all_of(secret.cbegin(), secret.cend(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == '.'; })) << secret.constData();
+    EXPECT_FALSE(secret.sliced(secret.indexOf('.')).contains(secret.first(secret.indexOf('.')))) << "the key is before the point only";
     const auto back = vault::unpack(secret, true);
     ASSERT_TRUE(back);
     EXPECT_EQ(back->site, "example.org");
@@ -125,14 +129,21 @@ TEST(Vault, LeavesNoCopyOfTheKeyInMemoryThatIsGivenBack)
 TEST(Vault, WhatIsNotOursIsNoPasskey)
 {
     const QByteArray good = vault::pack(item());
-    const QByteArray key = good.first(good.indexOf('\n') + 1);
+    const QByteArray key = good.first(good.indexOf('.') + 1);
+    const QByteArray names = QByteArray::fromBase64(good.sliced(key.size()), QByteArray::Base64UrlEncoding);
+    const auto said = [&](const QByteArray &json) { return key + json.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals); };
     const auto with = [&](const char *name, const QJsonValue &value) {
-        QJsonObject o = QJsonDocument::fromJson(good.sliced(key.size())).object();
+        QJsonObject o = QJsonDocument::fromJson(names).object();
         o.insert(QLatin1String(name), value);
-        return key + QJsonDocument(o).toJson(QJsonDocument::Compact);
+        return said(QJsonDocument(o).toJson(QJsonDocument::Compact));
     };
     ASSERT_TRUE(vault::unpack(with("name", QStringLiteral("x")), true));
-    for (const QByteArray &secret : {QByteArray(), QByteArray("\n"), QByteArray("a password"), key, key + "{}", key + "[1]", QByteArray("****\n") + good.sliced(key.size()),
+    // As it was kept before 1.0.0-rc22, on two lines.
+    const auto before = vault::unpack(key.chopped(1) + '\n' + names, true);
+    ASSERT_TRUE(before);
+    EXPECT_EQ(before->key.get(), item().key.get());
+    EXPECT_EQ(before->account.displayName, item().account.displayName);
+    for (const QByteArray &secret : {QByteArray(), QByteArray("\n"), QByteArray("."), QByteArray(".\n{}"), QByteArray("a password"), key, key + "{}", key.chopped(1) + "\n{}", said("{}"), said("[1]"), QByteArray("****.") + good.sliced(key.size()),
                                      with("site", QString()), with("site", 3), with("credential", QStringLiteral("AAAA")), with("credential", QStringLiteral("*")),
                                      with("user", QString()), with("user", QString(200, QLatin1Char('A'))), good + QByteArray(20000, ' ')})
         EXPECT_FALSE(vault::unpack(secret, true)) << secret.left(80).constData();

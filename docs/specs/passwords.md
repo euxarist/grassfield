@@ -117,12 +117,18 @@ The code of six digits that a site asks for after the password (TOTP, RFC 6238; 
   synchronisation takes the login away, its code stays and stands alone, under the name of the site; it is with the login again when that comes back.
 - **The clock**: the code is made with the date and the time of the computer. When they are wrong the site refuses it, and the sheet says to look there.
 
+## A Vault without a password
+
+Omarchy's own keyring has none, and gnome-keyring keeps such a one as a text file. From one login to the next it changes a password that holds a `\` (an escape in that file) or starts with a space, and a secret with a line break makes it
+refuse the whole file. So with such a Vault a new password, an edit and an import refuse these passwords, and say why (`SecretVault::plain`, `survives`); a line break is refused in every Vault. What the other apps write there has none of
+these signs (`apps/vaulttext.h` for Agenda and Backups; `docs/specs/passkeys.md` PK19). A password that a browser saves, or that comes from the file for the other devices, is not looked at: with a `\` in it, it is wrong after the next login.
+
 ## Import and export
 
 - **Read**: Chromium and Chrome (`name,url,username,password,note`), Firefox (`url,username,password,…`) and Bitwarden (`…,type,…,login_uri,login_username,login_password,login_totp`), by the names of their columns. UTF-8, 4 MiB,
   10 000 lines, 64 columns, 16 384 characters a field and 20 000 addresses at most: past a bound nothing is taken. Bitwarden's several addresses make several logins, 100 at most: a line with more is left.
 - **Said before anything is written**, line by line: added, password changed (the same site and user name are in the Vault's main profile with another password), or left, and why: the same password is there already, not a website's address,
-  no password that can be kept, a user name that cannot be kept, too many addresses, twice in the file, or, when it is another password or another key, that another line has this account or this name (the first is taken).
+  no password that can be kept, one that this Vault would change (below), a user name that cannot be kept, too many addresses, twice in the file, or, when it is another password or another key, that another line has this account or this name (the first is taken).
 - **The one-time codes**: the column `login_totp`, `totp`, `otpauth` or `otp` holds a key or an address. Each line says whether its code is added, cannot be kept, or is not added because the Vault has a code with these names already: that one stays, and the line says that the two were not compared. A line with a code and no website is an account that stands
   alone, under its own name; when it has a password too, that one is left out, and the line says so.
 - **The passwords that are left out are counted**: under the plan's title, and again in the question about the Trash, which says to look for them in the file first. So are the codes, in that question, for a file and for the picture of an export code: how many were not kept, and how many have the name of one that is in the Vault, which may have another key.

@@ -59,6 +59,8 @@ QString codeLabel(const Attributes &attributes);
 constexpr int kMaxUser = 256;
 constexpr int kMaxPassword = 1024;
 bool keepable(const QString &text, int most);
+// A Vault without a password (Vault::plain) gives it back as it is at the next login: no "\\", which is an escape in its file, and no space at the start.
+bool survives(const QString &password);
 // A user name: the same, and none of the characters that turn the direction of a text (it is read in the list, before a password is given to a site).
 bool keepableUser(const QString &user);
 // U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069.

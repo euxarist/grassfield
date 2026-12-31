@@ -83,6 +83,23 @@ TEST(Csv, WhatIsNotKeptIsSaid)
                            s("-password|https://a.example|bob"), s("-site|sanaga://sync|"), s("-site|https://api.anthropic.com|"), s("-password|https://b.example|")}));
 }
 
+// A Vault without a password would give these back changed at the next login: they are left out, and said.
+TEST(Csv, WhatAPlainVaultWouldChangeIsLeftOut)
+{
+    const QByteArray bytes = "url,username,password,totp\nhttps://a.example,ana,p\\d,\nhttps://b.example,ana,\" p\",GEZDGNBVGY3TQOJQ\nhttps://c.example,ana,p d ,\n";
+    const auto kept = [&](bool plain) {
+        QStringList out;
+        const CsvLogins file = readCsv(bytes, plain);
+        for (const Login &login : file.logins)
+            out.append(login.site + QLatin1Char('|') + login.password);
+        for (const CsvLogins::Skipped &one : file.skipped)
+            out.append(QStringLiteral("-%1|%2|%3").arg(one.why, one.site).arg(one.password));
+        return out;
+    };
+    EXPECT_EQ(kept(false), (QStringList{s("https://a.example|p\\d"), s("https://b.example| p"), s("https://c.example|p d ")}));
+    EXPECT_EQ(kept(true), (QStringList{s("https://b.example|"), s("https://c.example|p d "), s("-changes|https://a.example|1"), s("-changes|https://b.example|1")}));
+}
+
 // A password that goes nowhere is said, whatever else its line has; and how many there are, before the file goes to the Trash.
 TEST(Csv, APasswordThatIsLeftOutIsCounted)
 {

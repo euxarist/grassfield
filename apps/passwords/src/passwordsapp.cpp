@@ -656,6 +656,10 @@ void PasswordsApp::save(const QString &user, const QString &password)
         emit failed(tr("The password is too long, or holds a line break."));
         return;
     }
+    if (m_vault->plain() && !survives(password)) {
+        emit failed(tr("The Vault has no password of its own and would change this one: it holds “\\” or starts with a space. Choose another one."));
+        return;
+    }
     if (user == before.user) {
         // The password alone: the item keeps its attributes and its label.
         if (password.isEmpty())
@@ -790,6 +794,10 @@ void PasswordsApp::add(const QString &site, const QString &user, const QString &
         emit failed(tr("The password is too long, or holds a line break."));
         return;
     }
+    if (m_vault->plain() && !survives(password)) {
+        emit failed(tr("The Vault has no password of its own and would change this one: it holds “\\” or starts with a space. Choose another one."));
+        return;
+    }
     const Attributes attributes = loginAttributes(siteOf(site), user);
     m_vault->add(loginLabel(attributes), attributes, password.toUtf8(), [this, attributes](Result result) {
         say(result);
@@ -893,7 +901,7 @@ void PasswordsApp::readFile(const QUrl &file)
         return;
     }
     QByteArray bytes = f.read(kMaxFile + 1);
-    const auto read = wiped(readCsv(bytes), [](CsvLogins &file) { wipe(file.logins); });
+    const auto read = wiped(readCsv(bytes, m_vault->plain()), [](CsvLogins &file) { wipe(file.logins); });
     wipe(bytes);
     if (read->error == QLatin1String("big"))
         emit failed(tr("This file is too big to be a list of passwords."));

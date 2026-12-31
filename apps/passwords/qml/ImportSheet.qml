@@ -62,6 +62,8 @@ Sheet {
             return qsTr("Too many addresses");
         case "password":
             return qsTr("No password to keep");
+        case "changes":
+            return qsTr("This Vault would change it");
         case "code":
             return qsTr("Code cannot be kept");
         }

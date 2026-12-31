@@ -1,6 +1,7 @@
 #include "vault.h"
 
 #include "runmode.h"
+#include "vaulttext.h"
 
 #include <QFile>
 #include <QJsonDocument>
@@ -73,7 +74,7 @@ Found read(const QString &account, bool mayAsk, QString *secret)
             continue; // locked
         gsize length = 0;
         const gchar *data = secret_value_get(value, &length);
-        *secret = QString::fromUtf8(data, qsizetype(length));
+        *secret = QString::fromUtf8(apps::fromVault(QByteArray(data, qsizetype(length))));
         secret_value_unref(value);
         found = Found::Yes;
     }
@@ -89,7 +90,7 @@ bool write(const QString &account, const QString &name, const QString &secret)
         return writeTestFile(o);
     }
     GError *error = nullptr;
-    QByteArray bytes = secret.toUtf8();
+    QByteArray bytes = apps::toVault(secret.toUtf8());
     const bool ok = secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, QStringLiteral("Grassfield Agenda: %1").arg(name).toUtf8().constData(),
                                                bytes.constData(), nullptr, &error, "account", account.toUtf8().constData(), nullptr);
     bytes.fill('\0');

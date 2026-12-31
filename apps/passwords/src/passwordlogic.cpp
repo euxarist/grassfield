@@ -187,6 +187,11 @@ bool keepable(const QString &text, int most)
     return true;
 }
 
+bool survives(const QString &password)
+{
+    return !password.contains(QLatin1Char('\\')) && !password.startsWith(QLatin1Char(' '));
+}
+
 bool turnsText(QChar c)
 {
     const char16_t u = c.unicode();

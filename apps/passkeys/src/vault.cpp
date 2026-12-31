@@ -133,11 +133,14 @@ QByteArray pack(const Item &item)
                                                        {QStringLiteral("created"), qint64(a.created)}})
                                  .toJson(QJsonDocument::Compact);
     QByteArray key = encoded(item.key.get());
+    // One line, of signs that no Vault reads as anything else: one without a password is a text file, where a line break ends the secret (and the file is refused
+    // whole at the next login) and "\\" starts an escape.
+    const QByteArray said = names.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
     QByteArray text;
-    text.reserve(key.size() + 1 + names.size()); // it never grows, which would leave a copy behind
+    text.reserve(key.size() + 1 + said.size()); // it never grows, which would leave a copy behind
     text += key;
-    text += '\n';
-    text += names;
+    text += '.';
+    text += said;
     wipe(key);
     return text;
 }
@@ -145,10 +148,16 @@ QByteArray pack(const Item &item)
 std::optional<Item> unpack(const QByteArray &secret, bool withKey)
 {
     // Another program of the person can write here: what does not read as ours is no passkey.
-    const qsizetype end = secret.indexOf('\n');
-    if (end <= 0 || secret.size() > 16 * 1024)
+    const qsizetype end = secret.indexOf('.'), line = secret.indexOf('\n');
+    if (secret.size() > 16 * 1024 || (end <= 0 && line <= 0))
         return std::nullopt;
-    const QJsonObject o = QJsonDocument::fromJson(secret.sliced(end + 1)).object();
+    // (two lines, the second in JSON, before 1.0.0-rc22)
+    const bool before = line > 0 && (end < 0 || line < end);
+    const auto names = before ? QByteArray::FromBase64Result{secret.sliced(line + 1), QByteArray::Base64DecodingStatus::Ok}
+                              : QByteArray::fromBase64Encoding(secret.sliced(end + 1), QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals | QByteArray::AbortOnBase64DecodingErrors);
+    if (!names)
+        return std::nullopt;
+    const QJsonObject o = QJsonDocument::fromJson(names.decoded).object();
     const auto text = [&](const char *name) { return o.value(QLatin1String(name)).toString().toStdString(); };
     const auto credential = decoded(o.value(QLatin1String("credential")).toString().toLatin1());
     const auto user = decoded(o.value(QLatin1String("user")).toString().toLatin1());
@@ -158,7 +167,7 @@ std::optional<Item> unpack(const QByteArray &secret, bool withKey)
         return std::nullopt;
     item.account = Account{*credential, *user, text("name"), text("displayName"), text("title"), std::uint64_t(std::max<qint64>(0, o.value(QLatin1String("created")).toInteger()))};
     if (withKey) {
-        auto key = decoded(QByteArray::fromRawData(secret.constData(), end));
+        auto key = decoded(QByteArray::fromRawData(secret.constData(), before ? line : end));
         if (!key)
             return std::nullopt;
         item.key = SecretBytes(std::move(*key));

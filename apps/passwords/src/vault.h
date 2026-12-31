@@ -20,6 +20,8 @@ public:
     using Done = std::function<void(Result)>;
 
     virtual ~Vault() = default;
+    // The Vault has no password: its file is a text one, which changes some passwords from one session to the next (survives()).
+    virtual bool plain() const { return false; }
     // The items that have the attributes of one of these, without their passwords. Never asks to unlock.
     virtual void list(const QList<Attributes> &searches, std::function<void(Result, const Contents &)> done) = 0;
     // Asks for the Vault's password when it is locked (the session's own sheet does); Locked when the person said no.

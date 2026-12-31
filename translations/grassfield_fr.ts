@@ -21526,6 +21526,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Aucun mot de passe à garder</translation>
     </message>
     <message>
+        <source>This Vault would change it</source>
+        <translation>Ce Coffre le modifierait</translation>
+    </message>
+    <message>
         <source>Code cannot be kept</source>
         <translation>Code impossible à garder</translation>
     </message>
@@ -45437,6 +45441,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Account copied.</source>
         <translation>Compte copié.</translation>
+    </message>
+    <message>
+        <source>The Vault has no password of its own and would change this one: it holds “\” or starts with a space. Choose another one.</source>
+        <translation>Le Coffre n’a pas de mot de passe et modifierait celui-ci&#xa0;: il contient «&#xa0;\&#xa0;» ou commence par une espace. Choisissez-en un autre.</translation>
     </message>
     <message>
         <source>There is already a one-time code for this site and this user name. Delete one of the two first.</source>

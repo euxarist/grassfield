@@ -1,5 +1,7 @@
 #include "secretvault.h"
 
+#include <QFile>
+#include <QStandardPaths>
 #include <QStringList>
 
 #include <cstdio>
@@ -224,6 +226,16 @@ void SecretVault::secret(const QString &id, std::function<void(Result, QByteArra
                                                     secret_value_unref(value);
                                                 }));
     });
+}
+
+// gnome-keyring has no word for it on the bus: its files say it (a text one starts with the name of a group, one with a password with "GnomeKeyring").
+bool SecretVault::plain() const
+{
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/keyrings/");
+    QFile named(folder + QStringLiteral("default"));
+    const QString name = named.open(QIODevice::ReadOnly) ? QString::fromUtf8(named.read(256)).trimmed() : QStringLiteral("login");
+    QFile file(folder + name + QStringLiteral(".keyring"));
+    return !name.contains(QLatin1Char('/')) && file.open(QIODevice::ReadOnly) && file.read(9) == "[keyring]";
 }
 
 void SecretVault::add(const QString &label, const Attributes &attributes, const QByteArray &secret, Done done)

@@ -404,6 +404,16 @@ TEST_F(PasswordsAppTest, ANewLoginIsOneSanagaFills)
     settle();
     EXPECT_TRUE(vault.log.isEmpty());
 
+    // A Vault without a password would give this one back changed at the next login: said, and not kept.
+    vault.text = true;
+    said.clear();
+    app->add(s("mail.example"), s("bob"), s("a\\d-Secret-9"));
+    app->add(s("mail.example"), s("bob"), s(" a-Secret-9"));
+    settle();
+    EXPECT_TRUE(vault.log.isEmpty());
+    EXPECT_EQ(said.size(), 2);
+    vault.text = false;
+
     app->add(s(" https://Mail.example/inbox"), s("bob"), s("été-Secret-9"));
     settle();
     const FakeVault::Kept made = vault.kept.value(app->current());

@@ -52,7 +52,7 @@ struct CsvLogins
 
 // Chromium and Chrome (name,url,username,password,note), Firefox (url,username,password,…), Bitwarden (…,type,…,login_uri,login_username,
 // login_password,login_totp) and those that write the key of a one-time code the same way (totp, otpauth): the columns are found by their names.
-CsvLogins readCsv(const QByteArray &bytes);
+CsvLogins readCsv(const QByteArray &bytes, bool plainVault = false);
 
 // The same columns as Chromium's, which the browsers and Sanaga read back. The one-time codes are not in it: the window says so.
 QByteArray writeCsv(const QList<Login> &logins);
