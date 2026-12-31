@@ -725,8 +725,8 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   it in its own, decision 9-26 amended); anything
   else, or no `ProcessFD`, "Unidentified program" and the path); then the caller's `title`, `message`, `description`
   as plain text, flattened (no character that draws nothing or an empty place: ADR-0035 9-13, amended on 2026-12-31) and capped, in the
-  secondary style, framed and introduced as the caller's; the sheet's own title is never cut, a name in it is
-  past two lines as drawn (`SecretSheetModel.titleName`); `warning` in red in that
+  secondary style, framed and introduced as the caller's; the sheet's own title is never cut, a name in it is cut
+  past two lines as drawn, and its own quotation marks are apostrophes (`SecretSheetModel.titleName`); `warning` in red in that
   frame (step 9b, decision 9-18: under the field it read as the sheet's own error); a secure field (`password-new`: New and
   Verify fields and a strength bar from the length, decision 9-17); `choice-label` as a check box; the buttons are always
   Grassfield's "Cancel" and "OK", never the caller's `continue-label` / `cancel-label` (step 9b, decision 9-16); a `confirm`

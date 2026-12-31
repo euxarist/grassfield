@@ -252,7 +252,7 @@ keyring-notice-missing#SecretSheetModel.qml#request.login.keyring === "unprotect
 fixed-name-editable#SecretSheet.qml#            readOnly: !visible || !enabled || root.model.nameReadOnly#            readOnly: !visible || !enabled
 retry-not-said#SecretSheetModel.qml#request.login.retry === true ? qsTr("The name or password was not accepted. Try again.") : "";#false ? qsTr("The name or password was not accepted. Try again.") : "";
 title-cut-again (GF-RQ-003)#SecretSheet.qml#            lineHeight: Tokens.typographyBodyLineHeight\n            Accessible.role: Accessible.Heading#            lineHeight: Tokens.typographyBodyLineHeight\n            maximumLineCount: 3\n            elide: Text.ElideRight\n            Accessible.role: Accessible.Heading
-long-name-whole (GF-RQ-003)#SecretSheetModel.qml#        return titleMetrics.font.pixelSize > 0 ? titleMetrics.elidedText(name, Qt.ElideRight, titleNameWidth) : name;#        return name;
+long-name-whole (GF-RQ-003)#SecretSheetModel.qml#        return titleMetrics.font.pixelSize > 0 ? titleMetrics.elidedText(inside, Qt.ElideRight, titleNameWidth) : inside;#        return inside;
 server-free-text-accepted#Prompter.js#    if (typeof m.server !== "string" || m.server.length > CAPS.server || !SERVER_PATTERN.test(m.server))#    if (typeof m.server !== "string" || m.server.length > CAPS.server)
 network-password-always-shown#SecretSheet.qml#            reveal: root.model.network && root.model.showPassword#            reveal: root.model.network
 show-password-not-reset#SecretSheetModel.qml#    onClearRequested: root.showPassword = false#    onClearRequested: {}

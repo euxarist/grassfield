@@ -2909,7 +2909,7 @@ Decisions:
   and `tst_keywindow.cpp` types keys and texts in turn.
 - Untrusted strings (PAM messages, polkit message/action ID/prompt/identities, user name) use `Text.PlainText`.
   Polkit strings are also flattened to one line by `AuthDialogModel.plainLine`, the secret sheets' rule (`shell/lib/PlainLine.js`, ADR-0035 9-13:
-  controls, line separators and characters drawn as an empty place → space, every invisible or reordering character removed but a joiner or a selector beside what it changes, private use → U+FFFD; length capped:
+  controls, line separators and characters drawn as an empty place → space, every invisible or reordering character removed but a joiner or a selector beside what it changes, private use → U+FFFD; the program of pkexec keeps a U+FFFD where a sign is left out, `pathLine`; length capped:
   message 400, others 200) and capped in rendered lines
   by `AuthDialog` (message 4, past which it scrolls so that none of it is cut; action ID and feedback 2, elided; at most 4 identity
   rows, more scroll), so the sheet has

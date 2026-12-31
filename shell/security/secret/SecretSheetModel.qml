@@ -1,6 +1,7 @@
 pragma Translator: "SecretSheetModel" // docs/specs/i18n.md
 import QtQuick
 import Grassfield.Ui
+import "../../lib/PlainLine.js" as PlainLine
 import "Prompter.js" as Prompter
 
 // State of the secret sheet over one prompter/1 request (ADR-0035 D-9, step 9b; docs/specs/system-dialogs.md section 5):
@@ -336,7 +337,7 @@ QtObject {
             return qsTr("Asked by the file service for an app.");
         if (role === "unidentified")
             return qsTr("Asked by an unidentified program.");
-        return qsTr("Asked by the app “%1”.").arg(name);
+        return qsTr("Asked by the app “%1”.").arg(PlainLine.inQuotes(name));
     }
 
     // Connect may be pressed: a password (read as a length, never as text) and, when the sheet asks for one, a name.
@@ -361,7 +362,8 @@ QtObject {
     }
 
     // An outside name inside the title: at most two lines' worth of the sheet, as drawn (a count of characters bounds nothing:
-    // one sign can be as wide as ten letters), so the words after it, what is asked, stay in sight and the buttons on the screen.
+    // one sign can be as wide as ten letters), so the words after it, what is asked, stay in sight and the buttons on the screen. Its own
+    // quotation marks become apostrophes: it cannot seem to end sooner.
     readonly property real titleNameWidth: 2 * (Tokens.panelAlertWidth - 2 * Tokens.panelAlertTextInset)
     readonly property FontMetrics titleMetrics: FontMetrics {
         font.family: Appearance.fontFamily
@@ -370,7 +372,8 @@ QtObject {
     }
     function titleName(name: string): string {
         // The font is read for the title's binding: elidedText() alone does not say that it depends on it.
-        return titleMetrics.font.pixelSize > 0 ? titleMetrics.elidedText(name, Qt.ElideRight, titleNameWidth) : name;
+        const inside = PlainLine.inQuotes(name);
+        return titleMetrics.font.pixelSize > 0 ? titleMetrics.elidedText(inside, Qt.ElideRight, titleNameWidth) : inside;
     }
 
     function titleOf(role: string, name: string, kind: string, isNew: bool): string {

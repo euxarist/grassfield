@@ -129,10 +129,12 @@ TEST(PrompterText, InvisibleAndDirectionalCharactersAreRemoved) {
 
 // Characters drawn as an empty place: a name made of them is an empty name, and none widens a gap.
 TEST(PrompterText, EmptyPlacesAreSpaces) {
-    for (const char32_t c : {0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0, 0x13441, 0x13442}) {
+    for (const char32_t c : {0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0, 0x11D45, 0x11D97, 0x13441, 0x13442}) {
         EXPECT_EQ(flatten(ucs({c, c, ' ', c}), 100), QString()) << std::hex << static_cast<uint32_t>(c);
         EXPECT_EQ(flatten(ucs({c, 'a', c, c, 'b', c}), 100), QStringLiteral("a b")) << std::hex << static_cast<uint32_t>(c);
     }
+    // No joiner stays before one of them.
+    EXPECT_EQ(flatten(ucs({0x0915, 0x200D, 0x11D45, 0x0915}), 100), ucs({0x0915, ' ', 0x0915}));
 }
 
 // Private use: some fonts draw nothing there (Adwaita Mono's U+F89D and U+F89E): shown as U+FFFD.
