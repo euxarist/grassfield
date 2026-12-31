@@ -613,6 +613,11 @@ void DiskStore::deleteAll()
     removeStoreAt(QFile::encodeName(m_dir));
 }
 
+void DiskStore::deleteAsked()
+{
+    removeStoreAt(QFile::encodeName(m_dir));
+}
+
 void DiskStore::deleteSetAside(qint64 notAfterMs)
 {
     const QString parent = m_dir.section(QLatin1Char('/'), 0, -2);

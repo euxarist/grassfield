@@ -127,6 +127,14 @@ TEST(DiskStore, AnOpenThatFailsForLackOfDescriptorsKeepsTheStore)
     ASSERT_EQ(again.status, DiskStore::Status::Loaded);
     ASSERT_EQ(again.items.size(), 1);
     EXPECT_EQ(again.items.first().plain, QStringLiteral("kept"));
+
+    // What this run may not write stays where it is, unless the person clears it: the clear is recorded as done, so it is done.
+    store.deleteAll();
+    EXPECT_TRUE(QFile::exists(dir + QStringLiteral("/00000000000000d1.item")));
+    store.deleteAsked();
+    EXPECT_FALSE(QFile::exists(dir + QStringLiteral("/00000000000000d1.item")));
+    EXPECT_FALSE(QFile::exists(dir + QStringLiteral("/index.json")));
+    EXPECT_EQ(DiskStore(dir).load().status, DiskStore::Status::Empty);
 }
 
 TEST(DiskStore, BrokenRulesDeleteTheStore)

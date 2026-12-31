@@ -1094,7 +1094,7 @@ void Helper::clearHistory()
     cancelNewImages();
     const QList<QByteArray> ids = m_store.clearHistory();
     m_historyIndexDirty = false;
-    m_historyDisk.deleteAll();
+    m_historyDisk.deleteAsked();
     emitRemoved(ids);
 }
 
@@ -1102,7 +1102,7 @@ void Helper::clearPinnedItems()
 {
     cancelNewImages();
     const QList<QByteArray> ids = m_store.clearPinned();
-    m_pinnedDisk.deleteAll();
+    m_pinnedDisk.deleteAsked();
     m_pinnedDisk.deleteSetAside();
     emitRemoved(ids);
 }
