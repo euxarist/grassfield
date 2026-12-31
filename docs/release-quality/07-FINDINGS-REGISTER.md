@@ -13,7 +13,7 @@ looked at it, its document holds what is left.
 |---|---|---|
 | GF-RQ-001 | open | there is still no approved baseline, and `matrix.sh` runs 1, 1.25 and 2 |
 | GF-RQ-002 | fixed | the owner had decided on 29 October (ADR-0039, Q4: one green for "on") and the code follows; `docs/design-system.md` §§ 2.2, 12.2, 12.7 and 12.9 say it now, `tst_selectionroles.qml` holds both |
-| GF-RQ-003 | fixed | a network's title has three lines (audit of 25 December, A2a-01) |
+| GF-RQ-003 | fixed | a sheet's title is never cut, a long name in it is (31 December, ADR-0035 9-18); three lines for a network, since 25 December, were not enough with larger text |
 | GF-RQ-004 | fixed | the off switch has an edge at 3:1 (`control.offEdgeOpacity`) |
 | GF-RQ-005 | fixed | What's New is an alert, its title is Inter bold: the cahier says so since 26 December (R-5.3.2, § 6.11) |
 | GF-RQ-006 | fixed | symbols, the mark and the apps' icons are drawn with Qt Quick's software renderer too (`IconSoftware.qml`, `tst_iconsoftware.qml`); what the offscreen tests cannot see (shaders, grain, blur) is written in `docs/testing/README.md` |

@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/search/ScriptMeta.js" as ScriptMeta
 import "../../shell/search/PlainText.js" as PlainText
-import "../../shell/security/secret/Prompter.js" as Prompter
+import "../../shell/lib/PlainLine.js" as PlainLine
 
 TestCase {
     name: "ScriptMeta"
@@ -214,17 +214,16 @@ TestCase {
         compare(icon("\u2764\ufe0f").kind, "emoji");
     }
 
-    // The set of the security prompts and this one agree: whatever Prompter.removedCodePoint removes is hidden here too.
+    // The set of the security prompts and this one agree: whatever PlainLine.js removes or reads as an empty place is hidden here too.
     function test_hiddenSetCoversThePrompterSet() {
-        for (let c = 0; c <= 0xffff; c++) {
+        for (let c = 0; c <= 0x10ffff; c++) {
             if (c >= 0xd800 && c <= 0xdfff)
                 continue;
-            if (Prompter.removedCodePoint(c))
-                verify(PlainText.hasHidden(String.fromCharCode(c)), "U+" + c.toString(16));
+            if (PlainLine.removedCodePoint(c) || PlainLine.blankCodePoint(c))
+                verify(PlainText.hasHidden(String.fromCodePoint(c)), "U+" + c.toString(16));
         }
-        for (let c = 0xe0000; c <= 0xe007f; c++)
-            verify(PlainText.hasHidden(String.fromCodePoint(c)), "U+" + c.toString(16));
         verify(!PlainText.hasHidden("Caf\u00e9 \u65e5\u672c \u00e0 la carte"));
+        verify(!PlainText.hasHidden("\ud83d\udd11 \ud834\udd1e \ud80c\udc00"), "a key, a clef and a hieroglyph are drawn");
     }
 
     function test_authorUrl() {

@@ -28,6 +28,8 @@ Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): 
 - **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
 - **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
   alone closes at once (Q-188, R-7.8, by euxarist).
+- **A password prompt always says what is asked**, whole, whatever the name of the program, the network or the device, and with larger text too: only a very long name is cut. And a name in it can no longer be
+  an empty place, and the characters that show nothing are taken out of it.
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 

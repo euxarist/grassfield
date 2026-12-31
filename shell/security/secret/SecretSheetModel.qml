@@ -118,8 +118,8 @@ QtObject {
     readonly property string pairingProgress: pairingMode === "display-passkey" ? qsTr("Digits typed on the device: %1 of %2").arg(root.entered).arg(Prompter.PASSKEY_DIGITS) : ""
     readonly property string serviceUuid: pairingMode === "authorize-service" && request.pairing.service === "other" ? request.pairing.uuid : ""
 
-    // The sheet's own title, Grassfield's words: who asks, and for what.
-    readonly property string title: server ? serverTitleOf(nameMode) : network ? networkTitleOf(networkSecurity, networkSsid) : pairing ? qsTr("The Bluetooth device “%1” asks to connect").arg(deviceName) : titleOf(role, requesterName, kind, passwordNew)
+    // The sheet's own title, Grassfield's words: who asks, and for what. It is shown whole, so an outside name in it is not.
+    readonly property string title: server ? serverTitleOf(nameMode) : network ? networkTitleOf(networkSecurity, titleName(networkSsid)) : pairing ? qsTr("The Bluetooth device “%1” asks to connect").arg(titleName(deviceName)) : titleOf(role, titleName(requesterName), kind, passwordNew)
     // The server of a KIO request, whole: a host name only (never free text, decision 9-42), "" for any other request.
     readonly property string serverLine: server ? serverName : ""
     // The line that introduces the caller's text (spec SC3b): whose text it is.
@@ -358,6 +358,19 @@ QtObject {
     // Join may be pressed: a password of an acceptable length for the network (read as a length, never as text).
     function networkReady(passwordLength: int): bool {
         return network && canSubmit && Prompter.networkLengthOk(networkSecurity, passwordLength);
+    }
+
+    // An outside name inside the title: at most two lines' worth of the sheet, as drawn (a count of characters bounds nothing:
+    // one sign can be as wide as ten letters), so the words after it, what is asked, stay in sight and the buttons on the screen.
+    readonly property real titleNameWidth: 2 * (Tokens.panelAlertWidth - 2 * Tokens.panelAlertTextInset)
+    readonly property FontMetrics titleMetrics: FontMetrics {
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyBodySize
+        font.weight: Tokens.typographyTitleWeight
+    }
+    function titleName(name: string): string {
+        // The font is read for the title's binding: elidedText() alone does not say that it depends on it.
+        return titleMetrics.font.pixelSize > 0 ? titleMetrics.elidedText(name, Qt.ElideRight, titleNameWidth) : name;
     }
 
     function titleOf(role: string, name: string, kind: string, isNew: bool): string {

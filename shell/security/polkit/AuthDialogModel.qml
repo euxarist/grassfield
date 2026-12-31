@@ -3,10 +3,12 @@
 pragma Translator: "AuthDialogModel"
 import QtQuick
 import Grassfield.Ui
+import "../../lib/PlainLine.js" as PlainLine
 
 // State of the authorization dialog over one polkit AuthFlow (Quickshell.Services.Polkit).
 // Non-visual and free of Quickshell imports so tests drive it with a mock flow
-// (tests/security/tst_authdialogmodel.qml). Grassfield.Ui gives it the shared icon name rule (pure JS).
+// (tests/security/tst_authdialogmodel.qml). Grassfield.Ui gives it the shared icon name rule, shell/lib the plain
+// text rule (both pure JS).
 //
 // Never auto-approve: the only call that answers polkit is submit(), and only with a non-empty
 // password typed by the user while polkit asks for a response. Nothing here calls submit() on
@@ -279,18 +281,11 @@ QtObject {
         return plainLine(identity.displayName || identity.string, maxDetailLength);
     }
 
-    // Untrusted text as one plain line: C0/C1 control characters (newlines, tabs, escapes) and
-    // line/paragraph separators become spaces, bidirectional overrides/isolates and marks are
-    // removed (no reordered or spoofed text), whitespace runs collapse, and the result is capped
-    // at maxLength characters with an ellipsis.
+    // Untrusted text as one plain line of at most maxLength characters: the secret sheets' rule (ADR-0035 9-13). No
+    // control, reordering or invisible character is left but a joiner or a selector beside what it changes, and a text made of
+    // empty places is empty.
     function plainLine(text: var, maxLength: int): string {
-        let t = String(text === undefined || text === null ? "" : text);
-        t = t.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ");
-        t = t.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
-        t = t.replace(/\s+/g, " ").trim();
-        if (maxLength > 0 && t.length > maxLength)
-            t = t.slice(0, maxLength - 1).trim() + "\u2026";
-        return t;
+        return PlainLine.flatten(String(text === undefined || text === null ? "" : text), maxLength);
     }
 
     // Grassfield Store's action (ADR-0037 b.1, SD2). Its policy's message ends with $(command_line), which polkitd expands
