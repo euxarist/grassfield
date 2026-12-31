@@ -9,7 +9,7 @@ from fontTools.designspaceLib import DesignSpaceDocument,AxisDescriptor,SourceDe
 from fontTools.ttLib import TTFont
 from fontTools import varLib
 from PIL import Image,ImageDraw
-from kit import *;import draw,ext
+from kit import *;import draw,ext,kerning
 IT=bool(os.environ.get('IT'));SL=__import__('math').tan(__import__('math').radians(9.5)) if IT else 0;PRE='i' if IT else 'm';FAST=bool(os.environ.get('VITE'))
 LOC={'t4':(400,13),'t1':(100,13),'t9':(900,13),'x4':(400,72),'x1':(100,72),'x9':(900,72),'s4':(400,9),'s9':(900,9)};KS=list(LOC)
 UN={'eng':0x14b,'Eng':0x14a,'nhookl':0x272,'Nhookl':0x19d,'bhook':0x253,'Bhook':0x181,'dhook':0x257,'Dhook':0x18a,'dtail':0x256,'schwa':0x259,'Schwa':0x18f,'oopen':0x254,'Oopen':0x186,'fhook':0x192,'Fhook':0x191,'yhook':0x1b4,'Yhook':0x1b3,'khook':0x199,'Khook':0x198,'upsilon':0x28b,'Vhook':0x1b2,'gamma':0x263,'Gamma':0x194,'eopen':0x25b,'Eopen':0x190,'istroke':0x268,'Istroke':0x197,'ubar':0x289,'Ubar':0x244,'Dstroke':0x189,'hbar':0x127,'Hbar':0x126,'dcroat':0x111,'tbar':0x167,'Tbar':0x166,'lslash':0x142,'Lslash':0x141,'Ereversed':0x18e,'germandbls':0xdf,'iota':0x269,'Iota':0x196,'horseshoe':0x28a,'Horseshoe':0x1b1,'thorn':0xfe,'Thorn':0xde,'glottal':0x294,'questiondown':0xbf,'exclamdown':0xa1,'ringcomb':0x30a,'brevecomb':0x306,'hungarumlautcomb':0x30b,'ogonekcomb':0x328,'commabelowcomb':0x326,'alpha':0x251,'Alpha':0x2c6d,'oslash':0xf8,'Oslash':0xd8,'ae':0xe6,'AE':0xc6,'less':0x3c,'greater':0x3e,'numbersign':0x23,'asterisk':0x2a,'asciitilde':0x7e,'arrowright':0x2192,'arrowleft':0x2190,'arrowup':0x2191,'arrowdown':0x2193,'oe':0x153,'OE':0x152,'idotless':0x131,'jdotless':0x237,
@@ -257,6 +257,7 @@ def edges(seqs):  # leftmost and rightmost ink of each 5-unit row
 def grow(a,f,n=3):return f.reduce([np.roll(a,i,-1) for i in range(-n,n+1)])
 def script(u):return 1 if u<0x250 or 0x1e00<=u<0x1f00 or 0x2c60<=u<0x2c80 or 0xa700<=u<0xa800 or 0x250<=u<0x2b0 else 2 if 0x370<=u<0x400 or 0x1f00<=u<0x2000 else 4 if 0x400<=u<0x530 else 0
 JOIN={'underscore','emdash','endash','hyphen'}
+FLAT=kerning.FLAT  # two of them in a row stand apart by 1.45 times the room between two stems (130 units at 13): --force, a == b, >> file
 def names_kern(R,m):  # the glyphs whose neighbours are checked, with their scripts
     out={}
     for n,v in R.items():
@@ -274,7 +275,8 @@ def touch(a):
     for n in E:P[n]=edges([[(o,[(x+dx,y+dy) for x,y in p]) for o,p in sq] for s_,dx,dy in R[n]['pc'] for sq in quad[s_]])
     L=np.stack([P[n][0] for n in E]);Rr=grow(np.stack([P[n][1] for n in E]),np.maximum);adv=np.array([R[n]['adv'] for n in E],np.float32);KK=np.pad(K,((0,1),(0,1)));lc=np.array([cl.get(n,-1) for n in E]);rc=np.array([cr.get(n,-1) for n in E]);G=np.empty((len(E),len(E)),np.float32)
     for i in range(len(E)):G[i]=(L-Rr[i]).min(1)+adv[i]+KK[lc[i],rc]
-    j=np.array([n in JOIN or n.removesuffix('.case') in JOIN for n in E]);t=np.where(j[:,None]|j[None],q['room']*.45,thr);G=np.where(j[:,None]&j[None],9e3,G);return k,np.maximum(0,t-G)
+    near=G;j=np.array([n in JOIN or n.removesuffix('.case') in JOIN for n in E]);t=np.where(j[:,None]|j[None],q['room']*.45,thr);G=np.where(j[:,None]&j[None],9e3,G)
+    b=np.array([n.removesuffix('.case') in FLAT for n in E]);b=b[:,None]&b[None];G=np.where(b,near,G);t=np.where(b,q['room']*1.45,t);return k,np.maximum(0,t-G)
 def italic(p,q):return (p[0]+(p[1]-q['X']/2)*SL,p[1])
 def build(a):
     k,m,quad,R,fea=a;q=draw.M[k];gl={};nd=TTGlyphPen(None);z=q['C'];order=['.notdef',*R]

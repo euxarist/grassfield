@@ -19,7 +19,7 @@ from fontTools.varLib.instancer import instantiateVariableFont, setMacOverlapFla
 
 import kerning
 
-VERSION = "0.802"
+VERSION = "0.803"
 COPYRIGHT = "Copyright 2026 The Grassfield contributors (https://github.com/grassfieldhq/grassfield)"
 LICENCE = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: "
            "https://openfontlicense.org")

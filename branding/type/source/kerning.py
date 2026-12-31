@@ -16,6 +16,8 @@ from hyperglot.languages import Languages
 CLOSER, LOOSER = 5, 14
 MISSES = 3  # pairs of one glyph that may leave its class and be written apart
 FAR = 9999.0
+# Signs with flat sides: two of them in a row read as one longer sign (-- as a dash) when they are as close as letters are.
+FLAT = {"hyphen", "endash", "equal", "plus", "less", "greater", "asciitilde"}
 
 
 def regions(font):
@@ -156,6 +158,10 @@ class Values:
 def rewrite(font, say=print):
     order = font.getGlyphOrder()
     m = matrix(font)
+    # The flat signs in a row keep the value the drawing program gives, each pair apart: no class, so no other pair, moves for them.
+    flat = [i for i, g in enumerate(order) if g.split(".")[0] in FLAT]
+    row = m[np.ix_(flat, flat)].copy()
+    m[np.ix_(flat, flat)] = 0
     pairs, script = written(font)
     kerned = pairs & (np.abs(m).max(2) > 0)  # a written pair without kerning must stay without
     lo = np.where(pairs[..., None], m - CLOSER, -FAR)
@@ -198,6 +204,9 @@ def rewrite(font, say=print):
         first = [tuple(order[rows[i]] for i in np.nonzero(left == a)[0]) for a in range(l2.shape[0])]
         second = [tuple(order[cols[i]] for i in np.nonzero(right == b)[0]) for b in range(l2.shape[1])]
         subtables.append({(first[a], second[b]): (record(v), None) for (a, b), v in cells.items()})
+    for i, a in enumerate(flat):
+        for j, b in enumerate(flat):
+            apart[order[a], order[b]] = values.record(row[i, j], row[i, j])[0] or (0, 0)
     glyphs = font.getReverseGlyphMap()
     kern = kern_lookups(font)
     kern[0].SubTable = ot.buildPairPosGlyphs({p: (record(v), None) for p, v in apart.items()}, glyphs) + [

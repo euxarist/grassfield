@@ -36,7 +36,8 @@ Ways looked at:
 4. **The session's fontconfig puts it first for the generic names** (`packaging/fontconfig/fonts.conf`), followed by its Hebrew, its Arabic and Inter; GTK's default, the compositor's titles and the boot
    prompt name it. **`monospace` does not change**: it is the person's choice. Grassfield Mono is installed, and can be chosen in Settings.
 5. **What memory asks**: Qt copies a font's kerning tables for every size and weight in use. The drawn tables weighed 880 KB; `branding/type/source/kerning.py` rewrites them at about 200 KB
-   (at most 18 thousandths of an em from the drawn value, 2 on average, over the pairs that some language writes).
+   (at most 18 thousandths of an em from the drawn value, 2 on average, over the pairs that some language writes). Two flat signs in a row (`--`, `==`, `=-`, `>>`)
+   keep the drawn value: they stand apart by 1.45 times the room between two stems, so that `--force` in a password prompt does not read as a dash (security review of 2026-12-31).
 6. **Licence**: SIL OFL 1.1, no Reserved Font Name, "Copyright 2026 The Grassfield contributors". It is the licence of the faces it replaces and the usual one for a font that documents
    embed. **Confirmed by the owner on 2026-12-31**, knowing that a licence once given with a published copy cannot be taken back for that copy.
 

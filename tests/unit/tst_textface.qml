@@ -63,4 +63,20 @@ TestCase {
             last = text.implicitWidth;
         }
     }
+
+    // Two flat signs in a row stay two signs: the password prompt shows the command it is asked for, and "--force" must not read as a
+    // dash (the security review of 2026-12-31). The font opens the pair by its kerning, which is what is measured here.
+    function test_twoFlatSignsStayTwo() {
+        for (const [weight, italic] of [[400, false], [600, false], [700, false], [400, true]])
+            for (const size of [11, 13, 26])
+                for (const pair of ["--", "-–", "–-", "==", "=-", "++"]) {
+                    const text = createTemporaryObject(textComponent, testCase, {size: size, text: pair.repeat(10)});
+                    text.font.weight = weight;
+                    text.font.italic = italic;
+                    const kerned = text.implicitWidth;
+                    text.font.features = {"kern": 0};
+                    const apart = (kerned - text.implicitWidth) / 19;
+                    verify(apart >= 0.06 * size, `${pair} at ${size}, weight ${weight}${italic ? ", italic" : ""}: opened by ${apart} px`);
+                }
+    }
 }
