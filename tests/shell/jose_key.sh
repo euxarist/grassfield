@@ -79,15 +79,43 @@ check seen "$tmp/clip/asked" reads <<'PY'
 import sys
 types, text = "--primary --list-types", "--primary --no-newline --type text/plain;charset=utf-8"
 asked = open(sys.argv[1], encoding="utf-8").read().splitlines()
-# Two openings over a text, one over a password, the others over nothing, and the last over an app that is known a moment later.
-if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-3]) != {types} or asked[-3:] != [types, text, types]:
+# Two openings over a text, one over a password, the others over nothing, and the last two over an app that is known a moment later, then over another.
+if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-6]) != {types} or asked[-6:] != [types, text, types] * 2:
     sys.exit("asked: %r" % asked)
 PY
-desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool is slow to say that it has started"
-check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start stop start stop stop stop " && ! -e $1/early ]]' - "$tmp/clip"
+desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool is slow to say that it has started; without its field, by a cancel"
+check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start cancel start stop cancel start cancel start stop stop stop " && ! -e $1/early ]]' - "$tmp/clip"
 [[ -s $tmp/clip/dictation ]] && tr '\n' ' ' <"$tmp/clip/dictation" && echo
 desc="5 the proxy and any other place saw nothing"
 check bash -c '[[ -s $1 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' - "$tmp/seen"
 desc="6 nothing that was selected or said is in the shell's log"
 check bash -c '! grep -E "land around|hunter2|What is a lake" "$1"' - "$tmp/out"
+
+# voice.sh against stand-ins of the tools, one folder each and nothing else in reach, the owner's own tool least of all: what they are told.
+tool() { # NAME LINE...: a program that says how it was called, then runs LINE
+  printf '#!/bin/sh\necho "%s $*" >>"$GF_CALLS"\n%s\n' "$(basename "$1")" "${2:-:}" >"$tmp/$1"
+  chmod +x "$tmp/$1"
+}
+said() { # FOLDER ORDER: what was called, on one line
+  : >"$tmp/calls"
+  GF_CALLS="$tmp/calls" PATH="$tmp/$1" /bin/sh shell/jose/voice.sh "$2" >"$tmp/written" 2>/dev/null || true
+  tr '\n' ',' <"$tmp/calls"
+}
+mkdir -p "$tmp"/{plain,old,hex,other}
+tool plain/voxtype
+tool old/voxtype '[ "$2" != cancel ]'
+for t in hex other; do
+  tool $t/omarchy-dictation
+  printf '#!/bin/sh\necho %s\n' "$t" >"$tmp/$t/omarchy-default-dictation"
+  chmod +x "$tmp/$t/omarchy-default-dictation"
+  tool $t/$t 'echo "the words"'
+done
+desc="7 without its field, Voxtype and Hex are told to write nothing, and the words of Hex go nowhere"
+check test "$(said plain cancel)" = "voxtype record cancel,"
+check test "$(said hex cancel)$(cat "$tmp/written")" = "hex dictation stop --print,"
+desc="8 a tool that has no such order, or refuses it, closes its microphone all the same"
+check test "$(said old cancel)" = "voxtype record cancel,voxtype record stop,"
+check test "$(said other cancel)" = "omarchy-dictation stop,"
+desc="9 start and stop go to the one chosen in Omarchy, else to Voxtype"
+check test "$(said plain start)$(said plain stop)$(said hex start)$(said other stop)" = "voxtype record start,voxtype record stop,omarchy-dictation start,omarchy-dictation stop,"
 exit $fail

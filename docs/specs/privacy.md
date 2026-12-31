@@ -38,7 +38,14 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 - PV11. **The phone as a camera** (`docs/specs/phone-camera.md`, ADR-0119): the pictures of the camera go to the apps of this computer and are written nowhere. A document goes to Downloads because the person sends it, and a photo without what the phone wrote beside
   the picture. The address and its code are in no log. Nothing listens while it is not used.
 
+- PV12. **José** (`docs/specs/jose.md`, ADR-0123). What may go where is one table (`shell/search/Models.js`), and a kind of text nobody named goes nowhere. Nothing goes to a service without a press on that service in the session, and a text the
+  person did not type only after it was shown whole. Memos, messages and notifications go only to Ollama on this computer; so does a text read while Memos or Messages is in front, and the same text seen again. The conversation is in memory, with the
+  passages that went with it, until New Conversation or the end of the session. Nothing is read, neither a selection nor a file, while the screen is locked, under a password sheet, or over a password manager that is known. No word of a question, an answer
+  or a given text is in the journal or in the arguments of a process.
+
 ## Known limits
+- Where a selected text comes from is not known: one selected in Memos or Messages, then seen for the first time over another app, can go to a service once it was shown whole (`docs/specs/jose.md` section 7). A dictation tool other than Voxtype or Hex may
+  still write what it heard once José's panel is gone (section 6). The notice says both.
 - The words typed after "Ask" go to the company the person chose, whose rules apply (`docs/specs/ask-services.md`).
 - Agent Usage runs Omarchy's own program, which reads the sign-ins of the AI tools on this computer (`docs/specs/menubar.md`; owner decision Q-157).
   The notice says so.
@@ -50,4 +57,5 @@ Owner decision Q-153 (cahier des charges section 13), ADR-0109. The text for the
 `tests/unit/tst_notifhistory.qml` (a phone's text is never written), `tests/shell/settings_vectors`, `tests/shell/settings_apply.sh` (the key),
 `tests/security/theme_icon_files.sh` (part 6: no request while the switch is off), `tests/integration/agenda.sh` (no password, secret address or word
 of others in what the agenda keeps; no password to another server),
-`tests/integration/passkeys.sh` (no private key outside the Vault).
+`tests/integration/passkeys.sh` (no private key outside the Vault),
+`tests/unit/tst_models.qml` (José's table), `tests/shell/jose_panel` (no service without a press on it), `tests/shell/jose_apps.sh` and `jose_key.sh` (whose a text is, a password, the microphone), `tests/shell/jose_affairs.sh` (their memos and messages).

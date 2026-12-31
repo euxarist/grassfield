@@ -108,6 +108,13 @@ ShellRoot {
         check("Notification Center does not open under a password sheet", !Notifications.centerOpen && SessionState.lastRefused === "notification center");
         Popups.open("controlcenter", "", 0, 0, "right", {});
         check("a panel does not open under a password sheet", !Popups.active && SessionState.lastRefused === "popup controlcenter");
+        Jose.press();
+        check("José reads no selection under a password sheet: " + SessionState.lastRefused, !Jose.open && SessionState.lastRefused === "jose key");
+        Jose.release();
+        Jose.askSelected();
+        check("nor for the menu of an app: " + SessionState.lastRefused, !Jose.open && SessionState.lastRefused === "jose selected");
+        Jose.askAbout("/etc/hostname.txt");
+        check("nor a file: " + SessionState.lastRefused, !Jose.open && Jose.given === null && SessionState.lastRefused === "jose about");
         Popups.open("system", "", 0, 0, "below", {});
         check("the Grassfield menu, which locks the session, does", Popups.active && Popups.kind === "system");
         Popups.closeNow();

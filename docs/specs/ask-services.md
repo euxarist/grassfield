@@ -12,7 +12,8 @@ processes), `Models.qml` (which service is there, the words of an end), `Asking.
 ## 1. What the person sees
 - **Off until they turn it on** in Settings › Search, service by service. Off, the agent is never run; Settings only looks whether its file is
   there, to offer the switch.
-- **In José's panel**, one more choice for who answers, and under the field "Sent to Anthropic, with Claude".
+- **In José's panel**, one more choice for who answers, and under the field "Sent to Anthropic, with Claude". It answers once it was chosen in this session, there or by its row in Search, and never because the model of this computer stopped
+  (`docs/specs/jose.md` section 2).
 - **In Search, a row of its own**, one for each service that is on, in the group "Ask José", under the one of the model of this computer: the text that will be sent,
   word for word, and "Sent to Anthropic, with Claude" or "Sent to OpenAI, with Codex". It is there when the agent is signed in and can be limited to a question. As the other Ask rows, it is never chosen for
   the person: Return right after typing sends nothing.

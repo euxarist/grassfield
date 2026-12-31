@@ -21,22 +21,26 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 `jose.panelMaxHeight` and to the room of the display; past that the conversation scrolls and the last question comes to the top. Highland Mist, the form of every popover of the bar
 (`docs/design-system.md` 12.5). From the top:
 - **Who answers**, when there is a choice: the model of this computer, then Claude and Codex when they are turned on and signed in (`Models.destinations`). The choice is the person's, for the session.
-  It never changes by itself: when the chosen one is gone, the panel says who answers now, and a Return pressed as the place changes sends nothing (`panel.alertArmMs`).
+  **It never goes from this computer to a service without a press on that service** (its name here, or its row in Search), in this session. Without a model of this computer, nobody answers until then, even when one service alone is turned on:
+  the panel shows its name and says that nothing goes there before it is chosen. When the chosen service is gone, the model of this computer answers in its place, the panel says so, and that service does not come back by itself.
+  A Return pressed as the place changes sends nothing (`panel.alertArmMs`).
 - **New Conversation** and **Fold into the Menu Bar**.
 - **The conversation**: each question, the text that went with it by name and number of words, the answer or the list of actions, and under it where it went and "A model can be wrong.".
 - **How the last question goes on**, with its buttons, always in view: Stop; then Copy, Paste (into the window the panel opened over, ADR-0034), Try Again; Send; Run, Undo All, Keep….
+  None but Stop and Stop Reading answers during the first `panel.alertArmMs` after the first of them changed: a Return, or a click, that was on its way when an answer came, or when its reading ended, presses nothing.
 - **The field**, and under it where the question goes, "On this computer, with llama3.2:3b" or "Sent to Anthropic, with Claude", and how many earlier questions go along.
 
 | Case | What happens |
 |---|---|
 | No model, no service | A sentence says what is missing, with Open Settings…. The field cannot be typed in. |
 | Return in the field | The question goes, or the actions are asked (section 4). The Return a dictation tool types at the end of its text is not the person's (`Dictation.qml`). |
-| Return in the empty field | The first button, except while an answer is awaited. |
+| Return in the empty field | The first button, except while an answer is awaited. It is never one that pastes. |
 | Esc | Stops the answer that is being written; else folds the panel. |
 | Another menu opens, or a click outside | The panel folds and the answer goes on. |
 | A notification comes | Its banner stands under the panel (`Popups.panelFoot`, `jose.bannerGap`), never over it. |
 | Hidden bar, full screen | The panel opens at the same place and the bar does not come with it. |
 | Several displays | The panel is on the display in use; the name and its state are in every bar. |
+| A password sheet is open | José does not open, and reads neither a selection nor a file (`SessionState.refusesUnderSheet`). The microphone closes. |
 | The screen locks | The panel folds and the answer that is being written stops ("Stopped when the screen was locked"). What was answered stays, behind the lock. |
 
 **Keyboard and screen reader.** Tab goes through every control; the wait, the answer and the failure are announced once each; a failure is an alert, in words.
@@ -85,19 +89,22 @@ where it goes; otherwise it waits in the field, for a Return.
 - **Held** for `jose.holdMs`, it opens the microphone of the person's dictation tool; let go of any of its keys, the tool writes in the field. Nothing is sent before Return, and the Return a tool types at the
   end of its text is not the person's.
 - Hyprland tells a key let go only with the modifiers the bind names, so `bindings.lua` binds the end of the hold on the key and on each of its modifiers, and tells the shell once. If none is heard, the
-  microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds, when the screen locks and when the shell ends in order; a tool whose start never returned is told to stop all the same, after
+  microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds, when the screen locks, when a password sheet opens and when the shell ends in order; a tool whose start never returned is told to stop all the same, after
   `jose.voiceWriteMs`. After a crash of the shell, only the tool's own limit closes it.
 - On a Hyprland that cannot send a key to the shell (no event dispatcher), the key only opens and folds.
 
 **The voice** (`shell/jose/Voice.qml`, `voice.sh`). Grassfield hears nothing itself: it starts and stops the tool chosen in Omarchy (`omarchy-dictation`), else `voxtype record`. It needs Dictation turned on
 in Settings > Keyboard; without it, or without a tool, a sentence of the panel says so and the key does nothing more than a tap. While it listens, the horizon line moves beside the word "Listening."; the
 tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone always open.
+- **Once the field is gone, nothing is to be written.** When the panel folds, the screen locks or a password sheet opens while the tool listens or writes, it is told to drop what it heard (`voice.sh cancel`): `voxtype record cancel`, which stops
+  the recording or the transcription without a text, or `hex dictation stop --print`, whose words go nowhere. **Limit**: Omarchy's own command has no such order, and none is known for Superwhisper or another tool. It is told to stop, and may write
+  where the keyboard is by then. So may Hex when the key was let go before the panel folded: its words are on their way. Not verified with a real tool.
 
 **The selected text** (`shell/jose/Selected.qml`): what is selected in the app in front, read once when José opens by his key. Not when he opens by a click in the bar, from Search or from an app.
 - **New since the last time**, it stands beside the question with its first words and their number. Backspace in the empty field, or its button, takes it off.
 - **The same as the last time**, it is offered ("Use the Selected Text"), because it may have nothing to do with the question.
 - A text a password manager marks is not read, and the panel says so. **Over a password manager nothing is read at all**: what is selected there with the mouse carries no mark. They are those of
-  `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. With a menu or a panel open, the app is the one that was in front before it. A password selected there, then José opened over another app, is not seen for what it is.
+  `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. With a menu or a panel open, the app is the one that was in front before it. A password selected there, then José opened for the first time over another app, is not seen for what it is; one he saw there once stays a password over any other app (`Selected.seenKind`).
 - A text longer than what a model is given (`TextCommands.MAX_TEXT`) is not read either, and the panel says so.
 - Beside a text, Ask comes first and Return asks: a sentence such as "make it shorter" is about the text, not about the windows. Show Actions stays the second button.
 - A service gets it only after the panel showed it whole, with Send (Q-183).
@@ -125,12 +132,14 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 - **What can be done with a text, without a word to type**: Summarize, Improve, Translate to…, Explain, on a selected text or a short file, with the requests that were measured (`docs/specs/text-commands.md`). From a terminal,
   Explain comes first. Nothing said before goes with one of them.
 - **A memo or a message is the person's own** (Q-184): a text taken while Memos or Messages is in front has the kind `own` and goes only to a model of this computer. When there is none, or when another program holds
-  Ollama's port, it goes nowhere and the panel says why. Limit: a text selected in a memo and taken over another app is a selected text like any other; a service still gets it only once it was shown whole.
+  Ollama's port, it goes nowhere and the panel says why. The same text seen again over another app is still the person's own (`Selected.seenKind`). Limit: Wayland does not say where a selection comes from, so a text selected in a memo and seen
+  for the first time over another app is a selected text like any other; a service still gets it only once it was shown whole. Both notices say so.
 
 **A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Paste the Command, Copy the Command.
-- **José never runs it.** It is pasted without its last line break, so Return stays the person's.
+- **José never runs it.** It is pasted without its last line break, so Return stays the person's. Copy the Command comes before Paste the Command: Return in the panel copies, and only a press on Paste writes in the terminal.
 - Over a terminal, only one line without any control character can be pasted, a command as well as a whole answer: a terminal runs each line it is given. The rest can be copied.
-  The window that counts is the one the panel is open over when Paste is pressed, not the one the question was asked over: an answer of several lines is then copied, and the panel says why it was not pasted.
+  The window that counts is the one the panel is open over when Paste is pressed, not the one the question was asked over, and it is looked at again once the text is copied: an answer of several lines is then only copied, and the panel says why.
+  With another window behind the panel by then, nothing is pasted.
 - What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted. The reasoning a model writes into its answer is left out of it before anything is made of it
   (`Ask.said`), and a command that is not word for word in what the panel shows gets no button.
 - Two commands in one answer, or a block that never ends: only the whole answer can be copied.
@@ -156,10 +165,11 @@ computer.
 Off as shipped, one switch each in Settings > Search > José: memos (`jose.looksIn.memos`), messages (`jose.looksIn.messages`), notifications (`jose.looksIn.notifications`). With one of them on and a model of this computer, the panel has the
 button **Look Through My Things**. The calendar is not among them: the Agenda (ADR-0113) came with 1.0.0-rc21, and José does not read it yet.
 
-- **Only when the button is pressed.** They are read once. Nothing is indexed ahead, nothing is written, and what was read goes when the panel folds, when it is taken away, or when a switch is turned off.
+- **Only when the button is pressed.** They are read once. Nothing is indexed ahead, nothing is written, and what was read goes when the panel folds, when it is taken away, or when a switch is turned off. The passages that went with a question are part of
+  the conversation: they stay in memory with it until New Conversation or the end of the session, whatever the switch says by then.
 - **By words.** The passages that hold the words of the question, or words close to them, show while the person types, newest first between two that are worth the same. Only these go with the question. When none has them, the panel says so and nothing
   can be asked: neither the whole nor the newest is ever sent in their place.
-- **To a model of this computer alone** (kind `own`, Q-184): with a service chosen, the panel changes to the model of this computer and says it; with none, there is no button. The answer stands over the passages it cites.
+- **To a model of this computer alone** (kind `own`, Q-184): with a service chosen, the panel changes to the model of this computer, says it, and stays there; with none, there is no button. The answer stands over the passages it cites.
 
 | What | Read from | How much |
 |---|---|---|
@@ -194,3 +204,8 @@ model, which changed nothing. The two others found none: "quand passe le plombie
 - `tests/shell/panel_exit_wiring.sh`, `tests/unit/tst_overlayblur.qml`, `tst_popupkinds.qml`: the popup's own rules.
 
 **Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the messages of a real phone, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
+
+## 10. Known limits, to be looked at after the 1.0
+- **The Return of a dictation tool** is told from the person's for `jose.voiceWriteMs` (20 s) at most when the tool does not say that it has written: for that long, a Return of the person's may do nothing.
+- **Signs that do not show**: `Details.cleanText` keeps U+061C, U+3164 and U+2800. One rule for the whole shell is being written in another change; José takes it when it is there.
+- **The terminal inside an editor** (VS Code, Zed…) is not known for one: its window is the editor's. An answer of several lines can be pasted there, by a press on Paste.

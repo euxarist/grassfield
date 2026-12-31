@@ -216,7 +216,14 @@ ShellRoot {
                 Jose.frontAppId = "org.keepassxc.KeePassXC";
                 when("what was read to come", () => Jose.note !== "", () => {
                     check("nor when it is known late: " + Jose.note, Jose.given === null && Jose.offered === null && Jose.note.startsWith("This app holds passwords"));
-                    finish();
+                    // The same text, José opened over another app then.
+                    Popups.close();
+                    Jose.note = "";
+                    Jose.readSelected("org.mozilla.firefox", false);
+                    when("the same text", () => Jose.note !== "" || Jose.offered !== null, () => {
+                        check("nor over another app once it was seen there: " + Jose.note, Jose.given === null && Jose.offered === null && Jose.note.indexOf("marked as a password") > 0);
+                        finish();
+                    });
                 });
             });
         });
@@ -226,10 +233,36 @@ ShellRoot {
         Jose.press();
         when("the microphone", () => Jose.voice.phase === "listening", () => {
             Popups.close();
-            check("folding the panel closes the microphone", Jose.voice.phase !== "listening");
+            check("folding the panel closes the microphone, and nothing is to be written", Jose.voice.phase === "");
             Jose.release();
+            after(700, written);
+        });
+    }
+
+    // Nor what the tool is still writing when the field goes.
+    function written(): void {
+        Jose.press();
+        when("the microphone", () => Jose.voice.phase === "listening", () => after(500, () => {
+            Jose.release();
+            check("let go, it writes", Jose.voice.phase === "writing");
+            after(200, () => {
+                Popups.close();
+                check("folded, it does not write any more", Jose.voice.phase === "");
+                after(200, sheet);
+            });
+        }));
+    }
+
+    // A password sheet takes the keyboard: what was said does not go there.
+    function sheet(): void {
+        Jose.press();
+        when("the microphone", () => Jose.voice.phase === "listening", () => {
+            SessionState.sheetOpen = true;
+            check("a password sheet closes the microphone", Jose.voice.phase === "");
+            Jose.release();
+            SessionState.sheetOpen = false;
+            Popups.close();
             after(700, () => {
-                Jose.voice.phase = "";
                 shell("touch \"$1/broken\"", () => {
                     Jose.press();
                     when("a tool that does not start", () => Jose.voice.why !== "", () => {

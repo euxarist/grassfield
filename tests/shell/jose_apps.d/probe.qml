@@ -117,6 +117,12 @@ ShellRoot {
         when("the answer to " + text, () => Jose.last !== before && Jose.last !== null && Jose.last.state !== "waiting", then);
     }
 
+    // A button, once the time to read is over.
+    function press(id: string): void {
+        Jose.since = 0;
+        Jose.run(id);
+    }
+
     function ids(): string {
         return Jose.last.actions.map(a => a.id).join(" ");
     }
@@ -188,10 +194,15 @@ ShellRoot {
             check("an error is explained first: " + JSON.stringify(Jose.commands), Jose.given.kind === "given" && Jose.commands[0].what === "explain");
             Jose.given = null;
             ask("what uses the port 8080", () => {
-                check("the command stands apart, and only its line can be pasted: " + ids(), ids() === "pasteCommand copyCommand copy" && Jose.last.command === "lsof -i :8080");
+                check("the command stands apart, and only its line can be pasted: " + ids(), ids() === "copyCommand pasteCommand copy" && Jose.last.command === "lsof -i :8080");
                 check("what does not show is not there: " + JSON.stringify(Jose.last.text), Jose.last.text === "$ lsof -i :8080\nIt says which program has that port.");
-                Jose.run("copyCommand");
+                panel.enter();
+                Jose.run("pasteCommand");
+                check("a Return on its way as the answer came presses nothing, nor does a click", Jose.copiedBy === "" && Jose.open);
+                Jose.since = 0;
+                panel.enter();
                 when("the copy", () => Jose.copied, () => {
+                    check("then it copies the command, and pastes nothing", Jose.copiedBy === "copyCommand" && Jose.open);
                     Jose.clear();
                     Popups.close();
                     elsewhere();
@@ -212,14 +223,37 @@ ShellRoot {
                 // The panel folds, then opens over a terminal: the button is still there, and its lines would run at once.
                 Popups.close();
                 Jose.show();
-                root.over("org.grassfield.Terminal");
-                Jose.run("paste");
-                when("the copy", () => Jose.copied, () => {
-                    check("several lines are copied for a terminal, not pasted: " + Jose.last.message, Jose.open && Jose.last.message === "Copied, not pasted: this terminal would run its lines at once.");
-                    Jose.clear();
-                    Popups.close();
-                    memo();
+                // Once the panel looked for its window (Jose.opened).
+                after(50, () => {
+                    root.over("org.grassfield.Terminal");
+                    press("paste");
+                    when("the copy", () => Jose.copied, () => {
+                        check("several lines are copied for a terminal, not pasted: " + Jose.last.message, Jose.open && Jose.last.message === "Copied, not pasted: this terminal would run its lines at once.");
+                        late();
+                    });
                 });
+            });
+        });
+    }
+
+    // The window behind is looked at again once the text is copied, not only when Paste is pressed.
+    function late(): void {
+        Jose.copied = false;
+        Jose.patch({message: ""});
+        root.over("org.mozilla.firefox");
+        press("paste");
+        root.over("org.grassfield.Terminal");
+        when("the second copy", () => Jose.copied, () => {
+            check("nor when it is known for a terminal a moment later: " + Jose.last.message, Jose.open && Jose.last.message.startsWith("Copied, not pasted"));
+            Jose.copied = false;
+            root.over("org.mozilla.firefox");
+            press("paste");
+            Clipboard.pasteTarget = "def";
+            when("the third copy", () => Jose.copied, () => {
+                check("nor in another window than the one it was pressed over", Jose.open);
+                Jose.clear();
+                Popups.close();
+                memo();
             });
         });
     }
@@ -229,15 +263,41 @@ ShellRoot {
         Jose.frontAppId = "org.grassfield.Memos";
         when("the memo", () => Jose.given !== null, () => {
             check("a memo is the person’s own, for this computer alone", Jose.given.kind === "own" && Jose.able && Jose.choices.length === 1 && Jose.to === "");
-            // Another program holds Ollama's port: the memo goes nowhere.
-            const xhr = new XMLHttpRequest();
-            xhr.open("POST", "http://127.0.0.1:11434/api/generate");
-            xhr.send(JSON.stringify({prompt: "turn into ssh"}));
-            when("the stand-in's name", () => xhr.readyState === XMLHttpRequest.DONE, () => {
-                Models.local.detector.invalidate();
-                Models.look();
-                when("a look that finds it", () => Models.local.by === "ssh", passedOn);
+            Popups.close();
+            Jose.given = null;
+            Jose.askSelected();
+            Jose.frontAppId = "org.mozilla.firefox";
+            when("the same text over another app", () => Jose.given !== null, sameMemo);
+        });
+    }
+
+    function sameMemo(): void {
+        check("it stays theirs over another app: " + Jose.given.kind, Jose.given.kind === "own");
+        select("another text", root.plain, () => {
+            Popups.close();
+            Jose.given = null;
+            Jose.askSelected();
+            Jose.frontAppId = "org.mozilla.firefox";
+            when("another text", () => Jose.given !== null, () => {
+                check("another text is one like any other", Jose.given.kind === "given");
+                Popups.close();
+                Jose.given = null;
+                Jose.askSelected();
+                Jose.frontAppId = "org.grassfield.Memos";
+                when("a memo again", () => Jose.given !== null, held);
             });
+        });
+    }
+
+    function held(): void {
+        // Another program holds Ollama's port: the memo goes nowhere.
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "http://127.0.0.1:11434/api/generate");
+        xhr.send(JSON.stringify({prompt: "turn into ssh"}));
+        when("the stand-in's name", () => xhr.readyState === XMLHttpRequest.DONE, () => {
+            Models.local.detector.invalidate();
+            Models.look();
+            when("a look that finds it", () => Models.local.by === "ssh", passedOn);
         });
     }
 

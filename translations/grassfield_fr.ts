@@ -22183,6 +22183,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>L’outil de dictée n’a pas démarré.</translation>
     </message>
     <message>
+        <source>No model of this computer answers now. Nothing goes to a service until you choose it above.</source>
+        <translation>Aucun modèle de cet ordinateur ne répond pour l’instant. Rien ne part vers un service tant que vous ne l’avez pas choisi ci-dessus.</translation>
+    </message>
+    <message>
         <source>%1. %2</source>
         <comment>%1: where the question goes; %2: what goes with it</comment>
         <translation>%1. %2</translation>
@@ -33173,14 +33177,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
 <context>
     <name>SearchPage</name>
     <message>
-        <source>Sends what you typed to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.</source>
-        <translation>Envoie ce que vous avez tapé à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, le nom et la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>Sends what you typed to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.</source>
-        <translation>Envoie ce que vous avez tapé à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute l’heure, le nom et la version du système, sa propre version, une description de ses outils et un numéro qui identifie cet ordinateur.</translation>
-    </message>
-    <message>
         <source>Search</source>
         <translation>Recherche</translation>
     </message>
@@ -33237,6 +33233,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Commandes système</translation>
     </message>
     <message>
+        <source>José answers with a model that Ollama runs. That model gets what you type, what was said before in the same conversation, and what you ask about: a selected text, a file, what Search shows you, or your own things if you allow it below. When you ask for something to be done, it also gets the list of what José can do, and the names in the menus of the app in front when that list is not enough. All of it stays on this computer, unless a program of yours takes it to another one: Search and José’s panel say where it goes.</source>
+        <translation>José répond avec un modèle qu’Ollama fait fonctionner. Ce modèle reçoit ce que vous tapez, ce qui a été dit avant dans la même conversation, et ce sur quoi vous l’interrogez&#xa0;: un texte sélectionné, un fichier, ce que la Recherche vous montre, ou vos propres affaires si vous le permettez ci-dessous. Quand vous demandez de faire quelque chose, il reçoit aussi la liste de ce que José sait faire, et les noms des menus de l’app au premier plan quand cette liste ne suffit pas. Tout cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: la Recherche et le panneau de José disent où cela va.</translation>
+    </message>
+    <message>
         <source>Your questions go through %1, a program that may send them to another computer.</source>
         <comment>%1: a program&apos;s name</comment>
         <translation>Vos questions passent par %1, un programme qui peut les envoyer à un autre ordinateur.</translation>
@@ -33269,10 +33269,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>José</source>
         <comment>the name of the system&apos;s AI</comment>
         <translation>José</translation>
-    </message>
-    <message>
-        <source>José answers with a model that Ollama runs. When you choose it, Search gives that model what you typed, or what it shows you, and sends nothing else. It stays on this computer, unless a program of yours takes it to another one: each result says where it goes.</source>
-        <translation>José répond avec un modèle qu’Ollama fait fonctionner. Quand vous le choisissez, la Recherche transmet à ce modèle ce que vous avez tapé, ou ce qu’elle vous montre, et n’envoie rien d’autre. Cela reste sur cet ordinateur, sauf si l’un de vos programmes l’emmène vers un autre&#xa0;: chaque résultat dit où cela va.</translation>
     </message>
     <message>
         <source>Ask José from Search</source>
@@ -33342,6 +33338,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>José With a Service on the Internet</source>
         <comment>above the services, such as Claude, that can answer in the place of a model of this computer</comment>
         <translation>José avec un service sur Internet</translation>
+    </message>
+    <message>
+        <source>Nothing goes to a service before you choose it: by its row in Search, or by its name in José’s panel, where Return then sends what you type until you choose another. With your question go the earlier ones that went to it in the same conversation, with their answers; the text or the passages of a file you ask about, once José has shown them to you whole; and, when you ask for something to be done, the list of what José can do. José never goes from this computer to a service by himself.</source>
+        <translation>Rien ne part vers un service avant que vous l’ayez choisi&#xa0;: par sa ligne dans la Recherche, ou par son nom dans le panneau de José, où Retour envoie ensuite ce que vous tapez jusqu’à ce que vous en choisissiez un autre. Avec votre question partent celles d’avant qui lui sont allées dans la même conversation, avec leurs réponses&#xa0;; le texte ou les passages d’un fichier sur lequel vous l’interrogez, une fois que José vous les a montrés en entier&#xa0;; et, quand vous demandez de faire quelque chose, la liste de ce que José sait faire. José ne passe jamais de lui-même de cet ordinateur à un service.</translation>
     </message>
     <message>
         <source>Results from Clipboard</source>
@@ -33482,6 +33482,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Connecté en tant que %1</translation>
     </message>
     <message>
+        <source>Sends your question, and what goes with it, to Anthropic, with the Claude Code installed on this computer and the account you use there. Claude Code adds the date, the system’s name and version, the shell, the path of an empty folder and a number that identifies this computer.</source>
+        <translation>Envoie votre question, et ce qui part avec elle, à Anthropic, avec le Claude Code installé sur cet ordinateur et le compte que vous y utilisez. Claude Code ajoute la date, le nom et la version du système, le shell, le chemin d’un dossier vide et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Sends your question, and what goes with it, to OpenAI, with the Codex installed on this computer and the account you use there. Codex adds the time, the system’s name and version, its own version, a description of its tools and a number that identifies this computer.</source>
+        <translation>Envoie votre question, et ce qui part avec elle, à OpenAI, avec le Codex installé sur cet ordinateur et le compte que vous y utilisez. Codex ajoute l’heure, le nom et la version du système, sa propre version, une description de ses outils et un numéro qui identifie cet ordinateur.</translation>
+    </message>
+    <message>
         <source>Signed in</source>
         <translation>Connecté</translation>
     </message>
@@ -33523,10 +33531,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Signed in with %1</source>
         <comment>%1: a service&apos;s name, for example ChatGPT</comment>
         <translation>Connecté avec %1</translation>
-    </message>
-    <message>
-        <source>Search shows a row that says who receives your question. It is sent only when you choose that row, and nothing from this computer is added to it but what is said here.</source>
-        <translation>La Recherche montre une ligne qui dit qui reçoit votre question. Elle n’est envoyée que si vous choisissez cette ligne, et rien de cet ordinateur n’y est ajouté, sauf ce qui est dit ici.</translation>
     </message>
     <message>
         <source>%1 account</source>

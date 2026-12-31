@@ -64,11 +64,21 @@ Scope {
         root.tell("stop");
     }
 
+    // Nobody is in front of the field any more: what was said is written nowhere, where the tool can take it back (voice.sh).
+    function cancel(): void {
+        if (root.phase === "")
+            return;
+        limit.stop();
+        root.phase = "";
+        written.restart();
+        root.tell("cancel");
+    }
+
     function order(what: string): var {
         return root.standIn !== "" ? [root.standIn, what] : ["sh", Quickshell.shellPath("jose/voice.sh"), what];
     }
 
-    // One at a time, in order: a stop asked while the tool starts waits for it.
+    // One at a time, in order: a stop or a cancel asked while the tool starts waits for it.
     property string next: ""
     function tell(what: string): void {
         if (tool.running) {
@@ -81,14 +91,15 @@ Scope {
     }
 
     // The shell ends or is loaded again while the microphone is open, or before the stop could be said.
-    Component.onDestruction: if (root.phase === "listening" || root.next === "stop")
-        Quickshell.execDetached(root.order("stop"))
+    Component.onDestruction: if (root.phase !== "" || root.closes)
+        Quickshell.execDetached(root.order("cancel"))
+    readonly property bool closes: root.next === "stop" || root.next === "cancel"
 
     onPanelChanged: {
         if (root.panel)
             root.why = "";
         else
-            root.stop();
+            root.cancel();
     }
 
     Process {
@@ -105,7 +116,7 @@ Scope {
                 root.why = exitCode === 127 ? "none" : "failed";
                 // Some tools answer with a failure after they opened the microphone.
                 if (exitCode !== 127)
-                    root.tell("stop");
+                    root.tell(next === "cancel" ? next : "stop");
                 return;
             }
             if (next !== "")
@@ -136,8 +147,8 @@ Scope {
         id: written
         interval: root.writeMs
         onTriggered: {
-            if (root.next === "stop")
-                Quickshell.execDetached(root.order("stop"));
+            if (root.closes)
+                Quickshell.execDetached(root.order(root.next));
             if (root.phase === "writing")
                 root.phase = "";
         }
@@ -148,7 +159,13 @@ Scope {
 
         function onLockedChanged(): void {
             if (SessionState.locked)
-                root.stop();
+                root.cancel();
+        }
+
+        // Its keyboard is the sheet's now.
+        function onSheetOpenChanged(): void {
+            if (SessionState.sheetOpen)
+                root.cancel();
         }
     }
 }
